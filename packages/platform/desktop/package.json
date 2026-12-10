@@ -1,0 +1,43 @@
+{
+  "name": "@kazumigx/platform-desktop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "sideEffects": false,
+  "description": "Desktop OS services for KazumiGX hosts: clipboard, open/save dialogs, native context menus, single-instance ownership, AppKit quit hooks, OS keyring.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kazumigx/platform-materials": "workspace:*",
+    "koffi": "^3.3.3"
+  },
+  "peerDependencies": {
+    "@gpuix/native": "*",
+    "@napi-rs/keyring": "2.1.2"
+  },
+  "peerDependenciesMeta": {
+    "@gpuix/native": {
+      "optional": true
+    },
+    "@napi-rs/keyring": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@gpuix/native": "workspace:*",
+    "@napi-rs/keyring": "2.1.2",
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}

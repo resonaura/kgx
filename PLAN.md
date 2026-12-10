@@ -53,7 +53,13 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   reports (extracted), sender-checked IPC router, navigation guard, menus, text-file picker, preload
   bridge; renderer payloads validated (Haus trusts them). Haus `will-navigate` allows any origin
   that starts with the dev-server origin (`localhost:51730` passes for `:5173`); KGX compares
-  origins exactly. Tray, auto-update, keychain, custom protocols stay open (K3.4c)
+  origins exactly
+- [+] K3.4c `@kazumigx/platform-desktop`: clipboard, open/save dialogs, native context menus,
+  `acquireProcessOwner` (single instance; `lockName`, Haus uses `hub-session.lock`), AppKit quit
+  hooks, OS keyring entry (Haus 4 test files 11/11). Not extractable from Haus: tray (not in Haus;
+  upstream zed `ebcbb242`), auto-update (gpuix-native `updater.rs` + Haus signing), custom
+  protocols (Haus camera media only). Still in Haus: `window-controls.ts` (needs `@kazumigx/ui`
+  tokens + GPUIX, belongs beside `renderer-kgx`), `appearance.ts`, Hub/HA session storage
 - [ ] K3.6 Canvas WASM · [ ] charts, three.js canvas packages
 - [+] K3.5 React Native renderer (Haus differential fixture); Reanimated motion not yet verified
 - [+] K3.7 `Kgx*` names alongside `Haus*` (110 exports, 7 public entries): `pnpm aliases` generates

@@ -391,6 +391,110 @@
       "header": false
     },
     {
+      "from": "apps/desktop/src/platform/clipboard.ts",
+      "to": "packages/platform/desktop/src/clipboard.ts",
+      "header": true,
+      "rewrites": []
+    },
+    {
+      "from": "apps/desktop/src/platform/owner.ts",
+      "to": "packages/platform/desktop/src/owner.ts",
+      "header": true,
+      "rewrites": [
+        ["acquireHubSessionOwner", "acquireProcessOwner"],
+        ["SessionOwnerOptions", "ProcessOwnerOptions"],
+        ["Haus GPUIX session ownership is only supported", "Process ownership is only supported"],
+        [
+          "Another Haus GPUIX process owns the Hub session\\.",
+          "Another process already owns this state directory."
+        ],
+        ["'owns the Hub session'", "'already owns this state directory'"],
+        [
+          "  readonly lockFileDescriptor\\?:",
+          "  /** Lock file inside the directory; defaults to `instance.lock`. */\n  readonly lockName?: string;\n  readonly lockFileDescriptor?:"
+        ],
+        [
+          "join\\(directory, 'hub-session\\.lock'\\)",
+          "join(directory, options.lockName ?? 'instance.lock')"
+        ]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/quit.ts",
+      "to": "packages/platform/desktop/src/quit.ts",
+      "header": true,
+      "rewrites": [
+        ["'\\./appkit\\.js'", "'@kazumigx/platform-materials'"],
+        ["Haus could not", "The app could not"],
+        ["HausShouldTerminate", "KgxShouldTerminate"],
+        ["HausWindowShouldClose", "KgxWindowShouldClose"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/dialogs.ts",
+      "to": "packages/platform/desktop/src/dialogs.ts",
+      "header": true,
+      "rewrites": [
+        ["'\\./appkit\\.js'", "'@kazumigx/platform-materials'"],
+        ["'haus-export\\.json'", "'export.json'"],
+        ["HAUS_DIALOG_", "KGX_DIALOG_"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/menus.ts",
+      "to": "packages/platform/desktop/src/menus.ts",
+      "header": true,
+      "rewrites": [
+        ["'\\./appkit\\.js'", "'@kazumigx/platform-materials'"],
+        [
+          "import type \\{ ContextMenuItem \\} from '@haus/ui/web';",
+          "import type { ContextMenuItem } from './types.js';"
+        ],
+        ["hausMenuSelect:", "kgxMenuSelect:"],
+        ["HausGpuiMenuTarget", "KgxMenuTarget"],
+        ["HausMenuSelect", "KgxMenuSelect"],
+        ["buildMenu\\(sanitized, 'Haus'\\)", "buildMenu(sanitized, '')"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/clipboard.test.ts",
+      "to": "packages/platform/desktop/test/clipboard.test.ts",
+      "header": true,
+      "rewrites": [["from '\\./([a-z-]+)\\.js'", "from '../src/$1.js'"]]
+    },
+    {
+      "from": "apps/desktop/src/platform/owner.test.ts",
+      "to": "packages/platform/desktop/test/owner.test.ts",
+      "header": true,
+      "rewrites": [
+        ["from '\\./([a-z-]+)\\.js'", "from '../src/$1.js'"],
+        ["acquireHubSessionOwner", "acquireProcessOwner"],
+        ["SessionOwnerOptions", "ProcessOwnerOptions"],
+        ["Haus GPUIX session ownership is only supported", "Process ownership is only supported"],
+        [
+          "Another Haus GPUIX process owns the Hub session\\.",
+          "Another process already owns this state directory."
+        ],
+        ["'owns the Hub session'", "'already owns this state directory'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/dialogs.test.ts",
+      "to": "packages/platform/desktop/test/dialogs.test.ts",
+      "header": true,
+      "rewrites": [
+        ["from '\\./([a-z-]+)\\.js'", "from '../src/$1.js'"],
+        ["haus-export\\.json", "export.json"],
+        ["HAUS_DIALOG_", "KGX_DIALOG_"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/menus.test.ts",
+      "to": "packages/platform/desktop/test/menus.test.ts",
+      "header": true,
+      "rewrites": [["from '\\./([a-z-]+)\\.js'", "from '../src/$1.js'"]]
+    },
+    {
       "from": "apps/desktop/src/electron/main/window-chrome.ts",
       "to": "packages/hosts/electron/src/window.ts",
       "header": true,
