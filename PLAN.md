@@ -43,7 +43,9 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K3.3a GPUIX adapter, now `@kazumigx/renderer-kgx` (6 Haus test files ported)
 - [+] K3.9 Rename the engine renderer `renderer-gpui` → `renderer-kgx` (`Kgx*`, `KGX_CONTENT_HOST`)
   via extractor rewrites; Rust crates keep upstream names; Haus aliases belong to K5
-- [ ] K3.3b GPUIX drag test (from Haus lens-drag) and GPUIX canvas/terminal optional packages
+- [+] K3.3b Engine drag test (Haus lens-drag GPUIX case, dock part stays in Haus); optional
+  `@kazumigx/canvas-kgx` (`KGX_CANVAS_HOST`) and `@kazumigx/terminal`; Haus canvas-and-terminal
+  test ported (5/5)
 - [ ] K3.4 Electron host · [ ] K3.6 Canvas WASM · [ ] charts, three.js canvas packages
 - [+] K3.5 React Native renderer (Haus differential fixture); Reanimated motion not yet verified
 - [ ] K3.7 KGX names alongside `Haus*` identifiers (`HausUiProvider`, `createHausUiTheme`, `--haus-*`)
@@ -57,6 +59,8 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 ## Phase 5 — Haus integration (not started; Haus is untouched)
 
 - [ ] K5.1 `@haus/ui` re-exports KGX without public API change; Haus checks green
+      (alias `Kgx*` → `Gpui*`; Haus's `GPUIX_CONTENT_HOST` must include `KGX_CANVAS_HOST`; the
+      `HomeCategoryDock` drag-hover assertions stay in Haus's lens-drag test)
 
 ## Publication gates (all required before pushing source or publishing npm)
 

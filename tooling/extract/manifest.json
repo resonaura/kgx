@@ -699,7 +699,51 @@
         ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
         ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
       ],
-      "exclude": ["brand-icons.ts", "filmstrip", "terminal", "vector.ts", "index.ts"]
+      "exclude": ["brand-icons.ts", "filmstrip", "terminal", "vector.ts", "index.ts", "canvas"]
+    },
+    {
+      "from": "packages/ui/src/gpui/canvas",
+      "to": "packages/renderers/canvas-kgx/src",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        ["'(?:\\.\\./)+renderers/react-native\\.js'", "'@kazumigx/renderer-native/compilers'"],
+        ["'(?:\\.\\./)+renderers/shader/uniforms\\.js'", "'@kazumigx/renderer-dom'"],
+        ["'(?:\\.\\./)+generated/compiled-shaders\\.js'", "'@kazumigx/shaders'"],
+        ["'(?:\\.\\./)+primitives/dialog-motion\\.js'", "'@kazumigx/ui/dialog-motion'"],
+        [
+          "'(?:\\.\\./)+primitives/(?:composition|elements|context|kit/picker/legacy)\\.js'",
+          "'@kazumigx/ui'"
+        ],
+        ["'(?:\\.\\./)+tokens/controls\\.js'", "'@kazumigx/ir'"],
+        ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
+        ["'\\./vector\\.js'", "'@kazumigx/host'"],
+        ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
+      ],
+      "exclude": ["index.ts"]
+    },
+    {
+      "from": "packages/ui/src/gpui/terminal",
+      "to": "packages/components/terminal/src",
+      "header": true,
+      "exclude": ["index.ts"],
+      "rewrites": [
+        ["'@haus/core/transport'", "'./options.js'"],
+        ["'(?:\\.\\./)+canvas/(?:element|surface)\\.js'", "'@kazumigx/canvas-kgx'"],
+        ["'(?:\\.\\./)+primitives/index\\.js'", "'@kazumigx/ui'"],
+        ["'(?:\\.\\./)+components/servers/terminal-theme\\.js'", "'./theme.js'"],
+        ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/components/servers/terminal-theme.ts",
+      "to": "packages/components/terminal/src/theme.ts",
+      "header": true
     },
     {
       "from": "packages/ui/test/scroll-shadow.test.ts",
@@ -908,6 +952,8 @@
     "packages/core/host/src/host.ts",
     "packages/renderers/dom/src/dom-inputs.tsx",
     "packages/renderers/dom/src/dom-reset.ts",
-    "packages/renderers/native/src/host.tsx"
+    "packages/renderers/native/src/host.tsx",
+    "packages/renderers/kgx/src/image/sample.tsx",
+    "packages/core/host/src/host-media.ts"
   ]
 }

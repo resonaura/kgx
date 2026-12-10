@@ -7,7 +7,7 @@ KGX separates **capability** (what an engine can draw) from **policy** (what a t
 ```
 shaders (0) → ir (1) → platform/* (1) · effects · styles · contracts · compiler · host (2)
   → theme (3) → themes/* (4) → renderer-dom · renderer-native (5) → ui (6)
-  → renderer-kgx (6.5) → hosts/* (7)
+  → renderer-kgx (6.5) → canvas-kgx (6.6) → terminal (6.7) → hosts/* (7)
 ```
 
 `renderer-kgx` sits above `ui` because the KGX engine adapter reuses component-level pieces
@@ -49,11 +49,17 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
   it draws the Haus/Mizu skin unchanged; with one, every kit component draws its
   contract's slots from the theme (`src/design`, see `docs/architecture/themes.md`). Apps add context via `UiContextExtensions`.
 - **`@kazumigx/renderer-kgx`** — the KGX engine renderer: `KGX_CONTENT_HOST` over `@gpuix/react`
-  (our GPUI/GPUIX fork; the Rust crates keep their upstream names), Skia/WebGL canvas. Haus's
+  (our GPUI/GPUIX fork; the Rust crates keep their upstream names). Haus's
   `Gpui*`/`GPUIX_CONTENT_HOST` names become `Kgx*`/`KGX_CONTENT_HOST` through extractor rewrites.
-  Haus-only leaves (camera filmstrip, terminal, brand icons) stay in Haus and are added by
-  spreading the host. Building `@gpuix/react` needs only its TS layer (`pnpm gpuix:js`); running
+  Without the canvas add-on, a canvas keeps its layout box empty and warns once. Haus-only leaves
+  (camera filmstrip, brand icons) stay in Haus and are added by spreading the host. Building `@gpuix/react` needs only its TS layer (`pnpm gpuix:js`); running
   its tests needs the native NAPI binding.
+- **`@kazumigx/canvas-kgx`** — optional canvas for the KGX engine: Skia 2D (`@napi-rs/canvas`) and
+  WebGL2 over native OpenGL (`koffi`), plus a GLSL ES → Core transpiler. Compose it with
+  `{ ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST }`. `renderer-kgx` keeps `@napi-rs/canvas` only as an
+  optional peer for image sampling.
+- **`@kazumigx/terminal`** — optional `@xterm/headless` terminal (`KgxXtermTerminal`, engine,
+  keymap, search, palette) painted on a `canvas-kgx` surface.
 
 ## Native engine
 

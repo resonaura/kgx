@@ -2,7 +2,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useEffect, useRef, useState } from 'react';
-import { createCanvas, loadImage } from '@napi-rs/canvas';
 import type { EventPayload, StyleDesc } from '@gpuix/react';
 import type { HostImageProps } from '@kazumigx/host';
 
@@ -20,8 +19,10 @@ export function KgxImage({
   useEffect(() => {
     if (!sampling || loaded !== image.src) return;
     let active = true;
-    void loadImage(image.src)
-      .then((decoded) => {
+    // Optional peer: loaded only when sampling is requested; when absent, contrast stays unknown.
+    void import('@napi-rs/canvas')
+      .then(async ({ createCanvas, loadImage }) => {
+        const decoded = await loadImage(image.src);
         if (!active) return;
         const scale = Math.min(1, 64 / Math.max(decoded.width, decoded.height));
         const width = Math.max(1, Math.round(decoded.width * scale));
@@ -40,7 +41,8 @@ export function KgxImage({
         });
       })
       .catch(() => {
-        // Decoding may fail while a camera is offline; preserve unknown/neutral contrast.
+        // Decoding may fail while a camera is offline (or Skia is not installed); preserve
+        // unknown/neutral contrast.
         if (active) callback.current?.(null);
       });
     return () => {

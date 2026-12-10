@@ -16,7 +16,7 @@ import type { UiMotionEase, UiMotionSpec, UiMotionTarget, UiMotionValue } from '
 import { resolveColorToCss } from '@kazumigx/host';
 import type { HostKeyEvent, UiContentHost } from '@kazumigx/host';
 import { assignRef } from '@kazumigx/host';
-import { KgxCanvas } from './canvas/index.js';
+import { KgxCanvasMissing } from './canvas.js';
 import { renderKgxDialogFrame } from './dialog-frame.js';
 import { KgxSelect } from './select.js';
 import { KgxGlassRim } from './glass-rim.js';
@@ -130,7 +130,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
     <KgxVideo video={props} style={styleFor(props.style, context)} />
   ),
   renderCanvas: (props, context) => (
-    <KgxCanvas canvas={props} style={styleFor(props.style, context)} />
+    <KgxCanvasMissing canvas={props} style={styleFor(props.style, context)} />
   ),
   renderBox: (boxProps, context) => {
     if (boxProps.onBoundsChange)

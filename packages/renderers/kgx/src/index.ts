@@ -8,7 +8,7 @@
  * Applications add their own leaves by spreading it: `{ ...KGX_CONTENT_HOST, renderX }`.
  */
 
-export * from './canvas/index.js';
+export { CANVAS_MISSING_MESSAGE } from './canvas.js';
 export * from './host.js';
 export * from './scroll-view.js';
 export * from './style.js';

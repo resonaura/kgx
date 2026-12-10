@@ -1,6 +1,5 @@
 /*
- * KazumiGX — originally developed as part of Haus.
- * Copyright © 2026 Andrii Vynohradov. All rights reserved.
+ * KazumiGX
  * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
@@ -21,3 +20,4 @@ export { KgxCanvas, type KgxCanvasProps } from './surface.js';
 export { createNativeWebGL2Context, type NativeWebGL2Context } from './webgl/context.js';
 export { transpileWebGlShader, type TranspiledShader } from './webgl/glsl.js';
 export type { NativeWebGLContextAttributes, WebGlFramePresentCallback } from './webgl/types.js';
+export { KGX_CANVAS_HOST } from './host.js';

@@ -87,6 +87,37 @@ importers:
         specifier: ^4.0.18
         version: 4.1.12(@types/node@25.9.12)(vite@8.4.2(@types/node@25.9.12)(terser@5.51.4))
 
+  packages/components/terminal:
+    dependencies:
+      '@gpuix/react':
+        specifier: workspace:*
+        version: link:../../../crates/gpuix/packages/react
+      '@kazumigx/canvas-kgx':
+        specifier: workspace:*
+        version: link:../../renderers/canvas-kgx
+      '@kazumigx/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@napi-rs/canvas':
+        specifier: ^1.2.1
+        version: 1.2.1
+      '@xterm/headless':
+        specifier: ^6.0.0
+        version: 6.0.0
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/components/ui:
     dependencies:
       '@kazumigx/contracts':
@@ -321,6 +352,40 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/renderers/canvas-kgx:
+    dependencies:
+      '@gpuix/react':
+        specifier: workspace:*
+        version: link:../../../crates/gpuix/packages/react
+      '@kazumigx/host':
+        specifier: workspace:*
+        version: link:../../core/host
+      '@kazumigx/renderer-kgx':
+        specifier: workspace:*
+        version: link:../kgx
+      '@napi-rs/canvas':
+        specifier: ^1.2.1
+        version: 1.2.1
+      koffi:
+        specifier: ^3.3.3
+        version: 3.4.1
+    devDependencies:
+      '@kazumigx/ui':
+        specifier: workspace:*
+        version: link:../../components/ui
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/renderers/dom:
     dependencies:
       '@kazumigx/host':
@@ -375,12 +440,6 @@ importers:
       '@kazumigx/ui':
         specifier: workspace:*
         version: link:../../components/ui
-      '@napi-rs/canvas':
-        specifier: ^1.2.1
-        version: 1.2.1
-      koffi:
-        specifier: ^3.3.3
-        version: 3.4.1
     devDependencies:
       '@kazumigx/compiler':
         specifier: workspace:*
@@ -388,6 +447,9 @@ importers:
       '@kazumigx/theme-mizu':
         specifier: workspace:*
         version: link:../../themes/mizu
+      '@napi-rs/canvas':
+        specifier: ^1.2.1
+        version: 1.2.1
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.11
@@ -2671,6 +2733,9 @@ packages:
   '@xmldom/xmldom@0.9.12':
     resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
     engines: {node: '>=14.6'}
+
+  '@xterm/headless@6.0.0':
+    resolution: {integrity: sha512-5Yj1QINYCyzrZtf8OFIHi47iQtI+0qYFPHmouEfG8dHNxbZ9Tb9YGSuLcsEwj9Z+OL75GJqPyJbyoFer80a2Hw==}
 
   accepts@1.3.9:
     resolution: {integrity: sha512-rE953YTErUDjIGLSJLf0OXT8AsdAFY8mI6ghNtJxWLNz5LqNYWCIJ8QfIZlDQI+QtmVUOGB59UrxMVdZ1Kni9Q==}
@@ -6619,6 +6684,8 @@ snapshots:
   '@xmldom/xmldom@0.8.15': {}
 
   '@xmldom/xmldom@0.9.12': {}
+
+  '@xterm/headless@6.0.0': {}
 
   accepts@1.3.9:
     dependencies:

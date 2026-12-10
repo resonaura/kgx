@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "description": "KGX renderer: the KazumiGX native engine (GPUI/GPUIX fork) host adapter, Skia/WebGL canvas, motion, and glass shaders.",
+  "description": "KGX renderer: the KazumiGX native engine (GPUI/GPUIX fork) host adapter, motion, and glass shaders. Canvas is optional (@kazumigx/canvas-kgx).",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -28,9 +28,7 @@
     "@kazumigx/renderer-native": "workspace:*",
     "@kazumigx/shaders": "workspace:*",
     "@kazumigx/ui": "workspace:*",
-    "@gpuix/react": "workspace:*",
-    "@napi-rs/canvas": "^1.2.1",
-    "koffi": "^3.3.3"
+    "@gpuix/react": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
@@ -40,9 +38,16 @@
     "@kazumigx/compiler": "workspace:*",
     "@kazumigx/theme-mizu": "workspace:*",
     "react-dom": "^19.3.1",
-    "@types/react-dom": "~19.3.0"
+    "@types/react-dom": "~19.3.0",
+    "@napi-rs/canvas": "^1.2.1"
   },
   "peerDependencies": {
-    "react": ">=19"
+    "react": ">=19",
+    "@napi-rs/canvas": "^1.2.1"
+  },
+  "peerDependenciesMeta": {
+    "@napi-rs/canvas": {
+      "optional": true
+    }
   }
 }

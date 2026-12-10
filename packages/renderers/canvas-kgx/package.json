@@ -1,0 +1,41 @@
+{
+  "name": "@kazumigx/canvas-kgx",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Optional canvas for the KGX engine renderer: Skia 2D (@napi-rs/canvas) and WebGL2 over native OpenGL (koffi).",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@gpuix/react": "workspace:*",
+    "@kazumigx/host": "workspace:*",
+    "@napi-rs/canvas": "^1.2.1",
+    "koffi": "^3.3.3",
+    "@kazumigx/renderer-kgx": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
+    "react": "^19.3.1",
+    "typescript": "^7.0.2",
+    "@kazumigx/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}
