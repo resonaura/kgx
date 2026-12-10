@@ -17,7 +17,7 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   also cover `apps/` and the engine's TypeScript; inherited engine debt (11 files over 500
   lines, one 39-file test directory, 3 files with `as unknown as`) is recorded in
   `scripts/architecture-baseline.json` and may only shrink. Seven mutations verified
-- [~] K0.8 Private npm registry (Verdaccio), owner-authorized 2026-12-10. Server
+- [+] K0.8 Private npm registry (Verdaccio), owner-authorized 2026-12-10. Server
   `resonaura@192.168.5.117` (Ubuntu 24.04, node, pm2, docker, cloudflared; SSH key auth from
   this Mac works; reachable only on the LAN/VPN). Cloudflare Tunnel route
   `npm.rsnra.com` → `http://localhost:2983` already exists, so Verdaccio listens on 127.0.0.1:2983.
@@ -26,9 +26,17 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   himself (`npm adduser --registry https://npm.rsnra.com`). Never change the server's account
   password; agents do not type passwords. Uplink npmjs for everything except `@kgx/*`.
   Consumers: `.npmrc` `@kgx:registry=https://npm.rsnra.com/`
-- [ ] K0.9 Publish `@kgx/*` to the private registry: build every package's `dist`, a
-      `0.1.0-alpha.N` version line, `files` lists, the native addon per platform (macOS addon
-      needs the LINKEDIT alignment fix first, see K5.0) and the WASM bundle. No placeholder packages
+- [~] K0.9 Publish `@kgx/*` to the registry. Done: account `resonaura` (owner-created, logged in on
+  this Mac via `~/.npmrc`), registration closed (`max_users: -1`, a new user gets 409);
+  `tooling/release/manifests.ts` set every TS package to `0.1.0-alpha.0`, non-private,
+  `publishConfig` with dist exports (`pnpm pack` of `@kgx/ui` checked: 449 files, d.ts present,
+  internal deps resolved); all 30 TS packages build. `tooling/native/linkedit.ts` pads the
+  macOS addon string table (K5.0) and has unit tests. Not published yet: `@kgx/renderer-native`,
+  `@kgx/renderer-canvas` and `@kgx/terminal` need `@kgx/react` → `@kgx/native`, whose binaries
+  must come from CI (K0.6): a GitHub Actions matrix (macOS arm64, Linux x64, Windows x64/arm64)
+  running the napi build, `linkedit.ts` on darwin, `build:web`, then publish with a registry
+  token secret. Publish the TS packages together with the engine, not before.
+  Consumer setup: `.npmrc` `@kgx:registry=https://npm.rsnra.com/` (in KGX README and Haus)
 - [ ] K0.6 CI workflows (TS gate, Rust check, legacy Windows) — reference copy only
 - [+] K0.7 Short names: npm scope `@kgx/*`, CLI `kgx`, native binary `kgx-native`, WASM bundle
   `kgx-web`, repository `resonaura/kgx`. The product stays KazumiGX (prose, `KazumiGX*` types,
