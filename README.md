@@ -31,6 +31,20 @@ pnpm build            # TypeScript packages
 pnpm rust:check       # KazumiGX native with the pinned toolchain
 ```
 
+## CLI
+
+Build the workspace with `pnpm build` and run
+`node apps/cli/dist/bin.js compile theme.scss`. The CLI infers CSS or SCSS from
+the extension. Use `--format css` or `--format scss` with stdin (`-`) or another
+extension. Output is JSON, and diagnostics go to stderr. Syntax errors and
+`--strict` diagnostics exit with status 1 before emitting JSON.
+
+The CLI package exposes `kazumigx` as its executable. With that executable on
+`PATH`, run `kazumigx alias install` to add `kgx` beside it. An existing
+`kgx` command on `PATH` or a file at the destination prevents registration.
+On Windows the installer uses the existing `kazumigx.cmd` package-manager shim.
+The command prints the path it created.
+
 ## Themes in one minute
 
 ```ts

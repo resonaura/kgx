@@ -118,7 +118,10 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   carry selector lists and portable style IR. Unsupported rules and values produce diagnostics.
   SCSS supports Sass variables and nesting with file imports disabled. Four tests cover both
   formats, source locations and file isolation. A mutation verified the `!important` diagnostic.
-- [ ] K4.2 `kazumigx` CLI · K4.3 Theme Studio · K4.4 Benchmarks
+- [+] K4.2 `kazumigx` CLI (`apps/cli`). Compiles CSS/SCSS files or stdin to JSON, with stderr
+  diagnostics and strict mode. `alias install` adds `kgx` beside the launcher after checking PATH
+  and the destination. POSIX alias behavior verified. Windows shim execution unverified.
+- [ ] K4.3 Theme Studio · K4.4 Benchmarks
 
 ## Phase 5 — Haus integration (not started; Haus is untouched)
 
