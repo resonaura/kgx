@@ -105,10 +105,145 @@
       "to": "packages/themes/mizu/src/controls.ts",
       "header": true,
       "patched": true
+    },
+    {
+      "from": "packages/haptics",
+      "to": "packages/platform/haptics",
+      "header": true,
+      "rewrites": [
+        ["'@haus/haptics", "'@kazumigx/haptics"],
+        ["'@haus/touchbar", "'@kazumigx/touchbar"],
+        ["\"@haus/haptics\"", "\"@kazumigx/haptics\""],
+        ["\"@haus/touchbar\"", "\"@kazumigx/touchbar\""]
+      ],
+      "exclude": ["package.json"]
+    },
+    {
+      "from": "packages/touchbar",
+      "to": "packages/platform/touchbar",
+      "header": true,
+      "rewrites": [
+        ["'@haus/haptics", "'@kazumigx/haptics"],
+        ["'@haus/touchbar", "'@kazumigx/touchbar"],
+        ["\"@haus/haptics\"", "\"@kazumigx/haptics\""],
+        ["\"@haus/touchbar\"", "\"@kazumigx/touchbar\""]
+      ],
+      "exclude": ["package.json"]
+    },
+    {
+      "from": "packages/ui/src/renderers/contract.ts",
+      "to": "packages/core/host/src/contract.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/renderers/host-events.ts",
+      "to": "packages/core/host/src/host-events.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/renderers/host-media.ts",
+      "to": "packages/core/host/src/host-media.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./controls/camera/presentation\\.js'", "'./media-layout.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/renderers/typography.ts",
+      "to": "packages/core/host/src/typography.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/renderers/scroll-handle.ts",
+      "to": "packages/core/host/src/scroll-handle.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/renderers/scroll-shadow.ts",
+      "to": "packages/core/host/src/scroll-shadow.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/renderers/host.ts",
+      "to": "packages/core/host/src/host.ts",
+      "header": true,
+      "patched": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/controls/camera/presentation.ts",
+      "to": "packages/core/host/src/media-layout.ts",
+      "header": true
+    },
+    {
+      "from": "packages/ui/src/renderers",
+      "to": "packages/renderers/dom/src",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\./|\\.\\./)(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        ["'\\./(?:wgsl-to-glsl|glsl-prelude)\\.js'", "'@kazumigx/shaders/transpile'"],
+        ["'\\.\\./controls/camera/presentation\\.js'", "'@kazumigx/host'"],
+        ["'\\.\\./web/ambient\\.js'", "'./media/ambient.js'"]
+      ],
+      "exclude": [
+        "contract.ts",
+        "host.ts",
+        "host-events.ts",
+        "host-media.ts",
+        "typography.ts",
+        "scroll-handle.ts",
+        "scroll-shadow.ts",
+        "native-host.ts",
+        "native-ir.ts",
+        "react-native.ts",
+        "camera",
+        "index.ts",
+        "shader/wgsl-lexer.ts",
+        "shader/wgsl-to-glsl.ts",
+        "shader/glsl-prelude.ts"
+      ]
+    },
+    {
+      "from": "packages/ui/src/web/ambient.ts",
+      "to": "packages/renderers/dom/src/media/ambient.ts",
+      "header": true
     }
   ],
   "protect": [
     "crates/gpui/crates/gpui_windows_legacy/src/renderer/soft/pal8_tests.rs",
-    "crates/gpui/crates/gpui_windows_legacy/src/renderer/soft/liquid_glass_tests.rs"
+    "crates/gpui/crates/gpui_windows_legacy/src/renderer/soft/liquid_glass_tests.rs",
+    "packages/renderers/dom/src/dom-host.tsx",
+    "packages/renderers/dom/src/video.tsx",
+    "packages/renderers/dom/src/dom-liquid-glass.tsx",
+    "packages/renderers/dom/src/shader/index.ts"
   ]
 }

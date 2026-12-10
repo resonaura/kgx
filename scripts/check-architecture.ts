@@ -10,11 +10,13 @@ const problems: string[] = [];
 
 /** Lower layers may never import higher ones. Groups set the default rank; the IR spine is ranked per package. */
 const LAYERS: Readonly<Record<string, number>> = {
+  platform: 1,
   graphics: 2,
   core: 2,
   themes: 4,
   renderers: 5,
-  hosts: 6,
+  components: 6,
+  hosts: 7,
 };
 const PACKAGE_RANK: Readonly<Record<string, number>> = {
   '@kazumigx/shaders': 0,
@@ -92,7 +94,7 @@ for (const top of ['packages', 'tooling', 'scripts']) {
     if (authored.length > 25)
       problems.push(`${relative(root, dir)}: ${authored.length} source files (max 25)`);
     for (const file of authored) {
-      const lines = readFileSync(file, 'utf8').split('\n').length;
+      const lines = readFileSync(file, 'utf8').replace(/\n$/, '').split('\n').length;
       if (lines > 500) problems.push(`${relative(root, file)}: ${lines} lines (max 500)`);
       const text = readFileSync(file, 'utf8');
       for (const banned of FORBIDDEN)
