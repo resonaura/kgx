@@ -41,8 +41,12 @@ jobs:
         include:
           - os: macos-15
             target: aarch64-apple-darwin
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
           - os: windows-2025
             target: x86_64-pc-windows-msvc
           - os: windows-11-arm
@@ -67,7 +71,16 @@ jobs:
             libxcb1-dev libasound2-dev libfontconfig1-dev libssl-dev libvulkan-dev
       - if: runner.os == 'macOS'
         name: Metal toolchain
-        run: xcrun --sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+        run: |
+          # The Intel image's default Xcode lacks a working Metal compiler; Haus pinned 26.3 there.
+          if [ "${{ matrix.target }}" = x86_64-apple-darwin ] && [ -d /Applications/Xcode_26.3.app ]; then
+            echo DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer >> "$GITHUB_ENV"
+            export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+          fi
+          xcrun --sdk macosx metal --version || {
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun --sdk macosx metal --version
+          }
       - name: Rust ${{ env.RUST_TOOLCHAIN }}
         run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
       - name: Build the addon
