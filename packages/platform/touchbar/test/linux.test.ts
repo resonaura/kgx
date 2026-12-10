@@ -91,7 +91,7 @@ it('connects the compositor client end to end, rejects stale/disabled controls a
   }
 });
 
-it('keeps a single bridge owner even when Electron and GPUIX start together', async () => {
+it('keeps a single bridge owner even when Electron and KazumiGX start together', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'haus-bar-owner-')),
     path = join(directory, 'control.sock');
   const server = linuxTouchBar(

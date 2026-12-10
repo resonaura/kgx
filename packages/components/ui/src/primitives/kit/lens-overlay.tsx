@@ -30,7 +30,7 @@ const HIDDEN_LENS_LAYER: ImperativeLayerValues = {
  * Imperative controller for lifted Liquid Glass lenses.
  * Keeps `<LensOverlay>` mounted at `opacity: 0` when idle so press, drag, and settle
  * produce zero React commits and zero retained-tree structural mutations, while both
- * GPUIX Metal (`opacity <= 0` early exit) and DOM (`visibility: hidden`) skip all
+ * KazumiGX Metal (`opacity <= 0` early exit) and DOM (`visibility: hidden`) skip all
  * backdrop/shader work when hidden.
  */
 export class LensController {

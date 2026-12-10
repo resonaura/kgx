@@ -3,14 +3,12 @@
  * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
  * SPDX-License-Identifier: GPL-3.0-or-later.
  *
- * React Native renderer: native views (never an opaque canvas) for platform gestures,
- * accessibility, autofill, and dynamic type; plus the native scene-graph IR compiler.
+ * KazumiGX renderer: `KGX_CONTENT_HOST` renders the shared component tree through `@kazumigx/react`
+ * (native KGX on modern desktops, and the same bundle inside the legacy Windows host).
+ * Applications add their own leaves by spreading it: `{ ...KGX_CONTENT_HOST, renderX }`.
  */
 
-export * from './canvas/index.js';
+export { CANVAS_MISSING_MESSAGE } from './canvas.js';
 export * from './host.js';
-export * from './native-host.js';
-export * from './native-ir.js';
-export * from './react-native.js';
-
-export * from './aliases.js';
+export * from './scroll-view.js';
+export * from './style.js';

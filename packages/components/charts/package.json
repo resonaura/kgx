@@ -1,0 +1,41 @@
+{
+  "name": "@kazumigx/charts",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Renderer-neutral charts for KazumiGX: scene builders, decimation, curves, Canvas 2D and SVG painters, live sparklines and chart cards.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kazumigx/host": "workspace:*",
+    "@kazumigx/ir": "workspace:*",
+    "@kazumigx/theme-mizu": "workspace:*",
+    "@kazumigx/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

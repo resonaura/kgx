@@ -10,8 +10,8 @@ const code = (path: string): string =>
     .join('\n')
     .trim();
 
-it('the GPUIX native copy of liquid-glass.wgsl matches the canonical shader (comments aside)', () => {
-  expect(code('crates/gpuix/packages/native/src/shaders/liquid-glass.wgsl')).toBe(
+it('the KazumiGX native copy of liquid-glass.wgsl matches the canonical shader (comments aside)', () => {
+  expect(code('crates/engine/packages/native/src/shaders/liquid-glass.wgsl')).toBe(
     code('packages/graphics/shaders/src/wgsl/liquid-glass.wgsl'),
   );
 });

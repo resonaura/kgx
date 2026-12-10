@@ -31,7 +31,7 @@ const MUTATING_2D_METHODS = new Set<string | symbol>([
 
 /**
  * Skia-backed HTML5 2D canvas surface (`@napi-rs/canvas`) that tracks mutating draw calls
- * and coalesces straight-RGBA uploads into GPUI's GPU texture via `onPresent`.
+ * and coalesces straight-RGBA uploads into KGX's GPU texture via `onPresent`.
  */
 export class NativeCanvas2dSurface {
   private skia: Canvas;

@@ -159,7 +159,7 @@ function buildSignature(
 
 /**
  * Resolves any `ShaderMaterialIR` (built-in `haus.liquid-glass.v1` or custom WGSL/GLSL shader)
- * into a single canonical uniform/corner/color layout shared 1:1 by GPUIX and Web/Electron.
+ * into a single canonical uniform/corner/color layout shared 1:1 by KazumiGX and Web/Electron.
  */
 export function resolveShaderBackdrop(
   material: ShaderMaterialIR,
@@ -302,7 +302,7 @@ export function resolveShaderBackdrop(
     };
   }
 
-  // Generic custom ShaderPassDescriptor: pack scalar/vector uniforms into GPUI params[0..15]
+  // Generic custom ShaderPassDescriptor: pack scalar/vector uniforms into KGX params[0..15]
   // and color uniforms into colors[0..3] in deterministic declaration order.
   const params = Array.from({ length: 16 }, () => 0);
   const colors: RgbaFloatTuple[] = [

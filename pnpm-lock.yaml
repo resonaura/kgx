@@ -5,8 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@gpuix/native': workspace:*
-  '@gpuix/react': workspace:*
+  '@kazumigx/native': workspace:*
+  '@kazumigx/react': workspace:*
 
 importers:
 
@@ -31,7 +31,7 @@ importers:
         specifier: ^5.0.5
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(terser@5.51.4))
 
-  crates/gpuix/packages/native:
+  crates/engine/packages/native:
     dependencies:
       eventsource-parser:
         specifier: ^4.1.0
@@ -53,9 +53,9 @@ importers:
         specifier: ^4.0.18
         version: 4.1.12(@types/node@25.9.12)(vite@8.4.2(@types/node@25.9.12)(terser@5.51.4))
 
-  crates/gpuix/packages/react:
+  crates/engine/packages/react:
     dependencies:
-      '@gpuix/native':
+      '@kazumigx/native':
         specifier: workspace:*
         version: link:../native
       react:
@@ -87,11 +87,85 @@ importers:
         specifier: ^4.0.18
         version: 4.1.12(@types/node@25.9.12)(vite@8.4.2(@types/node@25.9.12)(terser@5.51.4))
 
+  packages/components/canvas:
+    dependencies:
+      '@kazumigx/host':
+        specifier: workspace:*
+        version: link:../../core/host
+      '@kazumigx/ir':
+        specifier: workspace:*
+        version: link:../../core/ir
+      '@kazumigx/ui':
+        specifier: workspace:*
+        version: link:../ui
+    devDependencies:
+      '@kazumigx/renderer-mobile':
+        specifier: workspace:*
+        version: link:../../renderers/mobile
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ~19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/components/charts:
+    dependencies:
+      '@kazumigx/host':
+        specifier: workspace:*
+        version: link:../../core/host
+      '@kazumigx/ir':
+        specifier: workspace:*
+        version: link:../../core/ir
+      '@kazumigx/theme-mizu':
+        specifier: workspace:*
+        version: link:../../themes/mizu
+      '@kazumigx/ui':
+        specifier: workspace:*
+        version: link:../ui
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ~19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/components/terminal:
     dependencies:
-      '@gpuix/react':
+      '@kazumigx/react':
         specifier: workspace:*
-        version: link:../../../crates/gpuix/packages/react
+        version: link:../../../crates/engine/packages/react
       '@kazumigx/canvas-kgx':
         specifier: workspace:*
         version: link:../../renderers/canvas-kgx
@@ -138,9 +212,9 @@ importers:
       '@kazumigx/renderer-dom':
         specifier: workspace:*
         version: link:../../renderers/dom
-      '@kazumigx/renderer-native':
+      '@kazumigx/renderer-mobile':
         specifier: workspace:*
-        version: link:../../renderers/native
+        version: link:../../renderers/mobile
       '@kazumigx/shaders':
         specifier: workspace:*
         version: link:../../graphics/shaders
@@ -342,9 +416,9 @@ importers:
         specifier: ^3.3.3
         version: 3.4.1
     devDependencies:
-      '@gpuix/native':
+      '@kazumigx/native':
         specifier: workspace:*
-        version: link:../../../crates/gpuix/packages/native
+        version: link:../../../crates/engine/packages/native
       '@napi-rs/keyring':
         specifier: 2.1.2
         version: 2.1.2
@@ -420,15 +494,15 @@ importers:
 
   packages/renderers/canvas-kgx:
     dependencies:
-      '@gpuix/react':
+      '@kazumigx/react':
         specifier: workspace:*
-        version: link:../../../crates/gpuix/packages/react
+        version: link:../../../crates/engine/packages/react
       '@kazumigx/host':
         specifier: workspace:*
         version: link:../../core/host
-      '@kazumigx/renderer-kgx':
+      '@kazumigx/renderer-native':
         specifier: workspace:*
-        version: link:../kgx
+        version: link:../native
       '@napi-rs/canvas':
         specifier: ^1.2.1
         version: 1.2.1
@@ -436,6 +510,12 @@ importers:
         specifier: ^3.3.3
         version: 3.4.1
     devDependencies:
+      '@kazumigx/charts':
+        specifier: workspace:*
+        version: link:../../components/charts
+      '@kazumigx/ir':
+        specifier: workspace:*
+        version: link:../../core/ir
       '@kazumigx/ui':
         specifier: workspace:*
         version: link:../../components/ui
@@ -483,11 +563,42 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/renderers/kgx:
+  packages/renderers/mobile:
     dependencies:
-      '@gpuix/react':
+      '@kazumigx/host':
         specifier: workspace:*
-        version: link:../../../crates/gpuix/packages/react
+        version: link:../../core/host
+      '@kazumigx/ir':
+        specifier: workspace:*
+        version: link:../../core/ir
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      expo-gl:
+        specifier: ~58.0.4
+        version: 58.0.4(expo@58.0.26)(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-native:
+        specifier: 0.88.1
+        version: 0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
+      react-native-svg:
+        specifier: 15.16.0
+        version: 15.16.0(react-native@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/renderers/native:
+    dependencies:
+      '@kazumigx/react':
+        specifier: workspace:*
+        version: link:../../../crates/engine/packages/react
       '@kazumigx/host':
         specifier: workspace:*
         version: link:../../core/host
@@ -497,9 +608,9 @@ importers:
       '@kazumigx/renderer-dom':
         specifier: workspace:*
         version: link:../dom
-      '@kazumigx/renderer-native':
+      '@kazumigx/renderer-mobile':
         specifier: workspace:*
-        version: link:../native
+        version: link:../mobile
       '@kazumigx/shaders':
         specifier: workspace:*
         version: link:../../graphics/shaders
@@ -537,37 +648,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
-  packages/renderers/native:
-    dependencies:
-      '@kazumigx/host':
-        specifier: workspace:*
-        version: link:../../core/host
-      '@kazumigx/ir':
-        specifier: workspace:*
-        version: link:../../core/ir
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.5
-        version: 26.6.11
-      '@types/react':
-        specifier: ~19.3.0
-        version: 19.3.3
-      expo-gl:
-        specifier: ~58.0.4
-        version: 58.0.4(expo@58.0.26)(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-native:
-        specifier: 0.88.1
-        version: 0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
-      react-native-svg:
-        specifier: 15.16.0
-        version: 15.16.0(react-native@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1149,6 +1229,9 @@ packages:
   '@babel/types@7.29.18':
     resolution: {integrity: sha512-mE7CnaDw8d6YZeACu9N6OVAI/XJ0G4QmWGBfQ0jC+1UOvZheAwPeygLhDZ1sCce9lR4q/NuCfa4r6Jqs86Mgcg==}
     engines: {node: '>=6.9.0'}
+
+  '@dimforge/rapier3d-compat@0.12.0':
+    resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
 
   '@electron-internal/extract-zip@1.0.11':
     resolution: {integrity: sha512-CJnEAEpghOV29cBCQCLUptZOwW4ttzFuSvGsRHwSbbSb03C/mo5crmt8Q3dpS1AC2L/KtYS3I1R+DSAHaUzZjA==}
@@ -2651,6 +2734,9 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@tweenjs/tween.js@23.1.3':
+    resolution: {integrity: sha512-vJmvvwFxYuGnF2axRtPYocag6Clbb5YS7kLL+SO/TeVFzHqDIWrNKYtcsPMibjDx9O+bu+psAy9NKfWklassUA==}
+
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
 
@@ -2714,6 +2800,15 @@ packages:
 
   '@types/source-map@0.5.2':
     resolution: {integrity: sha512-++w4WmMbk3dS3UeHGzAG+xJOSz5Xqtjys/TBkqG3qp3SeWE7Wwezqe5eB7B51cxUyh4PW7bwVotpsLdBK0D8cw==}
+
+  '@types/stats.js@0.17.4':
+    resolution: {integrity: sha512-jIBvWWShCvlBqBNIZt0KAshWpvSjhkwkEu4ZUcASoAvhmrgAUI2t1dXrjSL4xXVLB4FznPrIsX3nKXFl/Dt4vA==}
+
+  '@types/three@0.187.0':
+    resolution: {integrity: sha512-v+vKNarUtk4n2QRZ4+CN5ygMM0ARUjXjIQl0R/unMUfmStFeVqGbgqarbrpoGTXRZoulSH16ePrVJVxPJEbMUA==}
+
+  '@types/webxr@0.5.24':
+    resolution: {integrity: sha512-h8fgEd/DpoS9CBrjEQXR+dIDraopAEfu4wYVNY2tEPwk60stPWhvZMf4Foo5FakuQ7HFZoa8WceaWFervK2Ovg==}
 
   '@types/ws@7.4.7':
     resolution: {integrity: sha512-JQbbmxZTZehdc2iszGKs5oC3NFnjeay7mtAWrdt7qNtAVK0g19muApzAy4bm9byz79xa2ZnO/BOBC2R8RC5Lww==}
@@ -3467,6 +3562,9 @@ packages:
   fetch-nodeshim@0.4.11:
     resolution: {integrity: sha512-mdKkKZtNfL3PAK940FSnTgA5XhsGP2IZTE4mv6UoJxixPnslS2oG02Oz06BzH88QwDOJtXRaFqABIJ2Zha6h2A==}
 
+  fflate@0.8.3:
+    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
+
   fill-range@7.1.1:
     resolution: {integrity: sha512-YsGpe3WHLK8ZYi4tWDg2Jy3ebRz2rXowDxnld4bkQB00cc/1Zw9AWnC0i9ztDJitivtQvaI9KaLyKrc+hBW0yg==}
     engines: {node: '>=8'}
@@ -3777,6 +3875,9 @@ packages:
 
   merge-stream@2.0.0:
     resolution: {integrity: sha512-abv/qOcuPfk3URPfDzmZU1LKmuw8kT+0nIHvKrKgFrwifol/doWcdA4ZqsWQ8ENrFKkd67Mfpo/LovbIUsbt3w==}
+
+  meshoptimizer@1.1.1:
+    resolution: {integrity: sha512-oRFNWJRDA/WTrVj7NWvqa5HqE1t9MYDj2VaWirQCzCCrAd2GHrqR/sQezCxiWATPNlKTcRaPRHPJwIRoPBAp5g==}
 
   metro-babel-transformer@0.87.1:
     resolution: {integrity: sha512-orvRIGpb0yK1yMbk5YP3dhVKjmoxUkRB9fdltGJxNppEqus/1tFpNuf9KnGFR3Qjg0izoUrJ4z6WgoBvdkXPrA==}
@@ -4442,6 +4543,9 @@ packages:
     resolution: {integrity: sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==}
     engines: {node: '>=10'}
     hasBin: true
+
+  three@0.187.0:
+    resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
 
   throat@5.0.0:
     resolution: {integrity: sha512-fcwX4mndzpLQKBS1DVYhGAcYaYt7vsHNIvQV+WXMvnow5cgjPphq5CaayLaGsjRdSCKZFNGt7/GYAuXaNOiYCA==}
@@ -5234,6 +5338,8 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
+
+  '@dimforge/rapier3d-compat@0.12.0': {}
 
   '@electron-internal/extract-zip@1.0.11': {}
 
@@ -6731,6 +6837,8 @@ snapshots:
   '@turbo/windows-arm64@2.11.13':
     optional: true
 
+  '@tweenjs/tween.js@23.1.3': {}
+
   '@tybys/wasm-util@0.10.5':
     dependencies:
       tslib: 2.9.1
@@ -6807,6 +6915,19 @@ snapshots:
       csstype: 3.2.4
 
   '@types/source-map@0.5.2': {}
+
+  '@types/stats.js@0.17.4': {}
+
+  '@types/three@0.187.0':
+    dependencies:
+      '@dimforge/rapier3d-compat': 0.12.0
+      '@tweenjs/tween.js': 23.1.3
+      '@types/stats.js': 0.17.4
+      '@types/webxr': 0.5.24
+      fflate: 0.8.3
+      meshoptimizer: 1.1.1
+
+  '@types/webxr@0.5.24': {}
 
   '@types/ws@7.4.7':
     dependencies:
@@ -7591,6 +7712,8 @@ snapshots:
 
   fetch-nodeshim@0.4.11: {}
 
+  fflate@0.8.3: {}
+
   fill-range@7.1.1:
     dependencies:
       to-regex-range: 5.0.1
@@ -7867,6 +7990,8 @@ snapshots:
   memoize-one@5.2.1: {}
 
   merge-stream@2.0.0: {}
+
+  meshoptimizer@1.1.1: {}
 
   metro-babel-transformer@0.87.1(supports-color@8.1.1):
     dependencies:
@@ -8921,6 +9046,8 @@ snapshots:
       acorn: 8.19.0
       commander: 2.20.3
       source-map-support: 0.5.21
+
+  three@0.187.0: {}
 
   throat@5.0.0: {}
 

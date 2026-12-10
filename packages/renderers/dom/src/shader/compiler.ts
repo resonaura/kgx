@@ -8,7 +8,7 @@
 import { PROBE_VERTEX_SHADER_GLSL, buildProbeFragmentShaderGlsl } from './probe-glsl.js';
 import type { CompiledSvgBackdropFilter, UniformOverlaySpec } from './svg-filter.js';
 import type { ResolvedShaderBackdrop } from './uniforms.js';
-import { transpileGpuiWgslToGlsl } from '@kazumigx/shaders/transpile';
+import { transpileKgxWgslToGlsl } from '@kazumigx/shaders/transpile';
 
 const MAX_CACHE_ENTRIES = 96;
 const MAX_DISP_TEX_DIM = 320;
@@ -37,7 +37,7 @@ interface CompiledProgramEntry {
 
 const transpiledSourceCache = new Map<string, string | null>();
 
-/** Resolves a GPUI-dialect WGSL/GLSL `shade(ShaderInput)` body to GLSL ES 3.00, or `null` if incompatible. */
+/** Resolves a KGX-dialect WGSL/GLSL `shade(ShaderInput)` body to GLSL ES 3.00, or `null` if incompatible. */
 export function resolveShadeBodyGlsl(resolved: ResolvedShaderBackdrop): string | null {
   if (resolved.glsl && /\bvec4\s+shade\s*\(\s*ShaderInput\b/.test(resolved.glsl)) {
     return resolved.glsl;
@@ -47,7 +47,7 @@ export function resolveShadeBodyGlsl(resolved: ResolvedShaderBackdrop): string |
   const cached = transpiledSourceCache.get(wgsl);
   if (cached !== undefined) return cached;
   try {
-    const glsl = transpileGpuiWgslToGlsl(wgsl);
+    const glsl = transpileKgxWgslToGlsl(wgsl);
     const valid = /\bvec4\s+shade\s*\(\s*ShaderInput\b/.test(glsl) ? glsl : null;
     transpiledSourceCache.set(wgsl, valid);
     return valid;

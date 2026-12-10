@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { GPUI_SHADER_GLSL_PRELUDE } from '@kazumigx/shaders/transpile';
+import { KGX_SHADER_GLSL_PRELUDE } from '@kazumigx/shaders/transpile';
 
 export const PROBE_VERTEX_SHADER_GLSL = `#version 300 es
 precision highp float;
@@ -60,7 +60,7 @@ vec4 sample_backdrop(vec2 uv) {
 `;
 
 const PROBE_FOOTER_GLSL = `
-ShaderInput gpui_make_input(vec2 uv) {
+ShaderInput kgx_make_input(vec2 uv) {
     vec2 sz = max(u_logical_size, vec2(1.0));
     vec2 pos = uv * sz;
     vec2 half_size = sz * 0.5;
@@ -80,7 +80,7 @@ ShaderInput gpui_make_input(vec2 uv) {
     return inp;
 }
 
-float gpui_edge_sample_coord(int idx, float extent) {
+float kgx_edge_sample_coord(int idx, float extent) {
     const float EDGE_PX[8] = float[8](0.5, 1.0, 2.0, 3.5, 6.0, 9.0, 13.0, 20.0);
     float half_ext = max(extent * 0.5, 0.5);
     if (idx < 8) {
@@ -96,7 +96,7 @@ float gpui_edge_sample_coord(int idx, float extent) {
     return clamp(mix(low, high, t) / max(extent, 1.0), 0.0, 1.0);
 }
 
-vec2 gpui_encode_u16(float value, float min_v, float max_v) {
+vec2 kgx_encode_u16(float value, float min_v, float max_v) {
     float norm = clamp((value - min_v) / max(max_v - min_v, 1e-6), 0.0, 1.0);
     float q = floor(norm * 65535.0 + 0.5);
     float hi = floor(q / 256.0);
@@ -104,7 +104,7 @@ vec2 gpui_encode_u16(float value, float min_v, float max_v) {
     return vec2(hi / 255.0, lo / 255.0);
 }
 
-float gpui_mat3_row_major(mat3 m, int slot) {
+float kgx_mat3_row_major(mat3 m, int slot) {
     if (slot == 0) return m[0].x;
     if (slot == 1) return m[1].x;
     if (slot == 2) return m[2].x;
@@ -116,7 +116,7 @@ float gpui_mat3_row_major(mat3 m, int slot) {
     return m[2].z;
 }
 
-void gpui_eval_affine(
+void kgx_eval_affine(
     ShaderInput inp,
     out vec4 y_mid,
     out mat3 jac,
@@ -153,7 +153,7 @@ void gpui_eval_affine(
     c_add = max(c_zero - vec3(alpha_over), vec3(0.0));
 }
 
-void gpui_eval_disp(
+void kgx_eval_disp(
     ShaderInput inp,
     vec3 y_mid_rgb,
     mat3 jac,
@@ -182,7 +182,7 @@ void gpui_eval_disp(
     }
 }
 
-vec4 gpui_encode_disp(vec2 d) {
+vec4 kgx_encode_disp(vec2 d) {
     float span = max(u_max_disp, 0.001);
     float rx = (128.0 + clamp(d.x / span, -1.0, 1.0) * 127.0) / 255.0;
     float gy = (128.0 + clamp(d.y / span, -1.0, 1.0) * 127.0) / 255.0;
@@ -192,7 +192,7 @@ vec4 gpui_encode_disp(vec2 d) {
 void main() {
     if (u_pass == 6) {
         int slot = int(floor(gl_FragCoord.x));
-        ShaderInput center_inp = gpui_make_input(vec2(0.5, 0.5));
+        ShaderInput center_inp = kgx_make_input(vec2(0.5, 0.5));
         vec4 y_mid;
         mat3 jac;
         float t_avg;
@@ -200,15 +200,15 @@ void main() {
         float alpha_over;
         vec3 c_over_premul;
         vec3 c_add;
-        gpui_eval_affine(center_inp, y_mid, jac, t_avg, c_zero, alpha_over, c_over_premul, c_add);
+        kgx_eval_affine(center_inp, y_mid, jac, t_avg, c_zero, alpha_over, c_over_premul, c_add);
 
         if (slot < 9) {
-            vec2 enc = gpui_encode_u16(gpui_mat3_row_major(jac, slot), -4.0, 4.0);
+            vec2 enc = kgx_encode_u16(kgx_mat3_row_major(jac, slot), -4.0, 4.0);
             outColor = vec4(enc, 0.0, 1.0);
         } else if (slot == 9) {
             outColor = vec4(clamp(c_over_premul, vec3(0.0), vec3(1.0)), alpha_over);
         } else if (slot == 10) {
-            vec2 t_enc = gpui_encode_u16(t_avg, 0.0, 4.0);
+            vec2 t_enc = kgx_encode_u16(t_avg, 0.0, 4.0);
             outColor = vec4(t_enc, clamp(y_mid.a, 0.0, 1.0), 1.0);
         } else if (slot == 11) {
             outColor = vec4(clamp(c_add, vec3(0.0), vec3(1.0)), 1.0);
@@ -223,14 +223,14 @@ void main() {
         int ix = clamp(int(floor(gl_FragCoord.x)), 0, 31);
         int iy = clamp(int(floor(u_fb_size.y - gl_FragCoord.y)), 0, 31);
         uv = vec2(
-            gpui_edge_sample_coord(ix, u_logical_size.x),
-            gpui_edge_sample_coord(iy, u_logical_size.y)
+            kgx_edge_sample_coord(ix, u_logical_size.x),
+            kgx_edge_sample_coord(iy, u_logical_size.y)
         );
     } else {
         uv = vec2(gl_FragCoord.x / u_fb_size.x, 1.0 - gl_FragCoord.y / u_fb_size.y);
     }
 
-    ShaderInput inp = gpui_make_input(uv);
+    ShaderInput inp = kgx_make_input(uv);
     vec4 y_mid;
     mat3 jac;
     float t_avg;
@@ -238,7 +238,7 @@ void main() {
     float alpha_over;
     vec3 c_over_premul;
     vec3 c_add;
-    gpui_eval_affine(inp, y_mid, jac, t_avg, c_zero, alpha_over, c_over_premul, c_add);
+    kgx_eval_affine(inp, y_mid, jac, t_avg, c_zero, alpha_over, c_over_premul, c_add);
 
     if (y_mid.a <= 0.01) {
         if (u_pass == 0) outColor = vec4(0.0);
@@ -265,7 +265,7 @@ void main() {
 
     vec3 dx_rgb;
     vec3 dy_rgb;
-    gpui_eval_disp(inp, y_mid.rgb, jac, dx_rgb, dy_rgb);
+    kgx_eval_disp(inp, y_mid.rgb, jac, dx_rgb, dy_rgb);
 
     if (u_pass == 0) {
         float max_d = max(
@@ -288,16 +288,16 @@ void main() {
         return;
     }
 
-    if (u_pass == 1) outColor = gpui_encode_disp(vec2(dx_rgb.g, dy_rgb.g));
-    else if (u_pass == 2) outColor = gpui_encode_disp(vec2(dx_rgb.r, dy_rgb.r));
-    else outColor = gpui_encode_disp(vec2(dx_rgb.b, dy_rgb.b));
+    if (u_pass == 1) outColor = kgx_encode_disp(vec2(dx_rgb.g, dy_rgb.g));
+    else if (u_pass == 2) outColor = kgx_encode_disp(vec2(dx_rgb.r, dy_rgb.r));
+    else outColor = kgx_encode_disp(vec2(dx_rgb.b, dy_rgb.b));
 }
 `;
 
 /**
- * Wraps a transpiled (or native GPUI-style `vec4 shade(ShaderInput)`) GLSL ES 3.00 body
+ * Wraps a transpiled (or native KGX-style `vec4 shade(ShaderInput)`) GLSL ES 3.00 body
  * in the WebGL2 probe harness used to compile any backdrop shader into an SVG `<filter>`.
  */
 export function buildProbeFragmentShaderGlsl(shadeBodyGlsl: string): string {
-  return `${PROBE_HEADER_GLSL}\n${GPUI_SHADER_GLSL_PRELUDE}\n${shadeBodyGlsl}\n${PROBE_FOOTER_GLSL}`;
+  return `${PROBE_HEADER_GLSL}\n${KGX_SHADER_GLSL_PRELUDE}\n${shadeBodyGlsl}\n${PROBE_FOOTER_GLSL}`;
 }

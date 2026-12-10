@@ -7,9 +7,9 @@ import { expect, it } from 'vitest';
 import { acquireProcessOwner } from '../src/owner.js';
 
 it.skipIf(process.platform !== 'darwin' && process.platform !== 'linux')(
-  'fences a second GPUIX session owner until the first descriptor is released',
+  'fences a second KazumiGX session owner until the first descriptor is released',
   async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'haus-gpuix-owner-'));
+    const directory = await mkdtemp(join(tmpdir(), 'haus-kazumigx-owner-'));
     try {
       const owner = await acquireProcessOwner(directory);
       try {
@@ -28,7 +28,7 @@ it.skipIf(process.platform !== 'darwin' && process.platform !== 'linux')(
 );
 
 it('enforces single-owner fencing and releases handles cleanly on Windows', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'haus-gpuix-win-owner-'));
+  const directory = await mkdtemp(join(tmpdir(), 'haus-kazumigx-win-owner-'));
   let locked = false;
   let closedFd: number | undefined;
   const lockFileDescriptor = (fd: number, platform: NodeJS.Platform) => {
@@ -59,7 +59,7 @@ it('enforces single-owner fencing and releases handles cleanly on Windows', asyn
 });
 
 it('rejects unsupported operating systems cleanly', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'haus-gpuix-unsupported-owner-'));
+  const directory = await mkdtemp(join(tmpdir(), 'haus-kazumigx-unsupported-owner-'));
   try {
     await expect(acquireProcessOwner(directory, { platform: 'freebsd' })).rejects.toThrow(
       'only supported on macOS, Windows, and Linux',

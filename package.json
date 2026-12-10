@@ -8,7 +8,7 @@
     "node": ">=24.11.0"
   },
   "scripts": {
-    "build": "pnpm gpuix:js && turbo run build --filter=@kazumigx/* --only",
+    "build": "pnpm engine:js && turbo run build --filter=@kazumigx/* --filter=!@kazumigx/native --filter=!@kazumigx/react --only",
     "typecheck": "turbo run typecheck",
     "test": "vitest run",
     "lint": "oxlint --deny-warnings",
@@ -16,12 +16,12 @@
     "format:check": "prettier --check .",
     "architecture:check": "node scripts/check-architecture.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm architecture:check && pnpm test",
-    "rust:check": "node scripts/cargo.ts crates/gpuix/packages/native check --release --lib --features gpui_platform/runtime_shaders",
+    "rust:check": "node scripts/cargo.ts crates/engine/packages/native check --release --lib --features kgx_platform/runtime_shaders",
     "legacy:verify:win95": "node packages/hosts/legacy/verify/verify-pe-win95.mjs",
     "legacy:verify:xp": "node packages/hosts/legacy/verify/verify-pe-xp.mjs",
-    "build:native": "turbo run build --filter=@gpuix/*",
-    "gpuix:js": "pnpm --filter @gpuix/native run build:js && pnpm --filter @gpuix/react run build",
-    "aliases": "node tooling/aliases/run.ts"
+    "build:native": "turbo run build --filter=@kazumigx/native --filter=@kazumigx/react",
+    "aliases": "node tooling/aliases/run.ts",
+    "engine:js": "pnpm --filter @kazumigx/native run build:js && pnpm --filter @kazumigx/react run build"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

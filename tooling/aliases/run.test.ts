@@ -39,13 +39,14 @@ describe('generated aliases', () => {
 
   it('cover the expected public entries', () => {
     expect(aliased.map((t) => relative(ROOT, t.entry)).sort()).toEqual([
+      'packages/components/charts/src/index.ts',
       'packages/components/ui/src/index.ts',
       'packages/components/ui/src/motion.ts',
       'packages/core/host/src/index.ts',
       'packages/core/ir/src/index.ts',
       'packages/renderers/dom/src/index.ts',
-      'packages/renderers/native/src/compilers.ts',
-      'packages/renderers/native/src/index.ts',
+      'packages/renderers/mobile/src/compilers.ts',
+      'packages/renderers/mobile/src/index.ts',
     ]);
   });
 

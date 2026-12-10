@@ -70,7 +70,7 @@ function encodeFunctionKey(fnNum: number, input: TerminalKeyInput): string {
   return encodeTildeKey(codes[fnNum] ?? 15, input);
 }
 
-/** Encodes a GPUIX keyboard event into either a terminal UI shortcut action or VT100/xterm PTY bytes. */
+/** Encodes a KazumiGX keyboard event into either a terminal UI shortcut action or VT100/xterm PTY bytes. */
 export function encodeTerminalKeyEvent(
   input: TerminalKeyInput,
   modes: TerminalKeyModes,

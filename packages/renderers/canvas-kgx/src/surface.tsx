@@ -1,4 +1,4 @@
-/* @jsxImportSource @gpuix/react */
+/* @jsxImportSource @kazumigx/react */
 /*
  * KazumiGX — originally developed as part of Haus.
  * Copyright © 2026 Andrii Vynohradov. All rights reserved.
@@ -14,8 +14,8 @@ import type {
   KeyEvent,
   PublicInstance,
   StyleDesc,
-} from '@gpuix/react';
-import { useGpuix } from '@gpuix/react';
+} from '@kazumigx/react';
+import { useKazumiGX } from '@kazumigx/react';
 import type { HostCanvasProps } from '@kazumigx/host';
 import type { HostSurfacePointerEvent } from '@kazumigx/host';
 import { KgxCanvasElement, installKgxCanvasGlobals } from './element.js';
@@ -48,7 +48,7 @@ function assignRef(ref: HostCanvasProps['canvasRef'], value: KgxCanvasElement | 
 }
 
 /**
- * Native GPUIX `<CanvasSurface />` implementation backed by `KgxCanvasElement` (Skia 2D +
+ * Native KazumiGX `<CanvasSurface />` implementation backed by `KgxCanvasElement` (Skia 2D +
  * hardware OpenGL Core WebGL 2) composited directly onto a GPU-resident `<img>` texture.
  */
 export function KgxCanvas({
@@ -64,7 +64,7 @@ export function KgxCanvas({
   onFocusChange,
 }: KgxCanvasProps) {
   installKgxCanvasGlobals();
-  const { renderer } = useGpuix();
+  const { renderer } = useKazumiGX();
   const containerRef = useRef<PublicInstance>(null);
   const imageRef = useRef<ImgInstance>(null);
   const elementRef = useRef<KgxCanvasElement | null>(null);

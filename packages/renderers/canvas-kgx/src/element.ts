@@ -6,7 +6,7 @@
  */
 
 import { createCanvas, ImageData as SkiaImageData, type SKRSContext2D } from '@napi-rs/canvas';
-import type { ImgInstance } from '@gpuix/react';
+import type { ImgInstance } from '@kazumigx/react';
 import { NativeCanvas2dSurface } from './canvas-2d.js';
 import { createNativeWebGL2Context, type NativeWebGL2Context } from './webgl/context.js';
 import type { ExtractedImageSource } from './webgl/framebuffer.js';
@@ -50,7 +50,7 @@ function createMiniDocument() {
 }
 
 /**
- * HTML5 `<canvas>`-compatible element for GPUIX supporting BOTH Skia Canvas 2D
+ * HTML5 `<canvas>`-compatible element for KazumiGX supporting BOTH Skia Canvas 2D
  * (`CanvasRenderingContext2D`) and hardware-accelerated OpenGL Core WebGL 2
  * (`WebGL2RenderingContext`, compatible with Three.js `THREE.WebGLRenderer`).
  */
@@ -205,7 +205,7 @@ export class KgxCanvasElement {
     this.dispatchEvent({ type: 'blur', target: this });
   }
 
-  /** Synchronously uploads the current 2D or WebGL2 framebuffer to GPUI's GPU image. */
+  /** Synchronously uploads the current 2D or WebGL2 framebuffer to KGX's GPU image. */
   flush(): void {
     if (this.disposed) return;
     if (this.surface2d) {
@@ -314,7 +314,7 @@ let globalsInstalled = false;
 
 /**
  * Installs lightweight HTML5 canvas globals (`HTMLCanvasElement`, `OffscreenCanvas`, `ImageData`,
- * `requestAnimationFrame`, `document.createElement('canvas')`, `devicePixelRatio`) in the GPUIX
+ * `requestAnimationFrame`, `document.createElement('canvas')`, `devicePixelRatio`) in the KazumiGX
  * JS runtime so standard web canvas & Three.js libraries work out-of-the-box.
  */
 export function installKgxCanvasGlobals(): void {

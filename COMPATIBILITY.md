@@ -5,11 +5,11 @@
 `EffectRegistry.resolve(id, capabilities)` decides per backend; the matrix lives in
 `packages/graphics/effects/src/builtin.ts`.
 
-| Effect                     | GPUIX Metal/wgpu/DX11, Canvas WebGPU/WebGL2, legacy soft | D3D9 SM3                          | D3D9 SM2                          | DOM (Chromium / WebKit, Gecko)                   | native-core               |
-| -------------------------- | -------------------------------------------------------- | --------------------------------- | --------------------------------- | ------------------------------------------------ | ------------------------- |
-| `haus.glass-rim.v1`        | builtin, exact                                           | builtin, exact (keyframes on CPU) | builtin, exact (keyframes on CPU) | nine-slice mask approximation                    | flat border approximation |
-| `haus.liquid-glass.v1`     | builtin, exact                                           | builtin, exact                    | builtin, reduced (64-ALU)         | SVG displacement / backdrop-filter approximation | material fallback         |
-| `haus.progressive-blur.v1` | builtin, exact                                           | builtin, exact                    | builtin, exact                    | masked backdrop-filter bands                     | gradient scrim            |
+| Effect                     | KazumiGX Metal/wgpu/DX11, Canvas WebGPU/WebGL2, legacy soft | D3D9 SM3                          | D3D9 SM2                          | DOM (Chromium / WebKit, Gecko)                   | native-core               |
+| -------------------------- | ----------------------------------------------------------- | --------------------------------- | --------------------------------- | ------------------------------------------------ | ------------------------- |
+| `haus.glass-rim.v1`        | builtin, exact                                              | builtin, exact (keyframes on CPU) | builtin, exact (keyframes on CPU) | nine-slice mask approximation                    | flat border approximation |
+| `haus.liquid-glass.v1`     | builtin, exact                                              | builtin, exact                    | builtin, reduced (64-ALU)         | SVG displacement / backdrop-filter approximation | material fallback         |
+| `haus.progressive-blur.v1` | builtin, exact                                              | builtin, exact                    | builtin, exact                    | masked backdrop-filter bands                     | gradient scrim            |
 
 Backends without an entry use the portable compiled WGSL/GLSL when they report custom shader
 support, otherwise the declared material fallback.

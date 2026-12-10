@@ -4,11 +4,11 @@
     "branch": "codex/platform",
     "commit": "93580b8fd2dc20f051371cc98596ea3e2214e578",
     "paths": {
-      "crates/gpui": "packages/gpui/vendor/gpui",
-      "crates/gpuix": "packages/gpui/vendor/gpuix"
+      "crates/engine": "packages/gpui/vendor/gpuix",
+      "crates/engine/runtime": "packages/gpui/vendor/gpui"
     }
   },
-  "policy": "Forks are preserved as-is. No upstream reset, rebase, or toolchain upgrade without an explicit plan entry and verification.",
+  "policy": "GPUI and GPUIX source provenance. KazumiGX adopts its own engine names. No upstream reset, rebase, or toolchain upgrade without a verified plan entry.",
   "rustToolchain": "1.98.1",
   "gpuix": {
     "repo": "https://github.com/remorses/gpuix.git",
@@ -28,6 +28,12 @@
       "branch": "master",
       "commit": "e5766e772ee939b741456eeec22dbe6764fafcdd"
     },
-    "zedScrollAxisPr": "https://github.com/zed-industries/zed/pull/61797"
+    "zedScrollAxisPr": "https://github.com/zed-industries/zed/pull/61797",
+    "runtime": {
+      "gpui": "https://github.com/zed-industries/zed/tree/main/crates/gpui",
+      "surface": "https://github.com/gpui-ce/gpui-ce/commit/6d043b22e477",
+      "copy": "https://github.com/gpui-ce/gpui-ce/pull/78",
+      "texture": "https://github.com/gpui-ce/gpui-ce/pull/121"
+    }
   }
 }

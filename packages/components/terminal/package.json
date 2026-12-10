@@ -22,7 +22,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@gpuix/react": "workspace:*",
+    "@kazumigx/react": "workspace:*",
     "@kazumigx/canvas-kgx": "workspace:*",
     "@kazumigx/ui": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",

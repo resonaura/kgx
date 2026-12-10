@@ -5,10 +5,10 @@ import { randomUUID } from 'node:crypto';
 import { rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
-import type { GpuixRenderer, PathPromptOptions } from '@gpuix/native';
+import type { KazumiGXRenderer, PathPromptOptions } from '@kazumigx/native';
 import { appKitBridge, type Pointer } from '@kazumigx/platform-materials';
 
-export type OpenDialogHost = Pick<GpuixRenderer, 'promptForPaths'>;
+export type OpenDialogHost = Pick<KazumiGXRenderer, 'promptForPaths'>;
 
 export interface SaveFileFilter {
   readonly name: string;

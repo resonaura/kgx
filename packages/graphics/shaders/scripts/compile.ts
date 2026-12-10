@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { transpileGpuiWgslToGlsl } from '../src/transpile/wgsl-to-glsl.ts';
+import { transpileKgxWgslToGlsl } from '../src/transpile/wgsl-to-glsl.ts';
 
 const SRC = resolve(import.meta.dirname, '../src');
 const OUT = resolve(SRC, 'generated/compiled.ts');
@@ -42,9 +42,9 @@ export function compileShaders(): CompiledShaders {
   const glassRimWgsl = compileShaderWithIncludes(resolve(SRC, 'wgsl/glass-rim.wgsl'));
   return {
     liquidGlassWgsl,
-    liquidGlassGlsl: transpileGpuiWgslToGlsl(liquidGlassWgsl),
+    liquidGlassGlsl: transpileKgxWgslToGlsl(liquidGlassWgsl),
     glassRimWgsl,
-    glassRimGlsl: transpileGpuiWgslToGlsl(glassRimWgsl),
+    glassRimGlsl: transpileKgxWgslToGlsl(glassRimWgsl),
     progressiveBlurWgsl: compileShaderWithIncludes(resolve(SRC, 'wgsl/progressive-blur.wgsl')),
     continuousCornerGlsl: compileShaderWithIncludes(resolve(SRC, 'glsl/continuous-corner.glsl')),
   };

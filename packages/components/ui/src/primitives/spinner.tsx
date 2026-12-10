@@ -76,7 +76,7 @@ function resolveSpinnerPx(size: SpinnerSize | undefined): number {
   return SPINNER_SIZES.md;
 }
 
-/** Eight-spoke compositor-animated progress indicator shared across DOM, GPUIX, and Mobile. */
+/** Eight-spoke compositor-animated progress indicator shared across DOM, KazumiGX, and Mobile. */
 export function HausSpinner({
   id,
   size = 'md',

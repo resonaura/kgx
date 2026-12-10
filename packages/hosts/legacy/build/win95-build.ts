@@ -25,6 +25,7 @@ import {
   resolveRustToolchainEnv,
   stagePatchedSysroot,
 } from './cross-env.js';
+import { loadProduct } from './product.js';
 
 function detectRust9xToolchain(): string | null {
   if (process.env.HAUS_WIN95_TOOLCHAIN === 'standard') return null;
@@ -173,10 +174,11 @@ function main(): void {
   const scriptDir = import.meta.dirname;
   const desktopRoot = resolve(scriptDir, '../../..');
   const repoRoot = resolve(desktopRoot, '../..');
-  const legacyDir = resolve(repoRoot, 'packages/gpui/vendor/gpuix/packages/host-legacy');
+  const product = loadProduct(resolve(scriptDir, 'products/haus.json'));
+  const legacyDir = resolve(repoRoot, dirname(product.layout.xpTargetDir));
   const skipBundle = process.argv.includes('--skip-bundle');
 
-  const { envPath, realCargo, realRustc, rustSysroot } = resolveRustToolchainEnv(repoRoot);
+  const { envPath, realCargo, realRustc, rustSysroot } = resolveRustToolchainEnv(repoRoot, product.layout.reference?.toolchainManifest);
 
   if (!skipBundle) {
     const buildRes = spawnSync('bun', [resolve(scriptDir, 'build.ts')], {
@@ -189,7 +191,7 @@ function main(): void {
     }
   }
 
-  const bundleGz = resolve(desktopRoot, 'out/gpui-legacy/haus-legacy-bundle.js.gz');
+  const bundleGz = resolve(repoRoot, product.layout.outRoot, 'haus-legacy-bundle.js.gz');
   const linkerWrapper =
     process.platform === 'win32'
       ? resolve(legacyDir, 'tools/xp-link.cmd')
@@ -310,7 +312,7 @@ function main(): void {
   if (!existsSync(builtExe)) {
     throw new Error(`Expected built Windows 95 executable not found at ${builtExe}`);
   }
-  const stagedExe = resolve(desktopRoot, 'out/gpui-legacy/haus-desktop-win95.exe');
+  const stagedExe = resolve(repoRoot, product.layout.outRoot, 'haus-desktop-win95.exe');
   mkdirSync(dirname(stagedExe), { recursive: true });
   copyFileSync(builtExe, stagedExe);
   console.log(`Built Windows 95 RTM (i586) executable: ${stagedExe}`);

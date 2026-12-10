@@ -40,7 +40,7 @@ const DEFAULT_WIN95_BINARY = process.env.KAZUMIGX_LEGACY_BINARY ? resolve(proces
 const DEFAULT_EXPORTS_PATH = resolve(
   import.meta.dirname,
   '../../../..',
-  'crates/gpuix/packages/host-legacy/resources/xp-pe-exports.json.gz',
+  'crates/engine/packages/host-legacy/resources/xp-pe-exports.json.gz',
 );
 
 const IMAGE_FILE_MACHINE_I386 = 0x014c;

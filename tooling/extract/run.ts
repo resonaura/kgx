@@ -6,8 +6,16 @@
  * discards KazumiGX changes.
  */
 
+import { isUtf8 } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 interface Entry {
@@ -24,11 +32,15 @@ interface Entry {
 interface Manifest {
   readonly source: { readonly commit: string };
   readonly entries: readonly Entry[];
+  /** Apply local names after source-specific rewrites and to paths within copied trees. */
+  readonly names?: readonly (readonly [string, string])[];
+  /** Reference snapshots and provenance retain their original names. */
+  readonly preserveNames?: readonly string[];
   /** Individual files carrying reviewed KazumiGX edits inside otherwise verbatim trees. */
   readonly protect?: readonly string[];
 }
 
-const TEXT_FILE = /\.(m?[jt]sx?|json|md|scss|css|kt|gradle)$/;
+const TEXT_FILE = /\.(m?[jt]sx?|json|toml|lock|rs|md|scss|css|kt|gradle)$/;
 
 function excluded(entry: Entry, rel: string): boolean {
   return (entry.exclude ?? []).some((p) => rel === p || rel.startsWith(`${p}/`));
@@ -40,6 +52,27 @@ function rewrite(entry: Entry, text: string): string {
     out = out.replace(new RegExp(pattern, 'g'), replacement);
   }
   return out;
+}
+
+/** Cargo orders package records and dependency names when it rewrites a lockfile. */
+function orderCargoLock(text: string): string {
+  const [header, ...packages] = text.split('\n[[package]]\n');
+  if (!header || !packages.length) return text;
+  const compareNames = (a: string, b: string) => {
+    const first = /"([^ "]+)[ "]/.exec(a)?.[1] ?? '';
+    const second = /"([^ "]+)[ "]/.exec(b)?.[1] ?? '';
+    return first < second ? -1 : first > second ? 1 : 0;
+  };
+  const records = packages.sort(compareNames).map((record) => {
+    const ordered = record
+      .trimEnd()
+      .replace(/dependencies = \[\n((?: "[^\n]*",\n)+)\]/g, (_section, entries: string) => {
+        const dependencies = entries.trimEnd().split('\n').sort(compareNames).join('\n');
+        return `dependencies = [\n${dependencies}\n]`;
+      });
+    return `[[package]]\n${ordered}`;
+  });
+  return `${header.trimEnd()}\n\n${records.join('\n\n')}\n`;
 }
 
 const HAUS_BANNER = ' * Haus — A thoughtful home.';
@@ -74,25 +107,63 @@ function main(): void {
   const only = process.env.KGX_EXTRACT_ONLY; // optional: restrict to entries whose `to` starts with this
   const rev = opts.rev ?? manifest.source.commit;
   const protectedFiles = new Set((manifest.protect ?? []).map((p) => join(root, p)));
+  const names = (manifest.names ?? []).map(([pattern, replacement]) => ({
+    pattern: new RegExp(pattern, 'g'),
+    replacement,
+  }));
+  const rename = (value: string) =>
+    names.reduce(
+      (current, { pattern, replacement }) => current.replace(pattern, replacement),
+      value,
+    );
+  const preserveNames = new Set(manifest.preserveNames ?? []);
   let written = 0;
   for (const entry of manifest.entries) {
     if (only && !entry.to.startsWith(only)) continue;
-    const files = git(opts.haus, ['ls-tree', '-r', '--name-only', rev, '--', entry.from])
+    const files = git(opts.haus, ['ls-tree', '-rz', rev, '--', entry.from])
       .toString('utf8')
-      .split('\n')
-      .filter(Boolean);
+      .split('\0')
+      .filter(Boolean)
+      .map((record) => {
+        const tab = record.indexOf('\t');
+        return { mode: record.slice(0, 6), file: record.slice(tab + 1) };
+      });
     if (files.length === 0) throw new Error(`No tracked files at ${rev}:${entry.from}`);
-    for (const file of files) {
+    for (const { mode, file } of files) {
       const rel = files.length === 1 && file === entry.from ? '' : relative(entry.from, file);
       if (excluded(entry, rel)) continue;
-      const dest = join(root, entry.to, rel);
+      const destination = join(entry.to, rename(rel));
+      const dest = join(root, destination);
       if ((entry.patched || protectedFiles.has(dest)) && existsSync(dest) && !opts.force) continue;
       let bytes = git(opts.haus, ['show', `${rev}:${file}`]);
+      mkdirSync(dirname(dest), { recursive: true });
+      if (mode === '120000') {
+        const target = rename(bytes.toString('utf8'));
+        try {
+          if (readlinkSync(dest) !== target) throw new Error(`Unexpected link at ${dest}`);
+        } catch (error) {
+          if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+          symlinkSync(target, dest);
+        }
+        written += 1;
+        continue;
+      }
       if ((entry.header || entry.rewrites) && TEXT_FILE.test(file)) {
         bytes = Buffer.from(rewrite(entry, bytes.toString('utf8')), 'utf8');
       }
-      mkdirSync(dirname(dest), { recursive: true });
-      writeFileSync(dest, bytes);
+      if (
+        names.length &&
+        !preserveNames.has(destination) &&
+        !/^(?:LICENSE|COPYING|NOTICE|THIRD_PARTY)/i.test(file.split('/').at(-1) ?? '') &&
+        !bytes.includes(0) &&
+        isUtf8(bytes)
+      ) {
+        const original = bytes.toString('utf8');
+        const renamed = rename(original);
+        const relocated = renamed !== original && file.endsWith('/Cargo.lock');
+        bytes = Buffer.from(relocated ? orderCargoLock(renamed) : renamed, 'utf8');
+      }
+      if (!existsSync(dest) || !readFileSync(dest).equals(bytes)) writeFileSync(dest, bytes);
       written += 1;
     }
   }

@@ -1,0 +1,43 @@
+[package]
+name = "kgx_platform"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license = "Apache-2.0"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/kgx_platform.rs"
+
+[features]
+default = ["windows-modern"]
+font-kit = ["kgx_macos/font-kit"]
+test-support = ["kgx/test-support", "kgx_macos/test-support", "kgx_windows?/test-support"]
+screen-capture = ["kgx/screen-capture", "kgx_macos/screen-capture", "kgx_windows?/screen-capture", "kgx_linux/screen-capture"]
+runtime_shaders = ["kgx_macos/runtime_shaders"]
+wayland = ["kgx_linux/wayland"]
+x11 = ["kgx_linux/x11"]
+windows-modern = ["dep:kgx_windows", "kgx/windows-manifest"]
+windows-legacy = ["dep:kgx_windows_legacy"]
+windows-legacy-win95 = ["windows-legacy", "kgx_windows_legacy/target-win95"]
+# Browser worker threads need nightly Rust and COOP/COEP headers; single-threaded by default.
+web-multithreaded = ["kgx_web/multithreaded"]
+
+[dependencies]
+kgx.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+kgx_macos.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+kgx_windows = { workspace = true, optional = true }
+kgx_windows_legacy = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+kgx_linux.workspace = true
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+kgx_web.workspace = true
+console_error_panic_hook.workspace = true

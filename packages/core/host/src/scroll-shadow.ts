@@ -38,7 +38,7 @@ export interface ScrollShadowTargets {
 
 /**
  * Computes normalized (`0..1`) and pixel-scaled edge fade targets for a scroll axis.
- * Matches GPUI Rust's `compute_scroll_fade_targets` 1:1 so Electron/DOM and GPUIX share
+ * Matches KGX Rust's `compute_scroll_fade_targets` 1:1 so Electron/DOM and KazumiGX share
  * identical activation thresholds, ramp curves, and edge sizes.
  */
 export function computeScrollShadowTargets({

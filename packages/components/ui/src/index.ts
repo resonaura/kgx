@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  *
  * Universal primitives and the component kit. Components render only through the host adapter
- * in context (`HausUiProvider host={…}`), so one tree targets DOM, React Native, or GPUIX.
+ * in context (`HausUiProvider host={…}`), so one tree targets DOM, React Native, or KazumiGX.
  */
 
 export { sliderDetent } from './controls/haptics.js';

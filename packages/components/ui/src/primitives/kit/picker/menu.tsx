@@ -166,7 +166,7 @@ export function PickerPopover({
           material: glassMaterial,
           corners: corners(PICKER_RADIUS_PX, 'superellipse', 1.4),
           border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-          // Explicitly clear `popoverStyles.surface.shadows` so neither DOM nor GPUI paints a
+          // Explicitly clear `popoverStyles.surface.shadows` so neither DOM nor KGX paints a
           // drop-shadow quad behind the glass surface, matching `<Button variant="glass">`.
           shadows: [],
           opacity: progress,

@@ -13,7 +13,7 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 
 ## Phase 1 — Extraction (preservation first)
 
-- [+] K1.1 GPUI/GPUIX forks → `crates/` verbatim; Rust tests repointed to canonical WGSL
+- [+] K1.1 Runtime and bindings extracted to `crates/`; Rust tests repointed to canonical WGSL
 - [+] K1.2 Legacy Win95/2K/XP build + PE verifiers → `packages/hosts/legacy`
 - [+] K1.3 Legacy packaging takes `--product <json>` and `--repo-root` (`build/product.ts`,
   validated; `products/haus.json` = Haus). `package.ts` + `legacy.nsi` carry no Haus names. With the
@@ -33,11 +33,11 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K2.3 Component contracts
 - [+] K2.4 Theme API: tokens, layers, variants, presets, slots (null/absent), accessibility, cache
 - [+] K2.5 Themes: Base, Mizu (Haus-compared), Classic 95/98/2000, Luna, Aero + Aero Dark, Metro, shadcn, HeroUI
-- [+] K2.6 Pixel tests (`renderers/kgx/test/themes/pixels.test.tsx`, Metal capture on macOS): Classic
+- [+] K2.6 Pixel tests (`packages/renderers/native/test/themes/pixels.test.tsx`, Metal capture on macOS): Classic
   button shows the exact two-ring bevel; Aero dialog shows the 35 % scrim and blurred, blue-tinted
-  frame glass. Found and fixed: GPUI paints later inset shadows on top while CSS paints the first
-  on top, so `renderer-kgx` now reverses inset shadows (bevel rings were swapped). Recorded: the
-  GPUIX window root holds one child; extra top-level siblings replace each other silently.
+  frame glass. Found and fixed: KGX paints later inset shadows on top while CSS paints the first
+  on top, so `renderer-native` now reverses inset shadows (bevel rings were swapped). Recorded: the
+  KazumiGX window root holds one child; extra top-level siblings replace each other silently.
   Haus fixed the same ordering in `d77fe0d7`; drop the extraction rewrite when the pin moves past it. Linux/Windows
   backends and the legacy software renderer are not covered by this check
 
@@ -48,14 +48,14 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K3.1b Kit on contracts + theme slots: `design` on `HausUiProvider`; button, card, input,
   checkbox, switch, modal; contract intents mapped per theme; legacy path byte-identical to Haus
 - [+] K3.1c Contracts for the remaining kit (slider, progress, select, popover, segmented, tabs,
-  menu, sheet, stepper, toolbar, alert, sidebar) via `useSkin`; `input.placeholder` (DOM/RN; GPUI
+  menu, sheet, stepper, toolbar, alert, sidebar) via `useSkin`; `input.placeholder` (DOM/RN; KGX
   has no placeholder colour); window contract has no kit component; provider `liquidGlass` reaches
   theme material factories; Base/Classic bind all kit contracts; 165-entry legacy fixture
 - [+] K3.2 DOM renderer (135-entry Haus differential fixture)
-- [+] K3.3a GPUIX adapter, now `@kazumigx/renderer-kgx` (6 Haus test files ported)
-- [+] K3.9 Rename the engine renderer `renderer-gpui` → `renderer-kgx` (`Kgx*`, `KGX_CONTENT_HOST`)
-  via extractor rewrites; Rust crates keep upstream names; Haus aliases belong to K5
-- [+] K3.3b Engine drag test (Haus lens-drag GPUIX case, dock part stays in Haus); optional
+- [+] K3.3a KazumiGX adapter, now `@kazumigx/renderer-native` (6 Haus test files ported)
+- [+] K3.9 Brand the engine renderer exports `Kgx*` and `KGX_CONTENT_HOST` through extractor
+  rewrites. Haus aliases belong to K5.
+- [+] K3.3b Engine drag test (Haus lens-drag KazumiGX case, dock part stays in Haus); optional
   `@kazumigx/canvas-kgx` (`KGX_CANVAS_HOST`) and `@kazumigx/terminal`; Haus canvas-and-terminal
   test ported (5/5)
 - [+] K3.4a `@kazumigx/platform-materials`: AppKit glass/vibrancy, Windows DWM/acrylic, Linux shell
@@ -69,10 +69,21 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K3.4c `@kazumigx/platform-desktop`: clipboard, open/save dialogs, native context menus,
   `acquireProcessOwner` (single instance; `lockName`, Haus uses `hub-session.lock`), AppKit quit
   hooks, OS keyring entry (Haus 4 test files 11/11). Not extractable from Haus: tray (not in Haus;
-  upstream zed `ebcbb242`), auto-update (gpuix-native `updater.rs` + Haus signing), custom
+  upstream zed `ebcbb242`), auto-update (kazumigx-native `updater.rs` + Haus signing), custom
   protocols (Haus camera media only). Still in Haus: `window-controls.ts` (needs `@kazumigx/ui`
-  tokens + GPUIX, belongs beside `renderer-kgx`), `appearance.ts`, Hub/HA session storage
-- [ ] K3.6 Canvas WASM · [ ] charts, three.js canvas packages
+  tokens + KazumiGX, belongs beside `renderer-native`), `appearance.ts`, Hub/HA session storage
+- [+] K3.6a KazumiGX browser WASM (`tooling/wasm/build.ts`, `packages/renderers/native/demo`).
+  Rust 1.97.1 release link and wasm-bindgen 0.2.127 pass. The single-root React scene visibly
+  paints in the Codex in-app browser with WebGL2. WebGPU initializes there but submits invalid
+  command buffers and leaves a blank canvas. Custom fonts require registration. No DOM
+  accessibility tree, Canvas2D, or software fallback.
+- [+] K3.6b `@kazumigx/charts` (`packages/components/charts`): 20 ported cases pass, including
+  native canvas coverage. Home Assistant and server-cache cases stay in Haus. The time-range
+  test detected a one-second boundary mutation.
+- [+] K3.6c `@kazumigx/canvas` (`packages/components/canvas`): four portable cases and two
+  `renderer-mobile` adapter cases pass. The Expo test detected a duplicate frame submission.
+  Three.js is an optional peer. Physical React Native devices and Haus speaker stages were
+  outside this verification.
 - [+] K3.5 React Native renderer (Haus differential fixture); Reanimated motion not yet verified
 - [+] K3.7 `Kgx*` names alongside `Haus*` (110 exports, 7 public entries): `pnpm aliases` generates
   `aliases.ts` / `<entry>-aliases.ts` from the export graph, `--check` and a test keep them in step
@@ -86,6 +97,16 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   dispatcher global, item ids `dev.kazumigx.*`, Android `dev.kazumigx.haptics.KgxHapticsModule` /
   Expo `KgxVibration`. Android build not verified (no Android toolchain run)
 
+- [+] K3.10 Use KazumiGX names for engine packages, Rust and NAPI bindings, binary artifacts,
+  protocols, environment variables, and local app titles. macOS release addon loads both public
+  renderer classes. Attribution lives in README, notices, and source provenance.
+- [+] K3.11 Use `@kazumigx/renderer-mobile` for the React Native adapter and
+  `@kazumigx/renderer-native` for the engine adapter. All 76 workspace test files pass on macOS
+  (321 passed, 5 skipped). Physical mobile hardware was outside this verification.
+- [+] K3.12 Engine layout under `crates/engine/{runtime,packages}`. Workspace links, the macOS
+  release addon, single-threaded browser build, and the extraction manifest use the new paths.
+  Windows and Linux engine binaries were outside this verification.
+
 ## Phase 4 — Compiler, CLI, tooling (not started)
 
 - [~] K4.1 Style compiler: Tailwind/HeroUI parsers extracted (`@kazumigx/compiler`); diagnostics, CSS/SCSS input open
@@ -94,7 +115,7 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 ## Phase 5 — Haus integration (not started; Haus is untouched)
 
 - [ ] K5.1 `@haus/ui` re-exports KGX without public API change; Haus checks green
-      (alias `Kgx*` → `Gpui*`; Haus's `GPUIX_CONTENT_HOST` must include `KGX_CANVAS_HOST`; the
+      (alias `Kgx*` → `Kgx*`; Haus's content host must include `KGX_CANVAS_HOST`; the
       `HomeCategoryDock` drag-hover assertions stay in Haus's lens-drag test)
 
 ## Publication gates (all required before pushing source or publishing npm)

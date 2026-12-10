@@ -22,11 +22,11 @@
     "koffi": "^3.3.3"
   },
   "peerDependencies": {
-    "@gpuix/native": "*",
+    "@kazumigx/native": "*",
     "@napi-rs/keyring": "2.1.2"
   },
   "peerDependenciesMeta": {
-    "@gpuix/native": {
+    "@kazumigx/native": {
       "optional": true
     },
     "@napi-rs/keyring": {
@@ -34,7 +34,7 @@
     }
   },
   "devDependencies": {
-    "@gpuix/native": "workspace:*",
+    "@kazumigx/native": "workspace:*",
     "@napi-rs/keyring": "2.1.2",
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2",

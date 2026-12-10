@@ -8,7 +8,7 @@ crates/**/node_modules/
 crates/**/dist/
 crates/**/*.node
 crates/**/*.tsbuildinfo
-crates/gpuix/packages/native/wasm/
+crates/engine/packages/native/wasm/
 .turbo/
 .cache/
 .DS_Store

@@ -9,12 +9,15 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { build, file, type BunPlugin } from 'bun';
-import { requireGpuiBun } from '../../../src/gpui/bun.js';
+import { loadProduct } from './product.js';
 
-requireGpuiBun();
+const [major, minor] = (process.versions.bun ?? '').split('.').map(Number);
+if (!(major > 1 || (major === 1 && minor >= 4))) {
+  throw new Error('The legacy bundler requires Bun 1.4 or later for native addon cleanup.');
+}
 
 const SHIMMED_PACKAGES = new Set<string>([
-  '@gpuix/native',
+  '@kazumigx/native',
   '@napi-rs/canvas',
   '@napi-rs/keyring',
   'koffi',
@@ -51,8 +54,10 @@ const BARE_NODE_BUILTINS = new Set<string>([
   'zlib',
 ]);
 
-const DEMO_PREVIEW_MODULE = /[\\/]src[\\/]gpui[\\/]camera[\\/]preview-image\.ts$/;
-const CANVAS_2D_MODULE = /[\\/]packages[\\/]ui[\\/]src[\\/]gpui[\\/]canvas[\\/]canvas-2d\.ts$/;
+function forFile(path: string): RegExp {
+  const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(escaped.replaceAll('/', '[\\\\/]') + '$');
+}
 
 function isShimmedSpecifier(specifier: string): boolean {
   return (
@@ -62,12 +67,12 @@ function isShimmedSpecifier(specifier: string): boolean {
   );
 }
 
-function createLegacyShimPlugin(desktopRoot: string): BunPlugin {
+function createLegacyShimPlugin(desktopRoot: string, sources: { preview: string; canvas: string; nativePackage: string }): BunPlugin {
   return {
     name: 'haus-legacy-xp-shims',
     setup(builder) {
       builder.onResolve({ filter: /.*/ }, ({ path }) => {
-        if (!isShimmedSpecifier(path)) return undefined;
+        if (path !== sources.nativePackage && !isShimmedSpecifier(path)) return undefined;
         return { path, namespace: 'haus-legacy-shim' };
       });
 
@@ -87,7 +92,7 @@ function createLegacyShimPlugin(desktopRoot: string): BunPlugin {
         };
       });
 
-      builder.onLoad({ filter: DEMO_PREVIEW_MODULE }, async ({ path }) => {
+      builder.onLoad({ filter: forFile(sources.preview) }, async ({ path }) => {
         const source = await file(path).text();
         const entries = (['entryway', 'garden', 'living-room'] as const).map((key) => {
           const encoded = readFileSync(
@@ -105,7 +110,7 @@ function createLegacyShimPlugin(desktopRoot: string): BunPlugin {
         return { contents, loader: 'ts' };
       });
 
-      builder.onLoad({ filter: CANVAS_2D_MODULE }, async ({ path }) => {
+      builder.onLoad({ filter: forFile(sources.canvas) }, async ({ path }) => {
         const source = await file(path).text();
         const contents = source.replace(
           "return import.meta.resolve('@napi-rs/canvas');",
@@ -136,13 +141,17 @@ function sanitizeForQuickJsScript(rawJs: string): string {
 async function main(): Promise<void> {
   const scriptDir = import.meta.dirname;
   const desktopRoot = resolve(scriptDir, '../../..');
-  const outDir = resolve(desktopRoot, 'out/gpui-legacy');
+  const repoRoot = resolve(desktopRoot, '../..');
+  const { layout } = loadProduct(resolve(scriptDir, 'products/haus.json'));
+  const sources = layout.reference;
+  if (!sources) throw new Error('Missing legacy bundle source paths.');
+  const outDir = resolve(repoRoot, layout.outRoot);
   const outJs = resolve(outDir, 'haus-legacy-bundle.js');
   const outGz = resolve(outDir, 'haus-legacy-bundle.js.gz');
   const minify = !process.argv.includes('--no-minify');
 
   const result = await build({
-    entrypoints: [resolve(desktopRoot, 'src/gpui/index.tsx')],
+    entrypoints: [resolve(repoRoot, sources.entry)],
     target: 'node',
     format: 'esm',
     splitting: false,
@@ -152,12 +161,12 @@ async function main(): Promise<void> {
       'process.env.NODE_ENV': '"production"',
       'import.meta.url': '"file:///haus-legacy-bundle.js"',
     },
-    plugins: [createLegacyShimPlugin(desktopRoot)],
+    plugins: [createLegacyShimPlugin(desktopRoot, sources)],
   });
 
   if (!result.success) {
     for (const log of result.logs) console.error(log);
-    throw new Error('Failed to build Haus legacy Windows GPUIX bundle.');
+    throw new Error('Failed to build Haus legacy Windows KazumiGX bundle.');
   }
 
   const artifact = result.outputs[0];
@@ -175,7 +184,7 @@ async function main(): Promise<void> {
 
   const rawKb = (Buffer.byteLength(wrapped, 'utf8') / 1024).toFixed(1);
   const gzKb = (gzipped.byteLength / 1024).toFixed(1);
-  console.log(`Built legacy GPUIX bundle: ${outJs} (${rawKb} KB, gzip ${gzKb} KB)`);
+  console.log(`Built legacy KazumiGX bundle: ${outJs} (${rawKb} KB, gzip ${gzKb} KB)`);
 }
 
 await main();

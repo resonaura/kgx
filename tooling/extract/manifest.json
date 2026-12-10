@@ -8,23 +8,92 @@
   "entries": [
     {
       "from": "packages/gpui/vendor/gpui",
-      "to": "crates/gpui",
-      "header": false
+      "to": "crates/engine/runtime",
+      "header": false,
+      "rewrites": [
+        [
+          "gpui_web\\ =\\ \\{\\ path\\ =\\ \"crates/gpui_web\"\\ \\}",
+          "gpui_web = { path = \"crates/gpui_web\", default-features = false }"
+        ],
+        [
+          "windows\\-legacy\\-win95\\ =\\ \\[\"windows\\-legacy\",\\ \"gpui_windows_legacy/target\\-win95\"\\]\\n(?=\\n\\[dependencies\\])",
+          "windows-legacy-win95 = [\"windows-legacy\", \"gpui_windows_legacy/target-win95\"]\n# Browser worker threads need nightly Rust and COOP/COEP headers; single-threaded by default.\nweb-multithreaded = [\"gpui_web/multithreaded\"]\n"
+        ],
+        [
+          "pub fn single_threaded_web\\(\\) -> gpui::Application \\{\n    let platform = Rc::new\\(gpui_web::WebPlatform::new\\(false\\)\\);",
+          "pub fn single_threaded_web() -> gpui::Application {\n    single_threaded_web_with_backend(WebBackendPreference::Auto)\n}\n\n#[cfg(target_family = \"wasm\")]\npub fn single_threaded_web_with_backend(\n    backend: WebBackendPreference,\n) -> gpui::Application {\n    let platform = Rc::new(gpui_web::WebPlatform::new_with_backend(false, backend));"
+        ]
+      ]
     },
     {
       "from": "packages/gpui/vendor/gpuix",
-      "to": "crates/gpuix",
-      "header": false
+      "to": "crates/engine",
+      "header": false,
+      "rewrites": [
+        ["\\n \"wasm_thread\",", ""],
+        ["\\[\\[package\\]\\]\\nname = \"wasm_thread\"\\n[\\s\\S]*?(?=\\[\\[package\\]\\])", ""],
+        [
+          "\"build:web\": \"bun ../../scripts/web.ts --build-only\"",
+          "\"build:web\": \"node ../../../../tooling/wasm/build.ts\""
+        ],
+        [
+          "import wasmUrl from \"./wasm/gpuix-web_bg.wasm\" with \\{ type: \"file\" \\}\\n\\nawait init\\(\\{ module_or_path: wasmUrl \\}\\)",
+          "await init({ module_or_path: new URL(\"./wasm/gpuix-web_bg.wasm\", import.meta.url) })"
+        ],
+        [
+          "    event_callback: EventCallback,\n\\) -> Result<\\(\\), wasm_bindgen::JsValue> \\{",
+          "    event_callback: EventCallback,\n    backend: gpui_platform::WebBackendPreference,\n) -> Result<(), wasm_bindgen::JsValue> {"
+        ],
+        [
+          "gpui_platform::single_threaded_web\\(\\)\\.run_embedded",
+          "gpui_platform::single_threaded_web_with_backend(backend).run_embedded"
+        ],
+        [
+          "    pub fn init\\(&self, _options: wasm_bindgen::JsValue\\) -> Result<\\(\\), wasm_bindgen::JsValue> \\{\n        start_web_app\\(",
+          "    pub fn init(&self, options: wasm_bindgen::JsValue) -> Result<(), wasm_bindgen::JsValue> {\n        use gpui_platform::WebBackendPreference;\n        let preference = if options.is_null() || options.is_undefined() {\n            wasm_bindgen::JsValue::UNDEFINED\n        } else {\n            js_sys::Reflect::get(&options, &wasm_bindgen::JsValue::from_str(\"webBackend\"))?\n        };\n        let backend = match preference.as_string().as_deref() {\n            None if preference.is_undefined() => WebBackendPreference::Auto,\n            Some(\"auto\") => WebBackendPreference::Auto,\n            Some(\"webgpu\") => WebBackendPreference::WebGpu,\n            Some(\"webgl2\") => WebBackendPreference::WebGl,\n            _ => return Err(wasm_bindgen::JsValue::from_str(\"Invalid GPUIX webBackend\")),\n        };\n        start_web_app("
+        ],
+        [
+          "            self\\.event_callback\\.clone\\(\\),\n        \\)\n    \\}\n\n    #\\[wasm_bindgen::prelude::wasm_bindgen\\(js_name = applyBatch\\)\\]",
+          "            self.event_callback.clone(),\n            backend,\n        )\n    }\n\n    #[wasm_bindgen::prelude::wasm_bindgen(js_name = applyBatch)]"
+        ],
+        [
+          "export interface WindowOptions \\{\n",
+          "export interface WindowOptions {\n  /** GPU backend preference for browser windows. Defaults to automatic selection. */\n  webBackend?: 'auto' | 'webgpu' | 'webgl2'\n"
+        ],
+        [
+          "#\\[napi\\]\\npub fn has_test_gpuix_renderer\\(",
+          "#[napi(js_name = \"hasTestKazumiGXRenderer\")]\npub fn has_test_gpuix_renderer("
+        ],
+        [
+          "#\\[napi\\]\\npub struct GpuixRenderer\\b",
+          "#[napi(js_name = \"KazumiGXRenderer\")]\npub struct GpuixRenderer"
+        ],
+        [
+          "#\\[napi\\]\\npub struct TestGpuixRenderer\\b",
+          "#[napi(js_name = \"TestKazumiGXRenderer\")]\npub struct TestGpuixRenderer"
+        ]
+      ]
     },
     {
       "from": "packages/gpui/scripts",
       "to": "tooling/upstream/scripts",
-      "header": false
+      "header": false,
+      "rewrites": [
+        ["resolve\\(PKG_DIR, 'vendor/gpuix'\\)", "resolve(PKG_DIR, '../../crates/engine')"],
+        ["resolve\\(PKG_DIR, 'vendor/gpui'\\)", "resolve(PKG_DIR, '../../crates/engine/runtime')"],
+        ["\\breadonly gpuix: RepoRef", "readonly engine: RepoRef"],
+        ["\\bmanifest\\.gpuix", "manifest.engine"]
+      ]
     },
     {
       "from": "packages/gpui/manifest.json",
       "to": "tooling/upstream/manifest.json",
-      "header": false
+      "header": false,
+      "rewrites": [
+        ["\"gpuix\":", "\"engine\":"],
+        ["\"gpui\":", "\"runtime\":"],
+        ["\"sonoraGpui\":", "\"sonoraRuntime\":"]
+      ]
     },
     {
       "from": "apps/desktop/scripts/gpui/legacy",
@@ -56,7 +125,7 @@
     },
     {
       "from": ".github/workflows/gpui-legacy-windows.yml",
-      "to": ".github/workflows/legacy-windows.haus-reference.yml",
+      "to": "docs/migration/references/legacy.yml",
       "header": false
     },
     {
@@ -638,7 +707,7 @@
     },
     {
       "from": "packages/ui/src/renderers/react-native.ts",
-      "to": "packages/renderers/native/src/react-native.ts",
+      "to": "packages/renderers/mobile/src/react-native.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
@@ -651,7 +720,7 @@
     },
     {
       "from": "packages/ui/src/renderers/native-ir.ts",
-      "to": "packages/renderers/native/src/native-ir.ts",
+      "to": "packages/renderers/mobile/src/native-ir.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
@@ -664,7 +733,7 @@
     },
     {
       "from": "packages/ui/src/renderers/native-host.ts",
-      "to": "packages/renderers/native/src/native-host.ts",
+      "to": "packages/renderers/mobile/src/native-host.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
@@ -677,7 +746,7 @@
     },
     {
       "from": "packages/ui/src/native",
-      "to": "packages/renderers/native/src",
+      "to": "packages/renderers/mobile/src",
       "header": true,
       "exclude": ["index.ts"],
       "rewrites": [
@@ -706,7 +775,7 @@
         ],
         [
           "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
         ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
@@ -730,7 +799,7 @@
         ],
         [
           "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
         ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
@@ -754,7 +823,7 @@
         ],
         [
           "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
         ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
@@ -778,7 +847,7 @@
         ],
         [
           "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
         ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
@@ -802,7 +871,7 @@
         ],
         [
           "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
         ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
@@ -826,7 +895,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
@@ -849,7 +918,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
@@ -872,7 +941,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
@@ -895,7 +964,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
@@ -918,7 +987,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
@@ -941,7 +1010,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
@@ -964,7 +1033,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
@@ -987,7 +1056,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
@@ -1010,7 +1079,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
@@ -1033,7 +1102,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
@@ -1056,7 +1125,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'@haus/haptics'", "'@kazumigx/haptics'"],
         ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
@@ -1070,7 +1139,7 @@
     },
     {
       "from": "packages/ui/src/gpui",
-      "to": "packages/renderers/kgx/src",
+      "to": "packages/renderers/native/src",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
@@ -1078,7 +1147,7 @@
           "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
           "'@kazumigx/host'"
         ],
-        ["'(?:\\.\\./)+renderers/react-native\\.js'", "'@kazumigx/renderer-native/compilers'"],
+        ["'(?:\\.\\./)+renderers/react-native\\.js'", "'@kazumigx/renderer-mobile/compilers'"],
         ["'(?:\\.\\./)+renderers/shader/uniforms\\.js'", "'@kazumigx/renderer-dom'"],
         ["'(?:\\.\\./)+generated/compiled-shaders\\.js'", "'@kazumigx/shaders'"],
         ["'(?:\\.\\./)+primitives/dialog-motion\\.js'", "'@kazumigx/ui/dialog-motion'"],
@@ -1108,7 +1177,7 @@
           "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
           "'@kazumigx/host'"
         ],
-        ["'(?:\\.\\./)+renderers/react-native\\.js'", "'@kazumigx/renderer-native/compilers'"],
+        ["'(?:\\.\\./)+renderers/react-native\\.js'", "'@kazumigx/renderer-mobile/compilers'"],
         ["'(?:\\.\\./)+renderers/shader/uniforms\\.js'", "'@kazumigx/renderer-dom'"],
         ["'(?:\\.\\./)+generated/compiled-shaders\\.js'", "'@kazumigx/shaders'"],
         ["'(?:\\.\\./)+primitives/dialog-motion\\.js'", "'@kazumigx/ui/dialog-motion'"],
@@ -1143,8 +1212,143 @@
       "header": true
     },
     {
+      "from": "packages/ui/src/charts",
+      "to": "packages/components/charts/src",
+      "header": true,
+      "exclude": ["ha", "ha-device-chart.tsx"],
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'(?:\\.\\./)+(?:primitives/[a-z/-]+|styles/sheet)\\.js'", "'@kazumigx/ui'"],
+        ["'(?:\\.\\./)+tokens/controls\\.js'", "'@kazumigx/theme-mizu'"],
+        [
+          "'(?:\\.\\./)+renderers/(?:contract|host-media|host|scroll-handle)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        ["'@haus/core'", "'./stats.js'"],
+        ["export \\* from '\\./ha/index\\.js';\\n", ""],
+        ["export \\* from '\\./ha-device-chart\\.js';\\n", ""],
+        ["`@haus/ui`", "`@kazumigx/ui`"],
+        [
+          "export \\* from '\\./StatGraphCard\\.js';\\n",
+          "export * from './StatGraphCard.js';\n\nexport * from './aliases.js';\n"
+        ]
+      ]
+    },
+    {
+      "from": "packages/ui/test/charts.test.ts",
+      "to": "packages/components/charts/test/charts.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'\\.\\./src/charts/index\\.js'", "'../src/index.js'"],
+        ["'@haus/core'", "'../src/stats.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/charts/perf-and-live.test.tsx",
+      "to": "packages/components/charts/test/perf-and-live.test.tsx",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/index\\.js'", "'./kit.js'"],
+        ["'\\.\\./\\.\\./src/charts/", "'../src/"],
+        ["'@haus/core'", "'../src/stats.js'"],
+        [
+          "\\n  (?:ServerSparkline|clearCachedServerHistory|readCachedServerHistory|writeCachedServerHistory),",
+          ""
+        ],
+        [
+          "import \\{ afterEach, describe, expect, it \\} from 'vitest';",
+          "import { describe, expect, it } from 'vitest';"
+        ],
+        ["  afterEach\\(\\(\\) => \\{\\n    clearCachedServerHistory\\(\\);\\n  \\}\\);\\n\\n", ""],
+        [
+          "        React\\.createElement\\(ServerSparkline, \\{ history: samples, field: 'cpu' \\}\\),\\n",
+          ""
+        ],
+        ["on LiveSparkline & ServerSparkline", "on LiveSparkline (ServerSparkline stays in Haus)"],
+        ["\\n\\n  it\\('persists server telemetry[\\s\\S]*?\\n  \\}\\);\\n(?=\\}\\);)", "\n"],
+        ["EdgeMask & accent server sparklines", "EdgeMask & accent sparklines"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/charts/engine.test.tsx",
+      "to": "packages/renderers/canvas-kgx/test/charts/engine.test.tsx",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/index\\.js'", "'./kit.js'"],
+        ["'\\.\\./\\.\\./src/gpui/canvas/element\\.js'", "'../../src/element.js'"],
+        [
+          "\\n  (?:buildHaHistoryChartSpec|buildHaStatisticsChartSpec|formatHaStateLabel|resolveHaEntityChartProfile),",
+          ""
+        ],
+        ["  it\\('maps Home Assistant[\\s\\S]*?(?=  it\\('compiles all 16)", ""],
+        [
+          "Core, Decimation, Smoothing, Themes, HA & Renderers",
+          "Core, Decimation, Smoothing, Themes & Renderers"
+        ]
+      ]
+    },
+    {
+      "from": "packages/ui/test/charts/motion-and-palette.test.tsx",
+      "to": "packages/renderers/canvas-kgx/test/charts/motion-and-palette.test.tsx",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/index\\.js'", "'./kit.js'"],
+        ["'\\.\\./\\.\\./src/gpui/canvas/element\\.js'", "'../../src/element.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/canvas",
+      "to": "packages/components/canvas/src",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'(?:\\.\\./)+(?:primitives/[a-z/-]+|styles/sheet)\\.js'", "'@kazumigx/ui'"],
+        ["'(?:\\.\\./)+renderers/(?:host-media|scroll-handle)\\.js'", "'@kazumigx/host'"],
+        ["`@haus/ui`", "`@kazumigx/canvas`"],
+        ["Haus's GPUI \\+ GPUIX fork", "the KGX engine (GPUI + GPUIX fork)"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/canvas/universal-canvas.test.tsx",
+      "to": "packages/components/canvas/test/canvas.test.tsx",
+      "header": true,
+      "rewrites": [
+        ["'\\.\\./\\.\\./src/canvas/index\\.js'", "'../src/index.js'"],
+        [
+          "import \\{\\n  AudioWorkspaceStage3d,[\\s\\S]*?\\} from '\\.\\./\\.\\./src/components/index\\.js';\\n",
+          ""
+        ],
+        ["'\\.\\./\\.\\./src/ir/theme\\.js'", "'@kazumigx/ir'"],
+        ["'\\.\\./\\.\\./src/primitives/index\\.js'", "'@kazumigx/ui'"],
+        ["'\\.\\./\\.\\./src/renderers/native-host\\.js'", "'@kazumigx/renderer-mobile/compilers'"],
+        ["@haus/ui Universal Canvas", "Universal Canvas"],
+        ["import [^\\n]+ from '\\.\\./\\.\\./src/native/canvas/[^\\n]+\\n", ""],
+        ["\\ndescribe\\('React Native Canvas adapters[\\s\\S]*$", "\n"],
+        ["  type UniversalCanvasElement,\\n", ""],
+        ["import \\{ Theme \\} from '@kazumigx/ir';\\n", ""]
+      ]
+    },
+    {
+      "from": "packages/ui/test/canvas/universal-canvas.test.tsx",
+      "to": "packages/renderers/mobile/test/canvas.test.tsx",
+      "header": true,
+      "rewrites": [
+        [
+          "\\nimport \\{ renderToStaticMarkup[\\s\\S]*?(?=\\nimport \\{ ReactNativeCanvas2dElement)",
+          ""
+        ],
+        [
+          "\\nimport \\{ HausUiProvider[\\s\\S]*?(?=\\ndescribe\\('React Native Canvas adapters)",
+          ""
+        ],
+        ["\\ndescribe\\('3D Audio[\\s\\S]*$", "\n"],
+        ["\\.\\./\\.\\./src/native/canvas/", "../src/canvas/"],
+        [": UniversalCanvasElement =", " ="]
+      ]
+    },
+    {
       "from": "packages/ui/test/scroll-shadow.test.ts",
-      "to": "packages/renderers/kgx/test/scroll-shadow.test.ts",
+      "to": "packages/renderers/native/test/scroll-shadow.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -1160,7 +1364,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
@@ -1172,7 +1376,7 @@
     },
     {
       "from": "packages/ui/test/masks.test.ts",
-      "to": "packages/renderers/kgx/test/masks.test.ts",
+      "to": "packages/renderers/native/test/masks.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -1188,7 +1392,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
@@ -1200,7 +1404,7 @@
     },
     {
       "from": "packages/ui/test/dom-reset-and-corners.test.ts",
-      "to": "packages/renderers/kgx/test/dom-reset-and-corners.test.ts",
+      "to": "packages/renderers/native/test/dom-reset-and-corners.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -1216,7 +1420,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
@@ -1228,7 +1432,7 @@
     },
     {
       "from": "packages/ui/test/glass-rim.test.ts",
-      "to": "packages/renderers/kgx/test/glass-rim.test.ts",
+      "to": "packages/renderers/native/test/glass-rim.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -1244,7 +1448,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
@@ -1256,7 +1460,7 @@
     },
     {
       "from": "packages/ui/test/controls/hover.test.ts",
-      "to": "packages/renderers/kgx/test/controls/hover.test.ts",
+      "to": "packages/renderers/native/test/controls/hover.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -1272,7 +1476,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
@@ -1284,7 +1488,7 @@
     },
     {
       "from": "packages/ui/test/controls/picker.test.tsx",
-      "to": "packages/renderers/kgx/test/controls/picker.test.tsx",
+      "to": "packages/renderers/native/test/controls/picker.test.tsx",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -1300,7 +1504,7 @@
         ],
         [
           "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
-          "'@kazumigx/renderer-native/compilers'"
+          "'@kazumigx/renderer-mobile/compilers'"
         ],
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
@@ -1312,8 +1516,8 @@
     }
   ],
   "protect": [
-    "crates/gpui/crates/gpui_windows_legacy/src/renderer/soft/pal8_tests.rs",
-    "crates/gpui/crates/gpui_windows_legacy/src/renderer/soft/liquid_glass_tests.rs",
+    "crates/engine/runtime/crates/kgx_windows_legacy/src/renderer/soft/pal8_tests.rs",
+    "crates/engine/runtime/crates/kgx_windows_legacy/src/renderer/soft/liquid_glass_tests.rs",
     "packages/renderers/dom/src/dom-host.tsx",
     "packages/renderers/dom/src/video.tsx",
     "packages/renderers/dom/src/dom-liquid-glass.tsx",
@@ -1325,8 +1529,8 @@
     "packages/components/ui/test/host-adapter.test.ts",
     "packages/components/ui/test/controls/kit-components.test.ts",
     "packages/components/ui/test/controls/lens-drag.test.ts",
-    "packages/renderers/kgx/src/host.tsx",
-    "packages/renderers/kgx/test/controls/picker.test.tsx",
+    "packages/renderers/native/src/host.tsx",
+    "packages/renderers/native/test/controls/picker.test.tsx",
     "packages/components/ui/src/primitives/kit/button.tsx",
     "packages/components/ui/src/primitives/kit/card.tsx",
     "packages/components/ui/src/primitives/kit/input.tsx",
@@ -1349,9 +1553,48 @@
     "packages/core/host/src/host.ts",
     "packages/renderers/dom/src/dom-inputs.tsx",
     "packages/renderers/dom/src/dom-reset.ts",
-    "packages/renderers/native/src/host.tsx",
-    "packages/renderers/kgx/src/image/sample.tsx",
+    "packages/renderers/mobile/src/host.tsx",
+    "packages/renderers/native/src/image/sample.tsx",
     "packages/core/host/src/host-media.ts",
-    "packages/hosts/legacy/build/package.ts"
+    "packages/hosts/legacy/build/package.ts",
+    "packages/hosts/legacy/build/build.ts",
+    "packages/hosts/legacy/build/cross-env.ts",
+    "packages/hosts/legacy/build/win2k-build.ts",
+    "packages/hosts/legacy/build/win95-build.ts",
+    "tooling/upstream/scripts/fork.ts"
+  ],
+  "names": [
+    ["https://github\\.com/remorses/gpuix", "https://github.com/resonaura/kazumigx"],
+    ["GPUIX(?=_)|(?<=[A-Z_])GPUIX", "KAZUMIGX"],
+    ["GPUIX|Gpuix", "KazumiGX"],
+    ["gpuix", "kazumigx"],
+    ["https://gpui\\.rs", "https://github.com/resonaura/kazumigx"],
+    [
+      "https://github\\.com/zed-industries/zed/blob/main/crates/gpui/examples/input\\.rs",
+      "Upstream input example credited in the engine notices."
+    ],
+    [
+      "https://github\\.com/zed-industries/zed/blob/65f7412a0265552b06ce122655369d6cc7381dd6/crates/gpui/src/platform/mac/platform\\.rs#L1060-L1110",
+      "Upstream pasteboard implementation credited in the runtime notices."
+    ],
+    [
+      "\\(\\[#39\\]\\(https://github\\.com/gpui-ce/gpui-ce/commit/6d043b22e477\\)\\)",
+      "(see the runtime notices)"
+    ],
+    [
+      "https://github\\.com/gpui-ce/gpui-ce/(?:commit/6d043b22e477|pull/(?:78|121))",
+      "../../NOTICE.md"
+    ],
+    ["\\bGPUI(?=[a-z])", "KGX"],
+    ["GPUI", "KGX"],
+    ["Gpui", "Kgx"],
+    ["gpui", "kgx"],
+    ["\\.\\./\\.\\./\\.\\./kgx/crates/", "../../runtime/crates/"],
+    ["\\.\\./\\.\\./\\.\\./\\.\\./kgx/assets/", "../../../runtime/assets/"]
+  ],
+  "preserveNames": [
+    "tooling/upstream/manifest.json",
+    "docs/migration/references/legacy.yml",
+    "packages/hosts/legacy/build/products/haus.json"
   ]
 }

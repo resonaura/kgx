@@ -39,7 +39,7 @@ export interface KgxXtermEngineOptions {
 
 /**
  * Real `@xterm/headless` VT100/xterm-256color/truecolor terminal emulator rendered at Retina
- * resolution onto a GPUI Skia `<KgxCanvas />` (`CanvasRenderingContext2D`).
+ * resolution onto a KGX Skia `<KgxCanvas />` (`CanvasRenderingContext2D`).
  */
 export class KgxXtermEngine {
   readonly term: XtermTerminalType;

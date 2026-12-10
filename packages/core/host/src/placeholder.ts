@@ -9,6 +9,6 @@ import type { ColorValue } from '@kazumigx/ir';
 /** Placeholder text shared by single- and multi-line text inputs. */
 export interface HostPlaceholderProps {
   readonly placeholder?: string;
-  /** Placeholder text colour; DOM and React Native honour it, GPUI ignores it. */
+  /** Placeholder text colour; DOM and React Native honour it, KGX ignores it. */
   readonly placeholderColor?: ColorValue;
 }

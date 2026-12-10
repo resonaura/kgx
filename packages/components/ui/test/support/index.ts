@@ -5,6 +5,6 @@
 export * from '@kazumigx/host';
 export * from '@kazumigx/ir';
 export * from '@kazumigx/renderer-dom';
-export * from '@kazumigx/renderer-native/compilers';
+export * from '@kazumigx/renderer-mobile/compilers';
 export * from '../../src/index.js';
 export * from '@kazumigx/compiler';

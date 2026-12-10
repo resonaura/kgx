@@ -7,14 +7,14 @@
 
 /*
  * Ported from the keymap and engine cases of Haus packages/ui/test/canvas-and-terminal.test.ts
- * @ 93580b8f (GpuiXtermEngine → KgxXtermEngine); the transpiler cases live in @kazumigx/canvas-kgx.
+ * @ 93580b8f (KgxXtermEngine → KgxXtermEngine); the transpiler cases live in @kazumigx/canvas-kgx.
  */
 
 import { describe, expect, it } from 'vitest';
 import { createNativeCanvas } from '@kazumigx/canvas-kgx';
 import { encodeBracketedPaste, encodeTerminalKeyEvent, KgxXtermEngine } from '../src/index.js';
 
-describe('GPUI xterm VT100 keymap encoder', () => {
+describe('KGX xterm VT100 keymap encoder', () => {
   const baseModes = {
     applicationCursorKeysMode: false,
     hasSelection: false,
@@ -85,7 +85,7 @@ describe('GPUI xterm VT100 keymap encoder', () => {
   });
 });
 
-describe('GPUI xterm engine & Canvas 2D surface', () => {
+describe('KGX xterm engine & Canvas 2D surface', () => {
   it('renders ANSI 16/256/truecolor output onto Skia Canvas 2D and supports search + selection', async () => {
     const canvas = createNativeCanvas(640, 320);
     const engine = new KgxXtermEngine({ readOnly: false, themeMode: 'dark' });

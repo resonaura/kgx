@@ -3,9 +3,9 @@
  * own namespaced ids, so the type is a string with autocomplete for the built-in backends.
  */
 export type KnownRendererBackend =
-  | 'gpuix-metal'
-  | 'gpuix-wgpu'
-  | 'gpuix-dx11'
+  | 'kazumigx-metal'
+  | 'kazumigx-wgpu'
+  | 'kazumigx-dx11'
   | 'legacy-d3d9-sm3'
   | 'legacy-d3d9-sm2'
   | 'legacy-soft'
@@ -21,9 +21,9 @@ export type KnownRendererBackend =
 export type RendererBackend = KnownRendererBackend | (string & {});
 
 export const KNOWN_RENDERER_BACKENDS: readonly KnownRendererBackend[] = [
-  'gpuix-metal',
-  'gpuix-wgpu',
-  'gpuix-dx11',
+  'kazumigx-metal',
+  'kazumigx-wgpu',
+  'kazumigx-dx11',
   'legacy-d3d9-sm3',
   'legacy-d3d9-sm2',
   'legacy-soft',

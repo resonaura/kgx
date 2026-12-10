@@ -13,13 +13,13 @@ function normalizePaint(paint: string | undefined, fallback: string): string {
 
 /**
  * Serializes structured `HostVectorProps` (paths, circles, rects, lines, polylines)
- * into standalone SVG markup so GPUI's native `<svg>` element renders sparklines,
+ * into standalone SVG markup so KGX's native `<svg>` element renders sparklines,
  * DuoBar gauges, and charts without falling back to empty boxes.
  */
 const RAW_SVG_CACHE = new Map<string, string>();
 const MAX_RAW_SVG_CACHE = 512;
 
-export function buildGpuiSvgSource(
+export function buildKgxSvgSource(
   props: HostVectorProps,
   rasterSize?: { readonly width: number; readonly height: number },
 ): string | undefined {

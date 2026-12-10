@@ -19,7 +19,7 @@ import {
   sliderContract,
 } from '@kazumigx/contracts';
 import { SolidMaterial, corners, rgba, type PersistentBarGlassConfig } from '@kazumigx/ir';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-native/compilers';
+import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
 import { defineComponentRecipe, extendTheme, resolveTheme, slot } from '@kazumigx/theme';
 import { base } from '@kazumigx/theme-base';
 import { classic } from '@kazumigx/theme-classic';

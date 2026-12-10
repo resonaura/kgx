@@ -251,7 +251,7 @@ describe('createNativeWindowsDwmBridge', () => {
         return { name };
       },
       sizeof(type) {
-        return type === 'HausGpuiAccentPolicy' ? 16 : 0;
+        return type === 'HausKgxAccentPolicy' ? 16 : 0;
       },
       as(value, type) {
         return { value, type };
@@ -267,10 +267,7 @@ describe('createNativeWindowsDwmBridge', () => {
     expect(hwndOne.length).toBe(8);
     expect(hwndOne.readBigUInt64LE(0)).toBe(0x123456n);
     expect(hwndTwo.readBigUInt64LE(0)).toBe(0x123456n);
-    expect([...structs]).toEqual([
-      'HausGpuiAccentPolicy',
-      'HausGpuiWindowCompositionAttributeData',
-    ]);
+    expect([...structs]).toEqual(['HausKgxAccentPolicy', 'HausKgxWindowCompositionAttributeData']);
 
     expect(bridgeOne.applyMaterial(hwndOne, 3, 0xcc171717, true)).toBe(true);
     expect(dwmCalls).toEqual([
@@ -286,7 +283,7 @@ describe('createNativeWindowsDwmBridge', () => {
         attribute: 19,
         data: {
           value: { accentState: 4, accentFlags: 2, gradientColor: 0xccf2f2f2, animationId: 0 },
-          type: 'HausGpuiAccentPolicy *',
+          type: 'HausKgxAccentPolicy *',
         },
         size: 16,
       },
@@ -302,7 +299,7 @@ describe('createNativeWindowsDwmBridge', () => {
         attribute: 19,
         data: {
           value: { accentState: 0, accentFlags: 0, gradientColor: 0, animationId: 0 },
-          type: 'HausGpuiAccentPolicy *',
+          type: 'HausKgxAccentPolicy *',
         },
         size: 16,
       },

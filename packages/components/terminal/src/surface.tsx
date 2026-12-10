@@ -1,4 +1,4 @@
-/* @jsxImportSource @gpuix/react */
+/* @jsxImportSource @kazumigx/react */
 /*
  * KazumiGX — originally developed as part of Haus.
  * Copyright © 2026 Andrii Vynohradov. All rights reserved.
@@ -8,8 +8,8 @@
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react';
 import type { TerminalSearchOptions } from './options.js';
-import type { EventPayload, KeyEvent, StyleDesc } from '@gpuix/react';
-import { useGpuix } from '@gpuix/react';
+import type { EventPayload, KeyEvent, StyleDesc } from '@kazumigx/react';
+import { useKazumiGX } from '@kazumigx/react';
 import { useHausUi } from '@kazumigx/ui';
 import type { KgxCanvasElement } from '@kazumigx/canvas-kgx';
 import { KgxCanvas } from '@kazumigx/canvas-kgx';
@@ -53,7 +53,7 @@ function isMacRuntime(): boolean {
 }
 
 /**
- * Interactive GPUIX xterm.js terminal surface (`@xterm/headless`) rendered at Retina resolution
+ * Interactive KazumiGX xterm.js terminal surface (`@xterm/headless`) rendered at Retina resolution
  * on `<KgxCanvas />` with ANSI 16/256/truecolor, cursor blink, mouse selection, wheel scrollback,
  * keyboard VT100 encoding, clipboard copy/paste, and search match highlights.
  */
@@ -70,7 +70,7 @@ export function KgxXtermTerminal({
   onCopyText,
 }: KgxXtermTerminalProps) {
   const { theme } = useHausUi();
-  const { renderer } = useGpuix();
+  const { renderer } = useKazumiGX();
   const canvasRef = useRef<KgxCanvasElement | null>(null);
   const engineRef = useRef<KgxXtermEngine | null>(null);
   const draggingAnchorRef = useRef<BufferCellPos | null>(null);

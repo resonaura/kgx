@@ -197,7 +197,7 @@ export interface CornerRadius {
 export const PILL_RADIUS_THRESHOLD = 500;
 
 /**
- * Ratio aligning QuartzCore / GPUI `corner_smoothing = 1.0` continuous corners
+ * Ratio aligning QuartzCore / KGX `corner_smoothing = 1.0` continuous corners
  * (whose diagonal inset equals `r * (1 - sqrt(0.5))`) to CSS `corner-shape: superellipse(k)`
  * (whose diagonal inset equals `r * (1 - 2^(-1 / 2^k))`).
  * For `k = 1.4` this is ~0.78926, matching the full 90° corner arc within < 0.08px RMS.

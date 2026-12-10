@@ -21,7 +21,7 @@ export interface HausScrollIntoViewOptions {
 
 /**
  * Platform-neutral imperative scroll container handle implemented natively by
- * DOM `HTMLDivElement` and exposed via `scrollRef` on GPUIX `ScrollView`.
+ * DOM `HTMLDivElement` and exposed via `scrollRef` on KazumiGX `ScrollView`.
  */
 export interface HausScrollHandle {
   scrollTo(options: HausScrollToOptions): void;
@@ -79,7 +79,7 @@ function isDomScrollable(value: unknown): value is DomScrollableLike {
   );
 }
 
-/** Reads horizontal scroll offset (`scrollLeft`) from a DOM element or GPUIX `HausScrollHandle`. */
+/** Reads horizontal scroll offset (`scrollLeft`) from a DOM element or KazumiGX `HausScrollHandle`. */
 export function readScrollLeft(container: unknown): number {
   return isScrollHandle(container) ? container.scrollLeft : 0;
 }
@@ -94,7 +94,7 @@ export function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): vo
   (ref as { current: T | null }).current = value;
 }
 
-/** Programmatically scrolls either a DOM scroll element or a GPUIX `HausScrollHandle`. */
+/** Programmatically scrolls either a DOM scroll element or a KazumiGX `HausScrollHandle`. */
 export function scrollContainerTo(container: unknown, options: HausScrollToOptions): boolean {
   if (!isScrollHandle(container)) return false;
   container.scrollTo(options);
@@ -104,7 +104,7 @@ export function scrollContainerTo(container: unknown, options: HausScrollToOptio
 /**
  * Keeps `target` visible inside `container` along `axis`, centering it when it
  * overflows the visible scrollport — matching Electron's `HomeCategoryDock` behavior
- * identically on both DOM and GPUIX.
+ * identically on both DOM and KazumiGX.
  */
 export function keepElementVisibleInScroll(
   container: unknown,

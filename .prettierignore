@@ -9,6 +9,6 @@ pnpm-lock.yaml
 packages/hosts/legacy/build
 packages/hosts/legacy/verify
 tooling/upstream
-.github/workflows/legacy-windows.haus-reference.yml
+docs/migration/references/legacy.yml
 packages/*/*/test/fixtures
 packages/graphics/shaders/src/generated

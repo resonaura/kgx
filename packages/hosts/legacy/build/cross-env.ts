@@ -163,14 +163,17 @@ export function stagePatchedSysroot(
   return sysrootCacheDir;
 }
 
-export function resolveRustToolchainEnv(repoRoot: string): {
+export function resolveRustToolchainEnv(
+  repoRoot: string,
+  manifest = 'tooling/upstream/manifest.json',
+): {
   envPath: string;
   realCargo: string;
   realRustc: string;
   rustSysroot: string;
 } {
   const manifestJson = JSON.parse(
-    readFileSync(resolve(repoRoot, 'packages/gpui/manifest.json'), 'utf8'),
+    readFileSync(resolve(repoRoot, manifest), 'utf8'),
   ) as { rustToolchain: string };
 
   let envPath = process.env.PATH ?? '';

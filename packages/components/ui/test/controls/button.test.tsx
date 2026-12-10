@@ -10,7 +10,7 @@ import {
 } from '../../src/primitives/kit/controllable.js';
 import type { RenderContext } from '@kazumigx/host';
 import type { HostGlassRimProps, HostPressableProps } from '@kazumigx/host';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-native/compilers';
+import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
 
 class CaptureHost extends NativeIrHostAdapter {
   readonly buttons: HostPressableProps[] = [];

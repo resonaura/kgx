@@ -57,7 +57,7 @@ function applyLayoutCss(layout: LayoutStyle, target: React.CSSProperties): void 
       layout.columnGap)
   ) {
     target.display = 'flex';
-    // Match GPUI (Taffy) and React Native's column default when Box flex is implicit.
+    // Match KGX (Taffy) and React Native's column default when Box flex is implicit.
     if (!layout.direction) target.flexDirection = 'column';
   }
   if (layout.direction) target.flexDirection = layout.direction;

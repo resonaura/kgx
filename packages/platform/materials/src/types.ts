@@ -31,7 +31,7 @@ export interface TrafficLightArtwork {
 
 /**
  * The window surface the Windows material paths need. Electron's `BrowserWindow` satisfies it; a
- * GPUIX host can pass its own handle wrapper.
+ * KazumiGX host can pass its own handle wrapper.
  */
 export interface NativeWindow {
   getNativeWindowHandle(): Buffer;

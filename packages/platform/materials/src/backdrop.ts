@@ -208,19 +208,19 @@ function loadWindowsDwm(koffi: WindowsDwmKoffi): LoadedWindowsDwm {
   const findWindowFn = user32.func(
     'uintptr_t __stdcall FindWindowW(const char16_t *className, const char16_t *windowName)',
   );
-  koffi.struct('HausGpuiAccentPolicy', {
+  koffi.struct('HausKgxAccentPolicy', {
     accentState: 'int32_t',
     accentFlags: 'uint32_t',
     gradientColor: 'uint32_t',
     animationId: 'int32_t',
   });
-  koffi.struct('HausGpuiWindowCompositionAttributeData', {
+  koffi.struct('HausKgxWindowCompositionAttributeData', {
     attribute: 'int32_t',
     data: 'void *',
     size: 'size_t',
   });
   const setCompositionFn = user32.func(
-    'int __stdcall SetWindowCompositionAttribute(uintptr_t window, HausGpuiWindowCompositionAttributeData *data)',
+    'int __stdcall SetWindowCompositionAttribute(uintptr_t window, HausKgxWindowCompositionAttributeData *data)',
   );
 
   const loaded: LoadedWindowsDwm = {
@@ -228,7 +228,7 @@ function loadWindowsDwm(koffi: WindowsDwmKoffi): LoadedWindowsDwm {
     dwmSetAttrFn: (hwnd, attribute, value, bytes) =>
       Number(dwmSetAttrFn(hwnd, attribute, value, bytes)),
     setCompositionFn: (hwnd, data) => Number(setCompositionFn(hwnd, data)),
-    accentSize: koffi.sizeof('HausGpuiAccentPolicy'),
+    accentSize: koffi.sizeof('HausKgxAccentPolicy'),
   };
   loadedDwmByKoffi.set(koffi, loaded);
   return loaded;
@@ -271,7 +271,7 @@ export function createNativeWindowsDwmBridge(koffi: WindowsDwmKoffi): WindowsDwm
         };
         const data = {
           attribute: 19,
-          data: koffi.as(policy, 'HausGpuiAccentPolicy *'),
+          data: koffi.as(policy, 'HausKgxAccentPolicy *'),
           size: dwm.accentSize,
         };
         return dwm.setCompositionFn(handle, data) !== 0;
@@ -290,7 +290,7 @@ export function createNativeWindowsDwmBridge(koffi: WindowsDwmKoffi): WindowsDwm
         const policy = { accentState: 0, accentFlags: 0, gradientColor: 0, animationId: 0 };
         dwm.setCompositionFn(handle, {
           attribute: 19,
-          data: koffi.as(policy, 'HausGpuiAccentPolicy *'),
+          data: koffi.as(policy, 'HausKgxAccentPolicy *'),
           size: dwm.accentSize,
         });
       } catch {

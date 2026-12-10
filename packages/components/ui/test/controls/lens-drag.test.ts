@@ -6,8 +6,8 @@
  */
 
 /*
- * Ported from Haus packages/ui/test/controls/lens-drag.test.ts @ 93580b8f. The GPUIX drag case
- * ("drags and commits GPUIX controls far outside bounds …") moves with the GPUIX renderer package.
+ * Ported from Haus packages/ui/test/controls/lens-drag.test.ts @ 93580b8f. The KazumiGX drag case
+ * ("drags and commits KazumiGX controls far outside bounds …") moves with the KazumiGX renderer package.
  */
 
 import * as React from 'react';

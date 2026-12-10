@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { buttonContract } from '@kazumigx/contracts';
 import { glassRimEffect, liquidGlassEffect, useEffect } from '@kazumigx/effects';
 import { SolidMaterial, rgba, type ThemeMode } from '@kazumigx/ir';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-native/compilers';
+import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
 import {
   defineComponentRecipe,
   extendTheme,

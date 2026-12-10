@@ -1,5 +1,5 @@
 /*
- * Built-in effects. These describe the implementations that already exist in the GPUIX engine,
+ * Built-in effects. These describe the implementations that already exist in the KazumiGX engine,
  * the legacy D3D9/CPU renderers, and the DOM/native adapters; they do not reimplement anything.
  * The per-backend table records the support levels verified in the pre-extraction audit
  * (docs/migration/verification-matrix.md). Wire ids stay `haus.*` because the native renderers
@@ -21,10 +21,10 @@ import { EffectRegistry, type EffectRegistryOptions } from './registry.js';
 
 const exact: EffectImplementation = { kind: 'builtin', fidelity: 'exact' };
 
-const GPUIX_EXACT = {
-  'gpuix-metal': exact,
-  'gpuix-wgpu': exact,
-  'gpuix-dx11': exact,
+const KAZUMIGX_EXACT = {
+  'kazumigx-metal': exact,
+  'kazumigx-wgpu': exact,
+  'kazumigx-dx11': exact,
   'canvas-webgpu': exact,
   'canvas-webgl2': exact,
   'legacy-soft': exact,
@@ -49,7 +49,7 @@ export const glassRimEffect = defineEffect({
     continuous: param.boolean(true),
   },
   implementations: {
-    ...GPUIX_EXACT,
+    ...KAZUMIGX_EXACT,
     'legacy-d3d9-sm3': {
       kind: 'builtin',
       fidelity: 'exact',
@@ -96,7 +96,7 @@ export const liquidGlassEffect = defineEffect({
     cornerExponent: param.number(1.4, { min: 1 }),
   },
   implementations: {
-    ...GPUIX_EXACT,
+    ...KAZUMIGX_EXACT,
     'legacy-d3d9-sm3': exact,
     'legacy-d3d9-sm2': {
       kind: 'builtin',
@@ -150,7 +150,7 @@ export const progressiveBlurEffect = defineEffect({
     blurRadius: param.number(18, { min: 0 }),
   },
   implementations: {
-    ...GPUIX_EXACT,
+    ...KAZUMIGX_EXACT,
     'legacy-d3d9-sm3': exact,
     'legacy-d3d9-sm2': exact,
     'dom-chromium': { kind: 'approximation', description: 'three masked backdrop-filter bands' },

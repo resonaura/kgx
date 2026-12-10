@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Andrii Vynohradov. All rights reserved.
 // Haus Liquid Glass optical refraction, prism dispersion, magnification, and rim lighting WGSL shader.
-// Canonical single source shared across GPUIX (Metal/wgpu) and Web/Electron (WebGL2 -> SVG backdrop filter).
+// Canonical single source shared across KazumiGX (Metal/wgpu) and Web/Electron (WebGL2 -> SVG backdrop filter).
 
 fn haus_glass_shape(point: vec2<f32>, half_size: vec2<f32>, radius: f32) -> vec3<f32> {
     let r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);
@@ -205,7 +205,7 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     var col = haus_apply_saturation(frosted, saturation);
     col = mix(col, input.colors[0].rgb, tint_opacity);
 
-    // GPUI screen space is y-down, so top-left key light points along (+0.7071, +0.7071).
+    // KGX screen space is y-down, so top-left key light points along (+0.7071, +0.7071).
     let l_key = vec2<f32>(0.7071, 0.7071);
     let l_fill = vec2<f32>(-0.7071, -0.7071);
     let a_key = clamp(dot(-n_out, l_key) + 0.35, 0.0, 1.0);

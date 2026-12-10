@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-// OS services for desktop hosts (GPUIX or Electron main): clipboard, dialogs, context menus,
+// OS services for desktop hosts (KazumiGX or Electron main): clipboard, dialogs, context menus,
 // single-instance ownership, AppKit quit hooks and the OS keyring.
 
 export * from './clipboard.js';

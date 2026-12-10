@@ -6,11 +6,11 @@ KGX separates **capability** (what an engine can draw) from **policy** (what a t
 
 ```
 shaders (0) → ir (1) → platform/* (1) · effects · styles · contracts · compiler · host (2)
-  → theme (3) → themes/* (4) → renderer-dom · renderer-native (5) → ui (6)
-  → renderer-kgx (6.5) → canvas-kgx (6.6) → terminal (6.7) → hosts/* (7)
+  → theme (3) → themes/* (4) → renderer-dom · renderer-mobile (5) → ui · charts · canvas (6)
+  → renderer-native (6.5) → canvas-kgx (6.6) → terminal (6.7) → hosts/* (7)
 ```
 
-`renderer-kgx` sits above `ui` because the KGX engine adapter reuses component-level pieces
+`renderer-native` sits above `ui` because the KGX engine adapter reuses component-level pieces
 (`MediaComposition`, `SelectInput`, `Box`).
 
 A package may only depend on packages of a lower or equal rank. Themes may depend on `theme-base`
@@ -45,7 +45,7 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
   Liquid Glass/vibrancy (`koffi`), Windows 11 DWM / Windows 10 acrylic, Linux Blur My Shell, KWin,
   Hyprland and YuzuOS. Depends on no host or Electron: Windows paths take a `NativeWindow`
   (`BrowserWindow` satisfies it); diagnostics go through `configurePlatformLogger`.
-- **`@kazumigx/platform-desktop`** — desktop OS services for GPUIX or Electron-main hosts:
+- **`@kazumigx/platform-desktop`** — desktop OS services for KazumiGX or Electron-main hosts:
   clipboard, dialogs, context menus, single-instance ownership, AppKit quit hooks, OS keyring.
 - **`@kazumigx/host-electron`** — Electron as a platform host around the DOM renderer: window
   chrome and materials, sender-checked IPC, navigation guard, native menus and file picker, crash
@@ -55,27 +55,50 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
   `UiHostExtensions`; composed video takes an injected `HostMediaComposer`.
 - **`@kazumigx/renderer-dom`** — React DOM host, glass rim, liquid glass, popovers, motion
   (`./helpers` exposes box-prop builders for tests and adapters).
-- **`@kazumigx/renderer-native`** — React Native host and IR compilers; `./compilers` never loads
+- **`@kazumigx/renderer-mobile`** — React Native host and IR compilers; `./compilers` never loads
   `react-native`.
 - **`@kazumigx/ui`** — primitives, kit, styles, tokens, generated recipes. Without a `design`
   it draws the Haus/Mizu skin unchanged; with one, every kit component draws its
   contract's slots from the theme (`src/design`, see `docs/architecture/themes.md`). Apps add context via `UiContextExtensions`.
-- **`@kazumigx/renderer-kgx`** — the KGX engine renderer: `KGX_CONTENT_HOST` over `@gpuix/react`
-  (our GPUI/GPUIX fork; the Rust crates keep their upstream names). Haus's
-  `Gpui*`/`GPUIX_CONTENT_HOST` names become `Kgx*`/`KGX_CONTENT_HOST` through extractor rewrites.
+- **`@kazumigx/charts`** — renderer-neutral chart scenes, Canvas 2D and SVG painters, sparklines,
+  and chart cards. The data contracts are structural and can be supplied by the application.
+- **`@kazumigx/canvas`** — host-backed Canvas, ThreeCanvas, and OrbitRig. Load the optional
+  `three` peer when using the Three.js integration. React Native canvas adapters live in
+  `@kazumigx/renderer-mobile`.
+- **`@kazumigx/renderer-native`** — the KGX engine renderer: `KGX_CONTENT_HOST` over `@kazumigx/react`
+  over the KGX runtime. The extractor maps Haus adapter names to the KGX API.
   Without the canvas add-on, a canvas keeps its layout box empty and warns once. Haus-only leaves
-  (camera filmstrip, brand icons) stay in Haus and are added by spreading the host. Building `@gpuix/react` needs only its TS layer (`pnpm gpuix:js`); running
+  (camera filmstrip, brand icons) stay in Haus and are added by spreading the host. Building `@kazumigx/react` needs only its TS layer (`pnpm engine:js`); running
   its tests needs the native NAPI binding.
 - **`@kazumigx/canvas-kgx`** — optional canvas for the KGX engine: Skia 2D (`@napi-rs/canvas`) and
   WebGL2 over native OpenGL (`koffi`), plus a GLSL ES → Core transpiler. Compose it with
-  `{ ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST }`. `renderer-kgx` keeps `@napi-rs/canvas` only as an
+  `{ ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST }`. `renderer-native` keeps `@napi-rs/canvas` only as an
   optional peer for image sampling.
 - **`@kazumigx/terminal`** — optional `@xterm/headless` terminal (`KgxXtermTerminal`, engine,
   keymap, search, palette) painted on a `canvas-kgx` surface.
 
 ## Native engine
 
-`crates/gpui` and `crates/gpuix` are the Haus forks, copied verbatim from the pinned commit (see
-`PRESERVATION.md`, `UPSTREAM.json`). The GPUIX native compositor and the legacy D3D9/soft
-renderers implement the shaders above; the Rust tests in `gpui_windows_legacy` read the canonical
+`crates/engine/runtime` holds the Rust runtime. `crates/engine/packages` holds its bindings and host
+crates. Source revisions are recorded in `UPSTREAM.json`. The native compositor and the legacy D3D9/soft
+renderers implement the shaders above; the Rust tests in `kgx_windows_legacy` read the canonical
 WGSL from `packages/graphics/shaders` so drift is caught by `cargo test`.
+
+### KazumiGX in the browser
+
+Install the `wasm32-unknown-unknown` rustup target for Rust 1.97.1 and put
+`wasm-bindgen-cli` matching the pin in `crates/engine/packages/native/Cargo.toml` on PATH.
+Run `pnpm --filter @kazumigx/native build:web` and `pnpm engine:js`, then start
+`pnpm exec vite --host 127.0.0.1` from the workspace root. Open
+`/packages/renderers/native/demo/` on the port printed by Vite.
+
+The build emits single-threaded browser bindings under
+`crates/engine/packages/native/wasm/`. Set `CARGO_TARGET_DIR` to reuse a build cache and
+`WASM_BINDGEN` to select the CLI executable. The browser renderer uses the same
+`applyBatch` protocol as the desktop renderer and appends its own canvas.
+The demo requests WebGL2. Use `?backend=auto` to exercise WebGPU preference and
+initialization fallback, or `?backend=webgpu` to require WebGPU.
+
+KazumiGX renders to the canvas without a DOM accessibility tree. The web platform
+registers its bundled fonts. Other fonts must be registered with KGX to render
+in the canvas. There is no Canvas2D or software backend.

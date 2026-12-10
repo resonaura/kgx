@@ -332,10 +332,10 @@ export function emitGlslCall(
     const resultType = isGlslVecType(args[1]?.type ?? '')
       ? args[1]!.type
       : (args[0]?.type ?? 'float');
-    return { code: `gpui_select(${argCodes})`, type: resultType };
+    return { code: `kgx_select(${argCodes})`, type: resultType };
   }
   if (rawName === 'saturate') {
-    return { code: `gpui_saturate(${argCodes})`, type: args[0]?.type ?? 'float' };
+    return { code: `kgx_saturate(${argCodes})`, type: args[0]?.type ?? 'float' };
   }
   if (rawName === 'atan2') {
     return { code: `atan(${argCodes})`, type: args[0]?.type ?? 'float' };

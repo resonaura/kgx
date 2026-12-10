@@ -41,7 +41,7 @@
     "@kazumigx/host": "workspace:*",
     "@kazumigx/ir": "workspace:*",
     "@kazumigx/renderer-dom": "workspace:*",
-    "@kazumigx/renderer-native": "workspace:*",
+    "@kazumigx/renderer-mobile": "workspace:*",
     "@kazumigx/shaders": "workspace:*",
     "@kazumigx/theme": "workspace:*",
     "@kazumigx/theme-mizu": "workspace:*",

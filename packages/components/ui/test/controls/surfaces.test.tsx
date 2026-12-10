@@ -16,7 +16,7 @@ import {
   resolveInteractiveStyle,
 } from '../support/index.js';
 import type { HostGlassRimProps } from '@kazumigx/host';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-native/compilers';
+import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
 
 class Host extends NativeIrHostAdapter {
   readonly rims: HostGlassRimProps[] = [];

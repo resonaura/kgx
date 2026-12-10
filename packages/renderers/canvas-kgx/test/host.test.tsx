@@ -9,9 +9,9 @@
 
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTestRoot, hasNativeTestRenderer } from '@gpuix/react/testing';
+import { createTestRoot, hasNativeTestRenderer } from '@kazumigx/react/testing';
 import type { UiContentHost } from '@kazumigx/host';
-import { CANVAS_MISSING_MESSAGE, KGX_CONTENT_HOST } from '@kazumigx/renderer-kgx';
+import { CANVAS_MISSING_MESSAGE, KGX_CONTENT_HOST } from '@kazumigx/renderer-native';
 import { CanvasSurface, HausUiProvider } from '@kazumigx/ui';
 import { KGX_CANVAS_HOST, KgxCanvasElement } from '../src/index.js';
 

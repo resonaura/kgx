@@ -80,7 +80,7 @@ function buildXterm256Tail(): readonly string[] {
 
 const XTERM_256_TAIL = buildXterm256Tail();
 
-/** Returns the unified Haus dark or light terminal palette for both GPUIX and Electron xterm. */
+/** Returns the unified Haus dark or light terminal palette for both KazumiGX and Electron xterm. */
 export function resolveTerminalPalette(mode: 'dark' | 'light'): TerminalPalette {
   const dark = mode === 'dark';
   return {

@@ -47,7 +47,7 @@ export type UiMotionTarget = {
 
 /**
  * Cross-platform declarative motion contract.
- * Maps to CSS transitions / Web Animations API in DOM and native Rust `motion.div` in GPUIX.
+ * Maps to CSS transitions / Web Animations API in DOM and native Rust `motion.div` in KazumiGX.
  */
 export interface UiMotionSpec {
   readonly initial?: UiMotionScalarTarget | false;

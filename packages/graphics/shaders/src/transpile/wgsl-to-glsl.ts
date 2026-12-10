@@ -442,9 +442,9 @@ class WgslTranspiler {
 }
 
 /**
- * Transpiles a GPUI-dialect WGSL fragment shader (`fn shade(input: ShaderInput) -> vec4<f32>`)
- * into standard GLSL ES 3.00 functions so Web/Electron and GPUIX share one canonical shader source.
+ * Transpiles a KGX-dialect WGSL fragment shader (`fn shade(input: ShaderInput) -> vec4<f32>`)
+ * into standard GLSL ES 3.00 functions so Web/Electron and KazumiGX share one canonical shader source.
  */
-export function transpileGpuiWgslToGlsl(wgslSource: string): string {
+export function transpileKgxWgslToGlsl(wgslSource: string): string {
   return new WgslTranspiler(wgslSource).transpile();
 }

@@ -7,7 +7,7 @@
 // Product identity and repository layout for legacy Windows packaging (package.ts, the NSIS
 // script). Pass `--product <file.json>` to package an app; `products/haus.json` reproduces the
 // Haus release. Internal toolchain names (target triples, HAUS_* linker variables, the QuickJS
-// require global, the embedded bundle name) are contracts with crates/gpuix/packages/host-legacy
+// require global, the embedded bundle name) are contracts with crates/engine/packages/host-legacy
 // and are deliberately not configurable here.
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -22,10 +22,20 @@ export interface LegacyLayout {
   readonly xpTargetDir: string;
   readonly verifyWin95: string;
   readonly verifyXp: string;
+  readonly engineNotice?: string;
+  readonly runtimeApacheNotice?: string;
+  readonly runtimeGplNotice?: string;
+  readonly reference?: {
+    readonly toolchainManifest: string;
+    readonly entry: string;
+    readonly preview: string;
+    readonly canvas: string;
+    readonly nativePackage: string;
+  };
   readonly licenses: {
-    readonly gpuix: string;
-    readonly gpuiApache: string;
-    readonly gpuiGpl: string;
+    readonly engine: string;
+    readonly runtimeApache: string;
+    readonly runtimeGpl: string;
   };
 }
 
@@ -71,13 +81,13 @@ export const KGX_PRODUCT: LegacyProduct = {
   layout: {
     versionPackage: 'package.json',
     outRoot: 'out/legacy',
-    xpTargetDir: 'crates/gpuix/packages/host-legacy/target',
+    xpTargetDir: 'crates/engine/packages/host-legacy/target',
     verifyWin95: 'packages/hosts/legacy/verify/verify-pe-win95.mjs',
     verifyXp: 'packages/hosts/legacy/verify/verify-pe-xp.mjs',
     licenses: {
-      gpuix: 'crates/gpuix/LICENSE',
-      gpuiApache: 'crates/gpui/LICENSE-APACHE',
-      gpuiGpl: 'crates/gpui/LICENSE-GPL',
+      engine: 'crates/engine/LICENSE',
+      runtimeApache: 'crates/engine/runtime/LICENSE-APACHE',
+      runtimeGpl: 'crates/engine/runtime/LICENSE-GPL',
     },
   },
 };
@@ -96,6 +106,10 @@ function text(value: unknown, field: string, pattern: RegExp): string {
   return value;
 }
 
+function notice(value: unknown, field: string): string | undefined {
+  return value === undefined ? undefined : text(value, field, STEM);
+}
+
 function path(value: unknown, field: string): string {
   if (typeof value !== 'string' || !value || !RELATIVE(value)) fail(field);
   return value;
@@ -110,6 +124,7 @@ export function parseProduct(raw: unknown): LegacyProduct {
   const p = raw as Record<string, unknown>;
   const layout = (p.layout ?? {}) as Record<string, unknown>;
   const licenses = (layout.licenses ?? {}) as Record<string, unknown>;
+  const reference = layout.reference as Record<string, unknown> | undefined;
   const url = text(p.releaseBaseUrl, 'releaseBaseUrl', /^https:\/\/[^\s"'`$]+$/).replace(/\/+$/, '');
   if (!Array.isArray(p.readme) || p.readme.some((line) => typeof line !== 'string' || /[\r\n]/.test(line))) {
     fail('readme');
@@ -133,10 +148,20 @@ export function parseProduct(raw: unknown): LegacyProduct {
       xpTargetDir: path(layout.xpTargetDir, 'layout.xpTargetDir'),
       verifyWin95: path(layout.verifyWin95, 'layout.verifyWin95'),
       verifyXp: path(layout.verifyXp, 'layout.verifyXp'),
+      engineNotice: notice(layout.engineNotice, 'layout.engineNotice'),
+      runtimeApacheNotice: notice(layout.runtimeApacheNotice, 'layout.runtimeApacheNotice'),
+      runtimeGplNotice: notice(layout.runtimeGplNotice, 'layout.runtimeGplNotice'),
+      reference: reference && {
+        toolchainManifest: path(reference.toolchainManifest, 'layout.reference.toolchainManifest'),
+        entry: path(reference.entry, 'layout.reference.entry'),
+        preview: path(reference.preview, 'layout.reference.preview'),
+        canvas: path(reference.canvas, 'layout.reference.canvas'),
+        nativePackage: text(reference.nativePackage, 'layout.reference.nativePackage', /^@[a-z0-9-]+\/[a-z0-9-]+$/),
+      },
       licenses: {
-        gpuix: path(licenses.gpuix, 'layout.licenses.gpuix'),
-        gpuiApache: path(licenses.gpuiApache, 'layout.licenses.gpuiApache'),
-        gpuiGpl: path(licenses.gpuiGpl, 'layout.licenses.gpuiGpl'),
+        engine: path(licenses.engine, 'layout.licenses.engine'),
+        runtimeApache: path(licenses.runtimeApache, 'layout.licenses.runtimeApache'),
+        runtimeGpl: path(licenses.runtimeGpl, 'layout.licenses.runtimeGpl'),
       },
     },
   };

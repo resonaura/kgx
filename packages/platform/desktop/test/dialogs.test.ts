@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { promptOpenPaths, promptSaveFilePath, writeSavedFile } from '../src/dialogs.js';
 
 describe('desktop file dialogs', () => {
-  it('delegates open path picking through the GPUIX renderer host', async () => {
+  it('delegates open path picking through the KazumiGX renderer host', async () => {
     const result = await promptOpenPaths(
       { promptForPaths: async () => ['/Users/alex/Downloads/export.json'] },
       { files: true, multiple: false },

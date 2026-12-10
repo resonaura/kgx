@@ -17,7 +17,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { GPUI_SPARSE_PATHS, pruneGpuiWorkspace } from './prune-workspace.ts';
+import { KGX_SPARSE_PATHS, pruneKgxWorkspace } from './prune-workspace.ts';
 
 interface RepoRef {
   readonly repo: string;
@@ -27,23 +27,24 @@ interface RepoRef {
 
 interface ForkManifest {
   readonly rustToolchain: string;
-  readonly gpuix: RepoRef;
+  readonly workspaceLayout: { readonly runtime: string };
+  readonly engine: RepoRef;
   readonly zed: RepoRef;
   readonly references?: {
-    readonly sonoraGpui?: RepoRef;
+    readonly sonoraRuntime?: RepoRef;
   };
 }
 
-type DiffTarget = 'gpui' | 'gpuix';
+type DiffTarget = 'kgx' | 'kazumigx';
 
 const PKG_DIR = resolve(import.meta.dirname, '..');
 const MANIFEST_PATH = resolve(PKG_DIR, 'manifest.json');
-const FORK_DIR = resolve(PKG_DIR, 'vendor/gpuix');
-const GPUI_DIR = resolve(PKG_DIR, 'vendor/gpui');
+const FORK_DIR = resolve(PKG_DIR, '../../crates/engine');
+const KGX_DIR = resolve(PKG_DIR, '../../crates/engine/runtime');
 const NATIVE_DIR = resolve(FORK_DIR, 'packages/native');
 const REACT_DIR = resolve(FORK_DIR, 'packages/react');
 
-const GPUIX_SPARSE_PATHS: readonly string[] = [
+const KAZUMIGX_SPARSE_PATHS: readonly string[] = [
   '/LICENSE',
   '/THIRD_PARTY_NOTICES.md',
   '/package.json',
@@ -51,7 +52,6 @@ const GPUIX_SPARSE_PATHS: readonly string[] = [
   '/.gitignore',
   '/packages/native/',
   '/packages/react/',
-  '/packages/gpui-terminal/',
 ];
 
 function readManifest(): ForkManifest {
@@ -97,11 +97,11 @@ function hasMetalCompiler(env: NodeJS.ProcessEnv): boolean {
 
 function checkUpstreamHeads(manifest: ForkManifest, env: NodeJS.ProcessEnv): void {
   const sources: Array<{ readonly name: string; readonly ref: RepoRef }> = [
-    { name: 'zed-gpui', ref: manifest.zed },
-    { name: 'gpuix', ref: manifest.gpuix },
+    { name: 'zed-kgx', ref: manifest.zed },
+    { name: 'kazumigx', ref: manifest.engine },
   ];
-  if (manifest.references?.sonoraGpui) {
-    sources.push({ name: 'sonora-gpui', ref: manifest.references.sonoraGpui });
+  if (manifest.references?.sonoraRuntime) {
+    sources.push({ name: 'sonora-kgx', ref: manifest.references.sonoraRuntime });
   }
 
   for (const { name, ref } of sources) {
@@ -123,6 +123,7 @@ function copyFilteredTree(srcDir: string, destDir: string): void {
   cpSync(srcDir, destDir, {
     recursive: true,
     filter: (srcPath) => {
+      if (srcDir === FORK_DIR && resolve(srcPath) === KGX_DIR) return false;
       const name = basename(srcPath);
       if (name === 'target' || name === 'node_modules' || name === 'dist' || name === '.git') {
         return false;
@@ -167,11 +168,13 @@ function diffAgainstUpstream(
   try {
     const upstreamDir = resolve(workDir, 'upstream');
     const currentDir = resolve(workDir, 'current');
-    if (target === 'gpui') {
-      sparseCheckoutCommit(manifest.zed, GPUI_SPARSE_PATHS, upstreamDir, env);
-      copyFilteredTree(GPUI_DIR, currentDir);
+    const upstreamRuntime = basename(manifest.workspaceLayout.runtime);
+    if (target === 'kgx') {
+      const paths = KGX_SPARSE_PATHS.map((path) => path.replace(/^\/crates\/kgx/, `/crates/${upstreamRuntime}`));
+      sparseCheckoutCommit(manifest.zed, paths, upstreamDir, env);
+      copyFilteredTree(KGX_DIR, currentDir);
     } else {
-      sparseCheckoutCommit(manifest.gpuix, GPUIX_SPARSE_PATHS, upstreamDir, env);
+      sparseCheckoutCommit(manifest.engine, [...KAZUMIGX_SPARSE_PATHS, `/packages/${upstreamRuntime}-terminal/`], upstreamDir, env);
       copyFilteredTree(FORK_DIR, currentDir);
     }
 
@@ -190,11 +193,11 @@ function diffAgainstUpstream(
     if (outFile) {
       writeFileSync(resolve(outFile), res.stdout, 'utf8');
       console.log(
-        `Wrote ${target} diff vs ${target === 'gpui' ? manifest.zed.commit : manifest.gpuix.commit} to ${outFile}`,
+        `Wrote ${target} diff vs ${target === 'kgx' ? manifest.zed.commit : manifest.engine.commit} to ${outFile}`,
       );
     } else {
       console.log(
-        `=== ${target} vs pinned upstream (${target === 'gpui' ? manifest.zed.commit.slice(0, 12) : manifest.gpuix.commit.slice(0, 12)}) ===`,
+        `=== ${target} vs pinned upstream (${target === 'kgx' ? manifest.zed.commit.slice(0, 12) : manifest.engine.commit.slice(0, 12)}) ===`,
       );
       console.log(res.stdout || '(no differences)');
     }
@@ -209,12 +212,12 @@ function buildFork(_manifest: ForkManifest, env: NodeJS.ProcessEnv, debug: boole
   const tscReactBin = resolve(REACT_DIR, 'node_modules/.bin/tsc');
   if (!existsSync(napiBin) || !existsSync(tscNativeBin) || !existsSync(tscReactBin)) {
     throw new Error(
-      'GPUIX build tools are missing. Run `pnpm install` at the repository root first.',
+      'KazumiGX build tools are missing. Run `pnpm install` at the repository root first.',
     );
   }
   const features = ['test-support'];
   if (process.platform === 'darwin' && !hasMetalCompiler(env)) {
-    features.push('gpui_platform/runtime_shaders');
+    features.push('kgx_platform/runtime_shaders');
   }
   const modeArgs = debug ? [] : ['--release'];
   const featArg = features.join(',');
@@ -245,12 +248,12 @@ function parseOutArg(argv: readonly string[]): string | undefined {
 }
 
 function parseDiffTargets(argv: readonly string[]): readonly DiffTarget[] {
-  const wantsGpui = argv.includes('gpui');
-  const wantsGpuix = argv.includes('gpuix');
-  if (wantsGpui && wantsGpuix) return ['gpui', 'gpuix'];
-  if (wantsGpui) return ['gpui'];
-  if (wantsGpuix) return ['gpuix'];
-  return ['gpui', 'gpuix'];
+  const wantsKgx = argv.includes('kgx');
+  const wantsKazumiGX = argv.includes('kazumigx');
+  if (wantsKgx && wantsKazumiGX) return ['kgx', 'kazumigx'];
+  if (wantsKgx) return ['kgx'];
+  if (wantsKazumiGX) return ['kazumigx'];
+  return ['kgx', 'kazumigx'];
 }
 
 const rawArgs = process.argv.slice(2);
@@ -259,15 +262,15 @@ const manifest = readManifest();
 const env = buildEnv(manifest);
 
 if (args.has('--prune')) {
-  pruneGpuiWorkspace(GPUI_DIR, manifest.zed.commit, manifest.rustToolchain);
-  console.log('Pruned standalone GPUI workspace in packages/gpui/vendor/gpui.');
+  pruneKgxWorkspace(KGX_DIR, manifest.zed.commit, manifest.rustToolchain);
+  console.log('Pruned standalone runtime workspace in crates/engine/runtime.');
 } else if (args.has('--upstream-check')) {
   checkUpstreamHeads(manifest, env);
 } else if (args.has('--upstream-diff')) {
   const targets = parseDiffTargets(rawArgs);
   const outFile = parseOutArg(rawArgs);
   if (outFile && targets.length > 1) {
-    throw new Error('Specify a single target (`gpui` or `gpuix`) when passing --out.');
+    throw new Error('Specify a single target (`kgx` or `kazumigx`) when passing --out.');
   }
   for (const target of targets) {
     diffAgainstUpstream(target, outFile, manifest, env);

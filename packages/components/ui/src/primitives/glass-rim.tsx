@@ -13,7 +13,7 @@ export type GlassRimProps = HostGlassRimProps;
 
 /**
  * Shared analytical Liquid Glass rim lighting overlay (`CASDFKeyFillHighlightEffect`).
- * Renders the 9-slice + vibrancy mask on DOM/Electron and `glass-rim.wgsl` on GPUIX.
+ * Renders the 9-slice + vibrancy mask on DOM/Electron and `glass-rim.wgsl` on KazumiGX.
  */
 export function GlassRim(props: GlassRimProps): React.ReactElement | null {
   const ctx = useHausUi();

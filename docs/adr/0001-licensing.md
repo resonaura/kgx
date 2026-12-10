@@ -6,7 +6,7 @@ Status: **proposed — awaiting owner decision**
 
 Haus is `GPL-3.0-or-later`. The extracted TypeScript packages and `gpui_windows_legacy`,
 `host-legacy`, `zlog`, `ztracing`, `ztracing_macro` are GPL-3.0-or-later. Upstream GPUI is
-dual-licensed (Apache-2.0 / GPL), GPUIX native is Apache-2.0. A permissive license (Apache-2.0)
+dual-licensed (Apache-2.0 / GPL), the inherited GPUIX binding is Apache-2.0. A permissive license (Apache-2.0)
 is preferred for adoption but requires the owner to relicense their own contributions and cannot
 cover GPL third-party code.
 

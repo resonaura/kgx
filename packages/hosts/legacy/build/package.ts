@@ -342,16 +342,16 @@ function main(): void {
     });
   }
   copyFileSync(
-    resolve(repoRoot, product.layout.licenses.gpuix),
-    join(stageRoot, 'THIRD_PARTY_NOTICES/GPUIX-Apache-2.0.txt'),
+    resolve(repoRoot, product.layout.licenses.engine),
+    join(stageRoot, 'THIRD_PARTY_NOTICES', product.layout.engineNotice ?? 'KazumiGX-Apache-2.0.txt'),
   );
   copyFileSync(
-    resolve(repoRoot, product.layout.licenses.gpuiApache),
-    join(stageRoot, 'THIRD_PARTY_NOTICES/GPUI-Apache-2.0.txt'),
+    resolve(repoRoot, product.layout.licenses.runtimeApache),
+    join(stageRoot, 'THIRD_PARTY_NOTICES', product.layout.runtimeApacheNotice ?? 'KGX-Apache-2.0.txt'),
   );
   copyFileSync(
-    resolve(repoRoot, product.layout.licenses.gpuiGpl),
-    join(stageRoot, 'THIRD_PARTY_NOTICES/GPUI-GPL-3.0.txt'),
+    resolve(repoRoot, product.layout.licenses.runtimeGpl),
+    join(stageRoot, 'THIRD_PARTY_NOTICES', product.layout.runtimeGplNotice ?? 'KGX-GPL-3.0.txt'),
   );
   writeFileSync(
     join(stageRoot, readmeName),

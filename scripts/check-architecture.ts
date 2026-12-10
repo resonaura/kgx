@@ -22,8 +22,8 @@ const PACKAGE_RANK: Readonly<Record<string, number>> = {
   '@kazumigx/shaders': 0,
   '@kazumigx/ir': 1,
   '@kazumigx/theme': 3,
-  // The GPUIX adapter reuses component-level pieces (MediaComposition, SelectInput, Box).
-  '@kazumigx/renderer-kgx': 6.5,
+  // The KazumiGX adapter reuses component-level pieces (MediaComposition, SelectInput, Box).
+  '@kazumigx/renderer-native': 6.5,
   // Optional add-ons to the KGX engine renderer.
   '@kazumigx/canvas-kgx': 6.6,
   '@kazumigx/terminal': 6.7,

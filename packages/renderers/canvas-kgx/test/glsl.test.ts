@@ -16,7 +16,7 @@ import { transpileWebGlShader } from '../src/index.js';
 const VERTEX_SHADER = 0x8b31;
 const FRAGMENT_SHADER = 0x8b30;
 
-describe('GPUI WebGL GLSL transpiler', () => {
+describe('KGX WebGL GLSL transpiler', () => {
   it('translates WebGL2 GLSL ES 3.00 and strips ES precision lines for desktop Core Profile', () => {
     const src = [
       '#version 300 es',

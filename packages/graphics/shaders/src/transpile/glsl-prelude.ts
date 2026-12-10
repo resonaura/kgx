@@ -6,10 +6,10 @@
  */
 
 /**
- * GLSL ES 3.00 mirror of `gpui/crates/gpui/src/shader/prelude.wgsl` API helpers.
+ * GLSL ES 3.00 mirror of `kgx/crates/kgx/src/shader/prelude.wgsl` API helpers.
  * Expects `sample_backdrop(vec2 uv)` and `u_probe_deterministic` to be declared by the host harness.
  */
-export const GPUI_SHADER_GLSL_PRELUDE = `
+export const KGX_SHADER_GLSL_PRELUDE = `
 struct ShaderInput {
     vec2 position;
     vec2 size;
@@ -25,29 +25,29 @@ struct ShaderInput {
     vec4 colors[4];
 };
 
-float gpui_saturate(float x) { return clamp(x, 0.0, 1.0); }
-vec2 gpui_saturate(vec2 x) { return clamp(x, vec2(0.0), vec2(1.0)); }
-vec3 gpui_saturate(vec3 x) { return clamp(x, vec3(0.0), vec3(1.0)); }
-vec4 gpui_saturate(vec4 x) { return clamp(x, vec4(0.0), vec4(1.0)); }
+float kgx_saturate(float x) { return clamp(x, 0.0, 1.0); }
+vec2 kgx_saturate(vec2 x) { return clamp(x, vec2(0.0), vec2(1.0)); }
+vec3 kgx_saturate(vec3 x) { return clamp(x, vec3(0.0), vec3(1.0)); }
+vec4 kgx_saturate(vec4 x) { return clamp(x, vec4(0.0), vec4(1.0)); }
 
-float gpui_select(float f, float t, bool c) { return c ? t : f; }
-int gpui_select(int f, int t, bool c) { return c ? t : f; }
-uint gpui_select(uint f, uint t, bool c) { return c ? t : f; }
-vec2 gpui_select(vec2 f, vec2 t, bool c) { return c ? t : f; }
-vec3 gpui_select(vec3 f, vec3 t, bool c) { return c ? t : f; }
-vec4 gpui_select(vec4 f, vec4 t, bool c) { return c ? t : f; }
-vec2 gpui_select(vec2 f, vec2 t, bvec2 c) { return vec2(c.x ? t.x : f.x, c.y ? t.y : f.y); }
-vec3 gpui_select(vec3 f, vec3 t, bvec3 c) { return vec3(c.x ? t.x : f.x, c.y ? t.y : f.y, c.z ? t.z : f.z); }
-vec4 gpui_select(vec4 f, vec4 t, bvec4 c) { return vec4(c.x ? t.x : f.x, c.y ? t.y : f.y, c.z ? t.z : f.z, c.w ? t.w : f.w); }
+float kgx_select(float f, float t, bool c) { return c ? t : f; }
+int kgx_select(int f, int t, bool c) { return c ? t : f; }
+uint kgx_select(uint f, uint t, bool c) { return c ? t : f; }
+vec2 kgx_select(vec2 f, vec2 t, bool c) { return c ? t : f; }
+vec3 kgx_select(vec3 f, vec3 t, bool c) { return c ? t : f; }
+vec4 kgx_select(vec4 f, vec4 t, bool c) { return c ? t : f; }
+vec2 kgx_select(vec2 f, vec2 t, bvec2 c) { return vec2(c.x ? t.x : f.x, c.y ? t.y : f.y); }
+vec3 kgx_select(vec3 f, vec3 t, bvec3 c) { return vec3(c.x ? t.x : f.x, c.y ? t.y : f.y, c.z ? t.z : f.z); }
+vec4 kgx_select(vec4 f, vec4 t, bvec4 c) { return vec4(c.x ? t.x : f.x, c.y ? t.y : f.y, c.z ? t.z : f.z, c.w ? t.w : f.w); }
 
 float sd_rounded_rect(vec2 p, vec2 half_size, vec4 radii) {
-    float radius = gpui_select(radii.z, radii.y, p.y < 0.0);
-    if (p.x < 0.0) { radius = gpui_select(radii.w, radii.x, p.y < 0.0); }
+    float radius = kgx_select(radii.z, radii.y, p.y < 0.0);
+    if (p.x < 0.0) { radius = kgx_select(radii.w, radii.x, p.y < 0.0); }
     vec2 corner = abs(p) - half_size + vec2(radius);
     return length(max(corner, vec2(0.0))) + min(max(corner.x, corner.y), 0.0) - radius;
 }
 
-float coverage(float d, float sf) { return gpui_saturate(0.5 - d * sf); }
+float coverage(float d, float sf) { return kgx_saturate(0.5 - d * sf); }
 
 vec2 rotate(vec2 v, float angle) {
     float c = cos(angle);
@@ -73,41 +73,41 @@ vec2 hash2d_vec(ivec2 cell) {
     return vec2(float(h >> 8u), float(g >> 8u)) / 16777216.0;
 }
 
-float gpui_cell_hash(ivec2 cell) {
+float kgx_cell_hash(ivec2 cell) {
     vec2 p = fract(vec2(cell) * vec2(0.1618034, 0.2718282));
     p += dot(p, p.yx + vec2(41.31, 17.47));
     return fract(p.x * p.y * 95.4307);
 }
 
-vec2 gpui_quintic(vec2 t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); }
+vec2 kgx_quintic(vec2 t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); }
 
 float value_noise(vec2 p) {
     ivec2 cell = ivec2(floor(p));
-    vec2 f = gpui_quintic(fract(p));
-    float a = gpui_cell_hash(cell);
-    float b = gpui_cell_hash(cell + ivec2(1, 0));
-    float c = gpui_cell_hash(cell + ivec2(0, 1));
-    float d = gpui_cell_hash(cell + ivec2(1, 1));
+    vec2 f = kgx_quintic(fract(p));
+    float a = kgx_cell_hash(cell);
+    float b = kgx_cell_hash(cell + ivec2(1, 0));
+    float c = kgx_cell_hash(cell + ivec2(0, 1));
+    float d = kgx_cell_hash(cell + ivec2(1, 1));
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-float gpui_gradient(ivec2 cell, vec2 offset) {
-    uint h = uint(gpui_cell_hash(cell) * 16.0);
-    float x = gpui_select(-1.0, 1.0, (h & 1u) != 0u);
-    float y = gpui_select(-1.0, 1.0, (h & 2u) != 0u);
-    vec2 axis = gpui_select(vec2(x, 0.0), vec2(0.0, y), (h & 8u) != 0u);
-    vec2 grad = gpui_select(axis, vec2(x, y) * 0.70710678, (h & 4u) != 0u);
+float kgx_gradient(ivec2 cell, vec2 offset) {
+    uint h = uint(kgx_cell_hash(cell) * 16.0);
+    float x = kgx_select(-1.0, 1.0, (h & 1u) != 0u);
+    float y = kgx_select(-1.0, 1.0, (h & 2u) != 0u);
+    vec2 axis = kgx_select(vec2(x, 0.0), vec2(0.0, y), (h & 8u) != 0u);
+    vec2 grad = kgx_select(axis, vec2(x, y) * 0.70710678, (h & 4u) != 0u);
     return dot(grad, offset);
 }
 
 float gradient_noise(vec2 p) {
     ivec2 cell = ivec2(floor(p));
     vec2 local = fract(p);
-    vec2 f = gpui_quintic(local);
-    float a = gpui_gradient(cell, local);
-    float b = gpui_gradient(cell + ivec2(1, 0), local - vec2(1.0, 0.0));
-    float c = gpui_gradient(cell + ivec2(0, 1), local - vec2(0.0, 1.0));
-    float d = gpui_gradient(cell + ivec2(1, 1), local - vec2(1.0, 1.0));
+    vec2 f = kgx_quintic(local);
+    float a = kgx_gradient(cell, local);
+    float b = kgx_gradient(cell + ivec2(1, 0), local - vec2(1.0, 0.0));
+    float c = kgx_gradient(cell + ivec2(0, 1), local - vec2(0.0, 1.0));
+    float d = kgx_gradient(cell + ivec2(1, 1), local - vec2(1.0, 1.0));
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y) * 1.4142;
 }
 
@@ -152,14 +152,14 @@ vec3 dither(vec3 rgb, vec2 frag_coord) {
 vec3 srgb_to_linear(vec3 srgb) {
     vec3 low = srgb / 12.92;
     vec3 high = pow((srgb + vec3(0.055)) / 1.055, vec3(2.4));
-    return gpui_select(high, low, lessThanEqual(srgb, vec3(0.04045)));
+    return kgx_select(high, low, lessThanEqual(srgb, vec3(0.04045)));
 }
 
 vec3 linear_to_srgb(vec3 lin) {
     vec3 clamped = max(lin, vec3(0.0));
     vec3 low = clamped * 12.92;
     vec3 high = 1.055 * pow(clamped, vec3(1.0 / 2.4)) - vec3(0.055);
-    return gpui_select(high, low, lessThanEqual(clamped, vec3(0.0031308)));
+    return kgx_select(high, low, lessThanEqual(clamped, vec3(0.0031308)));
 }
 
 vec3 linear_to_oklab(vec3 c) {

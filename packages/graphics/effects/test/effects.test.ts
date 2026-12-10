@@ -12,7 +12,7 @@ import {
 } from '../src/index.js';
 
 const metal: RendererCapabilities = {
-  backend: 'gpuix-metal',
+  backend: 'kazumigx-metal',
   customWgsl: true,
   customGlsl: false,
   backdropSampling: true,
@@ -55,7 +55,7 @@ describe('built-in effects', () => {
     expect(glassRimEffect.portable?.wgsl).toBe(COMPILED_GLASS_RIM_WGSL);
   });
 
-  it('chooses the existing native implementation on GPUIX and legacy backends', () => {
+  it('chooses the existing native implementation on KazumiGX and legacy backends', () => {
     expect(registry.resolve('haus.glass-rim.v1', metal).decision).toMatchObject({
       mode: 'implementation',
       source: 'explicit',

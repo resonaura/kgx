@@ -23,12 +23,12 @@ import type { UiContentHost, UiHostAdapter } from '@kazumigx/host';
 import {
   NativeSceneGraphRenderer,
   type HausSceneGraphIR,
-} from '@kazumigx/renderer-native/compilers';
+} from '@kazumigx/renderer-mobile/compilers';
 import { ReactDomRenderer } from '@kazumigx/renderer-dom';
 import {
   ReactNativeRenderer,
   type ReactNativeElementDescriptor,
-} from '@kazumigx/renderer-native/compilers';
+} from '@kazumigx/renderer-mobile/compilers';
 import type { HausStyleSheet, StyleSlotMap } from '../styles/sheet.js';
 import {
   resolveDesign,
