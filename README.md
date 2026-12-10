@@ -11,6 +11,22 @@ are recorded in [UPSTREAM.json](UPSTREAM.json).
 > **Status: pre-release, private development.** Source is not yet published; npm packages are not
 > released. Licensing is GPL-3.0-or-later pending an owner decision (see `docs/adr/0001-licensing.md`).
 
+## Install
+
+Packages are published to the KazumiGX registry, not npmjs (the `@kgx` scope there belongs to
+someone else). Point the scope at it once per project, then install as usual:
+
+```sh
+echo '@kgx:registry=https://npm.rsnra.com/' >> .npmrc
+pnpm add @kgx/ui @kgx/theme-mizu
+```
+
+Reading needs no account. pnpm 11 holds back versions younger than `minimumReleaseAge`; add
+`'@kgx/*'` to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` to take new releases at once.
+Maintainers publish with `node tooling/release/manifests.ts <version>`, then
+`pnpm -r publish --filter "./packages/**"` while logged in to the registry (the engine packages
+`@kgx/native` and `@kgx/react` publish from CI with every platform binary).
+
 ## Layout
 
 | Path                    | What                                                                              |
