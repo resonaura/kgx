@@ -64,6 +64,9 @@ importers:
       '@kgx/react':
         specifier: workspace:*
         version: link:../../crates/engine/packages/react
+      '@kgx/renderer-canvas':
+        specifier: workspace:*
+        version: link:../../packages/renderers/canvas
       '@kgx/renderer-native':
         specifier: workspace:*
         version: link:../../packages/renderers/native

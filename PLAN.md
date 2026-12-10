@@ -18,14 +18,14 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   lines, one 39-file test directory, 3 files with `as unknown as`) is recorded in
   `scripts/architecture-baseline.json` and may only shrink. Seven mutations verified
 - [~] K0.8 Private npm registry (Verdaccio), owner-authorized 2026-12-10. Server
-      `resonaura@192.168.5.117` (Ubuntu 24.04, node, pm2, docker, cloudflared; SSH key auth from
-      this Mac works; reachable only on the LAN/VPN). Cloudflare Tunnel route
-      `npm.rsnra.com` → `http://localhost:2983` already exists, so Verdaccio listens on 127.0.0.1:2983.
-      The registry is public through the tunnel: anonymous read, publish only for authenticated
-      users, registration closed (`max_users: -1`) after the owner creates the publish account
-      himself (`npm adduser --registry https://npm.rsnra.com`). Never change the server's account
-      password; agents do not type passwords. Uplink npmjs for everything except `@kgx/*`.
-      Consumers: `.npmrc` `@kgx:registry=https://npm.rsnra.com/`
+  `resonaura@192.168.5.117` (Ubuntu 24.04, node, pm2, docker, cloudflared; SSH key auth from
+  this Mac works; reachable only on the LAN/VPN). Cloudflare Tunnel route
+  `npm.rsnra.com` → `http://localhost:2983` already exists, so Verdaccio listens on 127.0.0.1:2983.
+  The registry is public through the tunnel: anonymous read, publish only for authenticated
+  users, registration closed (`max_users: -1`) after the owner creates the publish account
+  himself (`npm adduser --registry https://npm.rsnra.com`). Never change the server's account
+  password; agents do not type passwords. Uplink npmjs for everything except `@kgx/*`.
+  Consumers: `.npmrc` `@kgx:registry=https://npm.rsnra.com/`
 - [ ] K0.9 Publish `@kgx/*` to the private registry: build every package's `dist`, a
       `0.1.0-alpha.N` version line, `files` lists, the native addon per platform (macOS addon
       needs the LINKEDIT alignment fix first, see K5.0) and the WASM bundle. No placeholder packages
@@ -191,9 +191,7 @@ KGX `main` @ `a779251`, pushed only up to `6b34864`. Uncommitted in KGX: the K6.
 - [ ] K5.1 Port Haus UI/engine fixes made after the extraction into KGX first, if missing:
       `d77fe0d7` (stacked inset shadows in CSS order on GPUIX), `93580b8f` (continuous-corner SDF
       vs GlassRim, gpui_soft, JS idle loop), `ba72e878`/`57e8cbf7`/`e7eaa298`/`030fc844`/
-      `c44d27ff`/`461ee3fe`/`ba67bdd4` (legacy Windows build fixes). Diff Haus `packages/gpui`,
-      `packages/ui/src/{primitives,ir,renderers,charts,canvas,shaders,styles,gpui,native,web,
-      controls,compiler,generated,tokens}` against KGX before deleting anything
+      `c44d27ff`/`461ee3fe`/`ba67bdd4` (legacy Windows build fixes). Diff Haus `packages/gpui` and the framework folders of `packages/ui/src` (primitives, ir, renderers, charts, canvas, shaders, styles, gpui, native, web, controls, compiler, generated, tokens) against KGX before deleting anything
 - [ ] K5.2 Haus consumes KGX from the registry (Haus plan entry P70). Delete from Haus what KGX
       owns: `packages/gpui` (engine → `@kgx/engine`, `@kgx/native`, `@kgx/react`),
       `packages/haptics` (→ `@kgx/haptics`), `packages/touchbar` (→ `@kgx/touchbar`), and the
@@ -212,17 +210,17 @@ KGX `main` @ `a779251`, pushed only up to `6b34864`. Uncommitted in KGX: the K6.
 ## Phase 6 — Themes and kit
 
 - [~] K6.0 Done but uncommitted (2026-12-10), verify and commit:
-      `components/ui/src/primitives/node-bridge.ts` draws through the content host first (WASM
-      Studio was black: `HausQrCard`/`HausUpdateCard` went through the DOM host and sent
-      `gap: "6px"`, which the engine rejects); `renderers/canvas/src/web.tsx` +
-      `./web` export: `KGX_WEB_CANVAS_HOST`, a browser canvas for the WASM engine (real detached
-      `HTMLCanvasElement`, `present()` → `img.setImagePixels`); Studio uses it, so the WebGL2
-      shader draws in WASM mode (verified in the browser; 2D, Three.js, charts and Three drag not
-      yet checked there); `themes/base/src/compose.ts` (`composeKit(looks)`: one theme's looks
-      → every control contract) and `themes/base/src/kit.ts` rewritten on it (not yet tested).
-      `crates/engine/packages/native/wasm/kgx-web.js` has a hand edit
-      (`./kgx-web_bg.js` → `./kazumigx-web_bg.js`) until the WASM bundle is rebuilt; rebuild
-      (`build:web`) and drop the edit
+  `components/ui/src/primitives/node-bridge.ts` draws through the content host first (WASM
+  Studio was black: `HausQrCard`/`HausUpdateCard` went through the DOM host and sent
+  `gap: "6px"`, which the engine rejects); `renderers/canvas/src/web.tsx` +
+  `./web` export: `KGX_WEB_CANVAS_HOST`, a browser canvas for the WASM engine (real detached
+  `HTMLCanvasElement`, `present()` → `img.setImagePixels`); Studio uses it, so the WebGL2
+  shader draws in WASM mode (verified in the browser; 2D, Three.js, charts and Three drag not
+  yet checked there); `themes/base/src/compose.ts` (`composeKit(looks)`: one theme's looks
+  → every control contract) and `themes/base/src/kit.ts` rewritten on it (not yet tested).
+  `crates/engine/packages/native/wasm/kgx-web.js` has a hand edit
+  (`./kgx-web_bg.js` → `./kazumigx-web_bg.js`) until the WASM bundle is rebuilt; rebuild
+  (`build:web`) and drop the edit
 - [ ] K6.1 Remove the shadcn and HeroUI themes (`packages/themes/{shadcn,heroui}`, Studio
       families, docs, notices, `components/ui/src/generated/heroui-recipes.ts` if only they use
       it). Their libraries come back through WebRenderer (Phase 7), not as themes

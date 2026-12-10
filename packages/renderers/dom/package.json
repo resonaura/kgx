@@ -1,9 +1,8 @@
 {
   "name": "@kgx/renderer-dom",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
-  "description": "React DOM renderer for KazumiGX: DOM host adapter, style compiler, and WebGL\u2192SVG shader backdrops.",
+  "description": "React DOM renderer for KazumiGX: DOM host adapter, style compiler, and WebGL→SVG shader backdrops.",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -42,5 +41,19 @@
   "peerDependencies": {
     "react": ">=19",
     "react-dom": ">=19"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./helpers": {
+        "types": "./dist/dom-helpers.d.ts",
+        "default": "./dist/dom-helpers.js"
+      }
+    }
   }
 }

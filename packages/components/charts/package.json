@@ -1,7 +1,6 @@
 {
   "name": "@kgx/charts",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
   "description": "Renderer-neutral charts for KazumiGX: scene builders, decimation, curves, Canvas 2D and SVG painters, live sparklines and chart cards.",
   "type": "module",
@@ -37,5 +36,15 @@
   },
   "peerDependencies": {
     "react": ">=19"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
   }
 }

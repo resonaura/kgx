@@ -1,7 +1,6 @@
 {
   "name": "@kgx/host",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
   "description": "Renderer-neutral host contracts (UiHostAdapter, render context, media and scroll contracts).",
   "type": "module",
@@ -34,5 +33,16 @@
   },
   "peerDependencies": {
     "react": ">=19"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "react-native": "./src/index.ts",
+        "default": "./dist/index.js"
+      }
+    }
   }
 }

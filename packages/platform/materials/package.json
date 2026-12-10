@@ -1,7 +1,6 @@
 {
   "name": "@kgx/platform-materials",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "type": "module",
   "license": "GPL-3.0-or-later",
   "sideEffects": false,
@@ -34,5 +33,27 @@
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./linux": {
+        "types": "./dist/linux/index.d.ts",
+        "default": "./dist/linux/index.js"
+      },
+      "./windows": {
+        "types": "./dist/windows/index.d.ts",
+        "default": "./dist/windows/index.js"
+      }
+    }
   }
 }

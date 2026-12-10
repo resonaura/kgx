@@ -1,9 +1,8 @@
 {
   "name": "@kgx/renderer-mobile",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
-  "description": "React Native renderer for KazumiGX: RN content host, native canvas, and UiNode \u2192 RN / native scene-graph compilers.",
+  "description": "React Native renderer for KazumiGX: RN content host, native canvas, and UiNode → RN / native scene-graph compilers.",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -50,6 +49,22 @@
   "peerDependenciesMeta": {
     "expo-gl": {
       "optional": true
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "react-native": "./src/index.ts",
+        "default": "./dist/index.js"
+      },
+      "./compilers": {
+        "types": "./dist/compilers.d.ts",
+        "react-native": "./src/compilers.ts",
+        "default": "./dist/compilers.js"
+      }
     }
   }
 }

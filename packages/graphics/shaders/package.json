@@ -1,7 +1,6 @@
 {
   "name": "@kgx/shaders",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
   "description": "Canonical KazumiGX shader sources (WGSL/GLSL), compiled constants, and the WGSL→GLSL transpiler.",
   "type": "module",
@@ -32,5 +31,20 @@
   "devDependencies": {
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./transpile": {
+        "types": "./dist/transpile/index.d.ts",
+        "default": "./dist/transpile/index.js"
+      },
+      "./sources/*": "./dist/*"
+    }
   }
 }

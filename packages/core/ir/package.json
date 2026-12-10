@@ -1,7 +1,6 @@
 {
   "name": "@kgx/ir",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
   "description": "Renderer-neutral KazumiGX UI IR: UiStyleSpec, MaterialIR, MaskIR, motion, geometry, color, and theme derivation.",
   "type": "module",
@@ -28,5 +27,16 @@
   "devDependencies": {
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "react-native": "./src/index.ts",
+        "default": "./dist/index.js"
+      }
+    }
   }
 }

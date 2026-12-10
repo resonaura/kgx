@@ -1,7 +1,6 @@
 {
   "name": "@kgx/effects",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
   "description": "Open, typed graphics effect contracts and application-scoped registries for KazumiGX.",
   "type": "module",
@@ -29,5 +28,16 @@
   "devDependencies": {
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "react-native": "./src/index.ts",
+        "default": "./dist/index.js"
+      }
+    }
   }
 }

@@ -1,7 +1,6 @@
 {
   "name": "@kgx/canvas",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
   "description": "Universal <Canvas> and <ThreeCanvas> for KazumiGX: one component over DOM canvas, the KGX engine canvas and expo-gl, with an orbit camera rig.",
   "type": "module",
@@ -44,6 +43,16 @@
   "peerDependenciesMeta": {
     "three": {
       "optional": true
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     }
   }
 }

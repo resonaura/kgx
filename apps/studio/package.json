@@ -17,6 +17,7 @@
     "@kgx/host": "workspace:*",
     "@kgx/ir": "workspace:*",
     "@kgx/react": "workspace:*",
+    "@kgx/renderer-canvas": "workspace:*",
     "@kgx/renderer-native": "workspace:*",
     "@kgx/theme": "workspace:*",
     "@kgx/theme-aero": "workspace:*",

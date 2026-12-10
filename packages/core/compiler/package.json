@@ -1,9 +1,8 @@
 {
   "name": "@kgx/compiler",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
-  "description": "Build-time style compilers: Tailwind utilities and HeroUI/tailwind-variants sources \u2192 UiStyleSpec IR.",
+  "description": "Build-time style compilers: Tailwind utilities and HeroUI/tailwind-variants sources → UiStyleSpec IR.",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -35,5 +34,20 @@
   "devDependencies": {
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "react-native": "./src/index.ts",
+        "default": "./dist/index.js"
+      },
+      "./stylesheet": {
+        "types": "./dist/stylesheet.d.ts",
+        "default": "./dist/stylesheet.js"
+      }
+    }
   }
 }

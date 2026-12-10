@@ -1,7 +1,6 @@
 {
   "name": "@kgx/renderer-native",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
   "description": "KazumiGX engine host adapter, motion, and glass shaders. Canvas is optional (@kgx/renderer-canvas).",
   "type": "module",
@@ -51,6 +50,16 @@
   "peerDependenciesMeta": {
     "@napi-rs/canvas": {
       "optional": true
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     }
   }
 }

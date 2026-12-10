@@ -1,7 +1,6 @@
 {
   "name": "@kgx/ui",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "license": "GPL-3.0-or-later",
   "description": "KazumiGX universal primitives and component kit (Mizu-styled), rendered through host adapters.",
   "type": "module",
@@ -66,5 +65,26 @@
   "peerDependencies": {
     "react": ">=19",
     "react-dom": ">=19"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "react-native": "./src/index.ts",
+        "default": "./dist/index.js"
+      },
+      "./dialog-motion": {
+        "types": "./dist/motion.d.ts",
+        "react-native": "./src/motion.ts",
+        "default": "./dist/motion.js"
+      },
+      "./picker-menu": {
+        "types": "./dist/primitives/kit/picker/menu.d.ts",
+        "react-native": "./src/primitives/kit/picker/menu.tsx",
+        "default": "./dist/primitives/kit/picker/menu.js"
+      }
+    }
   }
 }

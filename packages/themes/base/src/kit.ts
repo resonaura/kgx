@@ -3,78 +3,38 @@
  * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
  * SPDX-License-Identifier: GPL-3.0-or-later.
  *
- * Base bindings for the extended kit contracts: flat opaque surfaces, 1px borders, square
- * corners, and no glass decoration anywhere.
+ * Base bindings for the control contracts: flat opaque surfaces, 1px borders, square corners,
+ * and no glass decoration anywhere.
  */
 
-import {
-  menuContract,
-  popoverContract,
-  progressContract,
-  segmentedContract,
-  selectContract,
-  sheetContract,
-  sidebarContract,
-  sliderContract,
-  stepperContract,
-  tabsContract,
-  toolbarContract,
-} from '@kgx/contracts';
-import { SolidMaterial, colorToken, corners, transparentColor, type UiStyleSpec } from '@kgx/ir';
-import { defineComponentRecipe, slot } from '@kgx/theme';
+import { SolidMaterial, colorToken, corners, type UiStyleSpec } from '@kgx/ir';
+import { slot } from '@kgx/theme';
+import { composeKit } from './compose.js';
+
+type Token = Parameters<typeof colorToken>[0];
 
 const square = corners(0, 'round');
 const line = { width: 1, style: 'solid' as const, color: colorToken('border') };
-const solid = (token: Parameters<typeof colorToken>[0]) => new SolidMaterial(colorToken(token));
+const solid = (token: Token) => new SolidMaterial(colorToken(token));
 
 /** A bordered square box with an opaque fill. */
-const box = (fill: Parameters<typeof colorToken>[0], extra: UiStyleSpec = {}) =>
+const box = (fill: Token, extra: UiStyleSpec = {}) =>
   slot.style({ material: solid(fill), border: line, corners: square, ...extra });
-const flat = (fill: Parameters<typeof colorToken>[0]) =>
-  slot.style({ material: solid(fill), corners: square });
-const highlightable = slot.style({
-  corners: square,
-  states: { hover: { material: solid('selectionHighlight') } },
-});
-const clear = slot.style({ material: new SolidMaterial(transparentColor), corners: square });
-const off = { decoration: slot.disabled } as const;
+const flat = (fill: Token) => slot.style({ material: solid(fill), corners: square });
 
-export const baseKit = {
-  ...defineComponentRecipe(sliderContract, {
-    slots: { rail: box('controlFill'), fill: flat('controlAccent'), thumb: box('card'), ...off },
+export const baseKit = composeKit({
+  field: box('card'),
+  panel: box('surfaceElevated', { shadows: [] }),
+  bar: box('surface'),
+  trough: box('controlFill'),
+  fill: flat('controlAccent'),
+  knob: box('card'),
+  item: slot.style({
+    corners: square,
+    states: { hover: { material: solid('selectionHighlight') } },
   }),
-  ...defineComponentRecipe(progressContract, {
-    slots: { track: box('controlFill'), fill: flat('controlAccent') },
-  }),
-  ...defineComponentRecipe(selectContract, { slots: { field: box('card'), ...off } }),
-  ...defineComponentRecipe(popoverContract, {
-    slots: { surface: box('surfaceElevated', { shadows: [] }), option: highlightable, ...off },
-    variantSlots: { state: { active: { option: flat('selectionHighlight') } } },
-  }),
-  ...defineComponentRecipe(segmentedContract, {
-    slots: { track: box('controlFill'), indicator: box('card'), segment: clear, ...off },
-  }),
-  ...defineComponentRecipe(tabsContract, {
-    slots: { track: box('controlFill'), indicator: box('card'), segment: clear, ...off },
-  }),
-  ...defineComponentRecipe(menuContract, {
-    slots: {
-      surface: box('surfaceElevated', { shadows: [] }),
-      item: highlightable,
-      separator: flat('border'),
-      ...off,
-    },
-    variantSlots: { state: { active: { item: flat('selectionHighlight') } } },
-  }),
-  ...defineComponentRecipe(sheetContract, {
-    slots: { surface: box('surfaceElevated', { shadows: [] }), handle: flat('border'), ...off },
-  }),
-  ...defineComponentRecipe(stepperContract, {
-    slots: { field: box('card'), button: highlightable, separator: flat('border'), ...off },
-  }),
-  ...defineComponentRecipe(toolbarContract, { slots: { group: box('surface'), ...off } }),
-  ...defineComponentRecipe(sidebarContract, {
-    slots: { surface: box('surface'), item: highlightable, separator: flat('border'), ...off },
-    variantSlots: { state: { active: { item: flat('selectionHighlight') } } },
-  }),
-};
+  picked: flat('selectionHighlight'),
+  separator: flat('border'),
+  check: box('card'),
+  critical: slot.style({ corners: square, typography: { color: colorToken('critical') } }),
+});
