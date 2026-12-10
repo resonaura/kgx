@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { COMPILED_LIQUID_GLASS_GLSL, COMPILED_LIQUID_GLASS_WGSL } from '@kazumigx/shaders';
+import { COMPILED_LIQUID_GLASS_GLSL, COMPILED_LIQUID_GLASS_WGSL } from '@kgx/shaders';
 import { colorToken, type ColorValue } from './geometry.js';
 
 export type BlurQuality = 'low' | 'medium' | 'high';

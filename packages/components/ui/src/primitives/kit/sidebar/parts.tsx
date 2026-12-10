@@ -6,12 +6,12 @@
  */
 
 import * as React from 'react';
-import { sidebarContract } from '@kazumigx/contracts';
+import { sidebarContract } from '@kgx/contracts';
 import { useSkin } from '../../../design/skin.js';
-import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kazumigx/host';
+import { colorToken, corners, insets, pct, px, transparentColor } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
 import { composeStyles } from '../../../styles/sheet.js';
 import {
   Box,

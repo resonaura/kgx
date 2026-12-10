@@ -18,8 +18,8 @@ import {
   Stack,
   Text,
   useHausUi,
-} from '@kazumigx/ui';
-import { base } from '@kazumigx/theme-base';
+} from '@kgx/ui';
+import { base } from '@kgx/theme-base';
 import type { Variant } from './preview.js';
 import * as chrome from './chrome.js';
 

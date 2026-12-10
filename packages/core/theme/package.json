@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/theme",
+  "name": "@kgx/theme",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -23,10 +23,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/contracts": "workspace:*",
-    "@kazumigx/effects": "workspace:*",
-    "@kazumigx/ir": "workspace:*",
-    "@kazumigx/styles": "workspace:*"
+    "@kgx/contracts": "workspace:*",
+    "@kgx/effects": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/styles": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

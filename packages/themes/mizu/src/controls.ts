@@ -5,16 +5,16 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { colorToken, rgba, type ColorValue, type ShadowSpec } from '@kazumigx/ir';
-import { resolvePersistentBarGlass, type PersistentBarGlassConfig } from '@kazumigx/ir';
+import { colorToken, rgba, type ColorValue, type ShadowSpec } from '@kgx/ir';
+import { resolvePersistentBarGlass, type PersistentBarGlassConfig } from '@kgx/ir';
 import {
   BackdropMaterial,
   LiquidGlassMaterial,
   SolidMaterial,
   type RimLightingPreset,
   type SurfaceMaterial,
-} from '@kazumigx/ir';
-import type { UiTheme } from '@kazumigx/ir';
+} from '@kgx/ir';
+import type { UiTheme } from '@kgx/ir';
 
 export type ControlSize = 'sm' | 'md' | 'lg';
 
@@ -147,7 +147,7 @@ export const THUMB_SHADOWS: readonly ShadowSpec[] = [
 ];
 
 // Moved to the IR so renderers can parse colors without depending on a theme.
-export { parseColorInput } from '@kazumigx/ir';
+export { parseColorInput } from '@kgx/ir';
 
 /**
  * Builds Haus's `LiquidGlassMaterial` (`haus.liquid-glass.v1` WGSL/GLSL/SVG)

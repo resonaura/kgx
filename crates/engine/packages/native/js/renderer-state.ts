@@ -92,7 +92,7 @@ interface KeystrokeFlags {
   stopped: boolean
 }
 
-const STATE_KEY = Symbol.for("@kazumigx/native/renderer-states")
+const STATE_KEY = Symbol.for("@kgx/native/renderer-states")
 
 /** Register an open overlay on this renderer's layer stack. */
 export function pushDismissLayer(

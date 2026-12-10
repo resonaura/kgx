@@ -6,13 +6,13 @@
  */
 
 import * as React from 'react';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import type {
   HostCodeProps,
   HostDisclosureProps,
   HostFormProps,
   HostTextAreaProps,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import { codeStyles, popoverStyles, toastStyles, type HausToastTone } from '../styles/feedback.js';
 import { fieldStyles } from '../styles/overlays.js';
 import { composeStyles } from '../styles/sheet.js';

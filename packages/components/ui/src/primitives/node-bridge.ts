@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import type { UiNode } from '@kazumigx/ir';
+import type { UiNode } from '@kgx/ir';
 import type { HausUiContextValue } from './context.js';
 import { Select } from './kit/select.js';
 

@@ -13,8 +13,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import type { HostCanvasProps, HostSurfacePointerEvent } from '@kazumigx/host';
-import { assignRef } from '@kazumigx/host';
+import type { HostCanvasProps, HostSurfacePointerEvent } from '@kgx/host';
+import { assignRef } from '@kgx/host';
 import { ReactNativeCanvas2dElement } from './canvas-2d.js';
 import {
   resolveReactNativeGlView,

@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { colorToken, corners, insets, rgba, type ColorValue } from '@kazumigx/ir';
+import { colorToken, corners, insets, rgba, type ColorValue } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial, parseColorInput } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';

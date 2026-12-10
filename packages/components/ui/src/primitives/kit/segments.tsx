@@ -6,21 +6,12 @@
  */
 
 import * as React from 'react';
-import { segmentedContract, tabsContract } from '@kazumigx/contracts';
+import { segmentedContract, tabsContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
-import {
-  colorToken,
-  corners,
-  insets,
-  mixColor,
-  pct,
-  px,
-  rgba,
-  transparentColor,
-} from '@kazumigx/ir';
-import { type PersistentBarGlassConfig } from '@kazumigx/ir';
-import { GradientMaterial, SolidMaterial } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import { colorToken, corners, insets, mixColor, pct, px, rgba, transparentColor } from '@kgx/ir';
+import { type PersistentBarGlassConfig } from '@kgx/ir';
+import { GradientMaterial, SolidMaterial } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import {
   CONTROL_SIZES,

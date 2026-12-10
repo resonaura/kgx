@@ -8,7 +8,7 @@ import React, {
   useRef,
 } from "react"
 import type { ReactElement, ReactNode } from "react"
-import { resolveFocusTarget } from "@kazumigx/native/host"
+import { resolveFocusTarget } from "@kgx/native/host"
 import type { FocusTarget, InteractiveEvent, KeyEvent, Props, PublicInstance } from "../types/host.js"
 import { useKazumiGX } from "../hooks/use-kazumigx.js"
 import { buttonProps } from "./button.js"

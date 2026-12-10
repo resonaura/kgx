@@ -13,8 +13,8 @@ import React, {
   useState,
 } from "react"
 import type { ReactElement, ReactNode, Ref } from "react"
-import type { EventPayload } from "@kazumigx/native"
-import { pushDismissLayer } from "@kazumigx/native/host"
+import type { EventPayload } from "@kgx/native"
+import { pushDismissLayer } from "@kgx/native/host"
 import type {
   DismissLayer,
   KeyEvent,

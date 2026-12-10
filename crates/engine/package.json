@@ -1,14 +1,14 @@
 {
-  "name": "kazumigx",
+  "name": "@kgx/engine",
   "private": true,
   "license": "Apache-2.0",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
-    "build": "pnpm --filter @kazumigx/native build && pnpm --filter @kazumigx/react build",
-    "build:native": "pnpm --filter @kazumigx/native build",
-    "build:react": "pnpm --filter @kazumigx/react build"
+    "build": "pnpm --filter @kgx/native build && pnpm --filter @kgx/react build",
+    "build:native": "pnpm --filter @kgx/native build",
+    "build:react": "pnpm --filter @kgx/react build"
   },
   "devDependencies": {
     "typescript": "^5.3.0",

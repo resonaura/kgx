@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { buttonContract } from '@kazumigx/contracts';
+import { buttonContract } from '@kgx/contracts';
 import {
   SolidMaterial,
   colorToken,
@@ -16,7 +16,7 @@ import {
   type GlassRimStyle,
   type UiStyleSpec,
   type UiTheme,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import { buttonInk } from '../primitives/kit/button/contrast.js';
 import {
   decoration,

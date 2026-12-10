@@ -6,10 +6,10 @@
  */
 
 import * as React from 'react';
-import { colorToken, corners, currentColor, px, type ColorValue } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiMotionSpec } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import { colorToken, corners, currentColor, px, type ColorValue } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiMotionSpec } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../styles/sheet.js';
 import { parseColorInput, type ControlSize } from '../tokens/controls.js';
 import { useHausUi } from './context.js';

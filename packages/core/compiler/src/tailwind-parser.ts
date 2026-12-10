@@ -23,8 +23,8 @@ import {
   type LengthValue,
   type TypographyStyle,
   type UiStyleSpec,
-} from '@kazumigx/ir';
-import { BackdropMaterial, BlurMaterial, SolidMaterial } from '@kazumigx/ir';
+} from '@kgx/ir';
+import { BackdropMaterial, BlurMaterial, SolidMaterial } from '@kgx/ir';
 
 const TAILWIND_SPACING_PX: Readonly<Record<string, number>> = {
   '0': 0,

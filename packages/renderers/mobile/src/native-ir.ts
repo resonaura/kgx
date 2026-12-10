@@ -5,22 +5,22 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import type { LayoutStyle, ViewportMetrics } from '@kazumigx/ir';
-import { normalizeMaskIR, type MaskIR } from '@kazumigx/ir';
-import type { MaterialIR, RimLightingPreset, ShaderUniformValue } from '@kazumigx/ir';
+import type { LayoutStyle, ViewportMetrics } from '@kgx/ir';
+import { normalizeMaskIR, type MaskIR } from '@kgx/ir';
+import type { MaterialIR, RimLightingPreset, ShaderUniformValue } from '@kgx/ir';
 import {
   normalizeMaterialIR,
   resolveStyleForViewport,
   type ThemeMode,
   type UiNode,
   type UiNodeKind,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import {
   resolveColorToRgbaTuple,
   resolveLengthToPx,
   type RenderContext,
   type UiRenderer,
-} from '@kazumigx/host';
+} from '@kgx/host';
 
 export type RgbaFloat4 = readonly [number, number, number, number];
 

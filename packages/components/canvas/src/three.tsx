@@ -7,7 +7,7 @@
 
 import * as React from 'react';
 import * as THREE from 'three';
-import type { HostSurfaceWheelEvent } from '@kazumigx/host';
+import type { HostSurfaceWheelEvent } from '@kgx/host';
 import { Canvas } from './canvas.js';
 import { OrbitRig } from './orbit.js';
 import type {
@@ -60,7 +60,7 @@ interface InternalThreeState {
 }
 
 /**
- * High-level Three.js canvas component built on `@kazumigx/canvas`'s universal `<Canvas>`.
+ * High-level Three.js canvas component built on `@kgx/canvas`'s universal `<Canvas>`.
  * Runs hardware-accelerated WebGL2 Three.js scenes identically across Web/Electron DOM,
  * the KGX engine (KGX + KazumiGX fork), and React Native (`expo-gl`), with built-in spherical orbit/zoom,
  * raycast tap support, demand/always render scheduling, and automatic GPU resource cleanup.

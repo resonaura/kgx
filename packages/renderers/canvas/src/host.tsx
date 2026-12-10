@@ -1,12 +1,12 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /*
  * KazumiGX
  * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import type { UiContentHost } from '@kazumigx/host';
-import { styleFor } from '@kazumigx/renderer-native';
+import type { UiContentHost } from '@kgx/host';
+import { styleFor } from '@kgx/renderer-native';
 import { KgxCanvas } from './surface.js';
 
 /**

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { dialogContract } from '@kazumigx/contracts';
+import { dialogContract } from '@kgx/contracts';
 import {
   SolidMaterial,
   mergeStyleSpecs,
@@ -12,7 +12,7 @@ import {
   transparentColor,
   type GlassRimStyle,
   type UiStyleSpec,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import { BARE_SKIN, decoration, surface, themed, type Decoration } from './apply.js';
 import type { DesignState } from './resolve.js';
 import { slotSkin } from './slots.js';

@@ -17,13 +17,13 @@ import {
   selectContract,
   sheetContract,
   sliderContract,
-} from '@kazumigx/contracts';
-import { SolidMaterial, corners, rgba, type PersistentBarGlassConfig } from '@kazumigx/ir';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
-import { defineComponentRecipe, extendTheme, resolveTheme, slot } from '@kazumigx/theme';
-import { base } from '@kazumigx/theme-base';
-import { classic } from '@kazumigx/theme-classic';
-import { mizu } from '@kazumigx/theme-mizu';
+} from '@kgx/contracts';
+import { SolidMaterial, corners, rgba, type PersistentBarGlassConfig } from '@kgx/ir';
+import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
+import { defineComponentRecipe, extendTheme, resolveTheme, slot } from '@kgx/theme';
+import { base } from '@kgx/theme-base';
+import { classic } from '@kgx/theme-classic';
+import { mizu } from '@kgx/theme-mizu';
 import * as ui from '../../src/index.js';
 import { KIT_ENVIRONMENTS, kitCases, renderCase, type KitModules } from './corpus.js';
 

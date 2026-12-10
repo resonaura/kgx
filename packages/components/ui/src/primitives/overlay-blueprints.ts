@@ -15,15 +15,9 @@ import {
   rgba,
   vw,
   type ViewportMetrics,
-} from '@kazumigx/ir';
-import { BackdropMaterial, LiquidGlassMaterial, SolidMaterial } from '@kazumigx/ir';
-import {
-  mergeStyleSpecs,
-  UiNode,
-  type UiComponent,
-  type UiStyleSpec,
-  type UiTheme,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
+import { BackdropMaterial, LiquidGlassMaterial, SolidMaterial } from '@kgx/ir';
+import { mergeStyleSpecs, UiNode, type UiComponent, type UiStyleSpec, type UiTheme } from '@kgx/ir';
 
 export interface TextFieldBlueprintProps {
   readonly id?: string;

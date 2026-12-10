@@ -329,7 +329,7 @@ describeNative("test window size", () => {
   /// 1280x800, 640x480 and 640-only all came back 1024 wide on the runner.
   /// Skipped rather than relaxed, because relaxing would let the option stay
   /// broken on the one platform where it already is.
-  /// https://github.com/resonaura/kazumigx/issues/21
+  /// https://github.com/resonaura/kgx/issues/21
   const itSizes = process.platform === "win32" ? it.skip : it
 
   // Half of a window the platform already granted, so no display can clamp it

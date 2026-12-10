@@ -7,7 +7,7 @@
  * token and every size is plain layout; nothing here depends on the theme being previewed.
  */
 
-import { SolidMaterial, colorToken, insets, pct, px, type UiStyleSpec } from '@kazumigx/ir';
+import { SolidMaterial, colorToken, insets, pct, px, type UiStyleSpec } from '@kgx/ir';
 
 const line = { width: 1, style: 'solid', color: colorToken('border') } as const;
 

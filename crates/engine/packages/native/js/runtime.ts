@@ -1,5 +1,5 @@
-import { KazumiGXRenderer } from "@kazumigx/native"
-import type { EventPayload } from "@kazumigx/native"
+import { KazumiGXRenderer } from "@kgx/native"
+import type { EventPayload } from "@kgx/native"
 import {
   App,
   browserRendererAsTest,

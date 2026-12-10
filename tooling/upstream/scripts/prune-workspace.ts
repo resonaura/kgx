@@ -355,7 +355,7 @@ export function pruneKgxWorkspace(
   const sections = splitSections(upstreamCargo);
 
   const out: string[] = [
-    '# Minimal standalone KGX runtime workspace for @haus/kgx / @kazumigx/native.',
+    '# Minimal standalone KGX runtime workspace for @haus/kgx / @kgx/native.',
     `# Extracted from upstream commit ${baseCommit} by packages/kgx/scripts/prune-workspace.ts.`,
     '[workspace]',
     'resolver = "2"',

@@ -5,8 +5,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { clampLength, colorToken, corners, insets, pct, px, rgba, vw } from '@kazumigx/ir';
-import { BackdropMaterial, LiquidGlassMaterial, SolidMaterial } from '@kazumigx/ir';
+import { clampLength, colorToken, corners, insets, pct, px, rgba, vw } from '@kgx/ir';
+import { BackdropMaterial, LiquidGlassMaterial, SolidMaterial } from '@kgx/ir';
 import { defineStyleSheet } from './sheet.js';
 
 export type HausToastTone = 'default' | 'success' | 'warning' | 'danger';

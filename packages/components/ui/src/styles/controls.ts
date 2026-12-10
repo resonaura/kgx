@@ -5,9 +5,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { colorToken, corners, insets, pct, px, rgba, type ColorValue } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiTheme } from '@kazumigx/ir';
+import { colorToken, corners, insets, pct, px, rgba, type ColorValue } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiTheme } from '@kgx/ir';
 import { defineStyleSheet } from './sheet.js';
 import {
   createGlassSurfaceMaterial,

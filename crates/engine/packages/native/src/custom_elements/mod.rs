@@ -267,7 +267,7 @@ pub trait CustomElementFactory: 'static {
 /// read by every renderer the process creates, on any thread.
 pub type CustomElementConstructor = fn() -> Box<dyn CustomElementFactory>;
 
-/// Elements added by crates that link `kazumigx-native`, in registration order.
+/// Elements added by crates that link `kgx-native`, in registration order.
 static REGISTERED_FACTORIES: std::sync::Mutex<Vec<(String, CustomElementConstructor)>> =
     std::sync::Mutex::new(Vec::new());
 
@@ -304,7 +304,7 @@ pub enum RegisterCustomElementError {
 
 /// Add a native element type to every renderer created after this call.
 ///
-/// This is how a crate that links `kazumigx-native` into its own Node addon
+/// This is how a crate that links `kgx-native` into its own Node addon
 /// exposes a KGX component to React and Solid. Call it once at startup,
 /// before the first renderer is created, for example from a
 /// `#[napi_derive::module_init]` function. Renderers that already exist keep

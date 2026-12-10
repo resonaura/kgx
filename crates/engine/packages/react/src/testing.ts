@@ -1,14 +1,14 @@
 import type { ReactNode } from "react"
-import type { EventPayload } from "@kazumigx/native"
+import type { EventPayload } from "@kgx/native"
 import {
   TestRenderer,
   hasNativeTestRenderer,
   type TestWindowOptions,
-} from "@kazumigx/native/testing"
+} from "@kgx/native/testing"
 import { createRoot, flushSync, type Root } from "./reconciler/reconciler.js"
 import { handleKazumiGXEvent } from "./reconciler/event-registry.js"
 
-export * from "@kazumigx/native/testing"
+export * from "@kgx/native/testing"
 
 export interface TestRoot {
   root: Root

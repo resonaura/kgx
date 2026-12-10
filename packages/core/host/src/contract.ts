@@ -5,10 +5,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import type { ColorValue, LengthValue, SemanticColorToken, ViewportMetrics } from '@kazumigx/ir';
-import type { ShaderRegistry } from '@kazumigx/ir';
-import type { UiNode, UiTheme } from '@kazumigx/ir';
-import type { Theme, ThemeAppearance } from '@kazumigx/ir';
+import type { ColorValue, LengthValue, SemanticColorToken, ViewportMetrics } from '@kgx/ir';
+import type { ShaderRegistry } from '@kgx/ir';
+import type { UiNode, UiTheme } from '@kgx/ir';
+import type { Theme, ThemeAppearance } from '@kgx/ir';
 
 export type RendererTarget = 'react-dom' | 'react-native' | 'native-ir';
 

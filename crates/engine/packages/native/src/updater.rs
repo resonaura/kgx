@@ -278,7 +278,7 @@ mod packager {
         _timeout: Option<Duration>,
     ) -> Result<(StatusCode, HeaderMap, Vec<u8>)> {
         Err(Error::Network(
-            "kazumigx-native updater HTTP requires reqwest-client feature (use host-legacy updater on Win95)".to_string(),
+            "kgx-native updater HTTP requires reqwest-client feature (use host-legacy updater on Win95)".to_string(),
         ))
     }
 

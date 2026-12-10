@@ -1,4 +1,4 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -9,12 +9,12 @@ import {
   type MotionBindDesc,
   type PublicInstance,
   type StyleDesc,
-} from '@kazumigx/react';
-import { Button } from '@kazumigx/react/button';
-import { colorToken } from '@kazumigx/ir';
-import { resolveColorToCss, type RenderContext } from '@kazumigx/host';
-import type { HostKeyEvent, HostPressableProps } from '@kazumigx/host';
-import { assignRef } from '@kazumigx/host';
+} from '@kgx/react';
+import { Button } from '@kgx/react/button';
+import { colorToken } from '@kgx/ir';
+import { resolveColorToCss, type RenderContext } from '@kgx/host';
+import type { HostKeyEvent, HostPressableProps } from '@kgx/host';
+import { assignRef } from '@kgx/host';
 import { styleFor } from './style.js';
 import { useHoverFill } from './pressable/hover.js';
 

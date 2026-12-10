@@ -10,7 +10,7 @@ export * from './control-blueprints.js';
 export * from './overlay-blueprints.js';
 export * from './context.js';
 export * from './spinner.js';
-export * from '@kazumigx/touchbar/react';
+export * from '@kgx/touchbar/react';
 export * from './elements.js';
 export * from './media.js';
 export * from './composition.js';

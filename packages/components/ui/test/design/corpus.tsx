@@ -11,7 +11,7 @@
 import type * as ReactNamespace from 'react';
 import type { renderToStaticMarkup as RenderToStaticMarkup } from 'react-dom/server';
 import type * as Ui from '../../src/index.js';
-import type { NativeIrHostAdapter as NativeHost } from '@kazumigx/renderer-mobile/compilers';
+import type { NativeIrHostAdapter as NativeHost } from '@kgx/renderer-mobile/compilers';
 import { moreCases, type MoreUi } from './more.js';
 
 export interface KitModules {

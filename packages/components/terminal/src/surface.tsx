@@ -1,4 +1,4 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /*
  * KazumiGX — originally developed as part of Haus.
  * Copyright © 2026 Andrii Vynohradov. All rights reserved.
@@ -8,11 +8,11 @@
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react';
 import type { TerminalSearchOptions } from './options.js';
-import type { EventPayload, KeyEvent, StyleDesc } from '@kazumigx/react';
-import { useKazumiGX } from '@kazumigx/react';
-import { useHausUi } from '@kazumigx/ui';
-import type { KgxCanvasElement } from '@kazumigx/renderer-canvas';
-import { KgxCanvas } from '@kazumigx/renderer-canvas';
+import type { EventPayload, KeyEvent, StyleDesc } from '@kgx/react';
+import { useKazumiGX } from '@kgx/react';
+import { useHausUi } from '@kgx/ui';
+import type { KgxCanvasElement } from '@kgx/renderer-canvas';
+import { KgxCanvas } from '@kgx/renderer-canvas';
 import { KgxXtermEngine } from './engine.js';
 import { encodeBracketedPaste, encodeTerminalKeyEvent } from './keymap.js';
 import type { BufferCellPos } from './search.js';

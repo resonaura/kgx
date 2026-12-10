@@ -6,9 +6,9 @@
  */
 
 import * as React from 'react';
-import { HausColor, parseHausColor } from '@kazumigx/ir';
-import { colorToken, corners, insets, pct, px, rgba } from '@kazumigx/ir';
-import { GradientMaterial, SolidMaterial } from '@kazumigx/ir';
+import { HausColor, parseHausColor } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px, rgba } from '@kgx/ir';
+import { GradientMaterial, SolidMaterial } from '@kgx/ir';
 import { HausSlider } from './controls.js';
 import { Box, Row, Stack, Text } from './elements.js';
 

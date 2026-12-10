@@ -7,9 +7,9 @@ import { Select } from './kit/select.js';
  */
 
 import * as React from 'react';
-import { pct, px } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import { DEFAULT_SCROLL_SHADOW_SIZE_PX, type ScrollShadowEdge } from '@kazumigx/host';
+import { pct, px } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import { DEFAULT_SCROLL_SHADOW_SIZE_PX, type ScrollShadowEdge } from '@kgx/host';
 import { dialogStyles, fieldStyles } from '../styles/overlays.js';
 import { composeStyles } from '../styles/sheet.js';
 import { useHausStyles, useHausUi } from './context.js';

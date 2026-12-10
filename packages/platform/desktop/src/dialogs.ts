@@ -5,8 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
-import type { KazumiGXRenderer, PathPromptOptions } from '@kazumigx/native';
-import { appKitBridge, type Pointer } from '@kazumigx/platform-materials';
+import type { KazumiGXRenderer, PathPromptOptions } from '@kgx/native';
+import { appKitBridge, type Pointer } from '@kgx/platform-materials';
 
 export type OpenDialogHost = Pick<KazumiGXRenderer, 'promptForPaths'>;
 

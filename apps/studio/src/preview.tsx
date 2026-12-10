@@ -3,7 +3,7 @@
  * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
  * SPDX-License-Identifier: GPL-3.0-or-later.
  *
- * The previewed scene. Built only from @kazumigx/ui primitives, so the DOM renderer and the
+ * The previewed scene. Built only from @kgx/ui primitives, so the DOM renderer and the
  * KazumiGX engine (WASM) draw the same tree.
  */
 
@@ -20,8 +20,8 @@ import {
   Stack,
   Switch,
   Text,
-} from '@kazumigx/ui';
-import { SolidMaterial, colorToken, insets, pct, type UiStyleSpec } from '@kazumigx/ir';
+} from '@kgx/ui';
+import { SolidMaterial, colorToken, insets, pct, type UiStyleSpec } from '@kgx/ir';
 
 export type Variant = 'plain' | 'glass' | 'filled';
 

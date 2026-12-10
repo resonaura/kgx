@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buttonContract, cardContract, defineComponentContract } from '@kazumigx/contracts';
-import { glassRimEffect, useEffect } from '@kazumigx/effects';
-import { SolidMaterial, colorToken, px } from '@kazumigx/ir';
-import { defineRecipe } from '@kazumigx/styles';
+import { buttonContract, cardContract, defineComponentContract } from '@kgx/contracts';
+import { glassRimEffect, useEffect } from '@kgx/effects';
+import { SolidMaterial, colorToken, px } from '@kgx/ir';
+import { defineRecipe } from '@kgx/styles';
 import {
   defineComponentRecipe,
   defineTheme,

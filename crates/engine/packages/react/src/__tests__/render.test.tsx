@@ -107,7 +107,7 @@ describe("browser bundle safety", () => {
 
 describe("TestKazumiGXRenderer availability", () => {
   it("exports a constructor, and a flag that is true only when construction works", () => {
-    const native = createRequire(import.meta.url)("@kazumigx/native") as {
+    const native = createRequire(import.meta.url)("@kgx/native") as {
       TestKazumiGXRenderer?: new (width?: number, height?: number) => unknown
       hasTestKazumiGXRenderer?: () => boolean
     }
@@ -124,7 +124,7 @@ describe("TestKazumiGXRenderer availability", () => {
   })
 
   it("rejects invalid options through the production promise bridge", async () => {
-    const native = createRequire(import.meta.url)("@kazumigx/native") as {
+    const native = createRequire(import.meta.url)("@kgx/native") as {
       KazumiGXRenderer: new () => {
         promptForPaths(options: {
           files: boolean
@@ -140,7 +140,7 @@ describe("TestKazumiGXRenderer availability", () => {
   })
 
   it("exports desktop window controls through the production renderer", () => {
-    const native = createRequire(import.meta.url)("@kazumigx/native") as {
+    const native = createRequire(import.meta.url)("@kgx/native") as {
       KazumiGXRenderer: new () => {
         minimizeWindow(): void
         zoomWindow(): void

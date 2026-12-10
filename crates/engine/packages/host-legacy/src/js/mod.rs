@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Result};
-use kazumigx_native::EmbeddedKazumiGXRenderer;
+use kgx_native::EmbeddedKazumiGXRenderer;
 use rquickjs::{CatchResultExt, Context, Ctx, Function, Object, Promise, Runtime, Value};
 use serde::Serialize;
 

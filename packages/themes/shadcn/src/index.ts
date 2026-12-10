@@ -4,11 +4,11 @@
  * expression; no shadcn/ui source is copied (it is a copy-in component collection, not a dependency).
  */
 
-import { buttonContract, cardContract, dialogContract, inputContract } from '@kazumigx/contracts';
-import { SolidMaterial, colorToken, corners, insets, px, type ShadowSpec } from '@kazumigx/ir';
-import { defineRecipe } from '@kazumigx/styles';
-import { defineComponentRecipe, extendTheme, slot, type PaletteSpec } from '@kazumigx/theme';
-import { base } from '@kazumigx/theme-base';
+import { buttonContract, cardContract, dialogContract, inputContract } from '@kgx/contracts';
+import { SolidMaterial, colorToken, corners, insets, px, type ShadowSpec } from '@kgx/ir';
+import { defineRecipe } from '@kgx/styles';
+import { defineComponentRecipe, extendTheme, slot, type PaletteSpec } from '@kgx/theme';
+import { base } from '@kgx/theme-base';
 
 const radius = corners(8, 'round');
 const xs: readonly ShadowSpec[] = [

@@ -7,7 +7,7 @@ import { Card } from './kit/card.js';
  */
 
 import * as React from 'react';
-import type { UiNode, UiStyleSpec } from '@kazumigx/ir';
+import type { UiNode, UiStyleSpec } from '@kgx/ir';
 import {
   BadgeBlueprint,
   GlassSurfaceBlueprint,

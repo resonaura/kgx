@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
-import { colorToken, type SemanticColorToken } from '@kazumigx/ir';
-import type { UiTheme } from '@kazumigx/ir';
-import { resolveColorToSrgb } from '@kazumigx/host';
+import { colorToken, type SemanticColorToken } from '@kgx/ir';
+import type { UiTheme } from '@kgx/ir';
+import { resolveColorToSrgb } from '@kgx/host';
 import type { ChartColorInput, ChartThresholdStop } from './types.js';
 
 export interface RgbaChannels {

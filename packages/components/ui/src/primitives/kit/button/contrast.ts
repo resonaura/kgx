@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
-import { rgba, type ColorValue } from '@kazumigx/ir';
-import type { UiTheme } from '@kazumigx/ir';
-import { resolveColorToSrgb } from '@kazumigx/host';
+import { rgba, type ColorValue } from '@kgx/ir';
+import type { UiTheme } from '@kgx/ir';
+import { resolveColorToSrgb } from '@kgx/host';
 
 /** Compare actual sRGB relative luminance after compositing translucent accents. */
 export function buttonInk(fill: ColorValue, theme: UiTheme): ColorValue {

@@ -11,9 +11,9 @@ import {
   type CornerRadius,
   type LayoutStyle,
   type ShadowSpec,
-} from '@kazumigx/ir';
-import { maskToCss, normalizeMaskIR } from '@kazumigx/ir';
-import type { MaterialIR, RimLightingPass } from '@kazumigx/ir';
+} from '@kgx/ir';
+import { maskToCss, normalizeMaskIR } from '@kgx/ir';
+import type { MaterialIR, RimLightingPass } from '@kgx/ir';
 import { buildBackdropFilterCss, renderSvgShaderDefs, tagForNodeKind } from './dom-helpers.js';
 import { applyBorderSidesCss, applyTypographyCss } from './dom-css.js';
 export { renderSvgShaderDefs };
@@ -23,14 +23,14 @@ import {
   type UiNode,
   type UiStyleSpec,
   type UiTheme,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import {
   resolveColorToCss,
   resolveColorToSrgb,
   resolveLengthToCss,
   type RenderContext,
   type UiRenderer,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import {
   resolveShaderBackdrop,
   supportsSvgBackdropFilter,

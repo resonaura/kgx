@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { mergeStyleSpecs, type UiStyleSpec } from '@kazumigx/ir';
+import { mergeStyleSpecs, type UiStyleSpec } from '@kgx/ir';
 import { TailwindAstCompiler, type UtilityDiagnostic } from './tailwind-parser.js';
 
 export interface ParsedHeroUiBlock {

@@ -6,8 +6,8 @@
  */
 
 import * as React from 'react';
-import type { BackdropEffect, ShaderRegistry } from '@kazumigx/ir';
-import type { UiNodeKind } from '@kazumigx/ir';
+import type { BackdropEffect, ShaderRegistry } from '@kgx/ir';
+import type { UiNodeKind } from '@kgx/ir';
 import type {
   HostBoxProps,
   HostBoxSemantic,
@@ -15,7 +15,7 @@ import type {
   HostSurfacePointerEvent,
   HostSurfaceTokens,
   HostTextSemantic,
-} from '@kazumigx/host';
+} from '@kgx/host';
 
 export interface RawPointerEventLike {
   readonly target?: EventTarget | null;

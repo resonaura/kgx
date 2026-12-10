@@ -6,15 +6,15 @@
  */
 
 import * as React from 'react';
-import type { RenderContext } from '@kazumigx/host';
-import type { HostScrollViewProps } from '@kazumigx/host';
+import type { RenderContext } from '@kgx/host';
+import type { HostScrollViewProps } from '@kgx/host';
 import { compileStyleToReactCss } from './react-dom.js';
 import {
   computeScrollShadowTargets,
   DEFAULT_SCROLL_SHADOW_SIZE_PX,
   DEFAULT_SCROLL_SHADOW_TRANSITION_MS,
   resolveScrollShadowEdges,
-} from '@kazumigx/host';
+} from '@kgx/host';
 
 const SCROLL_SHADOW_STYLE_ATTR = 'data-haus-scroll-shadow-css';
 

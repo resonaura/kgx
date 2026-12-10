@@ -1,17 +1,17 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import type { ReactElement, ReactNode } from 'react';
-import { motion, type MotionEase, type MotionStyle, type MotionTargetStyle } from '@kazumigx/react';
-import { Dialog, DialogBackdrop, DialogPopup, DialogPortal } from '@kazumigx/react/dialog';
-import type { UiMotionSpec, UiMotionTarget } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import { motion, type MotionEase, type MotionStyle, type MotionTargetStyle } from '@kgx/react';
+import { Dialog, DialogBackdrop, DialogPopup, DialogPortal } from '@kgx/react/dialog';
+import type { UiMotionSpec, UiMotionTarget } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import {
   dialogBackdropMotion,
   dialogPanelMotion,
   type DialogMotionPreset,
-} from '@kazumigx/ui/dialog-motion';
-import type { RenderContext } from '@kazumigx/host';
+} from '@kgx/ui/dialog-motion';
+import type { RenderContext } from '@kgx/host';
 import { styleFor } from './style.js';
 
 function scalarTarget(animate: UiMotionTarget): MotionTargetStyle {

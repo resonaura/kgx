@@ -15,12 +15,12 @@ import {
   LinuxShellMaterial,
   readLinuxWindowControls,
   watchKiwiControls,
-} from '@kazumigx/platform-materials/linux';
+} from '@kgx/platform-materials/linux';
 import {
   applyWindowsAcrylicFallback,
   applyWindowsRoundedCorners,
   suspendWindowsAcrylic,
-} from '@kazumigx/platform-materials/windows';
+} from '@kgx/platform-materials/windows';
 import {
   resolveWindowOptions,
   type ElectronWindowAction,

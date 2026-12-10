@@ -15,10 +15,10 @@ import { join } from 'node:path';
 import * as React from 'react';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { createTestRoot, hasNativeTestRenderer } from '@kazumigx/react/testing';
-import { Box, HausUiProvider, Text } from '@kazumigx/ui';
-import { SolidMaterial, px, rgba, type UiStyleSpec } from '@kazumigx/ir';
-import { classic } from '@kazumigx/theme-classic';
+import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
+import { Box, HausUiProvider, Text } from '@kgx/ui';
+import { SolidMaterial, px, rgba, type UiStyleSpec } from '@kgx/ir';
+import { classic } from '@kgx/theme-classic';
 import { KGX_CONTENT_HOST } from '../../src/index.js';
 
 const W = 200;

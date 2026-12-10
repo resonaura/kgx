@@ -7,11 +7,11 @@
 
 /*
  * Ported from the keymap and engine cases of Haus packages/ui/test/canvas-and-terminal.test.ts
- * @ 93580b8f (KgxXtermEngine → KgxXtermEngine); the transpiler cases live in @kazumigx/renderer-canvas.
+ * @ 93580b8f (KgxXtermEngine → KgxXtermEngine); the transpiler cases live in @kgx/renderer-canvas.
  */
 
 import { describe, expect, it } from 'vitest';
-import { createNativeCanvas } from '@kazumigx/renderer-canvas';
+import { createNativeCanvas } from '@kgx/renderer-canvas';
 import { encodeBracketedPaste, encodeTerminalKeyEvent, KgxXtermEngine } from '../src/index.js';
 
 describe('KGX xterm VT100 keymap encoder', () => {

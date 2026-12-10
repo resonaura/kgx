@@ -6,9 +6,9 @@
  */
 
 import * as React from 'react';
-import { insets, pct, px } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import type { HostDataAttrs, HostPointerEvent, HostSurfaceTokens } from '@kazumigx/host';
+import { insets, pct, px } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import type { HostDataAttrs, HostPointerEvent, HostSurfaceTokens } from '@kgx/host';
 import { dialogStyles, type DialogStyleProps } from '../styles/overlays.js';
 import { composeStyles } from '../styles/sheet.js';
 import { useHausStyles, useHausUi } from './context.js';

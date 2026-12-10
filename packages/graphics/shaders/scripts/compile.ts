@@ -75,7 +75,7 @@ if (import.meta.main) {
   if (process.argv.includes('--check')) {
     if (readFileSync(OUT, 'utf8') !== next) {
       console.error(
-        'src/generated/compiled.ts is stale; run `pnpm --filter @kazumigx/shaders compile`.',
+        'src/generated/compiled.ts is stale; run `pnpm --filter @kgx/shaders compile`.',
       );
       process.exit(1);
     }

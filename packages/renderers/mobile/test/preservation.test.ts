@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import * as ir from '@kazumigx/ir';
+import * as ir from '@kgx/ir';
 // Direct module imports: the package index also loads the RN host, which needs a device runtime.
 import { NativeIrHostAdapter } from '../src/native-host.js';
 import { NativeSceneGraphRenderer } from '../src/native-ir.js';

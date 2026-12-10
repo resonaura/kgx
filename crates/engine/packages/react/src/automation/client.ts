@@ -1,1 +1,1 @@
-export * from "@kazumigx/native/automation"
+export * from "@kgx/native/automation"

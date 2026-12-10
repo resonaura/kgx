@@ -1,6 +1,6 @@
 /** Browser entry for the wasm-bindgen KGX renderer. */
-import init, { KazumiGXRenderer } from "./wasm/kazumigx-web.js"
-await init({ module_or_path: new URL("./wasm/kazumigx-web_bg.wasm", import.meta.url) })
+import init, { KazumiGXRenderer } from "./wasm/kgx-web.js"
+await init({ module_or_path: new URL("./wasm/kgx-web_bg.wasm", import.meta.url) })
 
 export { KazumiGXRenderer }
 

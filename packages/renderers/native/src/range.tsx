@@ -1,9 +1,9 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useRef } from 'react';
-import { useKazumiGX, type EventPayload, type KeyEvent } from '@kazumigx/react';
-import type { HostRangeInputProps } from '@kazumigx/host';
+import { useKazumiGX, type EventPayload, type KeyEvent } from '@kgx/react';
+import type { HostRangeInputProps } from '@kgx/host';
 
 export function KgxRange({
   id,

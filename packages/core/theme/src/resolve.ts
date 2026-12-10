@@ -5,7 +5,7 @@ import {
   type PersistentBarGlassConfig,
   type ThemePalette,
   type UiMotionSpec,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import type { ComponentRecipeSpec, SlotBinding } from './slots.js';
 import type {
   Appearance,

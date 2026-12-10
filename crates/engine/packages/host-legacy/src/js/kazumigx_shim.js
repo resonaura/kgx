@@ -262,7 +262,7 @@
   }
 
   g.__hausNativeModules = {
-    '@kazumigx/native': {
+    '@kgx/native': {
       __napiBindingTarget: 'native',
       KazumiGXRenderer,
       isTerminal: () => Boolean(gp.isTerminal()),

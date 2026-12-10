@@ -1,9 +1,9 @@
 {
-  "name": "@kazumigx/renderer-native",
+  "name": "@kgx/renderer-native",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "description": "KazumiGX engine host adapter, motion, and glass shaders. Canvas is optional (@kazumigx/renderer-canvas).",
+  "description": "KazumiGX engine host adapter, motion, and glass shaders. Canvas is optional (@kgx/renderer-canvas).",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -22,20 +22,20 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/host": "workspace:*",
-    "@kazumigx/ir": "workspace:*",
-    "@kazumigx/renderer-dom": "workspace:*",
-    "@kazumigx/renderer-mobile": "workspace:*",
-    "@kazumigx/shaders": "workspace:*",
-    "@kazumigx/ui": "workspace:*",
-    "@kazumigx/react": "workspace:*"
+    "@kgx/host": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/renderer-dom": "workspace:*",
+    "@kgx/renderer-mobile": "workspace:*",
+    "@kgx/shaders": "workspace:*",
+    "@kgx/ui": "workspace:*",
+    "@kgx/react": "workspace:*"
   },
   "devDependencies": {
-    "@kazumigx/compiler": "workspace:*",
-    "@kazumigx/theme-aero": "workspace:*",
-    "@kazumigx/theme-classic": "workspace:*",
-    "@kazumigx/theme-luna": "workspace:*",
-    "@kazumigx/theme-mizu": "workspace:*",
+    "@kgx/compiler": "workspace:*",
+    "@kgx/theme-aero": "workspace:*",
+    "@kgx/theme-classic": "workspace:*",
+    "@kgx/theme-luna": "workspace:*",
+    "@kgx/theme-mizu": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",

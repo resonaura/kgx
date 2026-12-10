@@ -7,8 +7,8 @@
 
 import * as React from 'react';
 import { BOX_SEMANTIC_TAG, buildDomBoxProps } from '../dom-helpers.js';
-import type { HostBoxProps } from '@kazumigx/host';
-import { assignRef } from '@kazumigx/host';
+import type { HostBoxProps } from '@kgx/host';
+import { assignRef } from '@kgx/host';
 import { useDomShaderBackdrop } from './manager.js';
 import type { ResolvedShaderBackdrop } from './uniforms.js';
 

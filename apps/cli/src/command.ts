@@ -1,12 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. */
 import { extname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { installAlias } from './alias.js';
 
 const usage = `Usage:
-  kazumigx compile <file|-> [--format css|scss] [--strict]
-  kazumigx alias install
-  kazumigx --help
+  kgx compile <file|-> [--format css|scss] [--strict]
+  kgx --help
 
 Compile CSS or inline SCSS to JSON on stdout. Diagnostics go to stderr.
 For stdin (-), specify --format. --strict exits with status 1 on any diagnostic.
@@ -24,11 +22,7 @@ export async function run(args: string[], io: CommandIO): Promise<number> {
     io.output(usage);
     return 0;
   }
-  if (command === 'alias' && rest.length === 1 && rest[0] === 'install') {
-    io.output(`Added kgx at ${installAlias()}\n`);
-    return 0;
-  }
-  if (command !== 'compile') throw new Error('Unknown command. See kazumigx --help.');
+  if (command !== 'compile') throw new Error('Unknown command. See kgx --help.');
 
   const { values, positionals } = parseArgs({
     args: rest,
@@ -52,7 +46,7 @@ export async function run(args: string[], io: CommandIO): Promise<number> {
   }
 
   const source = io.input(input);
-  const { compileStylesheet } = await import('@kazumigx/compiler/stylesheet');
+  const { compileStylesheet } = await import('@kgx/compiler/stylesheet');
   const { rules, diagnostics } = compileStylesheet(source, format);
   for (const diagnostic of diagnostics) {
     const location = diagnostic.location;

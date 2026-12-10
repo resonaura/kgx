@@ -6,13 +6,13 @@
  */
 
 import * as React from 'react';
-import { sheetContract } from '@kazumigx/contracts';
+import { sheetContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kazumigx/host';
-import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kazumigx/host';
+import { colorToken, corners, insets, pct, px, transparentColor } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
+import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';

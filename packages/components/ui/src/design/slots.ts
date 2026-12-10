@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { BUILTIN_EFFECT_ALIASES, glassRimEffect } from '@kazumigx/effects';
-import type { ColorValue, GlassRimPresetName, GlassRimStyle, UiStyleSpec } from '@kazumigx/ir';
-import type { ResolvedComponent, SlotBinding } from '@kazumigx/theme';
+import { BUILTIN_EFFECT_ALIASES, glassRimEffect } from '@kgx/effects';
+import type { ColorValue, GlassRimPresetName, GlassRimStyle, UiStyleSpec } from '@kgx/ir';
+import type { ResolvedComponent, SlotBinding } from '@kgx/theme';
 
 /**
  * What the kit draws for one contract slot of the active KGX theme.

@@ -1,2 +1,2 @@
-export { collectGarbageWhenIdle } from "@kazumigx/native/idle-gc"
-export type { IdleGcOptions } from "@kazumigx/native/idle-gc"
+export { collectGarbageWhenIdle } from "@kgx/native/idle-gc"
+export type { IdleGcOptions } from "@kgx/native/idle-gc"

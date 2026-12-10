@@ -6,14 +6,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createHausUiTheme } from '@kazumigx/ui';
+import { createHausUiTheme } from '@kgx/ui';
 import { styleFor } from '../src/style.js';
-import { EdgeMask, LinearMask, RadialMask, mergeStyleSpecs } from '@kazumigx/ir';
-import { createDefaultShaderRegistry } from '@kazumigx/ir';
-import { UiNode } from '@kazumigx/ir';
-import type { RenderContext } from '@kazumigx/host';
-import { HAUS_DOM_RESET_CSS } from '@kazumigx/renderer-dom';
-import { compileStyleToReactCss } from '@kazumigx/renderer-dom';
+import { EdgeMask, LinearMask, RadialMask, mergeStyleSpecs } from '@kgx/ir';
+import { createDefaultShaderRegistry } from '@kgx/ir';
+import { UiNode } from '@kgx/ir';
+import type { RenderContext } from '@kgx/host';
+import { HAUS_DOM_RESET_CSS } from '@kgx/renderer-dom';
+import { compileStyleToReactCss } from '@kgx/renderer-dom';
 
 const context: RenderContext = {
   theme: createHausUiTheme('dark'),

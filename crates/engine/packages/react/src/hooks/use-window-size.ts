@@ -4,12 +4,12 @@ import {
   observeWindowSize,
   readWindowInsets,
   readWindowSize,
-} from "@kazumigx/native/host"
+} from "@kgx/native/host"
 import type {
   ObserverOptions,
   WindowInsets,
   WindowSize,
-} from "@kazumigx/native/host"
+} from "@kgx/native/host"
 import { useKazumiGX } from "./use-kazumigx.js"
 
 export interface WindowSizeOptions extends ObserverOptions {}

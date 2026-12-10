@@ -10,6 +10,6 @@ try {
     diagnostics: (text) => process.stderr.write(text),
   });
 } catch (error) {
-  process.stderr.write(`kazumigx: ${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(`kgx: ${error instanceof Error ? error.message : String(error)}\n`);
   process.exitCode = 1;
 }

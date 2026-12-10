@@ -6,15 +6,15 @@
  */
 
 import * as React from 'react';
-import { DEFAULT_VIEWPORT, corners, rgba } from '@kazumigx/ir';
+import { DEFAULT_VIEWPORT, corners, rgba } from '@kgx/ir';
 import {
   DEFAULT_LIQUID_GLASS_SETTINGS,
   sanitizeLiquidGlassSettings,
   uniformsFromLiquidGlassSettings,
   type LiquidGlassSettings,
-} from '@kazumigx/ir';
-import { createDefaultShaderRegistry, LiquidGlassMaterial, Theme } from '@kazumigx/ir';
-import type { RenderContext } from '@kazumigx/host';
+} from '@kgx/ir';
+import { createDefaultShaderRegistry, LiquidGlassMaterial, Theme } from '@kgx/ir';
+import type { RenderContext } from '@kgx/host';
 import { resolveShaderBackdrop } from './shader/uniforms.js';
 import { useDomShaderBackdrop } from './shader/manager.js';
 

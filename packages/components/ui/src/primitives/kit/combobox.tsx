@@ -6,10 +6,10 @@
  */
 
 import * as React from 'react';
-import { colorToken, insets, pct, px, transparentColor } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import { keepElementVisibleInScroll } from '@kazumigx/host';
+import { colorToken, insets, pct, px, transparentColor } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import { keepElementVisibleInScroll } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import type { ControlSize } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';

@@ -6,7 +6,7 @@
  * classify shaders by these labels; `kgx.*` aliases are registered by createBuiltinEffectRegistry.
  */
 
-import { colorToken } from '@kazumigx/ir';
+import { colorToken } from '@kgx/ir';
 import {
   COMPILED_GLASS_RIM_GLSL,
   COMPILED_GLASS_RIM_WGSL,
@@ -14,7 +14,7 @@ import {
   COMPILED_LIQUID_GLASS_WGSL,
   COMPILED_PROGRESSIVE_BLUR_WGSL,
   SHADER_IDS,
-} from '@kazumigx/shaders';
+} from '@kgx/shaders';
 import { defineEffect, type EffectImplementation } from './effect.js';
 import { param } from './params.js';
 import { EffectRegistry, type EffectRegistryOptions } from './registry.js';

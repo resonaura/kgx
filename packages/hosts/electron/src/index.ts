@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-// Main-process entry. Renderers import `@kazumigx/host-electron/shared`; preloads `/preload`.
+// Main-process entry. Renderers import `@kgx/host-electron/shared`; preloads `/preload`.
 
 export * from './ipc.js';
 export * from './navigation.js';

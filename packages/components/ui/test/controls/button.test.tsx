@@ -8,9 +8,9 @@ import {
   GlassWithinContext,
   ModalControlSizeContext,
 } from '../../src/primitives/kit/controllable.js';
-import type { RenderContext } from '@kazumigx/host';
-import type { HostGlassRimProps, HostPressableProps } from '@kazumigx/host';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
+import type { RenderContext } from '@kgx/host';
+import type { HostGlassRimProps, HostPressableProps } from '@kgx/host';
+import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
 
 class CaptureHost extends NativeIrHostAdapter {
   readonly buttons: HostPressableProps[] = [];

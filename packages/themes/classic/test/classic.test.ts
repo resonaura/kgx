@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme, type KgxTheme } from '@kazumigx/theme';
-import { colorToken, rgba } from '@kazumigx/ir';
+import { resolveTheme, type KgxTheme } from '@kgx/theme';
+import { colorToken, rgba } from '@kgx/ir';
 import {
   CLASSIC_SCHEMES,
   classic,

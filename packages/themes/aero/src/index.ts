@@ -12,7 +12,7 @@ import {
   inputContract,
   progressContract,
   windowContract,
-} from '@kazumigx/contracts';
+} from '@kgx/contracts';
 import {
   BackdropMaterial,
   SolidMaterial,
@@ -23,16 +23,16 @@ import {
   px,
   rgba,
   type ColorValue,
-} from '@kazumigx/ir';
-import { defineRecipe } from '@kazumigx/styles';
+} from '@kgx/ir';
+import { defineRecipe } from '@kgx/styles';
 import {
   defineComponentRecipe,
   defineThemePreset,
   extendTheme,
   slot,
   type MaterialContext,
-} from '@kazumigx/theme';
-import { base } from '@kazumigx/theme-base';
+} from '@kgx/theme';
+import { base } from '@kgx/theme-base';
 import { SEVEN, SEVEN_LIGHT } from './seven.js';
 
 export { SEVEN } from './seven.js';

@@ -1,9 +1,9 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
-import type { HostProgressiveBlurProps } from '@kazumigx/host';
-import type { RenderContext } from '@kazumigx/host';
-import { COMPILED_PROGRESSIVE_BLUR_WGSL } from '@kazumigx/shaders';
+import type { HostProgressiveBlurProps } from '@kgx/host';
+import type { RenderContext } from '@kgx/host';
+import { COMPILED_PROGRESSIVE_BLUR_WGSL } from '@kgx/shaders';
 import { styleFor } from './style.js';
 
 const PROGRESSIVE_TIERS = [

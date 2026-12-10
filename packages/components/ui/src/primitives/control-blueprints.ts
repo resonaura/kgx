@@ -5,21 +5,15 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { colorToken, corners, insets, pct, px, rgba } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
+import { colorToken, corners, insets, pct, px, rgba } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
 import {
   createGlassSurfaceMaterial,
   SLIDER_SIZES,
   SWITCH_SIZES,
   THUMB_SHADOWS,
 } from '../tokens/controls.js';
-import {
-  mergeStyleSpecs,
-  UiNode,
-  type UiComponent,
-  type UiStyleSpec,
-  type UiTheme,
-} from '@kazumigx/ir';
+import { mergeStyleSpecs, UiNode, type UiComponent, type UiStyleSpec, type UiTheme } from '@kgx/ir';
 
 export interface SwitchBlueprintProps {
   readonly id?: string;

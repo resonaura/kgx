@@ -9,14 +9,14 @@ import {
   PILL_RADIUS_THRESHOLD,
   superellipseToContinuousRadiusRatio,
   type CornerRadius,
-} from '@kazumigx/ir';
-import type { ShaderMaterialIR, ShaderUniformValue } from '@kazumigx/ir';
+} from '@kgx/ir';
+import type { ShaderMaterialIR, ShaderUniformValue } from '@kgx/ir';
 import {
   resolveColorToCss,
   resolveColorToRgbaTuple,
   resolveColorToSrgb,
   type RenderContext,
-} from '@kazumigx/host';
+} from '@kgx/host';
 
 export type RgbaFloatTuple = readonly [number, number, number, number];
 

@@ -7,7 +7,7 @@
 
 /*
  * Ported from the transpiler cases of Haus packages/ui/test/canvas-and-terminal.test.ts @ 93580b8f;
- * the keymap and xterm engine cases live in @kazumigx/terminal.
+ * the keymap and xterm engine cases live in @kgx/terminal.
  */
 
 import { describe, expect, it } from 'vitest';

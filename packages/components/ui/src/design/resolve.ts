@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import type { PersistentBarGlassConfig, ThemeMode, ViewportMetrics } from '@kazumigx/ir';
+import type { PersistentBarGlassConfig, ThemeMode, ViewportMetrics } from '@kgx/ir';
 import {
   resolvePreset,
   resolveTheme,
@@ -13,7 +13,7 @@ import {
   type ResolvedTheme,
   type ThemePreset,
   type ThemeSelection,
-} from '@kazumigx/theme';
+} from '@kgx/theme';
 
 /** A KGX theme, or a named preset over one (e.g. Aero Dark), given to `HausUiProvider`'s `design`. */
 export type DesignSource = KgxTheme | ThemePreset;

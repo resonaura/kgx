@@ -270,7 +270,7 @@ mod tests {
     }
 }
 
-/// Registers `@kazumigx/native` Ed25519 update verification bindings on `__hausKazumiGX`.
+/// Registers `@kgx/native` Ed25519 update verification bindings on `__hausKazumiGX`.
 pub fn register_updater_bridge<'js>(
     ctx: &rquickjs::Ctx<'js>,
     obj: &rquickjs::Object<'js>,

@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { createRenderer, createRoot, flushSync } from '@kazumigx/react';
+import { createRenderer, createRoot, flushSync } from '@kgx/react';
 
 const status = document.getElementById('status');
 if (!status) throw new Error('Missing renderer status element.');

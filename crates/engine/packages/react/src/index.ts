@@ -34,8 +34,8 @@ export {
   pushDismissLayer,
   readWindowInsets,
   readWindowSize,
-} from "@kazumigx/native/host"
-export type { DismissLayer } from "@kazumigx/native/host"
+} from "@kgx/native/host"
+export type { DismissLayer } from "@kgx/native/host"
 export type {
   FindRangesOptions,
   TextSearch,
@@ -209,6 +209,6 @@ export type {
   EventModifiers,
   WindowOptions,
   WindowSize as NativeWindowSize,
-} from "@kazumigx/native"
+} from "@kgx/native"
 
-export { KazumiGXRenderer, isTerminal } from "@kazumigx/native"
+export { KazumiGXRenderer, isTerminal } from "@kgx/native"

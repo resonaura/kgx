@@ -17,11 +17,11 @@ import { join } from 'node:path';
 import * as React from 'react';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { createTestRoot, hasNativeTestRenderer } from '@kazumigx/react/testing';
-import { Button, HausUiProvider, Modal } from '@kazumigx/ui';
-import { aero } from '@kazumigx/theme-aero';
-import { classic } from '@kazumigx/theme-classic';
-import { luna } from '@kazumigx/theme-luna';
+import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
+import { Button, HausUiProvider, Modal } from '@kgx/ui';
+import { aero } from '@kgx/theme-aero';
+import { classic } from '@kgx/theme-classic';
+import { luna } from '@kgx/theme-luna';
 import { KGX_CONTENT_HOST } from '../../src/index.js';
 
 const W = 480;

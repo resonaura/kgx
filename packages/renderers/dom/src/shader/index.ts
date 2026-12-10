@@ -7,7 +7,7 @@
 
 export { WebGlShaderBackdropCompiler, resolveShadeBodyGlsl } from './compiler.js';
 export { DomShaderBox, DomShaderPressable } from './dom-elements.js';
-export { KGX_SHADER_GLSL_PRELUDE } from '@kazumigx/shaders/transpile';
+export { KGX_SHADER_GLSL_PRELUDE } from '@kgx/shaders/transpile';
 export {
   DomShaderBackdropManager,
   getDomShaderBackdropManager,
@@ -29,4 +29,4 @@ export {
   type ResolvedShaderBackdrop,
   type RgbaFloatTuple,
 } from './uniforms.js';
-export { transpileKgxWgslToGlsl } from '@kazumigx/shaders/transpile';
+export { transpileKgxWgslToGlsl } from '@kgx/shaders/transpile';

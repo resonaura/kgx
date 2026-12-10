@@ -8,7 +8,7 @@
 import { PROBE_VERTEX_SHADER_GLSL, buildProbeFragmentShaderGlsl } from './probe-glsl.js';
 import type { CompiledSvgBackdropFilter, UniformOverlaySpec } from './svg-filter.js';
 import type { ResolvedShaderBackdrop } from './uniforms.js';
-import { transpileKgxWgslToGlsl } from '@kazumigx/shaders/transpile';
+import { transpileKgxWgslToGlsl } from '@kgx/shaders/transpile';
 
 const MAX_CACHE_ENTRIES = 96;
 const MAX_DISP_TEX_DIM = 320;

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import { expect, it, vi } from 'vitest';
 import { withHapticFeedback } from '../src/primitives/activation.js';
-import { DEFAULT_HAPTICS, type HapticPort } from '@kazumigx/haptics';
+import { DEFAULT_HAPTICS, type HapticPort } from '@kgx/haptics';
 
 it('only tags explicit power/lock commands and preserves quiet navigation, keyboard and synthetic actions', () => {
   const perform = vi.fn(),

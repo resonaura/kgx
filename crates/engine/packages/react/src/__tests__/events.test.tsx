@@ -18,7 +18,7 @@ import React, { useState, useRef } from "react"
 import { createTestRoot, hasNativeTestRenderer } from "../testing"
 import { startFrameLoop } from "../reconciler/renderer.js"
 import { motion } from "../index"
-import type { EventPayload } from "@kazumigx/native"
+import type { EventPayload } from "@kgx/native"
 import { expectScreenshotsDiffer, expectScreenshotsEqual, SHOTS_DIR } from "./test-utils"
 
 // All tests require the native KGX test renderer (cargo build with test-support).
@@ -30,8 +30,8 @@ describe("frame loop", () => {
     () => {
       const script = [
         'import { readFile } from "node:fs/promises"',
-        'import { KazumiGXRenderer } from "@kazumigx/native"',
-        'import { startFrameLoop } from "@kazumigx/native/runtime"',
+        'import { KazumiGXRenderer } from "@kgx/native"',
+        'import { startFrameLoop } from "@kgx/native/runtime"',
         "const renderer = new KazumiGXRenderer(() => {})",
         "renderer.init({ focus: false })",
         "let wakes = 0",
@@ -67,8 +67,8 @@ describe("frame loop", () => {
     "uses the occluded-window fallback and keeps replacement loops registered",
     () => {
       const script = [
-        'import { KazumiGXRenderer } from "@kazumigx/native"',
-        'import { startFrameLoop } from "@kazumigx/native/runtime"',
+        'import { KazumiGXRenderer } from "@kgx/native"',
+        'import { startFrameLoop } from "@kgx/native/runtime"',
         "const renderer = new KazumiGXRenderer(() => {})",
         "renderer.init({ focus: false, show: false })",
         "let clears = 0",
@@ -114,7 +114,7 @@ describe("frame loop", () => {
     "returns control to JavaScript while AppKit is idle",
     () => {
       const script = [
-        'import { KazumiGXRenderer } from "@kazumigx/native"',
+        'import { KazumiGXRenderer } from "@kgx/native"',
         "const renderer = new KazumiGXRenderer(() => {})",
         "renderer.init({ focus: false })",
         "renderer.tick()",

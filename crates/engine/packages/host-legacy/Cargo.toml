@@ -33,8 +33,8 @@ net-tokio = [
     "dep:tokio-rustls",
     "dep:reqwest_client",
     "reqwest_client/legacy-windows",
-    "kazumigx-native/reqwest-client",
-    "kazumigx-native/windows-legacy",
+    "kgx-native/reqwest-client",
+    "kgx-native/windows-legacy",
     "kgx_windows_legacy/d3d9",
 ]
 engine-quickjs = []
@@ -49,7 +49,7 @@ target-win95 = [
     "dep:httparse",
     "dep:rand_chacha",
     "dep:rand_core",
-    "kazumigx-native/windows-legacy-win95",
+    "kgx-native/windows-legacy-win95",
     "kgx_platform/windows-legacy-win95",
     "kgx_windows_legacy/target-win95",
 ]
@@ -62,7 +62,7 @@ csscolorparser = "0.8.3"
 flate2 = "1"
 futures = { version = "0.3", optional = true }
 kgx = { path = "../../runtime/crates/kgx", default-features = false }
-kazumigx-native = { path = "../native", default-features = false, features = ["embedded-host"] }
+kgx-native = { path = "../native", default-features = false, features = ["embedded-host"] }
 http_client = { path = "../../runtime/crates/http_client" }
 http_client_tls = { path = "../../runtime/crates/http_client_tls", default-features = false, features = ["tls-webpki-roots"] }
 httparse = { version = "1.10.1", optional = true }
@@ -91,7 +91,7 @@ webpki-root-certs = "1.0.9"
 [target.'cfg(target_os = "windows")'.dependencies]
 kgx_platform = { path = "../../runtime/crates/kgx_platform", default-features = false, features = ["windows-legacy"] }
 kgx_windows_legacy = { path = "../../runtime/crates/kgx_windows_legacy", default-features = false, features = ["soft"] }
-kazumigx-native = { path = "../native", default-features = false, features = ["embedded-host"] }
+kgx-native = { path = "../native", default-features = false, features = ["embedded-host"] }
 windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_UI_Shell"] }
 
 [target.'cfg(all(target_os = "windows", target_arch = "x86"))'.dependencies]

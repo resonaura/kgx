@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import * as React from 'react';
-import { selectContract } from '@kazumigx/contracts';
+import { selectContract } from '@kgx/contracts';
 import { rimStyle, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, pct, px } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import { keepElementVisibleInScroll } from '@kazumigx/host';
+import { colorToken, corners, insets, pct, px } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import { keepElementVisibleInScroll } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import {
   CONTROL_SIZES,

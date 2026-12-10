@@ -19,12 +19,12 @@ import type {
   HostTextInputProps,
   HostVectorProps,
   HostVideoProps,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import { sliderDetent } from '../controls/haptics.js';
 import { MediaComposition } from './composition.js';
 import { useHausUi } from './context.js';
 import { ForegroundContext } from './text/foreground.js';
-import { resolveColorToCss } from '@kazumigx/host';
+import { resolveColorToCss } from '@kgx/host';
 import { composeStyles } from '../styles/sheet.js';
 
 /** Blurs the content underneath, increasing the radius toward `edge` (`bottom` by default, or `top`). */

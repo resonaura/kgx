@@ -6,8 +6,8 @@
  */
 
 import * as React from 'react';
-import type { RenderContext } from '@kazumigx/host';
-import type { HostPopoverProps } from '@kazumigx/host';
+import type { RenderContext } from '@kgx/host';
+import type { HostPopoverProps } from '@kgx/host';
 import { compileStyleToReactCss } from './react-dom.js';
 import { useDomShaderBackdrop } from './shader/manager.js';
 

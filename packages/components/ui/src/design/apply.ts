@@ -12,8 +12,8 @@ import {
   type GlassRimStyle,
   type LengthValue,
   type UiStyleSpec,
-} from '@kazumigx/ir';
-import type { ResolvedTheme } from '@kazumigx/theme';
+} from '@kgx/ir';
+import type { ResolvedTheme } from '@kgx/theme';
 import type { SlotSkin } from './slots.js';
 
 /** No fill, border, or shadow: what a disabled surface slot leaves behind. */

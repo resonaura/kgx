@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', async () => (await import('./fake.js')).electron);
-vi.mock('@kazumigx/platform-materials/linux', () => ({
+vi.mock('@kgx/platform-materials/linux', () => ({
   LinuxShellMaterial: class {},
   readLinuxWindowControls: vi.fn(async () => ({ enabled: false })),
   watchKiwiControls: vi.fn(() => () => undefined),

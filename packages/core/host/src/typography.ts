@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import type * as React from 'react';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import type { HostDataAttrs, HostSurfaceTokens, HostTextSemantic } from './host-events.js';
 
 export interface HostTextProps {

@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import * as React from 'react';
-import type { RenderContext } from '@kazumigx/host';
-import type { HostVideoEvent, HostVideoProps } from '@kazumigx/host';
+import type { RenderContext } from '@kgx/host';
+import type { HostVideoEvent, HostVideoProps } from '@kgx/host';
 import { collectDataAttrs, mergeSurfaceStyle } from './dom-helpers.js';
 import { compileStyleToReactCss } from './react-dom.js';
-import { assignRef } from '@kazumigx/host';
-import { playbackVolume, type MediaSize } from '@kazumigx/host';
+import { assignRef } from '@kgx/host';
+import { playbackVolume, type MediaSize } from '@kgx/host';
 import { observeAmbientVideo } from './media/ambient.js';
 import { createDomPixelSampler } from './media/sample.js';
 

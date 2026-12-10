@@ -19,7 +19,7 @@ import {
   type ShadowPulseSpec,
   type ShadowSpec,
   type TextShadowSpec,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 
 export function hex(value: string, alpha = 1): ColorValue {
   const n = Number.parseInt(value.slice(1), 16);

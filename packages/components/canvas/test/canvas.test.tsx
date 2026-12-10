@@ -16,8 +16,8 @@ import {
   resolveCanvasDpr,
   ThreeCanvas,
 } from '../src/index.js';
-import { HausUiProvider } from '@kazumigx/ui';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
+import { HausUiProvider } from '@kgx/ui';
+import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
 
 describe('Universal Canvas & ThreeCanvas', () => {
   it('computes responsive DPR backing dimensions and respects maxBackingPixels budget', () => {

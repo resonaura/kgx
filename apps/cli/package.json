@@ -1,11 +1,11 @@
 {
-  "name": "@kazumigx/cli",
+  "name": "@kgx/cli",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "type": "module",
   "bin": {
-    "kazumigx": "./dist/bin.js"
+    "kgx": "./dist/bin.js"
   },
   "files": [
     "dist"
@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/compiler": "workspace:*"
+    "@kgx/compiler": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

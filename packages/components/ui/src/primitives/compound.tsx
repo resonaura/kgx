@@ -6,8 +6,8 @@
  */
 
 import * as React from 'react';
-import { pct, px } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import { pct, px } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import { sliderStyles } from '../styles/controls.js';
 import { composeStyles } from '../styles/sheet.js';
 import { useHausStyles } from './context.js';

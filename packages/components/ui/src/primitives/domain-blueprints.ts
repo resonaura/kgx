@@ -14,9 +14,9 @@ import {
   rgba,
   type SemanticColorToken,
   type ViewportMetrics,
-} from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import { UiNode, type UiComponent, type UiTheme } from '@kazumigx/ir';
+} from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import { UiNode, type UiComponent, type UiTheme } from '@kgx/ir';
 import { BadgeBlueprint, ButtonBlueprint, GlassSurfaceBlueprint } from './blueprints.js';
 
 export interface ProgressBarBlueprintProps {

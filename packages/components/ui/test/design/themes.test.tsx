@@ -9,25 +9,19 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { buttonContract } from '@kazumigx/contracts';
-import { glassRimEffect, liquidGlassEffect, useEffect } from '@kazumigx/effects';
-import { SolidMaterial, rgba, type ThemeMode } from '@kazumigx/ir';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
-import {
-  defineComponentRecipe,
-  extendTheme,
-  resolveTheme,
-  slot,
-  type KgxTheme,
-} from '@kazumigx/theme';
-import { aero, aeroDark } from '@kazumigx/theme-aero';
-import { base } from '@kazumigx/theme-base';
-import { classic } from '@kazumigx/theme-classic';
-import { heroui } from '@kazumigx/theme-heroui';
-import { luna } from '@kazumigx/theme-luna';
-import { metro } from '@kazumigx/theme-metro';
-import { mizu } from '@kazumigx/theme-mizu';
-import { shadcn } from '@kazumigx/theme-shadcn';
+import { buttonContract } from '@kgx/contracts';
+import { glassRimEffect, liquidGlassEffect, useEffect } from '@kgx/effects';
+import { SolidMaterial, rgba, type ThemeMode } from '@kgx/ir';
+import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
+import { defineComponentRecipe, extendTheme, resolveTheme, slot, type KgxTheme } from '@kgx/theme';
+import { aero, aeroDark } from '@kgx/theme-aero';
+import { base } from '@kgx/theme-base';
+import { classic } from '@kgx/theme-classic';
+import { heroui } from '@kgx/theme-heroui';
+import { luna } from '@kgx/theme-luna';
+import { metro } from '@kgx/theme-metro';
+import { mizu } from '@kgx/theme-mizu';
+import { shadcn } from '@kgx/theme-shadcn';
 import * as ui from '../../src/index.js';
 import { kitCases, renderCase, type KitEnvironment, type KitModules } from './corpus.js';
 

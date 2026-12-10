@@ -7,7 +7,7 @@
 
 import type * as React from 'react';
 import { useHausUi } from './context.js';
-import type { HostGlassRimProps } from '@kazumigx/host';
+import type { HostGlassRimProps } from '@kgx/host';
 
 export type GlassRimProps = HostGlassRimProps;
 

@@ -14,15 +14,15 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { buildKgxSvgSource } from '@kazumigx/host';
-import type { UiMotionSpec } from '@kazumigx/ir';
-import { UiNode, type UiStyleSpec } from '@kazumigx/ir';
-import type { RenderContext } from '@kazumigx/host';
-import type { HostBoxProps, HostMotionLayerHandle, UiContentHost } from '@kazumigx/host';
-import type { HostSurfacePointerEvent } from '@kazumigx/host';
-import { mergeMotionLayerIntoStyle, resolveColorToCss } from '@kazumigx/host';
+import { buildKgxSvgSource } from '@kgx/host';
+import type { UiMotionSpec } from '@kgx/ir';
+import { UiNode, type UiStyleSpec } from '@kgx/ir';
+import type { RenderContext } from '@kgx/host';
+import type { HostBoxProps, HostMotionLayerHandle, UiContentHost } from '@kgx/host';
+import type { HostSurfacePointerEvent } from '@kgx/host';
+import { mergeMotionLayerIntoStyle, resolveColorToCss } from '@kgx/host';
 import { ReactNativeRenderer } from './react-native.js';
-import { assignRef } from '@kazumigx/host';
+import { assignRef } from '@kgx/host';
 import { NativeCanvas } from './canvas/index.js';
 
 const renderer = new ReactNativeRenderer();

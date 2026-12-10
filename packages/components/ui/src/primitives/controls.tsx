@@ -6,8 +6,8 @@
  */
 
 import * as React from 'react';
-import type { PersistentBarGlassConfig } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import type { PersistentBarGlassConfig } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import type { HausControlSize } from '../styles/controls.js';
 import { Box, Stack } from './elements.js';
 import { Button, type ButtonProps } from './kit/button.js';

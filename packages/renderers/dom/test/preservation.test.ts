@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import * as ir from '@kazumigx/ir';
+import * as ir from '@kgx/ir';
 import {
   DOM_HOST_ADAPTER,
   HAUS_DOM_RESET_CSS,

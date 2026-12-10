@@ -3,8 +3,8 @@
  * Everything is built from the module set passed in, so class identity checks inside each
  * implementation see their own IR classes.
  */
-import type * as IR from '@kazumigx/ir';
-import type { HostVectorProps, RenderContext, UiHostAdapter } from '@kazumigx/host';
+import type * as IR from '@kgx/ir';
+import type { HostVectorProps, RenderContext, UiHostAdapter } from '@kgx/host';
 import type * as ReactNS from 'react';
 import type {
   compileStyleToReactCss,

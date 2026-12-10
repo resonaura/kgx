@@ -23,7 +23,7 @@ export function startWasm(frame: HTMLElement): Promise<WasmPreview> {
 }
 
 async function boot(frame: HTMLElement): Promise<WasmPreview> {
-  const { createRenderer, createRoot } = await import('@kazumigx/react');
+  const { createRenderer, createRoot } = await import('@kgx/react');
   const title = document.title;
   const before = new Set(document.querySelectorAll('body > canvas'));
   const renderer = createRenderer();

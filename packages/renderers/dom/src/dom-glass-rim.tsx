@@ -13,9 +13,9 @@ import {
   type GlassRimEffectMotion,
   type GlassRimPresetSpec,
   type GlassRimRaster,
-} from '@kazumigx/ir';
-import { resolveColorToCss, type RenderContext } from '@kazumigx/host';
-import type { HostGlassRimProps } from '@kazumigx/host';
+} from '@kgx/ir';
+import { resolveColorToCss, type RenderContext } from '@kgx/host';
+import type { HostGlassRimProps } from '@kgx/host';
 
 interface EncodedRimEntry {
   readonly name: string;

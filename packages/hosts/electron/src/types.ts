@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import type { SidebarMaterial } from '@kazumigx/platform-materials';
+import type { SidebarMaterial } from '@kgx/platform-materials';
 
-/** Where window controls sit; a subset of `@kazumigx/ui`'s `DesktopWindowControlsMode`. */
+/** Where window controls sit; a subset of `@kgx/ui`'s `DesktopWindowControlsMode`. */
 export type ElectronWindowControls = 'none' | 'native-left' | 'traffic-left' | 'custom-right';
 
 /** Window state the renderer needs to draw its titlebar, controls and material. */

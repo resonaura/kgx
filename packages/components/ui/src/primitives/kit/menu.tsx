@@ -6,12 +6,12 @@
  */
 
 import * as React from 'react';
-import { menuContract } from '@kazumigx/contracts';
+import { menuContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import type { HostKeyEvent, HostMotionLayerHandle, HostSurfacePointerEvent } from '@kazumigx/host';
+import { colorToken, corners, insets, pct, px, transparentColor } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import type { HostKeyEvent, HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';

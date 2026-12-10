@@ -6,14 +6,14 @@
  */
 
 import type * as React from 'react';
-import type { HapticInput } from '@kazumigx/haptics';
+import type { HapticInput } from '@kgx/haptics';
 import type { HostTextProps, HostHeadingProps } from './typography.js';
 export type { HostTextProps, HostHeadingProps } from './typography.js';
-import type { GlassRimStyle } from '@kazumigx/ir';
+import type { GlassRimStyle } from '@kgx/ir';
 import type { HostPlaceholderProps } from './placeholder.js';
-import type { ShaderRegistry } from '@kazumigx/ir';
-import type { UiMotionSpec } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import type { ShaderRegistry } from '@kgx/ir';
+import type { UiMotionSpec } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import type { RenderContext } from './contract.js';
 import type { ScrollShadowEdge } from './scroll-shadow.js';
 import type {
@@ -416,13 +416,13 @@ export interface HostPopoverProps {
 
 /**
  * Application-specific leaves, added through declaration merging so domain widgets stay out of the
- * framework contract: `declare module '@kazumigx/host' { interface UiHostExtensions { … } }`.
+ * framework contract: `declare module '@kgx/host' { interface UiHostExtensions { … } }`.
  */
 export interface UiHostExtensions {}
 
 /**
  * Pure platform host adapter contract.
- * Every TSX component in `@kazumigx/ui` delegates leaf rendering strictly through `UiHostAdapter`,
+ * Every TSX component in `@kgx/ui` delegates leaf rendering strictly through `UiHostAdapter`,
  * keeping components 100% free of direct HTML/DOM tags so the exact same component tree can
  * target React DOM, React Native, or a custom native Rust/C++ GPU renderer from scratch.
  */

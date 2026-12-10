@@ -11,7 +11,7 @@ import type {
   HostMotionLayerHandle,
   HostSurfacePointerEvent,
   ImperativeLayerValues,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import { nowMs } from './controllable.js';
 import { useLensController, type LensController } from './lens-overlay.js';
 import { createSpring, scheduleAfterSpringTick, type Spring } from './spring.js';

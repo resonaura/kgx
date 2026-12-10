@@ -1,7 +1,7 @@
-import type { EffectInstance, ParamSchema } from '@kazumigx/effects';
-import type { MaterialIR, UiMotionSpec, UiStyleSpec } from '@kazumigx/ir';
-import type { Recipe, VariantShape } from '@kazumigx/styles';
-import type { ComponentContract } from '@kazumigx/contracts';
+import type { EffectInstance, ParamSchema } from '@kgx/effects';
+import type { MaterialIR, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
+import type { Recipe, VariantShape } from '@kgx/styles';
+import type { ComponentContract } from '@kgx/contracts';
 
 /**
  * What a theme puts into a component's visual slot. Renderer-specific components are opaque here

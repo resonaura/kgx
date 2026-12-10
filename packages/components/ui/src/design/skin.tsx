@@ -13,8 +13,8 @@ import {
   type GlassRimStyle,
   type UiInteractiveStateStyle,
   type UiStyleSpec,
-} from '@kazumigx/ir';
-import type { ResolvedComponent } from '@kazumigx/theme';
+} from '@kgx/ir';
+import type { ResolvedComponent } from '@kgx/theme';
 import { useHausUi } from '../primitives/context.js';
 import { GlassRim } from '../primitives/glass-rim.js';
 import { BARE_SKIN, decoration, withPolicyMaterial, type Decoration } from './apply.js';

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
-import type { HostSelectProps } from '@kazumigx/host';
+import type { HostSelectProps } from '@kgx/host';
 import { useHausUi } from '../../context.js';
 
 /** Invisible platform form bridge; the visible picker always belongs to kit Select. */

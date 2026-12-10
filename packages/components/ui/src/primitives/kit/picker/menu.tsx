@@ -6,14 +6,14 @@
  */
 
 import * as React from 'react';
-import { popoverContract } from '@kazumigx/contracts';
+import { popoverContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../../design/skin.js';
-import { colorToken, corners, insets, pct, px, rgba, transparentColor } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { HostKeyEvent } from '@kazumigx/host';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import { resolvePersistentBarGlass, type PersistentBarGlassConfig } from '@kazumigx/ir';
-import { DEFAULT_SCROLL_SHADOW_SIZE_PX, DEFAULT_SCROLL_SHADOW_TRANSITION_MS } from '@kazumigx/host';
+import { colorToken, corners, insets, pct, px, rgba, transparentColor } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { HostKeyEvent } from '@kgx/host';
+import type { UiStyleSpec } from '@kgx/ir';
+import { resolvePersistentBarGlass, type PersistentBarGlassConfig } from '@kgx/ir';
+import { DEFAULT_SCROLL_SHADOW_SIZE_PX, DEFAULT_SCROLL_SHADOW_TRANSITION_MS } from '@kgx/host';
 import { createControlGlassMaterial } from '../../../tokens/controls.js';
 import { useHausUi } from '../../context.js';
 import { Box, Pressable, ScrollView, Text, VectorGraphic } from '../../elements.js';

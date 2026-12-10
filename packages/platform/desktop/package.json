@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/platform-desktop",
+  "name": "@kgx/platform-desktop",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -18,15 +18,15 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/platform-materials": "workspace:*",
+    "@kgx/platform-materials": "workspace:*",
     "koffi": "^3.3.3"
   },
   "peerDependencies": {
-    "@kazumigx/native": "*",
+    "@kgx/native": "*",
     "@napi-rs/keyring": "2.1.2"
   },
   "peerDependenciesMeta": {
-    "@kazumigx/native": {
+    "@kgx/native": {
       "optional": true
     },
     "@napi-rs/keyring": {
@@ -34,7 +34,7 @@
     }
   },
   "devDependencies": {
-    "@kazumigx/native": "workspace:*",
+    "@kgx/native": "workspace:*",
     "@napi-rs/keyring": "2.1.2",
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2",

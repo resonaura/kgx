@@ -9,10 +9,10 @@
 
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTestRoot, hasNativeTestRenderer } from '@kazumigx/react/testing';
-import type { UiContentHost } from '@kazumigx/host';
-import { CANVAS_MISSING_MESSAGE, KGX_CONTENT_HOST } from '@kazumigx/renderer-native';
-import { CanvasSurface, HausUiProvider } from '@kazumigx/ui';
+import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
+import type { UiContentHost } from '@kgx/host';
+import { CANVAS_MISSING_MESSAGE, KGX_CONTENT_HOST } from '@kgx/renderer-native';
+import { CanvasSurface, HausUiProvider } from '@kgx/ui';
 import { KGX_CANVAS_HOST, KgxCanvasElement } from '../src/index.js';
 
 const h = React.createElement;

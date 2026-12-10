@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import * as React from 'react';
-import { colorToken, corners, insets } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
+import { colorToken, corners, insets } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';

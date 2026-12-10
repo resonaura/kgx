@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import ReactReconciler from "react-reconciler"
 import type { OpaqueRoot } from "react-reconciler"
 import { ConcurrentRoot } from "react-reconciler/constants.js"
-import { createMutationQueue } from "@kazumigx/native/host"
+import { createMutationQueue } from "@kgx/native/host"
 import { KazumiGXContext, type KazumiGXContextValue } from "../hooks/use-kazumigx.js"
 import type {
   Container,

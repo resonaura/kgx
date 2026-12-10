@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
-import type { HostPixelSample } from '@kazumigx/host';
+import type { HostPixelSample } from '@kgx/host';
 
 /** An opt-in 64px CPU tile; never reads the screen or retains a full video frame. */
 export function createDomPixelSampler() {

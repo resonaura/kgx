@@ -12,10 +12,10 @@ import {
   inputContract,
   switchContract,
   windowContract,
-} from '@kazumigx/contracts';
-import { SolidMaterial, colorToken, corners, insets, px } from '@kazumigx/ir';
-import { defineRecipe } from '@kazumigx/styles';
-import { defineComponentRecipe, defineTheme, defineTokens, slot } from '@kazumigx/theme';
+} from '@kgx/contracts';
+import { SolidMaterial, colorToken, corners, insets, px } from '@kgx/ir';
+import { defineRecipe } from '@kgx/styles';
+import { defineComponentRecipe, defineTheme, defineTokens, slot } from '@kgx/theme';
 import { baseKit } from './kit.js';
 
 export const baseTokens = defineTokens({

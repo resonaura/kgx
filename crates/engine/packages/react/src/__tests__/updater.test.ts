@@ -25,7 +25,7 @@ type NativeUpdater = {
   ) => Promise<AvailableUpdate | null>
 }
 
-const native = createRequire(import.meta.url)("@kazumigx/native") as NativeUpdater
+const native = createRequire(import.meta.url)("@kgx/native") as NativeUpdater
 const describeNative = typeof native.checkUpdate === "function" ? describe : describe.skip
 
 function listen(

@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/renderer-canvas",
+  "name": "@kgx/renderer-canvas",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -22,16 +22,16 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/react": "workspace:*",
-    "@kazumigx/host": "workspace:*",
+    "@kgx/react": "workspace:*",
+    "@kgx/host": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
     "koffi": "^3.3.3",
-    "@kazumigx/renderer-native": "workspace:*"
+    "@kgx/renderer-native": "workspace:*"
   },
   "devDependencies": {
-    "@kazumigx/charts": "workspace:*",
-    "@kazumigx/ir": "workspace:*",
-    "@kazumigx/ui": "workspace:*",
+    "@kgx/charts": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/ui": "workspace:*",
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
     "react": "^19.3.1",

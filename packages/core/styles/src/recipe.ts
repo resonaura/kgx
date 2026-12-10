@@ -1,4 +1,4 @@
-import { StyleRecipe, mergeStyleSpecs, type UiStyleSpec } from '@kazumigx/ir';
+import { StyleRecipe, mergeStyleSpecs, type UiStyleSpec } from '@kgx/ir';
 
 /** Variant axes: axis name → option name → style. Option names are inferred from the literal. */
 export type VariantShape = Readonly<Record<string, Readonly<Record<string, unknown>>>>;

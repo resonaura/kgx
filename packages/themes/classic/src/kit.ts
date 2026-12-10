@@ -19,9 +19,9 @@ import {
   stepperContract,
   tabsContract,
   toolbarContract,
-} from '@kazumigx/contracts';
-import { SolidMaterial, type ColorValue, type ShadowSpec, type UiStyleSpec } from '@kazumigx/ir';
-import { defineComponentRecipe, slot } from '@kazumigx/theme';
+} from '@kgx/contracts';
+import { SolidMaterial, type ColorValue, type ShadowSpec, type UiStyleSpec } from '@kgx/ir';
+import { defineComponentRecipe, slot } from '@kgx/theme';
 
 export interface ClassicBevel {
   readonly face: ColorValue;

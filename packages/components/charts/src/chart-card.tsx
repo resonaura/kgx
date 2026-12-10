@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, rgba } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import { useHausUi } from '@kazumigx/ui';
-import { Box, Divider, Heading, Row, Stack, Text } from '@kazumigx/ui';
-import { Card } from '@kazumigx/ui';
+import { colorToken, corners, insets, pct, px, rgba } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import { useHausUi } from '@kgx/ui';
+import { Box, Divider, Heading, Row, Stack, Text } from '@kgx/ui';
+import { Card } from '@kgx/ui';
 import type { ChartTooltipPayload, HausChartSpec } from './core/types.js';
 import { HausChart } from './haus-chart.js';
 

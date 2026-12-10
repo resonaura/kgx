@@ -17,7 +17,7 @@ const materials = vi.hoisted(() => ({
 }));
 
 vi.mock('electron', async () => (await import('./fake.js')).electron);
-vi.mock('@kazumigx/platform-materials/linux', () => ({
+vi.mock('@kgx/platform-materials/linux', () => ({
   LinuxShellMaterial: class {
     start = materials.start;
     dispose = materials.dispose;
@@ -25,7 +25,7 @@ vi.mock('@kazumigx/platform-materials/linux', () => ({
   readLinuxWindowControls: materials.readLinuxWindowControls,
   watchKiwiControls: materials.watchKiwiControls,
 }));
-vi.mock('@kazumigx/platform-materials/windows', () => ({
+vi.mock('@kgx/platform-materials/windows', () => ({
   applyWindowsRoundedCorners: materials.applyWindowsRoundedCorners,
   applyWindowsAcrylicFallback: materials.applyWindowsAcrylicFallback,
   suspendWindowsAcrylic: materials.suspendWindowsAcrylic,

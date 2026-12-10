@@ -10,7 +10,7 @@
 
 import React from "react"
 import { afterEach, describe, expect, it } from "vitest"
-import { KazumiGXRenderer } from "@kazumigx/native"
+import { KazumiGXRenderer } from "@kgx/native"
 import { render, resetRender } from "../reconciler/renderer.js"
 import { hasNativeTestRenderer, TestRenderer } from "../testing.js"
 

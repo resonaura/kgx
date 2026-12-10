@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { inputContract } from '@kazumigx/contracts';
+import { inputContract } from '@kgx/contracts';
 import {
   colorToken,
   mergeStyleSpecs,
   type ColorValue,
   type GlassRimStyle,
   type UiStyleSpec,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import { decoration, pxOf, surface, themed, withPolicyMaterial, type Decoration } from './apply.js';
 import type { DesignState } from './resolve.js';
 import { intentSelection, slotSkin } from './slots.js';

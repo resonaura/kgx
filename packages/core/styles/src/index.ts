@@ -22,5 +22,5 @@ export {
   transparentColor,
   vh,
   vw,
-} from '@kazumigx/ir';
-export type { ColorValue, CornerRadius, EdgeInsets, LengthValue, UiStyleSpec } from '@kazumigx/ir';
+} from '@kgx/ir';
+export type { ColorValue, CornerRadius, EdgeInsets, LengthValue, UiStyleSpec } from '@kgx/ir';

@@ -1,4 +1,4 @@
-import type { ColorValue } from '@kazumigx/ir';
+import type { ColorValue } from '@kgx/ir';
 
 /** Typed, serializable parameter schema for effects. Each field knows its default and bounds. */
 export type ParamSpec =

@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import { useHausUi } from '@kazumigx/ui';
-import { Box, Pressable, Row, Stack, Text } from '@kazumigx/ui';
-import { CanvasSurface, VectorGraphic } from '@kazumigx/ui';
-import type { HostKeyEvent, HostSurfacePointerEvent } from '@kazumigx/host';
-import { parseColorInput } from '@kazumigx/theme-mizu';
+import { colorToken, corners, insets, pct, px, transparentColor } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import { useHausUi } from '@kgx/ui';
+import { Box, Pressable, Row, Stack, Text } from '@kgx/ui';
+import { CanvasSurface, VectorGraphic } from '@kgx/ui';
+import type { HostKeyEvent, HostSurfacePointerEvent } from '@kgx/host';
+import { parseColorInput } from '@kgx/theme-mizu';
 import { buildChartScene } from '../builders/index.js';
 import { hitTestChartScene, type ChartLegendEntry } from '../core/scene.js';
 import type { ChartTooltipPayload, HausChartSpec } from '../core/types.js';

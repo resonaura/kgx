@@ -10,11 +10,11 @@ import {
   inputContract,
   switchContract,
   windowContract,
-} from '@kazumigx/contracts';
-import { SolidMaterial, colorToken, corners, insets, px, type ColorValue } from '@kazumigx/ir';
-import { defineRecipe } from '@kazumigx/styles';
-import { defineComponentRecipe, extendTheme, slot, type PaletteSpec } from '@kazumigx/theme';
-import { base } from '@kazumigx/theme-base';
+} from '@kgx/contracts';
+import { SolidMaterial, colorToken, corners, insets, px, type ColorValue } from '@kgx/ir';
+import { defineRecipe } from '@kgx/styles';
+import { defineComponentRecipe, extendTheme, slot, type PaletteSpec } from '@kgx/theme';
+import { base } from '@kgx/theme-base';
 
 const square = corners(0, 'round');
 const solid = (color: ColorValue): SolidMaterial => new SolidMaterial(color);

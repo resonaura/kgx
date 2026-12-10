@@ -6,14 +6,14 @@
  */
 
 import * as React from 'react';
-import type { RenderContext } from '@kazumigx/host';
+import type { RenderContext } from '@kgx/host';
 import {
   collectDataAttrs,
   mergeSurfaceStyle,
   wrapSurfacePointerEvent,
   type RawPointerEventLike,
 } from './dom-helpers.js';
-import type { HostCanvasProps, HostVectorProps } from '@kazumigx/host';
+import type { HostCanvasProps, HostVectorProps } from '@kgx/host';
 import { compileStyleToReactCss } from './react-dom.js';
 export { DomVideo } from './video.js';
 export { wrapSurfacePointerEvent, type RawPointerEventLike };

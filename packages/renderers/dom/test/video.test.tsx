@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_VIEWPORT, Theme, createDefaultShaderRegistry } from '@kazumigx/ir';
-import type { HostMediaComposer, RenderContext } from '@kazumigx/host';
+import { DEFAULT_VIEWPORT, Theme, createDefaultShaderRegistry } from '@kgx/ir';
+import type { HostMediaComposer, RenderContext } from '@kgx/host';
 import { DOM_HOST_ADAPTER } from '../src/index.js';
 
 const ctx: RenderContext = {

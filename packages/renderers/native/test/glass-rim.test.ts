@@ -27,10 +27,10 @@ import {
   rgba,
   transparentColor,
 } from './support/index.js';
-import { createLensMaterial } from '@kazumigx/theme-mizu/controls';
+import { createLensMaterial } from '@kgx/theme-mizu/controls';
 import { KgxGlassRim } from '../src/glass-rim.js';
 import { styleFor } from '../src/style.js';
-import type { RenderContext } from '@kazumigx/host';
+import type { RenderContext } from '@kgx/host';
 
 function testRenderContext(overrides: Partial<RenderContext['viewport']> = {}): RenderContext {
   return {

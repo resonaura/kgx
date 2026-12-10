@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import type { ColorValue } from '@kazumigx/ir';
+import type { ColorValue } from '@kgx/ir';
 
 /** Placeholder text shared by single- and multi-line text inputs. */
 export interface HostPlaceholderProps {

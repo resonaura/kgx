@@ -5,27 +5,22 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { borderSide, type BorderSide, type LayoutStyle, type TypographyStyle } from '@kazumigx/ir';
-import type {
-  BackdropEffect,
-  MaterialIR,
-  RimLightingPass,
-  ShaderPassDescriptor,
-} from '@kazumigx/ir';
+import { borderSide, type BorderSide, type LayoutStyle, type TypographyStyle } from '@kgx/ir';
+import type { BackdropEffect, MaterialIR, RimLightingPass, ShaderPassDescriptor } from '@kgx/ir';
 import {
   normalizeMaterialIR,
   resolveStyleForViewport,
   type UiNode,
   type UiNodeEvents,
   type UiNodeKind,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import {
   resolveColorToCss,
   resolveColorToSrgb,
   resolveLengthToPx,
   type RenderContext,
   type UiRenderer,
-} from '@kazumigx/host';
+} from '@kgx/host';
 
 export type ReactNativePrimitiveType =
   | 'View'

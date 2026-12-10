@@ -6,7 +6,7 @@
  */
 
 import type * as React from 'react';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import type { HostBounds, HostDataAttrs } from './host-events.js';
 import type { MediaCompositionOptions, MediaSize } from './media-layout.js';
 

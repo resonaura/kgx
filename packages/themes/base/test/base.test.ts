@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_CONTRACTS } from '@kazumigx/contracts';
-import { resolveTheme } from '@kazumigx/theme';
+import { BUILTIN_CONTRACTS } from '@kgx/contracts';
+import { resolveTheme } from '@kgx/theme';
 import { base } from '../src/index.js';
 
 describe('Base theme', () => {
@@ -31,7 +31,7 @@ describe('Base theme', () => {
     const manifest = JSON.parse(
       readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8'),
     ) as { dependencies: Record<string, string> };
-    expect(Object.keys(manifest.dependencies)).not.toContain('@kazumigx/theme-mizu');
+    expect(Object.keys(manifest.dependencies)).not.toContain('@kgx/theme-mizu');
     expect(readFileSync(resolve(import.meta.dirname, '../src/index.ts'), 'utf8')).not.toMatch(
       /theme-mizu|liquid|glass-?rim/i,
     );

@@ -1,4 +1,4 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -8,10 +8,10 @@ import {
   type MotionBindDesc,
   type MotionBindProperty,
   type StyleDesc,
-} from '@kazumigx/react';
-import type { HostBoxProps, HostMotionLayerHandle, ImperativeLayerValues } from '@kazumigx/host';
-import type { HostSurfacePointerEvent } from '@kazumigx/host';
-import { assignRef } from '@kazumigx/host';
+} from '@kgx/react';
+import type { HostBoxProps, HostMotionLayerHandle, ImperativeLayerValues } from '@kgx/host';
+import type { HostSurfacePointerEvent } from '@kgx/host';
+import { assignRef } from '@kgx/host';
 
 type ChannelKey = keyof ImperativeLayerValues;
 

@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/host",
+  "name": "@kgx/host",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -23,8 +23,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/haptics": "workspace:*",
-    "@kazumigx/ir": "workspace:*"
+    "@kgx/haptics": "workspace:*",
+    "@kgx/ir": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

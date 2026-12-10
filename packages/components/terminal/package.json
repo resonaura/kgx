@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/terminal",
+  "name": "@kgx/terminal",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -22,9 +22,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/react": "workspace:*",
-    "@kazumigx/renderer-canvas": "workspace:*",
-    "@kazumigx/ui": "workspace:*",
+    "@kgx/react": "workspace:*",
+    "@kgx/renderer-canvas": "workspace:*",
+    "@kgx/ui": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
     "@xterm/headless": "^6.0.0"
   },

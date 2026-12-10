@@ -6,10 +6,10 @@
  */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import type { HostKeyEvent, HostTextInputProps } from '@kazumigx/host';
+import { colorToken, corners, insets, pct, px, transparentColor } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import type { HostKeyEvent, HostTextInputProps } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import {
   CONTROL_SIZES,

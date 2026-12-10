@@ -15,5 +15,5 @@ allowBuilds:
   '@parcel/watcher': false
 
 overrides:
-  '@kazumigx/native': 'workspace:*'
-  '@kazumigx/react': 'workspace:*'
+  '@kgx/native': 'workspace:*'
+  '@kgx/react': 'workspace:*'

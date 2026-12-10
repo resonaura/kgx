@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/host-electron",
+  "name": "@kgx/host-electron",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -28,7 +28,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/platform-materials": "workspace:*"
+    "@kgx/platform-materials": "workspace:*"
   },
   "peerDependencies": {
     "electron": ">=44.0.0"

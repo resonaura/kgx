@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
+import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
 import * as ui from '../../src/index.js';
 import { captureKit, type KitModules } from './corpus.js';
 

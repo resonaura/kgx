@@ -1,4 +1,4 @@
-# @kazumigx/touchbar
+# @kgx/touchbar
 
 Contextual Touch Bar controls shared by desktop hosts.
 

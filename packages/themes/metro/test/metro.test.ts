@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme, type KgxTheme } from '@kazumigx/theme';
+import { resolveTheme, type KgxTheme } from '@kgx/theme';
 import { metro } from '../src/index.js';
 
 function matrix(theme: KgxTheme): void {

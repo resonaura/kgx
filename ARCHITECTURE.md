@@ -27,30 +27,30 @@ is no longer needed.
 
 ## Packages
 
-- **`@kazumigx/shaders`** — canonical `liquid-glass`, `glass-rim`, `progressive-blur` WGSL and the
+- **`@kgx/shaders`** — canonical `liquid-glass`, `glass-rim`, `progressive-blur` WGSL and the
   continuous-corner GLSL, the WGSL→GLSL transpiler, and the generated constants
-  (`pnpm --filter @kazumigx/shaders compile:check` proves they are current). Wire ids stay
+  (`pnpm --filter @kgx/shaders compile:check` proves they are current). Wire ids stay
   `haus.*.v1` because the native compositors match on them.
-- **`@kazumigx/ir`** — the Haus UI IR, extracted unchanged: `UiStyleSpec`, `mergeStyleSpecs`,
+- **`@kgx/ir`** — the Haus UI IR, extracted unchanged: `UiStyleSpec`, `mergeStyleSpecs`,
   materials, GlassRim, OKLCH palette derivation, motion. Byte-level baseline in
   `packages/core/ir/test/fixtures/haus-baseline.json`.
-- **`@kazumigx/effects`** — `defineEffect` (namespaced `<ns>.<name>.v<N>` ids, typed params),
+- **`@kgx/effects`** — `defineEffect` (namespaced `<ns>.<name>.v<N>` ids, typed params),
   `EffectRegistry` (aliases, app-scoped child registries, `error | keep-first | replace` collision
   policy) and `resolve(id, capabilities)` returning an explicit, portable, or fallback decision with
   a reason. Built-ins keep their `haus.*` ids with `kgx.*` aliases.
-- **`@kazumigx/styles`** — typed recipes over `UiStyleSpec` (`defineRecipe`, variants, compound
+- **`@kgx/styles`** — typed recipes over `UiStyleSpec` (`defineRecipe`, variants, compound
   variants, defaults, per-selection cache). Not a CSS dialect.
-- **`@kazumigx/contracts`** — component contracts: the named slots a theme may fill
+- **`@kgx/contracts`** — component contracts: the named slots a theme may fill
   (button, card, input, checkbox, switch, dialog, window).
 - **Names.** Public API has `Kgx*` names (`KgxUiProvider`, `useKgxUi`, `createKgxUiTheme`, `KGX_*`)
   bound to the same values as the extracted `Haus*` names; both stay exported. Alias modules are
   generated (`pnpm aliases`); never edit them by hand.
-- **`@kazumigx/theme`** — the open theme API (see `docs/architecture/themes.md`).
-- **`@kazumigx/compiler`** — Tailwind and HeroUI source compilers producing IR.
+- **`@kgx/theme`** — the open theme API (see `docs/architecture/themes.md`).
+- **`@kgx/compiler`** — Tailwind and HeroUI source compilers producing IR.
   `compileClassListWithDiagnostics` reports utilities that emit no style with their token index.
   `compileComponentCssWithDiagnostics` reports the same for parsed HeroUI `@apply` rules,
   with indices scoped to each selector's class list.
-  The build-time entry `@kazumigx/compiler/stylesheet` compiles CSS or inline SCSS into ordered
+  The build-time entry `@kgx/compiler/stylesheet` compiles CSS or inline SCSS into ordered
   `{ selectors, style }` rules. [PostCSS](https://postcss.org/api/) ·
   [Dart Sass](https://sass-lang.com/documentation/js-api/functions/compilestring/)
   It handles portable dimensions, display, flex direction, gap, margin and padding shorthands,
@@ -59,42 +59,42 @@ is no longer needed.
   `!important`, and unrecognized values produce diagnostics. Sass expands variables and
   nesting without loading other stylesheets. Declaration locations in SCSS output refer to
   expanded CSS, and Sass warnings and errors refer to the input.
-- **`@kazumigx/haptics`, `@kazumigx/touchbar`** — platform services from Haus. App-visible Touch Bar
+- **`@kgx/haptics`, `@kgx/touchbar`** — platform services from Haus. App-visible Touch Bar
   names come from `configureTouchBar`; native class and module names are KGX-named.
-- **`@kazumigx/platform-materials`** — native window materials for any desktop host: AppKit
+- **`@kgx/platform-materials`** — native window materials for any desktop host: AppKit
   Liquid Glass/vibrancy (`koffi`), Windows 11 DWM / Windows 10 acrylic, Linux Blur My Shell, KWin,
   Hyprland and YuzuOS. Depends on no host or Electron: Windows paths take a `NativeWindow`
   (`BrowserWindow` satisfies it); diagnostics go through `configurePlatformLogger`.
-- **`@kazumigx/platform-desktop`** — desktop OS services for KazumiGX or Electron-main hosts:
+- **`@kgx/platform-desktop`** — desktop OS services for KazumiGX or Electron-main hosts:
   clipboard, dialogs, context menus, single-instance ownership, AppKit quit hooks, OS keyring.
-- **`@kazumigx/host-electron`** — Electron as a platform host around the DOM renderer: window
+- **`@kgx/host-electron`** — Electron as a platform host around the DOM renderer: window
   chrome and materials, sender-checked IPC, navigation guard, native menus and file picker, crash
   recovery reports. Entries: main (`.`), `/preload`, process-neutral `/shared`.
-- **`@kazumigx/host`** — the host-adapter contract every renderer implements (`UiHostAdapter`,
+- **`@kgx/host`** — the host-adapter contract every renderer implements (`UiHostAdapter`,
   `UiContentHost`, media/scroll/typography helpers). Apps add leaves by augmenting
   `UiHostExtensions`; composed video takes an injected `HostMediaComposer`.
-- **`@kazumigx/renderer-dom`** — React DOM host, glass rim, liquid glass, popovers, motion
+- **`@kgx/renderer-dom`** — React DOM host, glass rim, liquid glass, popovers, motion
   (`./helpers` exposes box-prop builders for tests and adapters).
-- **`@kazumigx/renderer-mobile`** — React Native host and IR compilers; `./compilers` never loads
+- **`@kgx/renderer-mobile`** — React Native host and IR compilers; `./compilers` never loads
   `react-native`.
-- **`@kazumigx/ui`** — primitives, kit, styles, tokens, generated recipes. Without a `design`
+- **`@kgx/ui`** — primitives, kit, styles, tokens, generated recipes. Without a `design`
   it draws the Haus/Mizu skin unchanged; with one, every kit component draws its
   contract's slots from the theme (`src/design`, see `docs/architecture/themes.md`). Apps add context via `UiContextExtensions`.
-- **`@kazumigx/charts`** — renderer-neutral chart scenes, Canvas 2D and SVG painters, sparklines,
+- **`@kgx/charts`** — renderer-neutral chart scenes, Canvas 2D and SVG painters, sparklines,
   and chart cards. The data contracts are structural and can be supplied by the application.
-- **`@kazumigx/canvas`** — host-backed Canvas, ThreeCanvas, and OrbitRig. Load the optional
+- **`@kgx/canvas`** — host-backed Canvas, ThreeCanvas, and OrbitRig. Load the optional
   `three` peer when using the Three.js integration. React Native canvas adapters live in
-  `@kazumigx/renderer-mobile`.
-- **`@kazumigx/renderer-native`** — the KGX engine renderer: `KGX_CONTENT_HOST` over `@kazumigx/react`
+  `@kgx/renderer-mobile`.
+- **`@kgx/renderer-native`** — the KGX engine renderer: `KGX_CONTENT_HOST` over `@kgx/react`
   over the KGX runtime. The extractor maps Haus adapter names to the KGX API.
   Without the canvas add-on, a canvas keeps its layout box empty and warns once. Haus-only leaves
-  (camera filmstrip, brand icons) stay in Haus and are added by spreading the host. Building `@kazumigx/react` needs only its TS layer (`pnpm engine:js`); running
+  (camera filmstrip, brand icons) stay in Haus and are added by spreading the host. Building `@kgx/react` needs only its TS layer (`pnpm engine:js`); running
   its tests needs the native NAPI binding.
-- **`@kazumigx/renderer-canvas`** — optional canvas for the KGX engine: Skia 2D (`@napi-rs/canvas`) and
+- **`@kgx/renderer-canvas`** — optional canvas for the KGX engine: Skia 2D (`@napi-rs/canvas`) and
   WebGL2 over native OpenGL (`koffi`), plus a GLSL ES → Core transpiler. Compose it with
   `{ ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST }`. `renderer-native` keeps `@napi-rs/canvas` only as an
   optional peer for image sampling.
-- **`@kazumigx/terminal`** — optional `@xterm/headless` terminal (`KgxXtermTerminal`, engine,
+- **`@kgx/terminal`** — optional `@xterm/headless` terminal (`KgxXtermTerminal`, engine,
   keymap, search, palette) painted on a `renderer-canvas` surface.
 
 ## Native engine
@@ -108,7 +108,7 @@ WGSL from `packages/graphics/shaders` so drift is caught by `cargo test`.
 
 Install the `wasm32-unknown-unknown` rustup target for Rust 1.97.1 and put
 `wasm-bindgen-cli` matching the pin in `crates/engine/packages/native/Cargo.toml` on PATH.
-Run `pnpm --filter @kazumigx/native build:web` and `pnpm engine:js`, then start
+Run `pnpm --filter @kgx/native build:web` and `pnpm engine:js`, then start
 `pnpm exec vite --host 127.0.0.1` from the workspace root. Open
 `/packages/renderers/native/demo/` on the port printed by Vite.
 

@@ -13,7 +13,7 @@ export type HausChartProps = HausChartSpec & {
 };
 
 /**
- * Flagship cross-platform chart component for `@kazumigx/ui` (KazumiGX Skia Canvas 2D,
+ * Flagship cross-platform chart component for `@kgx/ui` (KazumiGX Skia Canvas 2D,
  * Electron/Web HTML5 Canvas 2D, and React Native SVG).
  *
  * Supports Line, Area, Bar (vertical/horizontal/stacked), Histogram, Pie, Donut,

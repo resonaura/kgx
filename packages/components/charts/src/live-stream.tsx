@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { pct, px } from '@kazumigx/ir';
-import { EdgeMask } from '@kazumigx/ir';
-import { useHausUi } from '@kazumigx/ui';
-import { Box } from '@kazumigx/ui';
-import { CanvasSurface, VectorGraphic } from '@kazumigx/ui';
+import { pct, px } from '@kgx/ir';
+import { EdgeMask } from '@kgx/ir';
+import { useHausUi } from '@kgx/ui';
+import { Box } from '@kgx/ui';
+import { CanvasSurface, VectorGraphic } from '@kgx/ui';
 import { buildCurveCommands, pathCommandsToSvgD } from './core/curves.js';
 import { mixChartColors, resolveChartColor, resolveThresholdColor } from './core/palette.js';
 import type { ChartColorInput, ChartThresholdStop } from './core/types.js';
@@ -42,7 +42,7 @@ export interface LiveSparklineProps {
   readonly showBeacon?: boolean;
   /** Height in logical pixels (default: `36`). */
   readonly height?: number;
-  /** Native `@kazumigx/ui` gradient edge mask matching `Select` / `ScrollView` (`false` disables). */
+  /** Native `@kgx/ui` gradient edge mask matching `Select` / `ScrollView` (`false` disables). */
   readonly edgeFadePx?: number | { readonly left?: number; readonly right?: number } | false;
   readonly className?: string;
 }
@@ -88,7 +88,7 @@ function scheduleFrame(cb: (nowMs: number) => void): () => void {
 }
 
 /**
- * 60fps continuous-scroll live telemetry sparkline backed by `@kazumigx/ui`'s Canvas2D
+ * 60fps continuous-scroll live telemetry sparkline backed by `@kgx/ui`'s Canvas2D
  * (Skia on KazumiGX, HTML5 canvas on Electron/Web, SVG fallback on React Native).
  * Uses an adaptive jitter-buffered playhead so live server curves glide smoothly
  * across irregular polling ticks without stopping, jumping, or remounting.

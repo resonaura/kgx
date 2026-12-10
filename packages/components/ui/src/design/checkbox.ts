@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { checkboxContract } from '@kazumigx/contracts';
+import { checkboxContract } from '@kgx/contracts';
 import {
   colorToken,
   mergeStyleSpecs,
   type ColorValue,
   type UiStyleSpec,
   type UiTheme,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import { buttonInk } from '../primitives/kit/button/contrast.js';
 import { solidColorOf, surface, themed, withPolicyMaterial } from './apply.js';
 import type { DesignState } from './resolve.js';

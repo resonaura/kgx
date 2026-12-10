@@ -7,10 +7,10 @@
 
 import * as React from 'react';
 import { deviceHapticEffect, type DeviceHapticAction } from '../../controls/haptics.js';
-import { colorToken, corners, insets, px, rgba, type ColorValue } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kazumigx/host';
+import { colorToken, corners, insets, px, rgba, type ColorValue } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
 import { resolveCapsuleThumbColor, switchStyles } from '../../styles/controls.js';
 import { composeStyles } from '../../styles/sheet.js';
 import {

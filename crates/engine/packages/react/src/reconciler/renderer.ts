@@ -1,20 +1,20 @@
 import React, { type ReactNode } from "react"
-import { KazumiGXRenderer } from "@kazumigx/native"
-import type { EventPayload, WindowOptions } from "@kazumigx/native"
-import { App as AutomationApp } from "@kazumigx/native/automation"
+import { KazumiGXRenderer } from "@kgx/native"
+import type { EventPayload, WindowOptions } from "@kgx/native"
+import { App as AutomationApp } from "@kgx/native/automation"
 import {
   createNativeRenderer,
   enableAutomation as enableNativeAutomation,
   installBrowserAutomation as installNativeBrowserAutomation,
   startFrameLoop as startNativeFrameLoop,
-} from "@kazumigx/native/runtime"
+} from "@kgx/native/runtime"
 import { createRoot, flushSync, type Root } from "./reconciler.js"
 import type {
   DebugFrameOverlayMode,
   NativeRenderer,
   WindowKeyEventHandlers,
 } from "../types/host.js"
-import type { LiveAutomationRenderer } from "@kazumigx/native/automation"
+import type { LiveAutomationRenderer } from "@kgx/native/automation"
 
 export { createRoot, flushSync, reconciler } from "./reconciler.js"
 export type { Root } from "./reconciler.js"
@@ -56,7 +56,7 @@ function uninstallRuntimeErrorHandlers(): void {
 }
 
 export function createRenderer(
-  onEvent?: (event: import("@kazumigx/native").EventPayload) => void
+  onEvent?: (event: import("@kgx/native").EventPayload) => void
 ): KazumiGXRenderer {
   return createNativeRenderer({
     onEvent,

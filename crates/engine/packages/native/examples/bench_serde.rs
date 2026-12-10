@@ -39,8 +39,8 @@ use std::time::Instant;
 use serde::de::{self, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 
-use kazumigx_native::retained_tree::RetainedTree;
-use kazumigx_native::style::{parse_color_hex, StyleDesc};
+use kgx_native::retained_tree::RetainedTree;
+use kgx_native::style::{parse_color_hex, StyleDesc};
 
 // ── Counting allocator ───────────────────────────────────────────────
 //
@@ -787,7 +787,7 @@ where
 /// 1.4 KB `StyleDesc`, which made the real `Vec<BatchOp>` reserve 300 MB.
 fn build_fat_tree(bytes: &[u8]) -> RetainedTree {
     let mut tree = RetainedTree::new();
-    kazumigx_native::apply_batch_to_tree(&mut tree, bytes).expect("apply batch");
+    kgx_native::apply_batch_to_tree(&mut tree, bytes).expect("apply batch");
     tree
 }
 
@@ -1081,7 +1081,7 @@ fn main() {
     );
     println!(
         "| `RetainedElement` | {} B | shipped: the style is one `Arc`, so an unstyled node pays 8 B |",
-        std::mem::size_of::<kazumigx_native::retained_tree::RetainedElement>()
+        std::mem::size_of::<kgx_native::retained_tree::RetainedElement>()
     );
     println!(
         "| pre-extras replica + `Arc<StyleDesc>` | {} B | event and custom-prop maps inline |",
@@ -1120,7 +1120,7 @@ fn main() {
             iterations,
             || {
                 let mut tree = RetainedTree::new();
-                kazumigx_native::apply_batch_to_tree(&mut tree, json.as_bytes()).expect("apply");
+                kgx_native::apply_batch_to_tree(&mut tree, json.as_bytes()).expect("apply");
                 tree.elements.len()
             },
         ),

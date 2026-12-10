@@ -19,8 +19,8 @@ import {
   type ColorValue,
   type ShadowSpec,
   type TextShadowSpec,
-} from '@kazumigx/ir';
-import { slot } from '@kazumigx/theme';
+} from '@kgx/ir';
+import { slot } from '@kgx/theme';
 
 function hex(value: string): ColorValue {
   const n = Number.parseInt(value.slice(1), 16);

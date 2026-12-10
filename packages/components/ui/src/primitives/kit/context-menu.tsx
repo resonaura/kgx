@@ -6,10 +6,10 @@
  */
 
 import * as React from 'react';
-import { menuContract } from '@kazumigx/contracts';
+import { menuContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, px } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import { colorToken, corners, insets, px } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
 import { Box } from '../elements.js';

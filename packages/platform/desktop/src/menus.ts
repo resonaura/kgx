@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import type { ContextMenuItem } from './types.js';
-import { appKitBridge, type Pointer } from '@kazumigx/platform-materials';
+import { appKitBridge, type Pointer } from '@kgx/platform-materials';
 
 const MAX_MENU_ITEMS = 64;
 const MAX_MENU_DEPTH = 3;

@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { mergeMotionLayerIntoStyle } from '@kazumigx/host';
-import type { HostBoxProps, HostMotionLayerHandle, ImperativeLayerValues } from '@kazumigx/host';
-import { assignRef } from '@kazumigx/host';
+import { mergeMotionLayerIntoStyle } from '@kgx/host';
+import type { HostBoxProps, HostMotionLayerHandle, ImperativeLayerValues } from '@kgx/host';
+import { assignRef } from '@kgx/host';
 import { notifyDomShaderBackdrop } from '../shader/manager.js';
 
 export { mergeMotionLayerIntoStyle };

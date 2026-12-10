@@ -18,7 +18,7 @@ import {
   SolidMaterial,
   StyleRecipe,
   vw,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 
 export const HEROUI_COMPILED_MANIFEST = [
   {

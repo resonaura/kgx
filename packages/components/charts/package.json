@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/charts",
+  "name": "@kgx/charts",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -22,10 +22,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/host": "workspace:*",
-    "@kazumigx/ir": "workspace:*",
-    "@kazumigx/theme-mizu": "workspace:*",
-    "@kazumigx/ui": "workspace:*"
+    "@kgx/host": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/theme-mizu": "workspace:*",
+    "@kgx/ui": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

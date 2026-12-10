@@ -23,14 +23,14 @@ const LAYERS: Readonly<Record<string, number>> = {
   apps: 8,
 };
 const PACKAGE_RANK: Readonly<Record<string, number>> = {
-  '@kazumigx/shaders': 0,
-  '@kazumigx/ir': 1,
-  '@kazumigx/theme': 3,
+  '@kgx/shaders': 0,
+  '@kgx/ir': 1,
+  '@kgx/theme': 3,
   // The KazumiGX adapter reuses component-level pieces (MediaComposition, SelectInput, Box).
-  '@kazumigx/renderer-native': 6.5,
+  '@kgx/renderer-native': 6.5,
   // Optional add-ons to the KGX engine renderer.
-  '@kazumigx/renderer-canvas': 6.6,
-  '@kazumigx/terminal': 6.7,
+  '@kgx/renderer-canvas': 6.6,
+  '@kgx/terminal': 6.7,
 };
 const rankOf = (name: string, group: string): number => PACKAGE_RANK[name] ?? LAYERS[group] ?? 99;
 // Assembled so this file does not match its own scan.
@@ -98,7 +98,7 @@ for (const [name, { group, manifest }] of packages) {
     if (rankOf(dep, target.group) > rankOf(name, group)) {
       problems.push(`${name} (${group}) depends on higher layer ${dep} (${target.group})`);
     }
-    if (group === 'themes' && target.group === 'themes' && dep !== '@kazumigx/theme-base') {
+    if (group === 'themes' && target.group === 'themes' && dep !== '@kgx/theme-base') {
       problems.push(
         `${name} depends on another theme ${dep}; themes compose through extendTheme on Base only`,
       );

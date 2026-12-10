@@ -1,10 +1,10 @@
-import type { EventPayload } from "@kazumigx/native"
+import type { EventPayload } from "@kgx/native"
 import {
   createRendererState,
   registerEventHandler,
   unregisterEventHandler,
   unregisterEventHandlers,
-} from "@kazumigx/native/host"
+} from "@kgx/native/host"
 import type {
   Container,
   ElementIdAllocator,

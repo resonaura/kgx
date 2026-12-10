@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme, type KgxTheme } from '@kazumigx/theme';
+import { resolveTheme, type KgxTheme } from '@kgx/theme';
 import { SEVEN, aero, aeroDark, aeroSeven, aeroVista } from '../src/index.js';
 import { hex } from '../src/seven.js';
 

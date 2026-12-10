@@ -1,11 +1,11 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
-import type { HostVectorProps } from '@kazumigx/host';
-import type { RenderContext } from '@kazumigx/host';
-import { colorToken } from '@kazumigx/ir';
-import { resolveColorToCss } from '@kazumigx/host';
+import type { HostVectorProps } from '@kgx/host';
+import type { RenderContext } from '@kgx/host';
+import { colorToken } from '@kgx/ir';
+import { resolveColorToCss } from '@kgx/host';
 import { styleFor } from './style.js';
-import { buildKgxSvgSource } from '@kazumigx/host';
+import { buildKgxSvgSource } from '@kgx/host';
 
 export function KgxVector({
   props,

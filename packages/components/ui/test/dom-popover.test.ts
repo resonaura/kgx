@@ -8,8 +8,8 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { computePopoverPosition } from '@kazumigx/renderer-dom';
-import { DOM_HOST_ADAPTER, DomHostAdapter } from '@kazumigx/renderer-dom';
+import { computePopoverPosition } from '@kgx/renderer-dom';
+import { DOM_HOST_ADAPTER, DomHostAdapter } from '@kgx/renderer-dom';
 import { HausPopover, HausUiProvider } from './support/index.js';
 
 describe('DOM portal popover positioning and rendering', () => {

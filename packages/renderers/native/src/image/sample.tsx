@@ -1,9 +1,9 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useEffect, useRef, useState } from 'react';
-import type { EventPayload, StyleDesc } from '@kazumigx/react';
-import type { HostImageProps } from '@kazumigx/host';
+import type { EventPayload, StyleDesc } from '@kgx/react';
+import type { HostImageProps } from '@kgx/host';
 
 export function KgxImage({
   image,

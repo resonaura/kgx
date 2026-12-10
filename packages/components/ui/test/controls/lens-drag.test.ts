@@ -13,7 +13,7 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { ShaderUniformValue } from '@kazumigx/ir';
+import type { ShaderUniformValue } from '@kgx/ir';
 import {
   Button,
   Checkbox,
@@ -30,7 +30,7 @@ import {
   Theme,
 } from '../support/index.js';
 import { switchMagneticPosition } from '../../src/primitives/kit/switch.js';
-import { buildDomBoxProps } from '@kazumigx/renderer-dom/helpers';
+import { buildDomBoxProps } from '@kgx/renderer-dom/helpers';
 
 const h = React.createElement;
 

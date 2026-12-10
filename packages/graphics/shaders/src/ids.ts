@@ -1,6 +1,6 @@
 /**
  * Stable identifiers of the built-in shaders. The `haus.*` names are the wire identifiers the
- * native renderers (kazumigx-native compositor, kgx_windows_legacy shader classifier) match on today,
+ * native renderers (kgx-native compositor, kgx_windows_legacy shader classifier) match on today,
  * so they are kept verbatim. KazumiGX aliases (`kgx.*`) resolve to the same implementation.
  */
 export const SHADER_IDS = {

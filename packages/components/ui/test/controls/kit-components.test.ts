@@ -7,7 +7,7 @@
 
 /*
  * Ported from Haus packages/ui/test/controls/kit-components.test.ts @ 93580b8f. KazumiGX changes:
- * - Haus domain components (HomeCategoryDock, HausComponentStoryboard) are not part of @kazumigx/ui;
+ * - Haus domain components (HomeCategoryDock, HausComponentStoryboard) are not part of @kgx/ui;
  *   their cases/assertions stay in Haus: the HomeCategoryDock case, the Storyboard render inside the
  *   kit case, and the dock half of the lens case.
  * - The source-scan sanity floor is 60 files (this package), not Haus's 80.
@@ -70,7 +70,7 @@ import {
   Toolbar,
   ToolbarTitle,
 } from '../support/index.js';
-import { pillCorners } from '@kazumigx/ir';
+import { pillCorners } from '@kgx/ir';
 import { createLensMaterial, THUMB_SHADOWS } from '../../src/tokens/controls.js';
 
 const h = React.createElement;

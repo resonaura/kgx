@@ -1,16 +1,11 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  useKazumiGX,
-  type EventPayload,
-  type PublicInstance,
-  type StyleDesc,
-} from '@kazumigx/react';
-import { floatingRootStyle } from '@kazumigx/react/floating';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import type { RenderContext } from '@kazumigx/host';
+import { useKazumiGX, type EventPayload, type PublicInstance, type StyleDesc } from '@kgx/react';
+import { floatingRootStyle } from '@kgx/react/floating';
+import type { UiStyleSpec } from '@kgx/ir';
+import type { RenderContext } from '@kgx/host';
 import { subscribeKgxScroll } from './scroll-view.js';
 import { styleFor } from './style.js';
 

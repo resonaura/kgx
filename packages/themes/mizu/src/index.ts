@@ -6,12 +6,12 @@
  *   materials ← tokens/controls.ts (extracted verbatim as ./controls.ts)
  *   button    ← primitives/kit/button.tsx (sizes, 0.96 press, 600/46 spring, 160 ms, GlassRim pill 0.6/0.42)
  *   card      ← primitives/kit/card.tsx (radius 24, padding 22, GlassRim card 0.46 / 0.68 hovered)
- * GlassRim and Liquid Glass are not Mizu internals: they come from @kazumigx/effects and any theme
+ * GlassRim and Liquid Glass are not Mizu internals: they come from @kgx/effects and any theme
  * may use them the same way.
  */
 
-import { buttonContract, cardContract } from '@kazumigx/contracts';
-import { glassRimEffect, useEffect } from '@kazumigx/effects';
+import { buttonContract, cardContract } from '@kgx/contracts';
+import { glassRimEffect, useEffect } from '@kgx/effects';
 import {
   DEFAULT_THEME_BLUR,
   DEFAULT_THEME_FONT_FAMILIES,
@@ -26,15 +26,15 @@ import {
   rgba,
   transparentColor,
   type ThemeDefinition,
-} from '@kazumigx/ir';
-import { defineRecipe } from '@kazumigx/styles';
+} from '@kgx/ir';
+import { defineRecipe } from '@kgx/styles';
 import {
   defineComponentRecipe,
   defineTheme,
   defineTokens,
   slot,
   type PaletteSpec,
-} from '@kazumigx/theme';
+} from '@kgx/theme';
 import {
   CONTROL_SIZES,
   createControlGlassMaterial,

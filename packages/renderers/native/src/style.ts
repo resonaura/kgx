@@ -6,22 +6,22 @@ import type {
   StyleDesc,
   TransformDesc,
   TransformOriginDesc,
-} from '@kazumigx/react';
+} from '@kgx/react';
 import {
   PILL_RADIUS_THRESHOLD,
   superellipseToContinuousRadiusRatio,
   type TransformSpec,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import {
   normalizeMaterialIR,
   UiNode,
   type UiInteractiveStateStyle,
   type UiStyleSpec,
-} from '@kazumigx/ir';
-import { resolveColorToCss, resolveColorToSrgb, type RenderContext } from '@kazumigx/host';
-import { normalizeMaskIR } from '@kazumigx/ir';
-import { ReactNativeRenderer } from '@kazumigx/renderer-mobile/compilers';
-import { resolveShaderBackdrop } from '@kazumigx/renderer-dom';
+} from '@kgx/ir';
+import { resolveColorToCss, resolveColorToSrgb, type RenderContext } from '@kgx/host';
+import { normalizeMaskIR } from '@kgx/ir';
+import { ReactNativeRenderer } from '@kgx/renderer-mobile/compilers';
+import { resolveShaderBackdrop } from '@kgx/renderer-dom';
 
 const rnRenderer = new ReactNativeRenderer();
 

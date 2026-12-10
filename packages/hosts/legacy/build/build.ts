@@ -17,7 +17,7 @@ if (!(major > 1 || (major === 1 && minor >= 4))) {
 }
 
 const SHIMMED_PACKAGES = new Set<string>([
-  '@kazumigx/native',
+  '@kgx/native',
   '@napi-rs/canvas',
   '@napi-rs/keyring',
   'koffi',

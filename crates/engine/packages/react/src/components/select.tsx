@@ -11,7 +11,7 @@ import React, {
   useState,
 } from "react"
 import type { ReactElement, ReactNode } from "react"
-import type { EventPayload } from "@kazumigx/native"
+import type { EventPayload } from "@kgx/native"
 import type { InteractiveEvent, KeyEvent, Props, PublicInstance } from "../types/host.js"
 import { useKazumiGX } from "../hooks/use-kazumigx.js"
 import {

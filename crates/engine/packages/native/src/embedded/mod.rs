@@ -1,4 +1,4 @@
-//! Pure-Rust embedded host API for `kazumigx-native`.
+//! Pure-Rust embedded host API for `kgx-native`.
 //!
 //! Exposes `EmbeddedKazumiGXRenderer` without N-API dependencies so single-EXE
 //! hosts (such as `haus-desktop-xp.exe` running QuickJS-NG) can embed KazumiGX

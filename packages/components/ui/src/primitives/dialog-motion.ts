@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import type { UiMotionSpec } from '@kazumigx/ir';
+import type { UiMotionSpec } from '@kgx/ir';
 
 export type DialogMotionPreset = 'default' | 'zoom';
 

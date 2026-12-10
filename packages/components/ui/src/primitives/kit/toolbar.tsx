@@ -6,10 +6,10 @@
  */
 
 import * as React from 'react';
-import { toolbarContract } from '@kazumigx/contracts';
+import { toolbarContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, px } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import { colorToken, corners, insets, px } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import {
   CONTROL_SIZES,

@@ -1,14 +1,14 @@
-# @kazumigx/host-electron
+# @kgx/host-electron
 
 Electron as a **platform host** for KazumiGX, not a renderer: the page renders with the DOM host
 (`DOM_HOST_ADAPTER`), and this package supplies the window, native materials and OS services
 around it. Extracted from the Haus desktop shell.
 
-| Entry                             | Process | Contents                                                        |
-| --------------------------------- | ------- | --------------------------------------------------------------- |
-| `@kazumigx/host-electron`         | main    | window chrome, IPC router, navigation guard, menus, file picker |
-| `@kazumigx/host-electron/preload` | preload | `createHostBridge`, `exposeHostBridge`, `subscribeIpc`          |
-| `@kazumigx/host-electron/shared`  | any     | types, channel names, payload validators, failure reports       |
+| Entry                        | Process | Contents                                                        |
+| ---------------------------- | ------- | --------------------------------------------------------------- |
+| `@kgx/host-electron`         | main    | window chrome, IPC router, navigation guard, menus, file picker |
+| `@kgx/host-electron/preload` | preload | `createHostBridge`, `exposeHostBridge`, `subscribeIpc`          |
+| `@kgx/host-electron/shared`  | any     | types, channel names, payload validators, failure reports       |
 
 ```ts
 // main
@@ -29,5 +29,5 @@ handlers answer only the attached window's `webContents`; every renderer payload
 only `http(s)` links leave the app, through the system browser; failure reports carry a kind,
 a standard error name and a hash, never messages or paths.
 
-Window materials come from `@kazumigx/platform-materials` (macOS vibrancy, Windows acrylic,
+Window materials come from `@kgx/platform-materials` (macOS vibrancy, Windows acrylic,
 Linux shell blur). `hostChannels('haus:el')` reproduces the Haus channel names.

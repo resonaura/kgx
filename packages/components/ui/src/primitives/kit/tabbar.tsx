@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import { SegmentsEngine } from './segments.js';
 
 export interface TabBarItem<T extends string = string> {

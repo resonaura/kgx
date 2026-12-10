@@ -1,11 +1,11 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
-import { COMPILED_GLASS_RIM_WGSL } from '@kazumigx/shaders';
-import { PILL_RADIUS_THRESHOLD, superellipseToContinuousRadiusRatio } from '@kazumigx/ir';
-import { getGlassRimPreset, type GlassRimEffectMotion } from '@kazumigx/ir';
-import { resolveColorToCss, type RenderContext } from '@kazumigx/host';
-import type { HostGlassRimProps } from '@kazumigx/host';
+import { COMPILED_GLASS_RIM_WGSL } from '@kgx/shaders';
+import { PILL_RADIUS_THRESHOLD, superellipseToContinuousRadiusRatio } from '@kgx/ir';
+import { getGlassRimPreset, type GlassRimEffectMotion } from '@kgx/ir';
+import { resolveColorToCss, type RenderContext } from '@kgx/host';
+import type { HostGlassRimProps } from '@kgx/host';
 
 const MOTION_TO_ID: Readonly<Record<GlassRimEffectMotion, number>> = {
   none: 0,

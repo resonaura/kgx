@@ -4,11 +4,11 @@
  * Tokens are an original KGX expression; no HeroUI source or assets are copied.
  */
 
-import { buttonContract, cardContract, inputContract, switchContract } from '@kazumigx/contracts';
-import { SolidMaterial, colorToken, corners, insets, px, type ShadowSpec } from '@kazumigx/ir';
-import { defineRecipe } from '@kazumigx/styles';
-import { defineComponentRecipe, extendTheme, slot, type PaletteSpec } from '@kazumigx/theme';
-import { base } from '@kazumigx/theme-base';
+import { buttonContract, cardContract, inputContract, switchContract } from '@kgx/contracts';
+import { SolidMaterial, colorToken, corners, insets, px, type ShadowSpec } from '@kgx/ir';
+import { defineRecipe } from '@kgx/styles';
+import { defineComponentRecipe, extendTheme, slot, type PaletteSpec } from '@kgx/theme';
+import { base } from '@kgx/theme-base';
 
 const medium: readonly ShadowSpec[] = [
   { offsetX: 0, offsetY: 0, blurRadius: 15, color: colorToken('shadow', 0.06) },

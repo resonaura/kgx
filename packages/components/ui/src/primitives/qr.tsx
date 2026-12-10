@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
-import { corners, px, rgba } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
+import { corners, px, rgba } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
 import { Box, VectorGraphic } from './elements.js';
 
 export interface QrGraphicData {

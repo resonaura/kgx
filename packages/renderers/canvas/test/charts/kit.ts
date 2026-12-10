@@ -5,7 +5,7 @@
  */
 
 /** What the ported Haus chart tests imported from Haus's single `@haus/ui` index. */
-export * from '@kazumigx/ui';
-export * from '@kazumigx/charts';
-export { Theme, oklch, rgba } from '@kazumigx/ir';
-export { resolveThemeCssVariables } from '@kazumigx/host';
+export * from '@kgx/ui';
+export * from '@kgx/charts';
+export { Theme, oklch, rgba } from '@kgx/ir';
+export { resolveThemeCssVariables } from '@kgx/host';

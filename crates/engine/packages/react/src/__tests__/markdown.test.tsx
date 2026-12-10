@@ -35,7 +35,7 @@ const DOC = [
   "",
   "---",
   "",
-  "See https://github.com/resonaura/kazumigx for more.",
+  "See https://github.com/resonaura/kgx for more.",
 ].join("\n")
 
 beforeAll(() => {

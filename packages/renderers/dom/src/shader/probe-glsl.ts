@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { KGX_SHADER_GLSL_PRELUDE } from '@kazumigx/shaders/transpile';
+import { KGX_SHADER_GLSL_PRELUDE } from '@kgx/shaders/transpile';
 
 export const PROBE_VERTEX_SHADER_GLSL = `#version 300 es
 precision highp float;

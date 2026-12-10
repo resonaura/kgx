@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { switchContract } from '@kazumigx/contracts';
+import { switchContract } from '@kgx/contracts';
 import {
   SolidMaterial,
   colorToken,
@@ -13,7 +13,7 @@ import {
   px,
   type CornerRadius,
   type UiStyleSpec,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import { decoration, surface, type Decoration } from './apply.js';
 import type { DesignState } from './resolve.js';
 import { intentSelection, slotSkin } from './slots.js';

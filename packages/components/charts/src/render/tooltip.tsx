@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, px, rgba } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import { useHausUi } from '@kazumigx/ui';
-import { Box, Row, Stack, Text } from '@kazumigx/ui';
-import { GlassRim } from '@kazumigx/ui';
-import { createControlGlassMaterial, parseColorInput } from '@kazumigx/theme-mizu';
+import { colorToken, corners, insets, px, rgba } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import { useHausUi } from '@kgx/ui';
+import { Box, Row, Stack, Text } from '@kgx/ui';
+import { GlassRim } from '@kgx/ui';
+import { createControlGlassMaterial, parseColorInput } from '@kgx/theme-mizu';
 import type { ChartTooltipPayload } from '../core/types.js';
 
 export interface ChartTooltipOverlayProps {

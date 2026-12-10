@@ -2,8 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { Theme } from '@kazumigx/ir';
-import { resolveTheme } from '@kazumigx/theme';
+import { Theme } from '@kgx/ir';
+import { resolveTheme } from '@kgx/theme';
 import { createControlGlassMaterial, createGlassSurfaceMaterial, mizu } from '../src/index.js';
 
 const FIXTURE = resolve(import.meta.dirname, 'fixtures/haus-materials.json');

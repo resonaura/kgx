@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import { createElement } from 'react';
-import type { HostSelectProps } from '@kazumigx/host';
-import { SelectInput } from '@kazumigx/ui';
+import type { HostSelectProps } from '@kgx/host';
+import { SelectInput } from '@kgx/ui';
 
 /** Native rendering shares the kit picker; HTML-only form leaves occupy no native space. */
 export function KgxSelect({ props }: { readonly props: HostSelectProps }) {

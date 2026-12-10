@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { transparentColor } from '@kazumigx/ir';
-import { parseColorInput } from '@kazumigx/ir';
+import { transparentColor } from '@kgx/ir';
+import { parseColorInput } from '@kgx/ir';
 
 type Rgba = readonly [number, number, number, number];
 function channels(color: string | undefined): Rgba | undefined {

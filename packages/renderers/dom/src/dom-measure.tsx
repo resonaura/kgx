@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import { useCallback, useLayoutEffect, useRef, type ReactElement } from 'react';
-import type { HostBoxProps } from '@kazumigx/host';
-import { assignRef } from '@kazumigx/host';
+import type { HostBoxProps } from '@kgx/host';
+import { assignRef } from '@kgx/host';
 
 /** Allocate an observer only for surfaces that explicitly request layout measurements. */
 export function DomMeasuredBox({

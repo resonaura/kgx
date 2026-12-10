@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/theme-mizu",
+  "name": "@kgx/theme-mizu",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -28,11 +28,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/contracts": "workspace:*",
-    "@kazumigx/effects": "workspace:*",
-    "@kazumigx/ir": "workspace:*",
-    "@kazumigx/styles": "workspace:*",
-    "@kazumigx/theme": "workspace:*"
+    "@kgx/contracts": "workspace:*",
+    "@kgx/effects": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/styles": "workspace:*",
+    "@kgx/theme": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

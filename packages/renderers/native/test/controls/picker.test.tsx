@@ -26,18 +26,18 @@ import {
 import { KgxPopover } from '../../src/popover.js';
 import { KGX_CONTENT_HOST } from '../support/index.js';
 import { styleFor } from '../../src/style.js';
-import { PickerPopover } from '@kazumigx/ui/picker-menu';
-import { DOM_HOST_ADAPTER } from '@kazumigx/renderer-dom';
-import { computePopoverPosition } from '@kazumigx/renderer-dom';
+import { PickerPopover } from '@kgx/ui/picker-menu';
+import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
+import { computePopoverPosition } from '@kgx/renderer-dom';
 import type {
   HostGlassRimProps,
   HostPopoverProps,
   HostPressableProps,
   HostScrollViewProps,
-} from '@kazumigx/host';
-import { NativeIrHostAdapter } from '@kazumigx/renderer-mobile/compilers';
-import { compileStyleToReactCss } from '@kazumigx/renderer-dom';
-import { ShaderRegistry, type PersistentBarGlassConfig } from '@kazumigx/ir';
+} from '@kgx/host';
+import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
+import { compileStyleToReactCss } from '@kgx/renderer-dom';
+import { ShaderRegistry, type PersistentBarGlassConfig } from '@kgx/ir';
 
 const h = React.createElement;
 

@@ -9,8 +9,8 @@
  * accentHover) with accentForeground text, desktop → canvas.
  */
 
-import { rgba, type ColorValue, type SemanticColorToken } from '@kazumigx/ir';
-import type { PaletteSpec } from '@kazumigx/theme';
+import { rgba, type ColorValue, type SemanticColorToken } from '@kgx/ir';
+import type { PaletteSpec } from '@kgx/theme';
 import { CLASSIC_SCHEMES, type ClassicScheme } from './schemes.js';
 
 function fromHex(hex: string): ColorValue {

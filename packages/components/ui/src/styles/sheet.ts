@@ -5,13 +5,13 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import type { ViewportMetrics } from '@kazumigx/ir';
+import type { ViewportMetrics } from '@kgx/ir';
 import {
   mergeStyleSpecs,
   type UiInteractiveStateStyle,
   type UiStyleSpec,
   type UiTheme,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 
 export type StyleSlotMap = Readonly<Record<string, UiStyleSpec>>;
 

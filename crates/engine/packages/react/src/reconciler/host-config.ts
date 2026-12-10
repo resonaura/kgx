@@ -6,7 +6,7 @@
 
 import { createContext } from "react"
 import { DefaultEventPriority } from "react-reconciler/constants.js"
-import type { HostEventHandler } from "@kazumigx/native/host"
+import type { HostEventHandler } from "@kgx/native/host"
 import {
   BUILT_IN_TYPES,
   handlerEventType,
@@ -15,7 +15,7 @@ import {
   RESERVED_PROPS,
   sameMutationValue,
   serializeCustomProp,
-} from "@kazumigx/native/host"
+} from "@kgx/native/host"
 
 const NoEventPriority = 0
 import type {

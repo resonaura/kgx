@@ -1,4 +1,4 @@
-import type { UiStyleSpec } from '@kazumigx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 
 /**
  * Declares named static styles. Keys are preserved for autocomplete and every value is checked

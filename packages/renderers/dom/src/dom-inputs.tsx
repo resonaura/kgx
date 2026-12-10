@@ -6,8 +6,8 @@
  */
 
 import * as React from 'react';
-import { resolveColorToCss, type RenderContext } from '@kazumigx/host';
-import type { ColorValue } from '@kazumigx/ir';
+import { resolveColorToCss, type RenderContext } from '@kgx/host';
+import type { ColorValue } from '@kgx/ir';
 import type {
   HostCheckboxProps,
   HostFileInputProps,
@@ -15,7 +15,7 @@ import type {
   HostSelectProps,
   HostTextAreaProps,
   HostTextInputProps,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import { mergeSurfaceStyle } from './dom-helpers.js';
 import { compileStyleToReactCss } from './react-dom.js';
 

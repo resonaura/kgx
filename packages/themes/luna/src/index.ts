@@ -12,7 +12,7 @@ import {
   progressContract,
   tabsContract,
   windowContract,
-} from '@kazumigx/contracts';
+} from '@kgx/contracts';
 import {
   GradientMaterial,
   SolidMaterial,
@@ -22,8 +22,8 @@ import {
   rgba,
   type ColorValue,
   type GradientStop,
-} from '@kazumigx/ir';
-import { defineRecipe } from '@kazumigx/styles';
+} from '@kgx/ir';
+import { defineRecipe } from '@kgx/styles';
 import {
   defineComponentRecipe,
   defineThemePreset,
@@ -31,8 +31,8 @@ import {
   slot,
   type PaletteSpec,
   type ThemeLayer,
-} from '@kazumigx/theme';
-import { base } from '@kazumigx/theme-base';
+} from '@kgx/theme';
+import { base } from '@kgx/theme-base';
 import { XP, xpSlots } from './xp.js';
 
 export { XP } from './xp.js';

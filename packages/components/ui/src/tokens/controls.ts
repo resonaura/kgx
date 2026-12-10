@@ -6,4 +6,4 @@
  * The kit is styled by Mizu today; its control tokens live in the theme package.
  */
 
-export * from '@kazumigx/theme-mizu/controls';
+export * from '@kgx/theme-mizu/controls';

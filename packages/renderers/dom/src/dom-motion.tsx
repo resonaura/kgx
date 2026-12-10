@@ -6,8 +6,8 @@
  */
 
 import * as React from 'react';
-import type { UiMotionEase, UiMotionScalarTarget, UiMotionSpec, UiMotionValue } from '@kazumigx/ir';
-import type { HostBoxProps } from '@kazumigx/host';
+import type { UiMotionEase, UiMotionScalarTarget, UiMotionSpec, UiMotionValue } from '@kgx/ir';
+import type { HostBoxProps } from '@kgx/host';
 import { BOX_SEMANTIC_TAG, buildDomBoxProps } from './dom-helpers.js';
 import { useDomShaderBackdrop, type ResolvedShaderBackdrop } from './shader/index.js';
 

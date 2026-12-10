@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { px, type UiStyleSpec } from '@kazumigx/ir';
+import { px, type UiStyleSpec } from '@kgx/ir';
 import type { ImperativeLayerValues } from './host.js';
 
 /** Folds imperative motion-layer values into a style; shared by every host. */

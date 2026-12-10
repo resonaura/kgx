@@ -1,4 +1,4 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import type {
@@ -9,13 +9,13 @@ import type {
   MotionTargetStyle,
   MotionTargetValue,
   PublicInstance,
-} from '@kazumigx/react';
-import { Button } from '@kazumigx/react/button';
-import { colorToken } from '@kazumigx/ir';
-import type { UiMotionEase, UiMotionSpec, UiMotionTarget, UiMotionValue } from '@kazumigx/ir';
-import { resolveColorToCss } from '@kazumigx/host';
-import type { HostKeyEvent, UiContentHost } from '@kazumigx/host';
-import { assignRef } from '@kazumigx/host';
+} from '@kgx/react';
+import { Button } from '@kgx/react/button';
+import { colorToken } from '@kgx/ir';
+import type { UiMotionEase, UiMotionSpec, UiMotionTarget, UiMotionValue } from '@kgx/ir';
+import { resolveColorToCss } from '@kgx/host';
+import type { HostKeyEvent, UiContentHost } from '@kgx/host';
+import { assignRef } from '@kgx/host';
 import { KgxCanvasMissing } from './canvas.js';
 import { renderKgxDialogFrame } from './dialog-frame.js';
 import { KgxSelect } from './select.js';
@@ -30,7 +30,7 @@ import { KgxVector } from './shape.js';
 import { KgxVideo } from './video.js';
 import { KgxImage } from './image/sample.js';
 import { KgxMeasuredBounds } from './layout/bounds.js';
-import { motion } from '@kazumigx/react';
+import { motion } from '@kgx/react';
 import { renderProgressiveBlur } from './progressive-blur.js';
 import { KgxRange } from './range.js';
 

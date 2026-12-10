@@ -6,8 +6,8 @@
  */
 
 import * as React from 'react';
-import type { PersistentBarGlassConfig } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import type { PersistentBarGlassConfig } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import type { ControlSize } from '../../tokens/controls.js';
 import { SegmentsEngine } from './segments.js';
 

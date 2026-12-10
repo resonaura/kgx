@@ -8,9 +8,9 @@
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Box, HausUiProvider, Text, type DesignSource } from '@kazumigx/ui';
-import type { ViewportMetrics } from '@kazumigx/ir';
-import { KGX_CONTENT_HOST } from '@kazumigx/renderer-native';
+import { Box, HausUiProvider, Text, type DesignSource } from '@kgx/ui';
+import type { ViewportMetrics } from '@kgx/ir';
+import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { startWasm, type WasmPreview } from './wasm.js';
 import * as chrome from './chrome.js';
 

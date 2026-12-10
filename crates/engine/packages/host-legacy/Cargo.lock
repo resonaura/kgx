@@ -2366,7 +2366,7 @@ dependencies = [
  "http_client_tls",
  "httparse",
  "image",
- "kazumigx-native",
+ "kgx-native",
  "kgx",
  "kgx_platform",
  "kgx_windows_legacy",
@@ -2970,7 +2970,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kazumigx-native"
+name = "kgx-native"
 version = "0.11.0"
 dependencies = [
  "anyhow",

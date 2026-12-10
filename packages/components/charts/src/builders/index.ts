@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
-import type { UiTheme } from '@kazumigx/ir';
+import type { UiTheme } from '@kgx/ir';
 import { resolveChartTheme } from '../core/palette.js';
 import type { ChartScene } from '../core/scene.js';
 import type { HausChartSpec } from '../core/types.js';

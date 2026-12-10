@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme, type KgxTheme } from '@kazumigx/theme';
-import { rgba } from '@kazumigx/ir';
+import { resolveTheme, type KgxTheme } from '@kgx/theme';
+import { rgba } from '@kgx/ir';
 import { XP, luna, lunaBlue, lunaOlive, lunaSilver } from '../src/index.js';
 
 function matrix(theme: KgxTheme): void {

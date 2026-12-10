@@ -1,12 +1,12 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ImgInstance, StyleDesc } from '@kazumigx/react';
-import type { HostVideoFrame, HostVideoProps } from '@kazumigx/host';
-import { MediaComposition } from '@kazumigx/ui';
-import { playbackVolume, type MediaSize } from '@kazumigx/host';
-import { useHausUi } from '@kazumigx/ui';
+import type { ImgInstance, StyleDesc } from '@kgx/react';
+import type { HostVideoFrame, HostVideoProps } from '@kgx/host';
+import { MediaComposition } from '@kgx/ui';
+import { playbackVolume, type MediaSize } from '@kgx/host';
+import { useHausUi } from '@kgx/ui';
 import { KgxFrameHandoff, type NativeFrameHandoff } from './handoff.js';
 
 const transparentPixel = new Uint8Array(4);

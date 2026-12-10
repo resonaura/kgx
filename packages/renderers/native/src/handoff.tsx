@@ -1,11 +1,11 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import { useLayoutEffect, useRef } from 'react';
-import type { ImgInstance } from '@kazumigx/react';
-import type { HostVideoFrame } from '@kazumigx/host';
-import { MediaComposition } from '@kazumigx/ui';
-import { Box } from '@kazumigx/ui';
-import { insets, pct } from '@kazumigx/ir';
+import type { ImgInstance } from '@kgx/react';
+import type { HostVideoFrame } from '@kgx/host';
+import { MediaComposition } from '@kgx/ui';
+import { Box } from '@kgx/ui';
+import { insets, pct } from '@kgx/ir';
 
 export interface NativeFrameHandoff {
   readonly generation: number;

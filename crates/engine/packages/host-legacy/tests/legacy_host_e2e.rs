@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use kazumigx_native::EventPayload;
+use kgx_native::EventPayload;
 use haus_desktop_legacy::bundle::{load_bundle_from_path, load_embedded_bundle};
 use haus_desktop_legacy::js::{HostConfig, LegacyJsHost};
 
@@ -248,7 +248,7 @@ fn real_bundle_mounts_willow_house_preview_and_handles_click() {
     // Find a clickable element whose subtree contains a real Willow House control
     // (such as "Floor Lamp" / "Lamp" or a room/section nav button) and click it.
     let target_id = renderer.with_tree(|tree| {
-        fn subtree_text(id: u64, tree: &kazumigx_native::retained_tree::RetainedTree, out: &mut String) {
+        fn subtree_text(id: u64, tree: &kgx_native::retained_tree::RetainedTree, out: &mut String) {
             if let Some(el) = tree.elements.get(&id) {
                 if let Some(ref c) = el.content {
                     out.push_str(c);

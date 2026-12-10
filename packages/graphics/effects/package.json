@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/effects",
+  "name": "@kgx/effects",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -23,8 +23,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/ir": "workspace:*",
-    "@kazumigx/shaders": "workspace:*"
+    "@kgx/ir": "workspace:*",
+    "@kgx/shaders": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

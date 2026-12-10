@@ -5,7 +5,7 @@
  */
 
 import * as React from 'react';
-import { insets, mergeStyleSpecs } from '@kazumigx/ir';
+import { insets, mergeStyleSpecs } from '@kgx/ir';
 import { Box } from '../primitives/elements.js';
 import { GlassRim } from '../primitives/glass-rim.js';
 import type { Decoration } from './apply.js';

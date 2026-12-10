@@ -5,8 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@kazumigx/native': workspace:*
-  '@kazumigx/react': workspace:*
+  '@kgx/native': workspace:*
+  '@kgx/react': workspace:*
 
 importers:
 
@@ -33,7 +33,7 @@ importers:
 
   apps/cli:
     dependencies:
-      '@kazumigx/compiler':
+      '@kgx/compiler':
         specifier: workspace:*
         version: link:../../packages/core/compiler
     devDependencies:
@@ -46,43 +46,43 @@ importers:
 
   apps/studio:
     dependencies:
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../packages/core/ir
-      '@kazumigx/react':
+      '@kgx/react':
         specifier: workspace:*
         version: link:../../crates/engine/packages/react
-      '@kazumigx/renderer-native':
+      '@kgx/renderer-native':
         specifier: workspace:*
         version: link:../../packages/renderers/native
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../packages/core/theme
-      '@kazumigx/theme-aero':
+      '@kgx/theme-aero':
         specifier: workspace:*
         version: link:../../packages/themes/aero
-      '@kazumigx/theme-base':
+      '@kgx/theme-base':
         specifier: workspace:*
         version: link:../../packages/themes/base
-      '@kazumigx/theme-classic':
+      '@kgx/theme-classic':
         specifier: workspace:*
         version: link:../../packages/themes/classic
-      '@kazumigx/theme-heroui':
+      '@kgx/theme-heroui':
         specifier: workspace:*
         version: link:../../packages/themes/heroui
-      '@kazumigx/theme-luna':
+      '@kgx/theme-luna':
         specifier: workspace:*
         version: link:../../packages/themes/luna
-      '@kazumigx/theme-metro':
+      '@kgx/theme-metro':
         specifier: workspace:*
         version: link:../../packages/themes/metro
-      '@kazumigx/theme-mizu':
+      '@kgx/theme-mizu':
         specifier: workspace:*
         version: link:../../packages/themes/mizu
-      '@kazumigx/theme-shadcn':
+      '@kgx/theme-shadcn':
         specifier: workspace:*
         version: link:../../packages/themes/shadcn
-      '@kazumigx/ui':
+      '@kgx/ui':
         specifier: workspace:*
         version: link:../../packages/components/ui
       react:
@@ -132,7 +132,7 @@ importers:
 
   crates/engine/packages/react:
     dependencies:
-      '@kazumigx/native':
+      '@kgx/native':
         specifier: workspace:*
         version: link:../native
       react:
@@ -166,17 +166,17 @@ importers:
 
   packages/components/canvas:
     dependencies:
-      '@kazumigx/host':
+      '@kgx/host':
         specifier: workspace:*
         version: link:../../core/host
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/ui':
+      '@kgx/ui':
         specifier: workspace:*
         version: link:../ui
     devDependencies:
-      '@kazumigx/renderer-mobile':
+      '@kgx/renderer-mobile':
         specifier: workspace:*
         version: link:../../renderers/mobile
       '@types/node':
@@ -206,16 +206,16 @@ importers:
 
   packages/components/charts:
     dependencies:
-      '@kazumigx/host':
+      '@kgx/host':
         specifier: workspace:*
         version: link:../../core/host
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/theme-mizu':
+      '@kgx/theme-mizu':
         specifier: workspace:*
         version: link:../../themes/mizu
-      '@kazumigx/ui':
+      '@kgx/ui':
         specifier: workspace:*
         version: link:../ui
     devDependencies:
@@ -240,13 +240,13 @@ importers:
 
   packages/components/terminal:
     dependencies:
-      '@kazumigx/react':
+      '@kgx/react':
         specifier: workspace:*
         version: link:../../../crates/engine/packages/react
-      '@kazumigx/renderer-canvas':
+      '@kgx/renderer-canvas':
         specifier: workspace:*
         version: link:../../renderers/canvas
-      '@kazumigx/ui':
+      '@kgx/ui':
         specifier: workspace:*
         version: link:../ui
       '@napi-rs/canvas':
@@ -271,62 +271,62 @@ importers:
 
   packages/components/ui:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../../core/contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/haptics':
+      '@kgx/haptics':
         specifier: workspace:*
         version: link:../../platform/haptics
-      '@kazumigx/host':
+      '@kgx/host':
         specifier: workspace:*
         version: link:../../core/host
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/renderer-dom':
+      '@kgx/renderer-dom':
         specifier: workspace:*
         version: link:../../renderers/dom
-      '@kazumigx/renderer-mobile':
+      '@kgx/renderer-mobile':
         specifier: workspace:*
         version: link:../../renderers/mobile
-      '@kazumigx/shaders':
+      '@kgx/shaders':
         specifier: workspace:*
         version: link:../../graphics/shaders
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../core/theme
-      '@kazumigx/theme-mizu':
+      '@kgx/theme-mizu':
         specifier: workspace:*
         version: link:../../themes/mizu
-      '@kazumigx/touchbar':
+      '@kgx/touchbar':
         specifier: workspace:*
         version: link:../../platform/touchbar
     devDependencies:
-      '@kazumigx/compiler':
+      '@kgx/compiler':
         specifier: workspace:*
         version: link:../../core/compiler
-      '@kazumigx/theme-aero':
+      '@kgx/theme-aero':
         specifier: workspace:*
         version: link:../../themes/aero
-      '@kazumigx/theme-base':
+      '@kgx/theme-base':
         specifier: workspace:*
         version: link:../../themes/base
-      '@kazumigx/theme-classic':
+      '@kgx/theme-classic':
         specifier: workspace:*
         version: link:../../themes/classic
-      '@kazumigx/theme-heroui':
+      '@kgx/theme-heroui':
         specifier: workspace:*
         version: link:../../themes/heroui
-      '@kazumigx/theme-luna':
+      '@kgx/theme-luna':
         specifier: workspace:*
         version: link:../../themes/luna
-      '@kazumigx/theme-metro':
+      '@kgx/theme-metro':
         specifier: workspace:*
         version: link:../../themes/metro
-      '@kazumigx/theme-shadcn':
+      '@kgx/theme-shadcn':
         specifier: workspace:*
         version: link:../../themes/shadcn
       '@types/node':
@@ -350,7 +350,7 @@ importers:
 
   packages/core/compiler:
     dependencies:
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../ir
       postcss:
@@ -378,10 +378,10 @@ importers:
 
   packages/core/host:
     dependencies:
-      '@kazumigx/haptics':
+      '@kgx/haptics':
         specifier: workspace:*
         version: link:../../platform/haptics
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../ir
     devDependencies:
@@ -400,7 +400,7 @@ importers:
 
   packages/core/ir:
     dependencies:
-      '@kazumigx/shaders':
+      '@kgx/shaders':
         specifier: workspace:*
         version: link:../../graphics/shaders
     devDependencies:
@@ -413,7 +413,7 @@ importers:
 
   packages/core/styles:
     dependencies:
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../ir
     devDependencies:
@@ -426,16 +426,16 @@ importers:
 
   packages/core/theme:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../ir
-      '@kazumigx/styles':
+      '@kgx/styles':
         specifier: workspace:*
         version: link:../styles
     devDependencies:
@@ -448,10 +448,10 @@ importers:
 
   packages/graphics/effects:
     dependencies:
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/shaders':
+      '@kgx/shaders':
         specifier: workspace:*
         version: link:../shaders
     devDependencies:
@@ -473,7 +473,7 @@ importers:
 
   packages/hosts/electron:
     dependencies:
-      '@kazumigx/platform-materials':
+      '@kgx/platform-materials':
         specifier: workspace:*
         version: link:../../platform/materials
     devDependencies:
@@ -492,14 +492,14 @@ importers:
 
   packages/platform/desktop:
     dependencies:
-      '@kazumigx/platform-materials':
+      '@kgx/platform-materials':
         specifier: workspace:*
         version: link:../materials
       koffi:
         specifier: ^3.3.3
         version: 3.4.1
     devDependencies:
-      '@kazumigx/native':
+      '@kgx/native':
         specifier: workspace:*
         version: link:../../../crates/engine/packages/native
       '@napi-rs/keyring':
@@ -577,13 +577,13 @@ importers:
 
   packages/renderers/canvas:
     dependencies:
-      '@kazumigx/host':
+      '@kgx/host':
         specifier: workspace:*
         version: link:../../core/host
-      '@kazumigx/react':
+      '@kgx/react':
         specifier: workspace:*
         version: link:../../../crates/engine/packages/react
-      '@kazumigx/renderer-native':
+      '@kgx/renderer-native':
         specifier: workspace:*
         version: link:../native
       '@napi-rs/canvas':
@@ -593,13 +593,13 @@ importers:
         specifier: ^3.3.3
         version: 3.4.1
     devDependencies:
-      '@kazumigx/charts':
+      '@kgx/charts':
         specifier: workspace:*
         version: link:../../components/charts
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/ui':
+      '@kgx/ui':
         specifier: workspace:*
         version: link:../../components/ui
       '@types/node':
@@ -617,13 +617,13 @@ importers:
 
   packages/renderers/dom:
     dependencies:
-      '@kazumigx/host':
+      '@kgx/host':
         specifier: workspace:*
         version: link:../../core/host
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/shaders':
+      '@kgx/shaders':
         specifier: workspace:*
         version: link:../../graphics/shaders
     devDependencies:
@@ -648,10 +648,10 @@ importers:
 
   packages/renderers/mobile:
     dependencies:
-      '@kazumigx/host':
+      '@kgx/host':
         specifier: workspace:*
         version: link:../../core/host
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
     devDependencies:
@@ -679,41 +679,41 @@ importers:
 
   packages/renderers/native:
     dependencies:
-      '@kazumigx/host':
+      '@kgx/host':
         specifier: workspace:*
         version: link:../../core/host
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/react':
+      '@kgx/react':
         specifier: workspace:*
         version: link:../../../crates/engine/packages/react
-      '@kazumigx/renderer-dom':
+      '@kgx/renderer-dom':
         specifier: workspace:*
         version: link:../dom
-      '@kazumigx/renderer-mobile':
+      '@kgx/renderer-mobile':
         specifier: workspace:*
         version: link:../mobile
-      '@kazumigx/shaders':
+      '@kgx/shaders':
         specifier: workspace:*
         version: link:../../graphics/shaders
-      '@kazumigx/ui':
+      '@kgx/ui':
         specifier: workspace:*
         version: link:../../components/ui
     devDependencies:
-      '@kazumigx/compiler':
+      '@kgx/compiler':
         specifier: workspace:*
         version: link:../../core/compiler
-      '@kazumigx/theme-aero':
+      '@kgx/theme-aero':
         specifier: workspace:*
         version: link:../../themes/aero
-      '@kazumigx/theme-classic':
+      '@kgx/theme-classic':
         specifier: workspace:*
         version: link:../../themes/classic
-      '@kazumigx/theme-luna':
+      '@kgx/theme-luna':
         specifier: workspace:*
         version: link:../../themes/luna
-      '@kazumigx/theme-mizu':
+      '@kgx/theme-mizu':
         specifier: workspace:*
         version: link:../../themes/mizu
       '@napi-rs/canvas':
@@ -740,22 +740,22 @@ importers:
 
   packages/themes/aero:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../../core/contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/styles':
+      '@kgx/styles':
         specifier: workspace:*
         version: link:../../core/styles
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../core/theme
-      '@kazumigx/theme-base':
+      '@kgx/theme-base':
         specifier: workspace:*
         version: link:../base
     devDependencies:
@@ -768,19 +768,19 @@ importers:
 
   packages/themes/base:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../../core/contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/styles':
+      '@kgx/styles':
         specifier: workspace:*
         version: link:../../core/styles
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../core/theme
     devDependencies:
@@ -793,22 +793,22 @@ importers:
 
   packages/themes/classic:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../../core/contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/styles':
+      '@kgx/styles':
         specifier: workspace:*
         version: link:../../core/styles
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../core/theme
-      '@kazumigx/theme-base':
+      '@kgx/theme-base':
         specifier: workspace:*
         version: link:../base
     devDependencies:
@@ -821,22 +821,22 @@ importers:
 
   packages/themes/heroui:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../../core/contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/styles':
+      '@kgx/styles':
         specifier: workspace:*
         version: link:../../core/styles
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../core/theme
-      '@kazumigx/theme-base':
+      '@kgx/theme-base':
         specifier: workspace:*
         version: link:../base
     devDependencies:
@@ -849,22 +849,22 @@ importers:
 
   packages/themes/luna:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../../core/contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/styles':
+      '@kgx/styles':
         specifier: workspace:*
         version: link:../../core/styles
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../core/theme
-      '@kazumigx/theme-base':
+      '@kgx/theme-base':
         specifier: workspace:*
         version: link:../base
     devDependencies:
@@ -877,22 +877,22 @@ importers:
 
   packages/themes/metro:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../../core/contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/styles':
+      '@kgx/styles':
         specifier: workspace:*
         version: link:../../core/styles
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../core/theme
-      '@kazumigx/theme-base':
+      '@kgx/theme-base':
         specifier: workspace:*
         version: link:../base
     devDependencies:
@@ -905,19 +905,19 @@ importers:
 
   packages/themes/mizu:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../../core/contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/styles':
+      '@kgx/styles':
         specifier: workspace:*
         version: link:../../core/styles
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../core/theme
     devDependencies:
@@ -930,22 +930,22 @@ importers:
 
   packages/themes/shadcn:
     dependencies:
-      '@kazumigx/contracts':
+      '@kgx/contracts':
         specifier: workspace:*
         version: link:../../core/contracts
-      '@kazumigx/effects':
+      '@kgx/effects':
         specifier: workspace:*
         version: link:../../graphics/effects
-      '@kazumigx/ir':
+      '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
-      '@kazumigx/styles':
+      '@kgx/styles':
         specifier: workspace:*
         version: link:../../core/styles
-      '@kazumigx/theme':
+      '@kgx/theme':
         specifier: workspace:*
         version: link:../../core/theme
-      '@kazumigx/theme-base':
+      '@kgx/theme-base':
         specifier: workspace:*
         version: link:../base
     devDependencies:

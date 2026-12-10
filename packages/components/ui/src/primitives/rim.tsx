@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import * as React from 'react';
-import { resolveStyleForViewport } from '@kazumigx/ir';
+import { resolveStyleForViewport } from '@kgx/ir';
 import type { HausUiContextValue } from './context.js';
-import type { HostBoxProps, HostPressableProps } from '@kazumigx/host';
+import type { HostBoxProps, HostPressableProps } from '@kgx/host';
 import { GlassRim } from './glass-rim.js';
 
 function withRim<T extends HostBoxProps | HostPressableProps>(

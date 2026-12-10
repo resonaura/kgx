@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
-import { colorToken, oklch, rgba } from '@kazumigx/ir';
-import type { UiTheme } from '@kazumigx/ir';
+import { colorToken, oklch, rgba } from '@kgx/ir';
+import type { UiTheme } from '@kgx/ir';
 import { formatRgba, oklchToRgba, resolveChartColor, withChartAlpha } from './color.js';
 import type { ChartColorInput, ChartPalettePreset, ChartThemeOverrides } from './types.js';
 

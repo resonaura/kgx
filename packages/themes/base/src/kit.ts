@@ -19,15 +19,9 @@ import {
   stepperContract,
   tabsContract,
   toolbarContract,
-} from '@kazumigx/contracts';
-import {
-  SolidMaterial,
-  colorToken,
-  corners,
-  transparentColor,
-  type UiStyleSpec,
-} from '@kazumigx/ir';
-import { defineComponentRecipe, slot } from '@kazumigx/theme';
+} from '@kgx/contracts';
+import { SolidMaterial, colorToken, corners, transparentColor, type UiStyleSpec } from '@kgx/ir';
+import { defineComponentRecipe, slot } from '@kgx/theme';
 
 const square = corners(0, 'round');
 const line = { width: 1, style: 'solid' as const, color: colorToken('border') };

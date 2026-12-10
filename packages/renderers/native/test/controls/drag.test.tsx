@@ -16,8 +16,8 @@
 
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
-import { createTestRoot, hasNativeTestRenderer } from '@kazumigx/react/testing';
-import { HausUiProvider, SegmentedControl, Slider, Switch, TabBar } from '@kazumigx/ui';
+import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
+import { HausUiProvider, SegmentedControl, Slider, Switch, TabBar } from '@kgx/ui';
 import { KGX_CONTENT_HOST } from '../../src/index.js';
 
 const h = React.createElement;

@@ -5,7 +5,7 @@ import type {
   ThemeDefinition,
   UiMotionSpec,
   UiTheme,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import type { ComponentRecipeSpec } from './slots.js';
 import { deepFreeze, type TokenPatch, type TokenTree } from './tokens.js';
 

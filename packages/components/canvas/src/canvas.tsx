@@ -6,12 +6,12 @@
  */
 
 import * as React from 'react';
-import { pct } from '@kazumigx/ir';
-import { CanvasSurface } from '@kazumigx/ui';
-import { useHausUi } from '@kazumigx/ui';
-import type { HostSurfacePointerEvent } from '@kazumigx/host';
-import { assignRef } from '@kazumigx/host';
-import { composeStyles } from '@kazumigx/ui';
+import { pct } from '@kgx/ir';
+import { CanvasSurface } from '@kgx/ui';
+import { useHausUi } from '@kgx/ui';
+import type { HostSurfacePointerEvent } from '@kgx/host';
+import { assignRef } from '@kgx/host';
+import { composeStyles } from '@kgx/ui';
 import type {
   CanvasContextAttributes,
   CanvasContextKind,
@@ -134,7 +134,7 @@ function scheduleRaf(cb: (nowMs: number) => void): () => void {
 }
 
 /**
- * Universal cross-platform `<Canvas>` component in `@kazumigx/canvas`.
+ * Universal cross-platform `<Canvas>` component in `@kgx/canvas`.
  * Runs identically across Web/Electron DOM, the KGX engine (KGX + KazumiGX fork) (Skia 2D & OpenGL Core WebGL2),
  * and React Native (`expo-gl` WebGL2 & `react-native-svg` Canvas 2D), with automatic DPR scaling,
  * demand/always frame loops, normalized pointer/wheel events, and framebuffer presentation.

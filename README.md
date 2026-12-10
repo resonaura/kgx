@@ -39,17 +39,13 @@ the extension. Use `--format css` or `--format scss` with stdin (`-`) or another
 extension. Output is JSON, and diagnostics go to stderr. Syntax errors and
 `--strict` diagnostics exit with status 1 before emitting JSON.
 
-The CLI package exposes `kazumigx` as its executable. With that executable on
-`PATH`, run `kazumigx alias install` to add `kgx` beside it. An existing
-`kgx` command on `PATH` or a file at the destination prevents registration.
-On Windows the installer uses the existing `kazumigx.cmd` package-manager shim.
-The command prints the path it created.
+The CLI package exposes `kgx` as its executable.
 
 ## Themes in one minute
 
 ```ts
-import { resolveTheme, extendTheme, slot } from '@kazumigx/theme';
-import { aero, aeroDark } from '@kazumigx/theme-aero';
+import { resolveTheme, extendTheme, slot } from '@kgx/theme';
+import { aero, aeroDark } from '@kgx/theme-aero';
 
 const t = resolveTheme(aero, { ...aeroDark.selection, reducedTransparency: true });
 t.material('frame'); // opaque under reduced transparency, backdrop glass otherwise

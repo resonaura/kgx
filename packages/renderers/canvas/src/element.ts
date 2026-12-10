@@ -6,7 +6,7 @@
  */
 
 import { createCanvas, ImageData as SkiaImageData, type SKRSContext2D } from '@napi-rs/canvas';
-import type { ImgInstance } from '@kazumigx/react';
+import type { ImgInstance } from '@kgx/react';
 import { NativeCanvas2dSurface } from './canvas-2d.js';
 import { createNativeWebGL2Context, type NativeWebGL2Context } from './webgl/context.js';
 import type { ExtractedImageSource } from './webgl/framebuffer.js';

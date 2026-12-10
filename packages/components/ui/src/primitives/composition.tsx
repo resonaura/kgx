@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { mediaFrameLayout, type MediaSize, type MediaCompositionOptions } from '@kazumigx/host';
-import { insets, pct, rgba } from '@kazumigx/ir';
-import { GradientMaterial } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import type { HostBounds, HostDataAttrs } from '@kazumigx/host';
+import { mediaFrameLayout, type MediaSize, type MediaCompositionOptions } from '@kgx/host';
+import { insets, pct, rgba } from '@kgx/ir';
+import { GradientMaterial } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import type { HostBounds, HostDataAttrs } from '@kgx/host';
 import { composeStyles } from '../styles/sheet.js';
 import { useHausUi } from './context.js';
 import { Box } from './elements.js';

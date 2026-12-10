@@ -3,7 +3,7 @@
  * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
  * SPDX-License-Identifier: GPL-3.0-or-later.
  *
- * Theme Studio. The chrome is written with @kazumigx/ui primitives in the neutral Base theme; only
+ * Theme Studio. The chrome is written with @kgx/ui primitives in the neutral Base theme; only
  * the preview frame takes the selected theme. The preview renders through the DOM renderer or
  * through the KazumiGX engine compiled to WebAssembly.
  */
@@ -19,8 +19,8 @@ import {
   Text,
   Box,
   type DesignSource,
-} from '@kazumigx/ui';
-import { base } from '@kazumigx/theme-base';
+} from '@kgx/ui';
+import { base } from '@kgx/theme-base';
 import { families, themeAppearance } from './themes.js';
 import { Preview, type Variant } from './preview.js';
 import { Inspector } from './inspector.js';

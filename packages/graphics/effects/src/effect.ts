@@ -1,4 +1,4 @@
-import type { MaterialIR } from '@kazumigx/ir';
+import type { MaterialIR } from '@kgx/ir';
 import type { ParamSchema, ParamValues } from './params.js';
 import type { RendererBackend } from './renderers.js';
 

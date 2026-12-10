@@ -9,7 +9,7 @@ mod mock_hub;
 
 use std::collections::HashMap;
 
-use kazumigx_native::EventPayload;
+use kgx_native::EventPayload;
 use haus_desktop_legacy::js::{HostConfig, LegacyJsHost};
 use mock_hub::{generate_mock_hub_certs, load_real_bundle, spawn_mock_hub_server};
 
@@ -289,7 +289,7 @@ fn phase4_real_bundle_live_hub_connects_over_tls13_mlkem_and_toggles_light() {
 
     let find_clickable = |needle: &str| {
         let mut candidates: Vec<(usize, u64)> = renderer.with_tree(|tree| {
-            fn collect_text(id: u64, tree: &kazumigx_native::retained_tree::RetainedTree, out: &mut String) {
+            fn collect_text(id: u64, tree: &kgx_native::retained_tree::RetainedTree, out: &mut String) {
                 if let Some(el) = tree.elements.get(&id) {
                     if let Some(ref c) = el.content { out.push_str(c); out.push(' '); }
                     for &ch in &el.children { collect_text(ch, tree, out); }

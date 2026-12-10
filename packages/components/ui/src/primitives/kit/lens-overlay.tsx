@@ -12,9 +12,9 @@ import {
   type ColorValue,
   type CornerRadius,
   type ShadowSpec,
-} from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
-import type { HostMotionLayerHandle, ImperativeLayerValues } from '@kazumigx/host';
+} from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
+import type { HostMotionLayerHandle, ImperativeLayerValues } from '@kgx/host';
 import { Box } from '../elements.js';
 import { GlassRim } from '../glass-rim.js';
 

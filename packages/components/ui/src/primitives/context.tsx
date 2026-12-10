@@ -7,28 +7,25 @@
 
 import * as React from 'react';
 import { createHausUiTheme } from '../generated/index.js';
-import type { ViewportMetrics } from '@kazumigx/ir';
+import type { ViewportMetrics } from '@kgx/ir';
 import {
   sanitizeLiquidGlassSettings,
   type LiquidGlassSettings,
   type PersistentBarGlassConfig,
-} from '@kazumigx/ir';
-import { createDefaultShaderRegistry, type ShaderPassDescriptor } from '@kazumigx/ir';
-import type { ThemeMode, UiNode, UiTheme } from '@kazumigx/ir';
-import { Theme } from '@kazumigx/ir';
-import { resolveThemeCssVariables, type RenderContext } from '@kazumigx/host';
-import { DOM_HOST_ADAPTER } from '@kazumigx/renderer-dom';
-import { ensureDomResetStyle } from '@kazumigx/renderer-dom';
-import type { UiContentHost, UiHostAdapter } from '@kazumigx/host';
-import {
-  NativeSceneGraphRenderer,
-  type HausSceneGraphIR,
-} from '@kazumigx/renderer-mobile/compilers';
-import { ReactDomRenderer } from '@kazumigx/renderer-dom';
+} from '@kgx/ir';
+import { createDefaultShaderRegistry, type ShaderPassDescriptor } from '@kgx/ir';
+import type { ThemeMode, UiNode, UiTheme } from '@kgx/ir';
+import { Theme } from '@kgx/ir';
+import { resolveThemeCssVariables, type RenderContext } from '@kgx/host';
+import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
+import { ensureDomResetStyle } from '@kgx/renderer-dom';
+import type { UiContentHost, UiHostAdapter } from '@kgx/host';
+import { NativeSceneGraphRenderer, type HausSceneGraphIR } from '@kgx/renderer-mobile/compilers';
+import { ReactDomRenderer } from '@kgx/renderer-dom';
 import {
   ReactNativeRenderer,
   type ReactNativeElementDescriptor,
-} from '@kazumigx/renderer-mobile/compilers';
+} from '@kgx/renderer-mobile/compilers';
 import type { HausStyleSheet, StyleSlotMap } from '../styles/sheet.js';
 import {
   resolveDesign,

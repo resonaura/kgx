@@ -565,12 +565,12 @@ mod tests {
 
     #[test]
     fn autolinks_bare_urls() {
-        let tree = parse("go to https://github.com/resonaura/kazumigx now");
+        let tree = parse("go to https://github.com/resonaura/kgx now");
         let Block::Paragraph { runs } = &tree.blocks[0] else {
             panic!("expected a paragraph");
         };
         let link = runs.iter().find(|r| r.style.link.is_some()).unwrap();
-        assert_eq!(link.text, "https://github.com/resonaura/kazumigx");
+        assert_eq!(link.text, "https://github.com/resonaura/kgx");
     }
 
     #[test]

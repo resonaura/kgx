@@ -1,6 +1,6 @@
 /* Corpus run against both the Haus and the KazumiGX native compilers (see preservation.test.ts). */
-import type * as IR from '@kazumigx/ir';
-import type { HostVectorProps, RenderContext } from '@kazumigx/host';
+import type * as IR from '@kgx/ir';
+import type { HostVectorProps, RenderContext } from '@kgx/host';
 import type { NativeIrHostAdapter } from '../src/native-host.js';
 import type { NativeSceneGraphRenderer } from '../src/native-ir.js';
 import type { ReactNativeRenderer } from '../src/react-native.js';

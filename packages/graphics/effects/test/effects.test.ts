@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMPILED_GLASS_RIM_WGSL } from '@kazumigx/shaders';
+import { COMPILED_GLASS_RIM_WGSL } from '@kgx/shaders';
 import {
   EffectRegistry,
   createBuiltinEffectRegistry,

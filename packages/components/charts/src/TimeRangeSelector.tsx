@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import React from 'react';
-import { SegmentedControl } from '@kazumigx/ui';
+import { SegmentedControl } from '@kgx/ui';
 import type { TimeRangePreset } from './types.js';
 import { PRESET_LABELS } from './time-range.js';
 

@@ -15,21 +15,15 @@ import {
   vw,
   type SemanticColorToken,
   type ViewportMetrics,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import {
   BackdropMaterial,
   LiquidGlassMaterial,
   ShaderMaterial,
   SolidMaterial,
   type ShaderPassDescriptor,
-} from '@kazumigx/ir';
-import {
-  mergeStyleSpecs,
-  UiNode,
-  type UiComponent,
-  type UiStyleSpec,
-  type UiTheme,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
+import { mergeStyleSpecs, UiNode, type UiComponent, type UiStyleSpec, type UiTheme } from '@kgx/ir';
 
 export interface SurfaceBlueprintProps {
   readonly id?: string;

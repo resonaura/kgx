@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { px, pct, rgba } from '@kazumigx/ir';
+import { px, pct, rgba } from '@kgx/ir';
 import { compileStylesheet } from '../src/stylesheet.js';
 
 describe('stylesheet compiler', () => {

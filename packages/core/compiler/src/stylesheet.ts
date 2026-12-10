@@ -14,7 +14,7 @@ import {
   type LayoutStyle,
   type LengthValue,
   type UiStyleSpec,
-} from '@kazumigx/ir';
+} from '@kgx/ir';
 import { CssSyntaxError, parse, type ChildNode, type Declaration } from 'postcss';
 import { Exception, compileString } from 'sass';
 import { TailwindAstCompiler } from './tailwind-parser.js';

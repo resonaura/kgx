@@ -6,9 +6,9 @@
  */
 
 import * as React from 'react';
-import { UiNode, type UiNodeKind, type UiStyleSpec } from '@kazumigx/ir';
-import type { RenderContext } from '@kazumigx/host';
-import { mergeMotionLayerIntoStyle } from '@kazumigx/host';
+import { UiNode, type UiNodeKind, type UiStyleSpec } from '@kgx/ir';
+import type { RenderContext } from '@kgx/host';
+import { mergeMotionLayerIntoStyle } from '@kgx/host';
 import type {
   HostBoxProps,
   HostCanvasProps,
@@ -31,7 +31,7 @@ import type {
   HostVectorProps,
   HostVideoProps,
   UiHostAdapter,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import {
   NativeSceneGraphRenderer,
   type NativeCompiledShaderIR,

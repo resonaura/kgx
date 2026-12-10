@@ -1,5 +1,5 @@
 import type { Key, ReactNode, Ref } from "react"
-import type { EventPayload } from "@kazumigx/native"
+import type { EventPayload } from "@kgx/native"
 import type {
   ElementIdAllocator,
   ElementType,
@@ -18,9 +18,9 @@ import type {
   NativeRenderer,
   RootEventHandlers,
   WindowKeyEventHandlers,
-} from "@kazumigx/native/host"
+} from "@kgx/native/host"
 
-export * from "@kazumigx/native/host"
+export * from "@kgx/native/host"
 
 export interface Props extends HostProps {
   key?: Key | null
@@ -76,7 +76,7 @@ export interface AnchoredProps extends NativeAnchoredProps {
   ref?: Ref<PublicInstance>
 }
 
-export type VirtualListProps = import("@kazumigx/native/host").VirtualListProps & {
+export type VirtualListProps = import("@kgx/native/host").VirtualListProps & {
   key?: Key | null
   children?: ReactNode
   ref?: Ref<PublicInstance>

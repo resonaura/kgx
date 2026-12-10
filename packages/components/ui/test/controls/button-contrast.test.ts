@@ -2,9 +2,9 @@
 
 import { expect, it } from 'vitest';
 import { createHausUiTheme } from '../support/index.js';
-import { colorToken, mixColor, rgba } from '@kazumigx/ir';
+import { colorToken, mixColor, rgba } from '@kgx/ir';
 import { buttonInk } from '../../src/primitives/kit/button/contrast.js';
-import { resolveColorToSrgb } from '@kazumigx/host';
+import { resolveColorToSrgb } from '@kgx/host';
 
 function luminance(channels: readonly number[]) {
   const linear = channels

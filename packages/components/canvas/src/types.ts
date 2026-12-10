@@ -7,14 +7,14 @@
 
 import type * as React from 'react';
 import type * as THREE from 'three';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import type {
   HostMediaDataAttrs,
   HostMediaKeyEvent,
   HostMediaSurfaceTokens,
   HostSurfacePointerEvent,
   HostSurfaceWheelEvent,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import type { OrbitRig, OrbitRigOptions } from './orbit.js';
 
 export type CanvasContextKind = '2d' | 'webgl' | 'webgl2';

@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/compiler",
+  "name": "@kgx/compiler",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -28,7 +28,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/ir": "workspace:*",
+    "@kgx/ir": "workspace:*",
     "postcss": "8.5.34",
     "sass": "^1.109.0"
   },

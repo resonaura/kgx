@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import type { RenderContext } from '@kazumigx/host';
+import type { RenderContext } from '@kgx/host';
 import type {
   HostBoxProps,
   HostCanvasProps,
@@ -32,7 +32,7 @@ import type {
   HostVectorProps,
   HostVideoProps,
   UiHostAdapter,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import {
   BOX_SEMANTIC_TAG,
   buildDomBoxProps,

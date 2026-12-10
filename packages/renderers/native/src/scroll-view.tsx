@@ -1,26 +1,21 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useEffect, useMemo, useRef } from 'react';
-import {
-  useKazumiGX,
-  useScrollController,
-  type PublicInstance,
-  type StyleDesc,
-} from '@kazumigx/react';
-import type { RenderContext } from '@kazumigx/host';
-import type { HostScrollViewProps } from '@kazumigx/host';
+import { useKazumiGX, useScrollController, type PublicInstance, type StyleDesc } from '@kgx/react';
+import type { RenderContext } from '@kgx/host';
+import type { HostScrollViewProps } from '@kgx/host';
 import {
   assignRef,
   type HausScrollHandle,
   type HausScrollIntoViewOptions,
   type HausScrollToOptions,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import {
   DEFAULT_SCROLL_SHADOW_SIZE_PX,
   DEFAULT_SCROLL_SHADOW_TRANSITION_MS,
   resolveScrollShadowEdges,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import { styleFor } from './style.js';
 
 const SMOOTH_SCROLL_MS = 220;

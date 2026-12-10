@@ -11,7 +11,7 @@ import {
   dialogContract,
   inputContract,
   windowContract,
-} from '@kazumigx/contracts';
+} from '@kgx/contracts';
 import {
   GradientMaterial,
   SolidMaterial,
@@ -21,10 +21,10 @@ import {
   px,
   type ColorValue,
   type ShadowSpec,
-} from '@kazumigx/ir';
-import { defineRecipe } from '@kazumigx/styles';
-import { defineComponentRecipe, defineThemePreset, extendTheme, slot } from '@kazumigx/theme';
-import { base } from '@kazumigx/theme-base';
+} from '@kgx/ir';
+import { defineRecipe } from '@kgx/styles';
+import { defineComponentRecipe, defineThemePreset, extendTheme, slot } from '@kgx/theme';
+import { base } from '@kgx/theme-base';
 import { classicKit } from './kit.js';
 import { CLASSIC_PALETTES, STANDARD_2000_PALETTE } from './palettes.js';
 

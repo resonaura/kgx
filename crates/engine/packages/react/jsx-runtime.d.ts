@@ -1,5 +1,5 @@
 /// KazumiGX JSX runtime types — maps intrinsic elements to KazumiGX Props
-/// instead of DOM types. Activated via "jsxImportSource": "@kazumigx/react".
+/// instead of DOM types. Activated via "jsxImportSource": "@kgx/react".
 ///
 /// `key` is declared on `Props`, not on `IntrinsicAttributes` below.
 /// TypeScript 5 ignores `IntrinsicAttributes` for intrinsic elements.

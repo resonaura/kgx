@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-const temp = mkdtempSync(join(tmpdir(), "kazumigx-native-package-"))
+const temp = mkdtempSync(join(tmpdir(), "kgx-native-package-"))
 afterAll(() => rmSync(temp, { recursive: true, force: true }))
 
 function run(command: string[], cwd = temp) {
@@ -54,7 +54,7 @@ describe("native ESM package", () => {
       "node",
       "--input-type=module",
       "-e",
-      "Promise.all([import('@kazumigx/native/host'), import('@kazumigx/native/automation')]).then(([host, automation]) => console.log(typeof host.createMutationQueue, typeof automation.connectTest))",
+      "Promise.all([import('@kgx/native/host'), import('@kgx/native/automation')]).then(([host, automation]) => console.log(typeof host.createMutationQueue, typeof automation.connectTest))",
     ])
     expect(imported.status, imported.stderr).toBe(0)
     expect(imported.stdout.trim()).toBe("function function")
@@ -64,7 +64,7 @@ describe("native ESM package", () => {
       "--conditions=browser",
       "--input-type=module",
       "-e",
-      "console.log(import.meta.resolve('@kazumigx/native'))",
+      "console.log(import.meta.resolve('@kgx/native'))",
     ])
     expect(browser.status, browser.stderr).toBe(0)
     expect(browser.stdout).toContain("browser.mjs")

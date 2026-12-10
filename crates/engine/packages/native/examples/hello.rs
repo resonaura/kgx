@@ -1,7 +1,7 @@
 //! Simple KazumiGX example - renders a basic UI using KGX directly
 //!
 //! This example demonstrates what the React renderer produces internally.
-//! Run with: cargo run -p kazumigx --example hello
+//! Run with: cargo run -p kgx-native --example hello
 
 use kgx::{
     div, prelude::*, px, rgb, size, App, Bounds, Context, Hsla, Window, WindowBounds, WindowOptions,

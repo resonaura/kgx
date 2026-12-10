@@ -13,8 +13,8 @@ import {
   type BorderSpec,
   type TypographyStyle,
   type UiTheme,
-} from '@kazumigx/ir';
-import { resolveColorToCss } from '@kazumigx/host';
+} from '@kgx/ir';
+import { resolveColorToCss } from '@kgx/host';
 
 export function applyTypographyCss(
   typography: TypographyStyle,

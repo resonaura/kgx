@@ -5,14 +5,14 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-//! In-process Rust bridge backing the virtual `@kazumigx/native` module inside
-//! QuickJS-NG, delegating directly to `kazumigx_native::EmbeddedKazumiGXRenderer`.
+//! In-process Rust bridge backing the virtual `@kgx/native` module inside
+//! QuickJS-NG, delegating directly to `kgx_native::EmbeddedKazumiGXRenderer`.
 
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
-use kazumigx_native::{
+use kgx_native::{
     is_terminal_embedded, EmbeddedKazumiGXRenderer, EventPayload, NotificationOptions,
     NotificationResponse, PathPromptOptions, WindowOptions,
 };
@@ -62,7 +62,7 @@ impl KazumiGXBridgeState {
         self.next_id = self.next_id.wrapping_add(1).max(1);
         let id = self.next_id;
         let tx = self.events_tx.clone();
-        let cb: Option<kazumigx_native::EventCallback> = if has_callback {
+        let cb: Option<kgx_native::EventCallback> = if has_callback {
             Some(Arc::new(move |payload: EventPayload| {
                 if let Ok(payload_json) = serde_json::to_string(&payload) {
                     let _ = tx.send(HostEvent::KazumiGXEvent {

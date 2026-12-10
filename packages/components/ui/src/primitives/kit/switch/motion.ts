@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import { rgba, type ShadowSpec } from '@kazumigx/ir';
+import { rgba, type ShadowSpec } from '@kgx/ir';
 
 export const unit = (value: number): number => Math.min(1, Math.max(0, value));
 

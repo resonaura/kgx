@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import * as koffi from 'koffi';
-import { findAppKitWindow, type appKitBridge, type Pointer } from '@kazumigx/platform-materials';
+import { findAppKitWindow, type appKitBridge, type Pointer } from '@kgx/platform-materials';
 
 /** Let the window owner finish asynchronous cleanup before AppKit terminates the embedded process. */
 export function installMacQuit(

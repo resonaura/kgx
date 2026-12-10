@@ -1,5 +1,5 @@
 {
-  "name": "@kazumigx/canvas",
+  "name": "@kgx/canvas",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -22,12 +22,12 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/host": "workspace:*",
-    "@kazumigx/ir": "workspace:*",
-    "@kazumigx/ui": "workspace:*"
+    "@kgx/host": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/ui": "workspace:*"
   },
   "devDependencies": {
-    "@kazumigx/renderer-mobile": "workspace:*",
+    "@kgx/renderer-mobile": "workspace:*",
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",

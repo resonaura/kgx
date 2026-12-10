@@ -1,4 +1,4 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /*
  * KazumiGX — originally developed as part of Haus.
  * Copyright © 2026 Andrii Vynohradov. All rights reserved.
@@ -14,10 +14,10 @@ import type {
   KeyEvent,
   PublicInstance,
   StyleDesc,
-} from '@kazumigx/react';
-import { useKazumiGX } from '@kazumigx/react';
-import type { HostCanvasProps } from '@kazumigx/host';
-import type { HostSurfacePointerEvent } from '@kazumigx/host';
+} from '@kgx/react';
+import { useKazumiGX } from '@kgx/react';
+import type { HostCanvasProps } from '@kgx/host';
+import type { HostSurfacePointerEvent } from '@kgx/host';
 import { KgxCanvasElement, installKgxCanvasGlobals } from './element.js';
 
 export interface KgxCanvasProps {

@@ -1,4 +1,4 @@
-/* @jsxImportSource @kazumigx/react */
+/* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -8,8 +8,8 @@ import {
   useMotionValue,
   type PublicInstance,
   type StyleDesc,
-} from '@kazumigx/react';
-import { assignRef } from '@kazumigx/host';
+} from '@kgx/react';
+import { assignRef } from '@kgx/host';
 
 export function KgxLayoutBox({
   layoutTransition,
@@ -22,7 +22,7 @@ export function KgxLayoutBox({
   readonly reducedMotion: boolean;
   readonly boxRef?: React.Ref<unknown>;
   readonly style: StyleDesc;
-  readonly elementProps: Omit<import('@kazumigx/react').Props, 'ref' | 'style'>;
+  readonly elementProps: Omit<import('@kgx/react').Props, 'ref' | 'style'>;
 }) {
   const { renderer } = useKazumiGX();
   const tx = useMotionValue(0);

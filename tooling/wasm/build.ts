@@ -48,10 +48,10 @@ execFileSync(
     '--target',
     'web',
     '--out-name',
-    'kazumigx-web',
+    'kgx-web',
     '--out-dir',
     join(native, 'wasm'),
-    join(targetDir, target, 'release/kazumigx_native.wasm'),
+    join(targetDir, target, 'release/kgx_native.wasm'),
   ],
   { stdio: 'inherit' },
 );

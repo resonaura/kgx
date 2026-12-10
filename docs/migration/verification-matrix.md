@@ -11,7 +11,7 @@ Only Command Line Tools installed → Rust checks use `--features kgx_platform/r
 | Legacy renderer, Win95 features      | `… -p kgx_windows_legacy --features target-win95`                    | PASS 16                                 |
 | Win95 PE audit (Haus binary)         | `verify-pe-win95.mjs <exe>`                                          | PASS (9 DLLs, 243 symbols, no SSE/i686) |
 | Win2K PE audit (Haus binary)         | `verify-pe-xp.mjs --target win2k-i586 <exe>`                         | PASS (13 DLLs, 292 symbols)             |
-| Shader constants current             | `pnpm --filter @kazumigx/shaders compile:check`                      | PASS; identical to Haus                 |
+| Shader constants current             | `pnpm --filter @kgx/shaders compile:check`                           | PASS; identical to Haus                 |
 | KazumiGX WGSL copy drift             | `shaders/test/drift.test.ts`                                         | PASS                                    |
 | IR baseline vs Haus                  | `ir/test/baseline.test.ts`                                           | PASS; mutation detected                 |
 | Mizu materials vs Haus               | `themes/mizu/test/mizu.test.ts`                                      | PASS                                    |

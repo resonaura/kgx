@@ -5,17 +5,23 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 ## Phase 0 — Repository and governance
 
 - [+] K0.1 Sibling monorepo (pnpm 11, `packages/<group>/<name>`, turbo, oxlint, prettier, vitest)
-- [+] K0.2 Empty public GitHub repo `resonaura/kazumigx` created; **nothing pushed**
-- [ ] K0.3 npm scope `@kazumigx` ownership — **not verified** (org lookup 404, npm not logged in)
+- [+] K0.2 Public GitHub repo `resonaura/kazumigx` created. Its `main` was pushed up to `73f799b`
+  on 2026-12-10 01:00 (−07:00) before the publication gates below were checked
+- [ ] K0.3 npm scope `@kgx` ownership — **not verified, likely taken**: on 2026-12-10 the
+      registry answered 200 for `-/org/kgx/package` (0 public packages; a random name gives 404).
+      Confirm the owner's control of `kgx` on npm before any publish; nothing is published
 - [~] K0.4 Licensing decision (ADR 0001) — awaiting owner
 - [+] K0.5 Architecture gate `scripts/check-architecture.ts`. Ranks every workspace package:
-  `packages/*/*`, the engine bindings `@kazumigx/native` and `@kazumigx/react` (group `engine`,
+  `packages/*/*`, the engine bindings `@kgx/native` and `@kgx/react` (group `engine`,
   rank 1) and `apps/*`, `examples/*`, `benchmarks/*` (rank 8; nothing may depend on them).
   Dependencies, devDependencies and peerDependencies all count. Size and banned-pattern limits
   also cover `apps/` and the engine's TypeScript; inherited engine debt (11 files over 500
   lines, one 39-file test directory, 3 files with `as unknown as`) is recorded in
   `scripts/architecture-baseline.json` and may only shrink. Seven mutations verified
 - [ ] K0.6 CI workflows (TS gate, Rust check, legacy Windows) — reference copy only
+- [+] K0.7 Short names: npm scope `@kgx/*`, CLI `kgx`, native binary `kgx-native`, WASM bundle
+  `kgx-web`, repository `resonaura/kgx`. The product stays KazumiGX (prose, `KazumiGX*` types,
+  internal ids, the updater cache directory). Dated history keeps the old names
 
 ## Phase 1 — Extraction (preservation first)
 
@@ -28,15 +34,15 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   test, not by `makensis` (not installed). Kept on purpose: toolchain contracts with
   `host-legacy` (target triples `i586-haus-*`, `HAUS_*` linker/sysroot variables, `__hausRequire`,
   `haus-legacy-bundle.js`); renaming them needs a coordinated, VM-verified legacy build
-- [+] K1.4 Shaders + transpiler → `@kazumigx/shaders` (byte-identical constants)
-- [+] K1.5 Style IR → `@kazumigx/ir` (baseline fixture)
+- [+] K1.4 Shaders + transpiler → `@kgx/shaders` (byte-identical constants)
+- [+] K1.5 Style IR → `@kgx/ir` (baseline fixture)
 - [+] K1.6 Reproducible extractor `tooling/extract` with protect list
 - [+] K1.6a Pin extraction to Haus `d77fe0d7` and port its mixed inset/drop shadow tests.
 
 ## Phase 2 — Engine capabilities and theme API
 
 - [+] K2.1 Effects registry (namespaced ids, aliases, scoped registries, collisions, fallbacks)
-- [+] K2.2 Typed recipes `@kazumigx/styles`
+- [+] K2.2 Typed recipes `@kgx/styles`
 - [+] K2.3 Component contracts
 - [+] K2.4 Theme API: tokens, layers, variants, presets, slots (null/absent), accessibility, cache
 - [+] K2.5 Themes: Base, Mizu (Haus-compared), Classic 95/98/2000, Luna, Aero + Aero Dark, Metro, shadcn, HeroUI
@@ -77,8 +83,8 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 
 ## Phase 3 — Renderers and components
 
-- [+] K3.0 Platform services (haptics, touchbar) and host contract `@kazumigx/host`
-- [+] K3.1a Primitives/kit → `@kazumigx/ui` (Haus layout kept; 32/35 ported cases, 3 left in Haus)
+- [+] K3.0 Platform services (haptics, touchbar) and host contract `@kgx/host`
+- [+] K3.1a Primitives/kit → `@kgx/ui` (Haus layout kept; 32/35 ported cases, 3 left in Haus)
 - [+] K3.1b Kit on contracts + theme slots: `design` on `HausUiProvider`; button, card, input,
   checkbox, switch, modal; contract intents mapped per theme; legacy path byte-identical to Haus
 - [+] K3.1c Contracts for the remaining kit (slider, progress, select, popover, segmented, tabs,
@@ -86,35 +92,35 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   has no placeholder colour); window contract has no kit component; provider `liquidGlass` reaches
   theme material factories; Base/Classic bind all kit contracts; 165-entry legacy fixture
 - [+] K3.2 DOM renderer (135-entry Haus differential fixture)
-- [+] K3.3a KazumiGX adapter, now `@kazumigx/renderer-native` (6 Haus test files ported)
+- [+] K3.3a KazumiGX adapter, now `@kgx/renderer-native` (6 Haus test files ported)
 - [+] K3.9 Brand the engine renderer exports `Kgx*` and `KGX_CONTENT_HOST` through extractor
   rewrites. Haus aliases belong to K5.
 - [+] K3.3b Engine drag test (Haus lens-drag KazumiGX case, dock part stays in Haus); optional
-  `@kazumigx/renderer-canvas` (`KGX_CANVAS_HOST`) and `@kazumigx/terminal`; Haus canvas-and-terminal
+  `@kgx/renderer-canvas` (`KGX_CANVAS_HOST`) and `@kgx/terminal`; Haus canvas-and-terminal
   test ported (5/5)
-- [+] K3.4a `@kazumigx/platform-materials`: AppKit glass/vibrancy, Windows DWM/acrylic, Linux shell
+- [+] K3.4a `@kgx/platform-materials`: AppKit glass/vibrancy, Windows DWM/acrylic, Linux shell
   blur from Haus `src/platform` (6 Haus test files, 28/28); host types and logger local, YuzuOS id
   configurable, Windows paths take a structural `NativeWindow` instead of Electron
-- [+] K3.4b `@kazumigx/host-electron`: window chrome controller (extracted, app options), failure
+- [+] K3.4b `@kgx/host-electron`: window chrome controller (extracted, app options), failure
   reports (extracted), sender-checked IPC router, navigation guard, menus, text-file picker, preload
   bridge; renderer payloads validated (Haus trusts them). Haus `will-navigate` allows any origin
   that starts with the dev-server origin (`localhost:51730` passes for `:5173`); KGX compares
   origins exactly
-- [+] K3.4c `@kazumigx/platform-desktop`: clipboard, open/save dialogs, native context menus,
+- [+] K3.4c `@kgx/platform-desktop`: clipboard, open/save dialogs, native context menus,
   `acquireProcessOwner` (single instance; `lockName`, Haus uses `hub-session.lock`), AppKit quit
   hooks, OS keyring entry (Haus 4 test files 11/11). Not extractable from Haus: tray (not in Haus;
-  upstream zed `ebcbb242`), auto-update (kazumigx-native `updater.rs` + Haus signing), custom
-  protocols (Haus camera media only). Still in Haus: `window-controls.ts` (needs `@kazumigx/ui`
+  upstream zed `ebcbb242`), auto-update (kgx-native `updater.rs` + Haus signing), custom
+  protocols (Haus camera media only). Still in Haus: `window-controls.ts` (needs `@kgx/ui`
   tokens + KazumiGX, belongs beside `renderer-native`), `appearance.ts`, Hub/HA session storage
 - [+] K3.6a KazumiGX browser WASM (`tooling/wasm/build.ts`, `packages/renderers/native/demo`).
   Rust 1.97.1 release link and wasm-bindgen 0.2.127 pass. The single-root React scene visibly
   paints in the Codex in-app browser with WebGL2. WebGPU initializes there but submits invalid
   command buffers and leaves a blank canvas. Custom fonts require registration. No DOM
   accessibility tree, Canvas2D, or software fallback.
-- [+] K3.6b `@kazumigx/charts` (`packages/components/charts`): 20 ported cases pass, including
+- [+] K3.6b `@kgx/charts` (`packages/components/charts`): 20 ported cases pass, including
   native canvas coverage. Home Assistant and server-cache cases stay in Haus. The time-range
   test detected a one-second boundary mutation.
-- [+] K3.6c `@kazumigx/canvas` (`packages/components/canvas`): four portable cases and two
+- [+] K3.6c `@kgx/canvas` (`packages/components/canvas`): four portable cases and two
   `renderer-mobile` adapter cases pass. The Expo test detected a duplicate frame submission.
   Three.js is an optional peer. Physical React Native devices and Haus speaker stages were
   outside this verification.
@@ -134,8 +140,8 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K3.10 Use KazumiGX names for engine packages, Rust and NAPI bindings, binary artifacts,
   protocols, environment variables, and local app titles. macOS release addon loads both public
   renderer classes. Attribution lives in README, notices, and source provenance.
-- [+] K3.11 Use `@kazumigx/renderer-mobile` for the React Native adapter and
-  `@kazumigx/renderer-native` for the engine adapter. All 76 workspace test files pass on macOS
+- [+] K3.11 Use `@kgx/renderer-mobile` for the React Native adapter and
+  `@kgx/renderer-native` for the engine adapter. All 76 workspace test files pass on macOS
   (321 passed, 5 skipped). Physical mobile hardware was outside this verification.
 - [+] K3.12 Engine layout under `crates/engine/{runtime,packages}`. Workspace links, the macOS
   release addon, single-threaded browser build, and the extraction manifest use the new paths.
@@ -147,14 +153,14 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   (`packages/core/compiler`). Detailed entry points return the same style IR plus ordered
   utility diagnostics. HeroUI diagnostics include the selector and its class-list index.
   Three tests cover the API, including a mutation that misses empty variant styles.
-- [+] K4.1b CSS and inline SCSS input through `@kazumigx/compiler/stylesheet`. Ordered rules
+- [+] K4.1b CSS and inline SCSS input through `@kgx/compiler/stylesheet`. Ordered rules
   carry selector lists and portable style IR. Unsupported rules and values produce diagnostics.
   SCSS supports Sass variables and nesting with file imports disabled. Four tests cover both
   formats, source locations and file isolation. A mutation verified the `!important` diagnostic.
-- [+] K4.2 `kazumigx` CLI (`apps/cli`). Compiles CSS/SCSS files or stdin to JSON, with stderr
-  diagnostics and strict mode. `alias install` adds `kgx` beside the launcher after checking PATH
-  and the destination. POSIX alias behavior verified. Windows shim execution unverified.
-- [+] K4.3 Theme Studio (`apps/studio`). Chrome written with `@kazumigx/ui` primitives in the
+- [+] K4.2 `kgx` CLI (`apps/cli`). Compiles CSS/SCSS files or stdin to JSON, with stderr
+  diagnostics and strict mode. (The `kazumigx` launcher and its `alias install` were dropped in
+  K0.7: the executable itself is now `kgx`.)
+- [+] K4.3 Theme Studio (`apps/studio`). Chrome written with `@kgx/ui` primitives in the
   neutral Base theme (follows the system appearance); only the preview takes the selected theme.
   Renderer switch DOM ↔ KazumiGX engine on WASM (WebGL2), lazy-loaded; the engine canvas moves
   into the preview frame. Inspector shows slots and tokens and exports JSON. Nested DOM providers

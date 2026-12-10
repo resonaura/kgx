@@ -7,10 +7,10 @@
 
 import * as React from 'react';
 import { renderBoxWithRim, renderPressableWithRim } from './rim.js';
-import { colorToken, insets, pct, px } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiMotionSpec } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import { colorToken, insets, pct, px } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiMotionSpec } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import type {
   HostBlurEvent,
   HostBounds,
@@ -25,7 +25,7 @@ import type {
   HostTextSemantic,
   HostTouchEvent,
   ImperativeLayerValues,
-} from '@kazumigx/host';
+} from '@kgx/host';
 import { composeStyles, resolveInteractiveStyle } from '../styles/sheet.js';
 import { useHausUi } from './context.js';
 import { withHapticFeedback } from './activation.js';

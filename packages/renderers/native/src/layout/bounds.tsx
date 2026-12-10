@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import { useCallback, useLayoutEffect, useRef, type ReactElement } from 'react';
-import { useKazumiGX } from '@kazumigx/react';
-import { useHausDialogAnimating } from '@kazumigx/ui/dialog-motion';
-import type { HostBoxProps } from '@kazumigx/host';
-import { assignRef } from '@kazumigx/host';
+import { useKazumiGX } from '@kgx/react';
+import { useHausDialogAnimating } from '@kgx/ui/dialog-motion';
+import type { HostBoxProps } from '@kgx/host';
+import { assignRef } from '@kgx/host';
 
 /** Read retained window bounds without copying framebuffer pixels. */
 export function KgxMeasuredBounds({

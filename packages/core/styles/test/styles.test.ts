@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { StyleRecipe, mergeStyleSpecs } from '@kazumigx/ir';
+import { StyleRecipe, mergeStyleSpecs } from '@kgx/ir';
 import { defineRecipe, defineStyles, px } from '../src/index.js';
 
 const button = defineRecipe({

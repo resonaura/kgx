@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
-export * from '@kazumigx/haptics';
+export * from '@kgx/haptics';
 
 /** Compare quantized positions, including a fractional final stop, never floating point noise. */
 export function sliderDetent(

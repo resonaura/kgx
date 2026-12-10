@@ -6,11 +6,11 @@
  */
 
 import * as React from 'react';
-import { sidebarContract } from '@kazumigx/contracts';
+import { sidebarContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../../design/skin.js';
-import { colorToken, corners, insets, pct, px } from '@kazumigx/ir';
-import { SolidMaterial } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import { colorToken, corners, insets, pct, px } from '@kgx/ir';
+import { SolidMaterial } from '@kgx/ir';
+import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../../tokens/controls.js';
 import { useHausUi } from '../../context.js';
