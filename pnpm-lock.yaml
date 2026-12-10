@@ -352,7 +352,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/renderers/gpui:
+  packages/renderers/kgx:
     dependencies:
       '@gpuix/react':
         specifier: workspace:*

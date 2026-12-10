@@ -40,7 +40,9 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   has no placeholder colour); window contract has no kit component; provider `liquidGlass` reaches
   theme material factories; Base/Classic bind all kit contracts; 165-entry legacy fixture
 - [+] K3.2 DOM renderer (135-entry Haus differential fixture)
-- [+] K3.3a GPUIX adapter `@kazumigx/renderer-gpui` (6 Haus test files ported)
+- [+] K3.3a GPUIX adapter, now `@kazumigx/renderer-kgx` (6 Haus test files ported)
+- [+] K3.9 Rename the engine renderer `renderer-gpui` → `renderer-kgx` (`Kgx*`, `KGX_CONTENT_HOST`)
+  via extractor rewrites; Rust crates keep upstream names; Haus aliases belong to K5
 - [ ] K3.3b GPUIX drag test (from Haus lens-drag) and GPUIX canvas/terminal optional packages
 - [ ] K3.4 Electron host · [ ] K3.6 Canvas WASM · [ ] charts, three.js canvas packages
 - [+] K3.5 React Native renderer (Haus differential fixture); Reanimated motion not yet verified

@@ -23,7 +23,7 @@ const PACKAGE_RANK: Readonly<Record<string, number>> = {
   '@kazumigx/ir': 1,
   '@kazumigx/theme': 3,
   // The GPUIX adapter reuses component-level pieces (MediaComposition, SelectInput, Box).
-  '@kazumigx/renderer-gpui': 6.5,
+  '@kazumigx/renderer-kgx': 6.5,
 };
 const rankOf = (name: string, group: string): number => PACKAGE_RANK[name] ?? LAYERS[group] ?? 99;
 // Assembled so this file does not match its own scan.

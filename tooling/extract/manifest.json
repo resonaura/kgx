@@ -677,7 +677,7 @@
     },
     {
       "from": "packages/ui/src/gpui",
-      "to": "packages/renderers/gpui/src",
+      "to": "packages/renderers/kgx/src",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
@@ -695,13 +695,15 @@
         ],
         ["'(?:\\.\\./)+tokens/controls\\.js'", "'@kazumigx/ir'"],
         ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
-        ["'\\./vector\\.js'", "'@kazumigx/host'"]
+        ["'\\./vector\\.js'", "'@kazumigx/host'"],
+        ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
       ],
       "exclude": ["brand-icons.ts", "filmstrip", "terminal", "vector.ts", "index.ts"]
     },
     {
       "from": "packages/ui/test/scroll-shadow.test.ts",
-      "to": "packages/renderers/gpui/test/scroll-shadow.test.ts",
+      "to": "packages/renderers/kgx/test/scroll-shadow.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -722,12 +724,14 @@
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
         ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
-        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"],
+        ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
       ]
     },
     {
       "from": "packages/ui/test/masks.test.ts",
-      "to": "packages/renderers/gpui/test/masks.test.ts",
+      "to": "packages/renderers/kgx/test/masks.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -748,12 +752,14 @@
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
         ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
-        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"],
+        ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
       ]
     },
     {
       "from": "packages/ui/test/dom-reset-and-corners.test.ts",
-      "to": "packages/renderers/gpui/test/dom-reset-and-corners.test.ts",
+      "to": "packages/renderers/kgx/test/dom-reset-and-corners.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -774,12 +780,14 @@
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
         ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
-        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"],
+        ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
       ]
     },
     {
       "from": "packages/ui/test/glass-rim.test.ts",
-      "to": "packages/renderers/gpui/test/glass-rim.test.ts",
+      "to": "packages/renderers/kgx/test/glass-rim.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -800,12 +808,14 @@
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
         ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
-        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"],
+        ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
       ]
     },
     {
       "from": "packages/ui/test/controls/hover.test.ts",
-      "to": "packages/renderers/gpui/test/controls/hover.test.ts",
+      "to": "packages/renderers/kgx/test/controls/hover.test.ts",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -826,12 +836,14 @@
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
         ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
-        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
+        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"],
+        ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
       ]
     },
     {
       "from": "packages/ui/test/controls/picker.test.tsx",
-      "to": "packages/renderers/gpui/test/controls/picker.test.tsx",
+      "to": "packages/renderers/kgx/test/controls/picker.test.tsx",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
@@ -852,7 +864,9 @@
         ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
         ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
-        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
+        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"],
+        ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
       ]
     }
   ],
@@ -870,8 +884,8 @@
     "packages/components/ui/test/host-adapter.test.ts",
     "packages/components/ui/test/controls/kit-components.test.ts",
     "packages/components/ui/test/controls/lens-drag.test.ts",
-    "packages/renderers/gpui/src/host.tsx",
-    "packages/renderers/gpui/test/controls/picker.test.tsx",
+    "packages/renderers/kgx/src/host.tsx",
+    "packages/renderers/kgx/test/controls/picker.test.tsx",
     "packages/components/ui/src/primitives/kit/button.tsx",
     "packages/components/ui/src/primitives/kit/card.tsx",
     "packages/components/ui/src/primitives/kit/input.tsx",
