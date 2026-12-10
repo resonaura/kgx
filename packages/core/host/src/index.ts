@@ -18,3 +18,5 @@ export * from './scroll-shadow.js';
 export * from './typography.js';
 export * from './placeholder.js';
 export * from './vector.js';
+
+export * from './aliases.js';

@@ -20,7 +20,8 @@
     "legacy:verify:win95": "node packages/hosts/legacy/verify/verify-pe-win95.mjs",
     "legacy:verify:xp": "node packages/hosts/legacy/verify/verify-pe-xp.mjs",
     "build:native": "turbo run build --filter=@gpuix/*",
-    "gpuix:js": "pnpm --filter @gpuix/native run build:js && pnpm --filter @gpuix/react run build"
+    "gpuix:js": "pnpm --filter @gpuix/native run build:js && pnpm --filter @gpuix/react run build",
+    "aliases": "node tooling/aliases/run.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

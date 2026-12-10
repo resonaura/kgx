@@ -56,7 +56,12 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   origins exactly. Tray, auto-update, keychain, custom protocols stay open (K3.4c)
 - [ ] K3.6 Canvas WASM · [ ] charts, three.js canvas packages
 - [+] K3.5 React Native renderer (Haus differential fixture); Reanimated motion not yet verified
-- [ ] K3.7 KGX names alongside `Haus*` identifiers (`HausUiProvider`, `createHausUiTheme`, `--haus-*`)
+- [+] K3.7 `Kgx*` names alongside `Haus*` (110 exports, 7 public entries): `pnpm aliases` generates
+  `aliases.ts` / `<entry>-aliases.ts` from the export graph, `--check` and a test keep them in step
+  and prove `Kgx* === Haus*` at runtime. Extracted code keeps Haus names (K5 stays a re-export).
+  Unchanged on purpose: `--haus-*` CSS variables (rendered output, Haus fixtures) and the Mizu `haus`
+  palette. Review whether `HausQrCard`, `HausUpdateCard`, `HausNodeView`, `domain-blueprints`
+  belong in the framework
 - [ ] K3.8 Generalize haptics/touchbar identifiers (Touch Bar title, socket dir, ObjC/Android names)
 
 ## Phase 4 — Compiler, CLI, tooling (not started)

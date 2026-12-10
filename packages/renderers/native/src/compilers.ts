@@ -10,3 +10,5 @@
 export * from './native-host.js';
 export * from './native-ir.js';
 export * from './react-native.js';
+
+export * from './compilers-aliases.js';

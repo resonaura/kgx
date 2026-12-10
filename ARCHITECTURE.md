@@ -34,6 +34,9 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
   variants, defaults, per-selection cache). Not a CSS dialect.
 - **`@kazumigx/contracts`** — component contracts: the named slots a theme may fill
   (button, card, input, checkbox, switch, dialog, window).
+- **Names.** Public API has `Kgx*` names (`KgxUiProvider`, `useKgxUi`, `createKgxUiTheme`, `KGX_*`)
+  bound to the same values as the extracted `Haus*` names; both stay exported. Alias modules are
+  generated (`pnpm aliases`); never edit them by hand.
 - **`@kazumigx/theme`** — the open theme API (see `docs/architecture/themes.md`).
 - **`@kazumigx/compiler`** — Tailwind and HeroUI source compilers producing IR (no runtime CSS).
 - **`@kazumigx/haptics`, `@kazumigx/touchbar`** — platform services, verbatim from Haus (still

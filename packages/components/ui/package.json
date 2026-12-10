@@ -14,10 +14,10 @@
       "default": "./dist/index.js"
     },
     "./dialog-motion": {
-      "types": "./src/primitives/dialog-motion.ts",
-      "react-native": "./src/primitives/dialog-motion.ts",
-      "development": "./src/primitives/dialog-motion.ts",
-      "default": "./dist/primitives/dialog-motion.js"
+      "types": "./src/motion.ts",
+      "react-native": "./src/motion.ts",
+      "development": "./src/motion.ts",
+      "default": "./dist/motion.js"
     },
     "./picker-menu": {
       "types": "./src/primitives/kit/picker/menu.tsx",
