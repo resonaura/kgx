@@ -12,6 +12,7 @@ import type * as ReactNamespace from 'react';
 import type { renderToStaticMarkup as RenderToStaticMarkup } from 'react-dom/server';
 import type * as Ui from '../../src/index.js';
 import type { NativeIrHostAdapter as NativeHost } from '@kazumigx/renderer-native/compilers';
+import { moreCases, type MoreUi } from './more.js';
 
 export interface KitModules {
   readonly React: typeof ReactNamespace;
@@ -19,7 +20,8 @@ export interface KitModules {
   readonly ui: Pick<
     typeof Ui,
     'HausUiProvider' | 'Button' | 'Card' | 'Input' | 'Checkbox' | 'Switch' | 'Modal'
-  >;
+  > &
+    MoreUi;
   readonly NativeIrHostAdapter: typeof NativeHost;
 }
 
@@ -57,6 +59,7 @@ export function kitCases(m: KitModules): Readonly<Record<string, () => Element>>
         { id: 'm1', open: true, title: 'Remove accessory?', footer: h(Button, null, 'OK') },
         'Body text',
       ),
+    ...moreCases(m.React, m.ui),
   };
 }
 

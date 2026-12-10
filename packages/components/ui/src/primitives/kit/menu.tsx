@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { menuContract } from '@kazumigx/contracts';
+import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
@@ -15,7 +17,6 @@ import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
 import { Box, Divider, Pressable, Text, VectorGraphic } from '../elements.js';
 import { HausPopover } from '../feedback.js';
-import { GlassRim } from '../glass-rim.js';
 import { Button } from './button.js';
 import { nowMs, useControllable } from './controllable.js';
 import { createSpring } from './spring.js';
@@ -67,6 +68,7 @@ export function MenuCardRows({
   readonly onClose: () => void;
 }): React.ReactElement {
   const hasIcons = items.some((it) => isActionEntry(it) && it.icon != null);
+  const skin = useSkin(menuContract.name);
   const [activeIndex, setActiveIndex] = React.useState<number>(-1);
   const pullLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
   const dragRef = React.useRef<{ id: number; x: number; y: number } | null>(null);
@@ -179,10 +181,10 @@ export function MenuCardRows({
           return (
             <Divider
               key={`sep-${idx}`}
-              style={{
+              style={skin.style('separator', {
                 layout: { margin: insets(6, 10) },
                 material: new SolidMaterial(colorToken('separator')),
-              }}
+              })}
             />
           );
         }
@@ -210,30 +212,35 @@ export function MenuCardRows({
             onActivate={() => {
               if (!item.disabled) onChoose(item);
             }}
-            style={{
-              layout: {
-                display: 'flex',
-                direction: 'row',
-                alignItems: 'center',
-                gap: px(10),
-                width: pct(100),
-                minHeight: px(32),
-                padding: insets(6, 12),
-              },
-              material: new SolidMaterial(
-                highlighted ? colorToken('selectionHighlight') : transparentColor,
-              ),
-              corners: corners(14, 'superellipse', 1.4),
-              border: { width: 0, style: 'none', color: transparentColor },
-              typography: {
-                size: 14,
-                weight: 500,
-                color: item.destructive ? colorToken('critical') : colorToken('textPrimary'),
-              },
-              opacity: item.disabled ? 0.38 : 1,
-              cursor: item.disabled ? 'default' : 'pointer',
-              transitionMs: 90,
-            }}
+            style={skin
+              .with({
+                tone: item.destructive ? 'critical' : 'neutral',
+                state: highlighted ? 'active' : 'idle',
+              })
+              .style('item', {
+                layout: {
+                  display: 'flex',
+                  direction: 'row',
+                  alignItems: 'center',
+                  gap: px(10),
+                  width: pct(100),
+                  minHeight: px(32),
+                  padding: insets(6, 12),
+                },
+                material: new SolidMaterial(
+                  highlighted ? colorToken('selectionHighlight') : transparentColor,
+                ),
+                corners: corners(14, 'superellipse', 1.4),
+                border: { width: 0, style: 'none', color: transparentColor },
+                typography: {
+                  size: 14,
+                  weight: 500,
+                  color: item.destructive ? colorToken('critical') : colorToken('textPrimary'),
+                },
+                opacity: item.disabled ? 0.38 : 1,
+                cursor: item.disabled ? 'default' : 'pointer',
+                transitionMs: 90,
+              })}
           >
             {hasIcons && (
               <Box
@@ -299,6 +306,7 @@ export function ActionMenu({
   onOpenChange,
 }: ActionMenuProps): React.ReactElement {
   const ctx = useHausUi();
+  const skin = useSkin(menuContract.name);
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
   const [morph, setMorph] = React.useState(0);
   const reducedRef = React.useRef(ctx.viewport.reducedMotion);
@@ -351,19 +359,23 @@ export function ActionMenu({
         )
       }
       style={composeStyles(
-        {
-          layout: { padding: insets(0), overflow: 'hidden' },
-          material: createGlassSurfaceMaterial(ctx.theme, {
-            variant: 'menu',
-            rimPreset: 'none',
-            reducedTransparency: ctx.viewport.reducedTransparency,
-          }),
-          corners: corners(20, 'superellipse', 1.4),
-          border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-          shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
-          opacity: morph,
-          transform: { scale: Number((0.78 + 0.22 * morph).toFixed(3)) },
-        },
+        skin.style(
+          'surface',
+          {
+            layout: { padding: insets(0), overflow: 'hidden' },
+            material: createGlassSurfaceMaterial(ctx.theme, {
+              variant: 'menu',
+              rimPreset: 'none',
+              reducedTransparency: ctx.viewport.reducedTransparency,
+            }),
+            corners: corners(20, 'superellipse', 1.4),
+            border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+            shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
+            opacity: morph,
+            transform: { scale: Number((0.78 + 0.22 * morph).toFixed(3)) },
+          },
+          ['overlay', 'surface'],
+        ),
         style,
       )}
     >
@@ -378,7 +390,7 @@ export function ActionMenu({
           }}
         />
         {!ctx.viewport.reducedTransparency && (
-          <GlassRim preset="panel" radiusPx={20} opacity={0.68} />
+          <SkinRim skin={skin} preset="panel" radiusPx={20} opacity={0.68} />
         )}
       </Box>
     </HausPopover>

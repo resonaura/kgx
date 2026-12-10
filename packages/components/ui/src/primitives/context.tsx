@@ -170,7 +170,13 @@ export function HausUiThemeScope({
   const value = React.useMemo(() => {
     const design =
       parent.design && parent.design.resolved.appearance !== mode
-        ? resolveDesign(parent.design.source, parent.design.selection, mode, parent.viewport)
+        ? resolveDesign(
+            parent.design.source,
+            parent.design.selection,
+            mode,
+            parent.viewport,
+            parent.design.liquidGlass,
+          )
         : parent.design;
     const activeDefinition =
       themeOverride ?? (design ? design.resolved.definition : parent.themeDefinition);
@@ -292,12 +298,26 @@ export function HausUiProvider({
     [reducedTransparency, viewport, viewportOverride, viewportWidth, viewportHeight],
   );
 
+  const resolvedLiquidGlass = React.useMemo<PersistentBarGlassConfig | undefined>(() => {
+    if (!liquidGlass) return undefined;
+    const sanitized = sanitizeLiquidGlassSettings(liquidGlass);
+    return 'blurPx' in liquidGlass && liquidGlass.blurPx !== undefined
+      ? { ...sanitized, blurPx: liquidGlass.blurPx }
+      : sanitized;
+  }, [liquidGlass]);
+
   const designState = React.useMemo<DesignState | undefined>(() => {
     if (!design) return undefined;
     const appearance =
       mode !== 'auto' ? mode : readDom && readDocumentThemePreference() ? autoMode : undefined;
-    return resolveDesign(design, designSelection, appearance, effectiveViewport);
-  }, [design, designSelection, mode, readDom, autoMode, effectiveViewport]);
+    return resolveDesign(
+      design,
+      designSelection,
+      appearance,
+      effectiveViewport,
+      resolvedLiquidGlass,
+    );
+  }, [design, designSelection, mode, readDom, autoMode, effectiveViewport, resolvedLiquidGlass]);
   const themeDefinition = designState ? designState.resolved.definition : legacyThemeDefinition;
   const resolvedMode: ThemeMode = designState ? designState.resolved.appearance : legacyMode;
 
@@ -314,14 +334,6 @@ export function HausUiProvider({
     root.style.colorScheme = resolvedMode;
     return undefined;
   }, [readDom, themeDefinition, resolvedMode]);
-
-  const resolvedLiquidGlass = React.useMemo<PersistentBarGlassConfig | undefined>(() => {
-    if (!liquidGlass) return undefined;
-    const sanitized = sanitizeLiquidGlassSettings(liquidGlass);
-    return 'blurPx' in liquidGlass && liquidGlass.blurPx !== undefined
-      ? { ...sanitized, blurPx: liquidGlass.blurPx }
-      : sanitized;
-  }, [liquidGlass]);
 
   const value = React.useMemo<HausUiContextValue>(() => {
     const theme =

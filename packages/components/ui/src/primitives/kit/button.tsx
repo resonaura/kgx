@@ -280,6 +280,7 @@ export function Button({
         inactive: disabled || loading,
         disabled,
         kitSkin,
+        grouped,
         kitRim:
           !filledLook && !(plain && grouped) && !ctx.viewport.reducedTransparency
             ? { preset: 'pill', radiusPx: Math.round(dim.height / 2), opacity: plain ? 0.42 : 0.6 }

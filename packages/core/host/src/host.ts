@@ -10,6 +10,7 @@ import type { HapticInput } from '@kazumigx/haptics';
 import type { HostTextProps, HostHeadingProps } from './typography.js';
 export type { HostTextProps, HostHeadingProps } from './typography.js';
 import type { GlassRimStyle } from '@kazumigx/ir';
+import type { HostPlaceholderProps } from './placeholder.js';
 import type { ShaderRegistry } from '@kazumigx/ir';
 import type { UiMotionSpec } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
@@ -213,7 +214,7 @@ export interface HostRangeInputProps {
   readonly onChangeEnd?: (value: number) => void;
 }
 
-export interface HostTextInputProps {
+export interface HostTextInputProps extends HostPlaceholderProps {
   readonly id?: string;
   readonly name?: string;
   readonly value: string;
@@ -229,7 +230,6 @@ export interface HostTextInputProps {
     | 'time'
     | 'datetime-local';
   readonly inputMode?: 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search';
-  readonly placeholder?: string;
   readonly pattern?: string;
   readonly min?: number;
   readonly max?: number;
@@ -360,12 +360,11 @@ export interface HostFormProps {
   readonly children?: React.ReactNode;
 }
 
-export interface HostTextAreaProps {
+export interface HostTextAreaProps extends HostPlaceholderProps {
   readonly id?: string;
   readonly name?: string;
   readonly value: string;
   readonly rows?: number;
-  readonly placeholder?: string;
   readonly disabled?: boolean;
   readonly readOnly?: boolean;
   readonly required?: boolean;

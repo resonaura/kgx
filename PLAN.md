@@ -35,9 +35,10 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K3.1a Primitives/kit → `@kazumigx/ui` (Haus layout kept; 32/35 ported cases, 3 left in Haus)
 - [+] K3.1b Kit on contracts + theme slots: `design` on `HausUiProvider`; button, card, input,
   checkbox, switch, modal; contract intents mapped per theme; legacy path byte-identical to Haus
-- [ ] K3.1c Contracts for the remaining kit (slider, select, combobox, segmented, tabs, menu,
-      sheet, stepper, toolbar, alert, sidebar); `input.placeholder` slot; window contract has no kit
-      component; pass provider `liquidGlass` settings to theme material factories
+- [+] K3.1c Contracts for the remaining kit (slider, progress, select, popover, segmented, tabs,
+  menu, sheet, stepper, toolbar, alert, sidebar) via `useSkin`; `input.placeholder` (DOM/RN; GPUI
+  has no placeholder colour); window contract has no kit component; provider `liquidGlass` reaches
+  theme material factories; Base/Classic bind all kit contracts; 165-entry legacy fixture
 - [+] K3.2 DOM renderer (135-entry Haus differential fixture)
 - [+] K3.3a GPUIX adapter `@kazumigx/renderer-gpui` (6 Haus test files ported)
 - [ ] K3.3b GPUIX drag test (from Haus lens-drag) and GPUIX canvas/terminal optional packages

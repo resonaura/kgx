@@ -210,6 +210,7 @@ export function Input({
         value={value}
         inputType={type}
         placeholder={placeholder}
+        {...(designed?.placeholder ? { placeholderColor: designed.placeholder } : {})}
         disabled={disabled}
         readOnly={readOnly}
         required={required}

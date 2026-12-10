@@ -6,12 +6,13 @@
  */
 
 import * as React from 'react';
+import { menuContract } from '@kazumigx/contracts';
+import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, px } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
 import { Box } from '../elements.js';
-import { GlassRim } from '../glass-rim.js';
 import { MenuCardRows, type MenuEntry } from './menu.js';
 import { createSpring } from './spring.js';
 
@@ -37,6 +38,7 @@ export function ContextMenu({
   children,
 }: ContextMenuProps): React.ReactElement {
   const ctx = useHausUi();
+  const skin = useSkin(menuContract.name);
   const [open, setOpen] = React.useState(false);
   const [point, setPoint] = React.useState({ x: 80, y: 80 });
   const [morph, setMorph] = React.useState(0);
@@ -100,24 +102,28 @@ export function ContextMenu({
     >
       <Box
         stopPropagation
-        style={{
-          layout: {
-            position: 'fixed',
-            inset: { top: px(point.y), left: px(point.x) },
-            zIndex: 91,
-            overflow: 'hidden',
+        style={skin.style(
+          'surface',
+          {
+            layout: {
+              position: 'fixed',
+              inset: { top: px(point.y), left: px(point.x) },
+              zIndex: 91,
+              overflow: 'hidden',
+            },
+            material: createGlassSurfaceMaterial(ctx.theme, {
+              variant: 'menu',
+              rimPreset: 'none',
+              reducedTransparency: ctx.viewport.reducedTransparency,
+            }),
+            corners: corners(20, 'superellipse', 1.4),
+            border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+            shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
+            opacity: morph,
+            transform: { scale: Number((0.86 + 0.14 * morph).toFixed(3)) },
           },
-          material: createGlassSurfaceMaterial(ctx.theme, {
-            variant: 'menu',
-            rimPreset: 'none',
-            reducedTransparency: ctx.viewport.reducedTransparency,
-          }),
-          corners: corners(20, 'superellipse', 1.4),
-          border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-          shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
-          opacity: morph,
-          transform: { scale: Number((0.86 + 0.14 * morph).toFixed(3)) },
-        }}
+          ['overlay', 'surface'],
+        )}
       >
         <MenuCardRows
           items={items}
@@ -129,7 +135,7 @@ export function ContextMenu({
           }}
         />
         {!ctx.viewport.reducedTransparency && (
-          <GlassRim preset="panel" radiusPx={20} opacity={0.68} />
+          <SkinRim skin={skin} preset="panel" radiusPx={20} opacity={0.68} />
         )}
       </Box>
     </Box>

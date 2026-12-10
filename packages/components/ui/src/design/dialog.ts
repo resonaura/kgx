@@ -41,26 +41,33 @@ export interface DialogDesign {
 }
 
 /**
- * Scrim from the theme's overlay policy (`null` = none), faded by presence. A bound `backdrop`
- * slot wins over the policy; a disabled one leaves the backdrop transparent.
+ * Scrim from the theme's overlay policy (`null` = none) over `structure`, faded by `progress`;
+ * `kit` when the theme has no overlay policy or leaves the scrim unspecified.
  */
+export function policyBackdrop(
+  design: DesignState,
+  structure: UiStyleSpec,
+  kit: UiStyleSpec,
+  progress: number,
+): UiStyleSpec {
+  const policy = design.resolved.overlayPolicy();
+  if (!policy || policy.scrim === undefined) return mergeStyleSpecs(structure, kit);
+  if (policy.scrim === null)
+    return mergeStyleSpecs(structure, { material: new SolidMaterial(transparentColor) });
+  const [r, g, b] = policy.scrim.tint;
+  const alpha = Number((policy.scrim.alpha * progress).toFixed(3));
+  const material = new SolidMaterial(rgba(r, g, b, alpha));
+  const blur = policy.scrim.blur;
+  return mergeStyleSpecs(structure, {
+    material: blur ? material.withBlur(blur * progress) : material,
+  });
+}
+
+/** A bound `backdrop` slot wins over the overlay policy; a disabled one is transparent. */
 function backdropOf(input: DialogDesignInput): UiStyleSpec {
   const skin = slotSkin(input.design.resolved.component(dialogContract.name), 'backdrop');
   if (skin.kind !== 'default') return surface(input.backdropStructure, {}, skin);
-  const policy = input.design.resolved.overlayPolicy();
-  if (!policy || policy.scrim === undefined)
-    return mergeStyleSpecs(input.backdropStructure, input.kitBackdrop);
-  if (policy.scrim === null)
-    return mergeStyleSpecs(input.backdropStructure, {
-      material: new SolidMaterial(transparentColor),
-    });
-  const [r, g, b] = policy.scrim.tint;
-  const alpha = Number((policy.scrim.alpha * input.progress).toFixed(3));
-  const material = new SolidMaterial(rgba(r, g, b, alpha));
-  const blur = policy.scrim.blur;
-  return mergeStyleSpecs(input.backdropStructure, {
-    material: blur ? material.withBlur(blur * input.progress) : material,
-  });
+  return policyBackdrop(input.design, input.backdropStructure, input.kitBackdrop, input.progress);
 }
 
 /** Dialog skin from the theme's `dialog` contract and overlay policy. */

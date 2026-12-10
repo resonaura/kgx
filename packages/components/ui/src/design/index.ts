@@ -8,3 +8,4 @@
 
 export type { DesignSelection, DesignSource, DesignState } from './resolve.js';
 export { recipeStyle, rimFromParams, slotSkin, type SlotSkin } from './slots.js';
+export { SkinRim, createSkin, rimStyle, structureOf, useSkin, type Skin } from './skin.js';

@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { sidebarContract } from '@kazumigx/contracts';
+import { SkinRim, useSkin } from '../../../design/skin.js';
 import { colorToken, corners, insets, pct, px } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
@@ -13,7 +15,6 @@ import { composeStyles } from '../../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../../tokens/controls.js';
 import { useHausUi } from '../../context.js';
 import { Box, VectorGraphic } from '../../elements.js';
-import { GlassRim } from '../../glass-rim.js';
 import { Button, type ButtonProps } from '../button.js';
 import { GlassWithinContext, useControllable } from '../controllable.js';
 
@@ -171,6 +172,7 @@ export function Sidebar({
   children,
 }: SidebarProps): React.ReactElement | null {
   const ctx = useHausUi();
+  const skin = useSkin(sidebarContract.name);
   const shared = React.useContext(SidebarSharedContext);
   const collapsible = shared ? requested : 'none';
   const isMobile = Boolean(shared?.isMobile && collapsible !== 'none');
@@ -217,39 +219,43 @@ export function Sidebar({
           ariaLabel={ariaLabel}
           className={className}
           style={composeStyles(
-            {
-              layout: {
-                position: isMobile ? 'fixed' : 'relative',
-                ...(isMobile
-                  ? {
-                      inset:
-                        side === 'end'
-                          ? { top: px(8), right: px(8), bottom: px(8) }
-                          : { top: px(8), left: px(8), bottom: px(8) },
-                      zIndex: 75,
-                    }
-                  : {}),
-                display: 'flex',
-                direction: 'column',
-                width: px(panelWidth),
-                flexShrink: 0,
-                overflow: 'hidden',
+            skin.style(
+              'surface',
+              {
+                layout: {
+                  position: isMobile ? 'fixed' : 'relative',
+                  ...(isMobile
+                    ? {
+                        inset:
+                          side === 'end'
+                            ? { top: px(8), right: px(8), bottom: px(8) }
+                            : { top: px(8), left: px(8), bottom: px(8) },
+                        zIndex: 75,
+                      }
+                    : {}),
+                  display: 'flex',
+                  direction: 'column',
+                  width: px(panelWidth),
+                  flexShrink: 0,
+                  overflow: 'hidden',
+                },
+                material: createGlassSurfaceMaterial(ctx.theme, {
+                  variant: 'sidebar',
+                  rimPreset: 'none',
+                  reducedTransparency: ctx.viewport.reducedTransparency,
+                }),
+                corners: corners(22, 'superellipse', 1.4),
+                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                transitionMs: 180,
               },
-              material: createGlassSurfaceMaterial(ctx.theme, {
-                variant: 'sidebar',
-                rimPreset: 'none',
-                reducedTransparency: ctx.viewport.reducedTransparency,
-              }),
-              corners: corners(22, 'superellipse', 1.4),
-              border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-              transitionMs: 180,
-            },
+              ['surface', 'card'],
+            ),
             style,
           )}
         >
           {children}
           {!ctx.viewport.reducedTransparency && (
-            <GlassRim preset="panel" radiusPx={22} opacity={0.58} />
+            <SkinRim skin={skin} preset="panel" radiusPx={22} opacity={0.58} />
           )}
         </Box>
       </SidebarWithinContext.Provider>
@@ -262,10 +268,13 @@ export function Sidebar({
     <Box
       onBackdropPress={() => shared?.setOpenMobile(false)}
       stopPropagation
-      style={{
-        layout: { position: 'fixed', inset: insets(0), zIndex: 74 },
-        material: new SolidMaterial(colorToken('backdrop', 0.42)),
-      }}
+      style={skin.backdrop(
+        {
+          layout: { position: 'fixed', inset: insets(0), zIndex: 74 },
+          material: new SolidMaterial(colorToken('backdrop', 0.42)),
+        },
+        1,
+      )}
     >
       {panel}
     </Box>

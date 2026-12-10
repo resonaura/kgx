@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { dialogContract } from '@kazumigx/contracts';
+import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, pct, px } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
@@ -13,7 +15,6 @@ import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
 import { Box, Heading, Row, Text } from '../elements.js';
-import { GlassRim } from '../glass-rim.js';
 import { GlassWithinContext, useControllable } from './controllable.js';
 import { createSpring } from './spring.js';
 
@@ -80,6 +81,7 @@ export function AlertDialog({
   children,
 }: AlertDialogProps): React.ReactElement | null {
   const ctx = useHausUi();
+  const skin = useSkin(dialogContract.name, { kind: 'alert' });
   const autoId = React.useId();
   const baseId = id ?? autoId;
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
@@ -94,18 +96,21 @@ export function AlertDialog({
 
   const dialog = (
     <Box
-      style={{
-        layout: {
-          position: 'fixed',
-          inset: insets(0),
-          zIndex: 80,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: insets(20),
+      style={skin.backdrop(
+        {
+          layout: {
+            position: 'fixed',
+            inset: insets(0),
+            zIndex: 80,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: insets(20),
+          },
+          material: new SolidMaterial(colorToken('backdrop', Number((0.45 * progress).toFixed(3)))),
         },
-        material: new SolidMaterial(colorToken('backdrop', Number((0.45 * progress).toFixed(3)))),
-      }}
+        progress,
+      )}
       onBackdropPress={() => {
         if (dismissible && open) setOpen(false);
       }}
@@ -121,33 +126,43 @@ export function AlertDialog({
           className={className}
           stopPropagation
           style={composeStyles(
-            {
-              layout: {
-                position: 'relative',
-                display: 'flex',
-                direction: 'column',
-                gap: px(12),
-                width: pct(100),
-                maxWidth: px(320),
-                padding: insets(20),
-                overflow: 'hidden',
+            skin.style(
+              'surface',
+              {
+                layout: {
+                  position: 'relative',
+                  display: 'flex',
+                  direction: 'column',
+                  gap: px(12),
+                  width: pct(100),
+                  maxWidth: px(320),
+                  padding: insets(20),
+                  overflow: 'hidden',
+                },
+                material: createGlassSurfaceMaterial(ctx.theme, {
+                  variant: 'regular',
+                  rimPreset: 'none',
+                  reducedTransparency: ctx.viewport.reducedTransparency,
+                }),
+                corners: corners(26, 'superellipse', 1.4),
+                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                shadows: [{ offsetX: 0, offsetY: 18, blurRadius: 48, color: colorToken('shadow') }],
+                opacity: Math.min(1, progress / 0.6),
+                transform: { scale: Number((0.92 + 0.08 * progress).toFixed(3)) },
               },
-              material: createGlassSurfaceMaterial(ctx.theme, {
-                variant: 'regular',
-                rimPreset: 'none',
-                reducedTransparency: ctx.viewport.reducedTransparency,
-              }),
-              corners: corners(26, 'superellipse', 1.4),
-              border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-              shadows: [{ offsetX: 0, offsetY: 18, blurRadius: 48, color: colorToken('shadow') }],
-              opacity: Math.min(1, progress / 0.6),
-              transform: { scale: Number((0.92 + 0.08 * progress).toFixed(3)) },
-            },
+              ['overlay', 'surface', 'card'],
+            ),
             style,
           )}
         >
           {title != null && (
-            <Heading id={`${baseId}-title`} level={2} size={17} weight={600}>
+            <Heading
+              id={`${baseId}-title`}
+              level={2}
+              size={17}
+              weight={600}
+              {...(skin.design ? { style: skin.style('title', {}) } : {})}
+            >
               {title}
             </Heading>
           )}
@@ -163,7 +178,7 @@ export function AlertDialog({
             </Row>
           )}
           {!ctx.viewport.reducedTransparency && (
-            <GlassRim preset="panel" radiusPx={26} opacity={0.72} />
+            <SkinRim skin={skin} preset="panel" radiusPx={26} opacity={0.72} />
           )}
         </Box>
       </GlassWithinContext.Provider>

@@ -16,4 +16,5 @@ export * from './motion-layer.js';
 export * from './scroll-handle.js';
 export * from './scroll-shadow.js';
 export * from './typography.js';
+export * from './placeholder.js';
 export * from './vector.js';

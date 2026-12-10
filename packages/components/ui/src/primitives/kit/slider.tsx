@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { sliderContract } from '@kazumigx/contracts';
+import { useSkin } from '../../design/skin.js';
 import { colorToken, corners, pct, px, rgba, type ColorValue } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
@@ -70,6 +72,7 @@ export function HausSlider({
   onChangeEnd,
 }: SliderProps): React.ReactElement {
   const ctx = useHausUi();
+  const skin = useSkin(sliderContract.name);
   const size = useControlSize(explicitSize, 'md');
   const dim = SLIDER_SIZES[size];
 
@@ -223,7 +226,7 @@ export function HausSlider({
           ariaHidden
           motionLayer={{ scaleY: 1 }}
           motionLayerRef={railLayerRef}
-          style={{
+          style={skin.style('rail', {
             layout: {
               position: 'absolute',
               inset: { top: px(railTop), left: px(0), right: px(0) },
@@ -233,11 +236,11 @@ export function HausSlider({
             material: new SolidMaterial(colorToken('sliderRail')),
             corners: corners(999, 'round'),
             pointerEvents: 'none',
-          }}
+          })}
         >
           <Box
             ariaHidden
-            style={{
+            style={skin.style('fill', {
               layout: {
                 width: measured ? px(fillPx) : pct(ratioPct),
                 height: pct(100),
@@ -245,7 +248,7 @@ export function HausSlider({
               material: new SolidMaterial(activeFill),
               corners: corners(999, 'round'),
               pointerEvents: 'none',
-            }}
+            })}
           />
         </Box>
 
@@ -262,7 +265,7 @@ export function HausSlider({
             opacity: 1 - 0.9 * initGeom.liftClamped,
           }}
           motionLayerRef={thumbLayerRef}
-          style={{
+          style={skin.style('thumb', {
             layout: {
               position: 'absolute',
               inset: {
@@ -277,12 +280,12 @@ export function HausSlider({
               : {}),
             shadows: THUMB_SHADOWS,
             pointerEvents: 'none',
-          }}
+          })}
         />
 
         <LensOverlay
           controller={lensController}
-          enabled={measured && !ctx.viewport.reducedTransparency}
+          enabled={measured && !ctx.viewport.reducedTransparency && skin.enabled('decoration')}
           material={lensMaterial}
           corners={corners(999, 'round')}
           shadows={THUMB_SHADOWS}

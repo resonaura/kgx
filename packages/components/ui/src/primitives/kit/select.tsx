@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 import * as React from 'react';
+import { selectContract } from '@kazumigx/contracts';
+import { rimStyle, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, pct, px } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
 import { keepElementVisibleInScroll } from '@kazumigx/host';
@@ -72,6 +74,7 @@ export function Select<T extends string = string>({
   onOpenChange,
 }: SelectFieldProps<T>) {
   const ctx = useHausUi();
+  const skin = useSkin(selectContract.name);
   const within = React.useContext(GlassWithinContext);
   const size = useControlSize(explicitSize, 'lg');
   const dim = CONTROL_SIZES[size];
@@ -262,35 +265,41 @@ export function Select<T extends string = string>({
           }
         }}
         style={composeStyles(
-          {
-            layout: {
-              position: 'relative',
-              display: 'inline-flex',
-              direction: 'row',
-              alignSelf: 'stretch',
-              alignItems: 'center',
-              justifyContent: 'between',
-              gap: px(12),
-              minWidth: px(100),
-              maxWidth: pct(100),
-              height: px(dim.height),
-              padding: insets(0, dim.padX),
-              overflow: 'hidden',
+          skin.style(
+            'field',
+            {
+              layout: {
+                position: 'relative',
+                display: 'inline-flex',
+                direction: 'row',
+                alignSelf: 'stretch',
+                alignItems: 'center',
+                justifyContent: 'between',
+                gap: px(12),
+                minWidth: px(100),
+                maxWidth: pct(100),
+                height: px(dim.height),
+                padding: insets(0, dim.padX),
+                overflow: 'hidden',
+              },
+              material: createGlassSurfaceMaterial(ctx.theme, {
+                variant: within ? 'within' : 'field',
+                rimPreset: 'none',
+                reducedTransparency: ctx.viewport.reducedTransparency,
+              }),
+              corners: corners(999, 'round'),
+              border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+              ...rimStyle(
+                skin.rim('decoration', { preset: 'pill', radiusPx: dim.height / 2, opacity: 0.55 }),
+              ),
+              typography: { color: colorToken('textPrimary') },
+              opacity: disabled ? 0.38 : 1,
+              states: {
+                focus: { border: { width: 2, style: 'solid', color: colorToken('focusRing') } },
+              },
             },
-            material: createGlassSurfaceMaterial(ctx.theme, {
-              variant: within ? 'within' : 'field',
-              rimPreset: 'none',
-              reducedTransparency: ctx.viewport.reducedTransparency,
-            }),
-            corners: corners(999, 'round'),
-            border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-            glassRim: { preset: 'pill', radiusPx: dim.height / 2, opacity: 0.55 },
-            typography: { color: colorToken('textPrimary') },
-            opacity: disabled ? 0.38 : 1,
-            states: {
-              focus: { border: { width: 2, style: 'solid', color: colorToken('focusRing') } },
-            },
-          },
+            ['control'],
+          ),
           style,
         )}
       >

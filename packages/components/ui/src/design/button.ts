@@ -53,6 +53,8 @@ export interface ButtonDesignInput {
   readonly kitSkin: UiStyleSpec;
   /** The Haus rim for this variant, or null where Haus draws none. */
   readonly kitRim: GlassRimStyle | null;
+  /** A plain button inside a group: the group draws the decoration, the button none. */
+  readonly grouped?: boolean;
 }
 
 export interface ButtonDesign {
@@ -123,7 +125,10 @@ export function designButton(input: ButtonDesignInput): ButtonDesign {
   const labelColor =
     style.typography?.color ??
     (fill && variant === 'filled' ? buttonInk(fill, ui) : colorToken('textPrimary'));
-  const deco = decoration(slotSkin(component, 'decoration', selection), input.kitRim);
+  const deco: Decoration =
+    input.grouped && variant === 'plain'
+      ? { rim: null }
+      : decoration(slotSkin(component, 'decoration', selection), input.kitRim);
   const height = pxOf(style.layout?.height);
   const corner = style.corners?.topLeft;
   const radiusPx = height ? Math.round(Math.min(corner ?? height / 2, height / 2)) : undefined;

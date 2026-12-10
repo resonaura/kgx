@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import type { ThemeMode, ViewportMetrics } from '@kazumigx/ir';
+import type { PersistentBarGlassConfig, ThemeMode, ViewportMetrics } from '@kazumigx/ir';
 import {
   resolvePreset,
   resolveTheme,
@@ -32,6 +32,7 @@ export interface DesignState {
   readonly source: DesignSource;
   readonly selection: DesignSelection;
   readonly resolved: ResolvedTheme;
+  readonly liquidGlass?: PersistentBarGlassConfig;
 }
 
 function isPreset(source: DesignSource): source is ThemePreset {
@@ -47,6 +48,7 @@ export function resolveDesign(
   selection: DesignSelection,
   appearance: ThemeMode | undefined,
   viewport: ViewportMetrics,
+  liquidGlass?: PersistentBarGlassConfig,
 ): DesignState {
   const full: ThemeSelection = {
     ...selection,
@@ -54,9 +56,10 @@ export function resolveDesign(
     reducedTransparency: viewport.reducedTransparency,
     reducedMotion: viewport.reducedMotion,
     highContrast: viewport.highContrast,
+    ...(liquidGlass ? { liquidGlass } : {}),
   };
   const resolved = isPreset(source) ? resolvePreset(source, full) : resolveTheme(source, full);
-  return { source, selection, resolved };
+  return { source, selection, resolved, ...(liquidGlass ? { liquidGlass } : {}) };
 }
 
 /** Component recipe/slots of the active design, or undefined when the kit draws its Haus skin. */

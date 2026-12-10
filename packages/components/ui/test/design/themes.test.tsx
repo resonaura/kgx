@@ -176,7 +176,7 @@ describe('kit components styled by KGX themes', () => {
       h(
         ui.HausUiProvider,
         { mode: 'light', design: aero },
-        h(ui.HausUiThemeScope, { mode: 'dark' }, h(Probe)),
+        h(ui.HausUiThemeScope, { mode: 'dark', children: h(Probe) }),
       ),
     );
     expect(out).toBe('<i>dark:dark</i>');

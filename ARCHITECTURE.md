@@ -46,9 +46,8 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
 - **`@kazumigx/renderer-native`** — React Native host and IR compilers; `./compilers` never loads
   `react-native`.
 - **`@kazumigx/ui`** — primitives, kit, styles, tokens, generated recipes. Without a `design`
-  it draws the Haus/Mizu skin unchanged; with one, button/card/input/checkbox/switch/modal draw
-  the theme's contract slots (`src/design`, see `docs/architecture/themes.md`). Other kit
-  components have no contract yet. Apps add context via `UiContextExtensions`.
+  it draws the Haus/Mizu skin unchanged; with one, every kit component draws its
+  contract's slots from the theme (`src/design`, see `docs/architecture/themes.md`). Apps add context via `UiContextExtensions`.
 - **`@kazumigx/renderer-gpui`** — `GPUIX_CONTENT_HOST` over `@gpuix/react`, Skia/WebGL canvas.
   Haus-only leaves (camera filmstrip, terminal, brand icons) stay in Haus and are added by
   spreading the host. Building `@gpuix/react` needs only its TS layer (`pnpm gpuix:js`); running

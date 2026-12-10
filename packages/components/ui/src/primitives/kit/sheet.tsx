@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { sheetContract } from '@kazumigx/contracts';
+import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
@@ -15,12 +17,25 @@ import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
 import { Box, Heading, Pressable, Row, ScrollView, VectorGraphic } from '../elements.js';
-import { GlassRim } from '../glass-rim.js';
 import { Button } from './button.js';
 import { GlassWithinContext, nowMs, useControllable } from './controllable.js';
 import { createSpring, type Spring } from './spring.js';
+import {
+  CLOSE_SHARE,
+  DRAG_SLOP,
+  FLICK_SPEED,
+  SETTLE_SPRING,
+  SHEET_CLOSE_PATHS,
+  THROWN_SPRING,
+  clamp01,
+  resolveSnapHeightPx,
+  rubberBand,
+  ROLES,
+  type SheetSnapPoint,
+} from './sheet/physics.js';
 
-export type SheetSnapPoint = number | string;
+export type { SheetSnapPoint };
+export { rubberBand };
 
 export interface SheetProps {
   readonly id?: string;
@@ -41,27 +56,6 @@ export interface SheetProps {
   readonly style?: UiStyleSpec;
   readonly onOpenChange?: (open: boolean) => void;
   readonly children?: React.ReactNode;
-}
-
-const SETTLE_SPRING = [380, 39] as const;
-const THROWN_SPRING = [380, 31] as const;
-const CLOSE_SHARE = 0.25;
-const FLICK_SPEED = 0.4;
-const DRAG_SLOP = 4;
-const SHEET_CLOSE_PATHS = [{ d: 'M3.5 3.5l9 9M12.5 3.5l-9 9' }] as const;
-
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-export const rubberBand = (past: number, room: number): number =>
-  past === 0
-    ? 0
-    : Math.sign(past) * (1 - 1 / ((Math.abs(past) * 0.55) / Math.max(1, room) + 1)) * room;
-
-function resolveSnapHeightPx(point: SheetSnapPoint, viewportHeight: number): number {
-  if (typeof point === 'number') {
-    return point <= 1 ? point * viewportHeight : point;
-  }
-  const parsed = Number.parseFloat(point);
-  return Number.isFinite(parsed) ? parsed : viewportHeight * 0.5;
 }
 
 /**
@@ -89,6 +83,7 @@ export function Sheet({
   children,
 }: SheetProps): React.ReactElement | null {
   const ctx = useHausUi();
+  const skin = useSkin(sheetContract.name);
   const autoId = React.useId();
   const baseId = id ?? autoId;
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
@@ -297,11 +292,14 @@ export function Sheet({
         ariaHidden
         motionLayer={{ opacity: initScrimAlpha }}
         motionLayerRef={scrimLayerRef}
-        style={{
-          layout: { position: 'absolute', inset: insets(0) },
-          material: new SolidMaterial(colorToken('backdrop', 0.46)),
-          pointerEvents: 'none',
-        }}
+        style={skin.backdrop(
+          {
+            layout: { position: 'absolute', inset: insets(0) },
+            material: new SolidMaterial(colorToken('backdrop', 0.46)),
+            pointerEvents: 'none',
+          },
+          1,
+        )}
       />
       <GlassWithinContext.Provider value={true}>
         <Box
@@ -327,7 +325,7 @@ export function Sheet({
             springRef.current?.set(rests[activeIdx] ?? 0);
           }}
           style={composeStyles(
-            {
+            skin.frame('surface', {
               layout: {
                 position: 'relative',
                 zIndex: 0,
@@ -350,33 +348,37 @@ export function Sheet({
                 : corners(32, 'superellipse', 1.4),
               border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
               shadows: [{ offsetX: 0, offsetY: -8, blurRadius: 42, color: colorToken('shadow') }],
-            },
+            }),
             style,
           )}
         >
           <Box
             ariaHidden
-            style={{
-              layout: { position: 'absolute', inset: insets(0), zIndex: -1, overflow: 'hidden' },
-              corners:
-                style?.corners ??
-                (fullWidth
-                  ? {
-                      topLeft: 32,
-                      topRight: 32,
-                      bottomLeft: 0,
-                      bottomRight: 0,
-                      shape: 'superellipse',
-                      exponent: 1.4,
-                    }
-                  : corners(32, 'superellipse', 1.4)),
-              material: createGlassSurfaceMaterial(ctx.theme, {
-                variant: 'regular',
-                rimPreset: 'none',
-                reducedTransparency: ctx.viewport.reducedTransparency,
-              }),
-              pointerEvents: 'none',
-            }}
+            style={skin.fill(
+              'surface',
+              {
+                layout: { position: 'absolute', inset: insets(0), zIndex: -1, overflow: 'hidden' },
+                corners:
+                  style?.corners ??
+                  (fullWidth
+                    ? {
+                        topLeft: 32,
+                        topRight: 32,
+                        bottomLeft: 0,
+                        bottomRight: 0,
+                        shape: 'superellipse',
+                        exponent: 1.4,
+                      }
+                    : corners(32, 'superellipse', 1.4)),
+                material: createGlassSurfaceMaterial(ctx.theme, {
+                  variant: 'regular',
+                  rimPreset: 'none',
+                  reducedTransparency: ctx.viewport.reducedTransparency,
+                }),
+                pointerEvents: 'none',
+              },
+              ROLES,
+            )}
           />
           {handle && (
             <Row
@@ -387,22 +389,22 @@ export function Sheet({
                 <Pressable
                   ariaLabel="Resize"
                   onActivate={cycleSnap}
-                  style={{
+                  style={skin.style('handle', {
                     layout: { width: px(36), height: px(5), padding: insets(0) },
                     material: new SolidMaterial(colorToken('textMuted', 0.45)),
                     corners: corners(999, 'round'),
                     border: { width: 0, style: 'none', color: transparentColor },
                     cursor: 'pointer',
-                  }}
+                  })}
                 />
               ) : (
                 <Box
                   ariaHidden
-                  style={{
+                  style={skin.style('handle', {
                     layout: { width: px(36), height: px(5) },
                     material: new SolidMaterial(colorToken('textMuted', 0.45)),
                     corners: corners(999, 'round'),
-                  }}
+                  })}
                 />
               )}
             </Row>
@@ -482,7 +484,7 @@ export function Sheet({
             {children}
           </ScrollView>
           {!ctx.viewport.reducedTransparency && (
-            <GlassRim preset="panel" radiusPx={32} opacity={0.72} />
+            <SkinRim skin={skin} preset="panel" radiusPx={32} opacity={0.72} />
           )}
         </Box>
       </GlassWithinContext.Provider>

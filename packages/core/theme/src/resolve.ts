@@ -2,6 +2,7 @@ import {
   Theme,
   UiTheme,
   type MaterialIR,
+  type PersistentBarGlassConfig,
   type ThemePalette,
   type UiMotionSpec,
 } from '@kazumigx/ir';
@@ -33,6 +34,8 @@ export interface ThemeSelection extends Omit<ThemeSelectionDefaults, 'appearance
   readonly reducedTransparency?: boolean;
   readonly reducedMotion?: boolean;
   readonly highContrast?: boolean;
+  /** Host Liquid Glass tuning handed to material factories (Mizu's control glass reads it). */
+  readonly liquidGlass?: PersistentBarGlassConfig;
   /** Application-scoped layer applied after the theme and before accessibility. */
   readonly overrides?: ThemeLayer;
 }
@@ -88,6 +91,7 @@ export class ResolvedTheme<T extends TokenTree = TokenTree> {
   readonly layers: readonly string[];
   private readonly materials: Readonly<Record<string, MaterialSource>>;
   private readonly reducedTransparency: boolean;
+  private readonly liquidGlass: PersistentBarGlassConfig | undefined;
   private readonly overlay: OverlayPolicy | undefined;
   private readonly densitySpec: DensitySpec | undefined;
   private readonly motionTable: Readonly<Record<string, UiMotionSpec>>;
@@ -160,6 +164,7 @@ export class ResolvedTheme<T extends TokenTree = TokenTree> {
     this.motionTable = mergeMaps(all, (l) => l.motion);
     this.reducedMotion = selection.reducedMotion ?? false;
     this.reducedTransparency = selection.reducedTransparency ?? false;
+    this.liquidGlass = selection.liquidGlass;
 
     for (const { label, layer } of all) {
       for (const [name, spec] of Object.entries(layer.components ?? {})) {
@@ -218,6 +223,7 @@ export class ResolvedTheme<T extends TokenTree = TokenTree> {
             ui: this.ui,
             appearance: this.appearance,
             reducedTransparency: this.reducedTransparency,
+            ...(this.liquidGlass ? { liquidGlass: this.liquidGlass } : {}),
           })
         : source;
     if (value === null) return null;

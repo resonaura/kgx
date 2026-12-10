@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { progressContract, stepperContract } from '@kazumigx/contracts';
+import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
@@ -17,7 +19,6 @@ import {
 } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
 import { Box, Pressable, Text, VectorGraphic } from '../elements.js';
-import { GlassRim } from '../glass-rim.js';
 import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
 import { useInteractivePress } from './press.js';
 
@@ -56,6 +57,7 @@ export function Stepper({
   onValueChange,
 }: StepperProps): React.ReactElement {
   const ctx = useHausUi();
+  const skin = useSkin(stepperContract.name);
   const within = React.useContext(GlassWithinContext);
   const size = useControlSize(explicitSize, 'md');
   const dim = CONTROL_SIZES[size];
@@ -127,7 +129,7 @@ export function Stepper({
           releaseHold();
           if (!disabled && !spent) stepBy(dir);
         }}
-        style={{
+        style={skin.style('button', {
           layout: {
             display: 'inline-flex',
             alignItems: 'center',
@@ -148,7 +150,7 @@ export function Stepper({
                   hover: { material: new SolidMaterial(colorToken('glassWithin')) },
                   pressed: { material: new SolidMaterial(colorToken('glassWithinActive')) },
                 },
-        }}
+        })}
       >
         <Box
           ariaHidden
@@ -194,7 +196,7 @@ export function Stepper({
         press.onPointerCancel?.();
       }}
       style={composeStyles(
-        {
+        skin.style('field', {
           layout: {
             position: 'relative',
             display: 'inline-flex',
@@ -212,18 +214,18 @@ export function Stepper({
           border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
           opacity: disabled ? 0.35 : 1,
           selectNone: true,
-        },
+        }),
         style,
       )}
     >
       {renderHalf(-1, 'Decrease', MINUS_PATH)}
       <Box
         ariaHidden
-        style={{
+        style={skin.style('separator', {
           layout: { width: px(1), height: px(Math.round(dim.height * 0.5)) },
           material: new SolidMaterial(colorToken('separator')),
           pointerEvents: 'none',
-        }}
+        })}
       />
       {renderHalf(1, 'Increase', PLUS_PATH)}
       <Text
@@ -238,7 +240,7 @@ export function Stepper({
         {String(value)}
       </Text>
       {!ctx.viewport.reducedTransparency && (
-        <GlassRim preset="pill" radiusPx={Math.round(dim.height / 2)} opacity={0.55} />
+        <SkinRim skin={skin} preset="pill" radiusPx={Math.round(dim.height / 2)} opacity={0.55} />
       )}
     </Box>
   );
@@ -266,6 +268,7 @@ export function Progress({
   style,
 }: ProgressProps): React.ReactElement {
   const { viewport } = useHausUi();
+  const progressSkin = useSkin(progressContract.name);
   const done = value == null ? undefined : Math.min(1, Math.max(0, max > 0 ? value / max : 0));
 
   return (
@@ -279,32 +282,32 @@ export function Progress({
       className={className}
       dataKind="progress"
       style={composeStyles(
-        {
+        progressSkin.style('track', {
           layout: { position: 'relative', width: pct(100), height: px(6), overflow: 'hidden' },
           material: new SolidMaterial(colorToken('sliderRail')),
           corners: corners(999, 'round'),
-        },
+        }),
         style,
       )}
     >
       {done !== undefined ? (
         <Box
           ariaHidden
-          style={{
+          style={progressSkin.style('fill', {
             layout: { width: pct(Number((done * 100).toFixed(2))), height: pct(100) },
             material: new SolidMaterial(colorToken('controlAccent')),
             corners: corners(999, 'round'),
             transitionMs: 180,
-          }}
+          })}
         />
       ) : (
         <Box
           ariaHidden
-          style={{
+          style={progressSkin.style('fill', {
             layout: { width: pct(38), height: pct(100) },
             material: new SolidMaterial(colorToken('controlAccent')),
             corners: corners(999, 'round'),
-          }}
+          })}
           motion={
             viewport.reducedMotion
               ? undefined

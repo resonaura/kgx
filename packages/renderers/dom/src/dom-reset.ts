@@ -98,6 +98,13 @@ export const HAUS_DOM_RESET_CSS = `
 }
 `.trim();
 
+/** KGX addition: a themed placeholder colour, set per input through `--kgx-placeholder`. */
+export const KGX_DOM_PLACEHOLDER_CSS =
+  ':where([data-kgx-placeholder])::placeholder { color: var(--kgx-placeholder); }';
+
+/** What `ensureDomResetStyle` injects: the Haus reset, then KGX additions. */
+export const DOM_RESET_STYLESHEET = `${HAUS_DOM_RESET_CSS}\n${KGX_DOM_PLACEHOLDER_CSS}`;
+
 /** Idempotently prepends the zero-specificity `@haus/ui` DOM tag reset into `<head>`. */
 export function ensureDomResetStyle(doc?: Document): void {
   const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
@@ -105,6 +112,6 @@ export function ensureDomResetStyle(doc?: Document): void {
   if (targetDoc.head.querySelector(`style[${RESET_STYLE_ATTR}]`)) return;
   const style = targetDoc.createElement('style');
   style.setAttribute(RESET_STYLE_ATTR, '1');
-  style.textContent = HAUS_DOM_RESET_CSS;
+  style.textContent = DOM_RESET_STYLESHEET;
   targetDoc.head.prepend(style);
 }

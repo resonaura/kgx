@@ -69,6 +69,31 @@ Contracted components and the slots they draw:
 | `Switch`   | track, thumb, decoration (rim and drag lens)                     | state off/on                           |
 | `Modal`    | backdrop (else overlay-policy scrim), surface, title, decoration | —                                      |
 
+The rest of the kit uses the generic `useSkin(contract, intents)` hook (`src/design/skin.tsx`):
+
+| Contract    | Components                                | Slots                                          | Intents                    |
+| ----------- | ----------------------------------------- | ---------------------------------------------- | -------------------------- |
+| `dialog`    | `AlertDialog` (`kind: alert`)             | backdrop, surface, title, decoration           | kind modal/alert           |
+| `input`     | `Input`, `Combobox` field                 | `placeholder` (text colour; DOM, RN only)      | size                       |
+| `slider`    | `Slider`                                  | rail, fill, thumb, decoration (rim + lens)     | —                          |
+| `progress`  | `Progress`                                | track, fill                                    | —                          |
+| `select`    | `Select` field                            | field, decoration                              | —                          |
+| `popover`   | `Select`/`Combobox` menus, `Popover`      | surface, option, decoration                    | state idle/active/selected |
+| `segmented` | `SegmentedControl`                        | track, indicator, segment, decoration          | —                          |
+| `tabs`      | `TabBar`                                  | track, indicator, segment, decoration          | —                          |
+| `menu`      | `ActionMenu`, `ContextMenu`               | surface, item, separator, decoration           | tone, state idle/active    |
+| `sheet`     | `Sheet`                                   | backdrop, surface, handle, decoration          | —                          |
+| `stepper`   | `Stepper`                                 | field, button, separator, decoration           | —                          |
+| `toolbar`   | `ToolbarGroup`, `Toolbar` groups          | group, decoration                              | —                          |
+| `sidebar`   | `Sidebar`, `SidebarMenuButton`, separator | surface, item, separator, backdrop, decoration | state idle/active          |
+
+The `window` contract has no kit component; desktop hosts draw it. A plain button inside a group
+draws no decoration of its own (the group does). Without `design` every `useSkin` call returns the
+kit's own style object, so the legacy output cannot drift (165-entry fixture).
+
+The provider's `liquidGlass` settings are part of the resolution (`ThemeSelection.liquidGlass`) and
+reach material factories as `MaterialContext.liquidGlass`; Mizu's `control` glass uses them.
+
 Per slot: **bound** replaces the kit's look (or patches the theme's recipe), **disabled** leaves
 structure only (decoration: nothing), **absent** keeps the kit's look drawn with the theme's
 palette. Missing fills come from the material policy (`control` for the `glass` button intent,

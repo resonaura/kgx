@@ -5,7 +5,13 @@
  */
 
 import { inputContract } from '@kazumigx/contracts';
-import { colorToken, mergeStyleSpecs, type GlassRimStyle, type UiStyleSpec } from '@kazumigx/ir';
+import {
+  colorToken,
+  mergeStyleSpecs,
+  type ColorValue,
+  type GlassRimStyle,
+  type UiStyleSpec,
+} from '@kazumigx/ir';
 import { decoration, pxOf, surface, themed, withPolicyMaterial, type Decoration } from './apply.js';
 import type { DesignState } from './resolve.js';
 import { intentSelection, slotSkin } from './slots.js';
@@ -25,6 +31,8 @@ export interface FieldDesignInput {
 export interface FieldDesign {
   readonly style: UiStyleSpec;
   readonly decoration: Decoration;
+  /** Text colour of a bound `placeholder` slot; undefined keeps the host's default. */
+  readonly placeholder?: ColorValue;
 }
 
 const KIT_FOCUS = { width: 2, style: 'solid', color: colorToken('focusRing') } as const;
@@ -57,5 +65,7 @@ export function designField(input: FieldDesignInput): FieldDesign {
     deco.rim && themed(skin) && height
       ? { ...deco.rim, radiusPx: Math.round(Math.min(corner ?? 0, height / 2)) }
       : deco.rim;
-  return { style, decoration: { ...deco, rim } };
+  const hint = slotSkin(component, 'placeholder', selection);
+  const placeholder = hint.kind === 'skin' ? hint.style.typography?.color : undefined;
+  return { style, decoration: { ...deco, rim }, ...(placeholder ? { placeholder } : {}) };
 }

@@ -160,8 +160,8 @@ export const mizu = defineTheme({
   },
   materials: {
     glass: {
-      control: ({ ui, reducedTransparency }) =>
-        createControlGlassMaterial(ui, undefined, reducedTransparency),
+      control: ({ ui, reducedTransparency, liquidGlass }) =>
+        createControlGlassMaterial(ui, liquidGlass, reducedTransparency),
       card: ({ ui, reducedTransparency }) =>
         createGlassSurfaceMaterial(ui, {
           variant: 'regular',

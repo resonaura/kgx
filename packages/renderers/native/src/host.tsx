@@ -20,7 +20,7 @@ import { UiNode, type UiStyleSpec } from '@kazumigx/ir';
 import type { RenderContext } from '@kazumigx/host';
 import type { HostBoxProps, HostMotionLayerHandle, UiContentHost } from '@kazumigx/host';
 import type { HostSurfacePointerEvent } from '@kazumigx/host';
-import { mergeMotionLayerIntoStyle } from '@kazumigx/host';
+import { mergeMotionLayerIntoStyle, resolveColorToCss } from '@kazumigx/host';
 import { ReactNativeRenderer } from './react-native.js';
 import { assignRef } from '@kazumigx/host';
 import { NativeCanvas } from './canvas/index.js';
@@ -336,6 +336,7 @@ export const REACT_NATIVE_CONTENT_HOST: UiContentHost = {
       id,
       value,
       placeholder,
+      placeholderColor,
       disabled,
       readOnly,
       maxLength,
@@ -355,7 +356,13 @@ export const REACT_NATIVE_CONTENT_HOST: UiContentHost = {
       accessibilityLabel={ariaLabel}
       value={value}
       placeholder={placeholder}
-      placeholderTextColor={context.theme.mode === 'dark' ? '#7d7d85' : '#8a8a8e'}
+      placeholderTextColor={
+        placeholderColor
+          ? resolveColorToCss(placeholderColor, context.theme, false)
+          : context.theme.mode === 'dark'
+            ? '#7d7d85'
+            : '#8a8a8e'
+      }
       editable={!disabled && !readOnly}
       maxLength={maxLength}
       autoFocus={autoFocus}

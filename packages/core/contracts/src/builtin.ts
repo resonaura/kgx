@@ -1,4 +1,5 @@
 import { defineComponentContract } from './contract.js';
+import { KIT_CONTRACTS } from './kit.js';
 
 /*
  * Built-in contracts. Slot sets follow the existing Haus kit composition (packages/ui/src/primitives/kit
@@ -44,6 +45,7 @@ export const switchContract = defineComponentContract({
 export const dialogContract = defineComponentContract({
   name: 'dialog',
   slots: ['backdrop', 'surface', 'title', 'decoration'],
+  intents: { kind: ['modal', 'alert'] },
 });
 
 export const windowContract = defineComponentContract({
@@ -60,4 +62,5 @@ export const BUILTIN_CONTRACTS = [
   switchContract,
   dialogContract,
   windowContract,
+  ...KIT_CONTRACTS,
 ] as const;

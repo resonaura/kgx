@@ -6,7 +6,8 @@
  */
 
 import * as React from 'react';
-import type { RenderContext } from '@kazumigx/host';
+import { resolveColorToCss, type RenderContext } from '@kazumigx/host';
+import type { ColorValue } from '@kazumigx/ir';
 import type {
   HostCheckboxProps,
   HostFileInputProps,
@@ -17,6 +18,21 @@ import type {
 } from '@kazumigx/host';
 import { mergeSurfaceStyle } from './dom-helpers.js';
 import { compileStyleToReactCss } from './react-dom.js';
+
+type PlaceholderVars = React.CSSProperties & { readonly '--kgx-placeholder'?: string };
+
+/** Placeholder colour as a CSS variable read by the reset's `::placeholder` rule; none when unset. */
+function placeholderOf(
+  color: ColorValue | undefined,
+  context: RenderContext,
+  style: React.CSSProperties,
+): { readonly style: PlaceholderVars; readonly attrs: { 'data-kgx-placeholder'?: '' } } {
+  if (!color) return { style, attrs: {} };
+  return {
+    style: { ...style, '--kgx-placeholder': resolveColorToCss(color, context.theme, true) },
+    attrs: { 'data-kgx-placeholder': '' },
+  };
+}
 
 export function DomTextInput({
   props,
@@ -32,8 +48,10 @@ export function DomTextInput({
     { outline: 'none', boxSizing: 'border-box', ...style },
     props.surfaceTokens,
   );
+  const placeholder = placeholderOf(props.placeholderColor, context, mergedStyle);
   const input = (
     <input
+      {...placeholder.attrs}
       ref={props.inputRef as React.Ref<HTMLInputElement> | undefined}
       id={props.id}
       name={props.name}
@@ -92,7 +110,7 @@ export function DomTextInput({
             }
           : undefined
       }
-      style={mergedStyle}
+      style={placeholder.style}
     />
   );
   if (!listId || !props.suggestions?.length) return input;
@@ -134,8 +152,14 @@ export function DomTextArea({
     }
   };
   const { style } = compileStyleToReactCss(props.style ?? {}, context);
+  const placeholder = placeholderOf(props.placeholderColor, context, {
+    outline: 'none',
+    boxSizing: 'border-box',
+    ...style,
+  });
   return (
     <textarea
+      {...placeholder.attrs}
       ref={assignRef}
       id={props.id}
       name={props.name}
@@ -150,7 +174,7 @@ export function DomTextArea({
       aria-label={props.ariaLabel}
       data-haus-kind="textarea"
       onChange={(event) => props.onChange?.(event.target.value)}
-      style={{ outline: 'none', boxSizing: 'border-box', ...style }}
+      style={placeholder.style}
     />
   );
 }

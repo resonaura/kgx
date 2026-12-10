@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { toolbarContract } from '@kazumigx/contracts';
+import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, px } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
 import { composeStyles } from '../../styles/sheet.js';
@@ -16,7 +18,6 @@ import {
 } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
 import { Box, HausLink, Row, Stack, Text } from '../elements.js';
-import { GlassRim } from '../glass-rim.js';
 import { Button } from './button.js';
 import { ButtonGroupContext, useControlSize } from './controllable.js';
 
@@ -227,6 +228,7 @@ export function ToolbarGroup({
   readonly size?: ControlSize;
 }): React.ReactElement {
   const ctx = useHausUi();
+  const skin = useSkin(toolbarContract.name);
   const size = useControlSize(explicitSize, 'md');
   const height = CONTROL_SIZES[size].height;
   return (
@@ -236,7 +238,7 @@ export function ToolbarGroup({
       gapPx={2}
       className={className}
       style={composeStyles(
-        {
+        skin.style('group', {
           layout: {
             position: 'relative',
             height: px(height),
@@ -247,13 +249,13 @@ export function ToolbarGroup({
           corners: corners(999, 'round'),
           border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
           material: createPersistentBarBackdropMaterial(ctx.theme, ctx.liquidGlass),
-        },
+        }),
         style,
       )}
     >
       <ButtonGroupContext.Provider value={true}>{children}</ButtonGroupContext.Provider>
       {!ctx.viewport.reducedTransparency && (
-        <GlassRim preset="pill" radiusPx={height / 2} opacity={0.55} />
+        <SkinRim skin={skin} preset="pill" radiusPx={height / 2} opacity={0.55} />
       )}
     </Row>
   );

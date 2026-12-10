@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { sidebarContract } from '@kazumigx/contracts';
+import { useSkin } from '../../../design/skin.js';
 import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
@@ -112,6 +114,7 @@ export function SidebarMenuButton({
   const within = React.useContext(SidebarWithinContext);
   const item = React.useContext(ItemDisclosureContext);
   const active = isActive ?? (value !== undefined && value === within.value);
+  const skin = useSkin(sidebarContract.name, { state: active ? 'active' : 'idle' });
   const heightPx = size === 'sm' ? 28 : size === 'lg' ? 46 : 34;
 
   return (
@@ -128,7 +131,7 @@ export function SidebarMenuButton({
         else if (item?.collapsible && !within.iconsOnly) item.toggle();
       }}
       style={composeStyles(
-        {
+        skin.style('item', {
           layout: {
             display: 'flex',
             direction: 'row',
@@ -147,7 +150,7 @@ export function SidebarMenuButton({
           states: disabled
             ? undefined
             : { hover: { material: new SolidMaterial(colorToken('glassWithin')) } },
-        },
+        }),
         style,
       )}
     >

@@ -16,6 +16,7 @@ import {
 import { SolidMaterial, colorToken, corners, insets, px } from '@kazumigx/ir';
 import { defineRecipe } from '@kazumigx/styles';
 import { defineComponentRecipe, defineTheme, defineTokens, slot } from '@kazumigx/theme';
+import { baseKit } from './kit.js';
 
 export const baseTokens = defineTokens({
   control: {
@@ -122,7 +123,17 @@ export const base = defineTheme({
       },
     }),
     ...defineComponentRecipe(switchContract, { slots: { decoration: slot.disabled } }),
-    ...defineComponentRecipe(dialogContract, { slots: { decoration: slot.disabled } }),
+    ...defineComponentRecipe(dialogContract, {
+      slots: {
+        surface: slot.style({
+          material: new SolidMaterial(colorToken('surfaceElevated')),
+          border: { width: 1, color: colorToken('border') },
+          corners: square,
+        }),
+        decoration: slot.disabled,
+      },
+    }),
     ...defineComponentRecipe(windowContract, { slots: { decoration: slot.disabled } }),
+    ...baseKit,
   },
 });

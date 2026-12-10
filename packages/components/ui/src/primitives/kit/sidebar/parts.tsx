@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { sidebarContract } from '@kazumigx/contracts';
+import { useSkin } from '../../../design/skin.js';
 import { colorToken, corners, insets, pct, px, transparentColor } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
@@ -136,15 +138,16 @@ export function SidebarSeparator({
   className,
   style,
 }: Omit<SidebarPartProps, 'children'>): React.ReactElement {
+  const skin = useSkin(sidebarContract.name);
   return (
     <Divider
       id={id}
       className={className}
       style={composeStyles(
-        {
+        skin.style('separator', {
           layout: { margin: insets(4, 10) },
           material: new SolidMaterial(colorToken('separator')),
-        },
+        }),
         style,
       )}
     />

@@ -8,11 +8,11 @@ import { base } from '../src/index.js';
 describe('Base theme', () => {
   const r = resolveTheme(base);
 
-  it('instantiates no decoration for any built-in component', () => {
+  it('disables decoration on every built-in component', () => {
     for (const contract of BUILTIN_CONTRACTS) {
       const slots: readonly string[] = contract.slots;
       if (!slots.includes('decoration')) continue;
-      expect(r.component(contract.name).slot('decoration').state, contract.name).not.toBe('bound');
+      expect(r.component(contract.name).slot('decoration').state, contract.name).toBe('disabled');
     }
   });
 

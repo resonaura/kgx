@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { segmentedContract, tabsContract } from '@kazumigx/contracts';
+import { SkinRim, useSkin } from '../../design/skin.js';
 import {
   colorToken,
   corners,
@@ -29,7 +31,6 @@ import {
 } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
 import { Box, HausLink, Pressable, Stack, Text } from '../elements.js';
-import { GlassRim } from '../glass-rim.js';
 import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
 import { LensOverlay } from './lens-overlay.js';
 import { useSlidingLensRail, type LensRailSlot } from './lens-rail.js';
@@ -77,6 +78,7 @@ export function SegmentsEngine<T extends string = string>({
   const ctx = useHausUi();
   const within = React.useContext(GlassWithinContext);
   const segmented = kind === 'segmented';
+  const skin = useSkin(segmented ? segmentedContract.name : tabsContract.name);
   const size = useControlSize(explicitSize, 'md');
   const controlDim = CONTROL_SIZES[size];
   const hasIcons = !segmented && items.some((item) => item.icon !== undefined);
@@ -201,7 +203,7 @@ export function SegmentsEngine<T extends string = string>({
       onPointerUpEvent={rail.onPointerUpEvent}
       onPointerCancel={rail.onPointerCancel}
     >
-      {backdropGlassMaterial && (
+      {backdropGlassMaterial && skin.kind('track') === 'default' && (
         <Box
           ariaHidden
           dataAttrs={{ 'data-haus-segment-backdrop': 'glass' }}
@@ -215,7 +217,7 @@ export function SegmentsEngine<T extends string = string>({
       )}
       <Box
         ariaHidden
-        style={{
+        style={skin.style('track', {
           layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
           material: segmented
             ? backdropGlassMaterial || hasCustomMaterial
@@ -254,12 +256,13 @@ export function SegmentsEngine<T extends string = string>({
                 ],
               }),
           pointerEvents: 'none',
-        }}
+        })}
       >
         {(segmented
           ? ctx.theme.mode === 'dark' && !backdropGlassMaterial && !hasCustomMaterial
           : true) && (
-          <GlassRim
+          <SkinRim
+            skin={skin}
             preset="pill"
             radiusPx={999}
             continuous={false}
@@ -273,7 +276,7 @@ export function SegmentsEngine<T extends string = string>({
           ariaHidden
           motionLayer={rail.initialPillLayer}
           motionLayerRef={rail.pillLayerRef}
-          style={{
+          style={skin.style('indicator', {
             layout: {
               position: 'absolute',
               inset: { top: px(0), left: px(0) },
@@ -308,10 +311,10 @@ export function SegmentsEngine<T extends string = string>({
             corners: corners(999, 'round'),
             shadows: [{ offsetX: 0, offsetY: 1, blurRadius: 4, color: rgba(0, 0, 0, 0.12) }],
             pointerEvents: 'none',
-          }}
+          })}
         >
           {!segmented && (
-            <GlassRim preset="pill" radiusPx={999} continuous={false} opacity={0.68} />
+            <SkinRim skin={skin} preset="pill" radiusPx={999} continuous={false} opacity={0.68} />
           )}
         </Box>
       )}
@@ -393,7 +396,7 @@ export function SegmentsEngine<T extends string = string>({
           </Box>
         );
 
-        const itemStyle: UiStyleSpec = {
+        const itemStyle: UiStyleSpec = skin.style('segment', {
           layout: {
             position: 'relative',
             zIndex: 1,
@@ -414,7 +417,7 @@ export function SegmentsEngine<T extends string = string>({
           opacity: item.disabled ? 0.38 : 1,
           cursor: item.disabled ? 'default' : 'pointer',
           selectNone: true,
-        };
+        });
 
         return (
           <Box
@@ -463,7 +466,7 @@ export function SegmentsEngine<T extends string = string>({
 
       <LensOverlay
         controller={rail.lensController}
-        enabled={rail.shown && !ctx.viewport.reducedTransparency}
+        enabled={rail.shown && !ctx.viewport.reducedTransparency && skin.enabled('decoration')}
         material={lensMaterial}
         corners={corners(999, 'round')}
         shadows={lensShadows}

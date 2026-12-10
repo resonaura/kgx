@@ -877,6 +877,23 @@
     "packages/components/ui/src/primitives/kit/input.tsx",
     "packages/components/ui/src/primitives/kit/checkbox.tsx",
     "packages/components/ui/src/primitives/kit/switch.tsx",
-    "packages/components/ui/src/primitives/kit/modal.tsx"
+    "packages/components/ui/src/primitives/kit/modal.tsx",
+    "packages/components/ui/src/primitives/kit/alert.tsx",
+    "packages/components/ui/src/primitives/kit/context-menu.tsx",
+    "packages/components/ui/src/primitives/kit/menu.tsx",
+    "packages/components/ui/src/primitives/kit/picker/menu.tsx",
+    "packages/components/ui/src/primitives/kit/segments.tsx",
+    "packages/components/ui/src/primitives/kit/select.tsx",
+    "packages/components/ui/src/primitives/kit/sheet.tsx",
+    "packages/components/ui/src/primitives/kit/sidebar/context.tsx",
+    "packages/components/ui/src/primitives/kit/sidebar/menu.tsx",
+    "packages/components/ui/src/primitives/kit/sidebar/parts.tsx",
+    "packages/components/ui/src/primitives/kit/slider.tsx",
+    "packages/components/ui/src/primitives/kit/stepper.tsx",
+    "packages/components/ui/src/primitives/kit/toolbar.tsx",
+    "packages/core/host/src/host.ts",
+    "packages/renderers/dom/src/dom-inputs.tsx",
+    "packages/renderers/dom/src/dom-reset.ts",
+    "packages/renderers/native/src/host.tsx"
   ]
 }

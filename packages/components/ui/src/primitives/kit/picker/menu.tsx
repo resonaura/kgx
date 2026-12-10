@@ -6,6 +6,8 @@
  */
 
 import * as React from 'react';
+import { popoverContract } from '@kazumigx/contracts';
+import { SkinRim, useSkin } from '../../../design/skin.js';
 import { colorToken, corners, insets, pct, px, rgba, transparentColor } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { HostKeyEvent } from '@kazumigx/host';
@@ -16,7 +18,6 @@ import { createControlGlassMaterial } from '../../../tokens/controls.js';
 import { useHausUi } from '../../context.js';
 import { Box, Pressable, ScrollView, Text, VectorGraphic } from '../../elements.js';
 import { HausPopover } from '../../feedback.js';
-import { GlassRim } from '../../glass-rim.js';
 import { createSpring } from '../spring.js';
 
 const CHECK_MARK = [{ d: 'm3.5 8.5 3 3 6-7' }] as const;
@@ -111,6 +112,7 @@ export function PickerPopover({
   children,
 }: PickerPopoverProps): React.ReactElement {
   const ctx = useHausUi();
+  const skin = useSkin(popoverContract.name);
   const [resolvedPlacement, setResolvedPlacement] = React.useState<
     'top' | 'bottom' | 'left' | 'right'
   >('bottom');
@@ -148,32 +150,36 @@ export function PickerPopover({
       onOpenChange={onOpenChange}
       anchorStyle={anchorStyle}
       trigger={trigger}
-      style={{
-        layout: {
-          width:
-            role === 'dialog'
-              ? px(Math.max(0, Math.min(minWidth, ctx.viewport.width - 24)))
-              : undefined,
-          minWidth: px(Math.max(0, Math.min(minWidth, ctx.viewport.width - 24))),
-          maxWidth: px(Math.max(0, ctx.viewport.width - 24)),
-          padding: insets(0),
-          overflow: 'hidden',
+      style={skin.style(
+        'surface',
+        {
+          layout: {
+            width:
+              role === 'dialog'
+                ? px(Math.max(0, Math.min(minWidth, ctx.viewport.width - 24)))
+                : undefined,
+            minWidth: px(Math.max(0, Math.min(minWidth, ctx.viewport.width - 24))),
+            maxWidth: px(Math.max(0, ctx.viewport.width - 24)),
+            padding: insets(0),
+            overflow: 'hidden',
+          },
+          material: glassMaterial,
+          corners: corners(PICKER_RADIUS_PX, 'superellipse', 1.4),
+          border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+          // Explicitly clear `popoverStyles.surface.shadows` so neither DOM nor GPUI paints a
+          // drop-shadow quad behind the glass surface, matching `<Button variant="glass">`.
+          shadows: [],
+          opacity: progress,
+          transform: {
+            scale: Number((0.9 + 0.1 * progress).toFixed(3)),
+            translateY: Number(((1 - progress) * (isAbove ? 6 : -6)).toFixed(2)),
+            originX: 0.5,
+            originY: isAbove ? 1 : 0,
+          },
+          pointerEvents: !open ? 'none' : undefined,
         },
-        material: glassMaterial,
-        corners: corners(PICKER_RADIUS_PX, 'superellipse', 1.4),
-        border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-        // Explicitly clear `popoverStyles.surface.shadows` so neither DOM nor GPUI paints a
-        // drop-shadow quad behind the glass surface, matching `<Button variant="glass">`.
-        shadows: [],
-        opacity: progress,
-        transform: {
-          scale: Number((0.9 + 0.1 * progress).toFixed(3)),
-          translateY: Number(((1 - progress) * (isAbove ? 6 : -6)).toFixed(2)),
-          originX: 0.5,
-          originY: isAbove ? 1 : 0,
-        },
-        pointerEvents: !open ? 'none' : undefined,
-      }}
+        ['overlay', 'surface'],
+      )}
     >
       <Box
         style={{
@@ -205,7 +211,7 @@ export function PickerPopover({
           </Box>
         </ScrollView>
         {!ctx.viewport.reducedTransparency && (
-          <GlassRim preset="control" radiusPx={PICKER_RADIUS_PX} opacity={0.14} />
+          <SkinRim skin={skin} preset="control" radiusPx={PICKER_RADIUS_PX} opacity={0.14} />
         )}
       </Box>
     </HausPopover>
@@ -238,6 +244,9 @@ export function PickerOptionRow({
   onActivate,
   onKeyDown,
 }: PickerOptionRowProps): React.ReactElement {
+  const skin = useSkin(popoverContract.name, {
+    state: selected ? 'selected' : highlighted ? 'active' : 'idle',
+  });
   return (
     <Pressable
       id={id}
@@ -249,7 +258,7 @@ export function PickerOptionRow({
       onPointerEnter={onPointerEnter}
       onActivate={onActivate}
       onKeyDown={onKeyDown}
-      style={{
+      style={skin.style('option', {
         layout: {
           display: 'flex',
           direction: 'row',
@@ -267,7 +276,7 @@ export function PickerOptionRow({
         border: { width: 0, style: 'none', color: transparentColor },
         opacity: disabled ? 0.38 : 1,
         cursor: disabled ? 'default' : 'pointer',
-      }}
+      })}
     >
       <Text
         size={13.5}

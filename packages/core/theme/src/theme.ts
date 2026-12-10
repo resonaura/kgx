@@ -1,5 +1,6 @@
 import type {
   MaterialIR,
+  PersistentBarGlassConfig,
   SurfaceMaterial,
   ThemeDefinition,
   UiMotionSpec,
@@ -24,6 +25,8 @@ export interface MaterialContext {
   readonly ui: UiTheme;
   readonly appearance: Appearance;
   readonly reducedTransparency: boolean;
+  /** The host's Liquid Glass settings, when the application supplies them. */
+  readonly liquidGlass?: PersistentBarGlassConfig;
 }
 
 /**

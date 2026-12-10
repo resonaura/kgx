@@ -25,6 +25,7 @@ import {
 import { defineRecipe } from '@kazumigx/styles';
 import { defineComponentRecipe, defineThemePreset, extendTheme, slot } from '@kazumigx/theme';
 import { base } from '@kazumigx/theme-base';
+import { classicKit } from './kit.js';
 
 const face = rgba(192, 192, 192);
 const highlight = rgba(255, 255, 255);
@@ -190,6 +191,15 @@ export const classic = extendTheme(base, {
         titlebar: titlebar(navy, navy),
         decoration: slot.disabled,
       },
+    }),
+    ...classicKit({
+      face,
+      well: highlight,
+      selection: navy,
+      selectionText: highlight,
+      raised,
+      sunken,
+      square,
     }),
   },
   variants: {
