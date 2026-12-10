@@ -189,37 +189,41 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 
 ## Phase 5 — Haus runs on KGX (owner order 2026-12-10: first this, then K5.3, then Phase 6–7)
 
-Handoff state (2026-12-10): Haus `codex/platform` @ `ee45dc1a`, tree clean except `.claude/`.
-KGX `main` @ `a779251`, pushed only up to `6b34864`. Uncommitted in KGX: the K6.0 items below.
+Handoff state (2026-12-10): Haus branch `kgx` (from `ee45dc1a`), all migration work uncommitted
+(Haus commits wait for the owner). KGX `main` pushed; release 0.1.0-alpha.0 dispatched from
+`bc6a06a` after the dry run passed.
 
 - [ ] K5.0 Real fix for the macOS 27 addon load failure ("mis-aligned LINKEDIT string pool":
       string table offset % 8 == 4 from an odd indirect-symbol count; Apple ld and rust-lld both).
-      Local workaround only: pad 4 bytes before the string table, fix `LC_SYMTAB.stroff` and the
-      LINKEDIT size, re-sign ad hoc. Needed before shipping the addon from the registry
+      Release CI now runs `tooling/native/linkedit.ts` on the macOS binaries before upload (it
+      moves an aligned copy of the string table to the end when other data follows it). Still
+      to verify: the registry's `@kgx/native-darwin-arm64` loads on macOS 27 without local fixes
 - [+] K5.1 Haus fixes after the extraction: none missing. The extraction source is Haus
   `d77fe0d7` (`docs/migration/extraction-manifest.md`), Haus's last UI commit; later Haus
   commits touch only scripts. Spot diff (names normalised, CRLF ignored) of the legacy Windows
   files from `ba72e878`, `57e8cbf7`, `e7eaa298`, `030fc844`, `461ee3fe` and `93580b8f`: identical
 - [~] K5.2 Haus consumes KGX from the registry (Haus plan P70), branch `kgx` in Haus.
-  Owner rules (2026-12-10): - **No re-exports.** Haus imports every framework name straight from the `@kgx/*` package
-  that defines it. `@haus/ui` keeps only Haus's own code and entries (components, controls,
-  categories, formatters, tokens, web, HA charts, camera filmstrip, brand icons); its
-  framework entries (primitives, ir, renderers, native, canvas, styles, compiler,
-  generated) are deleted, not turned into re-export files. No alias files in Haus either. - Haus uses the `Kgx*` names (`useKgxUi`, `KgxCard`, `KGX_CONTENT_HOST`, …), not the
-  `Haus*` twins, so K5.3 can delete the twins without touching Haus. - Platform features belong to KazumiGX: haptics and the Touch Bar are `@kgx/haptics` and
-  `@kgx/touchbar` (Haus's `packages/haptics` and `packages/touchbar` are deleted), and so is
-  every other generic "mega feature" (see K5.4). - Haus's own layouts and screens stay (owner: do not remove them).
-  Done in the working tree, not committed: framework sources and 18 duplicated tests deleted
-  (KGX carries them case for case; tests with Haus-only cases stay in Haus); `@gpuix/*`,
-  `@haus/haptics`, `@haus/touchbar` → `@kgx/*`; `Gpui*`/`GPUIX*` → `Kgx*`/`KGX*`; manifests,
-  turbo, workspace, Dockerfile (copies `.npmrc`) updated. Still to do: per-name import
-  rewrite against the KGX export index, Haus host composition (Haus declares
-  `renderCameraFilmstrip` through `UiHostExtensions` and composes `KGX_CONTENT_HOST` +
-  `KGX_CANVAS_HOST` + its filmstrip), `pnpm install` from the registry, CI workflows
-  (`build.yml` built the engine from `packages/gpui`), legacy Windows builds (Haus scripts
-  read `packages/gpui/vendor`; move them onto KGX `packages/hosts/legacy` with
-  `products/haus.json`), then Haus `pnpm check`, Electron, native desktop, web and mobile
+  Owner rules (2026-12-10):
+  - **No re-exports.** Haus imports every framework name straight from the `@kgx/*` package
+    that defines it. `@haus/ui` keeps only Haus's own code and entries (components, controls,
+    categories, formatters, tokens, web, HA charts, camera filmstrip, brand icons); its
+    framework entries are deleted, not turned into re-export or alias files.
+  - Haus uses the `Kgx*` names, not the `Haus*` twins, so K5.3 can delete the twins.
+  - Platform features belong to KazumiGX: `@kgx/haptics`, `@kgx/touchbar` (Haus's packages are
+    deleted; Haus calls `configureTouchBar` with its own namespace and labels), and every other
+    generic feature (K5.4).
+  - Haus's own layouts and screens stay.
+
+  Done in the Haus working tree: framework sources and 18 duplicated tests deleted; every
+  framework import points at its defining `@kgx/*` package under its `Kgx*` name; Haus hosts
+  (`HAUS_CONTENT_HOST` = `KGX_CONTENT_HOST` + `KGX_CANVAS_HOST` + filmstrip, `HAUS_DOM_HOST`)
+  declare `renderCameraFilmstrip` through `UiHostExtensions`; manifests, turbo, workspace,
+  Dockerfile and `build.yml` (no engine build, addon check against `@kgx/native`, notices from
+  the package) updated; legacy Windows scripts and workflow build from a pinned KGX checkout
+  (`KGX_ROOT`) and run KGX's PE verifiers (Haus's copies deleted). Still to do: release,
+  `pnpm install`, typecheck, tests, `pnpm check`, Electron, native desktop, web and mobile
   builds. Acceptance: all green; no production Hub, device or HomeKit touched
+
 - [ ] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
       public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` and delete the `Haus*`
       twins (Haus already uses `Kgx*`, K5.2), rename `--haus-*` CSS variables, the `haus`
@@ -232,6 +236,18 @@ KGX `main` @ `a779251`, pushed only up to `6b34864`. Uncommitted in KGX: the K6.
       `@kgx/materials`, menus) and for more generic ones. Haus keeps domain code only: cameras,
       filmstrip, intercom, HA charts, brand icons, Hub hooks. Ship in the next alpha and switch
       Haus imports to it
+      Also move here: Haus's framework tests that remain (picker-gpui, shader/backdrop,
+      canvas-and-terminal, universal-canvas, controls/select, part of effects) and Haus
+      `docs/architecture/gpui/compositor.md` (engine architecture, still in Haus paths)
+- [ ] K5.5 Legacy Windows host usable by an app outside this repository. Today Haus keeps its
+      own copies of `packages/hosts/legacy/build/*` pointed at a KGX checkout, because these
+      assume one repository root (`products/haus.json`, `apps/desktop` paths). Split the app
+      root (bundle entry, output, version, product file) from the engine root, then let Haus
+      run them with its own product file and delete its copies. Fix `host-legacy/build.rs`
+      and `tests/legacy_host_e2e.rs` too: their bundle fallback (`ancestors().nth(6)` +
+      `apps/desktop/out/kgx-legacy`) no longer reaches any app, so a build without
+      `HAUS_LEGACY_BUNDLE_GZ` silently embeds an empty bundle. Add KGX CI for
+      `kgx_windows_legacy` and host-legacy tests (only Haus's workflow runs them now)
 
 ## Phase 6 — Themes and kit
 
