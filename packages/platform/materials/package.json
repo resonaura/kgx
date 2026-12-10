@@ -1,0 +1,38 @@
+{
+  "name": "@kazumigx/platform-materials",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "sideEffects": false,
+  "description": "Native window materials: AppKit Liquid Glass/vibrancy, Windows DWM acrylic, Linux shell blur (Blur My Shell, KWin, Hyprland, YuzuOS).",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./linux": {
+      "types": "./src/linux/index.ts",
+      "development": "./src/linux/index.ts",
+      "default": "./dist/linux/index.js"
+    },
+    "./windows": {
+      "types": "./src/windows/index.ts",
+      "development": "./src/windows/index.ts",
+      "default": "./dist/windows/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "koffi": "^3.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}

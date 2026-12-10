@@ -46,7 +46,11 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K3.3b Engine drag test (Haus lens-drag GPUIX case, dock part stays in Haus); optional
   `@kazumigx/canvas-kgx` (`KGX_CANVAS_HOST`) and `@kazumigx/terminal`; Haus canvas-and-terminal
   test ported (5/5)
-- [ ] K3.4 Electron host · [ ] K3.6 Canvas WASM · [ ] charts, three.js canvas packages
+- [+] K3.4a `@kazumigx/platform-materials`: AppKit glass/vibrancy, Windows DWM/acrylic, Linux shell
+  blur from Haus `src/platform` (6 Haus test files, 28/28); host types and logger local, YuzuOS id
+  configurable, Windows paths take a structural `NativeWindow` instead of Electron
+- [~] K3.4b `@kazumigx/host-electron` (window chrome, safe external URLs, recovery, typed IPC)
+- [ ] K3.6 Canvas WASM · [ ] charts, three.js canvas packages
 - [+] K3.5 React Native renderer (Haus differential fixture); Reanimated motion not yet verified
 - [ ] K3.7 KGX names alongside `Haus*` identifiers (`HausUiProvider`, `createHausUiTheme`, `--haus-*`)
 - [ ] K3.8 Generalize haptics/touchbar identifiers (Touch Bar title, socket dir, ObjC/Android names)

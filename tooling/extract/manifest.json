@@ -131,6 +131,169 @@
       "exclude": ["package.json"]
     },
     {
+      "from": "apps/desktop/src/platform/appkit.ts",
+      "to": "packages/platform/materials/src/appkit.ts",
+      "header": true,
+      "rewrites": [
+        ["'@haus/host/types'", "'./types.js'"],
+        ["'@haus/host/logging/logger'", "'./log.js'"],
+        ["from '\\./([a-z-]+)'", "from './$1.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/sidebar.ts",
+      "to": "packages/platform/materials/src/sidebar.ts",
+      "header": true,
+      "rewrites": [
+        ["'@haus/host/types'", "'./types.js'"],
+        ["'@haus/host/logging/logger'", "'./log.js'"],
+        ["from '\\./([a-z-]+)'", "from './$1.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/backdrop.ts",
+      "to": "packages/platform/materials/src/backdrop.ts",
+      "header": true,
+      "rewrites": [
+        ["'@haus/host/types'", "'./types.js'"],
+        ["'@haus/host/logging/logger'", "'./log.js'"],
+        ["from '\\./([a-z-]+)'", "from './$1.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/materials.ts",
+      "to": "packages/platform/materials/src/materials.ts",
+      "header": true,
+      "rewrites": [
+        ["'@haus/host/types'", "'./types.js'"],
+        ["'@haus/host/logging/logger'", "'./log.js'"],
+        ["from '\\./([a-z-]+)'", "from './$1.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/linux/shell-material.ts",
+      "to": "packages/platform/materials/src/linux/shell-material.ts",
+      "header": true,
+      "rewrites": [
+        ["'@haus/host/types'", "'../types.js'"],
+        ["'@haus/host/logging/logger'", "'../log.js'"],
+        ["from '\\./([a-z-]+)'", "from './$1.js'"],
+        [
+          "export const YUZUOS_UUID = 'yuzuos@resonaura\\.local';",
+          "export { YUZUOS_UUID } from './yuzuos-id.js';"
+        ]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/linux/window-controls.ts",
+      "to": "packages/platform/materials/src/linux/window-controls.ts",
+      "header": true,
+      "rewrites": [
+        ["'@haus/host/types'", "'../types.js'"],
+        ["'@haus/host/logging/logger'", "'../log.js'"],
+        ["from '\\./([a-z-]+)'", "from './$1.js'"],
+        [
+          "export const YUZUOS_UUID = 'yuzuos@resonaura\\.local';",
+          "import { YUZUOS_UUID } from './yuzuos-id.js';\nexport { YUZUOS_UUID };"
+        ]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/linux/yuzuos-appearance.ts",
+      "to": "packages/platform/materials/src/linux/yuzuos-appearance.ts",
+      "header": true,
+      "rewrites": [
+        ["'@haus/host/types'", "'../types.js'"],
+        ["'@haus/host/logging/logger'", "'../log.js'"],
+        ["from '\\./([a-z-]+)'", "from './$1.js'"],
+        [
+          "const UUID = 'yuzuos@resonaura\\.local';",
+          "import { YUZUOS_UUID as UUID } from './yuzuos-id.js';"
+        ]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/windows/acrylic.ts",
+      "to": "packages/platform/materials/src/windows/acrylic.ts",
+      "header": true,
+      "rewrites": [
+        ["'@haus/host/types'", "'../types.js'"],
+        ["'@haus/host/logging/logger'", "'../log.js'"],
+        ["from '\\./([a-z-]+)'", "from './$1.js'"],
+        [
+          "import type \\{ BrowserWindow \\} from 'electron';",
+          "import type { NativeWindow as BrowserWindow } from '../types.js';"
+        ],
+        [
+          "import \\{ createRequire \\} from 'node:module';",
+          "import { createRequire } from 'node:module';\nimport { release } from 'node:os';"
+        ],
+        [
+          "process\\.getSystemVersion\\(\\)",
+          "((process as { getSystemVersion?: () => string }).getSystemVersion?.() ?? release())"
+        ]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/backdrop.test.ts",
+      "to": "packages/platform/materials/test/backdrop.test.ts",
+      "header": true,
+      "rewrites": [
+        ["from '\\./([a-z-]+)(?:\\.js)?'", "from '../src/$1.js'"],
+        ["'@haus/host/types'", "'../src/types.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/materials.test.ts",
+      "to": "packages/platform/materials/test/materials.test.ts",
+      "header": true,
+      "rewrites": [
+        ["from '\\./([a-z-]+)(?:\\.js)?'", "from '../src/$1.js'"],
+        ["'@haus/host/types'", "'../src/types.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/linux/shell-material.test.ts",
+      "to": "packages/platform/materials/test/linux/shell-material.test.ts",
+      "header": true,
+      "rewrites": [
+        ["from '\\./([a-z-]+)(?:\\.js)?'", "from '../../src/linux/$1.js'"],
+        ["'@haus/host/types'", "'../../src/types.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/linux/window-controls.test.ts",
+      "to": "packages/platform/materials/test/linux/window-controls.test.ts",
+      "header": true,
+      "rewrites": [
+        ["from '\\./([a-z-]+)(?:\\.js)?'", "from '../../src/linux/$1.js'"],
+        ["'@haus/host/types'", "'../../src/types.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/linux/yuzuos-appearance.test.ts",
+      "to": "packages/platform/materials/test/linux/yuzuos-appearance.test.ts",
+      "header": true,
+      "rewrites": [
+        ["from '\\./([a-z-]+)(?:\\.js)?'", "from '../../src/linux/$1.js'"],
+        ["'@haus/host/types'", "'../../src/types.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/windows/acrylic.test.ts",
+      "to": "packages/platform/materials/test/windows/acrylic.test.ts",
+      "header": true,
+      "rewrites": [
+        ["from '\\./([a-z-]+)(?:\\.js)?'", "from '../../src/windows/$1.js'"],
+        ["'@haus/host/types'", "'../../src/types.js'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/platform/linux/fixtures",
+      "to": "packages/platform/materials/test/linux/fixtures",
+      "header": false
+    },
+    {
       "from": "packages/ui/src/renderers/contract.ts",
       "to": "packages/core/host/src/contract.ts",
       "header": true,

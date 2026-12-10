@@ -38,6 +38,10 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
 - **`@kazumigx/compiler`** — Tailwind and HeroUI source compilers producing IR (no runtime CSS).
 - **`@kazumigx/haptics`, `@kazumigx/touchbar`** — platform services, verbatim from Haus (still
   carry Haus identifiers; see PLAN K3.8).
+- **`@kazumigx/platform-materials`** — native window materials for any desktop host: AppKit
+  Liquid Glass/vibrancy (`koffi`), Windows 11 DWM / Windows 10 acrylic, Linux Blur My Shell, KWin,
+  Hyprland and YuzuOS. Depends on no host or Electron: Windows paths take a `NativeWindow`
+  (`BrowserWindow` satisfies it); diagnostics go through `configurePlatformLogger`.
 - **`@kazumigx/host`** — the host-adapter contract every renderer implements (`UiHostAdapter`,
   `UiContentHost`, media/scroll/typography helpers). Apps add leaves by augmenting
   `UiHostExtensions`; composed video takes an injected `HostMediaComposer`.
