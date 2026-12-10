@@ -11,6 +11,11 @@
       "types": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./helpers": {
+      "types": "./src/dom-helpers.ts",
+      "development": "./src/dom-helpers.ts",
+      "default": "./dist/dom-helpers.js"
     }
   },
   "files": [

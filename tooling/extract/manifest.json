@@ -296,6 +296,384 @@
         ],
         ["'\\.\\./gpui/vector\\.js'", "'@kazumigx/host'"]
       ]
+    },
+    {
+      "from": "packages/ui/src/primitives",
+      "to": "packages/components/ui/src/primitives",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
+        ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ],
+      "exclude": ["brand-port.ts"]
+    },
+    {
+      "from": "packages/ui/src/styles",
+      "to": "packages/components/ui/src/styles",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
+        ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ],
+      "exclude": []
+    },
+    {
+      "from": "packages/ui/src/tokens",
+      "to": "packages/components/ui/src/tokens",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
+        ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ],
+      "exclude": ["controls.ts"]
+    },
+    {
+      "from": "packages/ui/src/generated",
+      "to": "packages/components/ui/src/generated",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
+        ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ],
+      "exclude": ["compiled-shaders.ts"]
+    },
+    {
+      "from": "packages/ui/src/controls/haptics.ts",
+      "to": "packages/components/ui/src/controls/haptics.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
+        ["'@haus/touchbar/react'", "'@kazumigx/touchbar/react'"],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/haptics-activation.test.ts",
+      "to": "packages/components/ui/test/haptics-activation.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/haptics-detent.test.ts",
+      "to": "packages/components/ui/test/haptics-detent.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/oop-ui-system.test.ts",
+      "to": "packages/components/ui/test/oop-ui-system.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/modal-overlay.test.ts",
+      "to": "packages/components/ui/test/modal-overlay.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/dom-popover.test.ts",
+      "to": "packages/components/ui/test/dom-popover.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/host-adapter.test.ts",
+      "to": "packages/components/ui/test/host-adapter.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/controls/button.test.tsx",
+      "to": "packages/components/ui/test/controls/button.test.tsx",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/controls/surfaces.test.tsx",
+      "to": "packages/components/ui/test/controls/surfaces.test.tsx",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/controls/button-contrast.test.ts",
+      "to": "packages/components/ui/test/controls/button-contrast.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/controls/lens-drag.test.ts",
+      "to": "packages/components/ui/test/controls/lens-drag.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/controls/kit-components.test.ts",
+      "to": "packages/components/ui/test/controls/kit-components.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/renderers/dom-helpers\\.js'", "'@kazumigx/renderer-dom/helpers'"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'@haus/haptics'", "'@kazumigx/haptics'"],
+        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/compiler",
+      "to": "packages/core/compiler/src",
+      "header": true,
+      "rewrites": [["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"]]
     }
   ],
   "protect": [
@@ -305,6 +683,12 @@
     "packages/renderers/dom/src/video.tsx",
     "packages/renderers/dom/src/dom-liquid-glass.tsx",
     "packages/renderers/dom/src/shader/index.ts",
-    "packages/renderers/dom/src/motion/imperative.tsx"
+    "packages/renderers/dom/src/motion/imperative.tsx",
+    "packages/components/ui/src/primitives/context.tsx",
+    "packages/components/ui/src/primitives/media.tsx",
+    "packages/components/ui/src/primitives/index.ts",
+    "packages/components/ui/test/host-adapter.test.ts",
+    "packages/components/ui/test/controls/kit-components.test.ts",
+    "packages/components/ui/test/controls/lens-drag.test.ts"
   ]
 }

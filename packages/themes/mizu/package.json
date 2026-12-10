@@ -11,6 +11,12 @@
       "development": "./src/index.ts",
       "react-native": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./controls": {
+      "types": "./src/controls.ts",
+      "development": "./src/controls.ts",
+      "react-native": "./src/controls.ts",
+      "default": "./dist/controls.js"
     }
   },
   "files": [

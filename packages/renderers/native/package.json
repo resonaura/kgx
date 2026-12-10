@@ -12,6 +12,12 @@
       "react-native": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./compilers": {
+      "types": "./src/compilers.ts",
+      "react-native": "./src/compilers.ts",
+      "development": "./src/compilers.ts",
+      "default": "./dist/compilers.js"
     }
   },
   "files": [
