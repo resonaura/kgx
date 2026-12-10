@@ -196,20 +196,26 @@ KGX `main` @ `a779251`, pushed only up to `6b34864`. Uncommitted in KGX: the K6.
       string table offset % 8 == 4 from an odd indirect-symbol count; Apple ld and rust-lld both).
       Local workaround only: pad 4 bytes before the string table, fix `LC_SYMTAB.stroff` and the
       LINKEDIT size, re-sign ad hoc. Needed before shipping the addon from the registry
-- [ ] K5.1 Port Haus UI/engine fixes made after the extraction into KGX first, if missing:
-      `d77fe0d7` (stacked inset shadows in CSS order on GPUIX), `93580b8f` (continuous-corner SDF
-      vs GlassRim, gpui_soft, JS idle loop), `ba72e878`/`57e8cbf7`/`e7eaa298`/`030fc844`/
-      `c44d27ff`/`461ee3fe`/`ba67bdd4` (legacy Windows build fixes). Diff Haus `packages/gpui` and the framework folders of `packages/ui/src` (primitives, ir, renderers, charts, canvas, shaders, styles, gpui, native, web, controls, compiler, generated, tokens) against KGX before deleting anything
-- [ ] K5.2 Haus consumes KGX from the registry (Haus plan entry P70). Delete from Haus what KGX
-      owns: `packages/gpui` (engine → `@kgx/engine`, `@kgx/native`, `@kgx/react`),
-      `packages/haptics` (→ `@kgx/haptics`), `packages/touchbar` (→ `@kgx/touchbar`), and the
-      framework layers of `packages/ui` listed in K5.1 (→ `@kgx/ui`, `@kgx/ir`, `@kgx/host`,
-      `@kgx/renderer-*`, `@kgx/charts`, `@kgx/canvas`, `@kgx/shaders`, `@kgx/theme-mizu`…).
-      Haus keeps its own screens (`packages/ui/src/components`, 268 files: scenes, automations,
-      onboarding, cameras, setup…) as a Haus package on top of KGX. Haus content hosts spread
-      `KGX_CANVAS_HOST`; the `HomeCategoryDock` drag assertions stay in Haus. Haus checks
-      (`pnpm check`), desktop (Electron + native), web and mobile builds green; no physical
-      devices or production Hubs touched
+- [+] K5.1 Haus fixes after the extraction: none missing. The extraction source is Haus
+  `d77fe0d7` (`docs/migration/extraction-manifest.md`), Haus's last UI commit; later Haus
+  commits touch only scripts. Spot diff (names normalised, CRLF ignored) of the legacy Windows
+  files from `ba72e878`, `57e8cbf7`, `e7eaa298`, `030fc844`, `461ee3fe` and `93580b8f`: identical
+- [ ] K5.2 Haus consumes KGX from the registry (Haus plan P70). Keep `@haus/ui` and its entry
+      points so Haus's ~370 consumer imports stay; its framework entries become re-exports of
+      `@kgx/*` and their sources are deleted. Haus consumer imports by entry (2026-12-10):
+      `components` 99, `primitives` 70, `gpui` 47, `ir` 38, `@gpuix/react/testing` 36,
+      `controls` 14, `tokens` 10, `@gpuix/react` 10 + `/automation` 10, `.` 9, `@haus/touchbar` 15,
+      `renderers` 8, `native` 5, `@haus/haptics` 7, `web` 3, `charts` 3, `categories` 2,
+      `@gpuix/native` 2, `@gpuix/react/{select,dialog}` 2.
+      Framework, replace with KGX: the `src` folders primitives, ir, renderers, charts, canvas, styles, compiler, generated, gpui and native; `packages/gpui` (→ `@kgx/engine`, `@kgx/native`, `@kgx/react`;
+      `@gpuix/*` imports → `@kgx/*`), `packages/haptics` → `@kgx/haptics`, `packages/touchbar` →
+      `@kgx/touchbar`. Haus's own, keep: `src/components` (268 files of screens), `src/controls`
+      (commissioning, config flows, Hub alerts, cameras), `src/categories`, `src/formatters`,
+      `src/tokens` (chrome), most of `src/web` (filmstrip, presence, talk); also the Haus layouts
+      and screens in apps (owner: do not remove them). Check each `src/web` and `src/tokens`
+      file against KGX before deleting. `Gpui*` names stay as Haus aliases of `Kgx*`; content
+      hosts spread `KGX_CANVAS_HOST`. Acceptance: Haus `pnpm check`, Electron, native desktop,
+      web and mobile builds green; no production Hub, device or HomeKit touched
 - [ ] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
       public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` with the `Haus*` aliases
       moved into Haus, rename `--haus-*` CSS variables, the `haus` palette, fixtures and docs.
