@@ -152,6 +152,11 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           node tooling/release/manifests.ts "$VERSION"
+          # GPL-3.0-or-later packages ship the license text; the engine packages carry their own.
+          for manifest in packages/*/*/package.json; do
+            dir="$(dirname "$manifest")"
+            [ -f "$dir/LICENSE" ] || cp LICENSE "$dir/LICENSE"
+          done
           for dir in crates/engine/packages/native crates/engine/packages/react; do
             (cd "$dir" && npm pkg set version="$VERSION")
           done
