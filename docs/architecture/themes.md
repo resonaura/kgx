@@ -37,16 +37,16 @@ layer it came from, which `inspect()` exposes for devtools.
 
 ## Built-in themes
 
-| Theme   | Character                                                        | Variants / presets                             |
-| ------- | ---------------------------------------------------------------- | ---------------------------------------------- |
-| base    | neutral, square, borders + focus ring, all decoration disabled   | —                                              |
-| mizu    | Haus look: liquid glass, GlassRim, Haus palettes (byte-compared) | palettes haus/graphite/warm/ocean              |
-| classic | flat face, two-tone inset bevels; every colour is a token        | 95, 98, 2000; Standard + 21 schemes (react95)  |
-| luna    | glossy gradients, rounded caption caps                           | blue, olive, silver                            |
-| aero    | backdrop-blurred frames, glossy controls, hover glow             | vista, seven; Aero Dark preset                 |
-| metro   | flat, square, accent tiles, no depth (not Fluent)                | five accent palettes                           |
-| shadcn  | zinc neutrals, hairline borders, soft ring                       | zinc/slate/stone                               |
-| heroui  | rounded, solid/flat/bordered/light/shadow buttons, press scale   | primary/secondary/success; `blurred` materials |
+| Theme   | Character                                                         | Variants / presets                             |
+| ------- | ----------------------------------------------------------------- | ---------------------------------------------- |
+| base    | neutral, square, borders + focus ring, all decoration disabled    | —                                              |
+| mizu    | Haus look: liquid glass, GlassRim, Haus palettes (byte-compared)  | palettes haus/graphite/warm/ocean              |
+| classic | flat face, two-tone inset bevels; every colour is a token         | 95, 98, 2000; Standard + 21 schemes (react95)  |
+| luna    | glossy gradients, rounded caption caps; Blue measured from XP.css | blue, olive, silver                            |
+| aero    | backdrop-blurred frames, 7.css controls, focus glow               | vista, seven; Aero Dark preset                 |
+| metro   | flat, square, accent tiles, no depth (not Fluent)                 | five accent palettes                           |
+| shadcn  | zinc neutrals, hairline borders, soft ring                        | zinc/slate/stone                               |
+| heroui  | rounded, solid/flat/bordered/light/shadow buttons, press scale    | primary/secondary/success; `blurred` materials |
 
 Retro themes are data approximations; they ship no Microsoft bitmaps, icons, sounds or fonts.
 

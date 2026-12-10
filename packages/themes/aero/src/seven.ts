@@ -1,0 +1,99 @@
+/*
+ * KazumiGX
+ * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
+ * SPDX-License-Identifier: GPL-3.0-or-later.
+ *
+ * Windows 7 measurements from 7.css 0.21.1 (MIT, Copyright (c) 2021 Khang Nguyen Duy; see
+ * THIRD_PARTY_NOTICES.md). Colours, gradient stops, radii and sizes only; 7.css's SVG glyphs
+ * are not used. 7.css only has a light look, so resting colours go through Sky's light palette
+ * tokens and Aero Dark keeps deriving its own.
+ */
+
+import {
+  GradientMaterial,
+  colorToken,
+  mixColor,
+  rgba,
+  type ColorValue,
+  type ShadowSpec,
+} from '@kazumigx/ir';
+
+export function hex(value: string, alpha = 1): ColorValue {
+  const n = Number.parseInt(value.slice(1), 16);
+  return rgba((n >> 16) & 255, (n >> 8) & 255, n & 255, alpha);
+}
+
+/** CSS `linear-gradient(<angle>deg, …)` with explicit stop offsets (0..1). */
+export const stops = (...list: readonly (readonly [number, ColorValue])[]) =>
+  new GradientMaterial(
+    list.map(([offset, color]) => ({ offset, color })),
+    180,
+  );
+
+const inset = (x: number, y: number, blur: number, spread: number, color: ColorValue) =>
+  ({ offsetX: x, offsetY: y, blurRadius: blur, spreadRadius: spread, color, inset: true }) as const;
+
+const fill = colorToken('controlFill');
+const black = rgba(0, 0, 0);
+
+/** Light palette values that 7.css sets and the theme reads through tokens. */
+export const SEVEN_LIGHT = {
+  controlFill: hex('#f2f2f2'),
+  controlBorderActive: hex('#8e8f8f'),
+} as const;
+
+export const SEVEN = {
+  /** `--w7-el-grad`: #f2f2f2 to 45 %, a hard step to #ebebeb, then #cfcfcf. The darker stops
+   *  mix the fill toward black (sRGB) so light Sky lands on 7.css's values exactly. */
+  rest: stops(
+    [0, fill],
+    [0.45, fill],
+    [0.45, mixColor(fill, black, 7 / 242)],
+    [1, mixColor(fill, black, 35 / 242)],
+  ),
+  restShadows: [inset(0, 0, 0, 1, hex('#ffffff', 0.8))] as readonly ShadowSpec[],
+  hover: stops(
+    [0, hex('#eaf6fd')],
+    [0.45, hex('#eaf6fd')],
+    [0.45, hex('#bee6fd')],
+    [1, hex('#a7d9f5')],
+  ),
+  hoverBorder: hex('#3c7fb1'),
+  pressed: stops(
+    [0, hex('#e5f4fc')],
+    [0.3, hex('#c4e5f6')],
+    [0.5, hex('#c4e5f6')],
+    [0.5, hex('#98d1ef')],
+    [1, hex('#68b3db')],
+  ),
+  pressedBorder: hex('#6d91ab'),
+  pressedShadows: [
+    inset(1, 1, 0, 0, hex('#000000', 0.2)),
+    inset(-1, 1, 0, 0, hex('#000000', 0.07)),
+  ] as readonly ShadowSpec[],
+  /** Focus and default buttons: hover face, #5586a3 border, the pulse's resting cyan glow. */
+  focusBorder: hex('#5586a3'),
+  focusShadows: [
+    inset(0, 0, 0, 2, hex('#98d1ef')),
+    inset(0, 0, 3, 1, hex('#34deff', 0.87)),
+  ] as readonly ShadowSpec[],
+  /** #f4f4f4 on light Sky, derived from the fill so Aero Dark stays dark. */
+  disabled: mixColor(fill, rgba(255, 255, 255), 2 / 13),
+  disabledBorder: hex('#adb2b5'),
+  disabledText: hex('#838383'),
+  field: {
+    border: hex('#abadb3'),
+    hover: hex('#5794bf'),
+    focus: hex('#3d7bad'),
+    disabled: hex('#afafaf'),
+  },
+  /** `.window` and `.title-bar`: 70 % black hairline, 67 % white inner line, 6 px caps. */
+  frameBorder: hex('#000000', 0.7),
+  frameShadows: [
+    inset(0, 0, 0, 1, hex('#ffffff', 0.67)),
+    { offsetX: 2, offsetY: 2, blurRadius: 10, spreadRadius: 1, color: hex('#000000', 0.7) },
+  ] as readonly ShadowSpec[],
+  /** `--w7-w-bg`, the caption colour under the glass. */
+  sevenTint: hex('#4580c4'),
+  progressFill: hex('#0bd82c'),
+} as const;

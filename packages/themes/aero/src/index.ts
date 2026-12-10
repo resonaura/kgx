@@ -1,6 +1,6 @@
 /*
  * Aero: a 2007–2009 desktop family with Vista and Seven variants — translucent, blurred window
- * frames over the backdrop, glossy two-stop control gradients, and a soft glow on hover. Built
+ * frames over the backdrop, glossy two-stop control gradients, and a cyan glow on focus. Built
  * from backdrop/gradient materials only; no Microsoft bitmaps or fonts are bundled. When
  * transparency is reduced, frames fall back to opaque tinted surfaces.
  */
@@ -10,11 +10,11 @@ import {
   cardContract,
   dialogContract,
   inputContract,
+  progressContract,
   windowContract,
 } from '@kazumigx/contracts';
 import {
   BackdropMaterial,
-  GradientMaterial,
   SolidMaterial,
   colorToken,
   mixColor,
@@ -33,36 +33,11 @@ import {
   type MaterialContext,
 } from '@kazumigx/theme';
 import { base } from '@kazumigx/theme-base';
+import { SEVEN, SEVEN_LIGHT } from './seven.js';
 
-/** Glossy control face: bright upper half, a hard break, then a deeper lower half. */
-const gloss = (
-  top: ColorValue,
-  mid: ColorValue,
-  low: ColorValue,
-  bottom: ColorValue,
-): GradientMaterial =>
-  new GradientMaterial(
-    [
-      { offset: 0, color: top },
-      { offset: 0.49, color: mid },
-      { offset: 0.5, color: low },
-      { offset: 1, color: bottom },
-    ],
-    180,
-  );
+export { SEVEN } from './seven.js';
 
-/** Resting face derives from palette tokens, so the same recipe serves light and Aero Dark. */
-const fill = colorToken('controlFill');
-const white = rgba(255, 255, 255);
 const black = rgba(0, 0, 0);
-const restingGloss = gloss(
-  mixColor(fill, white, 0.55),
-  mixColor(fill, white, 0.4),
-  mixColor(fill, black, 0.02),
-  mixColor(fill, black, 0.1),
-);
-
-const glow = (color: ColorValue) => [{ offsetX: 0, offsetY: 0, blurRadius: 6, color }];
 
 export const aeroButtonRecipe = defineRecipe({
   base: {
@@ -72,34 +47,31 @@ export const aeroButtonRecipe = defineRecipe({
       alignItems: 'center',
       justifyContent: 'center',
     },
-    material: restingGloss,
+    material: SEVEN.rest,
     border: { width: 1, style: 'solid', color: colorToken('controlBorderActive') },
+    shadows: SEVEN.restShadows,
     corners: corners(3, 'round'),
     typography: { fontFamily: 'sans', size: 12 },
     cursor: 'default',
     selectNone: true,
     transitionMs: 200,
     states: {
-      hover: {
-        material: gloss(
-          rgba(234, 246, 253),
-          rgba(217, 240, 252),
-          rgba(190, 230, 253),
-          rgba(167, 217, 245),
-        ),
-        border: { width: 1, color: rgba(60, 127, 177) },
-        shadows: glow(rgba(130, 200, 255, 0.5)),
-      },
+      hover: { material: SEVEN.hover, border: { width: 1, color: SEVEN.hoverBorder } },
       pressed: {
-        material: gloss(
-          rgba(229, 244, 252),
-          rgba(196, 229, 246),
-          rgba(152, 209, 239),
-          rgba(104, 179, 219),
-        ),
-        border: { width: 1, color: rgba(44, 98, 139) },
+        material: SEVEN.pressed,
+        border: { width: 1, color: SEVEN.pressedBorder },
+        shadows: SEVEN.pressedShadows,
       },
-      focus: { border: { width: 1, color: rgba(60, 127, 177) } },
+      focus: {
+        material: SEVEN.hover,
+        border: { width: 1, color: SEVEN.focusBorder },
+        shadows: SEVEN.focusShadows,
+      },
+      disabled: {
+        material: new SolidMaterial(SEVEN.disabled),
+        border: { width: 1, color: SEVEN.disabledBorder },
+        textColor: SEVEN.disabledText,
+      },
     },
   },
 });
@@ -118,24 +90,13 @@ const frameGlass =
   };
 
 const vistaTint = rgba(89, 129, 176);
-const sevenTint = rgba(110, 150, 196);
+const sevenTint = SEVEN.sevenTint;
 
-const frameSlot = (opaque: boolean) =>
-  slot.style({
-    corners: { topLeft: 6, topRight: 6, bottomLeft: 6, bottomRight: 6, shape: 'round' },
-    border: { width: 1, color: rgba(0, 0, 0, 0.55) },
-    shadows: [
-      {
-        offsetX: 0,
-        offsetY: 0,
-        blurRadius: 0,
-        spreadRadius: 1,
-        color: rgba(255, 255, 255, 0.45),
-        inset: true,
-      },
-      { offsetX: 0, offsetY: 8, blurRadius: 24, color: rgba(0, 0, 0, opaque ? 0.3 : 0.45) },
-    ],
-  });
+const frameSlot = slot.style({
+  corners: { topLeft: 6, topRight: 6, bottomLeft: 6, bottomRight: 6, shape: 'round' },
+  border: { width: 1, color: SEVEN.frameBorder },
+  shadows: SEVEN.frameShadows,
+});
 
 export const aero = extendTheme(base, {
   id: 'aero',
@@ -155,11 +116,12 @@ export const aero = extendTheme(base, {
       name: 'Sky',
       neutral: { hue: 240, chroma: 0.008 },
       accent: { mode: 'chromatic', hue: 245, chroma: 0.13 },
+      overrides: { light: SEVEN_LIGHT },
     },
   },
   materials: {
     glass: {
-      control: restingGloss,
+      control: SEVEN.rest,
       surface: new SolidMaterial(colorToken('surface')),
       card: new SolidMaterial(colorToken('card')),
       frame: frameGlass(vistaTint, 0.45),
@@ -191,35 +153,42 @@ export const aero = extendTheme(base, {
     ...defineComponentRecipe(inputContract, {
       slots: {
         field: slot.style({
-          border: { width: 1, color: rgba(171, 173, 179) },
+          border: { width: 1, color: SEVEN.field.border },
           corners: corners(2, 'round'),
-          states: { hover: { border: { width: 1, color: rgba(87, 148, 191) } } },
+          states: {
+            hover: { border: { width: 1, color: SEVEN.field.hover } },
+            focus: { border: { width: 1, color: SEVEN.field.focus } },
+            disabled: { border: { width: 1, color: SEVEN.field.disabled } },
+          },
         }),
         decoration: slot.disabled,
       },
     }),
     ...defineComponentRecipe(dialogContract, {
-      slots: { surface: frameSlot(false), decoration: slot.disabled },
+      slots: { surface: frameSlot, decoration: slot.disabled },
     }),
     ...defineComponentRecipe(windowContract, {
       slots: {
-        frame: frameSlot(false),
+        frame: frameSlot,
         caption: slot.style({ typography: { size: 12, color: colorToken('textPrimary') } }),
         decoration: slot.disabled,
+      },
+    }),
+    ...defineComponentRecipe(progressContract, {
+      slots: {
+        track: slot.style({
+          material: new SolidMaterial(colorToken('controlFill')),
+          border: { width: 1, color: colorToken('controlBorderActive') },
+          corners: corners(3, 'round'),
+          layout: { height: px(15) },
+        }),
+        fill: slot.style({ material: new SolidMaterial(SEVEN.progressFill) }),
       },
     }),
   },
   variants: {
     vista: { materials: { glass: { frame: frameGlass(vistaTint, 0.5) } } },
     seven: { materials: { glass: { frame: frameGlass(sevenTint, 0.35) } } },
-  },
-  accessibility: {
-    reducedTransparency: {
-      components: {
-        ...defineComponentRecipe(windowContract, { slots: { frame: frameSlot(true) } }),
-        ...defineComponentRecipe(dialogContract, { slots: { surface: frameSlot(true) } }),
-      },
-    },
   },
 });
 

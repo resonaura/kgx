@@ -34,6 +34,7 @@
     "@kazumigx/compiler": "workspace:*",
     "@kazumigx/theme-aero": "workspace:*",
     "@kazumigx/theme-classic": "workspace:*",
+    "@kazumigx/theme-luna": "workspace:*",
     "@kazumigx/theme-mizu": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
     "@types/node": "^26.6.5",

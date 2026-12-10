@@ -4,7 +4,15 @@
  * borders, and corner radii. No Microsoft bitmaps, glyphs, or fonts are bundled.
  */
 
-import { buttonContract, cardContract, inputContract, windowContract } from '@kazumigx/contracts';
+import {
+  buttonContract,
+  cardContract,
+  checkboxContract,
+  inputContract,
+  progressContract,
+  tabsContract,
+  windowContract,
+} from '@kazumigx/contracts';
 import {
   GradientMaterial,
   SolidMaterial,
@@ -25,6 +33,9 @@ import {
   type ThemeLayer,
 } from '@kazumigx/theme';
 import { base } from '@kazumigx/theme-base';
+import { XP, xpSlots } from './xp.js';
+
+export { XP } from './xp.js';
 
 const vertical = (...stops: readonly ColorValue[]): GradientMaterial =>
   new GradientMaterial(
@@ -42,39 +53,17 @@ export const lunaButtonRecipe = defineRecipe({
       alignItems: 'center',
       justifyContent: 'center',
     },
-    material: vertical(white, rgba(236, 235, 230), rgba(214, 208, 197)),
-    border: { width: 1, style: 'solid', color: rgba(0, 60, 116) },
+    material: XP.buttonFace,
+    border: { width: 1, style: 'solid', color: XP.buttonBorder },
     corners: corners(3, 'round'),
     typography: { fontFamily: 'sans', size: 11 },
     cursor: 'default',
     selectNone: true,
     transitionMs: 80,
     states: {
-      hover: {
-        shadows: [
-          {
-            offsetX: 0,
-            offsetY: 0,
-            blurRadius: 0,
-            spreadRadius: 2,
-            color: rgba(248, 179, 48),
-            inset: true,
-          },
-        ],
-      },
-      pressed: { material: vertical(rgba(205, 202, 195), rgba(227, 226, 218)) },
-      focus: {
-        shadows: [
-          {
-            offsetX: 0,
-            offsetY: 0,
-            blurRadius: 0,
-            spreadRadius: 2,
-            color: rgba(140, 170, 230),
-            inset: true,
-          },
-        ],
-      },
+      hover: { shadows: XP.buttonHover },
+      pressed: { material: XP.buttonPressed },
+      focus: { shadows: XP.buttonFocus },
       disabled: {
         textColor: rgba(161, 161, 146),
         border: { width: 1, color: rgba(201, 199, 186) },
@@ -88,7 +77,8 @@ interface Scheme {
   readonly name: string;
   readonly hue: number;
   readonly chroma: number;
-  readonly caption: readonly ColorValue[];
+  /** Caption gradient, top to bottom; Blue takes XP.css's caption and frame instead. */
+  readonly caption?: readonly ColorValue[];
   readonly face: ColorValue;
 }
 
@@ -98,7 +88,6 @@ const SCHEMES: readonly Scheme[] = [
     name: 'Blue',
     hue: 262,
     chroma: 0.17,
-    caption: [rgba(0, 88, 238), rgba(53, 147, 255), rgba(0, 83, 225), rgba(0, 61, 215)],
     face: rgba(236, 233, 216),
   },
   {
@@ -127,18 +116,14 @@ const paletteOf = (s: Scheme): PaletteSpec => ({
   overrides: { light: { surface: s.face, card: s.face, controlFill: s.face } },
 });
 
-/** A scheme variant only re-skins the caption and picks its palette by default. */
+/** A scheme variant re-skins the caption and picks its palette by default. Blue is measured
+ *  from XP.css; Olive Green and Silver share its caption geometry with their own gradients. */
 const schemeLayer = (s: Scheme): ThemeLayer => ({
   defaults: { palette: s.id },
   components: defineComponentRecipe(windowContract, {
-    slots: {
-      titlebar: slot.style({
-        material: vertical(...s.caption),
-        corners: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0, shape: 'round' },
-        layout: { height: px(30), padding: insets(0, 6) },
-        typography: { weight: 700, size: 13, color: white },
-      }),
-    },
+    slots: s.caption
+      ? { titlebar: xpSlots.titlebarWith(vertical(...s.caption)) }
+      : { frame: xpSlots.frame, titlebar: xpSlots.titlebar },
   }),
 });
 
@@ -160,7 +145,7 @@ export const luna = extendTheme(base, {
   variants,
   materials: {
     solid: {
-      control: vertical(white, rgba(236, 235, 230), rgba(214, 208, 197)),
+      control: XP.buttonFace,
       surface: new SolidMaterial(rgba(236, 233, 216)),
       card: new SolidMaterial(white),
       overlay: new SolidMaterial(rgba(236, 233, 216)),
@@ -181,12 +166,16 @@ export const luna = extendTheme(base, {
     }),
     ...defineComponentRecipe(cardContract, {
       slots: {
-        surface: slot.style({
-          border: { width: 1, color: rgba(172, 168, 153) },
-          corners: corners(4, 'round'),
-        }),
+        surface: xpSlots.card,
         decoration: slot.disabled,
       },
+    }),
+    ...defineComponentRecipe(checkboxContract, { slots: { box: xpSlots.checkbox } }),
+    ...defineComponentRecipe(progressContract, {
+      slots: { track: xpSlots.progressTrack, fill: xpSlots.progressFill },
+    }),
+    ...defineComponentRecipe(tabsContract, {
+      slots: { track: xpSlots.tabsTrack, indicator: xpSlots.tabsIndicator },
     }),
     ...defineComponentRecipe(inputContract, {
       slots: {

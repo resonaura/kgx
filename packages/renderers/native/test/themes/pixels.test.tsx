@@ -5,7 +5,8 @@
  */
 
 /*
- * K2.6: the native engine really paints Classic's inset bevels and Aero's backdrop glass. Each case
+ * K2.6: the native engine really paints Classic's inset bevels, Aero's backdrop glass and the
+ * button faces measured from 7.css and XP.css. Each case
  * renders into an offscreen window, captures a PNG through the platform renderer and checks pixels.
  * The window root takes one child (KazumiGX contract), so every scene is wrapped in a single box.
  */
@@ -20,6 +21,7 @@ import { createTestRoot, hasNativeTestRenderer } from '@kazumigx/react/testing';
 import { Button, HausUiProvider, Modal } from '@kazumigx/ui';
 import { aero } from '@kazumigx/theme-aero';
 import { classic } from '@kazumigx/theme-classic';
+import { luna } from '@kazumigx/theme-luna';
 import { KGX_CONTENT_HOST } from '../../src/index.js';
 
 const W = 480;
@@ -122,6 +124,53 @@ describe.skipIf(!hasNativeTestRenderer)('KGX paints theme effects', () => {
     });
   }
 
+  // Button faces from the CSS references: 7.css `--w7-el-grad` (#f2f2f2 to 45 %, step to
+  // #ebebeb, #cfcfcf at the bottom) and XP.css (white, #ecebe5 at 86 %, #d8d0c4; #003c74 border).
+  // Rows are read 10 CSS px in from the button's left edge, clear of the label.
+  const faces = [
+    {
+      name: 'aero',
+      design: aero,
+      border: [142, 143, 143],
+      at: [
+        [0.25, 242],
+        [0.75, 220],
+      ],
+    },
+    {
+      name: 'luna',
+      design: luna,
+      border: [0, 60, 116],
+      at: [
+        [0.25, 250],
+        [0.93, 226],
+      ],
+    },
+  ] as const;
+  for (const face of faces) {
+    it(`${face.name}: the button face follows the reference gradient`, async () => {
+      const frame = await capture(
+        `${face.name}-face`,
+        <HausUiProvider host={KGX_CONTENT_HOST} design={face.design}>
+          <div style={{ width: W, height: H, padding: 20, backgroundColor: '#008080' }}>
+            <Button>OK</Button>
+          </div>
+        </HausUiProvider>,
+      );
+      const s = frame.width / W;
+      const x = 30 * s;
+      const run = buttonRun(frame, x, [0, 128, 128]);
+      expect(frame.at(x, run.top), 'top border').toEqual(face.border);
+      for (const [f, grey] of face.at) {
+        const y = Math.round(run.top + f * (run.bottom - run.top));
+        expect(
+          Math.abs(frame.at(x, y)[1] - grey),
+          `${f} of the height: ${frame.at(x, y)}`,
+        ).toBeLessThanOrEqual(4);
+      }
+    });
+  }
+
   it('Aero: the dialog scrim dims and the frame glass blurs what is behind it', async () => {
     const frame = await capture(
       'aero',
@@ -163,6 +212,16 @@ function edgeRow(frame: Frame, outside: number[]): number {
   let bottom = top;
   while (!same(bottom)) bottom += 1;
   return (top + bottom) / 2;
+}
+
+/** First and last rows of the first non-background run in column `x`. */
+function buttonRun(frame: Frame, x: number, outside: number[]): { top: number; bottom: number } {
+  const same = (y: number) => frame.at(x, y).every((v, i) => Math.abs(v - (outside[i] ?? 0)) <= 2);
+  let top = 0;
+  while (same(top)) top += 1;
+  let bottom = top;
+  while (!same(bottom + 1)) bottom += 1;
+  return { top, bottom };
 }
 
 /** Last row of the panel in the left quarter column: walking up from the bottom, the first row

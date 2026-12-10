@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveTheme, type KgxTheme } from '@kazumigx/theme';
-import { aero, aeroDark, aeroSeven, aeroVista } from '../src/index.js';
+import { SEVEN, aero, aeroDark, aeroSeven, aeroVista } from '../src/index.js';
+import { hex } from '../src/seven.js';
 
 function matrix(theme: KgxTheme): void {
   const r = resolveTheme(theme);
@@ -51,5 +52,27 @@ describe('aero, aeroDark, aeroSeven, aeroVista theme', () => {
     expect(dark.material('frame')).not.toEqual(
       resolveTheme(aero, aeroSeven.selection).material('frame'),
     );
+  });
+
+  it('light Sky takes 7.css control colours; dark keeps deriving its own', () => {
+    const light = resolveTheme(aero, aeroSeven.selection).palette.colors;
+    expect([light.controlFill, light.controlBorderActive]).toEqual([
+      hex('#f2f2f2'),
+      hex('#8e8f8f'),
+    ]);
+    const dark = resolveTheme(aero, aeroDark.selection).palette.colors;
+    expect(dark.controlFill).not.toEqual(hex('#f2f2f2'));
+  });
+
+  it('buttons use the 7.css hover, pressed, focus and disabled looks', () => {
+    const button = resolveTheme(aero).component('button').recipe?.resolve();
+    expect(button?.material).toEqual(SEVEN.rest);
+    expect(button?.states?.hover?.material).toEqual(SEVEN.hover);
+    expect(button?.states?.pressed?.border?.color).toEqual(SEVEN.pressedBorder);
+    expect(button?.states?.focus?.shadows).toEqual(SEVEN.focusShadows);
+    expect(button?.states?.disabled?.textColor).toEqual(SEVEN.disabledText);
+    expect(button?.states?.disabled?.material).toMatchObject({
+      color: { kind: 'mix', base: { kind: 'token', name: 'controlFill' } },
+    });
   });
 });

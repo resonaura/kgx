@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveTheme, type KgxTheme } from '@kazumigx/theme';
-import { luna, lunaBlue, lunaOlive, lunaSilver } from '../src/index.js';
+import { XP, luna, lunaBlue, lunaOlive, lunaSilver } from '../src/index.js';
 
 function matrix(theme: KgxTheme): void {
   const r = resolveTheme(theme);
@@ -39,5 +39,29 @@ describe('luna, lunaBlue, lunaOlive, lunaSilver theme', () => {
       resolveTheme(luna, { variant: v }).component('window').slot('titlebar');
     expect(caption('blue')).not.toEqual(caption('olive'));
     expect(caption('blue').state).toBe('bound');
+  });
+
+  it('Blue takes XP.css frame and caption; every scheme shares the 28 px caption', () => {
+    const style = (variant: string, name: string) => {
+      const r = resolveTheme(luna, { variant }).component('window').slot(name);
+      return r.state === 'bound' && r.binding.kind === 'style' ? r.binding.style : undefined;
+    };
+    expect(style('blue', 'frame')?.shadows).toEqual(XP.frame);
+    expect(style('blue', 'titlebar')?.material).toEqual(XP.caption);
+    expect(style('olive', 'frame')).toBeUndefined();
+    for (const v of ['blue', 'olive', 'silver']) {
+      expect(style(v, 'titlebar')?.layout?.height, v).toEqual(
+        style('blue', 'titlebar')?.layout?.height,
+      );
+    }
+  });
+
+  it('buttons use the XP.css face, border, hover and focus rings', () => {
+    const button = resolveTheme(luna).component('button').recipe?.resolve();
+    expect(button?.material).toEqual(XP.buttonFace);
+    expect(button?.border?.color).toEqual(XP.buttonBorder);
+    expect(button?.states?.hover?.shadows).toEqual(XP.buttonHover);
+    expect(button?.states?.focus?.shadows).toEqual(XP.buttonFocus);
+    expect(button?.states?.pressed?.material).toEqual(XP.buttonPressed);
   });
 });

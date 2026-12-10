@@ -49,8 +49,15 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   near-black); secondary and muted text use the text colour, because the disabled grey fails
   contrast on the face. The 2000 variant's selection and desktop now use #0a246a and #3a6ea5
   (were derived blue and near-white). Pixel test covers Standard and Brick bevels.
-- [ ] K2.5b Luna values from XP.css and Aero values from 7.css (both MIT; colours and metrics
-      only, no fonts or images). Needs a full copy of each stylesheet
+- [+] K2.5b Luna from XP.css 0.2.6 and Aero from 7.css 0.21.1 (both MIT; notices in the
+  packages; values only, no SVG glyphs or fonts). Luna: button face, border, hover/focus
+  rings and pressed face; Blue caption (8 stops) and three-ring frame; 28 px caption for all
+  schemes; checkbox, progress, tabs and group-box card. Aero: 7.css button rest/hover/
+  pressed/focus/disabled, field borders, 70 % frame hairline and drop shadow, Seven tint
+  #4580c4, green progress; light Sky sets `controlFill`/`controlBorderActive`, dark keeps
+  deriving. Removed: Aero hover glow (7.css has none) and the reduced-transparency frame
+  shadow layer. Not expressible yet: text shadows (no IR field), per-side field borders,
+  pulsing focus. Pixel tests sample both button faces on the engine
 - [+] K2.6 Pixel tests (`packages/renderers/native/test/themes/pixels.test.tsx`, Metal capture on macOS): Classic
   button shows the exact two-ring bevel; Aero dialog shows the 35 % scrim and blurred, blue-tinted
   frame glass. Found and fixed: KGX paints later inset shadows on top while CSS paints the first
