@@ -12,3 +12,4 @@ export * from './generated/index.js';
 export * from './primitives/index.js';
 export * from './styles/index.js';
 export * from './tokens/index.js';
+export * from './design/index.js';

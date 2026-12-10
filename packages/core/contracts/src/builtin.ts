@@ -9,27 +9,36 @@ import { defineComponentContract } from './contract.js';
 export const buttonContract = defineComponentContract({
   name: 'button',
   slots: ['root', 'surface', 'leading', 'label', 'decoration'],
+  intents: {
+    variant: ['plain', 'glass', 'filled'],
+    tone: ['neutral', 'critical'],
+    size: ['sm', 'md', 'lg'],
+  },
   description: 'Pressable action. `decoration` paints above content and never receives input.',
 });
 
 export const cardContract = defineComponentContract({
   name: 'card',
   slots: ['surface', 'decoration'],
+  intents: { variant: ['plain', 'glass'] },
 });
 
 export const inputContract = defineComponentContract({
   name: 'input',
   slots: ['field', 'placeholder', 'decoration'],
+  intents: { size: ['sm', 'md', 'lg'] },
 });
 
 export const checkboxContract = defineComponentContract({
   name: 'checkbox',
   slots: ['box', 'indicator', 'label'],
+  intents: { state: ['unchecked', 'checked', 'indeterminate'] },
 });
 
 export const switchContract = defineComponentContract({
   name: 'switch',
   slots: ['track', 'thumb', 'decoration'],
+  intents: { state: ['off', 'on'] },
 });
 
 export const dialogContract = defineComponentContract({

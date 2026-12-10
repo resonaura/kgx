@@ -99,6 +99,7 @@ export const metro = extendTheme(base, {
   components: {
     ...defineComponentRecipe(buttonContract, {
       recipe: metroButtonRecipe,
+      intents: { variant: { filled: { tone: 'accent' } } },
       slots: { decoration: slot.disabled },
     }),
     ...defineComponentRecipe(cardContract, {

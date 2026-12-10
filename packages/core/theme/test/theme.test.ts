@@ -255,3 +255,51 @@ describe('custom components and recipes', () => {
     ).toEqual(px(20));
   });
 });
+
+describe('component intents', () => {
+  const root = defineTheme({ id: 'intent-root', palettes, defaults: { palette: 'neutral' } });
+
+  it('translates contract intents to recipe options; mapped intents beat pass-through', () => {
+    const theme = extendTheme(root, {
+      id: 'intent-child',
+      components: defineComponentRecipe(buttonContract, {
+        intents: {
+          variant: { filled: { tone: 'accent' } },
+          size: { md: { size: 'default' } },
+        },
+      }),
+    });
+    const button = resolveTheme(theme).component('button');
+    // `filled` is consumed by its mapping; the pass-through `tone: neutral` loses to it.
+    expect(button.select({ variant: 'filled', tone: 'neutral', size: 'md' })).toEqual({
+      tone: 'accent',
+      size: 'default',
+    });
+    expect(button.select({ variant: 'plain', size: undefined })).toEqual({ variant: 'plain' });
+    // A child theme replaces one mapping and inherits the rest.
+    const grandchild = extendTheme(theme, {
+      id: 'intent-grandchild',
+      components: defineComponentRecipe(buttonContract, {
+        intents: { variant: { filled: { tone: 'strong' } } },
+      }),
+    });
+    expect(
+      resolveTheme(grandchild).component('button').select({ variant: 'filled', size: 'md' }),
+    ).toEqual({
+      tone: 'strong',
+      size: 'default',
+    });
+  });
+
+  it('rejects intents the contract does not declare', () => {
+    expect(() =>
+      defineComponentRecipe(buttonContract, { intents: { shape: { round: { corners: 'x' } } } }),
+    ).toThrow(/no intent "shape"/);
+    expect(() =>
+      defineComponentRecipe(buttonContract, { intents: { variant: { ghost: { v: 'x' } } } }),
+    ).toThrow(/no option "ghost"/);
+    expect(() =>
+      defineComponentContract({ name: 'bad', slots: ['a'], intents: { size: ['sm', 'sm'] } }),
+    ).toThrow(/distinct options/);
+  });
+});

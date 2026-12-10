@@ -7,15 +7,7 @@
 
 import * as React from 'react';
 import { deviceHapticEffect, type DeviceHapticAction } from '../../controls/haptics.js';
-import {
-  colorToken,
-  corners,
-  insets,
-  px,
-  rgba,
-  type ColorValue,
-  type ShadowSpec,
-} from '@kazumigx/ir';
+import { colorToken, corners, insets, px, rgba, type ColorValue } from '@kazumigx/ir';
 import { SolidMaterial } from '@kazumigx/ir';
 import type { UiStyleSpec } from '@kazumigx/ir';
 import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kazumigx/host';
@@ -33,6 +25,9 @@ import { GlassRim } from '../glass-rim.js';
 import { nowMs, useControlSize, useControllable } from './controllable.js';
 import { LensOverlay, useLensController } from './lens-overlay.js';
 import { createSpring, scheduleAfterSpringTick, type Spring } from './spring.js';
+import { SWITCH_LENS_SHADOWS, switchMagneticPosition, unit } from './switch/motion.js';
+import { designSwitch } from '../../design/switch.js';
+import { DecorationLayer } from '../../design/layer.js';
 
 export interface SwitchProps {
   readonly deviceAction?: DeviceHapticAction;
@@ -53,27 +48,7 @@ export interface SwitchProps {
   readonly onCheckedChange?: (checked: boolean) => void;
 }
 
-const unit = (value: number): number => Math.min(1, Math.max(0, value));
-
-const SWITCH_LENS_SHADOWS: readonly ShadowSpec[] = [
-  { offsetX: 0, offsetY: 2, blurRadius: 6, color: rgba(0, 0, 0, 0.14) },
-];
-
-/**
- * Symmetric magnetic edge-attraction curve for Switch drag (`[0, 1] -> [0, 1]`).
- * Tracks linearly near the center (`0.5`) and applies an increasingly strong pull
- * toward `0` or `1` the closer the pointer approaches either end of the switch.
- */
-export function switchMagneticPosition(raw: number): number {
-  const clamped = unit(raw);
-  const s = clamped * 2 - 1;
-  const u = Math.abs(s);
-  if (u <= 1e-6) return 0.5;
-  const weight = Math.pow(u, 1.1);
-  const snapped = 1 - Math.pow(1 - u, 2.6);
-  const magnetized = (1 - weight) * u + weight * snapped;
-  return 0.5 + Math.sign(s) * magnetized * 0.5;
-}
+export { switchMagneticPosition };
 
 export function HausSwitch({
   deviceAction,
@@ -348,6 +323,9 @@ export function HausSwitch({
   const thumbColor = checked
     ? resolveCapsuleThumbColor(accentColor, ctx.theme)
     : rgba(255, 255, 255, ctx.theme.mode === 'dark' ? 0.94 : 1);
+  const designed = ctx.design
+    ? designSwitch(ctx.design, checked, new SolidMaterial(thumbColor), THUMB_SHADOWS)
+    : undefined;
   const curV = valuesRef.current;
   const initGeom = computeThumbGeometry(curV.pos, curV.lift);
 
@@ -421,16 +399,18 @@ export function HausSwitch({
           ariaHidden
           motionLayer={{ opacity: 1 - 0.08 * initGeom.liftClamped }}
           motionLayerRef={trackLayerRef}
-          style={{
-            layout: {
-              position: 'absolute',
-              inset: insets(0),
-              overflow: 'hidden',
-            },
-            material: new SolidMaterial(colorToken('switchTrack')),
-            corners: corners(999, 'round'),
-            pointerEvents: 'none',
-          }}
+          style={
+            designed?.track ?? {
+              layout: {
+                position: 'absolute',
+                inset: insets(0),
+                overflow: 'hidden',
+              },
+              material: new SolidMaterial(colorToken('switchTrack')),
+              corners: corners(999, 'round'),
+              pointerEvents: 'none',
+            }
+          }
         >
           <Box
             ariaHidden
@@ -439,11 +419,15 @@ export function HausSwitch({
             style={{
               layout: { position: 'absolute', inset: insets(0) },
               material: new SolidMaterial(activeFill),
-              corners: corners(999, 'round'),
+              corners: designed?.fillCorners ?? corners(999, 'round'),
               pointerEvents: 'none',
             }}
           />
-          <GlassRim preset="pill" radiusPx={999} continuous={false} opacity={0.48} />
+          {designed ? (
+            <DecorationLayer decoration={designed.decoration} />
+          ) : (
+            <GlassRim preset="pill" radiusPx={999} continuous={false} opacity={0.48} />
+          )}
         </Box>
 
         <Box
@@ -457,21 +441,23 @@ export function HausSwitch({
             opacity: initGeom.restOpacity,
           }}
           motionLayerRef={thumbLayerRef}
-          style={{
-            layout: {
-              position: 'absolute',
-              inset: { top: px(0), left: px(0) },
-            },
-            material: new SolidMaterial(thumbColor),
-            corners: corners(999, 'round'),
-            shadows: THUMB_SHADOWS,
-            pointerEvents: 'none',
-          }}
+          style={
+            designed?.thumb ?? {
+              layout: {
+                position: 'absolute',
+                inset: { top: px(0), left: px(0) },
+              },
+              material: new SolidMaterial(thumbColor),
+              corners: corners(999, 'round'),
+              shadows: THUMB_SHADOWS,
+              pointerEvents: 'none',
+            }
+          }
         />
 
         <LensOverlay
           controller={lensController}
-          enabled={!ctx.viewport.reducedTransparency}
+          enabled={!ctx.viewport.reducedTransparency && (designed?.lens ?? true)}
           material={lensMaterial}
           corners={corners(999, 'round')}
           shadows={SWITCH_LENS_SHADOWS}

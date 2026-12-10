@@ -15,6 +15,7 @@ import { composeStyles } from '../../styles/sheet.js';
 import { useHausUi } from '../context.js';
 import { Box, Pressable, Row, Text, VectorGraphic } from '../elements.js';
 import { useControllable } from './controllable.js';
+import { designCheckbox } from '../../design/checkbox.js';
 
 export interface CheckboxProps {
   readonly id?: string;
@@ -48,7 +49,7 @@ export function Checkbox({
   onChange,
   onCheckedChange,
 }: CheckboxProps): React.ReactElement {
-  const { theme } = useHausUi();
+  const { theme, design } = useHausUi();
   const emit = React.useCallback(
     (next: boolean) => {
       onChange?.(next);
@@ -59,7 +60,45 @@ export function Checkbox({
   const [checked, setChecked] = useControllable(controlled, defaultChecked, emit);
   const active = checked || indeterminate;
   const activeFill = accentColor ?? colorToken('controlAccent');
-  const glyphColor = resolveCapsuleThumbColor(accentColor, theme);
+  const designed = design
+    ? designCheckbox({
+        design,
+        ui: theme,
+        state: indeterminate ? 'indeterminate' : checked ? 'checked' : 'unchecked',
+        structure: {
+          layout: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: px(16),
+            height: px(16),
+            padding: insets(0),
+            flexShrink: 0,
+          },
+          opacity: disabled ? 0.38 : 1,
+          cursor: disabled ? 'default' : 'pointer',
+          selectNone: true,
+          transitionMs: 130,
+          states: disabled
+            ? undefined
+            : {
+                focus: { border: { width: 2, style: 'solid', color: colorToken('focusRing') } },
+                pressed: { transform: { scale: 0.92 } },
+              },
+        },
+        kitLook: {
+          material: new SolidMaterial(active ? activeFill : colorToken('glassWithin')),
+          corners: corners(5, 'superellipse', 1.4),
+          border: {
+            width: active ? 0 : 1,
+            style: active ? 'none' : 'solid',
+            color: active ? transparentColor : colorToken('border'),
+          },
+        },
+        kitGlyph: resolveCapsuleThumbColor(accentColor, theme),
+      })
+    : undefined;
+  const glyphColor = designed ? designed.glyph : resolveCapsuleThumbColor(accentColor, theme);
   const glyphStroke = resolveColorToCss(glyphColor, theme, false);
 
   const box = (
@@ -75,7 +114,7 @@ export function Checkbox({
         if (!disabled) setChecked(!checked);
       }}
       style={composeStyles(
-        {
+        designed?.box ?? {
           layout: {
             display: 'inline-flex',
             alignItems: 'center',
@@ -135,7 +174,7 @@ export function Checkbox({
       style={{ opacity: disabled ? 0.45 : 1, selectNone: true }}
     >
       {box}
-      <Text size={13.5} weight={500}>
+      <Text size={13.5} weight={500} {...(designed?.label ? { style: designed.label } : {})}>
         {label}
       </Text>
     </Row>

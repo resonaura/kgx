@@ -89,6 +89,12 @@ importers:
 
   packages/components/ui:
     dependencies:
+      '@kazumigx/contracts':
+        specifier: workspace:*
+        version: link:../../core/contracts
+      '@kazumigx/effects':
+        specifier: workspace:*
+        version: link:../../graphics/effects
       '@kazumigx/haptics':
         specifier: workspace:*
         version: link:../../platform/haptics
@@ -107,6 +113,9 @@ importers:
       '@kazumigx/shaders':
         specifier: workspace:*
         version: link:../../graphics/shaders
+      '@kazumigx/theme':
+        specifier: workspace:*
+        version: link:../../core/theme
       '@kazumigx/theme-mizu':
         specifier: workspace:*
         version: link:../../themes/mizu
@@ -117,6 +126,27 @@ importers:
       '@kazumigx/compiler':
         specifier: workspace:*
         version: link:../../core/compiler
+      '@kazumigx/theme-aero':
+        specifier: workspace:*
+        version: link:../../themes/aero
+      '@kazumigx/theme-base':
+        specifier: workspace:*
+        version: link:../../themes/base
+      '@kazumigx/theme-classic':
+        specifier: workspace:*
+        version: link:../../themes/classic
+      '@kazumigx/theme-heroui':
+        specifier: workspace:*
+        version: link:../../themes/heroui
+      '@kazumigx/theme-luna':
+        specifier: workspace:*
+        version: link:../../themes/luna
+      '@kazumigx/theme-metro':
+        specifier: workspace:*
+        version: link:../../themes/metro
+      '@kazumigx/theme-shadcn':
+        specifier: workspace:*
+        version: link:../../themes/shadcn
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.11

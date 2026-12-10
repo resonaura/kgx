@@ -871,6 +871,12 @@
     "packages/components/ui/test/controls/kit-components.test.ts",
     "packages/components/ui/test/controls/lens-drag.test.ts",
     "packages/renderers/gpui/src/host.tsx",
-    "packages/renderers/gpui/test/controls/picker.test.tsx"
+    "packages/renderers/gpui/test/controls/picker.test.tsx",
+    "packages/components/ui/src/primitives/kit/button.tsx",
+    "packages/components/ui/src/primitives/kit/card.tsx",
+    "packages/components/ui/src/primitives/kit/input.tsx",
+    "packages/components/ui/src/primitives/kit/checkbox.tsx",
+    "packages/components/ui/src/primitives/kit/switch.tsx",
+    "packages/components/ui/src/primitives/kit/modal.tsx"
   ]
 }

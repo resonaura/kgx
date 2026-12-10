@@ -30,6 +30,12 @@ import {
   type ReactNativeElementDescriptor,
 } from '@kazumigx/renderer-native/compilers';
 import type { HausStyleSheet, StyleSlotMap } from '../styles/sheet.js';
+import {
+  resolveDesign,
+  type DesignSelection,
+  type DesignSource,
+  type DesignState,
+} from '../design/resolve.js';
 import type { HapticPort } from '../controls/haptics.js';
 
 const DEFAULT_DARK_THEME = createHausUiTheme('dark');
@@ -39,6 +45,15 @@ function readDocumentThemeMode(): ThemeMode {
   if (typeof document === 'undefined') return 'dark';
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
+
+/** The document's explicit `data-theme`, or undefined when it states none. */
+function readDocumentThemePreference(): ThemeMode | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const value = document.documentElement.dataset.theme;
+  return value === 'light' || value === 'dark' ? value : undefined;
+}
+
+const EMPTY_DESIGN_SELECTION: DesignSelection = {};
 
 function readViewportMetrics(): ViewportMetrics {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -76,6 +91,8 @@ export interface HausUiContextValue extends RenderContext, Partial<UiContextExte
   readonly globalTheme: UiTheme;
   readonly globalThemeDefinition: Theme;
   readonly liquidGlass?: PersistentBarGlassConfig;
+  /** Active KGX theme; undefined means the kit draws its built-in (Haus/Mizu) skin. */
+  readonly design?: DesignState;
   readonly host: UiHostAdapter;
   readonly contentHost: UiContentHost;
   readonly portal?: (node: React.ReactNode) => React.ReactNode;
@@ -151,7 +168,12 @@ export function HausUiThemeScope({
 }): React.ReactElement {
   const parent = useHausUi();
   const value = React.useMemo(() => {
-    const activeDefinition = themeOverride ?? parent.themeDefinition;
+    const design =
+      parent.design && parent.design.resolved.appearance !== mode
+        ? resolveDesign(parent.design.source, parent.design.selection, mode, parent.viewport)
+        : parent.design;
+    const activeDefinition =
+      themeOverride ?? (design ? design.resolved.definition : parent.themeDefinition);
     if (parent.theme.mode === mode && activeDefinition === parent.themeDefinition) return parent;
     const theme =
       activeDefinition === Theme.default
@@ -164,6 +186,7 @@ export function HausUiThemeScope({
       ...parent,
       ...context,
       themeDefinition: activeDefinition,
+      design,
       compileToNativeIR: (node: UiNode) => parent.nativeRenderer.render(node, context),
       compileToReactNative: (node: UiNode) => parent.reactNativeRenderer.render(node, context),
     };
@@ -174,6 +197,14 @@ export function HausUiThemeScope({
 export interface HausUiProviderProps {
   readonly mode?: ThemeMode | 'auto';
   readonly theme?: Theme;
+  /**
+   * KGX theme or preset that styles the kit through component contracts and slots. Its palette
+   * replaces `theme`; appearance follows `mode` (`auto` without a document preference uses the
+   * theme's default). Omit it for the built-in Haus/Mizu skin.
+   */
+  readonly design?: DesignSource;
+  /** Memoize this object: its identity is a dependency of the resolved design. */
+  readonly designSelection?: DesignSelection;
   readonly liquidGlass?: Partial<LiquidGlassSettings> | PersistentBarGlassConfig;
   readonly reducedTransparency?: boolean;
   readonly viewport?: Partial<ViewportMetrics>;
@@ -191,7 +222,9 @@ export interface HausUiProviderProps {
 
 export function HausUiProvider({
   mode = 'auto',
-  theme: themeDefinition = Theme.default,
+  theme: legacyThemeDefinition = Theme.default,
+  design,
+  designSelection = EMPTY_DESIGN_SELECTION,
   liquidGlass,
   reducedTransparency,
   viewport: viewportOverride,
@@ -246,7 +279,27 @@ export function HausUiProvider({
     return reg;
   }, [customShaders]);
 
-  const resolvedMode: ThemeMode = mode === 'auto' ? autoMode : mode;
+  const legacyMode: ThemeMode = mode === 'auto' ? autoMode : mode;
+
+  const effectiveViewport = React.useMemo<ViewportMetrics>(
+    () => ({
+      ...viewport,
+      ...viewportOverride,
+      ...(viewportWidth !== undefined && viewportWidth > 0 ? { width: viewportWidth } : {}),
+      ...(viewportHeight !== undefined && viewportHeight > 0 ? { height: viewportHeight } : {}),
+      ...(reducedTransparency !== undefined ? { reducedTransparency } : {}),
+    }),
+    [reducedTransparency, viewport, viewportOverride, viewportWidth, viewportHeight],
+  );
+
+  const designState = React.useMemo<DesignState | undefined>(() => {
+    if (!design) return undefined;
+    const appearance =
+      mode !== 'auto' ? mode : readDom && readDocumentThemePreference() ? autoMode : undefined;
+    return resolveDesign(design, designSelection, appearance, effectiveViewport);
+  }, [design, designSelection, mode, readDom, autoMode, effectiveViewport]);
+  const themeDefinition = designState ? designState.resolved.definition : legacyThemeDefinition;
+  const resolvedMode: ThemeMode = designState ? designState.resolved.appearance : legacyMode;
 
   React.useEffect(() => {
     if (!readDom || typeof document === 'undefined') return undefined;
@@ -261,17 +314,6 @@ export function HausUiProvider({
     root.style.colorScheme = resolvedMode;
     return undefined;
   }, [readDom, themeDefinition, resolvedMode]);
-
-  const effectiveViewport = React.useMemo<ViewportMetrics>(
-    () => ({
-      ...viewport,
-      ...viewportOverride,
-      ...(viewportWidth !== undefined && viewportWidth > 0 ? { width: viewportWidth } : {}),
-      ...(viewportHeight !== undefined && viewportHeight > 0 ? { height: viewportHeight } : {}),
-      ...(reducedTransparency !== undefined ? { reducedTransparency } : {}),
-    }),
-    [reducedTransparency, viewport, viewportOverride, viewportWidth, viewportHeight],
-  );
 
   const resolvedLiquidGlass = React.useMemo<PersistentBarGlassConfig | undefined>(() => {
     if (!liquidGlass) return undefined;
@@ -296,6 +338,7 @@ export function HausUiProvider({
       globalTheme: theme,
       globalThemeDefinition: themeDefinition,
       liquidGlass: resolvedLiquidGlass,
+      design: designState,
       host,
       contentHost,
       portal,
@@ -309,6 +352,7 @@ export function HausUiProvider({
   }, [
     themeDefinition,
     resolvedMode,
+    designState,
     resolvedLiquidGlass,
     effectiveViewport,
     shaderRegistry,

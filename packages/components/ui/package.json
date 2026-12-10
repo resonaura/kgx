@@ -35,23 +35,33 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@kazumigx/contracts": "workspace:*",
+    "@kazumigx/effects": "workspace:*",
     "@kazumigx/haptics": "workspace:*",
     "@kazumigx/host": "workspace:*",
     "@kazumigx/ir": "workspace:*",
     "@kazumigx/renderer-dom": "workspace:*",
     "@kazumigx/renderer-native": "workspace:*",
     "@kazumigx/shaders": "workspace:*",
+    "@kazumigx/theme": "workspace:*",
     "@kazumigx/theme-mizu": "workspace:*",
     "@kazumigx/touchbar": "workspace:*"
   },
   "devDependencies": {
+    "@kazumigx/compiler": "workspace:*",
+    "@kazumigx/theme-aero": "workspace:*",
+    "@kazumigx/theme-base": "workspace:*",
+    "@kazumigx/theme-classic": "workspace:*",
+    "@kazumigx/theme-heroui": "workspace:*",
+    "@kazumigx/theme-luna": "workspace:*",
+    "@kazumigx/theme-metro": "workspace:*",
+    "@kazumigx/theme-shadcn": "workspace:*",
     "@types/node": "^26.6.5",
-    "typescript": "^7.0.2",
     "@types/react": "~19.3.0",
-    "react": "^19.3.1",
     "@types/react-dom": "~19.3.0",
+    "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@kazumigx/compiler": "workspace:*"
+    "typescript": "^7.0.2"
   },
   "peerDependencies": {
     "react": ">=19",

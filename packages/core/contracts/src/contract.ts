@@ -6,6 +6,11 @@
 export interface ComponentContract<N extends string = string, S extends string = string> {
   readonly name: N;
   readonly slots: readonly S[];
+  /**
+   * Intent axes a component exposes to themes (e.g. button `variant: plain | glass | filled`). A
+   * theme maps intents onto its own recipe options; unmapped intents pass through by name.
+   */
+  readonly intents?: Readonly<Record<string, readonly string[]>>;
   readonly description?: string;
 }
 
@@ -23,5 +28,9 @@ export function defineComponentContract<const N extends string, const S extends 
   const unique = new Set(contract.slots);
   if (unique.size !== contract.slots.length)
     throw new Error(`Component "${contract.name}" declares a slot twice`);
+  for (const [axis, options] of Object.entries(contract.intents ?? {})) {
+    if (new Set(options).size !== options.length || options.length === 0)
+      throw new Error(`Component "${contract.name}" intent "${axis}" needs distinct options`);
+  }
   return Object.freeze({ ...contract, slots: Object.freeze([...contract.slots]) });
 }

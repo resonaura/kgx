@@ -20,6 +20,8 @@ import { useHausUi } from '../context.js';
 import { Box, Pressable, TextInput, VectorGraphic } from '../elements.js';
 import { GlassRim } from '../glass-rim.js';
 import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
+import { designField } from '../../design/field.js';
+import { DecorationLayer } from '../../design/layer.js';
 
 export interface InputProps {
   readonly id?: string;
@@ -109,6 +111,43 @@ export function Input({
   const [focusRing, setFocusRing] = React.useState(false);
 
   const showClear = Boolean((clearable ?? type === 'search') && value.length > 0 && !disabled);
+  const designed = ctx.design
+    ? designField({
+        design: ctx.design,
+        size,
+        focused: focusRing,
+        disabled: Boolean(disabled),
+        structure: {
+          layout: {
+            position: 'relative',
+            display: 'flex',
+            direction: 'row',
+            alignItems: 'center',
+            gap: px(10),
+            width: pct(100),
+            maxWidth: px(360),
+            height: px(dim.height),
+            padding: insets(0, dim.padX),
+            overflow: 'hidden',
+          },
+        },
+        kitLook: {
+          material: createGlassSurfaceMaterial(ctx.theme, {
+            variant: within ? 'within' : 'field',
+            rimPreset: 'none',
+            reducedTransparency: ctx.viewport.reducedTransparency,
+          }),
+          corners: corners(999, 'round'),
+          border: focusRing
+            ? { width: 2, style: 'solid', color: colorToken('focusRing') }
+            : { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+          typography: { color: disabled ? colorToken('placeholder') : colorToken('textPrimary') },
+        },
+        kitRim: ctx.viewport.reducedTransparency
+          ? null
+          : { preset: 'pill', radiusPx: Math.round(dim.height / 2), opacity: 0.52 },
+      })
+    : undefined;
 
   return (
     <Box
@@ -118,7 +157,7 @@ export function Input({
         pointerPressedRef.current = true;
       }}
       style={composeStyles(
-        {
+        designed?.style ?? {
           layout: {
             position: 'relative',
             display: 'flex',
@@ -255,8 +294,12 @@ export function Input({
           />
         </Pressable>
       )}
-      {!ctx.viewport.reducedTransparency && (
-        <GlassRim preset="pill" radiusPx={Math.round(dim.height / 2)} opacity={0.52} />
+      {designed ? (
+        <DecorationLayer decoration={designed.decoration} />
+      ) : (
+        !ctx.viewport.reducedTransparency && (
+          <GlassRim preset="pill" radiusPx={Math.round(dim.height / 2)} opacity={0.52} />
+        )
       )}
     </Box>
   );

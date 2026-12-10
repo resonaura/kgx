@@ -52,6 +52,10 @@ export const slot = {
   disabled: null,
 } as const;
 
+export type IntentMap = Readonly<
+  Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>
+>;
+
 /** A theme's visual implementation of one component. */
 export interface ComponentRecipeSpec<S extends string = string> {
   readonly recipe?: Recipe<VariantShape>;
@@ -61,6 +65,11 @@ export interface ComponentRecipeSpec<S extends string = string> {
     Record<string, Readonly<Record<string, { readonly [K in S]?: SlotValue }>>>
   >;
   readonly motion?: Readonly<Record<string, UiMotionSpec>>;
+  /**
+   * Maps the contract's intents onto this theme's recipe options: axis → intent option → recipe
+   * selection, e.g. `{ variant: { filled: { tone: 'accent' } } }`. Unmapped intents pass through.
+   */
+  readonly intents?: IntentMap;
   /** Drop everything inherited for this component instead of merging slot by slot. */
   readonly replace?: boolean;
 }
@@ -81,6 +90,16 @@ export function defineComponentRecipe<N extends string, S extends string>(
       throw new Error(
         `Component "${contract.name}" has no slot "${key}" (slots: ${contract.slots.join(', ')})`,
       );
+    }
+  }
+  for (const [axis, options] of Object.entries(spec.intents ?? {})) {
+    const declared = contract.intents?.[axis];
+    if (!declared) throw new Error(`Component "${contract.name}" declares no intent "${axis}"`);
+    for (const option of Object.keys(options)) {
+      if (!declared.includes(option))
+        throw new Error(
+          `Component "${contract.name}" intent "${axis}" has no option "${option}" (options: ${declared.join(', ')})`,
+        );
     }
   }
   const out: Partial<Record<N, ComponentRecipeSpec<S>>> = {};

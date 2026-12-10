@@ -149,6 +149,8 @@ export const classic = extendTheme(base, {
   components: {
     ...defineComponentRecipe(buttonContract, {
       recipe: classicButtonRecipe,
+      // A filled (primary) button is the default button: the dark outer frame.
+      intents: { variant: { filled: { emphasis: 'default' } } },
       slots: { decoration: slot.disabled },
     }),
     ...defineComponentRecipe(cardContract, {

@@ -106,6 +106,13 @@ export const heroui = extendTheme(base, {
   components: {
     ...defineComponentRecipe(buttonContract, {
       recipe: herouiButtonRecipe,
+      intents: {
+        variant: {
+          plain: { variant: 'light' },
+          glass: { variant: 'bordered' },
+          filled: { variant: 'solid' },
+        },
+      },
       slots: { decoration: slot.disabled },
     }),
     ...defineComponentRecipe(cardContract, {

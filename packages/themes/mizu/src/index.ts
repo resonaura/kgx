@@ -19,8 +19,12 @@ import {
   SolidMaterial,
   THEME_PRESET_DEFINITIONS,
   colorToken,
+  corners,
   insets,
+  mixColor,
   px,
+  rgba,
+  transparentColor,
   type ThemeDefinition,
 } from '@kazumigx/ir';
 import { defineRecipe } from '@kazumigx/styles';
@@ -74,7 +78,11 @@ function paletteOf(id: keyof typeof THEME_PRESET_DEFINITIONS): PaletteSpec {
 }
 
 const size = (s: keyof typeof CONTROL_SIZES) => ({
-  layout: { height: px(CONTROL_SIZES[s].height), minHeight: px(CONTROL_SIZES[s].height) },
+  layout: {
+    height: px(CONTROL_SIZES[s].height),
+    minHeight: px(CONTROL_SIZES[s].height),
+    padding: insets(0, CONTROL_SIZES[s].padX),
+  },
   typography: { size: CONTROL_SIZES[s].fontSize },
 });
 
@@ -90,6 +98,7 @@ export const mizuButtonRecipe = defineRecipe({
       flexShrink: 0,
       overflow: 'hidden',
     },
+    corners: corners(999, 'round'),
     border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
     typography: { fontFamily: 'sans', weight: 500, lineHeight: 1.2, whiteSpace: 'nowrap' },
     cursor: 'pointer',
@@ -100,9 +109,32 @@ export const mizuButtonRecipe = defineRecipe({
   variants: {
     size: { sm: size('sm'), md: size('md'), lg: size('lg') },
     variant: {
-      plain: { border: { width: 0, style: 'solid', color: colorToken('materialEdge') } },
+      // Fills mirror the Haus kit: translucent ink for plain, accent with ±12/15% for filled.
+      plain: {
+        border: { width: 0, style: 'solid', color: colorToken('materialEdge') },
+        material: new SolidMaterial(mixColor(transparentColor, colorToken('textPrimary'), 0.1)),
+        states: {
+          hover: {
+            material: new SolidMaterial(
+              mixColor(transparentColor, colorToken('textPrimary'), 0.07),
+            ),
+          },
+        },
+      },
       glass: {},
-      filled: {},
+      filled: {
+        material: new SolidMaterial(colorToken('controlAccent')),
+        states: {
+          hover: {
+            material: new SolidMaterial(
+              mixColor(colorToken('controlAccent'), rgba(255, 255, 255), 0.12),
+            ),
+          },
+          pressed: {
+            material: new SolidMaterial(mixColor(colorToken('controlAccent'), rgba(0, 0, 0), 0.15)),
+          },
+        },
+      },
     },
   },
   defaultVariants: { variant: 'plain' },
@@ -179,6 +211,7 @@ export const mizu = defineTheme({
             padding: insets(22),
           },
           border: { width: 1, color: colorToken('border') },
+          corners: corners(24),
           shadows: [],
         }),
         decoration: slot.effect(useEffect(glassRimEffect, { preset: 'card', opacity: 0.46 })),

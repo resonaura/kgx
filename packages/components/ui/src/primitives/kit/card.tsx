@@ -6,6 +6,8 @@ import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
 import { Box, type BoxProps } from '../elements.js';
+import { designCard } from '../../design/card.js';
+import { DecorationLayer } from '../../design/layer.js';
 
 export interface CardProps extends BoxProps {
   readonly radiusPx?: number;
@@ -14,8 +16,8 @@ export interface CardProps extends BoxProps {
 }
 /** Server-style neutral card with an independent, overridable optical edge. */
 export function Card({
-  radiusPx = 24,
-  paddingPx = 22,
+  radiusPx: radiusProp,
+  paddingPx: paddingProp,
   interactive = false,
   variant = 'plain',
   style,
@@ -25,7 +27,31 @@ export function Card({
   ...rest
 }: CardProps) {
   const ctx = useHausUi();
+  const radiusPx = radiusProp ?? 24;
+  const paddingPx = paddingProp ?? 22;
   const [hovered, setHovered] = React.useState(false);
+  const designed = ctx.design
+    ? designCard({
+        design: ctx.design,
+        variant,
+        radiusPx: radiusProp,
+        paddingPx: paddingProp,
+        hovered,
+        kitLook: {
+          material:
+            variant === 'glass'
+              ? createGlassSurfaceMaterial(ctx.theme, {
+                  variant: 'regular',
+                  rimPreset: 'none',
+                  reducedTransparency: ctx.viewport.reducedTransparency,
+                })
+              : new SolidMaterial(colorToken('card')),
+          border: { width: 1, color: colorToken('border') },
+          corners: corners(radiusPx),
+          shadows: [],
+        },
+      })
+    : undefined;
   return (
     <Box
       {...rest}
@@ -40,36 +66,44 @@ export function Card({
         onPointerLeave?.();
       }}
       style={composeStyles(
-        {
-          layout: {
-            display: 'flex',
-            direction: 'column',
-            flexShrink: 0,
-            position: 'relative',
-            overflow: 'hidden',
-            padding: insets(paddingPx),
-          },
-          material:
-            variant === 'glass'
-              ? createGlassSurfaceMaterial(ctx.theme, {
-                  variant: 'regular',
-                  rimPreset: 'none',
-                  reducedTransparency: ctx.viewport.reducedTransparency,
-                })
-              : new SolidMaterial(colorToken('card')),
-          border: { width: 1, color: colorToken('border') },
-          corners: corners(radiusPx),
-          shadows: [],
-          glassRim: {
-            preset: 'card',
-            radiusPx: Math.max(0, (style?.corners?.topLeft ?? radiusPx) - 1),
-            opacity: hovered ? 0.68 : 0.46,
-          },
-        },
+        designed
+          ? {
+              ...designed.style,
+              ...(designed.decoration.rim ? { glassRim: designed.decoration.rim } : {}),
+            }
+          : {
+              layout: {
+                display: 'flex',
+                direction: 'column',
+                flexShrink: 0,
+                position: 'relative',
+                overflow: 'hidden',
+                padding: insets(paddingPx),
+              },
+              material:
+                variant === 'glass'
+                  ? createGlassSurfaceMaterial(ctx.theme, {
+                      variant: 'regular',
+                      rimPreset: 'none',
+                      reducedTransparency: ctx.viewport.reducedTransparency,
+                    })
+                  : new SolidMaterial(colorToken('card')),
+              border: { width: 1, color: colorToken('border') },
+              corners: corners(radiusPx),
+              shadows: [],
+              glassRim: {
+                preset: 'card',
+                radiusPx: Math.max(0, (style?.corners?.topLeft ?? radiusPx) - 1),
+                opacity: hovered ? 0.68 : 0.46,
+              },
+            },
         style,
       )}
     >
       {children}
+      {designed?.decoration.overlay && (
+        <DecorationLayer decoration={{ rim: null, overlay: designed.decoration.overlay }} />
+      )}
     </Box>
   );
 }

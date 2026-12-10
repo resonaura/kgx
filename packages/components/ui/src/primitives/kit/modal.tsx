@@ -15,6 +15,8 @@ import { createGlassSurfaceMaterial, type ControlSize } from '../../tokens/contr
 import { useHausUi } from '../context.js';
 import { Box, Heading, Row, ScrollView, Stack, VectorGraphic } from '../elements.js';
 import { GlassRim } from '../glass-rim.js';
+import { designDialog, dialogTitleStyle } from '../../design/dialog.js';
+import { DecorationLayer } from '../../design/layer.js';
 import { useModalSpringPresence } from './alert.js';
 import { Button, type ButtonProps } from './button.js';
 import { GlassWithinContext, ModalControlSizeContext, useControllable } from './controllable.js';
@@ -64,6 +66,7 @@ export function ModalTitle({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const modal = useModalContext('ModalTitle');
+  const { design } = useHausUi();
   return (
     <Heading
       id={modal.titleId}
@@ -71,7 +74,7 @@ export function ModalTitle({
       size={17}
       weight={600}
       className={className}
-      style={style}
+      style={design ? composeStyles(dialogTitleStyle(design), style) : style}
     >
       {children}
     </Heading>
@@ -273,20 +276,71 @@ function ModalRoot({
     },
   };
 
+  const panelCorners = corners(30, 'superellipse', 1.4);
+  const designed = ctx.design
+    ? designDialog({
+        design: ctx.design,
+        progress,
+        backdropStructure: {
+          layout: {
+            position: 'fixed',
+            inset: insets(0),
+            zIndex: 80,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: insets(20),
+          },
+        },
+        kitBackdrop: {
+          material: new SolidMaterial(colorToken('backdrop', Number((0.48 * progress).toFixed(3)))),
+        },
+        structure: {
+          layout: {
+            position: 'relative',
+            zIndex: 0,
+            display: 'flex',
+            direction: 'column',
+            width: pct(100),
+            maxWidth: px(520),
+            maxHeight: pct(88),
+            overflow: 'hidden',
+          },
+          opacity: Math.min(1, progress / 0.6),
+          transform: { scale: Number((0.92 + 0.08 * progress).toFixed(3)) },
+        },
+        kitLook: {
+          corners: panelCorners,
+          border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+          shadows: [{ offsetX: 0, offsetY: 22, blurRadius: 56, color: colorToken('shadow') }],
+        },
+        kitMaterial: createGlassSurfaceMaterial(ctx.theme, {
+          variant: 'regular',
+          rimPreset: 'none',
+          reducedTransparency: ctx.viewport.reducedTransparency,
+        }),
+        kitRim: ctx.viewport.reducedTransparency
+          ? null
+          : { preset: 'panel', radiusPx: 30, opacity: 0.74 },
+      })
+    : undefined;
+
   const modalNode = (
     <Box
-      style={{
-        layout: {
-          position: 'fixed',
-          inset: insets(0),
-          zIndex: 80,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: insets(20),
-        },
-        material: new SolidMaterial(colorToken('backdrop', Number((0.48 * progress).toFixed(3)))),
-      }}
+      style={
+        designed?.backdrop ?? {
+          layout: {
+            position: 'fixed',
+            inset: insets(0),
+            zIndex: 80,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: insets(20),
+          },
+          material: new SolidMaterial(colorToken('backdrop', Number((0.48 * progress).toFixed(3)))),
+        }
+      }
       onBackdropPress={() => {
         if (dismissible && open) setOpen(false);
       }}
@@ -304,7 +358,7 @@ function ModalRoot({
               className={className}
               stopPropagation
               style={composeStyles(
-                {
+                designed?.panel ?? {
                   layout: {
                     position: 'relative',
                     zIndex: 0,
@@ -335,20 +389,28 @@ function ModalRoot({
                     zIndex: -1,
                     overflow: 'hidden',
                   },
-                  corners: style?.corners ?? corners(30, 'superellipse', 1.4),
-                  material: createGlassSurfaceMaterial(ctx.theme, {
-                    variant: 'regular',
-                    rimPreset: 'none',
-                    reducedTransparency: ctx.viewport.reducedTransparency,
-                  }),
+                  corners:
+                    style?.corners ??
+                    (designed ? (designed.panel.corners ?? corners(0)) : panelCorners),
+                  material: designed
+                    ? designed.material
+                    : createGlassSurfaceMaterial(ctx.theme, {
+                        variant: 'regular',
+                        rimPreset: 'none',
+                        reducedTransparency: ctx.viewport.reducedTransparency,
+                      }),
                   pointerEvents: 'none',
                 }}
               />
               {header}
               {body}
               {foot}
-              {!ctx.viewport.reducedTransparency && (
-                <GlassRim preset="panel" radiusPx={30} opacity={0.74} />
+              {designed ? (
+                <DecorationLayer decoration={designed.decoration} />
+              ) : (
+                !ctx.viewport.reducedTransparency && (
+                  <GlassRim preset="panel" radiusPx={30} opacity={0.74} />
+                )
               )}
             </Box>
           </ModalWithinContext.Provider>

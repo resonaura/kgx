@@ -83,6 +83,15 @@ export const shadcn = extendTheme(base, {
   components: {
     ...defineComponentRecipe(buttonContract, {
       recipe: shadcnButtonRecipe,
+      intents: {
+        variant: {
+          plain: { variant: 'ghost' },
+          glass: { variant: 'outline' },
+          filled: { variant: 'default' },
+        },
+        tone: { critical: { variant: 'destructive' } },
+        size: { md: { size: 'default' } },
+      },
       slots: { decoration: slot.disabled },
     }),
     ...defineComponentRecipe(cardContract, {

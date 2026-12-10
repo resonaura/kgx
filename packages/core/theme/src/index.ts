@@ -1,5 +1,5 @@
 export { defineComponentRecipe, slot } from './slots.js';
-export type { ComponentRecipeSpec, SlotBinding, SlotValue } from './slots.js';
+export type { ComponentRecipeSpec, IntentMap, SlotBinding, SlotValue } from './slots.js';
 export { defineTheme, defineThemePreset, extendTheme } from './theme.js';
 export type {
   Appearance,

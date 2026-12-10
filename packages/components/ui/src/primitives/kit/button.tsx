@@ -35,6 +35,8 @@ import { useInteractivePress } from './press.js';
 import { createSpring } from './spring.js';
 import { buttonInk } from './button/contrast.js';
 import { ForegroundContext } from '../text/foreground.js';
+import { designButton } from '../../design/button.js';
+import { DecorationLayer } from '../../design/layer.js';
 
 export interface ButtonProps {
   readonly deviceAction?: import('../../controls/haptics.js').DeviceHapticAction;
@@ -202,6 +204,90 @@ export function Button({
     ],
   );
 
+  const kitSkin: UiStyleSpec = {
+    layout: {
+      position: 'relative',
+      display: 'inline-flex',
+      direction: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: px(8),
+      height: px(dim.height),
+      minHeight: px(dim.height),
+      flexShrink: 0,
+      ...(fullWidth ? { width: pct(100) } : {}),
+      ...(iconOnly
+        ? { width: px(dim.height), padding: insets(0) }
+        : { padding: insets(0, dim.padX, 0, icon != null ? dim.padX - 4 : dim.padX) }),
+      overflow: 'hidden',
+    },
+    material: surfaceMaterial,
+    corners: corners(999, 'round'),
+    border: {
+      width: plain ? 0 : 0.5,
+      style: 'solid',
+      color: colorToken('materialEdge'),
+    },
+    typography: {
+      fontFamily: 'sans',
+      size: dim.fontSize,
+      weight: 500,
+      lineHeight: 1.2,
+      whiteSpace: 'nowrap',
+      color: labelColor,
+    },
+    opacity: disabled ? 0.35 : 1,
+    cursor: disabled || loading ? 'default' : 'pointer',
+    selectNone: true,
+    transitionMs: 160,
+    states:
+      disabled || loading
+        ? undefined
+        : {
+            hover: plain
+              ? {
+                  material: new SolidMaterial(
+                    mixColor(transparentColor, ctx.theme.color('textPrimary'), 0.07),
+                  ),
+                }
+              : filledLook
+                ? {
+                    material: new SolidMaterial(hoverFill),
+                  }
+                : {
+                    material: style?.material ?? surfaceMaterial,
+                  },
+            pressed: filledLook
+              ? {
+                  material: new SolidMaterial(pressedFill),
+                }
+              : undefined,
+            focus: {
+              border: { width: 2, style: 'solid', color: colorToken('focusRing') },
+            },
+          },
+  };
+  const designed = ctx.design
+    ? designButton({
+        design: ctx.design,
+        ui: ctx.theme,
+        variant,
+        size: resolvedSize,
+        destructive,
+        tint: resolvedTint,
+        fullWidth,
+        iconOnly,
+        inactive: disabled || loading,
+        disabled,
+        kitSkin,
+        kitRim:
+          !filledLook && !(plain && grouped) && !ctx.viewport.reducedTransparency
+            ? { preset: 'pill', radiusPx: Math.round(dim.height / 2), opacity: plain ? 0.42 : 0.6 }
+            : null,
+      })
+    : undefined;
+  const ink = designed ? designed.labelColor : labelColor;
+
   const leadingNode = spinMode ? (
     <Box
       ariaHidden
@@ -217,7 +303,7 @@ export function Button({
         pointerEvents: 'none',
       }}
     >
-      <HausSpinner size="sm" color={labelColor} />
+      <HausSpinner size="sm" color={ink} />
     </Box>
   ) : icon ? (
     <Box
@@ -231,8 +317,9 @@ export function Button({
           height: px(20),
           flexShrink: 0,
         },
-        typography: { color: labelColor },
+        typography: { color: ink },
         pointerEvents: 'none',
+        ...designed?.leading,
       }}
     >
       {icon}
@@ -243,14 +330,17 @@ export function Button({
     <Box
       motionLayer={press.motionLayer}
       motionLayerRef={press.motionLayerRef}
-      style={{
-        layout: {
-          display: 'inline-flex',
-          position: 'relative',
-          flexShrink: 0,
-          ...(fullWidth ? { width: pct(100) } : {}),
+      style={composeStyles(
+        {
+          layout: {
+            display: 'inline-flex',
+            position: 'relative',
+            flexShrink: 0,
+            ...(fullWidth ? { width: pct(100) } : {}),
+          },
         },
-      }}
+        designed?.root,
+      )}
       onLayout={press.onLayout}
       onPointerDownEvent={press.onPointerDownEvent}
       onPointerMoveEvent={press.onPointerMoveEvent}
@@ -300,87 +390,35 @@ export function Button({
           onClick?.();
           onPress?.();
         }}
-        style={composeStyles(
-          {
-            layout: {
-              position: 'relative',
-              display: 'inline-flex',
-              direction: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: px(8),
-              height: px(dim.height),
-              minHeight: px(dim.height),
-              flexShrink: 0,
-              ...(fullWidth ? { width: pct(100) } : {}),
-              ...(iconOnly
-                ? { width: px(dim.height), padding: insets(0) }
-                : { padding: insets(0, dim.padX, 0, icon != null ? dim.padX - 4 : dim.padX) }),
-              overflow: 'hidden',
-            },
-            material: surfaceMaterial,
-            corners: corners(999, 'round'),
-            border: {
-              width: plain ? 0 : 0.5,
-              style: 'solid',
-              color: colorToken('materialEdge'),
-            },
-            typography: {
-              fontFamily: 'sans',
-              size: dim.fontSize,
-              weight: 500,
-              lineHeight: 1.2,
-              whiteSpace: 'nowrap',
-              color: labelColor,
-            },
-            opacity: disabled ? 0.35 : 1,
-            cursor: disabled || loading ? 'default' : 'pointer',
-            selectNone: true,
-            transitionMs: 160,
-            states:
-              disabled || loading
-                ? undefined
-                : {
-                    hover: plain
-                      ? {
-                          material: new SolidMaterial(
-                            mixColor(transparentColor, ctx.theme.color('textPrimary'), 0.07),
-                          ),
-                        }
-                      : filledLook
-                        ? {
-                            material: new SolidMaterial(hoverFill),
-                          }
-                        : {
-                            material: style?.material ?? surfaceMaterial,
-                          },
-                    pressed: filledLook
-                      ? {
-                          material: new SolidMaterial(pressedFill),
-                        }
-                      : undefined,
-                    focus: {
-                      border: { width: 2, style: 'solid', color: colorToken('focusRing') },
-                    },
-                  },
-          },
-          style,
-        )}
+        style={composeStyles(designed ? designed.surface : kitSkin, style)}
       >
-        <ForegroundContext.Provider value={labelColor}>
+        <ForegroundContext.Provider value={ink}>
           {leadingNode}
           {typeof children === 'string' || typeof children === 'number' ? (
             <Text
-              style={{
-                typography: {
-                  size: dim.fontSize,
-                  weight: 500,
-                  lineHeight: 1.2,
-                  whiteSpace: 'nowrap',
-                  color: labelColor,
-                },
-                pointerEvents: 'none',
-              }}
+              style={
+                designed
+                  ? composeStyles(
+                      {
+                        typography: {
+                          ...designed.surface.typography,
+                          color: ink,
+                        },
+                        pointerEvents: 'none',
+                      },
+                      designed.label,
+                    )
+                  : {
+                      typography: {
+                        size: dim.fontSize,
+                        weight: 500,
+                        lineHeight: 1.2,
+                        whiteSpace: 'nowrap',
+                        color: labelColor,
+                      },
+                      pointerEvents: 'none',
+                    }
+              }
             >
               {children}
             </Text>
@@ -388,12 +426,18 @@ export function Button({
             children
           )}
         </ForegroundContext.Provider>
-        {!filledLook && !(plain && grouped) && !ctx.viewport.reducedTransparency && (
-          <GlassRim
-            preset="pill"
-            radiusPx={Math.round(dim.height / 2)}
-            opacity={plain ? 0.42 : 0.6}
-          />
+        {designed ? (
+          <DecorationLayer decoration={designed.decoration} />
+        ) : (
+          !filledLook &&
+          !(plain && grouped) &&
+          !ctx.viewport.reducedTransparency && (
+            <GlassRim
+              preset="pill"
+              radiusPx={Math.round(dim.height / 2)}
+              opacity={plain ? 0.42 : 0.6}
+            />
+          )
         )}
       </Pressable>
     </Box>

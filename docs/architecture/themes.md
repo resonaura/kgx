@@ -49,3 +49,31 @@ layer it came from, which `inspect()` exposes for devtools.
 | heroui  | rounded, solid/flat/bordered/light/shadow buttons, press scale   | primary/secondary/success; `blurred` materials |
 
 Retro themes are data approximations; they ship no Microsoft bitmaps, icons, sounds or fonts.
+
+## Using a theme with the kit
+
+`HausUiProvider` takes `design` (a theme or preset) and an optional `designSelection` (variant,
+palette, material, overlay, density). Appearance follows `mode` (`auto` without a document
+`data-theme` uses the theme's default); `reducedTransparency`, `reducedMotion`, and
+`highContrast` come from the viewport. Without `design` the kit renders its built-in Haus/Mizu
+skin, byte-identical to Haus 93580b8f (`test/fixtures/haus-kit.json`).
+
+Contracted components and the slots they draw:
+
+| Component  | Slots drawn                                                      | Intents                                |
+| ---------- | ---------------------------------------------------------------- | -------------------------------------- |
+| `Button`   | root, surface (recipe), leading, label, decoration               | variant plain/glass/filled, tone, size |
+| `Card`     | surface, decoration                                              | variant plain/glass                    |
+| `Input`    | field, decoration                                                | size                                   |
+| `Checkbox` | box, indicator (glyph color), label                              | state unchecked/checked/indeterminate  |
+| `Switch`   | track, thumb, decoration (rim and drag lens)                     | state off/on                           |
+| `Modal`    | backdrop (else overlay-policy scrim), surface, title, decoration | —                                      |
+
+Per slot: **bound** replaces the kit's look (or patches the theme's recipe), **disabled** leaves
+structure only (decoration: nothing), **absent** keeps the kit's look drawn with the theme's
+palette. Missing fills come from the material policy (`control` for the `glass` button intent,
+`card`/`cardPlain`, `field`, `overlay`). Contract **intents** are the kit's vocabulary; a theme maps
+them onto its own recipe options with `intents` (shadcn: `plain → ghost`, `tone.critical →
+destructive`), and unmapped intents pass through by name. The kit draws the glass-rim effect; for
+other effects it uses the binding's `style`, and `asset`/`component` bindings keep the kit default
+(`slotSkin` reports them as `unsupported`).
