@@ -252,13 +252,17 @@ capacity and passed on a re-run of that job.
     and `guardNavigation`. Theme tokens → `@kgx/ui`; terminal theme → `@kgx/terminal`;
     camera `mediaFrameLayout` → `@kgx/host`. KGX carries the framework cases of the Haus
     tests that covered them (navigation, media layout, tokens).
-  - Owner decision needed: Haus web components with no users and no styles left in Haus
-    (their CSS went in Haus `5d1968e5`): `LiquidGlass` (DOM glass box), `ContextMenu` (web
-    fallback; needs an icon slot instead of Haus's `UiIcon`), `PresenceGrid`,
-    `VirtualSections` (`@tanstack/react-virtual`), `SmoothImage` (its `resizeCameraImage`
-    stays in Haus). Port into KGX, ship in the next alpha and switch Haus to it, or delete
-    them from Haus. Haus keeps domain code only: cameras, filmstrip, intercom, HA charts,
-    brand icons, Hub hooks.
+  - Haus's unused web components ported (owner: "Port to KGX"); their Haus copies are deleted
+    in the Haus working tree. Their CSS, removed from Haus in `81ad3fef`, is now KGX style
+    specs. `LiquidGlass` → universal `GlassLayer` beside `Glass`. The rest are DOM-only and
+    sit in the new `@kgx/ui/web` entry: `ContextMenu` (native-menu fallback) → `PopupMenu`
+    (KGX skin, drawn chevron or a `submenuIcon`, items shaped like `NativeContextMenuOption`);
+    `PresenceGrid`; `VirtualSections` (`@tanstack/react-virtual`; Haus's grid class became a
+    `columnProbe`, its 34 px spacing `gapPx`); `SmoothImage` with `downscaleImage` (was
+    `resizeCameraImage`). Fixed while porting: a returning presence child kept its floating
+    geometry, and cancelled animations reported unhandled rejections. Tests run under
+    happy-dom (`test/web`). Ships in the next alpha. Haus keeps domain code only: cameras,
+    filmstrip, intercom, HA charts, brand icons, Hub hooks.
   - Tests: 20 Haus cases identical to KGX cases apart from names were deleted from Haus
     (`canvas-and-terminal` whole, 4 in `charts/engine`, 6 in `charts/perf-and-live`, 3 in
     `controls/kit-components`, 2 in `host-adapter`), plus the 6 KGX canvas cases in

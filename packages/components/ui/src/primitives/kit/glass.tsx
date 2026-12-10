@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { colorToken, corners, insets, rgba, type ColorValue } from '@kgx/ir';
+import { colorToken, corners, insets, LiquidGlassMaterial, rgba, type ColorValue } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial, parseColorInput } from '../../tokens/controls.js';
 import { useHausUi } from '../context.js';
@@ -184,5 +184,51 @@ export function Glass({
         )}
       </Box>
     </GlassWithinContext.Provider>
+  );
+}
+
+export interface GlassLayerProps {
+  readonly className?: string;
+  /** Backdrop blur, clamped to 0–32 px. */
+  readonly blurPx?: number;
+  /** Rim refraction, clamped to ±40. */
+  readonly refractionStrength?: number;
+  readonly chromaticDispersion?: number;
+  readonly radiusPx?: number;
+}
+
+/**
+ * Decorative Liquid Glass layer: fills its positioned parent behind the content, takes no
+ * pointer input and is hidden from assistive technology. Use `Glass` for a glass container.
+ */
+export function GlassLayer({
+  className,
+  blurPx = 10,
+  refractionStrength = 18,
+  chromaticDispersion = 0.65,
+  radiusPx = 26,
+}: GlassLayerProps): React.ReactElement {
+  const material = React.useMemo(
+    () =>
+      new LiquidGlassMaterial({
+        blurRadius: Math.max(0, Math.min(32, blurPx)),
+        refractionStrength: Math.max(-40, Math.min(40, refractionStrength)),
+        chromaticDispersion,
+        rimPreset: 'panel',
+      }),
+    [blurPx, chromaticDispersion, refractionStrength],
+  );
+  return (
+    <Box
+      ariaHidden
+      className={className}
+      dataKind="glass-layer"
+      style={{
+        layout: { position: 'absolute', inset: insets(0) },
+        corners: corners(radiusPx, 'superellipse', 1.4),
+        material,
+        pointerEvents: 'none',
+      }}
+    />
   );
 }

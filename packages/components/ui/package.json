@@ -23,6 +23,11 @@
       "react-native": "./src/primitives/kit/picker/menu.tsx",
       "development": "./src/primitives/kit/picker/menu.tsx",
       "default": "./dist/primitives/kit/picker/menu.js"
+    },
+    "./web": {
+      "types": "./src/web/index.ts",
+      "development": "./src/web/index.ts",
+      "default": "./dist/web/index.js"
     }
   },
   "files": [
@@ -45,7 +50,8 @@
     "@kgx/shaders": "workspace:*",
     "@kgx/theme": "workspace:*",
     "@kgx/theme-mizu": "workspace:*",
-    "@kgx/touchbar": "workspace:*"
+    "@kgx/touchbar": "workspace:*",
+    "@tanstack/react-virtual": "^3.14.21"
   },
   "devDependencies": {
     "@kgx/compiler": "workspace:*",
@@ -59,6 +65,7 @@
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
+    "happy-dom": "^21.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2"
@@ -85,6 +92,10 @@
         "types": "./dist/primitives/kit/picker/menu.d.ts",
         "react-native": "./src/primitives/kit/picker/menu.tsx",
         "default": "./dist/primitives/kit/picker/menu.js"
+      },
+      "./web": {
+        "types": "./dist/web/index.d.ts",
+        "default": "./dist/web/index.js"
       }
     }
   }

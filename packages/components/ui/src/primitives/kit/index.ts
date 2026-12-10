@@ -24,7 +24,7 @@ export {
   useControlSize,
   useControllable,
 } from './controllable.js';
-export { Glass, type GlassProps } from './glass.js';
+export { Glass, GlassLayer, type GlassLayerProps, type GlassProps } from './glass.js';
 export {
   HausInput,
   HausSearchField,

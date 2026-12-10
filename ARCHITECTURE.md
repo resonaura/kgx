@@ -80,6 +80,8 @@ is no longer needed.
 - **`@kgx/ui`** — primitives, kit, styles, tokens, generated recipes. Without a `design`
   it draws the Haus/Mizu skin unchanged; with one, every kit component draws its
   contract's slots from the theme (`src/design`, see `docs/architecture/themes.md`). Apps add context via `UiContextExtensions`.
+  `./web` holds DOM-only components that measure, focus or animate real elements (`PopupMenu`,
+  `PresenceGrid`, `VirtualSections`, `SmoothImage`); the root entry never imports it.
 - **`@kgx/charts`** — renderer-neutral chart scenes, Canvas 2D and SVG painters, sparklines,
   and chart cards. The data contracts are structural and can be supplied by the application.
 - **`@kgx/canvas`** — host-backed Canvas, ThreeCanvas, and OrbitRig. Load the optional
