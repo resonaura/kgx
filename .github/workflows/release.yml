@@ -10,6 +10,9 @@ on:
       version:
         description: Version for every @kgx package, e.g. 0.1.0-alpha.1
         required: true
+      tag:
+        description: Dist-tag. Every release is an alpha for now, so `latest` points at the newest
+        default: latest
       dry_run:
         description: Build and pack only; publish nothing
         type: boolean
@@ -147,15 +150,36 @@ jobs:
           ls npm/*/
       - name: Build
         run: pnpm build
-      - name: Pack (dry run)
-        if: inputs.dry_run
-        run: pnpm -r --filter "./packages/**" --filter "./crates/engine/packages/*" publish --dry-run --no-git-checks
+      - name: Platform dependencies
+        working-directory: crates/engine/packages/native
+        run: |
+          # What `napi pre-publish` did, without its GitHub release and its unconditional publish.
+          node --input-type=module -e "
+            import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+            const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+            manifest.optionalDependencies = Object.fromEntries(readdirSync('npm').map((dir) => {
+              const platform = JSON.parse(readFileSync('npm/' + dir + '/package.json', 'utf8'));
+              return [platform.name, manifest.version];
+            }));
+            writeFileSync('package.json', JSON.stringify(manifest, null, 2) + '\\n');
+            console.log(manifest.optionalDependencies);
+          "
       - name: Publish
-        if: ${{ !inputs.dry_run }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.KGX_REGISTRY_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          test -n "$NODE_AUTH_TOKEN" || { echo 'KGX_REGISTRY_TOKEN is not set'; exit 1; }
-          # pnpm and the npm calls inside `napi pre-publish` read the same user config.
-          echo '//npm.rsnra.com/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
-          pnpm -r --filter "./packages/**" --filter "./crates/engine/packages/*" publish --no-git-checks
+          if [ "$DRY_RUN" = true ]; then
+            flags=(--dry-run)
+          else
+            test -n "$NODE_AUTH_TOKEN" || { echo 'KGX_REGISTRY_TOKEN is not set'; exit 1; }
+            echo '//npm.rsnra.com/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+            flags=()
+          fi
+          # Platform binaries first, so @kgx/native never points at a missing package.
+          for dir in crates/engine/packages/native/npm/*/; do
+            (cd "$dir" && npm publish --access public --tag "$TAG" "${flags[@]}")
+          done
+          pnpm -r --filter "./packages/**" --filter "./crates/engine/packages/*" publish \
+            --no-git-checks --access public --tag "$TAG" "${flags[@]}"

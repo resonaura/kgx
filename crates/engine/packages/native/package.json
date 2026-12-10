@@ -69,7 +69,7 @@
     "build:debug": "napi build --platform --esm --js index.js --features test-support && napi build --platform --js index.cjs --features test-support && bun run build:js",
     "build:js": "tsc",
     "build:web": "node ../../../../tooling/wasm/build.ts",
-    "prepublishOnly": "node -e \"if (!process.env.CI) { console.error('Never publish @kgx/native locally. The release workflow builds every platform binary. See AGENTS.md.'); process.exit(1) }\" && napi pre-publish -t npm --root-publisher pnpm",
+    "prepublishOnly": "node -e \"if (!process.env.CI) { console.error('Never publish @kgx/native locally. The release workflow builds every platform binary. See AGENTS.md.'); process.exit(1) }\"",
     "test": "vitest run js/__tests__",
     "universal": "napi universalize",
     "version": "napi version"
