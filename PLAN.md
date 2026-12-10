@@ -7,9 +7,8 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K0.1 Sibling monorepo (pnpm 11, `packages/<group>/<name>`, turbo, oxlint, prettier, vitest)
 - [+] K0.2 Public GitHub repo `resonaura/kazumigx` created. Its `main` was pushed up to `73f799b`
   on 2026-12-10 01:00 (−07:00) before the publication gates below were checked
-- [ ] K0.3 npm scope `@kgx` ownership — **not verified, likely taken**: on 2026-12-10 the
-      registry answered 200 for `-/org/kgx/package` (0 public packages; a random name gives 404).
-      Confirm the owner's control of `kgx` on npm before any publish; nothing is published
+- [ ] K0.3 npm scope `@kgx` on npmjs.com: taken by someone else; the owner is negotiating for it
+      (2026-12-10). Until then packages go only to the private registry (K0.8); nothing goes to npmjs
 - [~] K0.4 Licensing decision (ADR 0001) — awaiting owner
 - [+] K0.5 Architecture gate `scripts/check-architecture.ts`. Ranks every workspace package:
   `packages/*/*`, the engine bindings `@kgx/native` and `@kgx/react` (group `engine`,
@@ -18,6 +17,18 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   also cover `apps/` and the engine's TypeScript; inherited engine debt (11 files over 500
   lines, one 39-file test directory, 3 files with `as unknown as`) is recorded in
   `scripts/architecture-baseline.json` and may only shrink. Seven mutations verified
+- [~] K0.8 Private npm registry (Verdaccio), owner-authorized 2026-12-10. Server
+      `resonaura@192.168.5.117` (Ubuntu 24.04, node, pm2, docker, cloudflared; SSH key auth from
+      this Mac works; reachable only on the LAN/VPN). Cloudflare Tunnel route
+      `npm.rsnra.com` → `http://localhost:2983` already exists, so Verdaccio listens on 127.0.0.1:2983.
+      The registry is public through the tunnel: anonymous read, publish only for authenticated
+      users, registration closed (`max_users: -1`) after the owner creates the publish account
+      himself (`npm adduser --registry https://npm.rsnra.com`). Never change the server's account
+      password; agents do not type passwords. Uplink npmjs for everything except `@kgx/*`.
+      Consumers: `.npmrc` `@kgx:registry=https://npm.rsnra.com/`
+- [ ] K0.9 Publish `@kgx/*` to the private registry: build every package's `dist`, a
+      `0.1.0-alpha.N` version line, `files` lists, the native addon per platform (macOS addon
+      needs the LINKEDIT alignment fix first, see K5.0) and the WASM bundle. No placeholder packages
 - [ ] K0.6 CI workflows (TS gate, Rust check, legacy Windows) — reference copy only
 - [+] K0.7 Short names: npm scope `@kgx/*`, CLI `kgx`, native binary `kgx-native`, WASM bundle
   `kgx-web`, repository `resonaura/kgx`. The product stays KazumiGX (prose, `KazumiGX*` types,
@@ -168,11 +179,83 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   bundle must be rebuilt (`build:web`) to show K2.5c effects; verified in the in-app browser.
 - [ ] K4.4 Benchmarks
 
-## Phase 5 — Haus integration (not started; Haus has only local fixes `c5c04229`, `d77fe0d7`, `ee45dc1a`)
+## Phase 5 — Haus runs on KGX (owner order 2026-12-10: first this, then K5.3, then Phase 6–7)
 
-- [ ] K5.1 `@haus/ui` re-exports KGX without public API change; Haus checks green
-      (Haus keeps its `Gpui*` names as aliases of the `Kgx*` exports; Haus's content host must include `KGX_CANVAS_HOST`; the
-      `HomeCategoryDock` drag-hover assertions stay in Haus's lens-drag test)
+Handoff state (2026-12-10): Haus `codex/platform` @ `ee45dc1a`, tree clean except `.claude/`.
+KGX `main` @ `a779251`, pushed only up to `6b34864`. Uncommitted in KGX: the K6.0 items below.
+
+- [ ] K5.0 Real fix for the macOS 27 addon load failure ("mis-aligned LINKEDIT string pool":
+      string table offset % 8 == 4 from an odd indirect-symbol count; Apple ld and rust-lld both).
+      Local workaround only: pad 4 bytes before the string table, fix `LC_SYMTAB.stroff` and the
+      LINKEDIT size, re-sign ad hoc. Needed before shipping the addon from the registry
+- [ ] K5.1 Port Haus UI/engine fixes made after the extraction into KGX first, if missing:
+      `d77fe0d7` (stacked inset shadows in CSS order on GPUIX), `93580b8f` (continuous-corner SDF
+      vs GlassRim, gpui_soft, JS idle loop), `ba72e878`/`57e8cbf7`/`e7eaa298`/`030fc844`/
+      `c44d27ff`/`461ee3fe`/`ba67bdd4` (legacy Windows build fixes). Diff Haus `packages/gpui`,
+      `packages/ui/src/{primitives,ir,renderers,charts,canvas,shaders,styles,gpui,native,web,
+      controls,compiler,generated,tokens}` against KGX before deleting anything
+- [ ] K5.2 Haus consumes KGX from the registry (Haus plan entry P70). Delete from Haus what KGX
+      owns: `packages/gpui` (engine → `@kgx/engine`, `@kgx/native`, `@kgx/react`),
+      `packages/haptics` (→ `@kgx/haptics`), `packages/touchbar` (→ `@kgx/touchbar`), and the
+      framework layers of `packages/ui` listed in K5.1 (→ `@kgx/ui`, `@kgx/ir`, `@kgx/host`,
+      `@kgx/renderer-*`, `@kgx/charts`, `@kgx/canvas`, `@kgx/shaders`, `@kgx/theme-mizu`…).
+      Haus keeps its own screens (`packages/ui/src/components`, 268 files: scenes, automations,
+      onboarding, cameras, setup…) as a Haus package on top of KGX. Haus content hosts spread
+      `KGX_CANVAS_HOST`; the `HomeCategoryDock` drag assertions stay in Haus. Haus checks
+      (`pnpm check`), desktop (Electron + native), web and mobile builds green; no physical
+      devices or production Hubs touched
+- [ ] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
+      public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` with the `Haus*` aliases
+      moved into Haus, rename `--haus-*` CSS variables, the `haus` palette, fixtures and docs.
+      Dated `docs/history` keeps old names. Haus must stay green after its aliases move
+
+## Phase 6 — Themes and kit
+
+- [~] K6.0 Done but uncommitted (2026-12-10), verify and commit:
+      `components/ui/src/primitives/node-bridge.ts` draws through the content host first (WASM
+      Studio was black: `HausQrCard`/`HausUpdateCard` went through the DOM host and sent
+      `gap: "6px"`, which the engine rejects); `renderers/canvas/src/web.tsx` +
+      `./web` export: `KGX_WEB_CANVAS_HOST`, a browser canvas for the WASM engine (real detached
+      `HTMLCanvasElement`, `present()` → `img.setImagePixels`); Studio uses it, so the WebGL2
+      shader draws in WASM mode (verified in the browser; 2D, Three.js, charts and Three drag not
+      yet checked there); `themes/base/src/compose.ts` (`composeKit(looks)`: one theme's looks
+      → every control contract) and `themes/base/src/kit.ts` rewritten on it (not yet tested).
+      `crates/engine/packages/native/wasm/kgx-web.js` has a hand edit
+      (`./kgx-web_bg.js` → `./kazumigx-web_bg.js`) until the WASM bundle is rebuilt; rebuild
+      (`build:web`) and drop the edit
+- [ ] K6.1 Remove the shadcn and HeroUI themes (`packages/themes/{shadcn,heroui}`, Studio
+      families, docs, notices, `components/ui/src/generated/heroui-recipes.ts` if only they use
+      it). Their libraries come back through WebRenderer (Phase 7), not as themes
+- [ ] K6.2 Every theme except Mizu styles every contract with its own look (Luna from XP.css,
+      Aero from 7.css, Classic, Metro, Base) through `composeKit`; a test fails when any theme
+      leaves a contract slot to the kit. Mizu is the kit's own look and is exempt
+- [ ] K6.3 Themes may replace a component's implementation, not only its styles
+      (`slot.component` exists in `@kgx/theme`; wire it through the kit with typed props per
+      contract). Mizu becomes a kit modification package in this model while staying as it is
+      visually: distinct, and the styling system must keep allowing that
+- [ ] K6.4 Mizu regression: pressed/dragged controls (switch thumb, slider knob, steppers,
+      dials…) used to show the liquid-glass lens and now show empty space. Find the cause
+      (DOM and engine), fix, add a pixel test
+- [ ] K6.5 Studio WASM layout issues: ScrollArea specimen card renders oversized; check every
+      category in WASM mode against DOM mode
+
+## Phase 7 — WebRenderer (no webview)
+
+Goal: `<WebRenderer>…</WebRenderer>` renders ordinary web content — intrinsic HTML elements,
+components from shadcn, HeroUI and similar libraries, CSS/SCSS/Tailwind — as KGX primitives on
+every target: DOM, engine (native and WASM), React Native. No webview, no iframe.
+
+- [ ] K7.1 ADR: architecture and supported subset. Likely shape: a nested reconciler (like
+      react-three-fiber) that captures intrinsic elements into a virtual DOM tree, a CSS engine
+      (selectors, cascade, specificity, inheritance, custom properties, media queries) over that
+      tree, and a projection to `UiNode`/host primitives; unsupported features produce
+      `@kgx/compiler` diagnostics instead of silent drops
+- [ ] K7.2 CSS engine on the virtual tree (reuse `@kgx/compiler/stylesheet` for CSS/SCSS parsing)
+- [ ] K7.3 Element mapping: block/inline/flex/grid layout, text, img, svg, form controls,
+      events, focus, accessibility
+- [ ] K7.4 Tailwind v4 (utilities, variants, theme variables) and SCSS through the compiler
+- [ ] K7.5 shadcn and HeroUI components inside `<WebRenderer>` in Studio, DOM and engine
+- [ ] K7.6 React Native target verified on device or simulator
 
 ## Publication gates (all required before pushing source or publishing npm)
 
