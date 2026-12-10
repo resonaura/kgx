@@ -59,10 +59,24 @@ export function alignStringTable(data: Buffer): Buffer | null {
   const strsize = data.readUInt32LE(symtab + 20);
   const pad = (8 - (stroff % 8)) % 8;
   if (pad === 0) return null;
-  if (stroff + strsize !== data.length) throw new Error('string table is not last in the file');
-  const out = Buffer.concat([data.subarray(0, stroff), Buffer.alloc(pad), data.subarray(stroff)]);
-  out.writeUInt32LE(stroff + pad, symtab + 16);
-  const filesize = out.readBigUInt64LE(linkedit + 48) + BigInt(pad);
+  const fileoff = Number(data.readBigUInt64LE(linkedit + 40));
+  if (fileoff + Number(data.readBigUInt64LE(linkedit + 48)) !== data.length) {
+    throw new Error('__LINKEDIT does not end the file');
+  }
+  let out: Buffer;
+  let next: number;
+  if (stroff + strsize === data.length) {
+    // Last in the file: shift it by the padding.
+    out = Buffer.concat([data.subarray(0, stroff), Buffer.alloc(pad), data.subarray(stroff)]);
+    next = stroff + pad;
+  } else {
+    // Other LINKEDIT data follows it: append an aligned copy and leave the old bytes unused.
+    next = Math.ceil(data.length / 8) * 8;
+    const strings = data.subarray(stroff, stroff + strsize);
+    out = Buffer.concat([data, Buffer.alloc(next - data.length), strings]);
+  }
+  out.writeUInt32LE(next, symtab + 16);
+  const filesize = BigInt(out.length - fileoff);
   out.writeBigUInt64LE(filesize, linkedit + 48);
   const vmsize = out.readBigUInt64LE(linkedit + 32);
   if (filesize > vmsize) out.writeBigUInt64LE((filesize + 0x3fffn) & ~0x3fffn, linkedit + 32);
