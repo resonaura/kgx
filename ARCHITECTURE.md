@@ -42,6 +42,9 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
   Liquid Glass/vibrancy (`koffi`), Windows 11 DWM / Windows 10 acrylic, Linux Blur My Shell, KWin,
   Hyprland and YuzuOS. Depends on no host or Electron: Windows paths take a `NativeWindow`
   (`BrowserWindow` satisfies it); diagnostics go through `configurePlatformLogger`.
+- **`@kazumigx/host-electron`** — Electron as a platform host around the DOM renderer: window
+  chrome and materials, sender-checked IPC, navigation guard, native menus and file picker, crash
+  recovery reports. Entries: main (`.`), `/preload`, process-neutral `/shared`.
 - **`@kazumigx/host`** — the host-adapter contract every renderer implements (`UiHostAdapter`,
   `UiContentHost`, media/scroll/typography helpers). Apps add leaves by augmenting
   `UiHostExtensions`; composed video takes an injected `HostMediaComposer`.

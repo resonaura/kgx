@@ -49,7 +49,11 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K3.4a `@kazumigx/platform-materials`: AppKit glass/vibrancy, Windows DWM/acrylic, Linux shell
   blur from Haus `src/platform` (6 Haus test files, 28/28); host types and logger local, YuzuOS id
   configurable, Windows paths take a structural `NativeWindow` instead of Electron
-- [~] K3.4b `@kazumigx/host-electron` (window chrome, safe external URLs, recovery, typed IPC)
+- [+] K3.4b `@kazumigx/host-electron`: window chrome controller (extracted, app options), failure
+  reports (extracted), sender-checked IPC router, navigation guard, menus, text-file picker, preload
+  bridge; renderer payloads validated (Haus trusts them). Haus `will-navigate` allows any origin
+  that starts with the dev-server origin (`localhost:51730` passes for `:5173`); KGX compares
+  origins exactly. Tray, auto-update, keychain, custom protocols stay open (K3.4c)
 - [ ] K3.6 Canvas WASM · [ ] charts, three.js canvas packages
 - [+] K3.5 React Native renderer (Haus differential fixture); Reanimated motion not yet verified
 - [ ] K3.7 KGX names alongside `Haus*` identifiers (`HausUiProvider`, `createHausUiTheme`, `--haus-*`)

@@ -294,6 +294,29 @@
       "header": false
     },
     {
+      "from": "apps/desktop/src/electron/main/window-chrome.ts",
+      "to": "packages/hosts/electron/src/window.ts",
+      "header": true,
+      "patched": true,
+      "rewrites": [
+        [
+          "import \\{ DESKTOP_WINDOW_BOUNDS, type DesktopWindowControlsMode \\} from '@haus/ui/tokens';\\n",
+          ""
+        ],
+        ["'\\.\\./shared/electron-bridge\\.js'", "'./types.js'"],
+        [
+          "'\\.\\./\\.\\./platform/linux/(shell-material|window-controls)\\.js'",
+          "'@kazumigx/platform-materials/linux'"
+        ],
+        ["'\\.\\./\\.\\./platform/windows/acrylic\\.js'", "'@kazumigx/platform-materials/windows'"]
+      ]
+    },
+    {
+      "from": "apps/desktop/src/electron/shared/recovery.ts",
+      "to": "packages/hosts/electron/src/recovery.ts",
+      "header": true
+    },
+    {
       "from": "packages/ui/src/renderers/contract.ts",
       "to": "packages/core/host/src/contract.ts",
       "header": true,

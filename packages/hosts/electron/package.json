@@ -1,0 +1,42 @@
+{
+  "name": "@kazumigx/host-electron",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "sideEffects": false,
+  "description": "Electron platform host for KazumiGX: window chrome and native materials, sender-checked IPC, navigation guards, native menus and dialogs, crash recovery. Pairs with the DOM renderer.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./preload": {
+      "types": "./src/preload.ts",
+      "development": "./src/preload.ts",
+      "default": "./dist/preload.js"
+    },
+    "./shared": {
+      "types": "./src/neutral.ts",
+      "development": "./src/neutral.ts",
+      "default": "./dist/neutral.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kazumigx/platform-materials": "workspace:*"
+  },
+  "peerDependencies": {
+    "electron": ">=44.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "electron": "~44.11.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}
