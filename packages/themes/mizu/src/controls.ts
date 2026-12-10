@@ -146,42 +146,8 @@ export const THUMB_SHADOWS: readonly ShadowSpec[] = [
   { offsetX: 0, offsetY: 2, blurRadius: 8, color: rgba(0, 0, 0, 0.18) },
 ];
 
-export function parseColorInput(
-  input: string | ColorValue | undefined,
-  fallback: ColorValue,
-): ColorValue {
-  if (!input) return fallback;
-  if (typeof input !== 'string') return input;
-  const trimmed = input.trim();
-  if (trimmed.startsWith('#')) {
-    const hex = trimmed.slice(1);
-    if (hex.length === 3) {
-      const r = Number.parseInt(hex[0]! + hex[0]!, 16);
-      const g = Number.parseInt(hex[1]! + hex[1]!, 16);
-      const b = Number.parseInt(hex[2]! + hex[2]!, 16);
-      if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return rgba(r, g, b, 1);
-    } else if (hex.length === 6 || hex.length === 8) {
-      const r = Number.parseInt(hex.slice(0, 2), 16);
-      const g = Number.parseInt(hex.slice(2, 4), 16);
-      const b = Number.parseInt(hex.slice(4, 6), 16);
-      const a = hex.length === 8 ? Number.parseInt(hex.slice(6, 8), 16) / 255 : 1;
-      if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b) && Number.isFinite(a)) {
-        return rgba(r, g, b, Number(a.toFixed(3)));
-      }
-    }
-  }
-  const rgbMatch =
-    /^rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/i.exec(trimmed);
-  if (rgbMatch) {
-    return rgba(
-      Number(rgbMatch[1]),
-      Number(rgbMatch[2]),
-      Number(rgbMatch[3]),
-      rgbMatch[4] !== undefined ? Number(rgbMatch[4]) : 1,
-    );
-  }
-  return fallback;
-}
+// Moved to the IR so renderers can parse colors without depending on a theme.
+export { parseColorInput } from '@kazumigx/ir';
 
 /**
  * Builds Haus's `LiquidGlassMaterial` (`haus.liquid-glass.v1` WGSL/GLSL/SVG)

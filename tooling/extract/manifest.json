@@ -674,6 +674,186 @@
       "to": "packages/core/compiler/src",
       "header": true,
       "rewrites": [["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"]]
+    },
+    {
+      "from": "packages/ui/src/gpui",
+      "to": "packages/renderers/gpui/src",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        ["'(?:\\.\\./)+renderers/react-native\\.js'", "'@kazumigx/renderer-native/compilers'"],
+        ["'(?:\\.\\./)+renderers/shader/uniforms\\.js'", "'@kazumigx/renderer-dom'"],
+        ["'(?:\\.\\./)+generated/compiled-shaders\\.js'", "'@kazumigx/shaders'"],
+        ["'(?:\\.\\./)+primitives/dialog-motion\\.js'", "'@kazumigx/ui/dialog-motion'"],
+        [
+          "'(?:\\.\\./)+primitives/(?:composition|elements|context|kit/picker/legacy)\\.js'",
+          "'@kazumigx/ui'"
+        ],
+        ["'(?:\\.\\./)+tokens/controls\\.js'", "'@kazumigx/ir'"],
+        ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
+        ["'\\./vector\\.js'", "'@kazumigx/host'"]
+      ],
+      "exclude": ["brand-icons.ts", "filmstrip", "terminal", "vector.ts", "index.ts"]
+    },
+    {
+      "from": "packages/ui/test/scroll-shadow.test.ts",
+      "to": "packages/renderers/gpui/test/scroll-shadow.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
+        ["'((?:\\.\\./)+)src/gpui/", "'$1src/"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
+        ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
+        ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/masks.test.ts",
+      "to": "packages/renderers/gpui/test/masks.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
+        ["'((?:\\.\\./)+)src/gpui/", "'$1src/"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
+        ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
+        ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/dom-reset-and-corners.test.ts",
+      "to": "packages/renderers/gpui/test/dom-reset-and-corners.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
+        ["'((?:\\.\\./)+)src/gpui/", "'$1src/"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
+        ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
+        ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/glass-rim.test.ts",
+      "to": "packages/renderers/gpui/test/glass-rim.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
+        ["'((?:\\.\\./)+)src/gpui/", "'$1src/"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
+        ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
+        ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
+        ["'\\.\\./src/index\\.js'", "'./support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/controls/hover.test.ts",
+      "to": "packages/renderers/gpui/test/controls/hover.test.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
+        ["'((?:\\.\\./)+)src/gpui/", "'$1src/"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
+        ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
+        ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
+        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
+      ]
+    },
+    {
+      "from": "packages/ui/test/controls/picker.test.tsx",
+      "to": "packages/renderers/gpui/test/controls/picker.test.tsx",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+src/gpui/vector\\.js'", "'@kazumigx/host'"],
+        ["'((?:\\.\\./)+)src/gpui/", "'$1src/"],
+        ["'(?:\\.\\./)+src/ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:dom-[a-z-]+|react-dom|motion/imperative|shader/[a-z-]+)\\.js'",
+          "'@kazumigx/renderer-dom'"
+        ],
+        [
+          "'(?:\\.\\./)+src/renderers/(?:native-ir|native-host|react-native)\\.js'",
+          "'@kazumigx/renderer-native/compilers'"
+        ],
+        ["'(?:\\.\\./)+src/generated/index\\.js'", "'@kazumigx/ui'"],
+        ["'(?:\\.\\./)+src/tokens/controls\\.js'", "'@kazumigx/theme-mizu/controls'"],
+        ["'(?:\\.\\./)+src/primitives/kit/picker/menu\\.js'", "'@kazumigx/ui/picker-menu'"],
+        ["'\\.\\./\\.\\./src/index\\.js'", "'../support/index.js'"]
+      ]
     }
   ],
   "protect": [
@@ -689,6 +869,8 @@
     "packages/components/ui/src/primitives/index.ts",
     "packages/components/ui/test/host-adapter.test.ts",
     "packages/components/ui/test/controls/kit-components.test.ts",
-    "packages/components/ui/test/controls/lens-drag.test.ts"
+    "packages/components/ui/test/controls/lens-drag.test.ts",
+    "packages/renderers/gpui/src/host.tsx",
+    "packages/renderers/gpui/test/controls/picker.test.tsx"
   ]
 }

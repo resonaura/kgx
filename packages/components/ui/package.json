@@ -12,6 +12,18 @@
       "react-native": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./dialog-motion": {
+      "types": "./src/primitives/dialog-motion.ts",
+      "react-native": "./src/primitives/dialog-motion.ts",
+      "development": "./src/primitives/dialog-motion.ts",
+      "default": "./dist/primitives/dialog-motion.js"
+    },
+    "./picker-menu": {
+      "types": "./src/primitives/kit/picker/menu.tsx",
+      "react-native": "./src/primitives/kit/picker/menu.tsx",
+      "development": "./src/primitives/kit/picker/menu.tsx",
+      "default": "./dist/primitives/kit/picker/menu.js"
     }
   },
   "files": [

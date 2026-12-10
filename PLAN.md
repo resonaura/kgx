@@ -29,14 +29,22 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K2.5 Themes: Base, Mizu (Haus-compared), Classic 95/98/2000, Luna, Aero + Aero Dark, Metro, shadcn, HeroUI
 - [ ] K2.6 Verify GPUIX renders inset shadows (Classic bevels) and backdrop materials (Aero)
 
-## Phase 3 — Renderers and components (not started)
+## Phase 3 — Renderers and components
 
-- [ ] K3.1 Extract primitives/kit/components from Haus `packages/ui` onto contracts + slots
-- [ ] K3.2 DOM renderer · K3.3 GPUIX adapter · K3.4 Electron host · K3.5 React Native/Reanimated · K3.6 Canvas WASM
+- [+] K3.0 Platform services (haptics, touchbar) and host contract `@kazumigx/host`
+- [+] K3.1a Primitives/kit → `@kazumigx/ui` (Haus layout kept; 32/35 ported cases, 3 left in Haus)
+- [ ] K3.1b Move kit styling onto contracts + theme slots (today: Mizu tokens)
+- [+] K3.2 DOM renderer (135-entry Haus differential fixture)
+- [+] K3.3a GPUIX adapter `@kazumigx/renderer-gpui` (6 Haus test files ported)
+- [ ] K3.3b GPUIX drag test (from Haus lens-drag) and GPUIX canvas/terminal optional packages
+- [ ] K3.4 Electron host · [ ] K3.6 Canvas WASM · [ ] charts, three.js canvas packages
+- [+] K3.5 React Native renderer (Haus differential fixture); Reanimated motion not yet verified
+- [ ] K3.7 KGX names alongside `Haus*` identifiers (`HausUiProvider`, `createHausUiTheme`, `--haus-*`)
+- [ ] K3.8 Generalize haptics/touchbar identifiers (Touch Bar title, socket dir, ObjC/Android names)
 
 ## Phase 4 — Compiler, CLI, tooling (not started)
 
-- [ ] K4.1 Style compiler (optional Tailwind/CSS/SCSS input, diagnostics)
+- [~] K4.1 Style compiler: Tailwind/HeroUI parsers extracted (`@kazumigx/compiler`); diagnostics, CSS/SCSS input open
 - [ ] K4.2 `kazumigx` CLI · K4.3 Theme Studio · K4.4 Benchmarks
 
 ## Phase 5 — Haus integration (not started; Haus is untouched)

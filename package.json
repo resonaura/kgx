@@ -8,7 +8,7 @@
     "node": ">=24.11.0"
   },
   "scripts": {
-    "build": "turbo run build --filter=@kazumigx/*",
+    "build": "pnpm gpuix:js && turbo run build --filter=@kazumigx/* --only",
     "typecheck": "turbo run typecheck",
     "test": "vitest run",
     "lint": "oxlint --deny-warnings",
@@ -19,7 +19,8 @@
     "rust:check": "node scripts/cargo.ts crates/gpuix/packages/native check --release --lib --features gpui_platform/runtime_shaders",
     "legacy:verify:win95": "node packages/hosts/legacy/verify/verify-pe-win95.mjs",
     "legacy:verify:xp": "node packages/hosts/legacy/verify/verify-pe-xp.mjs",
-    "build:native": "turbo run build --filter=@gpuix/*"
+    "build:native": "turbo run build --filter=@gpuix/*",
+    "gpuix:js": "pnpm --filter @gpuix/native run build:js && pnpm --filter @gpuix/react run build"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

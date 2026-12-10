@@ -5,8 +5,13 @@ KGX separates **capability** (what an engine can draw) from **policy** (what a t
 ## Layers (enforced by `scripts/check-architecture.ts`)
 
 ```
-shaders (0) → ir (1) → effects · styles · contracts (2) → theme (3) → themes/* (4) → renderers (5) → hosts (6)
+shaders (0) → ir (1) → platform/* (1) · effects · styles · contracts · compiler · host (2)
+  → theme (3) → themes/* (4) → renderer-dom · renderer-native (5) → ui (6)
+  → renderer-gpui (6.5) → hosts/* (7)
 ```
+
+`renderer-gpui` sits above `ui` because the GPUIX adapter reuses component-level pieces
+(`MediaComposition`, `SelectInput`, `Box`).
 
 A package may only depend on packages of a lower or equal rank. Themes may depend on `theme-base`
 but never on another theme. Manifests may not contain machine-specific absolute paths. Authored
@@ -30,6 +35,22 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
 - **`@kazumigx/contracts`** — component contracts: the named slots a theme may fill
   (button, card, input, checkbox, switch, dialog, window).
 - **`@kazumigx/theme`** — the open theme API (see `docs/architecture/themes.md`).
+- **`@kazumigx/compiler`** — Tailwind and HeroUI source compilers producing IR (no runtime CSS).
+- **`@kazumigx/haptics`, `@kazumigx/touchbar`** — platform services, verbatim from Haus (still
+  carry Haus identifiers; see PLAN K3.8).
+- **`@kazumigx/host`** — the host-adapter contract every renderer implements (`UiHostAdapter`,
+  `UiContentHost`, media/scroll/typography helpers). Apps add leaves by augmenting
+  `UiHostExtensions`; composed video takes an injected `HostMediaComposer`.
+- **`@kazumigx/renderer-dom`** — React DOM host, glass rim, liquid glass, popovers, motion
+  (`./helpers` exposes box-prop builders for tests and adapters).
+- **`@kazumigx/renderer-native`** — React Native host and IR compilers; `./compilers` never loads
+  `react-native`.
+- **`@kazumigx/ui`** — primitives, kit, styles, tokens, generated recipes. Still Mizu-styled
+  (control tokens re-exported from `theme-mizu`); apps add context via `UiContextExtensions`.
+- **`@kazumigx/renderer-gpui`** — `GPUIX_CONTENT_HOST` over `@gpuix/react`, Skia/WebGL canvas.
+  Haus-only leaves (camera filmstrip, terminal, brand icons) stay in Haus and are added by
+  spreading the host. Building `@gpuix/react` needs only its TS layer (`pnpm gpuix:js`); running
+  its tests needs the native NAPI binding.
 
 ## Native engine
 

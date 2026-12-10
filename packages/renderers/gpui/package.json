@@ -1,0 +1,48 @@
+{
+  "name": "@kazumigx/renderer-gpui",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "GPUIX renderer for KazumiGX: native GPUI host adapter, Skia/WebGL canvas, motion, and glass shaders.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kazumigx/host": "workspace:*",
+    "@kazumigx/ir": "workspace:*",
+    "@kazumigx/renderer-dom": "workspace:*",
+    "@kazumigx/renderer-native": "workspace:*",
+    "@kazumigx/shaders": "workspace:*",
+    "@kazumigx/ui": "workspace:*",
+    "@gpuix/react": "workspace:*",
+    "@napi-rs/canvas": "^1.2.1",
+    "koffi": "^3.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2",
+    "@types/react": "~19.3.0",
+    "react": "^19.3.1",
+    "@kazumigx/compiler": "workspace:*",
+    "@kazumigx/theme-mizu": "workspace:*",
+    "react-dom": "^19.3.1",
+    "@types/react-dom": "~19.3.0"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}
