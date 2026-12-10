@@ -8,8 +8,8 @@ The engine builds on [GPUIX](https://github.com/remorses/gpuix), [GPUI](https://
 work of their contributors. The upstream revisions and Haus extraction source
 are recorded in [UPSTREAM.json](UPSTREAM.json).
 
-> **Status: pre-release, private development.** Source is not yet published; npm packages are not
-> released. Licensing is GPL-3.0-or-later pending an owner decision (see `docs/adr/0001-licensing.md`).
+> **Status: alpha.** Packages ship as `0.1.0-alpha.*` from the KazumiGX registry (see Install);
+> APIs still change. Licensing is GPL-3.0-or-later pending an owner decision (see `docs/adr/0001-licensing.md`).
 
 ## Install
 
