@@ -130,7 +130,7 @@ function resolveShadows(
   const shadows = style?.shadows;
   if (!shadows || shadows.length === 0) return undefined;
   // CSS paints the first shadow on top; KGX paints later inset shadows over earlier ones, so
-  // inset shadows go in reverse (Classic's two-ring bevels). Drop shadows keep their order.
+  // inset shadows go in reverse. Drop shadows keep their order.
   const ordered = [
     ...shadows.filter((shadow) => !shadow.inset),
     ...shadows.filter((shadow) => shadow.inset).reverse(),

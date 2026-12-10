@@ -1,6 +1,6 @@
 # Extraction manifest
 
-Source: `resonaura/haus@93580b8fd2dc20f051371cc98596ea3e2214e578` (branch `codex/platform`).
+Source: `resonaura/haus@d77fe0d72ef274eb1588ce692fdbda3d9d183f8d` (branch `codex/platform`).
 Machine-readable: `tooling/extract/manifest.json`; rerun with
 `node tooling/extract/run.ts --haus <haus checkout>` (protected/patched files are skipped unless `--force`).
 

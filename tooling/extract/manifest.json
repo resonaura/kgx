@@ -3,7 +3,7 @@
   "source": {
     "repository": "resonaura/haus",
     "branch": "codex/platform",
-    "commit": "93580b8fd2dc20f051371cc98596ea3e2214e578"
+    "commit": "d77fe0d72ef274eb1588ce692fdbda3d9d183f8d"
   },
   "entries": [
     {
@@ -1159,13 +1159,20 @@
         ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
         ["'\\./vector\\.js'", "'@kazumigx/host'"],
         ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
-        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"],
-        [
-          "  return shadows\\.map\\(\\(shadow\\) => \\(\\{",
-          "  // CSS paints the first shadow on top; GPUI paints later inset shadows over earlier ones, so\n  // inset shadows go in reverse (Classic's two-ring bevels). Drop shadows keep their order.\n  const ordered = [\n    ...shadows.filter((shadow) => !shadow.inset),\n    ...shadows.filter((shadow) => shadow.inset).reverse(),\n  ];\n  return ordered.map((shadow) => ({"
-        ]
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
       ],
       "exclude": ["brand-icons.ts", "filmstrip", "terminal", "vector.ts", "index.ts", "canvas"]
+    },
+    {
+      "from": "packages/ui/test/gpui/shadows.test.ts",
+      "to": "packages/renderers/native/test/themes/shadows.test.ts",
+      "header": true,
+      "rewrites": [
+        ["\\.\\./\\.\\./src/generated/index\\.js", "@kazumigx/ui"],
+        ["\\.\\./\\.\\./src/gpui/style\\.js", "../../src/style.js"],
+        ["\\.\\./\\.\\./src/ir/(?:index|materials)\\.js", "@kazumigx/ir"],
+        ["\\.\\./\\.\\./src/renderers/contract\\.js", "@kazumigx/host"]
+      ]
     },
     {
       "from": "packages/ui/src/gpui/canvas",

@@ -25,6 +25,7 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K1.4 Shaders + transpiler → `@kazumigx/shaders` (byte-identical constants)
 - [+] K1.5 Style IR → `@kazumigx/ir` (baseline fixture)
 - [+] K1.6 Reproducible extractor `tooling/extract` with protect list
+- [+] K1.6a Pin extraction to Haus `d77fe0d7` and port its mixed inset/drop shadow tests.
 
 ## Phase 2 — Engine capabilities and theme API
 
@@ -38,7 +39,7 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   frame glass. Found and fixed: KGX paints later inset shadows on top while CSS paints the first
   on top, so `renderer-native` now reverses inset shadows (bevel rings were swapped). Recorded: the
   KazumiGX window root holds one child; extra top-level siblings replace each other silently.
-  Haus fixed the same ordering in `d77fe0d7`; drop the extraction rewrite when the pin moves past it. Linux/Windows
+  The extractor now picks up the upstream ordering fix from `d77fe0d7`. Linux/Windows
   backends and the legacy software renderer are not covered by this check
 
 ## Phase 3 — Renderers and components

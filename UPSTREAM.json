@@ -2,7 +2,7 @@
   "source": {
     "repo": "resonaura/haus",
     "branch": "codex/platform",
-    "commit": "93580b8fd2dc20f051371cc98596ea3e2214e578",
+    "commit": "d77fe0d72ef274eb1588ce692fdbda3d9d183f8d",
     "paths": {
       "crates/engine": "packages/gpui/vendor/gpuix",
       "crates/engine/runtime": "packages/gpui/vendor/gpui"
