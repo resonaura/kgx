@@ -8,7 +8,13 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K0.2 Empty public GitHub repo `resonaura/kazumigx` created; **nothing pushed**
 - [ ] K0.3 npm scope `@kazumigx` ownership — **not verified** (org lookup 404, npm not logged in)
 - [~] K0.4 Licensing decision (ADR 0001) — awaiting owner
-- [+] K0.5 Architecture gate `scripts/check-architecture.ts`
+- [+] K0.5 Architecture gate `scripts/check-architecture.ts`. Ranks every workspace package:
+  `packages/*/*`, the engine bindings `@kazumigx/native` and `@kazumigx/react` (group `engine`,
+  rank 1) and `apps/*`, `examples/*`, `benchmarks/*` (rank 8; nothing may depend on them).
+  Dependencies, devDependencies and peerDependencies all count. Size and banned-pattern limits
+  also cover `apps/` and the engine's TypeScript; inherited engine debt (11 files over 500
+  lines, one 39-file test directory, 3 files with `as unknown as`) is recorded in
+  `scripts/architecture-baseline.json` and may only shrink. Seven mutations verified
 - [ ] K0.6 CI workflows (TS gate, Rust check, legacy Windows) — reference copy only
 
 ## Phase 1 — Extraction (preservation first)
@@ -123,10 +129,10 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   and the destination. POSIX alias behavior verified. Windows shim execution unverified.
 - [ ] K4.3 Theme Studio · K4.4 Benchmarks
 
-## Phase 5 — Haus integration (not started; Haus is untouched)
+## Phase 5 — Haus integration (not started; Haus has only local fixes `c5c04229`, `d77fe0d7`, `ee45dc1a`)
 
 - [ ] K5.1 `@haus/ui` re-exports KGX without public API change; Haus checks green
-      (alias `Kgx*` → `Kgx*`; Haus's content host must include `KGX_CANVAS_HOST`; the
+      (Haus keeps its `Gpui*` names as aliases of the `Kgx*` exports; Haus's content host must include `KGX_CANVAS_HOST`; the
       `HomeCategoryDock` drag-hover assertions stay in Haus's lens-drag test)
 
 ## Publication gates (all required before pushing source or publishing npm)

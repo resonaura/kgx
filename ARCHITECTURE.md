@@ -5,17 +5,25 @@ KGX separates **capability** (what an engine can draw) from **policy** (what a t
 ## Layers (enforced by `scripts/check-architecture.ts`)
 
 ```
-shaders (0) → ir (1) → platform/* (1) · effects · styles · contracts · compiler · host (2)
-  → theme (3) → themes/* (4) → renderer-dom · renderer-mobile (5) → ui · charts · canvas (6)
-  → renderer-native (6.5) → canvas-kgx (6.6) → terminal (6.7) → hosts/* (7)
+shaders (0) → ir · engine: native, react (1) → platform/* (1) · effects · styles · contracts ·
+  compiler · host (2) → theme (3) → themes/* (4) → renderer-dom · renderer-mobile (5)
+  → ui · charts · canvas (6) → renderer-native (6.5) → canvas-kgx (6.6) → terminal (6.7)
+  → hosts/* (7) → apps/* · examples/* · benchmarks/* (8)
 ```
+
+`engine` is `crates/engine/packages/{native,react}`: the NAPI/WASM binding and its React
+reconciler. They depend on nothing under `packages/`.
 
 `renderer-native` sits above `ui` because the KGX engine adapter reuses component-level pieces
 (`MediaComposition`, `SelectInput`, `Box`).
 
-A package may only depend on packages of a lower or equal rank. Themes may depend on `theme-base`
-but never on another theme. Manifests may not contain machine-specific absolute paths. Authored
-source files stay ≤ 500 lines and ≤ 25 per directory.
+A package may only depend on packages of a lower or equal rank; dependencies, devDependencies
+and peerDependencies all count. Themes may depend on `theme-base` but never on another theme.
+Manifests may not contain machine-specific absolute paths. Authored source files stay ≤ 500 lines
+and ≤ 25 per directory, in `packages/`, `apps/`, `tooling/`, `scripts/` and the engine's
+TypeScript. Debt inherited from upstream engine code is listed in
+`scripts/architecture-baseline.json`: a listed file may not grow, and an entry is deleted once it
+is no longer needed.
 
 ## Packages
 

@@ -1,0 +1,23 @@
+{
+  "files": {
+    "crates/engine/packages/native/js/automation/client.ts": 1196,
+    "crates/engine/packages/native/js/host.ts": 1091,
+    "crates/engine/packages/native/js/testing.ts": 795,
+    "crates/engine/packages/react/src/__tests__/events.test.tsx": 2469,
+    "crates/engine/packages/react/src/__tests__/floating-controls.test.tsx": 1435,
+    "crates/engine/packages/react/src/__tests__/highlight.test.tsx": 575,
+    "crates/engine/packages/react/src/__tests__/input.test.tsx": 592,
+    "crates/engine/packages/react/src/__tests__/render.test.tsx": 555,
+    "crates/engine/packages/react/src/__tests__/styles.test.tsx": 1831,
+    "crates/engine/packages/react/src/__tests__/virtual-list.test.tsx": 583,
+    "crates/engine/packages/react/src/reconciler/host-config.ts": 598
+  },
+  "dirs": {
+    "crates/engine/packages/react/src/__tests__": 39
+  },
+  "patterns": {
+    "crates/engine/packages/native/js/idle-gc.ts": ["as unknown as"],
+    "crates/engine/packages/react/src/__tests__/mutation-lifecycle.test.tsx": ["as unknown as"],
+    "crates/engine/packages/react/src/reconciler/portal.ts": ["as unknown as"]
+  }
+}
