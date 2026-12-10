@@ -1,6 +1,6 @@
 use crate::{
     ActiveTooltip, AnyView, App, Bounds, DispatchPhase, Element, ElementId, Font, GlobalElementId,
-    HighlightStyle, Hitbox, HitboxBehavior, InspectorElementId, IntoElement, LayoutId,
+    HighlightStyle, Hitbox, HitboxBehavior, InspectorElementId, IntoElement, LayerFilter, LayoutId,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Size, TextOverflow,
     TextRun, TextStyle, TooltipId, TruncateFrom, WhiteSpace, Window, WrappedLine,
     WrappedLineLayout, px, register_tooltip_mouse_handlers, set_tooltip_on_window,
@@ -1004,8 +1004,28 @@ impl TextLayout {
         {
             return;
         }
-        let mut line_origin = bounds.origin;
         let text_style = window.text_style();
+        // Shadows first, last one lowest, so the first listed sits on top as in CSS.
+        for shadow in text_style.shadows.iter().rev() {
+            let paint_lines = |window: &mut Window, cx: &mut App| {
+                let mut origin = bounds.origin + shadow.offset;
+                for line in &element_state.lines {
+                    line.paint(origin, line_height, text_style.text_align, Some(bounds), window, cx)
+                        .log_err();
+                    origin.y += line.size(line_height).height;
+                }
+            };
+            window.with_glyph_color(shadow.color, |window| {
+                if shadow.blur_radius > Pixels::ZERO {
+                    let filter = LayerFilter { blur: Some(shadow.blur_radius), ..Default::default() };
+                    let reach = shadow.offset.x.abs().max(shadow.offset.y.abs());
+                    window.with_filter(bounds, filter, reach, |window| paint_lines(window, cx));
+                } else {
+                    paint_lines(window, cx);
+                }
+            });
+        }
+        let mut line_origin = bounds.origin;
         for line in &element_state.lines {
             line.paint_background(
                 line_origin,

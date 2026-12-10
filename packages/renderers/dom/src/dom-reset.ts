@@ -102,8 +102,15 @@ export const HAUS_DOM_RESET_CSS = `
 export const KGX_DOM_PLACEHOLDER_CSS =
   ':where([data-kgx-placeholder])::placeholder { color: var(--kgx-placeholder); }';
 
+/**
+ * KGX addition: one keyframe for every `shadowPulse`. Each element sets its own ends through
+ * `--kgx-pulse-from` and `--kgx-pulse-to`, so no per-element rule is generated.
+ */
+export const KGX_DOM_PULSE_CSS =
+  '@keyframes kgx-shadow-pulse { from { box-shadow: var(--kgx-pulse-from); } to { box-shadow: var(--kgx-pulse-to); } }';
+
 /** What `ensureDomResetStyle` injects: the Haus reset, then KGX additions. */
-export const DOM_RESET_STYLESHEET = `${HAUS_DOM_RESET_CSS}\n${KGX_DOM_PLACEHOLDER_CSS}`;
+export const DOM_RESET_STYLESHEET = `${HAUS_DOM_RESET_CSS}\n${KGX_DOM_PLACEHOLDER_CSS}\n${KGX_DOM_PULSE_CSS}`;
 
 /** Idempotently prepends the zero-specificity `@haus/ui` DOM tag reset into `<head>`. */
 export function ensureDomResetStyle(doc?: Document): void {

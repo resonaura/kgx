@@ -44,6 +44,70 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  apps/studio:
+    dependencies:
+      '@kazumigx/ir':
+        specifier: workspace:*
+        version: link:../../packages/core/ir
+      '@kazumigx/react':
+        specifier: workspace:*
+        version: link:../../crates/engine/packages/react
+      '@kazumigx/renderer-native':
+        specifier: workspace:*
+        version: link:../../packages/renderers/native
+      '@kazumigx/theme':
+        specifier: workspace:*
+        version: link:../../packages/core/theme
+      '@kazumigx/theme-aero':
+        specifier: workspace:*
+        version: link:../../packages/themes/aero
+      '@kazumigx/theme-base':
+        specifier: workspace:*
+        version: link:../../packages/themes/base
+      '@kazumigx/theme-classic':
+        specifier: workspace:*
+        version: link:../../packages/themes/classic
+      '@kazumigx/theme-heroui':
+        specifier: workspace:*
+        version: link:../../packages/themes/heroui
+      '@kazumigx/theme-luna':
+        specifier: workspace:*
+        version: link:../../packages/themes/luna
+      '@kazumigx/theme-metro':
+        specifier: workspace:*
+        version: link:../../packages/themes/metro
+      '@kazumigx/theme-mizu':
+        specifier: workspace:*
+        version: link:../../packages/themes/mizu
+      '@kazumigx/theme-shadcn':
+        specifier: workspace:*
+        version: link:../../packages/themes/shadcn
+      '@kazumigx/ui':
+        specifier: workspace:*
+        version: link:../../packages/components/ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ~19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@26.6.11)(sass@1.109.0)(terser@5.51.4)
+
   crates/engine/packages/native:
     dependencies:
       eventsource-parser:
@@ -176,12 +240,12 @@ importers:
 
   packages/components/terminal:
     dependencies:
-      '@kazumigx/canvas-kgx':
-        specifier: workspace:*
-        version: link:../../renderers/canvas-kgx
       '@kazumigx/react':
         specifier: workspace:*
         version: link:../../../crates/engine/packages/react
+      '@kazumigx/renderer-canvas':
+        specifier: workspace:*
+        version: link:../../renderers/canvas
       '@kazumigx/ui':
         specifier: workspace:*
         version: link:../ui
@@ -511,7 +575,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/renderers/canvas-kgx:
+  packages/renderers/canvas:
     dependencies:
       '@kazumigx/host':
         specifier: workspace:*

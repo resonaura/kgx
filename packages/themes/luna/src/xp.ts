@@ -15,8 +15,10 @@ import {
   insets,
   px,
   rgba,
+  type BorderSpec,
   type ColorValue,
   type ShadowSpec,
+  type TextShadowSpec,
 } from '@kazumigx/ir';
 import { slot } from '@kazumigx/theme';
 
@@ -85,12 +87,22 @@ export const XP = {
 const white = hex('#ffffff');
 
 /** 21 px content + 3 px padding above and below + 1 px top border = 28 px. */
-function captionWith(material: GradientMaterial) {
+function captionWith(
+  material: GradientMaterial,
+  extra?: { readonly border: BorderSpec; readonly textShadow: readonly TextShadowSpec[] },
+) {
   return slot.style({
     material,
     corners: { topLeft: 8, topRight: 7, bottomLeft: 0, bottomRight: 0, shape: 'round' },
     layout: { height: px(28), padding: insets(3, 5, 3, 6) },
-    typography: { fontFamily: 'display', weight: 700, size: 13, color: white },
+    typography: {
+      fontFamily: 'display',
+      weight: 700,
+      size: 13,
+      color: white,
+      ...(extra ? { shadows: extra.textShadow } : {}),
+    },
+    ...(extra ? { border: extra.border } : {}),
   });
 }
 
@@ -100,7 +112,16 @@ export const xpSlots = {
     shadows: XP.frame,
     corners: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0, shape: 'round' },
   }),
-  titlebar: captionWith(XP.caption),
+  titlebar: captionWith(XP.caption, {
+    // XP.css `.title-bar`: light top and left edges, a darker right edge, no bottom.
+    border: {
+      width: 0,
+      style: 'solid',
+      color: hex('#0831d9'),
+      sides: { top: { width: 1 }, left: { width: 1 }, right: { width: 1, color: hex('#001ea0') } },
+    },
+    textShadow: [{ offsetX: 1, offsetY: 1, blurRadius: 0, color: hex('#0f1089') }],
+  }),
   titlebarWith: captionWith,
   checkbox: slot.style({
     material: stops(135, [0, '#dcdcd7'], [1, '#ffffff']),

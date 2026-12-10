@@ -8887,6 +8887,12 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
             el = el.border_color(color);
         }
     }
+    if let Some(colors) = crate::style_extras::border_side_colors(style) {
+        el.style().border_colors = Some(colors);
+    }
+    if let Some(shadows) = crate::style_extras::text_shadows(style) {
+        el.text_style().shadows = Some(shadows);
+    }
     match style.border_style.as_deref() {
         Some("dashed") => el = el.border_dashed(),
         Some("solid") => el.style().border_style = Some(kgx::BorderStyle::Solid),

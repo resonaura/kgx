@@ -1176,7 +1176,7 @@
     },
     {
       "from": "packages/ui/src/gpui/canvas",
-      "to": "packages/renderers/canvas-kgx/src",
+      "to": "packages/renderers/canvas/src",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
@@ -1207,7 +1207,7 @@
       "exclude": ["index.ts"],
       "rewrites": [
         ["'@haus/core/transport'", "'./options.js'"],
-        ["'(?:\\.\\./)+canvas/(?:element|surface)\\.js'", "'@kazumigx/canvas-kgx'"],
+        ["'(?:\\.\\./)+canvas/(?:element|surface)\\.js'", "'@kazumigx/renderer-canvas'"],
         ["'(?:\\.\\./)+primitives/index\\.js'", "'@kazumigx/ui'"],
         ["'(?:\\.\\./)+components/servers/terminal-theme\\.js'", "'./theme.js'"],
         ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"]
@@ -1278,7 +1278,7 @@
     },
     {
       "from": "packages/ui/test/charts/engine.test.tsx",
-      "to": "packages/renderers/canvas-kgx/test/charts/engine.test.tsx",
+      "to": "packages/renderers/canvas/test/charts/engine.test.tsx",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/index\\.js'", "'./kit.js'"],
@@ -1296,7 +1296,7 @@
     },
     {
       "from": "packages/ui/test/charts/motion-and-palette.test.tsx",
-      "to": "packages/renderers/canvas-kgx/test/charts/motion-and-palette.test.tsx",
+      "to": "packages/renderers/canvas/test/charts/motion-and-palette.test.tsx",
       "header": true,
       "rewrites": [
         ["'(?:\\.\\./)+src/index\\.js'", "'./kit.js'"],

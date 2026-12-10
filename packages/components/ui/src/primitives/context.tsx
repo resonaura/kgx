@@ -245,6 +245,9 @@ export function HausUiProvider({
   children,
 }: HausUiProviderProps): React.ReactElement {
   const readDom = host === contentHost && host.target === 'react-dom';
+  // Document-wide theme variables belong to the outermost provider; nested scopes must not
+  // overwrite the page's theme.
+  const outermost = React.useContext(HausUiContext) === null;
   const [viewport, setViewport] = React.useState<ViewportMetrics>(readViewportMetrics);
   const [autoMode, setAutoMode] = React.useState<ThemeMode>(() =>
     readDom && mode === 'auto' ? readDocumentThemeMode() : 'dark',
@@ -322,7 +325,7 @@ export function HausUiProvider({
   const resolvedMode: ThemeMode = designState ? designState.resolved.appearance : legacyMode;
 
   React.useEffect(() => {
-    if (!readDom || typeof document === 'undefined') return undefined;
+    if (!readDom || !outermost || typeof document === 'undefined') return undefined;
     const vars = resolveThemeCssVariables(themeDefinition, resolvedMode);
     const root = document.documentElement;
     for (const [key, val] of Object.entries(vars)) {
@@ -333,7 +336,7 @@ export function HausUiProvider({
     }
     root.style.colorScheme = resolvedMode;
     return undefined;
-  }, [readDom, themeDefinition, resolvedMode]);
+  }, [readDom, outermost, themeDefinition, resolvedMode]);
 
   const value = React.useMemo<HausUiContextValue>(() => {
     const theme =

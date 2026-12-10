@@ -44,6 +44,7 @@ mod scene;
 mod shader;
 mod shared_uri;
 mod spring;
+mod shadow_pulse;
 mod style;
 mod styled;
 mod subscription;

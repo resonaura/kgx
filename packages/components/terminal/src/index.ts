@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  *
  * Optional xterm terminal widget for the KGX engine renderer: @xterm/headless state painted onto a
- * Skia canvas from @kazumigx/canvas-kgx.
+ * Skia canvas from @kazumigx/renderer-canvas.
  */
 
 export { KgxXtermEngine, type KgxXtermEngineOptions } from './engine.js';

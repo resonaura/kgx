@@ -39,6 +39,7 @@ mod scroll_shadow;
 pub mod scroll_state;
 mod sticky;
 pub mod style;
+mod style_extras;
 mod syntax;
 mod text;
 mod theme;

@@ -9,11 +9,11 @@ import type { StyleDesc } from '@kazumigx/react';
 import type { HostCanvasProps } from '@kazumigx/host';
 
 export const CANVAS_MISSING_MESSAGE =
-  'KGX renderer: canvases need @kazumigx/canvas-kgx; spread KGX_CANVAS_HOST into the content host.';
+  'KGX renderer: canvases need @kazumigx/renderer-canvas; spread KGX_CANVAS_HOST into the content host.';
 let warned = false;
 
 /**
- * Canvas leaf when `@kazumigx/canvas-kgx` is not composed in: keeps the canvas's layout box empty
+ * Canvas leaf when `@kazumigx/renderer-canvas` is not composed in: keeps the canvas's layout box empty
  * and warns once, instead of pulling Skia and native OpenGL into every app.
  */
 export function KgxCanvasMissing({

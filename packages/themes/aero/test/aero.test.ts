@@ -70,9 +70,26 @@ describe('aero, aeroDark, aeroSeven, aeroVista theme', () => {
     expect(button?.states?.hover?.material).toEqual(SEVEN.hover);
     expect(button?.states?.pressed?.border?.color).toEqual(SEVEN.pressedBorder);
     expect(button?.states?.focus?.shadows).toEqual(SEVEN.focusShadows);
+    expect(button?.states?.focus?.shadowPulse).toEqual(SEVEN.focusPulse);
     expect(button?.states?.disabled?.textColor).toEqual(SEVEN.disabledText);
     expect(button?.states?.disabled?.material).toMatchObject({
       color: { kind: 'mix', base: { kind: 'token', name: 'controlFill' } },
     });
+  });
+
+  it('text fields colour each side as 7.css does; captions glow', () => {
+    const slot = (component: string, name: string) => {
+      const r = resolveTheme(aero).component(component).slot(name);
+      return r.state === 'bound' && r.binding.kind === 'style' ? r.binding.style : undefined;
+    };
+    const field = slot('input', 'field');
+    const sides = field?.border?.sides;
+    expect(field?.border?.color).toEqual(hex('#abadb3'));
+    expect(sides?.right?.color).toEqual(hex('#dbdfe6'));
+    expect(sides?.bottom?.color).toEqual(hex('#e3e9ef'));
+    expect(sides?.left?.color).toEqual(hex('#e2e3ea'));
+    expect(field?.states?.focus?.border?.color).toEqual(hex('#3d7bad'));
+    expect(field?.states?.disabled?.border?.sides).toBeUndefined();
+    expect(slot('window', 'caption')?.typography?.shadows).toEqual(SEVEN.captionGlow);
   });
 });

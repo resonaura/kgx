@@ -29,7 +29,7 @@ const PACKAGE_RANK: Readonly<Record<string, number>> = {
   // The KazumiGX adapter reuses component-level pieces (MediaComposition, SelectInput, Box).
   '@kazumigx/renderer-native': 6.5,
   // Optional add-ons to the KGX engine renderer.
-  '@kazumigx/canvas-kgx': 6.6,
+  '@kazumigx/renderer-canvas': 6.6,
   '@kazumigx/terminal': 6.7,
 };
 const rankOf = (name: string, group: string): number => PACKAGE_RANK[name] ?? LAYERS[group] ?? 99;

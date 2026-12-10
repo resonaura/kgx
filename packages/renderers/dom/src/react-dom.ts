@@ -11,11 +11,11 @@ import {
   type CornerRadius,
   type LayoutStyle,
   type ShadowSpec,
-  type TypographyStyle,
 } from '@kazumigx/ir';
 import { maskToCss, normalizeMaskIR } from '@kazumigx/ir';
 import type { MaterialIR, RimLightingPass } from '@kazumigx/ir';
 import { buildBackdropFilterCss, renderSvgShaderDefs, tagForNodeKind } from './dom-helpers.js';
+import { applyBorderSidesCss, applyTypographyCss } from './dom-css.js';
 export { renderSvgShaderDefs };
 import {
   normalizeMaterialIR,
@@ -139,34 +139,6 @@ function applyLayoutCss(layout: LayoutStyle, target: React.CSSProperties): void 
   if (layout.flexShrink !== undefined) target.flexShrink = layout.flexShrink;
   if (layout.aspectRatio !== undefined) target.aspectRatio = String(layout.aspectRatio);
   if (layout.contain) target.contain = layout.contain;
-}
-
-function applyTypographyCss(
-  typography: TypographyStyle,
-  theme: UiTheme,
-  target: React.CSSProperties,
-): void {
-  if (typography.fontFamily) {
-    target.fontFamily = theme.palette.fontFamilies[typography.fontFamily];
-  }
-  if (typography.size !== undefined) target.fontSize = `${typography.size}px`;
-  if (typography.lineHeight !== undefined) target.lineHeight = typography.lineHeight;
-  if (typography.weight !== undefined) target.fontWeight = typography.weight;
-  if (typography.letterSpacing !== undefined) {
-    target.letterSpacing = `${typography.letterSpacing}em`;
-  }
-  if (typography.align) target.textAlign = typography.align;
-  if (typography.uppercase) target.textTransform = 'uppercase';
-  if (typography.color) target.color = resolveColorToCss(typography.color, theme);
-  if (typography.whiteSpace) target.whiteSpace = typography.whiteSpace;
-  if (typography.truncate) {
-    target.whiteSpace = 'nowrap';
-    target.overflow = 'hidden';
-    target.textOverflow = 'ellipsis';
-  }
-  if (typography.tabularNums) {
-    target.fontVariantNumeric = 'tabular-nums';
-  }
 }
 
 function applyCornersCss(
@@ -322,6 +294,7 @@ export function compileStyleToReactCss(
   if (resolved.border && resolved.border.style !== 'none' && resolved.border.width > 0) {
     css.border = `${resolved.border.width}px ${resolved.border.style ?? 'solid'} ${resolveColorToCss(resolved.border.color, context.theme)}`;
   }
+  if (resolved.border) applyBorderSidesCss(resolved.border, context.theme, css);
   if (resolved.shadows && resolved.shadows.length > 0) {
     shadowParts.push(formatShadowList(resolved.shadows, context.theme));
   }
@@ -348,6 +321,11 @@ export function compileStyleToReactCss(
 
   if (shadowParts.length > 0) {
     css.boxShadow = shadowParts.join(', ');
+  }
+  if (resolved.shadowPulse && !context.viewport.reducedMotion) {
+    css['--kgx-pulse-from'] = css.boxShadow ?? 'none';
+    css['--kgx-pulse-to'] = formatShadowList(resolved.shadowPulse.shadows, context.theme);
+    css.animation = `kgx-shadow-pulse ${resolved.shadowPulse.periodMs}ms ease-in-out infinite alternate`;
   }
   if (resolved.transform) {
     const tParts: string[] = [];

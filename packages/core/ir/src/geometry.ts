@@ -238,10 +238,47 @@ export function insets(a: number, b?: number, c?: number, d?: number): EdgeInset
   return { top: px(a), right: px(b), bottom: px(c), left: px(d ?? b) };
 }
 
+export type BorderSide = 'top' | 'right' | 'bottom' | 'left';
+
+/** One side's override; what it leaves out comes from the border's own width and colour. */
+export interface BorderSideSpec {
+  readonly width?: number;
+  readonly color?: ColorValue;
+}
+
 export interface BorderSpec {
   readonly width: number;
   readonly style?: 'solid' | 'dashed' | 'dotted' | 'none';
   readonly color: ColorValue;
+  /** Per-side width and colour, like CSS `border-top-color`; `style` stays shared. */
+  readonly sides?: Partial<Readonly<Record<BorderSide, BorderSideSpec>>>;
+}
+
+/** CSS `text-shadow`: inherited by the text inside, the first entry painted on top. */
+export interface TextShadowSpec {
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly blurRadius: number;
+  readonly color: ColorValue;
+}
+
+/**
+ * The element's shadows ease to `shadows` and back forever, like a CSS `alternate` animation.
+ * Renderers hold the resting shadows when the user asks for reduced motion.
+ */
+export interface ShadowPulseSpec {
+  readonly shadows: readonly ShadowSpec[];
+  /** Milliseconds for one way; a full cycle takes twice as long. */
+  readonly periodMs: number;
+}
+
+/** Width and colour of one side after its override is applied. */
+export function borderSide(
+  border: BorderSpec,
+  side: BorderSide,
+): { readonly width: number; readonly color: ColorValue } {
+  const own = border.sides?.[side];
+  return { width: own?.width ?? border.width, color: own?.color ?? border.color };
 }
 
 export interface ShadowSpec {
@@ -401,4 +438,5 @@ export interface TypographyStyle {
   readonly truncate?: boolean;
   readonly maxLines?: number;
   readonly whiteSpace?: 'normal' | 'nowrap' | 'pre-wrap';
+  readonly shadows?: readonly TextShadowSpec[];
 }

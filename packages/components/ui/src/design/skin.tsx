@@ -24,11 +24,11 @@ import { DecorationLayer } from './layer.js';
 import { policyBackdrop } from './dialog.js';
 
 /** Properties that make up a slot's look; everything else is structure the component needs. */
-type LookKey = 'material' | 'border' | 'corners' | 'shadows' | 'glassRim' | 'mask';
+type LookKey = 'material' | 'border' | 'corners' | 'shadows' | 'shadowPulse' | 'glassRim' | 'mask';
 
 function stateStructure(state: UiInteractiveStateStyle | undefined) {
   if (!state) return undefined;
-  const { material: _m, border: _b, shadows: _s, glassRim: _g, ...rest } = state;
+  const { material: _m, border: _b, shadows: _s, shadowPulse: _p, glassRim: _g, ...rest } = state;
   return Object.keys(rest).length > 0 ? rest : undefined;
 }
 
@@ -39,6 +39,7 @@ export function structureOf(style: UiStyleSpec): Omit<UiStyleSpec, LookKey> {
     border: _b,
     corners: _c,
     shadows: _s,
+    shadowPulse: _p,
     glassRim: _g,
     mask: _k,
     ...rest

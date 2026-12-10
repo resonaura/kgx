@@ -169,6 +169,12 @@ pub fn diff_style_flags(old: Option<&StyleDesc>, new: &StyleDesc) -> DirtyFlags 
         || prev.background_color != new.background_color
         || prev.color != new.color
         || prev.border_color != new.border_color
+        || prev.border_top_color != new.border_top_color
+        || prev.border_right_color != new.border_right_color
+        || prev.border_bottom_color != new.border_bottom_color
+        || prev.border_left_color != new.border_left_color
+        || prev.box_shadow_pulse != new.box_shadow_pulse
+        || prev.text_shadow != new.text_shadow
         || prev.border_radius != new.border_radius
         || prev.border_top_left_radius != new.border_top_left_radius
         || prev.border_top_right_radius != new.border_top_right_radius

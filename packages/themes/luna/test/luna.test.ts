@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveTheme, type KgxTheme } from '@kazumigx/theme';
+import { rgba } from '@kazumigx/ir';
 import { XP, luna, lunaBlue, lunaOlive, lunaSilver } from '../src/index.js';
 
 function matrix(theme: KgxTheme): void {
@@ -49,6 +50,14 @@ describe('luna, lunaBlue, lunaOlive, lunaSilver theme', () => {
     expect(style('blue', 'frame')?.shadows).toEqual(XP.frame);
     expect(style('blue', 'titlebar')?.material).toEqual(XP.caption);
     expect(style('olive', 'frame')).toBeUndefined();
+    // XP.css: light top and left caption edges, darker right, dark-blue title text shadow.
+    const blue = style('blue', 'titlebar');
+    expect(blue?.border?.sides?.right?.color).not.toEqual(blue?.border?.color);
+    expect(blue?.border?.sides?.bottom).toBeUndefined();
+    expect(blue?.typography?.shadows).toEqual([
+      { offsetX: 1, offsetY: 1, blurRadius: 0, color: rgba(15, 16, 137) },
+    ]);
+    expect(style('olive', 'titlebar')?.typography?.shadows).toBeUndefined();
     for (const v of ['blue', 'olive', 'silver']) {
       expect(style(v, 'titlebar')?.layout?.height, v).toEqual(
         style('blue', 'titlebar')?.layout?.height,

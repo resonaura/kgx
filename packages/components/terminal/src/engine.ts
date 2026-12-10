@@ -9,7 +9,7 @@ import type { TerminalSearchOptions } from './options.js';
 import type { SKRSContext2D } from '@napi-rs/canvas';
 import xtermPkg from '@xterm/headless';
 import type { Terminal as XtermTerminalType } from '@xterm/headless';
-import type { KgxCanvasElement } from '@kazumigx/canvas-kgx';
+import type { KgxCanvasElement } from '@kazumigx/renderer-canvas';
 import {
   paintTerminalViewport,
   TERMINAL_DPR,

@@ -1,0 +1,74 @@
+/*
+ * KazumiGX
+ * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
+ * SPDX-License-Identifier: GPL-3.0-or-later.
+ *
+ * Typography and per-side border CSS for the React DOM renderer.
+ */
+
+import type * as React from 'react';
+import {
+  borderSide,
+  type BorderSide,
+  type BorderSpec,
+  type TypographyStyle,
+  type UiTheme,
+} from '@kazumigx/ir';
+import { resolveColorToCss } from '@kazumigx/host';
+
+export function applyTypographyCss(
+  typography: TypographyStyle,
+  theme: UiTheme,
+  target: React.CSSProperties,
+): void {
+  if (typography.fontFamily) {
+    target.fontFamily = theme.palette.fontFamilies[typography.fontFamily];
+  }
+  if (typography.size !== undefined) target.fontSize = `${typography.size}px`;
+  if (typography.lineHeight !== undefined) target.lineHeight = typography.lineHeight;
+  if (typography.weight !== undefined) target.fontWeight = typography.weight;
+  if (typography.letterSpacing !== undefined) {
+    target.letterSpacing = `${typography.letterSpacing}em`;
+  }
+  if (typography.align) target.textAlign = typography.align;
+  if (typography.uppercase) target.textTransform = 'uppercase';
+  if (typography.color) target.color = resolveColorToCss(typography.color, theme);
+  if (typography.whiteSpace) target.whiteSpace = typography.whiteSpace;
+  if (typography.truncate) {
+    target.whiteSpace = 'nowrap';
+    target.overflow = 'hidden';
+    target.textOverflow = 'ellipsis';
+  }
+  if (typography.tabularNums) {
+    target.fontVariantNumeric = 'tabular-nums';
+  }
+  if (typography.shadows && typography.shadows.length > 0) {
+    target.textShadow = typography.shadows
+      .map(
+        (s) =>
+          `${s.offsetX}px ${s.offsetY}px ${s.blurRadius}px ${resolveColorToCss(s.color, theme)}`,
+      )
+      .join(', ');
+  }
+}
+
+const BORDER_SIDES = [
+  ['top', 'borderTop'],
+  ['right', 'borderRight'],
+  ['bottom', 'borderBottom'],
+  ['left', 'borderLeft'],
+] as const satisfies readonly (readonly [BorderSide, keyof React.CSSProperties])[];
+
+/** Per-side overrides as CSS longhands, after the shared `border` shorthand. */
+export function applyBorderSidesCss(
+  border: BorderSpec,
+  theme: UiTheme,
+  target: React.CSSProperties,
+): void {
+  if (!border.sides || border.style === 'none') return;
+  for (const [side, key] of BORDER_SIDES) {
+    if (!border.sides[side]) continue;
+    const { width, color } = borderSide(border, side);
+    target[key] = `${width}px ${border.style ?? 'solid'} ${resolveColorToCss(color, theme)}`;
+  }
+}

@@ -7,7 +7,7 @@ KGX separates **capability** (what an engine can draw) from **policy** (what a t
 ```
 shaders (0) → ir · engine: native, react (1) → platform/* (1) · effects · styles · contracts ·
   compiler · host (2) → theme (3) → themes/* (4) → renderer-dom · renderer-mobile (5)
-  → ui · charts · canvas (6) → renderer-native (6.5) → canvas-kgx (6.6) → terminal (6.7)
+  → ui · charts · canvas (6) → renderer-native (6.5) → renderer-canvas (6.6) → terminal (6.7)
   → hosts/* (7) → apps/* · examples/* · benchmarks/* (8)
 ```
 
@@ -90,12 +90,12 @@ is no longer needed.
   Without the canvas add-on, a canvas keeps its layout box empty and warns once. Haus-only leaves
   (camera filmstrip, brand icons) stay in Haus and are added by spreading the host. Building `@kazumigx/react` needs only its TS layer (`pnpm engine:js`); running
   its tests needs the native NAPI binding.
-- **`@kazumigx/canvas-kgx`** — optional canvas for the KGX engine: Skia 2D (`@napi-rs/canvas`) and
+- **`@kazumigx/renderer-canvas`** — optional canvas for the KGX engine: Skia 2D (`@napi-rs/canvas`) and
   WebGL2 over native OpenGL (`koffi`), plus a GLSL ES → Core transpiler. Compose it with
   `{ ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST }`. `renderer-native` keeps `@napi-rs/canvas` only as an
   optional peer for image sampling.
 - **`@kazumigx/terminal`** — optional `@xterm/headless` terminal (`KgxXtermTerminal`, engine,
-  keymap, search, palette) painted on a `canvas-kgx` surface.
+  keymap, search, palette) painted on a `renderer-canvas` surface.
 
 ## Native engine
 

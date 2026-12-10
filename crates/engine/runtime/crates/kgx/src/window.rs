@@ -1440,6 +1440,9 @@ const KEYBOARD_MODALITY_MOUSE_SLOP: Pixels = px(8.);
 pub struct Window {
     pub(crate) handle: AnyWindowHandle,
     pub(crate) invalidator: WindowInvalidator,
+    /// While set, glyphs and text decorations paint in this colour and emoji are skipped:
+    /// the pass that draws a text shadow.
+    glyph_color_override: Option<Hsla>,
     pub(crate) removed: bool,
     pub(crate) platform_window: Box<dyn PlatformWindow>,
     display_id: Option<DisplayId>,
@@ -2184,6 +2187,7 @@ impl Window {
         Ok(Window {
             handle,
             invalidator,
+            glyph_color_override: None,
             removed: false,
             platform_window,
             display_id,
@@ -5394,6 +5398,17 @@ impl Window {
             .insert_primitive(path.scale(scale_factor));
     }
 
+    /// Runs `f` with every glyph, underline and strikethrough painted in `color` and emoji
+    /// skipped, which is how a text shadow is drawn.
+    ///
+    /// This method should only be called as part of the paint phase of element drawing.
+    pub fn with_glyph_color<R>(&mut self, color: Hsla, f: impl FnOnce(&mut Self) -> R) -> R {
+        let previous = self.glyph_color_override.replace(color);
+        let result = f(self);
+        self.glyph_color_override = previous;
+        result
+    }
+
     /// Paint an underline into the scene for the next frame at the current z-index.
     ///
     /// This method should only be called as part of the paint phase of element drawing.
@@ -5431,7 +5446,10 @@ impl Window {
             pad: 0,
             bounds,
             content_mask,
-            color: style.color.unwrap_or_default().opacity(element_opacity),
+            color: self
+                .glyph_color_override
+                .unwrap_or(style.color.unwrap_or_default())
+                .opacity(element_opacity),
             thickness,
             wavy: style.wavy.into(),
         });
@@ -5462,7 +5480,10 @@ impl Window {
             bounds,
             content_mask: self.snapped_content_mask(),
             thickness: self.snap_stroke(style.thickness),
-            color: style.color.unwrap_or_default().opacity(opacity),
+            color: self
+                .glyph_color_override
+                .unwrap_or(style.color.unwrap_or_default())
+                .opacity(opacity),
             wavy: false.into(),
         });
     }
@@ -5484,6 +5505,7 @@ impl Window {
         color: Hsla,
     ) -> Result<()> {
         self.invalidator.debug_assert_paint();
+        let color = self.glyph_color_override.unwrap_or(color);
 
         let element_opacity = self.element_opacity();
         if element_opacity <= 0.0 {
@@ -5606,7 +5628,7 @@ impl Window {
         self.invalidator.debug_assert_paint();
 
         let opacity = self.element_opacity();
-        if opacity <= 0.0 {
+        if opacity <= 0.0 || self.glyph_color_override.is_some() {
             return Ok(());
         }
         let scale_factor = self.scale_factor();

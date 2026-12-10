@@ -56,8 +56,17 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   pressed/focus/disabled, field borders, 70 % frame hairline and drop shadow, Seven tint
   #4580c4, green progress; light Sky sets `controlFill`/`controlBorderActive`, dark keeps
   deriving. Removed: Aero hover glow (7.css has none) and the reduced-transparency frame
-  shadow layer. Not expressible yet: text shadows (no IR field), per-side field borders,
-  pulsing focus. Pixel tests sample both button faces on the engine
+  shadow layer. Pixel tests sample both button faces on the engine
+- [+] K2.5c Text shadows, per-side borders and shadow pulses. IR: `TypographyStyle.shadows`,
+  `BorderSpec.sides`, `shadowPulse` on styles and states. Engine: `TextStyle.shadows` (offset
+  glyph passes, blur through the layer filter), `Style.border_colors`, `Style.shadow_pulse`
+  (cosine ease; a pulsing element bumps the active-style epoch so cached subtrees don't freeze
+  it). DOM: `text-shadow`, border longhands, one shared `kgx-shadow-pulse` keyframe. Mobile:
+  side longhands and the first text shadow only (React Native limit), no pulse. Reduced motion
+  holds every pulse still. Used by Luna Blue's caption (side borders, #0f1089 shadow) and Aero
+  (7.css field sides, 1 s focus pulse, white caption glow). Captions are theme data only: no
+  UI component renders the window `titlebar`/`caption` slots yet. Engine pixel tests cover
+  sides, a text shadow and a pulse over time (`test/styles/effects.test.tsx`)
 - [+] K2.6 Pixel tests (`packages/renderers/native/test/themes/pixels.test.tsx`, Metal capture on macOS): Classic
   button shows the exact two-ring bevel; Aero dialog shows the 35 % scrim and blurred, blue-tinted
   frame glass. Found and fixed: KGX paints later inset shadows on top while CSS paints the first
@@ -81,7 +90,7 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K3.9 Brand the engine renderer exports `Kgx*` and `KGX_CONTENT_HOST` through extractor
   rewrites. Haus aliases belong to K5.
 - [+] K3.3b Engine drag test (Haus lens-drag KazumiGX case, dock part stays in Haus); optional
-  `@kazumigx/canvas-kgx` (`KGX_CANVAS_HOST`) and `@kazumigx/terminal`; Haus canvas-and-terminal
+  `@kazumigx/renderer-canvas` (`KGX_CANVAS_HOST`) and `@kazumigx/terminal`; Haus canvas-and-terminal
   test ported (5/5)
 - [+] K3.4a `@kazumigx/platform-materials`: AppKit glass/vibrancy, Windows DWM/acrylic, Linux shell
   blur from Haus `src/platform` (6 Haus test files, 28/28); host types and logger local, YuzuOS id
@@ -145,7 +154,13 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K4.2 `kazumigx` CLI (`apps/cli`). Compiles CSS/SCSS files or stdin to JSON, with stderr
   diagnostics and strict mode. `alias install` adds `kgx` beside the launcher after checking PATH
   and the destination. POSIX alias behavior verified. Windows shim execution unverified.
-- [ ] K4.3 Theme Studio · K4.4 Benchmarks
+- [+] K4.3 Theme Studio (`apps/studio`). Chrome written with `@kazumigx/ui` primitives in the
+  neutral Base theme (follows the system appearance); only the preview takes the selected theme.
+  Renderer switch DOM ↔ KazumiGX engine on WASM (WebGL2), lazy-loaded; the engine canvas moves
+  into the preview frame. Inspector shows slots and tokens and exports JSON. Nested DOM providers
+  no longer overwrite the page's theme variables (only the outermost writes `<html>`). The WASM
+  bundle must be rebuilt (`build:web`) to show K2.5c effects; verified in the in-app browser.
+- [ ] K4.4 Benchmarks
 
 ## Phase 5 — Haus integration (not started; Haus has only local fixes `c5c04229`, `d77fe0d7`, `ee45dc1a`)
 

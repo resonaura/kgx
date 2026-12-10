@@ -9,8 +9,8 @@ use rustc_hash::{FxHashMap, FxHasher};
 
 use crate::color::parse_color_rgba;
 use crate::style::{
-    BackgroundValue, CustomShaderDesc, GlowDesc, GradientValue, LinearGradientStopValue,
-    LiquidGlassDesc, StyleDesc, TransformDesc,
+    BackgroundValue, BoxShadowValues, CustomShaderDesc, GlowDesc, GradientValue,
+    LinearGradientStopValue, LiquidGlassDesc, StyleDesc, TransformDesc,
 };
 
 const LIQUID_GLASS_KGX_WGSL: &str = include_str!("shaders/liquid-glass.wgsl");
@@ -241,22 +241,26 @@ fn push_glow_shadows(glow: &GlowDesc, out: &mut Vec<kgx::BoxShadow>) {
     }
 }
 
+fn build_box_shadows(values: &BoxShadowValues, shadows: &mut Vec<kgx::BoxShadow>) {
+    for shadow in values.as_slice() {
+        let Some(color) = parse_color_rgba(&shadow.color) else {
+            continue;
+        };
+        let built = kgx::BoxShadow::new(
+            kgx::px(shadow.offset_x as f32),
+            kgx::px(shadow.offset_y as f32),
+            color.into(),
+        )
+        .blur_radius(kgx::px(shadow.blur_radius.max(0.0) as f32))
+        .spread_radius(kgx::px(shadow.spread_radius as f32));
+        shadows.push(if shadow.inset { built.inset() } else { built });
+    }
+}
+
 pub(crate) fn collect_box_shadows(style: &StyleDesc) -> Vec<kgx::BoxShadow> {
     let mut shadows = Vec::new();
     if let Some(ref box_shadows) = style.box_shadow {
-        for shadow in box_shadows.as_slice() {
-            let Some(color) = parse_color_rgba(&shadow.color) else {
-                continue;
-            };
-            let built = kgx::BoxShadow::new(
-                kgx::px(shadow.offset_x as f32),
-                kgx::px(shadow.offset_y as f32),
-                color.into(),
-            )
-            .blur_radius(kgx::px(shadow.blur_radius.max(0.0) as f32))
-            .spread_radius(kgx::px(shadow.spread_radius as f32));
-            shadows.push(if shadow.inset { built.inset() } else { built });
-        }
+        build_box_shadows(box_shadows, &mut shadows);
     }
     if let Some(ref glow) = style.glow {
         push_glow_shadows(glow, &mut shadows);
@@ -321,6 +325,16 @@ pub(crate) fn apply_compositor_styles<E: kgx::Styled>(mut el: E, style: &StyleDe
     let shadows = collect_box_shadows(style);
     if !shadows.is_empty() {
         el = el.shadow(shadows);
+    }
+    if let Some(ref pulse) = style.box_shadow_pulse {
+        let mut shadows = Vec::new();
+        build_box_shadows(&pulse.box_shadow, &mut shadows);
+        if pulse.period_ms.is_finite() && pulse.period_ms > 0.0 {
+            el.style().shadow_pulse = Some(kgx::ShadowPulse {
+                shadows,
+                period_ms: pulse.period_ms as f32,
+            });
+        }
     }
     el
 }

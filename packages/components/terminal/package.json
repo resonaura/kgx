@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@kazumigx/react": "workspace:*",
-    "@kazumigx/canvas-kgx": "workspace:*",
+    "@kazumigx/renderer-canvas": "workspace:*",
     "@kazumigx/ui": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
     "@xterm/headless": "^6.0.0"

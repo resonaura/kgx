@@ -35,6 +35,11 @@ nine-slice/state images — themes must ship original assets only), or `componen
 replacement). `component(name).slot(name, selection)` returns `bound | disabled | absent` plus the
 layer it came from, which `inspect()` exposes for devtools.
 
+Style slots can also carry `typography.shadows` (CSS `text-shadow` order: the first entry paints
+on top), `border.sides` (per-side width and colour over the base border) and `shadowPulse` (a
+shadow list the element eases to and back from its own every `periodMs`; held still under reduced
+motion). React Native renders the first text shadow only and no pulse.
+
 ## Built-in themes
 
 | Theme   | Character                                                         | Variants / presets                             |

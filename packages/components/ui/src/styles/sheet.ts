@@ -68,6 +68,7 @@ function applyStateOverlay(base: UiStyleSpec, overlay?: UiInteractiveStateStyle)
     ...(overlay.opacity !== undefined ? { opacity: overlay.opacity } : {}),
     ...(overlay.transform ? { transform: overlay.transform } : {}),
     ...(overlay.shadows ? { shadows: overlay.shadows } : {}),
+    ...(overlay.shadowPulse ? { shadowPulse: overlay.shadowPulse } : {}),
     ...(overlay.cursor ? { cursor: overlay.cursor } : {}),
     ...(overlay.textColor ? { typography: { ...base.typography, color: overlay.textColor } } : {}),
   });

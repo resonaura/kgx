@@ -1,3 +1,4 @@
+import type { BoxShadow, StyleEffects } from "./effects.js"
 import type {
   DebugFrameOverlayStats,
   EdgeInsets,
@@ -127,16 +128,6 @@ export type CursorValue =
   | "alias"
   | "copy"
   | "context-menu"
-
-export interface BoxShadow {
-  offsetX: number
-  offsetY: number
-  blurRadius: number
-  spreadRadius: number
-  color: string
-  /** Draw inside the border box, like CSS `inset`. */
-  inset?: boolean
-}
 
 export interface LinearGradientStop {
   color: string
@@ -345,7 +336,7 @@ export interface PerfMetrics {
   backdropCacheHits: number
 }
 
-export interface StyleDesc {
+export interface StyleDesc extends StyleEffects {
   display?: string
   visibility?: string
   flexDirection?: string
@@ -1089,3 +1080,5 @@ export interface RootEventHandlers extends WindowKeyEventHandlers {
 export interface ElementIdAllocator {
   nextElementId: number
 }
+
+export type { BoxShadow, ShadowPulse, StyleEffects, TextShadow } from "./effects.js"

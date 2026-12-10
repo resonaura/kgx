@@ -16,6 +16,7 @@ import {
   type LayoutStyle,
   type ResponsiveValue,
   type SemanticColorToken,
+  type ShadowPulseSpec,
   type ShadowSpec,
   type TransformSpec,
   type TypographyStyle,
@@ -56,6 +57,7 @@ export interface UiInteractiveStateStyle {
   readonly transform?: TransformSpec;
   readonly textColor?: ColorValue;
   readonly shadows?: readonly ShadowSpec[];
+  readonly shadowPulse?: ShadowPulseSpec;
   readonly cursor?: 'default' | 'pointer' | 'not-allowed' | 'text' | 'grab';
 }
 
@@ -68,6 +70,7 @@ export interface UiStyleSpec {
   readonly glassRim?: boolean | GlassRimStyle;
   readonly corners?: CornerRadius;
   readonly shadows?: readonly ShadowSpec[];
+  readonly shadowPulse?: ShadowPulseSpec;
   readonly transform?: TransformSpec;
   readonly opacity?: number;
   readonly cursor?: 'default' | 'pointer' | 'not-allowed' | 'text' | 'grab';
@@ -95,6 +98,7 @@ export interface SerializedStyleIR {
   readonly glassRim?: boolean | GlassRimStyle;
   readonly corners?: CornerRadius;
   readonly shadows?: readonly ShadowSpec[];
+  readonly shadowPulse?: ShadowPulseSpec;
   readonly transform?: TransformSpec;
   readonly opacity?: number;
   readonly cursor?: UiStyleSpec['cursor'];
@@ -124,6 +128,7 @@ export function mergeStyleSpecs(...specs: readonly (UiStyleSpec | undefined)[]):
   let glassRim: UiStyleSpec['glassRim'];
   let corners: CornerRadius | undefined;
   let shadows: readonly ShadowSpec[] | undefined;
+  let shadowPulse: ShadowPulseSpec | undefined;
   let transform: TransformSpec | undefined;
   let opacity: number | undefined;
   let cursor: UiStyleSpec['cursor'];
@@ -147,6 +152,7 @@ export function mergeStyleSpecs(...specs: readonly (UiStyleSpec | undefined)[]):
           : spec.glassRim;
     if (spec.corners) corners = spec.corners;
     if (spec.shadows) shadows = spec.shadows;
+    if (spec.shadowPulse) shadowPulse = spec.shadowPulse;
     if (spec.transform) transform = { ...transform, ...spec.transform };
     if (spec.opacity !== undefined) opacity = spec.opacity;
     if (spec.cursor !== undefined) cursor = spec.cursor;
@@ -182,6 +188,7 @@ export function mergeStyleSpecs(...specs: readonly (UiStyleSpec | undefined)[]):
     ...(glassRim !== undefined ? { glassRim } : {}),
     ...(corners ? { corners } : {}),
     ...(shadows ? { shadows } : {}),
+    ...(shadowPulse ? { shadowPulse } : {}),
     ...(transform ? { transform } : {}),
     ...(opacity !== undefined ? { opacity } : {}),
     ...(cursor !== undefined ? { cursor } : {}),
@@ -338,6 +345,7 @@ export class UiNode {
         ...(resolved.glassRim !== undefined ? { glassRim: resolved.glassRim } : {}),
         ...(resolved.corners ? { corners: resolved.corners } : {}),
         ...(resolved.shadows ? { shadows: resolved.shadows } : {}),
+        ...(resolved.shadowPulse ? { shadowPulse: resolved.shadowPulse } : {}),
         ...(resolved.transform ? { transform: resolved.transform } : {}),
         ...(resolved.opacity !== undefined ? { opacity: resolved.opacity } : {}),
         ...(resolved.cursor ? { cursor: resolved.cursor } : {}),

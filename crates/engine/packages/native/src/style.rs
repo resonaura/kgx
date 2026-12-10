@@ -64,6 +64,26 @@ pub struct BoxShadowValue {
     pub inset: bool,
 }
 
+/// One `textShadow` entry, like CSS `text-shadow`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextShadowValue {
+    pub offset_x: f64,
+    pub offset_y: f64,
+    #[serde(default)]
+    pub blur_radius: f64,
+    pub color: String,
+}
+
+/// `boxShadowPulse`: the shadow list the element eases to and back from its own, forever.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShadowPulseDesc {
+    pub box_shadow: BoxShadowValues,
+    /// Milliseconds for one way.
+    pub period_ms: f64,
+}
+
 /// `boxShadow` is one shadow or a list of them, painted in the order given.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -390,6 +410,11 @@ pub struct StyleDesc {
     pub border_bottom_width: Option<f64>,
     pub border_left_width: Option<f64>,
     pub border_color: Option<String>,
+    /// Per-side colours; a side left out takes `borderColor`.
+    pub border_top_color: Option<String>,
+    pub border_right_color: Option<String>,
+    pub border_bottom_color: Option<String>,
+    pub border_left_color: Option<String>,
     pub border_radius: Option<f64>,
     pub border_top_left_radius: Option<f64>,
     pub border_top_right_radius: Option<f64>,
@@ -398,6 +423,9 @@ pub struct StyleDesc {
     /// Continuous squircle smoothing factor in `0..1`.
     pub corner_smoothing: Option<f64>,
     pub box_shadow: Option<BoxShadowValues>,
+    pub box_shadow_pulse: Option<ShadowPulseDesc>,
+    /// Inherited by descendant text, like `color`.
+    pub text_shadow: Option<Vec<TextShadowValue>>,
     pub glow: Option<GlowDesc>,
     /// Layer blur in logical pixels (`0` or omitted = none).
     pub blur: Option<f64>,

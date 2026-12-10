@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later.
  */
 
-import type { LayoutStyle, TypographyStyle } from '@kazumigx/ir';
+import { borderSide, type BorderSide, type LayoutStyle, type TypographyStyle } from '@kazumigx/ir';
 import type {
   BackdropEffect,
   MaterialIR,
@@ -74,6 +74,14 @@ export interface ReactNativeStyleSheet {
   backgroundColor?: string;
   borderWidth?: number;
   borderColor?: string;
+  borderTopWidth?: number;
+  borderRightWidth?: number;
+  borderBottomWidth?: number;
+  borderLeftWidth?: number;
+  borderTopColor?: string;
+  borderRightColor?: string;
+  borderBottomColor?: string;
+  borderLeftColor?: string;
   borderTopLeftRadius?: number;
   borderTopRightRadius?: number;
   borderBottomRightRadius?: number;
@@ -93,6 +101,10 @@ export interface ReactNativeStyleSheet {
   letterSpacing?: number;
   textAlign?: 'left' | 'center' | 'right';
   textTransform?: 'none' | 'uppercase';
+  /** React Native draws one text shadow: the first (topmost) entry. */
+  textShadowColor?: string;
+  textShadowOffset?: { readonly width: number; readonly height: number };
+  textShadowRadius?: number;
 }
 
 export interface ReactNativeElementDescriptor {
@@ -244,7 +256,24 @@ function applyNativeTypography(
   if (typography.align) target.textAlign = typography.align;
   if (typography.uppercase) target.textTransform = 'uppercase';
   if (typography.color) target.color = resolveColorToCss(typography.color, theme, false);
+  const shadow = typography.shadows?.[0];
+  if (shadow) {
+    target.textShadowColor = resolveColorToCss(shadow.color, theme, false);
+    target.textShadowOffset = { width: shadow.offsetX, height: shadow.offsetY };
+    target.textShadowRadius = shadow.blurRadius;
+  }
 }
+
+const BORDER_SIDES = [
+  ['top', 'borderTopWidth', 'borderTopColor'],
+  ['right', 'borderRightWidth', 'borderRightColor'],
+  ['bottom', 'borderBottomWidth', 'borderBottomColor'],
+  ['left', 'borderLeftWidth', 'borderLeftColor'],
+] as const satisfies readonly (readonly [
+  BorderSide,
+  keyof ReactNativeStyleSheet,
+  keyof ReactNativeStyleSheet,
+])[];
 
 /**
  * Pluggable OOP React Native renderer compiling any `UiNode` scene graph into
@@ -276,6 +305,14 @@ export class ReactNativeRenderer implements UiRenderer<ReactNativeElementDescrip
     if (resolved.border && resolved.border.style !== 'none' && resolved.border.width > 0) {
       style.borderWidth = resolved.border.width;
       style.borderColor = resolveColorToCss(resolved.border.color, context.theme, false);
+    }
+    if (resolved.border?.sides && resolved.border.style !== 'none') {
+      for (const [side, widthKey, colorKey] of BORDER_SIDES) {
+        if (!resolved.border.sides[side]) continue;
+        const { width, color } = borderSide(resolved.border, side);
+        style[widthKey] = width;
+        style[colorKey] = resolveColorToCss(color, context.theme, false);
+      }
     }
     if (resolved.shadows && resolved.shadows.length > 0) {
       const primary = resolved.shadows.find((s) => !s.inset) ?? resolved.shadows[0];

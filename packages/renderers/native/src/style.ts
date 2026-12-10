@@ -313,6 +313,7 @@ function overlayStyleDesc(
     ...(overlay.opacity !== undefined ? { opacity: overlay.opacity } : {}),
     ...(overlay.transform ? { transform: overlay.transform } : {}),
     ...(overlay.shadows ? { shadows: overlay.shadows } : {}),
+    ...(overlay.shadowPulse ? { shadowPulse: overlay.shadowPulse } : {}),
     ...(overlay.cursor ? { cursor: overlay.cursor } : {}),
     ...(overlay.textColor ? { typography: { color: overlay.textColor } } : {}),
   };
@@ -350,6 +351,9 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
     zIndex: _zi,
     textTransform: _tt,
     letterSpacing: _ls,
+    textShadowColor: _tsc,
+    textShadowOffset: _tso,
+    textShadowRadius: _tsr,
     fontFamily: rawFontFamily,
     ...cleanBase
   } = rendered;
@@ -359,6 +363,17 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
   const material = resolveMaterial(style, context);
   const { transform, transformOrigin } = resolveTransform(style?.transform);
   const boxShadow = resolveShadows(style, context);
+  const textShadow = style?.typography?.shadows?.map((shadow) => ({
+    offsetX: shadow.offsetX,
+    offsetY: shadow.offsetY,
+    blurRadius: shadow.blurRadius,
+    color: resolveColorToCss(shadow.color, context.theme, false),
+  }));
+  // A pulse needs resting shadows to ease from; reduced motion holds them still.
+  const pulse =
+    style?.shadowPulse && !context.viewport.reducedMotion
+      ? resolveShadows({ shadows: style.shadowPulse.shadows }, context)
+      : undefined;
   const kgxCorners = resolveKgxCorners(style);
   const cornerSmoothing = kgxCorners.cornerSmoothing ?? material.cornerSmoothing;
 
@@ -385,6 +400,10 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
     ...(resolveMask(style?.mask) ? { mask: resolveMask(style?.mask) } : {}),
     ...(cornerSmoothing !== undefined ? { cornerSmoothing } : {}),
     ...(boxShadow ? { boxShadow } : {}),
+    ...(pulse && style?.shadowPulse
+      ? { boxShadowPulse: { boxShadow: pulse, periodMs: style.shadowPulse.periodMs } }
+      : {}),
+    ...(textShadow && textShadow.length > 0 ? { textShadow } : {}),
     ...(transform ? { transform } : {}),
     ...(transformOrigin ? { transformOrigin } : {}),
     ...(layout?.position === 'sticky' ? { position: 'sticky' } : {}),

@@ -286,6 +286,10 @@ pub struct Style {
     /// The border color of this element
     pub border_color: Option<Hsla>,
 
+    /// One colour per side, like CSS `border-top-color` and friends. When set it wins over
+    /// `border_color`; each side keeps its own width from `border_widths`.
+    pub border_colors: Option<BorderColors>,
+
     /// The border style of this element
     pub border_style: BorderStyle,
 
@@ -299,6 +303,9 @@ pub struct Style {
 
     /// Box shadow of the element
     pub box_shadow: Vec<BoxShadow>,
+
+    /// Eases `box_shadow` to another list and back, forever, like a CSS `alternate` animation.
+    pub shadow_pulse: Option<ShadowPulse>,
 
     /// Blur whatever is painted behind this element
     pub backdrop_blur: Option<Pixels>,
@@ -375,6 +382,39 @@ pub struct Outline {
     pub color: Hsla,
     /// Gap between the border box and the line. Negative values draw it inside.
     pub offset: Pixels,
+}
+
+/// Per-side border colours.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct BorderColors {
+    /// Top edge.
+    pub top: Hsla,
+    /// Right edge.
+    pub right: Hsla,
+    /// Bottom edge.
+    pub bottom: Hsla,
+    /// Left edge.
+    pub left: Hsla,
+}
+
+/// A shadow list an element eases to and back from its own `box_shadow`, forever.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct ShadowPulse {
+    /// The list at the far end of the swing.
+    pub shadows: Vec<BoxShadow>,
+    /// Milliseconds for one way; a full cycle takes twice as long.
+    pub period_ms: f32,
+}
+
+/// A shadow painted under text, like CSS `text-shadow`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct TextShadow {
+    /// Shadow colour; the glyphs are painted in it.
+    pub color: Hsla,
+    /// Offset from the text.
+    pub offset: Point<Pixels>,
+    /// Gaussian blur radius.
+    pub blur_radius: Pixels,
 }
 
 /// The possible values of the box-shadow property
@@ -604,6 +644,9 @@ pub struct TextStyle {
 
     /// The number of lines to display before truncating the text
     pub line_clamp: Option<usize>,
+
+    /// Shadows painted under the glyphs; the first is painted on top, as in CSS.
+    pub shadows: Vec<TextShadow>,
 }
 
 impl Default for TextStyle {
@@ -625,6 +668,7 @@ impl Default for TextStyle {
             text_overflow: None,
             text_align: TextAlign::default(),
             line_clamp: None,
+            shadows: Vec::new(),
         }
     }
 }
@@ -889,8 +933,10 @@ impl Style {
     /// How far this element's drop shadows reach past its bounds, the gaussian tail included,
     /// which is the room a layer opened for its filter has to keep.
     fn shadow_reach(&self) -> Pixels {
+        let pulse = self.shadow_pulse.iter().flat_map(|pulse| pulse.shadows.iter());
         self.box_shadow
             .iter()
+            .chain(pulse)
             .filter(|shadow| !shadow.inset)
             .map(|shadow| {
                 shadow.offset.x.abs().max(shadow.offset.y.abs())
@@ -924,6 +970,8 @@ impl Style {
             .to_pixels(rem_size)
             .clamp_radii_for_quad_size(bounds.size);
         let smoothing = self.corner_smoothing.clamp(0., 1.);
+        let box_shadow =
+            crate::shadow_pulse::painted_shadows(&self.box_shadow, self.shadow_pulse.as_ref(), window);
 
         #[cfg(debug_assertions)]
         let debug_outline = self.debug || cx.has_global::<DebugBelow>();
@@ -933,7 +981,7 @@ impl Style {
         let visual_margin = if debug_outline {
             px(0.)
         } else {
-            let shadow_margin = self.box_shadow.iter().fold(px(0.), |acc, shadow| {
+            let shadow_margin = box_shadow.iter().fold(px(0.), |acc, shadow| {
                 if shadow.inset {
                     acc
                 } else {
@@ -968,7 +1016,7 @@ impl Style {
             return;
         }
 
-        window.paint_drop_shadows(bounds, corner_radii, smoothing, &self.box_shadow);
+        window.paint_drop_shadows(bounds, corner_radii, smoothing, &box_shadow);
 
         if let Some(blur) = self.backdrop_blur {
             window.paint_backdrop(bounds, corner_radii, smoothing, blur);
@@ -1006,11 +1054,21 @@ impl Style {
 
         paint_background(bounds, corner_radii, smoothing, window, cx);
 
-        window.paint_inset_shadows(bounds, corner_radii, smoothing, &self.box_shadow);
+        window.paint_inset_shadows(bounds, corner_radii, smoothing, &box_shadow);
 
         continuation(window, cx);
 
-        if self.is_border_visible() {
+        if let Some(colors) = self.border_colors {
+            crate::shadow_pulse::paint_border_sides(
+                window,
+                bounds,
+                corner_radii,
+                smoothing,
+                self.border_widths.to_pixels(rem_size),
+                colors,
+                self.border_style,
+            );
+        } else if self.is_border_visible() {
             let border_widths = self.border_widths.to_pixels(rem_size);
             let mut background = self.border_color.unwrap_or_default();
             background.a = 0.;
@@ -1116,6 +1174,8 @@ impl Default for Style {
             corner_radii: Corners::default(),
             corner_smoothing: 0.,
             box_shadow: Default::default(),
+            shadow_pulse: None,
+            border_colors: None,
             backdrop_blur: None,
             filter: LayerFilter::default(),
             scroll_fade: None,

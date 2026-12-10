@@ -14,8 +14,11 @@ import {
   colorToken,
   mixColor,
   rgba,
+  type BorderSpec,
   type ColorValue,
+  type ShadowPulseSpec,
   type ShadowSpec,
+  type TextShadowSpec,
 } from '@kazumigx/ir';
 
 export function hex(value: string, alpha = 1): ColorValue {
@@ -34,6 +37,20 @@ const inset = (x: number, y: number, blur: number, spread: number, color: ColorV
   ({ offsetX: x, offsetY: y, blurRadius: blur, spreadRadius: spread, color, inset: true }) as const;
 
 const fill = colorToken('controlFill');
+
+/** A 1 px solid border with one colour per side. */
+function sides(top: string, right: string, bottom: string, left: string): BorderSpec {
+  return {
+    width: 1,
+    style: 'solid',
+    color: hex(top),
+    sides: {
+      right: { color: hex(right) },
+      bottom: { color: hex(bottom) },
+      left: { color: hex(left) },
+    },
+  };
+}
 const black = rgba(0, 0, 0);
 
 /** Light palette values that 7.css sets and the theme reads through tokens. */
@@ -73,20 +90,30 @@ export const SEVEN = {
   ] as readonly ShadowSpec[],
   /** Focus and default buttons: hover face, #5586a3 border, the pulse's resting cyan glow. */
   focusBorder: hex('#5586a3'),
-  focusShadows: [
-    inset(0, 0, 0, 2, hex('#98d1ef')),
-    inset(0, 0, 3, 1, hex('#34deff', 0.87)),
-  ] as readonly ShadowSpec[],
+  /** `pulse-anim`: a cyan inner glow easing between 3 px and 1 px blur, 1 s each way. */
+  focusShadows: [inset(0, 0, 3, 1, hex('#34deff', 0.87))] as readonly ShadowSpec[],
+  focusPulse: {
+    shadows: [inset(0, 0, 1, 1, hex('#34deff', 0.87))],
+    periodMs: 1000,
+  } satisfies ShadowPulseSpec,
   /** #f4f4f4 on light Sky, derived from the fill so Aero Dark stays dark. */
   disabled: mixColor(fill, rgba(255, 255, 255), 2 / 13),
   disabledBorder: hex('#adb2b5'),
   disabledText: hex('#838383'),
+  /** Text fields: each side its own colour (top, right, bottom, left), as in 7.css. */
   field: {
-    border: hex('#abadb3'),
-    hover: hex('#5794bf'),
-    focus: hex('#3d7bad'),
-    disabled: hex('#afafaf'),
+    rest: sides('#abadb3', '#dbdfe6', '#e3e9ef', '#e2e3ea'),
+    hover: sides('#5794bf', '#b7d5ea', '#c7e2f1', '#c5daed'),
+    focus: sides('#3d7bad', '#a4c9e3', '#b7d9ed', '#b5cfe7'),
+    disabled: { width: 1, style: 'solid', color: hex('#afafaf') } satisfies BorderSpec,
   },
+  /** Title text: eight stacked 10 px glows in the window colour (white on light Sky). */
+  captionGlow: Array.from({ length: 8 }, (): TextShadowSpec => ({
+    offsetX: 0,
+    offsetY: 0,
+    blurRadius: 10,
+    color: colorToken('card'),
+  })),
   /** `.window` and `.title-bar`: 70 % black hairline, 67 % white inner line, 6 px caps. */
   frameBorder: hex('#000000', 0.7),
   frameShadows: [

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "description": "KazumiGX engine host adapter, motion, and glass shaders. Canvas is optional (@kazumigx/canvas-kgx).",
+  "description": "KazumiGX engine host adapter, motion, and glass shaders. Canvas is optional (@kazumigx/renderer-canvas).",
   "type": "module",
   "sideEffects": false,
   "exports": {

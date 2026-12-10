@@ -66,6 +66,7 @@ export const aeroButtonRecipe = defineRecipe({
         material: SEVEN.hover,
         border: { width: 1, color: SEVEN.focusBorder },
         shadows: SEVEN.focusShadows,
+        shadowPulse: SEVEN.focusPulse,
       },
       disabled: {
         material: new SolidMaterial(SEVEN.disabled),
@@ -153,12 +154,12 @@ export const aero = extendTheme(base, {
     ...defineComponentRecipe(inputContract, {
       slots: {
         field: slot.style({
-          border: { width: 1, color: SEVEN.field.border },
+          border: SEVEN.field.rest,
           corners: corners(2, 'round'),
           states: {
-            hover: { border: { width: 1, color: SEVEN.field.hover } },
-            focus: { border: { width: 1, color: SEVEN.field.focus } },
-            disabled: { border: { width: 1, color: SEVEN.field.disabled } },
+            hover: { border: SEVEN.field.hover },
+            focus: { border: SEVEN.field.focus },
+            disabled: { border: SEVEN.field.disabled },
           },
         }),
         decoration: slot.disabled,
@@ -170,7 +171,9 @@ export const aero = extendTheme(base, {
     ...defineComponentRecipe(windowContract, {
       slots: {
         frame: frameSlot,
-        caption: slot.style({ typography: { size: 12, color: colorToken('textPrimary') } }),
+        caption: slot.style({
+          typography: { size: 12, color: colorToken('textPrimary'), shadows: SEVEN.captionGlow },
+        }),
         decoration: slot.disabled,
       },
     }),
