@@ -70,7 +70,7 @@ import {
   Toolbar,
   ToolbarTitle,
 } from '../support/index.js';
-import { pillCorners } from '@kgx/ir';
+import { corners } from '@kgx/ir';
 import { createLensMaterial, THUMB_SHADOWS } from '../../src/tokens/controls.js';
 
 const h = React.createElement;
@@ -431,7 +431,7 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
         h(
           HausUiProvider,
           { mode: 'dark' },
-          h(LensOverlay, { controller, material: mat, corners: pillCorners, rimRadiusPx: 999 }),
+          h(LensOverlay, { controller, material: mat, corners: corners(999), rimRadiusPx: 999 }),
         ),
       );
     const lensHtml = renderLens();

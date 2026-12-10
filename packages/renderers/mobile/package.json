@@ -49,6 +49,12 @@
   "peerDependenciesMeta": {
     "expo-gl": {
       "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-svg": {
+      "optional": true
     }
   },
   "publishConfig": {

@@ -69,7 +69,7 @@ export { HausTabBar, TabBar, type TabBarItem, type TabBarProps } from './tabbar.
 export { HausSheet, rubberBand, Sheet, type SheetProps, type SheetSnapPoint } from './sheet.js';
 export * from './sidebar/index.js';
 export { Slider, type SliderProps } from './slider.js';
-export { createSpring, springing, within, type Spring } from './spring.js';
+export { createSpring, prefersReducedMotion, springing, within, type Spring } from './spring.js';
 export {
   HausStepper,
   Progress,
