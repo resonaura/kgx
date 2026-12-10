@@ -39,8 +39,8 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
   generated (`pnpm aliases`); never edit them by hand.
 - **`@kazumigx/theme`** — the open theme API (see `docs/architecture/themes.md`).
 - **`@kazumigx/compiler`** — Tailwind and HeroUI source compilers producing IR (no runtime CSS).
-- **`@kazumigx/haptics`, `@kazumigx/touchbar`** — platform services, verbatim from Haus (still
-  carry Haus identifiers; see PLAN K3.8).
+- **`@kazumigx/haptics`, `@kazumigx/touchbar`** — platform services from Haus. App-visible Touch Bar
+  names come from `configureTouchBar`; native class and module names are KGX-named.
 - **`@kazumigx/platform-materials`** — native window materials for any desktop host: AppKit
   Liquid Glass/vibrancy (`koffi`), Windows 11 DWM / Windows 10 acrylic, Linux Blur My Shell, KWin,
   Hyprland and YuzuOS. Depends on no host or Electron: Windows paths take a `NativeWindow`

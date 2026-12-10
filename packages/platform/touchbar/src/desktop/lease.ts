@@ -17,7 +17,7 @@ export function touchBarLease(path: string) {
       process.platform === 'darwin' ? '/usr/lib/libSystem.B.dylib' : 'libc.so.6',
     );
     const flock = libc.func('int flock(int, int)');
-    if (flock(fd, 2 | 4) !== 0) throw new Error('Another Haus process owns the Touch Bar bridge.');
+    if (flock(fd, 2 | 4) !== 0) throw new Error('Another process owns the Touch Bar bridge.');
   } catch (error) {
     closeSync(fd);
     throw error;

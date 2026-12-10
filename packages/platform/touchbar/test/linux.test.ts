@@ -106,7 +106,7 @@ it('keeps a single bridge owner even when Electron and GPUIX start together', as
         () => true,
         path,
       ),
-    ).toThrow('Another Haus process');
+    ).toThrow('Another process');
   } finally {
     server.close();
     await new Promise((resolve) => setTimeout(resolve, 20));

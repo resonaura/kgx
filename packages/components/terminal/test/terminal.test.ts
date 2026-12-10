@@ -134,5 +134,5 @@ describe('GPUI xterm engine & Canvas 2D surface', () => {
 
     engine.dispose();
     canvas.dispose();
-  });
+  }, 20_000); // Real Skia rasterization: ~1 s alone, ~6 s with the full suite running in parallel.
 });

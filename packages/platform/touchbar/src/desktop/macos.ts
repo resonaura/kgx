@@ -11,10 +11,10 @@ interface Dispatcher {
   nextTag?: number;
 }
 declare global {
-  var hausTouchBarDispatcher: Dispatcher | undefined;
+  var kgxTouchBarDispatcher: Dispatcher | undefined;
 }
 // Objective-C keeps the IMP for process lifetime, including Bun hot remounts.
-const dispatcher = (globalThis.hausTouchBarDispatcher ??= {
+const dispatcher = (globalThis.kgxTouchBarDispatcher ??= {
   handlers: new Map(),
   targetClass: null,
   action: null,
@@ -41,13 +41,13 @@ export function macTouchBar(
   if (!dispatcher.targetClass) {
     const allocate = objc.func('void *objc_allocateClassPair(void *, const char *, size_t)');
     const add = objc.func('bool class_addMethod(void *, void *, void *, const char *)');
-    dispatcher.targetClass = allocate(bridge.klass('NSObject'), 'HausTouchBarAction', 0);
+    dispatcher.targetClass = allocate(bridge.klass('NSObject'), 'KgxTouchBarAction', 0);
     if (!dispatcher.targetClass) throw new Error('Touch Bar target registration failed.');
-    dispatcher.action = sel('hausTouchBarAction:');
+    dispatcher.action = sel('kgxTouchBarAction:');
     dispatcher.callback = koffi.register(
       (self: Pointer, _cmd: Pointer, sender: Pointer) =>
         dispatcher.handlers.get(self)?.(Number(tag(sender, sel('tag')))),
-      koffi.pointer(koffi.proto('void HausTouchBarAction(void *, void *, void *)')),
+      koffi.pointer(koffi.proto('void KgxTouchBarAction(void *, void *, void *)')),
     );
     if (!add(dispatcher.targetClass, dispatcher.action, dispatcher.callback, 'v@:@'))
       throw new Error('Touch Bar handler registration failed.');
@@ -83,7 +83,7 @@ export function macTouchBar(
           const identifier = str(
             bridge.klass('NSString'),
             sel('stringWithUTF8String:'),
-            `app.haus.${item.id}`,
+            `dev.kazumigx.${item.id}`,
           );
           const custom = idObject(
             bridge.id(bridge.klass('NSCustomTouchBarItem'), 'alloc'),

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+import { touchBarIdentity } from '../identity.js';
 import { createServer, createConnection, type Socket } from 'node:net';
 import { lstatSync, chmodSync, unlinkSync } from 'node:fs';
 import { touchBarSocketPath } from './path.js';
@@ -6,14 +7,14 @@ import { touchBarLease } from './lease.js';
 export { touchBarSocketPath } from './path.js';
 import type { TouchBarSnapshot } from '../index.js';
 
-/** A compositor companion owns DRM/input. Haus never takes over another Touch Bar driver. */
+/** A compositor companion owns DRM/input. KazumiGX never takes over another Touch Bar driver. */
 export function linuxTouchBar(
   onAction: (id: string, revision: number) => void,
   active: () => boolean,
   path = touchBarSocketPath(),
 ) {
   const release = touchBarLease(path);
-  let model: TouchBarSnapshot = { revision: 0, title: 'Haus', items: [] },
+  let model: TouchBarSnapshot = { revision: 0, title: touchBarIdentity().title, items: [] },
     client: Socket | undefined,
     timer: ReturnType<typeof setInterval> | undefined;
   let closed = false,

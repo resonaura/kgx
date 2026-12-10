@@ -1,4 +1,4 @@
-# @haus/haptics
+# @kazumigx/haptics
 
 Shared semantic haptics for Haus. The root API contains preferences, validation, controller, device actions and bounded vibration contracts without loading Node, React Native or native binaries.
 

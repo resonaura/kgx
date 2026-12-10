@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
-package app.haus.haptics
+package dev.kazumigx.haptics
 
 import android.os.Build
 import android.media.AudioAttributes
@@ -15,8 +15,8 @@ import io.github.expo.modules.v2.react.androidContext
 import io.github.expo.modules.v2.react.currentActivity
 
 /** Optional expressive effects. Regular UI feedback uses Android's action-oriented haptic API. */
-@ExpoModule("HausVibration")
-class HausHapticsModule : Module() {
+@ExpoModule("KgxVibration")
+class KgxHapticsModule : Module() {
   private val motor: Vibrator?
     get() = if (Build.VERSION.SDK_INT >= 31) {
       androidContext.getSystemService(VibratorManager::class.java)?.defaultVibrator

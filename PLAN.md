@@ -62,7 +62,11 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   Unchanged on purpose: `--haus-*` CSS variables (rendered output, Haus fixtures) and the Mizu `haus`
   palette. Review whether `HausQrCard`, `HausUpdateCard`, `HausNodeView`, `domain-blueprints`
   belong in the framework
-- [ ] K3.8 Generalize haptics/touchbar identifiers (Touch Bar title, socket dir, ObjC/Android names)
+- [+] K3.8 Haptics/Touch Bar identifiers: `configureTouchBar({ namespace, title, inactiveLabel })` (KGX
+  defaults; namespace validated, sets `$XDG_RUNTIME_DIR/<namespace>-touchbar-<uid>`; Haus restores
+  `haus`/`Haus` in K5, in both the app and the Linux companion). Renamed: ObjC class/selector,
+  dispatcher global, item ids `dev.kazumigx.*`, Android `dev.kazumigx.haptics.KgxHapticsModule` /
+  Expo `KgxVibration`. Android build not verified (no Android toolchain run)
 
 ## Phase 4 — Compiler, CLI, tooling (not started)
 

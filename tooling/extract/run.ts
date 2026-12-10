@@ -28,7 +28,7 @@ interface Manifest {
   readonly protect?: readonly string[];
 }
 
-const TEXT_FILE = /\.(m?[jt]sx?|json|md|scss|css)$/;
+const TEXT_FILE = /\.(m?[jt]sx?|json|md|scss|css|kt|gradle)$/;
 
 function excluded(entry: Entry, rel: string): boolean {
   return (entry.exclude ?? []).some((p) => rel === p || rel.startsWith(`${p}/`));

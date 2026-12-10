@@ -114,9 +114,23 @@
         ["'@haus/haptics", "'@kazumigx/haptics"],
         ["'@haus/touchbar", "'@kazumigx/touchbar"],
         ["\"@haus/haptics\"", "\"@kazumigx/haptics\""],
-        ["\"@haus/touchbar\"", "\"@kazumigx/touchbar\""]
+        ["\"@haus/touchbar\"", "\"@kazumigx/touchbar\""],
+        ["'HausVibration'", "'KgxVibration'"],
+        ["group = 'app\\.haus'", "group = 'dev.kazumigx'"],
+        ["namespace 'app\\.haus\\.haptics'", "namespace 'dev.kazumigx.haptics'"],
+        ["^# @haus/haptics\\n", "# @kazumigx/haptics\n"]
       ],
-      "exclude": ["package.json"]
+      "exclude": ["package.json", "android/src/main/java"]
+    },
+    {
+      "from": "packages/haptics/android/src/main/java/app/haus/haptics/HausHapticsModule.kt",
+      "to": "packages/platform/haptics/android/src/main/java/dev/kazumigx/haptics/KgxHapticsModule.kt",
+      "header": true,
+      "rewrites": [
+        ["package app\\.haus\\.haptics", "package dev.kazumigx.haptics"],
+        ["HausVibration", "KgxVibration"],
+        ["HausHapticsModule", "KgxHapticsModule"]
+      ]
     },
     {
       "from": "packages/touchbar",
@@ -126,9 +140,92 @@
         ["'@haus/haptics", "'@kazumigx/haptics"],
         ["'@haus/touchbar", "'@kazumigx/touchbar"],
         ["\"@haus/haptics\"", "\"@kazumigx/haptics\""],
-        ["\"@haus/touchbar\"", "\"@kazumigx/touchbar\""]
+        ["\"@haus/touchbar\"", "\"@kazumigx/touchbar\""],
+        ["^# @haus/touchbar\\n", "# @kazumigx/touchbar\n"]
       ],
-      "exclude": ["package.json"]
+      "exclude": [
+        "package.json",
+        "src/index.ts",
+        "src/desktop/linux.ts",
+        "src/desktop/path.ts",
+        "src/desktop/macos.ts",
+        "src/desktop/lease.ts",
+        "src/linux/index.ts",
+        "test/linux.test.ts"
+      ]
+    },
+    {
+      "from": "packages/touchbar/src/index.ts",
+      "to": "packages/platform/touchbar/src/index.ts",
+      "header": true,
+      "rewrites": [
+        [
+          "^(/\\* SPDX-License-Identifier[^\\n]*\\*/\\n)",
+          "$1import { touchBarIdentity } from './identity.js';\nexport {\n  configureTouchBar,\n  DEFAULT_TOUCH_BAR_IDENTITY,\n  touchBarIdentity,\n  type TouchBarIdentity,\n} from './identity.js';\n"
+        ],
+        ["title: 'Haus'", "title: touchBarIdentity().title"]
+      ]
+    },
+    {
+      "from": "packages/touchbar/src/desktop/linux.ts",
+      "to": "packages/platform/touchbar/src/desktop/linux.ts",
+      "header": true,
+      "rewrites": [
+        [
+          "^(/\\* SPDX-License-Identifier[^\\n]*\\*/\\n)",
+          "$1import { touchBarIdentity } from '../identity.js';\n"
+        ],
+        ["title: 'Haus'", "title: touchBarIdentity().title"],
+        ["Haus never takes over", "KazumiGX never takes over"]
+      ]
+    },
+    {
+      "from": "packages/touchbar/src/desktop/path.ts",
+      "to": "packages/platform/touchbar/src/desktop/path.ts",
+      "header": true,
+      "rewrites": [
+        [
+          "^(/\\* SPDX-License-Identifier[^\\n]*\\*/\\n)",
+          "$1import { touchBarIdentity } from '../identity.js';\n"
+        ],
+        ["`haus-touchbar-\\$\\{uid\\}`", "`${touchBarIdentity().namespace}-touchbar-${uid}`"]
+      ]
+    },
+    {
+      "from": "packages/touchbar/src/desktop/macos.ts",
+      "to": "packages/platform/touchbar/src/desktop/macos.ts",
+      "header": true,
+      "rewrites": [
+        ["HausTouchBarAction", "KgxTouchBarAction"],
+        ["hausTouchBarAction:", "kgxTouchBarAction:"],
+        ["hausTouchBarDispatcher", "kgxTouchBarDispatcher"],
+        ["`app\\.haus\\.", "`dev.kazumigx."]
+      ]
+    },
+    {
+      "from": "packages/touchbar/src/desktop/lease.ts",
+      "to": "packages/platform/touchbar/src/desktop/lease.ts",
+      "header": true,
+      "rewrites": [["Another Haus process", "Another process"]]
+    },
+    {
+      "from": "packages/touchbar/src/linux/index.ts",
+      "to": "packages/platform/touchbar/src/linux/index.ts",
+      "header": true,
+      "rewrites": [
+        [
+          "^(/\\* SPDX-License-Identifier[^\\n]*\\*/\\n)",
+          "$1import { touchBarIdentity } from '../identity.js';\n"
+        ],
+        ["function HausTouchBar\\(", "function KgxTouchBar("],
+        ["text\\('Switch to Haus for home controls'\\)", "text(touchBarIdentity().inactiveLabel)"]
+      ]
+    },
+    {
+      "from": "packages/touchbar/test/linux.test.ts",
+      "to": "packages/platform/touchbar/test/linux.test.ts",
+      "header": true,
+      "rewrites": [["'Another Haus process'", "'Another process'"]]
     },
     {
       "from": "apps/desktop/src/platform/appkit.ts",

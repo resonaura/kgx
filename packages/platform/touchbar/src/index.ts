@@ -1,4 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+import { touchBarIdentity } from './identity.js';
+export {
+  configureTouchBar,
+  DEFAULT_TOUCH_BAR_IDENTITY,
+  touchBarIdentity,
+  type TouchBarIdentity,
+} from './identity.js';
 
 export interface TouchBarItem {
   readonly id: string;
@@ -62,7 +69,7 @@ export function parseTouchBarModel(value: unknown): TouchBarModel {
 /** Scopes share one bar. A modal supersedes navigation; stale/disabled actions never run. */
 export class TouchBarController implements TouchBarPort {
   private scopes: { model: TouchBarModel; action: (id: string) => void; priority: number }[] = [];
-  private state: TouchBarSnapshot = { revision: 0, title: 'Haus', items: [] };
+  private state: TouchBarSnapshot = { revision: 0, title: touchBarIdentity().title, items: [] };
   private listeners = new Set<() => void>();
   private consumed = new Set<string>();
   constructor(private readonly active = () => true) {}
@@ -91,7 +98,7 @@ export class TouchBarController implements TouchBarPort {
   private publish() {
     this.consumed.clear();
     this.state = {
-      ...(this.current()?.model ?? { title: 'Haus', items: [] }),
+      ...(this.current()?.model ?? { title: touchBarIdentity().title, items: [] }),
       revision: this.state.revision + 1,
     };
     for (const listener of this.listeners) listener();

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+import { touchBarIdentity } from '../identity.js';
 import { createRequire } from 'node:module';
 import { resolve, join } from 'node:path';
 import type * as React from 'react';
@@ -62,7 +63,7 @@ export function createTouchBarPanel(
   drm: Pick<DrmRuntime, 'Box' | 'Button' | 'Text'>,
   path = touchBarSocketPath(),
 ): React.FunctionComponent<TouchBarPanelProps> {
-  return function HausTouchBar({ fallback }: TouchBarPanelProps) {
+  return function KgxTouchBar({ fallback }: TouchBarPanelProps) {
     const [model, setModel] = react.useState<TouchBarSnapshot | null>(null);
     const connection = react.useRef<ReturnType<typeof connectTouchBar> | null>(null);
     react.useEffect(() => {
@@ -114,7 +115,7 @@ export function createTouchBarPanel(
               text(item.label),
             ),
           )
-        : [text('Switch to Haus for home controls')]),
+        : [text(touchBarIdentity().inactiveLabel)]),
     );
   };
 }

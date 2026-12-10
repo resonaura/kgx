@@ -10,7 +10,7 @@ interface VibrationModule {
 }
 
 export function androidVibrationDriver(): NativeVibrationDriver | undefined {
-  const module = requireOptionalNativeModule<VibrationModule>('HausVibration');
+  const module = requireOptionalNativeModule<VibrationModule>('KgxVibration');
   if (!module) return undefined;
   return {
     async play(input) {
