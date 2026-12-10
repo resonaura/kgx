@@ -1,0 +1,36 @@
+{
+  "name": "@kazumigx/theme-luna",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "react-native": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kazumigx/contracts": "workspace:*",
+    "@kazumigx/effects": "workspace:*",
+    "@kazumigx/ir": "workspace:*",
+    "@kazumigx/styles": "workspace:*",
+    "@kazumigx/theme": "workspace:*",
+    "@kazumigx/theme-base": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2"
+  }
+}

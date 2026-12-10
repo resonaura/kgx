@@ -1,0 +1,32 @@
+{
+  "name": "kazumigx-monorepo",
+  "private": true,
+  "type": "module",
+  "description": "KazumiGX \u2014 open, extensible cross-platform application framework",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "scripts": {
+    "build": "turbo run build --filter=@kazumigx/*",
+    "typecheck": "turbo run typecheck",
+    "test": "vitest run",
+    "lint": "oxlint --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "architecture:check": "node scripts/check-architecture.ts",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm architecture:check && pnpm test",
+    "rust:check": "node scripts/cargo.ts crates/gpuix/packages/native check --release --lib --features gpui_platform/runtime_shaders",
+    "legacy:verify:win95": "node packages/hosts/legacy/verify/verify-pe-win95.mjs",
+    "legacy:verify:xp": "node packages/hosts/legacy/verify/verify-pe-xp.mjs",
+    "build:native": "turbo run build --filter=@gpuix/*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "oxlint": "^1.88.0",
+    "prettier": "^3.9.10",
+    "turbo": "2.11.13",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}

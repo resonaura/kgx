@@ -1,0 +1,8275 @@
+{
+ "continuousRatio": [
+  0.788655388387098,
+  0.742065567529408,
+  0.543213616862945
+ ],
+ "corners": {
+  "bottomLeft": 26,
+  "bottomRight": 26,
+  "exponent": 1.4,
+  "shape": "superellipse",
+  "topLeft": 26,
+  "topRight": 26
+ },
+ "glassRimPresets": [
+  {
+   "name": "panel",
+   "radius": 33,
+   "refPlateDark": 0.14,
+   "refPlateLight": 0.72,
+   "strength": 1
+  },
+  {
+   "maxSliceYPts": 28,
+   "name": "dock",
+   "radius": 30,
+   "refPlateDark": 0.14,
+   "refPlateLight": 0.72,
+   "strength": 0.96
+  },
+  {
+   "maxSliceYPts": 21,
+   "name": "pill",
+   "radius": 23,
+   "refPlateDark": 0.15,
+   "refPlateLight": 0.74,
+   "strength": 0.94
+  },
+  {
+   "name": "card",
+   "radius": 25,
+   "refPlateDark": 0.11,
+   "refPlateLight": 0.78,
+   "strength": 0.92
+  },
+  {
+   "maxSliceYPts": 18,
+   "name": "medium",
+   "radius": 17,
+   "refPlateDark": 0.13,
+   "refPlateLight": 0.75,
+   "strength": 0.94
+  },
+  {
+   "maxSliceYPts": 14,
+   "name": "control",
+   "radius": 13,
+   "refPlateDark": 0.15,
+   "refPlateLight": 0.74,
+   "strength": 0.92
+  },
+  {
+   "circular": true,
+   "name": "circle",
+   "radius": 16,
+   "refPlateDark": 0.15,
+   "refPlateLight": 0.74,
+   "strength": 0.96
+  }
+ ],
+ "glassShape": [
+  {
+   "distance": 10.7696618855019,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": 2.4267870992227,
+   "normalX": -0.447214041843755,
+   "normalY": -0.894426967827878
+  },
+  {
+   "distance": 0.188651737026609,
+   "normalX": -0.00000124756930606644,
+   "normalY": -0.999999999999222
+  },
+  {
+   "distance": 0,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 0,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 0,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 0.188651737026609,
+   "normalX": 0.00000124756930606644,
+   "normalY": -0.999999999999222
+  },
+  {
+   "distance": 2.4267870992227,
+   "normalX": 0.447214041843755,
+   "normalY": -0.894426967827878
+  },
+  {
+   "distance": 10.7696618855019,
+   "normalX": 0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": 5.92219697757641,
+   "normalX": -0.799999880233349,
+   "normalY": -0.600000159688835
+  },
+  {
+   "distance": -4.47787951771506,
+   "normalX": -0.554700515622022,
+   "normalY": -0.83205008140656
+  },
+  {
+   "distance": -7.32491583357299,
+   "normalX": -0.00000166342504967491,
+   "normalY": -0.999999999998617
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -7.32491583357299,
+   "normalX": 0.00000166342504967491,
+   "normalY": -0.999999999998617
+  },
+  {
+   "distance": -4.47787951771506,
+   "normalX": 0.554700515622022,
+   "normalY": -0.83205008140656
+  },
+  {
+   "distance": 5.92219697757641,
+   "normalX": 0.799999880233349,
+   "normalY": -0.600000159688835
+  },
+  {
+   "distance": 2.31214705017438,
+   "normalX": -0.894426967827878,
+   "normalY": -0.447214041843755
+  },
+  {
+   "distance": -9.94984994535423,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": -14.7536607073165,
+   "normalX": -0.0000024951354992726,
+   "normalY": -0.999999999996887
+  },
+  {
+   "distance": -15,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -15,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -15,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -14.7536607073165,
+   "normalX": 0.0000024951354992726,
+   "normalY": -0.999999999996887
+  },
+  {
+   "distance": -9.94984994535423,
+   "normalX": 0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": 2.31214705017438,
+   "normalX": 0.894426967827878,
+   "normalY": -0.447214041843755
+  },
+  {
+   "distance": 0.371739157968234,
+   "normalX": -0.970142286559119,
+   "normalY": -0.242536479379584
+  },
+  {
+   "distance": -13.9701955849242,
+   "normalX": -0.894426744656286,
+   "normalY": -0.447214488186104
+  },
+  {
+   "distance": -21.9388168456863,
+   "normalX": -0.00000499025854712734,
+   "normalY": -0.999999999987549
+  },
+  {
+   "distance": -22.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -22.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -22.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -21.9388168456863,
+   "normalX": 0.00000499025854712734,
+   "normalY": -0.999999999987549
+  },
+  {
+   "distance": -13.9701955849242,
+   "normalX": 0.894426744656286,
+   "normalY": -0.447214488186104
+  },
+  {
+   "distance": 0.371739157968234,
+   "normalX": 0.970142286559119,
+   "normalY": -0.242536479379584
+  },
+  {
+   "distance": 0.0548987313228888,
+   "normalX": -0.999999999999222,
+   "normalY": 0.00000124756930606644
+  },
+  {
+   "distance": -14.928313205321,
+   "normalX": -0.999999999996887,
+   "normalY": 0.0000024951354992726
+  },
+  {
+   "distance": -27.1416636059223,
+   "normalX": -0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": -30,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -30,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -30,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -27.1416636059223,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": -14.928313205321,
+   "normalX": 0.999999999996887,
+   "normalY": 0.0000024951354992726
+  },
+  {
+   "distance": 0.0548987313228888,
+   "normalX": 0.999999999999222,
+   "normalY": 0.00000124756930606644
+  },
+  {
+   "distance": 0.371739157968234,
+   "normalX": -0.970142286559119,
+   "normalY": 0.242536479379584
+  },
+  {
+   "distance": -13.9701955849242,
+   "normalX": -0.894426744656286,
+   "normalY": 0.447214488186104
+  },
+  {
+   "distance": -21.9388168456863,
+   "normalX": -0.00000499025854712734,
+   "normalY": 0.999999999987549
+  },
+  {
+   "distance": -22.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -22.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -22.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -21.9388168456863,
+   "normalX": 0.00000499025854712734,
+   "normalY": 0.999999999987549
+  },
+  {
+   "distance": -13.9701955849242,
+   "normalX": 0.894426744656286,
+   "normalY": 0.447214488186104
+  },
+  {
+   "distance": 0.371739157968234,
+   "normalX": 0.970142286559119,
+   "normalY": 0.242536479379584
+  },
+  {
+   "distance": 2.31214705017438,
+   "normalX": -0.894426967827878,
+   "normalY": 0.447214041843755
+  },
+  {
+   "distance": -9.94984994535423,
+   "normalX": -0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": -14.7536607073165,
+   "normalX": -0.0000024951354992726,
+   "normalY": 0.999999999996887
+  },
+  {
+   "distance": -15,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -15,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -15,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -14.7536607073165,
+   "normalX": 0.0000024951354992726,
+   "normalY": 0.999999999996887
+  },
+  {
+   "distance": -9.94984994535423,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": 2.31214705017438,
+   "normalX": 0.894426967827878,
+   "normalY": 0.447214041843755
+  },
+  {
+   "distance": 5.92219697757641,
+   "normalX": -0.799999880233349,
+   "normalY": 0.600000159688835
+  },
+  {
+   "distance": -4.47787951771506,
+   "normalX": -0.554700515622022,
+   "normalY": 0.83205008140656
+  },
+  {
+   "distance": -7.32491583357299,
+   "normalX": -0.00000166342504967491,
+   "normalY": 0.999999999998617
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7.32491583357299,
+   "normalX": 0.00000166342504967491,
+   "normalY": 0.999999999998617
+  },
+  {
+   "distance": -4.47787951771506,
+   "normalX": 0.554700515622022,
+   "normalY": 0.83205008140656
+  },
+  {
+   "distance": 5.92219697757641,
+   "normalX": 0.799999880233349,
+   "normalY": 0.600000159688835
+  },
+  {
+   "distance": 10.7696618855019,
+   "normalX": -0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": 2.4267870992227,
+   "normalX": -0.447214041843755,
+   "normalY": 0.894426967827878
+  },
+  {
+   "distance": 0.188651737026609,
+   "normalX": -0.00000124756930606644,
+   "normalY": 0.999999999999222
+  },
+  {
+   "distance": 0,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": 0,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": 0,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": 0.188651737026609,
+   "normalX": 0.00000124756930606644,
+   "normalY": 0.999999999999222
+  },
+  {
+   "distance": 2.4267870992227,
+   "normalX": 0.447214041843755,
+   "normalY": 0.894426967827878
+  },
+  {
+   "distance": 10.7696618855019,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  }
+ ],
+ "intensity": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0.575000002980232,
+  0.237601202100418,
+  0,
+  0.237601202100418,
+  0.575000002980232,
+  1.17378049844223,
+  0.297001502625523,
+  0,
+  0.297001502625523,
+  1.17378049844223,
+  0.362068975439536,
+  0,
+  0,
+  0,
+  0.362068975439536,
+  0.260000008265177,
+  0,
+  0,
+  0,
+  0.260000008265177,
+  0.195652180673495,
+  0,
+  0,
+  0,
+  0.195652180673495,
+  0.151376152307475,
+  0,
+  0,
+  0,
+  0.151376152307475,
+  0.119047623552883,
+  0,
+  0,
+  0,
+  0.119047623552883,
+  0.0944055980782362,
+  0,
+  0,
+  0,
+  0.0944055980782362,
+  0.0750000029802322,
+  0,
+  0,
+  0,
+  0.0750000029802322,
+  0.0593220362955042,
+  0,
+  0,
+  0,
+  0.0593220362955042,
+  0.0463917544777759,
+  0,
+  0,
+  0,
+  0.0463917544777759,
+  0.0355450251693607,
+  0,
+  0,
+  0,
+  0.0355450251693607,
+  0.0263157905744163,
+  0,
+  0,
+  0,
+  0.0263157905744163,
+  0.0183673477133132,
+  0,
+  0,
+  0,
+  0.0183673477133132,
+  0.011450382165646,
+  0,
+  0,
+  0,
+  0.011450382165646,
+  0.00537634431573841,
+  0,
+  0,
+  0,
+  0.00537634431573841,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "liquidGlassDefaults": {
+  "darkenedEdge": 0,
+  "dispersion": 0.025,
+  "edgeHighlight": 0.35,
+  "edgeWidth": 13.28,
+  "enabled": true,
+  "ior": 1.5,
+  "nativeRim": true,
+  "recipe": "dock",
+  "refractionStrength": 0.85,
+  "saturation": 1.25,
+  "sliderMode": 0.5,
+  "specularDial": 0.65
+ },
+ "liquidGlassRecipes": {
+  "altTab": {
+   "blurRadius": 26,
+   "cornerRadius": 24,
+   "darkenedEdge": 0,
+   "dispersion": 0.025,
+   "edgeHighlight": 0.35,
+   "edgeWidth": 13.28,
+   "frostAmount": 1,
+   "ior": 1.5,
+   "maxBlurRadius": 64,
+   "maxTintOpacity": 0.5,
+   "minBlurRadius": 2.8,
+   "minTintOpacity": 0.28,
+   "nativeRim": true,
+   "profile": "pill",
+   "refractionStrength": 0.85,
+   "saturation": 1.25,
+   "shapeExponent": 3.2,
+   "sliderMode": 0.5,
+   "specularDial": 0.65,
+   "tintDark": {
+    "a": 0.28,
+    "b": 0.12,
+    "g": 0.1,
+    "r": 0.1
+   },
+   "tintLight": {
+    "a": 0.25,
+    "b": 1,
+    "g": 0.98,
+    "r": 0.98
+   }
+  },
+  "appIcons": {
+   "blurRadius": 1,
+   "darkenedEdge": 0,
+   "dispersion": 0.01,
+   "edgeHighlight": 0.35,
+   "edgeWidth": 9.6,
+   "frostAmount": 0.1,
+   "ior": 1.5,
+   "maxBlurRadius": 2,
+   "maxTintOpacity": 0.1,
+   "nativeRim": true,
+   "profile": "pill",
+   "refractionStrength": 0.95,
+   "saturation": 1.25,
+   "sliderMode": 0.5,
+   "specularDial": 0.65,
+   "tintDark": {
+    "a": 0,
+    "b": 0,
+    "g": 0,
+    "r": 0
+   },
+   "tintLight": {
+    "a": 0,
+    "b": 1,
+    "g": 1,
+    "r": 1
+   }
+  },
+  "dock": {
+   "blurRadius": 26,
+   "darkenedEdge": 0,
+   "dispersion": 0.025,
+   "edgeHighlight": 0.35,
+   "edgeWidth": 13.28,
+   "frostAmount": 1,
+   "ior": 1.5,
+   "maxBlurRadius": 64,
+   "maxTintOpacity": 0.5,
+   "minBlurRadius": 2.8,
+   "minTintOpacity": 0.28,
+   "nativeRim": true,
+   "profile": "pill",
+   "refractionStrength": 0.85,
+   "saturation": 1.25,
+   "shapeExponent": 3.2,
+   "sliderMode": 0.5,
+   "specularDial": 0.65,
+   "tintDark": {
+    "a": 0.28,
+    "b": 0.12,
+    "g": 0.1,
+    "r": 0.1
+   },
+   "tintLight": {
+    "a": 0.25,
+    "b": 1,
+    "g": 0.98,
+    "r": 0.98
+   }
+  },
+  "dockTooltip": {
+   "blurRadius": 8,
+   "darkenedEdge": 0,
+   "dispersion": 0.01,
+   "edgeGlowSpread": 1.5,
+   "edgeHighlight": 0.14,
+   "edgeWidth": 13.28,
+   "frostAmount": 1,
+   "ior": 1.5,
+   "maxBlurRadius": 40,
+   "maxTintOpacity": 0.24,
+   "minBlurRadius": 2.2,
+   "minTintOpacity": 0.1,
+   "profile": "pill",
+   "refractionStrength": 0.85,
+   "saturation": 1.25,
+   "sliderMode": 0.25,
+   "specularDial": 0.1,
+   "specularSoftness": 0.75,
+   "tintDark": {
+    "a": 0.18,
+    "b": 0.12,
+    "g": 0.1,
+    "r": 0.1
+   },
+   "tintLight": {
+    "a": 0.12,
+    "b": 1,
+    "g": 0.98,
+    "r": 0.98
+   }
+  },
+  "hud": {
+   "blurRadius": 16,
+   "darkenedEdge": 0.08,
+   "dispersion": 0.25,
+   "edgeHighlight": 0.45,
+   "edgeWidth": 16,
+   "ior": 1.5,
+   "profile": "pill",
+   "refractionStrength": 0.7,
+   "saturation": 2.1,
+   "specularDial": 0.8,
+   "tintDark": {
+    "a": 0.55,
+    "b": 0.14,
+    "g": 0.12,
+    "r": 0.12
+   },
+   "tintLight": {
+    "a": 0.5,
+    "b": 0.94,
+    "g": 0.92,
+    "r": 0.92
+   }
+  },
+  "menu": {
+   "blurRadius": 60,
+   "darkenedEdge": 0.05,
+   "dispersion": 0.01,
+   "edgeGlowSpread": 2.1,
+   "edgeHighlight": 0.14,
+   "edgeWidth": 12,
+   "frostAmount": 1,
+   "ior": 1.5,
+   "maxBlurRadius": 60,
+   "maxTintOpacity": 0.55,
+   "minTintOpacity": 0.25,
+   "profile": "pill",
+   "refractionStrength": 0.08,
+   "saturation": 1.9,
+   "sliderMode": 1,
+   "specularDial": 0.1,
+   "specularSoftness": 0.85,
+   "tintDark": {
+    "a": 0.55,
+    "b": 0.16,
+    "g": 0.14,
+    "r": 0.14
+   },
+   "tintLight": {
+    "a": 0.45,
+    "b": 0.98,
+    "g": 0.96,
+    "r": 0.96
+   }
+  },
+  "notification": {
+   "blurRadius": 18,
+   "darkenedEdge": 0.06,
+   "dispersion": 0.15,
+   "edgeHighlight": 0.4,
+   "edgeWidth": 14,
+   "ior": 1.5,
+   "profile": "pill",
+   "refractionStrength": 0.45,
+   "saturation": 2,
+   "specularDial": 0.65,
+   "tintDark": {
+    "a": 0.52,
+    "b": 0.15,
+    "g": 0.14,
+    "r": 0.14
+   },
+   "tintLight": {
+    "a": 0.55,
+    "b": 0.95,
+    "g": 0.94,
+    "r": 0.94
+   }
+  },
+  "sidebar": {
+   "blurRadius": 30,
+   "darkenedEdge": 0.06,
+   "dispersion": 0.15,
+   "edgeHighlight": 0.35,
+   "edgeWidth": 14,
+   "ior": 1.5,
+   "profile": "pill",
+   "refractionStrength": 0.5,
+   "saturation": 1.85,
+   "specularDial": 0.6,
+   "tintDark": {
+    "a": 0.58,
+    "b": 0.16,
+    "g": 0.14,
+    "r": 0.14
+   },
+   "tintLight": {
+    "a": 0.62,
+    "b": 0.96,
+    "g": 0.94,
+    "r": 0.94
+   }
+  },
+  "toolbar": {
+   "blurRadius": 20,
+   "darkenedEdge": 0.04,
+   "dispersion": 0.1,
+   "edgeHighlight": 0.3,
+   "edgeWidth": 10,
+   "ior": 1.5,
+   "profile": "pill",
+   "refractionStrength": 0.35,
+   "saturation": 1.5,
+   "specularDial": 0.5,
+   "tintDark": {
+    "a": 0.5,
+    "b": 0.18,
+    "g": 0.16,
+    "r": 0.16
+   },
+   "tintLight": {
+    "a": 0.55,
+    "b": 0.97,
+    "g": 0.96,
+    "r": 0.96
+   }
+  }
+ },
+ "liquidGlassUniforms": [
+  {
+   "u_bevel_width": 26.56,
+   "u_blur_radius": 27.6549233285008,
+   "u_corner_radius": 64,
+   "u_darkened_edge": 0,
+   "u_dispersion": 0.025,
+   "u_edge_glow_spread": 1,
+   "u_edge_highlight": 0.35,
+   "u_frost_amount": 1,
+   "u_ior": 1.5,
+   "u_is_dark": 1,
+   "u_native_rim": 1,
+   "u_opacity": 1,
+   "u_refraction_dial": 0.85,
+   "u_saturation": 1.25,
+   "u_scale": 2,
+   "u_shape_exponent": 3.2,
+   "u_shape_mode": 0,
+   "u_slider_mode": 0.5,
+   "u_specular_dial": 0.65,
+   "u_specular_softness": 0,
+   "u_tint_a": 0.369347763599186,
+   "u_tint_b": 0.12,
+   "u_tint_g": 0.1,
+   "u_tint_r": 0.1,
+   "u_tip_height": 0,
+   "u_tip_width": 0
+  },
+  {
+   "u_bevel_width": 13.28,
+   "u_blur_radius": 27.6549233285008,
+   "u_corner_radius": 14,
+   "u_darkened_edge": 0,
+   "u_dispersion": 0.025,
+   "u_edge_glow_spread": 1,
+   "u_edge_highlight": 0.35,
+   "u_frost_amount": 1,
+   "u_ior": 1.5,
+   "u_is_dark": 0,
+   "u_native_rim": 1,
+   "u_opacity": 1,
+   "u_refraction_dial": 0.85,
+   "u_saturation": 1.25,
+   "u_scale": 1,
+   "u_shape_exponent": 3.2,
+   "u_shape_mode": 0,
+   "u_slider_mode": 0.5,
+   "u_specular_dial": 0.65,
+   "u_specular_softness": 0,
+   "u_tint_a": 0.369347763599186,
+   "u_tint_b": 1,
+   "u_tint_g": 0.98,
+   "u_tint_r": 0.98,
+   "u_tip_height": 0,
+   "u_tip_width": 0
+  },
+  {
+   "u_bevel_width": 39.84,
+   "u_blur_radius": 27.6549233285008,
+   "u_corner_radius": 2997,
+   "u_darkened_edge": 0,
+   "u_dispersion": 0.025,
+   "u_edge_glow_spread": 1,
+   "u_edge_highlight": 0.35,
+   "u_frost_amount": 1,
+   "u_ior": 1.5,
+   "u_is_dark": 1,
+   "u_native_rim": 1,
+   "u_opacity": 1,
+   "u_refraction_dial": 0.85,
+   "u_saturation": 1.25,
+   "u_scale": 3,
+   "u_shape_exponent": 3.2,
+   "u_shape_mode": 0,
+   "u_slider_mode": 0.5,
+   "u_specular_dial": 0.65,
+   "u_specular_softness": 0,
+   "u_tint_a": 0.369347763599186,
+   "u_tint_b": 0.12,
+   "u_tint_g": 0.1,
+   "u_tint_r": 0.1,
+   "u_tip_height": 0,
+   "u_tip_width": 0
+  }
+ ],
+ "macosGlassRim": {
+  "amount": 0.5,
+  "curvature": 0.75,
+  "diffuseAmountScale": 0.150000005960464,
+  "diffuseHeightScale": 8,
+  "diffuseSpreadScale": 0.649999976158142,
+  "height": 1,
+  "spread": 1.52352699288672
+ },
+ "nineSlice": [
+  {
+   "height": 100,
+   "pixels": {
+    "sha256": "e5a2800b34efc1079a6fed97744cdb4492dd65fa0d1cdbcf4bc96a471f796a1c",
+    "length": 40000
+   },
+   "sliceXPts": 23,
+   "sliceXPx": 46,
+   "sliceYPts": 23,
+   "sliceYPx": 46,
+   "totalHeightPts": 50,
+   "totalWidthPts": 50,
+   "width": 100
+  },
+  {
+   "height": 172,
+   "pixels": {
+    "sha256": "3d25e7fe537c253f702e8a5d93abba97d94650c641a9e9f7fe7c91c7d810812d",
+    "length": 118336
+   },
+   "sliceXPts": 41,
+   "sliceXPx": 82,
+   "sliceYPts": 41,
+   "sliceYPx": 82,
+   "totalHeightPts": 86,
+   "totalWidthPts": 86,
+   "width": 172
+  },
+  {
+   "height": 88,
+   "pixels": {
+    "sha256": "548f46dad25b87b3e4ae598d9bb7d4054434b2dedfa1cce987e8676d999d0a89",
+    "length": 30976
+   },
+   "sliceXPts": 42,
+   "sliceXPx": 42,
+   "sliceYPts": 42,
+   "sliceYPx": 42,
+   "totalHeightPts": 88,
+   "totalWidthPts": 88,
+   "width": 88
+  },
+  {
+   "height": 120,
+   "pixels": {
+    "sha256": "63ebe2847e025b899014ce95413bdf22696b895b0e7a331a79d686bf50ddf9a1",
+    "length": 57600
+   },
+   "sliceXPts": 20,
+   "sliceXPx": 60,
+   "sliceYPts": 20,
+   "sliceYPx": 60,
+   "totalHeightPts": 40,
+   "totalWidthPts": 40,
+   "width": 120
+  }
+ ],
+ "sdf": [
+  {
+   "distance": 8.62750005172336,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": 3.28205361250802,
+   "normalX": -0.478852915481534,
+   "normalY": -0.877895144840678
+  },
+  {
+   "distance": 2.0703131458112,
+   "normalX": -0.0905380374347473,
+   "normalY": -0.995892998156662
+  },
+  {
+   "distance": 2,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2.45559819552664,
+   "normalX": 0.341744410982031,
+   "normalY": -0.939792933343587
+  },
+  {
+   "distance": 6.01263691152057,
+   "normalX": 0.633238005358105,
+   "normalY": -0.773957123211673
+  },
+  {
+   "distance": 5.43753596032026,
+   "normalX": -0.791284779354685,
+   "normalY": -0.611447788418281
+  },
+  {
+   "distance": -1.45498838512534,
+   "normalX": -0.576683727217081,
+   "normalY": -0.816967489416204
+  },
+  {
+   "distance": -2.94539317961195,
+   "normalX": -0.116844101967395,
+   "normalY": -0.993150268506953
+  },
+  {
+   "distance": -3,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -3,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -3,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -3,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -2.63900912745345,
+   "normalX": 0.425798331435645,
+   "normalY": -0.904818092738325
+  },
+  {
+   "distance": 2.27993087187024,
+   "normalX": 0.727013089666626,
+   "normalY": -0.686623599545913
+  },
+  {
+   "distance": 3.25021732885788,
+   "normalX": -0.877895144840678,
+   "normalY": -0.478852915481534
+  },
+  {
+   "distance": -5.15739870072358,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": -7.94067027358135,
+   "normalX": -0.164402728962299,
+   "normalY": -0.98639330021536
+  },
+  {
+   "distance": -8,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -8,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -8,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -8,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -7.09647552722963,
+   "normalX": 0.554701094525377,
+   "normalY": -0.832049695470378
+  },
+  {
+   "distance": -0.548742143619691,
+   "normalX": 0.832049895092256,
+   "normalY": -0.554700795093144
+  },
+  {
+   "distance": 2.28529389853807,
+   "normalX": -0.952925300968634,
+   "normalY": -0.303205162841661
+  },
+  {
+   "distance": -7.47162783571944,
+   "normalX": -0.863778168060471,
+   "normalY": -0.503872281815638
+  },
+  {
+   "distance": -12.9011756308372,
+   "normalX": -0.274726220355989,
+   "normalY": -0.961522492638062
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -10.6300499671724,
+   "normalX": 0.752576367550796,
+   "normalY": -0.658504981760996
+  },
+  {
+   "distance": -1.81513658172823,
+   "normalX": 0.932004071467718,
+   "normalY": -0.362447804197511
+  },
+  {
+   "distance": 2.0570009378611,
+   "normalX": -0.995892998156662,
+   "normalY": -0.0905380374347473
+  },
+  {
+   "distance": -7.95190298838955,
+   "normalX": -0.98639330021536,
+   "normalY": -0.164402728962299
+  },
+  {
+   "distance": -16.9073072624905,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": -18,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -18,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -18,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -18,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -11.9340130740038,
+   "normalX": 0.970141298721255,
+   "normalY": -0.242540430682053
+  },
+  {
+   "distance": -1.95620088791133,
+   "normalX": 0.993883432246442,
+   "normalY": -0.110434247885479
+  },
+  {
+   "distance": 2.08483686673687,
+   "normalX": -0.99082987570687,
+   "normalY": 0.1351153485238
+  },
+  {
+   "distance": -7.92808582171907,
+   "normalX": -0.970141699196388,
+   "normalY": 0.242538828809624
+  },
+  {
+   "distance": -16.3947175054896,
+   "normalX": -0.554703789363753,
+   "normalY": 0.832047898900955
+  },
+  {
+   "distance": -17,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -17,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -17,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -17,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -11.8636262701263,
+   "normalX": 0.936327827415197,
+   "normalY": 0.351127041977598
+  },
+  {
+   "distance": -1.94159403528546,
+   "normalX": 0.986393508088462,
+   "normalY": 0.164401481747997
+  },
+  {
+   "distance": 2.39291576449781,
+   "normalX": -0.939792933343587,
+   "normalY": 0.341744410982031
+  },
+  {
+   "distance": -7.16450559317727,
+   "normalX": -0.832049695470378,
+   "normalY": 0.554701094525377
+  },
+  {
+   "distance": -11.9186023766721,
+   "normalX": -0.242540430682053,
+   "normalY": 0.970141298721255
+  },
+  {
+   "distance": -12,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -12,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -12,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -12,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -10.0315488773571,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": -1.70556371231981,
+   "normalX": 0.913810960969624,
+   "normalY": 0.406139788264795
+  },
+  {
+   "distance": 3.58756475511615,
+   "normalX": -0.860926134580133,
+   "normalY": 0.508729978276207
+  },
+  {
+   "distance": -4.52593881244768,
+   "normalX": -0.678280234529178,
+   "normalY": 0.734803322969516
+  },
+  {
+   "distance": -6.94219817539329,
+   "normalX": -0.152060712366128,
+   "normalY": 0.988371154857681
+  },
+  {
+   "distance": -7,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -6.25916307996511,
+   "normalX": 0.524098451682036,
+   "normalY": 0.851657685308183
+  },
+  {
+   "distance": -0.0899190880613168,
+   "normalX": 0.810678895035379,
+   "normalY": 0.5854910154257
+  },
+  {
+   "distance": 6.01176457964622,
+   "normalX": -0.773957123211673,
+   "normalY": 0.633238005358105
+  },
+  {
+   "distance": -0.543922662116945,
+   "normalX": -0.554700795093144,
+   "normalY": 0.832049895092256
+  },
+  {
+   "distance": -1.94597186243425,
+   "normalX": -0.110434247885479,
+   "normalY": 0.993883432246442
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -1.67545757295804,
+   "normalX": 0.406139788264795,
+   "normalY": 0.913810960969624
+  },
+  {
+   "distance": 2.97064581832861,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": 13.598150396341,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": 2.31598715659647,
+   "normalX": -0.270840159459327,
+   "normalY": -0.96262433380008
+  },
+  {
+   "distance": 2,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2.16102195542096,
+   "normalX": 0.182423532367801,
+   "normalY": -0.983220043956821
+  },
+  {
+   "distance": 10.8859778743597,
+   "normalX": 0.67067627598188,
+   "normalY": -0.741750182227869
+  },
+  {
+   "distance": 5.07895506880019,
+   "normalX": -0.84201209957122,
+   "normalY": -0.539458639911964
+  },
+  {
+   "distance": -12.6467791262578,
+   "normalX": -0.402089213194338,
+   "normalY": -0.915600494010765
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -12.8588726132204,
+   "normalX": 0.278165154268723,
+   "normalY": -0.960533261761745
+  },
+  {
+   "distance": 1.37230586107505,
+   "normalX": 0.815932272087996,
+   "normalY": -0.578147496202587
+  },
+  {
+   "distance": 2.31598715659647,
+   "normalX": -0.96262433380008,
+   "normalY": -0.270840159459327
+  },
+  {
+   "distance": -25.3311698058216,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": -28,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -28,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -28,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -28,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -28,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -27.2748666992439,
+   "normalX": 0.550515303307139,
+   "normalY": -0.834825071990922
+  },
+  {
+   "distance": -1.79456662784809,
+   "normalX": 0.954840199633478,
+   "normalY": -0.297119829637639
+  },
+  {
+   "distance": 2,
+   "normalX": -1,
+   "normalY": 0
+  },
+  {
+   "distance": -28,
+   "normalX": -1,
+   "normalY": 0
+  },
+  {
+   "distance": -43,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -43,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -43,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -43,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -43,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -32,
+   "normalX": 1,
+   "normalY": 0
+  },
+  {
+   "distance": -2,
+   "normalX": 1,
+   "normalY": 0
+  },
+  {
+   "distance": 2,
+   "normalX": -1,
+   "normalY": 0
+  },
+  {
+   "distance": -28,
+   "normalX": -1,
+   "normalY": 0
+  },
+  {
+   "distance": -58,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -58,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -58,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -58,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -58,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -32,
+   "normalX": 1,
+   "normalY": 0
+  },
+  {
+   "distance": -2,
+   "normalX": 1,
+   "normalY": 0
+  },
+  {
+   "distance": 2,
+   "normalX": -1,
+   "normalY": 0
+  },
+  {
+   "distance": -28,
+   "normalX": -1,
+   "normalY": 0
+  },
+  {
+   "distance": -47,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -47,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -47,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -47,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -47,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -32,
+   "normalX": 1,
+   "normalY": 0
+  },
+  {
+   "distance": -2,
+   "normalX": 1,
+   "normalY": 0
+  },
+  {
+   "distance": 2.16102195542096,
+   "normalX": -0.983220043956821,
+   "normalY": 0.182423532367801
+  },
+  {
+   "distance": -27.2748666992439,
+   "normalX": -0.834825071990922,
+   "normalY": 0.550515303307139
+  },
+  {
+   "distance": -32,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -32,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -32,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -32,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -32,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -30.2133210406469,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": -1.87501839767246,
+   "normalX": 0.979589082266946,
+   "normalY": 0.201010521872372
+  },
+  {
+   "distance": 3.8039779823765,
+   "normalX": -0.87811538957375,
+   "normalY": 0.4784489132538
+  },
+  {
+   "distance": -16.4662285924199,
+   "normalX": -0.458821354523831,
+   "normalY": 0.88852853900869
+  },
+  {
+   "distance": -17,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -17,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -17,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -17,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -17,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -16.8353767853337,
+   "normalX": 0.322346282085906,
+   "normalY": 0.946621822284588
+  },
+  {
+   "distance": -0.155549978425952,
+   "normalX": 0.856509119979801,
+   "normalY": 0.516131889531569
+  },
+  {
+   "distance": 10.8859778743597,
+   "normalX": -0.741750182227869,
+   "normalY": 0.67067627598188
+  },
+  {
+   "distance": -1.79456662784809,
+   "normalX": -0.297119829637639,
+   "normalY": 0.954840199633478
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -1.87501839767246,
+   "normalX": 0.201010521872372,
+   "normalY": 0.979589082266946
+  },
+  {
+   "distance": 7.94129614684867,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": 9.87005595538859,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": 7.05332453952043,
+   "normalX": -0.613220803381541,
+   "normalY": -0.789911543338934
+  },
+  {
+   "distance": 4.70829182758193,
+   "normalX": -0.483686111690123,
+   "normalY": -0.87524153543927
+  },
+  {
+   "distance": 3.00156106957384,
+   "normalX": -0.31247558879815,
+   "normalY": -0.949925789946377
+  },
+  {
+   "distance": 2.10497199747814,
+   "normalX": -0.104684784518043,
+   "normalY": -0.994505452921406
+  },
+  {
+   "distance": 2.13275867412498,
+   "normalX": 0.117599343536163,
+   "normalY": -0.993061123194269
+  },
+  {
+   "distance": 3.08108424868764,
+   "normalX": 0.32368767906299,
+   "normalY": -0.946163984953356
+  },
+  {
+   "distance": 4.83030996963012,
+   "normalX": 0.492434567509927,
+   "normalY": -0.87034946815708
+  },
+  {
+   "distance": 7.20743523397735,
+   "normalX": 0.619644288579021,
+   "normalY": -0.784882765533426
+  },
+  {
+   "distance": 7.05332453952043,
+   "normalX": -0.789911543338934,
+   "normalY": -0.613220803381541
+  },
+  {
+   "distance": 3.859648495984,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": 1.10559161214883,
+   "normalX": -0.579931293389511,
+   "normalY": -0.814665388332884
+  },
+  {
+   "distance": -0.980481955232727,
+   "normalX": -0.39014903418414,
+   "normalY": -0.920751720674571
+  },
+  {
+   "distance": -2.11502543005375,
+   "normalX": -0.134363672973578,
+   "normalY": -0.990932088180138
+  },
+  {
+   "distance": -2.07937778060641,
+   "normalX": 0.15079798967141,
+   "normalY": -0.988564598957024
+  },
+  {
+   "distance": -0.881300989542762,
+   "normalX": 0.403258319283316,
+   "normalY": -0.915086186065987
+  },
+  {
+   "distance": 1.25171079513423,
+   "normalX": 0.588985836159918,
+   "normalY": -0.808143356591516
+  },
+  {
+   "distance": 4.03716793210639,
+   "normalX": 0.713023679810584,
+   "normalY": -0.701139951813741
+  },
+  {
+   "distance": 4.70829182758193,
+   "normalX": -0.87524153543927,
+   "normalY": -0.483686111690123
+  },
+  {
+   "distance": 1.10559161214883,
+   "normalX": -0.814665388332884,
+   "normalY": -0.579931293389511
+  },
+  {
+   "distance": -2.1507589634206,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": -4.78065183541637,
+   "normalX": -0.511483859767683,
+   "normalY": -0.859292884409707
+  },
+  {
+   "distance": -6.31122183203981,
+   "normalX": -0.187112107889995,
+   "normalY": -0.982338566422475
+  },
+  {
+   "distance": -6.26163521740743,
+   "normalX": 0.209529088730874,
+   "normalY": -0.97780241407741
+  },
+  {
+   "distance": -4.65091221985859,
+   "normalX": 0.526354614616295,
+   "normalY": -0.850265146687862
+  },
+  {
+   "distance": -1.97294244643563,
+   "normalX": 0.71537617920553,
+   "normalY": -0.698739523875169
+  },
+  {
+   "distance": 1.30983197303742,
+   "normalX": 0.81923192051904,
+   "normalY": -0.573462344363328
+  },
+  {
+   "distance": 3.00156106957384,
+   "normalX": -0.949925789946377,
+   "normalY": -0.31247558879815
+  },
+  {
+   "distance": -0.980481955232727,
+   "normalX": -0.920751720674571,
+   "normalY": -0.39014903418414
+  },
+  {
+   "distance": -4.78065183541637,
+   "normalX": -0.859292884409707,
+   "normalY": -0.511483859767683
+  },
+  {
+   "distance": -8.1611664228252,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": -10.4377985859163,
+   "normalX": -0.304775727103784,
+   "normalY": -0.952424147199324
+  },
+  {
+   "distance": -10.3573358574498,
+   "normalX": 0.338719468272742,
+   "normalY": -0.940887411868727
+  },
+  {
+   "distance": -7.98265679431217,
+   "normalX": 0.720833064901856,
+   "normalY": -0.693108716251784
+  },
+  {
+   "distance": -4.56517113260051,
+   "normalX": 0.864507186684193,
+   "normalY": -0.502620457374531
+  },
+  {
+   "distance": -0.750001302511031,
+   "normalX": 0.923076923076923,
+   "normalY": -0.384615384615385
+  },
+  {
+   "distance": 2.10497199747814,
+   "normalX": -0.994505452921406,
+   "normalY": -0.104684784518043
+  },
+  {
+   "distance": -2.11502543005375,
+   "normalX": -0.990932088180138,
+   "normalY": -0.134363672973578
+  },
+  {
+   "distance": -6.31122183203981,
+   "normalX": -0.982338566422475,
+   "normalY": -0.187112107889995
+  },
+  {
+   "distance": -10.4377985859163,
+   "normalX": -0.952424147199324,
+   "normalY": -0.304775727103784
+  },
+  {
+   "distance": -14.1715738822298,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": -13.9896023652754,
+   "normalX": 0.74740931868366,
+   "normalY": -0.66436383882992
+  },
+  {
+   "distance": -10.1992657054902,
+   "normalX": 0.95577900872195,
+   "normalY": -0.294085848837523
+  },
+  {
+   "distance": -6.06553713486886,
+   "normalX": 0.983130049483585,
+   "normalY": -0.182907916182992
+  },
+  {
+   "distance": -1.86725513175528,
+   "normalX": 0.991227900682635,
+   "normalY": -0.132163720091018
+  },
+  {
+   "distance": 2.13275867412498,
+   "normalX": -0.993061123194269,
+   "normalY": 0.117599343536163
+  },
+  {
+   "distance": -2.07937778060641,
+   "normalX": -0.988564598957024,
+   "normalY": 0.15079798967141
+  },
+  {
+   "distance": -6.26163521740743,
+   "normalX": -0.97780241407741,
+   "normalY": 0.209529088730874
+  },
+  {
+   "distance": -10.3573358574498,
+   "normalX": -0.940887411868727,
+   "normalY": 0.338719468272742
+  },
+  {
+   "distance": -13.9896023652754,
+   "normalX": -0.66436383882992,
+   "normalY": 0.74740931868366
+  },
+  {
+   "distance": -13.8180205022648,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": -10.121592738621,
+   "normalX": 0.944986073440258,
+   "normalY": 0.327110563883166
+  },
+  {
+   "distance": -6.01705970024601,
+   "normalX": 0.978790625252869,
+   "normalY": 0.204863154122693
+  },
+  {
+   "distance": -1.832189785183,
+   "normalX": 0.988936352868298,
+   "normalY": 0.148340452930245
+  },
+  {
+   "distance": 3.08108424868764,
+   "normalX": -0.946163984953356,
+   "normalY": 0.32368767906299
+  },
+  {
+   "distance": -0.881300989542762,
+   "normalX": -0.915086186065987,
+   "normalY": 0.403258319283316
+  },
+  {
+   "distance": -4.65091221985859,
+   "normalX": -0.850265146687862,
+   "normalY": 0.526354614616295
+  },
+  {
+   "distance": -7.98265679431217,
+   "normalX": -0.693108716251784,
+   "normalY": 0.720833064901856
+  },
+  {
+   "distance": -10.1992657054902,
+   "normalX": -0.294085848837523,
+   "normalY": 0.95577900872195
+  },
+  {
+   "distance": -10.121592738621,
+   "normalX": 0.327110563883166,
+   "normalY": 0.944986073440258
+  },
+  {
+   "distance": -7.80761304286022,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": -4.43765673158221,
+   "normalX": 0.855731983580591,
+   "normalY": 0.517419338909194
+  },
+  {
+   "distance": -0.652218588748658,
+   "normalX": 0.917555625309924,
+   "normalY": 0.3976074376343
+  },
+  {
+   "distance": 4.83030996963012,
+   "normalX": -0.87034946815708,
+   "normalY": 0.492434567509927
+  },
+  {
+   "distance": 1.25171079513423,
+   "normalX": -0.808143356591516,
+   "normalY": 0.588985836159918
+  },
+  {
+   "distance": -1.97294244643563,
+   "normalX": -0.698739523875169,
+   "normalY": 0.71537617920553
+  },
+  {
+   "distance": -4.56517113260051,
+   "normalX": -0.502620457374531,
+   "normalY": 0.864507186684193
+  },
+  {
+   "distance": -6.06553713486886,
+   "normalX": -0.182907916182992,
+   "normalY": 0.983130049483585
+  },
+  {
+   "distance": -6.01705970024601,
+   "normalX": 0.204863154122693,
+   "normalY": 0.978790625252869
+  },
+  {
+   "distance": -4.43765673158221,
+   "normalX": 0.517419338909194,
+   "normalY": 0.855731983580591
+  },
+  {
+   "distance": -1.79720558345562,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": 1.45433407637663,
+   "normalX": 0.812817127573966,
+   "normalY": 0.582518941428009
+  },
+  {
+   "distance": 7.20743523397735,
+   "normalX": -0.784882765533426,
+   "normalY": 0.619644288579021
+  },
+  {
+   "distance": 4.03716793210639,
+   "normalX": -0.701139951813741,
+   "normalY": 0.713023679810584
+  },
+  {
+   "distance": 1.30983197303742,
+   "normalX": -0.573462344363328,
+   "normalY": 0.81923192051904
+  },
+  {
+   "distance": -0.750001302511031,
+   "normalX": -0.384615384615385,
+   "normalY": 0.923076923076923
+  },
+  {
+   "distance": -1.86725513175528,
+   "normalX": -0.132163720091018,
+   "normalY": 0.991227900682635
+  },
+  {
+   "distance": -1.832189785183,
+   "normalX": 0.148340452930245,
+   "normalY": 0.988936352868298
+  },
+  {
+   "distance": -0.652218588748658,
+   "normalX": 0.3976074376343,
+   "normalY": 0.917555625309924
+  },
+  {
+   "distance": 1.45433407637663,
+   "normalX": 0.582518941428009,
+   "normalY": 0.812817127573966
+  },
+  {
+   "distance": 4.21320187594897,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  },
+  {
+   "distance": 11.9411965882726,
+   "normalX": -0.707106781186547,
+   "normalY": -0.707106781186547
+  },
+  {
+   "distance": 2.00000000000001,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2.00000000000001,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2.00000000000001,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2.00000000000001,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2.00000000000001,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2.00000000000001,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 2.00000000000001,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 9.24625015281563,
+   "normalX": 0.64018439966448,
+   "normalY": -0.768221279597376
+  },
+  {
+   "distance": 8.30794062241297,
+   "normalX": -0.792010197196934,
+   "normalY": -0.610507860339303
+  },
+  {
+   "distance": -3.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -3.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -3.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -3.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -3.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -3.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -3.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 5.24514063034135,
+   "normalX": 0.734099439586408,
+   "normalY": -0.679041981617427
+  },
+  {
+   "distance": 5.31607715825122,
+   "normalX": -0.879291966536774,
+   "normalY": -0.476283148540753
+  },
+  {
+   "distance": -9,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -9,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -9,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -9,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -9,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -9,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -9,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": 1.86034753929164,
+   "normalX": 0.838443616300637,
+   "normalY": -0.544988350595414
+  },
+  {
+   "distance": 3.15757190943911,
+   "normalX": -0.95447997803503,
+   "normalY": -0.298274993135947
+  },
+  {
+   "distance": -14.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -14.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -14.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -14.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -14.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -14.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -14.5,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -0.622080518777239,
+   "normalX": 0.936329177569045,
+   "normalY": -0.351123441588392
+  },
+  {
+   "distance": 2.0831876792908,
+   "normalX": -0.99654575824488,
+   "normalY": -0.08304547985374
+  },
+  {
+   "distance": -20,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -20,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -20,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -20,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -20,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -20,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -20,
+   "normalX": 0,
+   "normalY": -1
+  },
+  {
+   "distance": -1.90025013590796,
+   "normalX": 0.995037190209989,
+   "normalY": -0.0995037190209989
+  },
+  {
+   "distance": 2.25386411670889,
+   "normalX": -0.989532981063282,
+   "normalY": 0.144306893071729
+  },
+  {
+   "distance": -18.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -18.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -18.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -18.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -18.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -18.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -18.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -1.69606096248242,
+   "normalX": 0.985030467155704,
+   "normalY": 0.172380331752248
+  },
+  {
+   "distance": 3.65415790116076,
+   "normalX": -0.936329177569045,
+   "normalY": 0.351123441588392
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -13,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -0.0507160094395582,
+   "normalX": 0.911921505175106,
+   "normalY": 0.410364677328798
+  },
+  {
+   "distance": 6.05642726571231,
+   "normalX": -0.85591554194579,
+   "normalY": 0.517115639925582
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -7.5,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": 2.70701914645794,
+   "normalX": 0.809610443394388,
+   "normalY": 0.586967571460931
+  },
+  {
+   "distance": 9.24432358921643,
+   "normalX": -0.768221279597376,
+   "normalY": 0.64018439966448
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": -2,
+   "normalX": 0,
+   "normalY": 1
+  },
+  {
+   "distance": 6.28434242380662,
+   "normalX": 0.707106781186547,
+   "normalY": 0.707106781186547
+  }
+ ],
+ "spectrum": {
+  "dark": {
+   "amber": {
+    "a": 1,
+    "c": 0.17,
+    "h": 62,
+    "kind": "oklch",
+    "l": 0.74
+   },
+   "blue": {
+    "a": 1,
+    "c": 0.165,
+    "h": 250,
+    "kind": "oklch",
+    "l": 0.71
+   },
+   "cyan": {
+    "a": 1,
+    "c": 0.14,
+    "h": 206,
+    "kind": "oklch",
+    "l": 0.73
+   },
+   "green": {
+    "a": 1,
+    "c": 0.16,
+    "h": 152,
+    "kind": "oklch",
+    "l": 0.71
+   },
+   "orange": {
+    "a": 1,
+    "c": 0.17,
+    "h": 44,
+    "kind": "oklch",
+    "l": 0.72
+   },
+   "red": {
+    "a": 1,
+    "c": 0.2,
+    "h": 26,
+    "kind": "oklch",
+    "l": 0.68
+   },
+   "rose": {
+    "a": 1,
+    "c": 0.175,
+    "h": 354,
+    "kind": "oklch",
+    "l": 0.7
+   },
+   "teal": {
+    "a": 1,
+    "c": 0.145,
+    "h": 175,
+    "kind": "oklch",
+    "l": 0.72
+   },
+   "violet": {
+    "a": 1,
+    "c": 0.165,
+    "h": 286,
+    "kind": "oklch",
+    "l": 0.71
+   },
+   "yellow": {
+    "a": 1,
+    "c": 0.16,
+    "h": 86,
+    "kind": "oklch",
+    "l": 0.78
+   }
+  },
+  "light": {
+   "amber": {
+    "a": 1,
+    "c": 0.1632,
+    "h": 62,
+    "kind": "oklch",
+    "l": 0.56
+   },
+   "blue": {
+    "a": 1,
+    "c": 0.1584,
+    "h": 250,
+    "kind": "oklch",
+    "l": 0.53
+   },
+   "cyan": {
+    "a": 1,
+    "c": 0.1344,
+    "h": 206,
+    "kind": "oklch",
+    "l": 0.52
+   },
+   "green": {
+    "a": 1,
+    "c": 0.1536,
+    "h": 152,
+    "kind": "oklch",
+    "l": 0.51
+   },
+   "orange": {
+    "a": 1,
+    "c": 0.1632,
+    "h": 44,
+    "kind": "oklch",
+    "l": 0.55
+   },
+   "red": {
+    "a": 1,
+    "c": 0.192,
+    "h": 26,
+    "kind": "oklch",
+    "l": 0.53
+   },
+   "rose": {
+    "a": 1,
+    "c": 0.168,
+    "h": 354,
+    "kind": "oklch",
+    "l": 0.54
+   },
+   "teal": {
+    "a": 1,
+    "c": 0.1392,
+    "h": 175,
+    "kind": "oklch",
+    "l": 0.51
+   },
+   "violet": {
+    "a": 1,
+    "c": 0.1584,
+    "h": 286,
+    "kind": "oklch",
+    "l": 0.53
+   },
+   "yellow": {
+    "a": 1,
+    "c": 0.1536,
+    "h": 86,
+    "kind": "oklch",
+    "l": 0.6
+   }
+  }
+ },
+ "themes": {
+  "graphite": {
+   "dark": {
+    "blur": {
+     "glass": 22,
+     "lg": 28,
+     "md": 18,
+     "sm": 10
+    },
+    "breakpoints": {
+     "2xl": 1680,
+     "lg": 1024,
+     "md": 768,
+     "sm": 560,
+     "xl": 1360,
+     "xs": 0
+    },
+    "chartSeries": [
+     {
+      "a": 1,
+      "c": 0.165,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     {
+      "a": 1,
+      "c": 0.16,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.74
+     },
+     {
+      "a": 1,
+      "c": 0.165,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.73
+     },
+     {
+      "a": 1,
+      "c": 0.175,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.7
+     },
+     {
+      "a": 1,
+      "c": 0.16,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.72
+     }
+    ],
+    "colors": {
+     "accent": {
+      "a": 1,
+      "c": 0.0014,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "accentForeground": {
+      "a": 1,
+      "c": 0.0008,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "accentHover": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "backdrop": {
+      "a": 0.56,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropDim": {
+      "a": 0.68,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropFallback": {
+      "a": 0.62,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "background": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "border": {
+      "a": 1,
+      "c": 0.0036,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.27
+     },
+     "borderSubtle": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "canvas": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "card": {
+      "a": 1,
+      "c": 0.0032,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.19
+     },
+     "chart1": {
+      "a": 1,
+      "c": 0.165,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "chart2": {
+      "a": 1,
+      "c": 0.16,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "chart3": {
+      "a": 1,
+      "c": 0.17,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.74
+     },
+     "chart4": {
+      "a": 1,
+      "c": 0.165,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "chart5": {
+      "a": 1,
+      "c": 0.14,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.73
+     },
+     "chart6": {
+      "a": 1,
+      "c": 0.175,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.7
+     },
+     "chart7": {
+      "a": 1,
+      "c": 0.16,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     "chart8": {
+      "a": 1,
+      "c": 0.17,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chartAxis": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chartCrosshair": {
+      "a": 0.34,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chartGrid": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlAccent": {
+      "a": 1,
+      "c": 0.0014,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "controlBorderActive": {
+      "a": 0.26,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFill": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFillActive": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFillHover": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "critical": {
+      "a": 1,
+      "b": 68,
+      "g": 68,
+      "kind": "rgba",
+      "r": 239
+     },
+     "criticalForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "focusRing": {
+      "a": 0.5,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClear": {
+      "a": 0.12,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClearActive": {
+      "a": 0.24,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassField": {
+      "a": 0.35,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.46
+     },
+     "glassFieldActive": {
+      "a": 0.4,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "glassLens": {
+      "a": 0.055,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassLensDrop": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassRegular": {
+      "a": 0.62,
+      "c": 0.003,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.25
+     },
+     "glassRegularActive": {
+      "a": 0.62,
+      "c": 0.0032,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.34
+     },
+     "glassSidebar": {
+      "a": 0.62,
+      "c": 0.0032,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.16
+     },
+     "glassWithin": {
+      "a": 0.09,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassWithinActive": {
+      "a": 0.17,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "hueAmber": {
+      "a": 1,
+      "c": 0.17,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.74
+     },
+     "hueBlue": {
+      "a": 1,
+      "c": 0.165,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueCyan": {
+      "a": 1,
+      "c": 0.14,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.73
+     },
+     "hueGreen": {
+      "a": 1,
+      "c": 0.16,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueOrange": {
+      "a": 1,
+      "c": 0.17,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "hueRed": {
+      "a": 1,
+      "c": 0.2,
+      "h": 26,
+      "kind": "oklch",
+      "l": 0.68
+     },
+     "hueRose": {
+      "a": 1,
+      "c": 0.175,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.7
+     },
+     "hueTeal": {
+      "a": 1,
+      "c": 0.145,
+      "h": 175,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "hueViolet": {
+      "a": 1,
+      "c": 0.165,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueYellow": {
+      "a": 1,
+      "c": 0.16,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     "info": {
+      "a": 1,
+      "c": 0.17,
+      "h": 245,
+      "kind": "oklch",
+      "l": 0.68
+     },
+     "infoForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "ink": {
+      "a": 1,
+      "c": 0.0008,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.968
+     },
+     "materialBottom": {
+      "a": 0.8,
+      "c": 0.0028,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.215
+     },
+     "materialEdge": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialRim": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialShadow": {
+      "a": 0.3,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialTop": {
+      "a": 0.78,
+      "c": 0.0024,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.355
+     },
+     "offline": {
+      "a": 1,
+      "c": 0.001,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "placeholder": {
+      "a": 0.66,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentLabel": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentThumb": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentTrack": {
+      "a": 0.075,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "selectionHighlight": {
+      "a": 0.13,
+      "b": 245,
+      "g": 235,
+      "kind": "rgba",
+      "r": 235
+     },
+     "separator": {
+      "a": 0.16,
+      "b": 245,
+      "g": 235,
+      "kind": "rgba",
+      "r": 235
+     },
+     "shadow": {
+      "a": 0.6,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "sliderRail": {
+      "a": 0.12,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "soft": {
+      "a": 1,
+      "c": 0.0034,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.24
+     },
+     "success": {
+      "a": 1,
+      "b": 129,
+      "g": 185,
+      "kind": "rgba",
+      "r": 16
+     },
+     "successForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     },
+     "surface": {
+      "a": 1,
+      "c": 0.0032,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.19
+     },
+     "surfaceActive": {
+      "a": 1,
+      "c": 0.0036,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.31
+     },
+     "surfaceElevated": {
+      "a": 0.92,
+      "c": 0.0034,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.24
+     },
+     "surfaceHover": {
+      "a": 1,
+      "c": 0.0036,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.27
+     },
+     "surfaceSecondary": {
+      "a": 1,
+      "c": 0.0034,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "switchOn": {
+      "a": 1,
+      "c": 0.0014,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "switchTrack": {
+      "a": 0.16,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "tabSelection": {
+      "a": 0.145,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "tabWell": {
+      "a": 0.25,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "textMuted": {
+      "a": 1,
+      "c": 0.0016,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.69
+     },
+     "textPrimary": {
+      "a": 1,
+      "c": 0.0008,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.968
+     },
+     "textSecondary": {
+      "a": 1,
+      "c": 0.0014,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.835
+     },
+     "warning": {
+      "a": 1,
+      "b": 11,
+      "g": 158,
+      "kind": "rgba",
+      "r": 245
+     },
+     "warningForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     }
+    },
+    "fontFamilies": {
+     "display": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace",
+     "sans": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif"
+    },
+    "mode": "dark",
+    "radii": {
+     "card": 26,
+     "control": 14,
+     "field": 14,
+     "inset": 14,
+     "panel": 34,
+     "pill": 999
+    }
+   },
+   "light": {
+    "blur": {
+     "glass": 22,
+     "lg": 28,
+     "md": 18,
+     "sm": 10
+    },
+    "breakpoints": {
+     "2xl": 1680,
+     "lg": 1024,
+     "md": 768,
+     "sm": 560,
+     "xl": 1360,
+     "xs": 0
+    },
+    "chartSeries": [
+     {
+      "a": 1,
+      "c": 0.1584,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     {
+      "a": 1,
+      "c": 0.1536,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     {
+      "a": 1,
+      "c": 0.1584,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     {
+      "a": 1,
+      "c": 0.1344,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     {
+      "a": 1,
+      "c": 0.168,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1536,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.6
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.55
+     }
+    ],
+    "colors": {
+     "accent": {
+      "a": 1,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "accentForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "accentHover": {
+      "a": 1,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.31
+     },
+     "backdrop": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropDim": {
+      "a": 0.36,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropFallback": {
+      "a": 0.34,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "background": {
+      "a": 1,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.98
+     },
+     "border": {
+      "a": 1,
+      "c": 0.0032,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.918
+     },
+     "borderSubtle": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "canvas": {
+      "a": 1,
+      "c": 0.0024,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.973
+     },
+     "card": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chart1": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "chart2": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "chart3": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "chart4": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "chart5": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "chart6": {
+      "a": 1,
+      "c": 0.168,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart7": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.6
+     },
+     "chart8": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.55
+     },
+     "chartAxis": {
+      "a": 0.14,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "chartCrosshair": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "chartGrid": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "controlAccent": {
+      "a": 1,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "controlBorderActive": {
+      "a": 0.2,
+      "c": 0.0014,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFill": {
+      "a": 0.06,
+      "c": 0.0014,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFillActive": {
+      "a": 0.09,
+      "c": 0.0014,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFillHover": {
+      "a": 0.11,
+      "c": 0.0014,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "critical": {
+      "a": 1,
+      "b": 30,
+      "g": 56,
+      "kind": "rgba",
+      "r": 217
+     },
+     "criticalForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "focusRing": {
+      "a": 0.4,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassClear": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClearActive": {
+      "a": 0.28,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassField": {
+      "a": 0.5,
+      "b": 252,
+      "g": 252,
+      "kind": "rgba",
+      "r": 252
+     },
+     "glassFieldActive": {
+      "a": 0.8,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.945
+     },
+     "glassLens": {
+      "a": 0.03,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassLensDrop": {
+      "a": 0.11,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassRegular": {
+      "a": 0.6,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassRegularActive": {
+      "a": 0.85,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.945
+     },
+     "glassSidebar": {
+      "a": 0.6,
+      "c": 0.0024,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.915
+     },
+     "glassWithin": {
+      "a": 0.06,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassWithinActive": {
+      "a": 0.11,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "hueAmber": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "hueBlue": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueCyan": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "hueGreen": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "hueOrange": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.55
+     },
+     "hueRed": {
+      "a": 1,
+      "c": 0.192,
+      "h": 26,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueRose": {
+      "a": 1,
+      "c": 0.168,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "hueTeal": {
+      "a": 1,
+      "c": 0.1392,
+      "h": 175,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "hueViolet": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueYellow": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.6
+     },
+     "info": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 245,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "infoForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "ink": {
+      "a": 1,
+      "c": 0.0016,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "materialBottom": {
+      "a": 0.78,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.96
+     },
+     "materialEdge": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialRim": {
+      "a": 0.58,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialShadow": {
+      "a": 0.12,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialTop": {
+      "a": 0.88,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "offline": {
+      "a": 1,
+      "c": 0.001,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.69
+     },
+     "placeholder": {
+      "a": 0.5,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "segmentLabel": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "segmentThumb": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentTrack": {
+      "a": 0.12,
+      "b": 128,
+      "g": 118,
+      "kind": "rgba",
+      "r": 118
+     },
+     "selectionHighlight": {
+      "a": 0.09,
+      "b": 67,
+      "g": 60,
+      "kind": "rgba",
+      "r": 60
+     },
+     "separator": {
+      "a": 0.15,
+      "b": 67,
+      "g": 60,
+      "kind": "rgba",
+      "r": 60
+     },
+     "shadow": {
+      "a": 0.22,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "sliderRail": {
+      "a": 0.1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "soft": {
+      "a": 1,
+      "c": 0.003,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.95
+     },
+     "success": {
+      "a": 1,
+      "b": 62,
+      "g": 142,
+      "kind": "rgba",
+      "r": 30
+     },
+     "successForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surface": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surfaceActive": {
+      "a": 1,
+      "c": 0.0032,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "surfaceElevated": {
+      "a": 0.92,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surfaceHover": {
+      "a": 1,
+      "c": 0.003,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.95
+     },
+     "surfaceSecondary": {
+      "a": 1,
+      "c": 0.0028,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.962
+     },
+     "switchOn": {
+      "a": 1,
+      "c": 0.002,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "switchTrack": {
+      "a": 0.12,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "tabSelection": {
+      "a": 0.1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "tabWell": {
+      "a": 0,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "textMuted": {
+      "a": 1,
+      "c": 0.0018,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.57
+     },
+     "textPrimary": {
+      "a": 1,
+      "c": 0.0016,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "textSecondary": {
+      "a": 1,
+      "c": 0.0018,
+      "h": 260,
+      "kind": "oklch",
+      "l": 0.43
+     },
+     "warning": {
+      "a": 1,
+      "b": 0,
+      "g": 96,
+      "kind": "rgba",
+      "r": 176
+     },
+     "warningForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     }
+    },
+    "fontFamilies": {
+     "display": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace",
+     "sans": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif"
+    },
+    "mode": "light",
+    "radii": {
+     "card": 26,
+     "control": 14,
+     "field": 14,
+     "inset": 14,
+     "panel": 34,
+     "pill": 999
+    }
+   }
+  },
+  "haus": {
+   "dark": {
+    "blur": {
+     "glass": 22,
+     "lg": 28,
+     "md": 18,
+     "sm": 10
+    },
+    "breakpoints": {
+     "2xl": 1680,
+     "lg": 1024,
+     "md": 768,
+     "sm": 560,
+     "xl": 1360,
+     "xs": 0
+    },
+    "chartSeries": [
+     {
+      "a": 1,
+      "c": 0.165,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     {
+      "a": 1,
+      "c": 0.16,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.74
+     },
+     {
+      "a": 1,
+      "c": 0.165,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.73
+     },
+     {
+      "a": 1,
+      "c": 0.175,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.7
+     },
+     {
+      "a": 1,
+      "c": 0.16,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.72
+     }
+    ],
+    "colors": {
+     "accent": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "accentForeground": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "accentHover": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "backdrop": {
+      "a": 0.56,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropDim": {
+      "a": 0.68,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropFallback": {
+      "a": 0.62,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "background": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "border": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.27
+     },
+     "borderSubtle": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "canvas": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "card": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.19
+     },
+     "chart1": {
+      "a": 1,
+      "c": 0.165,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "chart2": {
+      "a": 1,
+      "c": 0.16,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "chart3": {
+      "a": 1,
+      "c": 0.17,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.74
+     },
+     "chart4": {
+      "a": 1,
+      "c": 0.165,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "chart5": {
+      "a": 1,
+      "c": 0.14,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.73
+     },
+     "chart6": {
+      "a": 1,
+      "c": 0.175,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.7
+     },
+     "chart7": {
+      "a": 1,
+      "c": 0.16,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     "chart8": {
+      "a": 1,
+      "c": 0.17,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chartAxis": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chartCrosshair": {
+      "a": 0.34,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chartGrid": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlAccent": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "controlBorderActive": {
+      "a": 0.26,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFill": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFillActive": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFillHover": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "critical": {
+      "a": 1,
+      "b": 68,
+      "g": 68,
+      "kind": "rgba",
+      "r": 239
+     },
+     "criticalForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "focusRing": {
+      "a": 0.5,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClear": {
+      "a": 0.12,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClearActive": {
+      "a": 0.24,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassField": {
+      "a": 0.35,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.46
+     },
+     "glassFieldActive": {
+      "a": 0.4,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "glassLens": {
+      "a": 0.055,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassLensDrop": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassRegular": {
+      "a": 0.62,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.25
+     },
+     "glassRegularActive": {
+      "a": 0.62,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.34
+     },
+     "glassSidebar": {
+      "a": 0.62,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.16
+     },
+     "glassWithin": {
+      "a": 0.09,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassWithinActive": {
+      "a": 0.17,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "hueAmber": {
+      "a": 1,
+      "c": 0.17,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.74
+     },
+     "hueBlue": {
+      "a": 1,
+      "c": 0.165,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueCyan": {
+      "a": 1,
+      "c": 0.14,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.73
+     },
+     "hueGreen": {
+      "a": 1,
+      "c": 0.16,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueOrange": {
+      "a": 1,
+      "c": 0.17,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "hueRed": {
+      "a": 1,
+      "c": 0.2,
+      "h": 26,
+      "kind": "oklch",
+      "l": 0.68
+     },
+     "hueRose": {
+      "a": 1,
+      "c": 0.175,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.7
+     },
+     "hueTeal": {
+      "a": 1,
+      "c": 0.145,
+      "h": 175,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "hueViolet": {
+      "a": 1,
+      "c": 0.165,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueYellow": {
+      "a": 1,
+      "c": 0.16,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     "info": {
+      "a": 1,
+      "c": 0.17,
+      "h": 245,
+      "kind": "oklch",
+      "l": 0.68
+     },
+     "infoForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "ink": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.968
+     },
+     "materialBottom": {
+      "a": 0.8,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.215
+     },
+     "materialEdge": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialRim": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialShadow": {
+      "a": 0.3,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialTop": {
+      "a": 0.78,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.355
+     },
+     "offline": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "placeholder": {
+      "a": 0.66,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentLabel": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentThumb": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentTrack": {
+      "a": 0.075,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "selectionHighlight": {
+      "a": 0.13,
+      "b": 245,
+      "g": 235,
+      "kind": "rgba",
+      "r": 235
+     },
+     "separator": {
+      "a": 0.16,
+      "b": 245,
+      "g": 235,
+      "kind": "rgba",
+      "r": 235
+     },
+     "shadow": {
+      "a": 0.6,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "sliderRail": {
+      "a": 0.12,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "soft": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.24
+     },
+     "success": {
+      "a": 1,
+      "b": 129,
+      "g": 185,
+      "kind": "rgba",
+      "r": 16
+     },
+     "successForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     },
+     "surface": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.19
+     },
+     "surfaceActive": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.31
+     },
+     "surfaceElevated": {
+      "a": 0.92,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.24
+     },
+     "surfaceHover": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.27
+     },
+     "surfaceSecondary": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "switchOn": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "switchTrack": {
+      "a": 0.16,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "tabSelection": {
+      "a": 0.145,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "tabWell": {
+      "a": 0.25,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "textMuted": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.69
+     },
+     "textPrimary": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.968
+     },
+     "textSecondary": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.835
+     },
+     "warning": {
+      "a": 1,
+      "b": 11,
+      "g": 158,
+      "kind": "rgba",
+      "r": 245
+     },
+     "warningForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     }
+    },
+    "fontFamilies": {
+     "display": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace",
+     "sans": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif"
+    },
+    "mode": "dark",
+    "radii": {
+     "card": 26,
+     "control": 14,
+     "field": 14,
+     "inset": 14,
+     "panel": 34,
+     "pill": 999
+    }
+   },
+   "light": {
+    "blur": {
+     "glass": 22,
+     "lg": 28,
+     "md": 18,
+     "sm": 10
+    },
+    "breakpoints": {
+     "2xl": 1680,
+     "lg": 1024,
+     "md": 768,
+     "sm": 560,
+     "xl": 1360,
+     "xs": 0
+    },
+    "chartSeries": [
+     {
+      "a": 1,
+      "c": 0.1584,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     {
+      "a": 1,
+      "c": 0.1536,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     {
+      "a": 1,
+      "c": 0.1584,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     {
+      "a": 1,
+      "c": 0.1344,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     {
+      "a": 1,
+      "c": 0.168,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1536,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.6
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.55
+     }
+    ],
+    "colors": {
+     "accent": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "accentForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "accentHover": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.31
+     },
+     "backdrop": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropDim": {
+      "a": 0.36,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropFallback": {
+      "a": 0.34,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "background": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.98
+     },
+     "border": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.918
+     },
+     "borderSubtle": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "canvas": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.973
+     },
+     "card": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chart1": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "chart2": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "chart3": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "chart4": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "chart5": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "chart6": {
+      "a": 1,
+      "c": 0.168,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart7": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.6
+     },
+     "chart8": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.55
+     },
+     "chartAxis": {
+      "a": 0.14,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "chartCrosshair": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "chartGrid": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "controlAccent": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "controlBorderActive": {
+      "a": 0.2,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFill": {
+      "a": 0.06,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFillActive": {
+      "a": 0.09,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFillHover": {
+      "a": 0.11,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "critical": {
+      "a": 1,
+      "b": 30,
+      "g": 56,
+      "kind": "rgba",
+      "r": 217
+     },
+     "criticalForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "focusRing": {
+      "a": 0.4,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassClear": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClearActive": {
+      "a": 0.28,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassField": {
+      "a": 0.5,
+      "b": 252,
+      "g": 252,
+      "kind": "rgba",
+      "r": 252
+     },
+     "glassFieldActive": {
+      "a": 0.8,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.945
+     },
+     "glassLens": {
+      "a": 0.03,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassLensDrop": {
+      "a": 0.11,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassRegular": {
+      "a": 0.6,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassRegularActive": {
+      "a": 0.85,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.945
+     },
+     "glassSidebar": {
+      "a": 0.6,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.915
+     },
+     "glassWithin": {
+      "a": 0.06,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassWithinActive": {
+      "a": 0.11,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "hueAmber": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "hueBlue": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueCyan": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "hueGreen": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "hueOrange": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.55
+     },
+     "hueRed": {
+      "a": 1,
+      "c": 0.192,
+      "h": 26,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueRose": {
+      "a": 1,
+      "c": 0.168,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "hueTeal": {
+      "a": 1,
+      "c": 0.1392,
+      "h": 175,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "hueViolet": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueYellow": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.6
+     },
+     "info": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 245,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "infoForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "ink": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "materialBottom": {
+      "a": 0.78,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.96
+     },
+     "materialEdge": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialRim": {
+      "a": 0.58,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialShadow": {
+      "a": 0.12,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialTop": {
+      "a": 0.88,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "offline": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.69
+     },
+     "placeholder": {
+      "a": 0.5,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "segmentLabel": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "segmentThumb": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentTrack": {
+      "a": 0.12,
+      "b": 128,
+      "g": 118,
+      "kind": "rgba",
+      "r": 118
+     },
+     "selectionHighlight": {
+      "a": 0.09,
+      "b": 67,
+      "g": 60,
+      "kind": "rgba",
+      "r": 60
+     },
+     "separator": {
+      "a": 0.15,
+      "b": 67,
+      "g": 60,
+      "kind": "rgba",
+      "r": 60
+     },
+     "shadow": {
+      "a": 0.22,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "sliderRail": {
+      "a": 0.1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "soft": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.95
+     },
+     "success": {
+      "a": 1,
+      "b": 62,
+      "g": 142,
+      "kind": "rgba",
+      "r": 30
+     },
+     "successForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surface": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surfaceActive": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "surfaceElevated": {
+      "a": 0.92,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surfaceHover": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.95
+     },
+     "surfaceSecondary": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.962
+     },
+     "switchOn": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "switchTrack": {
+      "a": 0.12,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "tabSelection": {
+      "a": 0.1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "tabWell": {
+      "a": 0,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "textMuted": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.57
+     },
+     "textPrimary": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "textSecondary": {
+      "a": 1,
+      "c": 0,
+      "h": 0,
+      "kind": "oklch",
+      "l": 0.43
+     },
+     "warning": {
+      "a": 1,
+      "b": 0,
+      "g": 96,
+      "kind": "rgba",
+      "r": 176
+     },
+     "warningForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     }
+    },
+    "fontFamilies": {
+     "display": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace",
+     "sans": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif"
+    },
+    "mode": "light",
+    "radii": {
+     "card": 26,
+     "control": 14,
+     "field": 14,
+     "inset": 14,
+     "panel": 34,
+     "pill": 999
+    }
+   }
+  },
+  "ocean": {
+   "dark": {
+    "blur": {
+     "glass": 22,
+     "lg": 28,
+     "md": 18,
+     "sm": 10
+    },
+    "breakpoints": {
+     "2xl": 1680,
+     "lg": 1024,
+     "md": 768,
+     "sm": 560,
+     "xl": 1360,
+     "xs": 0
+    },
+    "chartSeries": [
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 27,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 92,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 284,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 177,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 352,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 57,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 137,
+      "kind": "oklch",
+      "l": 0.72
+     }
+    ],
+    "colors": {
+     "accent": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "accentForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     },
+     "accentHover": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     "backdrop": {
+      "a": 0.56,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropDim": {
+      "a": 0.68,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropFallback": {
+      "a": 0.62,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "background": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "border": {
+      "a": 1,
+      "c": 0.0081,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.27
+     },
+     "borderSubtle": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "canvas": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "card": {
+      "a": 1,
+      "c": 0.0072,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.19
+     },
+     "chart1": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart2": {
+      "a": 1,
+      "c": 0.17,
+      "h": 27,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart3": {
+      "a": 1,
+      "c": 0.17,
+      "h": 92,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart4": {
+      "a": 1,
+      "c": 0.17,
+      "h": 284,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart5": {
+      "a": 1,
+      "c": 0.17,
+      "h": 177,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart6": {
+      "a": 1,
+      "c": 0.17,
+      "h": 352,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart7": {
+      "a": 1,
+      "c": 0.17,
+      "h": 57,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart8": {
+      "a": 1,
+      "c": 0.17,
+      "h": 137,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chartAxis": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chartCrosshair": {
+      "a": 0.34,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chartGrid": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlAccent": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "controlBorderActive": {
+      "a": 0.26,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFill": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFillActive": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFillHover": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "critical": {
+      "a": 1,
+      "b": 68,
+      "g": 68,
+      "kind": "rgba",
+      "r": 239
+     },
+     "criticalForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "focusRing": {
+      "a": 0.5,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClear": {
+      "a": 0.12,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClearActive": {
+      "a": 0.24,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassField": {
+      "a": 0.35,
+      "c": 0.0045,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.46
+     },
+     "glassFieldActive": {
+      "a": 0.4,
+      "c": 0.0045,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "glassLens": {
+      "a": 0.055,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassLensDrop": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassRegular": {
+      "a": 0.62,
+      "c": 0.0067,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.25
+     },
+     "glassRegularActive": {
+      "a": 0.62,
+      "c": 0.0072,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.34
+     },
+     "glassSidebar": {
+      "a": 0.62,
+      "c": 0.0072,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.16
+     },
+     "glassWithin": {
+      "a": 0.09,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassWithinActive": {
+      "a": 0.17,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "hueAmber": {
+      "a": 1,
+      "c": 0.17,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.74
+     },
+     "hueBlue": {
+      "a": 1,
+      "c": 0.165,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueCyan": {
+      "a": 1,
+      "c": 0.14,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.73
+     },
+     "hueGreen": {
+      "a": 1,
+      "c": 0.16,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueOrange": {
+      "a": 1,
+      "c": 0.17,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "hueRed": {
+      "a": 1,
+      "c": 0.2,
+      "h": 26,
+      "kind": "oklch",
+      "l": 0.68
+     },
+     "hueRose": {
+      "a": 1,
+      "c": 0.175,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.7
+     },
+     "hueTeal": {
+      "a": 1,
+      "c": 0.145,
+      "h": 175,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "hueViolet": {
+      "a": 1,
+      "c": 0.165,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueYellow": {
+      "a": 1,
+      "c": 0.16,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     "info": {
+      "a": 1,
+      "c": 0.17,
+      "h": 245,
+      "kind": "oklch",
+      "l": 0.68
+     },
+     "infoForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "ink": {
+      "a": 1,
+      "c": 0.0018,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.968
+     },
+     "materialBottom": {
+      "a": 0.8,
+      "c": 0.0063,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.215
+     },
+     "materialEdge": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialRim": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialShadow": {
+      "a": 0.3,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialTop": {
+      "a": 0.78,
+      "c": 0.0054,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.355
+     },
+     "offline": {
+      "a": 1,
+      "c": 0.0022,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "placeholder": {
+      "a": 0.66,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentLabel": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentThumb": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentTrack": {
+      "a": 0.075,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "selectionHighlight": {
+      "a": 0.13,
+      "b": 245,
+      "g": 235,
+      "kind": "rgba",
+      "r": 235
+     },
+     "separator": {
+      "a": 0.16,
+      "b": 245,
+      "g": 235,
+      "kind": "rgba",
+      "r": 235
+     },
+     "shadow": {
+      "a": 0.6,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "sliderRail": {
+      "a": 0.12,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "soft": {
+      "a": 1,
+      "c": 0.0076,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.24
+     },
+     "success": {
+      "a": 1,
+      "b": 129,
+      "g": 185,
+      "kind": "rgba",
+      "r": 16
+     },
+     "successForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     },
+     "surface": {
+      "a": 1,
+      "c": 0.0072,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.19
+     },
+     "surfaceActive": {
+      "a": 1,
+      "c": 0.0081,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.31
+     },
+     "surfaceElevated": {
+      "a": 0.92,
+      "c": 0.0076,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.24
+     },
+     "surfaceHover": {
+      "a": 1,
+      "c": 0.0081,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.27
+     },
+     "surfaceSecondary": {
+      "a": 1,
+      "c": 0.0076,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "switchOn": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "switchTrack": {
+      "a": 0.16,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "tabSelection": {
+      "a": 0.145,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "tabWell": {
+      "a": 0.25,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "textMuted": {
+      "a": 1,
+      "c": 0.0036,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.69
+     },
+     "textPrimary": {
+      "a": 1,
+      "c": 0.0018,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.968
+     },
+     "textSecondary": {
+      "a": 1,
+      "c": 0.0031,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.835
+     },
+     "warning": {
+      "a": 1,
+      "b": 11,
+      "g": 158,
+      "kind": "rgba",
+      "r": 245
+     },
+     "warningForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     }
+    },
+    "fontFamilies": {
+     "display": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace",
+     "sans": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif"
+    },
+    "mode": "dark",
+    "radii": {
+     "card": 26,
+     "control": 14,
+     "field": 14,
+     "inset": 14,
+     "panel": 34,
+     "pill": 999
+    }
+   },
+   "light": {
+    "blur": {
+     "glass": 22,
+     "lg": 28,
+     "md": 18,
+     "sm": 10
+    },
+    "breakpoints": {
+     "2xl": 1680,
+     "lg": 1024,
+     "md": 768,
+     "sm": 560,
+     "xl": 1360,
+     "xs": 0
+    },
+    "chartSeries": [
+     {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 27,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 92,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 284,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 177,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 352,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 57,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1632,
+      "h": 137,
+      "kind": "oklch",
+      "l": 0.54
+     }
+    ],
+    "colors": {
+     "accent": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "accentForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "accentHover": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.48
+     },
+     "backdrop": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropDim": {
+      "a": 0.36,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropFallback": {
+      "a": 0.34,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "background": {
+      "a": 1,
+      "c": 0.0045,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.98
+     },
+     "border": {
+      "a": 1,
+      "c": 0.0072,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.918
+     },
+     "borderSubtle": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "canvas": {
+      "a": 1,
+      "c": 0.0054,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.973
+     },
+     "card": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chart1": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart2": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 27,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart3": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 92,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart4": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 284,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart5": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 177,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart6": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 352,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart7": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 57,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart8": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 137,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chartAxis": {
+      "a": 0.14,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "chartCrosshair": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "chartGrid": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "controlAccent": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "controlBorderActive": {
+      "a": 0.2,
+      "c": 0.0031,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFill": {
+      "a": 0.06,
+      "c": 0.0031,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFillActive": {
+      "a": 0.09,
+      "c": 0.0031,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFillHover": {
+      "a": 0.11,
+      "c": 0.0031,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "critical": {
+      "a": 1,
+      "b": 30,
+      "g": 56,
+      "kind": "rgba",
+      "r": 217
+     },
+     "criticalForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "focusRing": {
+      "a": 0.4,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassClear": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClearActive": {
+      "a": 0.28,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassField": {
+      "a": 0.5,
+      "b": 252,
+      "g": 252,
+      "kind": "rgba",
+      "r": 252
+     },
+     "glassFieldActive": {
+      "a": 0.8,
+      "c": 0.0045,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.945
+     },
+     "glassLens": {
+      "a": 0.03,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassLensDrop": {
+      "a": 0.11,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassRegular": {
+      "a": 0.6,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassRegularActive": {
+      "a": 0.85,
+      "c": 0.0045,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.945
+     },
+     "glassSidebar": {
+      "a": 0.6,
+      "c": 0.0054,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.915
+     },
+     "glassWithin": {
+      "a": 0.06,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassWithinActive": {
+      "a": 0.11,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "hueAmber": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "hueBlue": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueCyan": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "hueGreen": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "hueOrange": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.55
+     },
+     "hueRed": {
+      "a": 1,
+      "c": 0.192,
+      "h": 26,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueRose": {
+      "a": 1,
+      "c": 0.168,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "hueTeal": {
+      "a": 1,
+      "c": 0.1392,
+      "h": 175,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "hueViolet": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueYellow": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.6
+     },
+     "info": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 245,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "infoForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "ink": {
+      "a": 1,
+      "c": 0.0036,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "materialBottom": {
+      "a": 0.78,
+      "c": 0.0045,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.96
+     },
+     "materialEdge": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialRim": {
+      "a": 0.58,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialShadow": {
+      "a": 0.12,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialTop": {
+      "a": 0.88,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "offline": {
+      "a": 1,
+      "c": 0.0022,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.69
+     },
+     "placeholder": {
+      "a": 0.5,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "segmentLabel": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "segmentThumb": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentTrack": {
+      "a": 0.12,
+      "b": 128,
+      "g": 118,
+      "kind": "rgba",
+      "r": 118
+     },
+     "selectionHighlight": {
+      "a": 0.09,
+      "b": 67,
+      "g": 60,
+      "kind": "rgba",
+      "r": 60
+     },
+     "separator": {
+      "a": 0.15,
+      "b": 67,
+      "g": 60,
+      "kind": "rgba",
+      "r": 60
+     },
+     "shadow": {
+      "a": 0.22,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "sliderRail": {
+      "a": 0.1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "soft": {
+      "a": 1,
+      "c": 0.0067,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.95
+     },
+     "success": {
+      "a": 1,
+      "b": 62,
+      "g": 142,
+      "kind": "rgba",
+      "r": 30
+     },
+     "successForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surface": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surfaceActive": {
+      "a": 1,
+      "c": 0.0072,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "surfaceElevated": {
+      "a": 0.92,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surfaceHover": {
+      "a": 1,
+      "c": 0.0067,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.95
+     },
+     "surfaceSecondary": {
+      "a": 1,
+      "c": 0.0063,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.962
+     },
+     "switchOn": {
+      "a": 1,
+      "c": 0.17,
+      "h": 242,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "switchTrack": {
+      "a": 0.12,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "tabSelection": {
+      "a": 0.1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "tabWell": {
+      "a": 0,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "textMuted": {
+      "a": 1,
+      "c": 0.004,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.57
+     },
+     "textPrimary": {
+      "a": 1,
+      "c": 0.0036,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "textSecondary": {
+      "a": 1,
+      "c": 0.004,
+      "h": 235,
+      "kind": "oklch",
+      "l": 0.43
+     },
+     "warning": {
+      "a": 1,
+      "b": 0,
+      "g": 96,
+      "kind": "rgba",
+      "r": 176
+     },
+     "warningForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     }
+    },
+    "fontFamilies": {
+     "display": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace",
+     "sans": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif"
+    },
+    "mode": "light",
+    "radii": {
+     "card": 26,
+     "control": 14,
+     "field": 14,
+     "inset": 14,
+     "panel": 34,
+     "pill": 999
+    }
+   }
+  },
+  "warm": {
+   "dark": {
+    "blur": {
+     "glass": 22,
+     "lg": 28,
+     "md": 18,
+     "sm": 10
+    },
+    "breakpoints": {
+     "2xl": 1680,
+     "lg": 1024,
+     "md": 768,
+     "sm": 560,
+     "xl": 1360,
+     "xs": 0
+    },
+    "chartSeries": [
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 197,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 262,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 94,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 347,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 162,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 227,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 307,
+      "kind": "oklch",
+      "l": 0.72
+     }
+    ],
+    "colors": {
+     "accent": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "accentForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     },
+     "accentHover": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     "backdrop": {
+      "a": 0.56,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropDim": {
+      "a": 0.68,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropFallback": {
+      "a": 0.62,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "background": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "border": {
+      "a": 1,
+      "c": 0.0072,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.27
+     },
+     "borderSubtle": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "canvas": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "card": {
+      "a": 1,
+      "c": 0.0064,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.19
+     },
+     "chart1": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart2": {
+      "a": 1,
+      "c": 0.14,
+      "h": 197,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart3": {
+      "a": 1,
+      "c": 0.14,
+      "h": 262,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart4": {
+      "a": 1,
+      "c": 0.14,
+      "h": 94,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart5": {
+      "a": 1,
+      "c": 0.14,
+      "h": 347,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart6": {
+      "a": 1,
+      "c": 0.14,
+      "h": 162,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart7": {
+      "a": 1,
+      "c": 0.14,
+      "h": 227,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chart8": {
+      "a": 1,
+      "c": 0.14,
+      "h": 307,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "chartAxis": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chartCrosshair": {
+      "a": 0.34,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chartGrid": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlAccent": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "controlBorderActive": {
+      "a": 0.26,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFill": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFillActive": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "controlFillHover": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "critical": {
+      "a": 1,
+      "b": 68,
+      "g": 68,
+      "kind": "rgba",
+      "r": 239
+     },
+     "criticalForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "focusRing": {
+      "a": 0.5,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClear": {
+      "a": 0.12,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClearActive": {
+      "a": 0.24,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassField": {
+      "a": 0.35,
+      "c": 0.004,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.46
+     },
+     "glassFieldActive": {
+      "a": 0.4,
+      "c": 0.004,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "glassLens": {
+      "a": 0.055,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassLensDrop": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassRegular": {
+      "a": 0.62,
+      "c": 0.006,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.25
+     },
+     "glassRegularActive": {
+      "a": 0.62,
+      "c": 0.0064,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.34
+     },
+     "glassSidebar": {
+      "a": 0.62,
+      "c": 0.0064,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.16
+     },
+     "glassWithin": {
+      "a": 0.09,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassWithinActive": {
+      "a": 0.17,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "hueAmber": {
+      "a": 1,
+      "c": 0.17,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.74
+     },
+     "hueBlue": {
+      "a": 1,
+      "c": 0.165,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueCyan": {
+      "a": 1,
+      "c": 0.14,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.73
+     },
+     "hueGreen": {
+      "a": 1,
+      "c": 0.16,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueOrange": {
+      "a": 1,
+      "c": 0.17,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "hueRed": {
+      "a": 1,
+      "c": 0.2,
+      "h": 26,
+      "kind": "oklch",
+      "l": 0.68
+     },
+     "hueRose": {
+      "a": 1,
+      "c": 0.175,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.7
+     },
+     "hueTeal": {
+      "a": 1,
+      "c": 0.145,
+      "h": 175,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "hueViolet": {
+      "a": 1,
+      "c": 0.165,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.71
+     },
+     "hueYellow": {
+      "a": 1,
+      "c": 0.16,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.78
+     },
+     "info": {
+      "a": 1,
+      "c": 0.17,
+      "h": 245,
+      "kind": "oklch",
+      "l": 0.68
+     },
+     "infoForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "ink": {
+      "a": 1,
+      "c": 0.0016,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.968
+     },
+     "materialBottom": {
+      "a": 0.8,
+      "c": 0.0056,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.215
+     },
+     "materialEdge": {
+      "a": 0.08,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialRim": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialShadow": {
+      "a": 0.3,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialTop": {
+      "a": 0.78,
+      "c": 0.0048,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.355
+     },
+     "offline": {
+      "a": 1,
+      "c": 0.002,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "placeholder": {
+      "a": 0.66,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentLabel": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentThumb": {
+      "a": 0.15,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentTrack": {
+      "a": 0.075,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "selectionHighlight": {
+      "a": 0.13,
+      "b": 245,
+      "g": 235,
+      "kind": "rgba",
+      "r": 235
+     },
+     "separator": {
+      "a": 0.16,
+      "b": 245,
+      "g": 235,
+      "kind": "rgba",
+      "r": 235
+     },
+     "shadow": {
+      "a": 0.6,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "sliderRail": {
+      "a": 0.12,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "soft": {
+      "a": 1,
+      "c": 0.0068,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.24
+     },
+     "success": {
+      "a": 1,
+      "b": 129,
+      "g": 185,
+      "kind": "rgba",
+      "r": 16
+     },
+     "successForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     },
+     "surface": {
+      "a": 1,
+      "c": 0.0064,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.19
+     },
+     "surfaceActive": {
+      "a": 1,
+      "c": 0.0072,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.31
+     },
+     "surfaceElevated": {
+      "a": 0.92,
+      "c": 0.0068,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.24
+     },
+     "surfaceHover": {
+      "a": 1,
+      "c": 0.0072,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.27
+     },
+     "surfaceSecondary": {
+      "a": 1,
+      "c": 0.0068,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "switchOn": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.72
+     },
+     "switchTrack": {
+      "a": 0.16,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "tabSelection": {
+      "a": 0.145,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "tabWell": {
+      "a": 0.25,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "textMuted": {
+      "a": 1,
+      "c": 0.0032,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.69
+     },
+     "textPrimary": {
+      "a": 1,
+      "c": 0.0016,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.968
+     },
+     "textSecondary": {
+      "a": 1,
+      "c": 0.0028,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.835
+     },
+     "warning": {
+      "a": 1,
+      "b": 11,
+      "g": 158,
+      "kind": "rgba",
+      "r": 245
+     },
+     "warningForeground": {
+      "a": 1,
+      "b": 10,
+      "g": 10,
+      "kind": "rgba",
+      "r": 10
+     }
+    },
+    "fontFamilies": {
+     "display": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace",
+     "sans": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif"
+    },
+    "mode": "dark",
+    "radii": {
+     "card": 26,
+     "control": 14,
+     "field": 14,
+     "inset": 14,
+     "panel": 34,
+     "pill": 999
+    }
+   },
+   "light": {
+    "blur": {
+     "glass": 22,
+     "lg": 28,
+     "md": 18,
+     "sm": 10
+    },
+    "breakpoints": {
+     "2xl": 1680,
+     "lg": 1024,
+     "md": 768,
+     "sm": 560,
+     "xl": 1360,
+     "xs": 0
+    },
+    "chartSeries": [
+     {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1344,
+      "h": 197,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1344,
+      "h": 262,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1344,
+      "h": 94,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1344,
+      "h": 347,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1344,
+      "h": 162,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1344,
+      "h": 227,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     {
+      "a": 1,
+      "c": 0.1344,
+      "h": 307,
+      "kind": "oklch",
+      "l": 0.54
+     }
+    ],
+    "colors": {
+     "accent": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "accentForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "accentHover": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.48
+     },
+     "backdrop": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropDim": {
+      "a": 0.36,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "backdropFallback": {
+      "a": 0.34,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "background": {
+      "a": 1,
+      "c": 0.004,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.98
+     },
+     "border": {
+      "a": 1,
+      "c": 0.0064,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.918
+     },
+     "borderSubtle": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "canvas": {
+      "a": 1,
+      "c": 0.0048,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.973
+     },
+     "card": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "chart1": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart2": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 197,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart3": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 262,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart4": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 94,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart5": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 347,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart6": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 162,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart7": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 227,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chart8": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 307,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "chartAxis": {
+      "a": 0.14,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "chartCrosshair": {
+      "a": 0.28,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "chartGrid": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "controlAccent": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "controlBorderActive": {
+      "a": 0.2,
+      "c": 0.0028,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFill": {
+      "a": 0.06,
+      "c": 0.0028,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFillActive": {
+      "a": 0.09,
+      "c": 0.0028,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "controlFillHover": {
+      "a": 0.11,
+      "c": 0.0028,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.14
+     },
+     "critical": {
+      "a": 1,
+      "b": 30,
+      "g": 56,
+      "kind": "rgba",
+      "r": 217
+     },
+     "criticalForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "focusRing": {
+      "a": 0.4,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassClear": {
+      "a": 0.14,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassClearActive": {
+      "a": 0.28,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassField": {
+      "a": 0.5,
+      "b": 252,
+      "g": 252,
+      "kind": "rgba",
+      "r": 252
+     },
+     "glassFieldActive": {
+      "a": 0.8,
+      "c": 0.004,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.945
+     },
+     "glassLens": {
+      "a": 0.03,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassLensDrop": {
+      "a": 0.11,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassRegular": {
+      "a": 0.6,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "glassRegularActive": {
+      "a": 0.85,
+      "c": 0.004,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.945
+     },
+     "glassSidebar": {
+      "a": 0.6,
+      "c": 0.0048,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.915
+     },
+     "glassWithin": {
+      "a": 0.06,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "glassWithinActive": {
+      "a": 0.11,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "hueAmber": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 62,
+      "kind": "oklch",
+      "l": 0.56
+     },
+     "hueBlue": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 250,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueCyan": {
+      "a": 1,
+      "c": 0.1344,
+      "h": 206,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "hueGreen": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 152,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "hueOrange": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 44,
+      "kind": "oklch",
+      "l": 0.55
+     },
+     "hueRed": {
+      "a": 1,
+      "c": 0.192,
+      "h": 26,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueRose": {
+      "a": 1,
+      "c": 0.168,
+      "h": 354,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "hueTeal": {
+      "a": 1,
+      "c": 0.1392,
+      "h": 175,
+      "kind": "oklch",
+      "l": 0.51
+     },
+     "hueViolet": {
+      "a": 1,
+      "c": 0.1584,
+      "h": 286,
+      "kind": "oklch",
+      "l": 0.53
+     },
+     "hueYellow": {
+      "a": 1,
+      "c": 0.1536,
+      "h": 86,
+      "kind": "oklch",
+      "l": 0.6
+     },
+     "info": {
+      "a": 1,
+      "c": 0.1632,
+      "h": 245,
+      "kind": "oklch",
+      "l": 0.52
+     },
+     "infoForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "ink": {
+      "a": 1,
+      "c": 0.0032,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "materialBottom": {
+      "a": 0.78,
+      "c": 0.004,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.96
+     },
+     "materialEdge": {
+      "a": 0.075,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialRim": {
+      "a": 0.58,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "materialShadow": {
+      "a": 0.12,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "materialTop": {
+      "a": 0.88,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "offline": {
+      "a": 1,
+      "c": 0.002,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.69
+     },
+     "placeholder": {
+      "a": 0.5,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "segmentLabel": {
+      "a": 1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "segmentThumb": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "segmentTrack": {
+      "a": 0.12,
+      "b": 128,
+      "g": 118,
+      "kind": "rgba",
+      "r": 118
+     },
+     "selectionHighlight": {
+      "a": 0.09,
+      "b": 67,
+      "g": 60,
+      "kind": "rgba",
+      "r": 60
+     },
+     "separator": {
+      "a": 0.15,
+      "b": 67,
+      "g": 60,
+      "kind": "rgba",
+      "r": 60
+     },
+     "shadow": {
+      "a": 0.22,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "sliderRail": {
+      "a": 0.1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "soft": {
+      "a": 1,
+      "c": 0.006,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.95
+     },
+     "success": {
+      "a": 1,
+      "b": 62,
+      "g": 142,
+      "kind": "rgba",
+      "r": 30
+     },
+     "successForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surface": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surfaceActive": {
+      "a": 1,
+      "c": 0.0064,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.92
+     },
+     "surfaceElevated": {
+      "a": 0.92,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     },
+     "surfaceHover": {
+      "a": 1,
+      "c": 0.006,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.95
+     },
+     "surfaceSecondary": {
+      "a": 1,
+      "c": 0.0056,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.962
+     },
+     "switchOn": {
+      "a": 1,
+      "c": 0.14,
+      "h": 52,
+      "kind": "oklch",
+      "l": 0.54
+     },
+     "switchTrack": {
+      "a": 0.12,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "tabSelection": {
+      "a": 0.1,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "tabWell": {
+      "a": 0,
+      "b": 0,
+      "g": 0,
+      "kind": "rgba",
+      "r": 0
+     },
+     "textMuted": {
+      "a": 1,
+      "c": 0.0036,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.57
+     },
+     "textPrimary": {
+      "a": 1,
+      "c": 0.0032,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.22
+     },
+     "textSecondary": {
+      "a": 1,
+      "c": 0.0036,
+      "h": 72,
+      "kind": "oklch",
+      "l": 0.43
+     },
+     "warning": {
+      "a": 1,
+      "b": 0,
+      "g": 96,
+      "kind": "rgba",
+      "r": 176
+     },
+     "warningForeground": {
+      "a": 1,
+      "b": 255,
+      "g": 255,
+      "kind": "rgba",
+      "r": 255
+     }
+    },
+    "fontFamilies": {
+     "display": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "mono": "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace",
+     "sans": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif"
+    },
+    "mode": "light",
+    "radii": {
+     "card": 26,
+     "control": 14,
+     "field": 14,
+     "inset": 14,
+     "panel": 34,
+     "pill": 999
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,18 @@
+# Grouping directories (packages/core, packages/themes, ...) are NOT packages themselves;
+# only their direct children are registered workspace packages.
+packages:
+  - packages/*/*
+  - crates/gpuix/packages/native
+  - crates/gpuix/packages/react
+  - apps/*
+  - examples/*
+  - benchmarks/*
+
+allowBuilds:
+  esbuild: true
+  koffi: true
+  '@swc/core': true
+
+overrides:
+  '@gpuix/native': 'workspace:*'
+  '@gpuix/react': 'workspace:*'

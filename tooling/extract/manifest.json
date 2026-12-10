@@ -1,0 +1,114 @@
+{
+  "$comment": "Allowlisted extraction from Haus. Run: node tooling/extract/run.ts --haus <path> [--rev <sha>]. Entries copy git-tracked files only.",
+  "source": {
+    "repository": "resonaura/haus",
+    "branch": "codex/platform",
+    "commit": "93580b8fd2dc20f051371cc98596ea3e2214e578"
+  },
+  "entries": [
+    {
+      "from": "packages/gpui/vendor/gpui",
+      "to": "crates/gpui",
+      "header": false
+    },
+    {
+      "from": "packages/gpui/vendor/gpuix",
+      "to": "crates/gpuix",
+      "header": false
+    },
+    {
+      "from": "packages/gpui/scripts",
+      "to": "tooling/upstream/scripts",
+      "header": false
+    },
+    {
+      "from": "packages/gpui/manifest.json",
+      "to": "tooling/upstream/manifest.json",
+      "header": false
+    },
+    {
+      "from": "apps/desktop/scripts/gpui/legacy",
+      "to": "packages/hosts/legacy/build",
+      "header": false
+    },
+    {
+      "from": "scripts/verify-pe-xp.mjs",
+      "to": "packages/hosts/legacy/verify/verify-pe-xp.mjs",
+      "header": false,
+      "patched": true
+    },
+    {
+      "from": "scripts/verify-pe-win95.mjs",
+      "to": "packages/hosts/legacy/verify/verify-pe-win95.mjs",
+      "header": false,
+      "patched": true
+    },
+    {
+      "from": "scripts/pe",
+      "to": "packages/hosts/legacy/verify/pe",
+      "header": false
+    },
+    {
+      "from": ".github/workflows/gpui-legacy-windows.yml",
+      "to": ".github/workflows/legacy-windows.haus-reference.yml",
+      "header": false
+    },
+    {
+      "from": "packages/ui/src/shaders/liquid-glass.wgsl",
+      "to": "packages/graphics/shaders/src/wgsl/liquid-glass.wgsl",
+      "header": false
+    },
+    {
+      "from": "packages/ui/src/shaders/glass-rim.wgsl",
+      "to": "packages/graphics/shaders/src/wgsl/glass-rim.wgsl",
+      "header": false
+    },
+    {
+      "from": "packages/ui/src/shaders/progressive-blur.wgsl",
+      "to": "packages/graphics/shaders/src/wgsl/progressive-blur.wgsl",
+      "header": false
+    },
+    {
+      "from": "packages/ui/src/shaders/continuous-corner.glsl",
+      "to": "packages/graphics/shaders/src/glsl/continuous-corner.glsl",
+      "header": false
+    },
+    {
+      "from": "packages/ui/src/renderers/shader/wgsl-lexer.ts",
+      "to": "packages/graphics/shaders/src/transpile/wgsl-lexer.ts",
+      "header": true
+    },
+    {
+      "from": "packages/ui/src/renderers/shader/wgsl-to-glsl.ts",
+      "to": "packages/graphics/shaders/src/transpile/wgsl-to-glsl.ts",
+      "header": true
+    },
+    {
+      "from": "packages/ui/src/renderers/shader/glsl-prelude.ts",
+      "to": "packages/graphics/shaders/src/transpile/glsl-prelude.ts",
+      "header": true
+    },
+    {
+      "from": "packages/ui/src/generated/compiled-shaders.ts",
+      "to": "packages/graphics/shaders/src/generated/compiled.ts",
+      "header": true,
+      "patched": true
+    },
+    {
+      "from": "packages/ui/src/ir",
+      "to": "packages/core/ir/src",
+      "header": true,
+      "patched": true
+    },
+    {
+      "from": "packages/ui/src/tokens/controls.ts",
+      "to": "packages/themes/mizu/src/controls.ts",
+      "header": true,
+      "patched": true
+    }
+  ],
+  "protect": [
+    "crates/gpui/crates/gpui_windows_legacy/src/renderer/soft/pal8_tests.rs",
+    "crates/gpui/crates/gpui_windows_legacy/src/renderer/soft/liquid_glass_tests.rs"
+  ]
+}

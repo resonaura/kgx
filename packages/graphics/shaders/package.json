@@ -1,0 +1,36 @@
+{
+  "name": "@kazumigx/shaders",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Canonical KazumiGX shader sources (WGSL/GLSL), compiled constants, and the WGSL→GLSL transpiler.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./transpile": {
+      "types": "./src/transpile/index.ts",
+      "development": "./src/transpile/index.ts",
+      "default": "./dist/transpile/index.js"
+    },
+    "./sources/*": "./src/*"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "compile": "node --import ../../../tooling/node/ts-resolve.ts scripts/compile.ts",
+    "compile:check": "node --import ../../../tooling/node/ts-resolve.ts scripts/compile.ts --check"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2"
+  }
+}

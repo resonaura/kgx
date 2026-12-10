@@ -1,0 +1,14 @@
+node_modules
+dist
+out
+coverage
+target
+crates
+pnpm-lock.yaml
+.turbo
+packages/hosts/legacy/build
+packages/hosts/legacy/verify
+tooling/upstream
+.github/workflows/legacy-windows.haus-reference.yml
+packages/*/*/test/fixtures
+packages/graphics/shaders/src/generated
