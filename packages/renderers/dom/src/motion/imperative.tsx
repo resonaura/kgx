@@ -1,59 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { px } from '@kazumigx/ir';
-import type { UiStyleSpec } from '@kazumigx/ir';
+import { mergeMotionLayerIntoStyle } from '@kazumigx/host';
 import type { HostBoxProps, HostMotionLayerHandle, ImperativeLayerValues } from '@kazumigx/host';
 import { assignRef } from '@kazumigx/host';
 import { notifyDomShaderBackdrop } from '../shader/manager.js';
 
-export function mergeMotionLayerIntoStyle(
-  style: UiStyleSpec | undefined,
-  layer: ImperativeLayerValues | undefined,
-): UiStyleSpec | undefined {
-  if (!layer) return style;
-  const tx = (layer.left ?? 0) + (layer.x ?? 0);
-  const ty = (layer.top ?? 0) + (layer.y ?? 0);
-  const hasTranslate =
-    layer.left !== undefined ||
-    layer.top !== undefined ||
-    layer.x !== undefined ||
-    layer.y !== undefined;
-  const hasScale =
-    layer.scale !== undefined || layer.scaleX !== undefined || layer.scaleY !== undefined;
-  const baseInset = style?.layout?.inset;
-  const nextInset =
-    baseInset && (layer.left !== undefined || layer.top !== undefined)
-      ? {
-          ...baseInset,
-          ...(layer.left !== undefined ? { left: px(0) } : {}),
-          ...(layer.top !== undefined ? { top: px(0) } : {}),
-        }
-      : baseInset;
-  return {
-    ...style,
-    layout: {
-      ...style?.layout,
-      ...(nextInset !== undefined ? { inset: nextInset } : {}),
-      ...(layer.width !== undefined ? { width: { unit: 'px' as const, value: layer.width } } : {}),
-      ...(layer.height !== undefined
-        ? { height: { unit: 'px' as const, value: layer.height } }
-        : {}),
-    },
-    ...(layer.opacity !== undefined ? { opacity: layer.opacity } : {}),
-    ...(hasTranslate || hasScale
-      ? {
-          transform: {
-            ...style?.transform,
-            ...(hasTranslate ? { translateX: tx, translateY: ty } : {}),
-            ...(layer.scale !== undefined ? { scale: layer.scale } : {}),
-            ...(layer.scaleX !== undefined ? { scaleX: layer.scaleX } : {}),
-            ...(layer.scaleY !== undefined ? { scaleY: layer.scaleY } : {}),
-          },
-        }
-      : {}),
-  };
-}
+export { mergeMotionLayerIntoStyle };
 
 function formatTransform(state: ImperativeLayerValues): string {
   const parts: string[] = [];

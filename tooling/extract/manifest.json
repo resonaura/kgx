@@ -236,6 +236,66 @@
       "from": "packages/ui/src/web/ambient.ts",
       "to": "packages/renderers/dom/src/media/ambient.ts",
       "header": true
+    },
+    {
+      "from": "packages/ui/src/gpui/vector.ts",
+      "to": "packages/core/host/src/vector.ts",
+      "header": true,
+      "rewrites": [["'\\.\\./renderers/host-media\\.js'", "'./host-media.js'"]]
+    },
+    {
+      "from": "packages/ui/src/renderers/react-native.ts",
+      "to": "packages/renderers/native/src/react-native.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'\\./(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        ["'\\./motion/imperative\\.js'", "'@kazumigx/host'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/renderers/native-ir.ts",
+      "to": "packages/renderers/native/src/native-ir.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'\\./(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        ["'\\./motion/imperative\\.js'", "'@kazumigx/host'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/renderers/native-host.ts",
+      "to": "packages/renderers/native/src/native-host.ts",
+      "header": true,
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        [
+          "'\\./(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        ["'\\./motion/imperative\\.js'", "'@kazumigx/host'"]
+      ]
+    },
+    {
+      "from": "packages/ui/src/native",
+      "to": "packages/renderers/native/src",
+      "header": true,
+      "exclude": ["index.ts"],
+      "rewrites": [
+        ["'(?:\\.\\./)+ir/[a-z-]+\\.js'", "'@kazumigx/ir'"],
+        ["'(?:\\.\\./)+renderers/(react-native|native-ir)\\.js'", "'./$1.js'"],
+        [
+          "'(?:\\.\\./)+renderers/(?:contract|host|host-events|host-media|scroll-handle|scroll-shadow|typography|motion/imperative)\\.js'",
+          "'@kazumigx/host'"
+        ],
+        ["'\\.\\./gpui/vector\\.js'", "'@kazumigx/host'"]
+      ]
     }
   ],
   "protect": [
@@ -244,6 +304,7 @@
     "packages/renderers/dom/src/dom-host.tsx",
     "packages/renderers/dom/src/video.tsx",
     "packages/renderers/dom/src/dom-liquid-glass.tsx",
-    "packages/renderers/dom/src/shader/index.ts"
+    "packages/renderers/dom/src/shader/index.ts",
+    "packages/renderers/dom/src/motion/imperative.tsx"
   ]
 }

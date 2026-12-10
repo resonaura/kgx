@@ -1,0 +1,2774 @@
+{
+ "rn/dark": {
+  "component": "View",
+  "kind": "surface",
+  "id": "root",
+  "style": {
+   "flexDirection": "column",
+   "gap": 8,
+   "paddingTop": 16,
+   "paddingRight": 16,
+   "paddingBottom": 16,
+   "paddingLeft": 16,
+   "backgroundColor": "rgb(0, 0, 0)"
+  },
+  "props": {},
+  "events": {},
+  "children": [
+   {
+    "component": "Text",
+    "kind": "text",
+    "style": {
+     "fontSize": 15,
+     "fontWeight": "600"
+    },
+    "props": {},
+    "events": {},
+    "children": [
+     "Hello"
+    ]
+   },
+   {
+    "component": "Text",
+    "kind": "heading",
+    "style": {},
+    "props": {},
+    "events": {},
+    "children": [
+     "Title"
+    ]
+   },
+   {
+    "component": "Pressable",
+    "kind": "button",
+    "style": {
+     "borderTopLeftRadius": 999,
+     "borderTopRightRadius": 999,
+     "borderBottomRightRadius": 999,
+     "borderBottomLeftRadius": 999,
+     "borderCurve": "circular",
+     "backgroundColor": "rgba(255, 255, 255, 0)"
+    },
+    "props": {},
+    "events": {},
+    "children": [
+     "Go"
+    ]
+   },
+   {
+    "component": "ShaderSurfaceView",
+    "kind": "surface",
+    "style": {
+     "borderTopLeftRadius": 26,
+     "borderTopRightRadius": 26,
+     "borderBottomRightRadius": 26,
+     "borderBottomLeftRadius": 26,
+     "borderCurve": "continuous",
+     "backgroundColor": "rgba(60, 60, 60, 0.78)"
+    },
+    "props": {},
+    "events": {},
+    "backdropEffect": {
+     "blurRadius": 12,
+     "saturation": 1.35,
+     "vibrancy": "regular",
+     "tintColor": {
+      "kind": "token",
+      "name": "materialTop"
+     },
+     "tintOpacity": 0.24
+    },
+    "shaderPass": {
+     "id": "haus.liquid-glass.v1",
+     "stage": "backdrop",
+     "samplesBackdrop": true,
+     "uniforms": {
+      "resolution": {
+       "type": "builtin",
+       "source": "resolution"
+      },
+      "cornerRadius": {
+       "type": "builtin",
+       "source": "cornerRadius"
+      },
+      "cornerExponent": {
+       "type": "f32",
+       "value": 1.4
+      },
+      "refractionStrength": {
+       "type": "f32",
+       "value": 16
+      },
+      "dispersion": {
+       "type": "f32",
+       "value": 0.65
+      },
+      "magnification": {
+       "type": "f32",
+       "value": 1
+      },
+      "saturation": {
+       "type": "f32",
+       "value": 1.35
+      },
+      "blurRadius": {
+       "type": "f32",
+       "value": 12
+      },
+      "tintOpacity": {
+       "type": "f32",
+       "value": 0.24
+      },
+      "tintColor": {
+       "type": "color",
+       "value": {
+        "kind": "token",
+        "name": "materialTop"
+       }
+      }
+     },
+     "targets": {
+      "wgsl": "// Haus Liquid Glass optical refraction, prism dispersion, magnification, and rim lighting WGSL shader.\n// Canonical single source shared across GPUIX (Metal/wgpu) and Web/Electron (WebGL2 -> SVG backdrop filter).\n\nfn haus_glass_shape(point: vec2<f32>, half_size: vec2<f32>, radius: f32) -> vec3<f32> {\n    let r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);\n    let extent = r * 1.5286649465560913;\n    let blend = clamp((half_size / r - vec2<f32>(1.52866)) / -0.52866, vec2<f32>(0.0), vec2<f32>(1.0));\n    let normal_extent = mix(extent, r, max(blend.x, blend.y));\n    let corner = abs(point) - half_size + vec2<f32>(normal_extent);\n    let q = max((abs(point) - half_size + vec2<f32>(extent)) / extent, vec2<f32>(0.0));\n    let major = max(q.x, q.y);\n    let minor = min(q.x, q.y);\n    let t = select(0.0, clamp(minor / major, 0.0, 1.0), major > 0.0);\n    let polynomial = (((3.1560099124908447 - t * 0.9260540008544922) * t\n        - 3.6412200927734375) * t + 1.268030047416687) * t + 0.2685309946537018;\n    let magnitude = length(q);\n    let continuous = magnitude + 1.0 - 1.0 / (1.0 - t * t * clamp(magnitude, 0.0, 1.0) * polynomial);\n    let circular = length(max(q * 1.5286649465560913 - vec2<f32>(0.5286650061607361), vec2<f32>(0.0)))\n        * 0.6541655659675598 + 0.3458344340324402;\n    let orientation = select(-1.0, 1.0, q.y > q.x);\n    let weight = clamp(0.5 - orientation + orientation * t, 0.0, 1.0);\n    let distances = mix(vec2<f32>(continuous), vec2<f32>(circular), blend);\n    let dist = (mix(distances.x, distances.y, weight) - 1.0) * extent\n        + min(max(corner.x, corner.y), 0.0);\n    let n_raw = max(corner, vec2<f32>(0.0));\n    let n_len = length(n_raw);\n    let fallback_n = select(vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 0.0), corner.x > corner.y);\n    let n_dir = select(fallback_n, n_raw / max(n_len, 0.0001), n_len > 0.0);\n    let point_sign = vec2<f32>(\n        select(-1.0, 1.0, point.x >= 0.0),\n        select(-1.0, 1.0, point.y >= 0.0),\n    );\n    return vec3<f32>(dist, n_dir * point_sign);\n}\n\nfn haus_apply_saturation(col: vec3<f32>, sat: f32) -> vec3<f32> {\n    let luma = dot(col, vec3<f32>(0.2126, 0.7152, 0.0722));\n    return mix(vec3<f32>(luma), col, sat);\n}\n\nfn haus_rim_band(\n    distance_inside: f32,\n    height: f32,\n    curvature: f32,\n    angular: f32,\n    amount: f32,\n    aa_width: f32,\n) -> f32 {\n    let x = clamp(distance_inside / height, 0.0, 1.0);\n    let step_falloff = select(0.0, 1.0, x < 1.0);\n    let falloff = mix(step_falloff, 1.0 - x, curvature);\n    let band_cov = clamp(distance_inside / aa_width + 0.5, 0.0, 1.0)\n        * clamp((height - distance_inside) / aa_width + 0.5, 0.0, 1.0);\n    let a = falloff * band_cov * angular;\n    let bias = 1.0 / max(amount, 0.001) - 2.0;\n    return a / max(1.0 + bias * (1.0 - a), 0.0001);\n}\n\nfn haus_glass_rim(distance_inside: f32, outward_normal: vec2<f32>, aa_width: f32) -> f32 {\n    let facing = abs(outward_normal.y);\n    let spread = cos(1.523526992886717);\n    let diffuse_spread = cos(0.9902925090802006);\n    let angular = clamp((facing - spread) / (1.0 - spread), 0.0, 1.0);\n    let diffuse_angular = clamp((facing - diffuse_spread) / (1.0 - diffuse_spread), 0.0, 1.0);\n    let aa = max(aa_width, 0.0001);\n    return haus_rim_band(distance_inside, 1.0, 0.75, angular, 0.5, aa)\n        + haus_rim_band(distance_inside, 8.0, 1.0, diffuse_angular, 0.07500000298023224, aa);\n}\n\nfn haus_glass_rim_composite(material: vec3<f32>, intensity: f32, is_dark: f32) -> vec3<f32> {\n    let dark_light = vec3<f32>(\n        dot(material, vec3<f32>(1.09375, -0.357666015625, -0.0360107421875)),\n        dot(material, vec3<f32>(-0.1063232421875, 0.84228515625, -0.036102294921875)),\n        dot(material, vec3<f32>(-0.10638427734375, -0.357421875, 1.1640625)),\n    ) + vec3<f32>(0.25);\n    let light_light = vec3<f32>(\n        dot(material, vec3<f32>(1.2626953125, -0.238525390625, -0.0240020751953125)),\n        dot(material, vec3<f32>(-0.07080078125, 1.0947265625, -0.0240936279296875)),\n        dot(material, vec3<f32>(-0.0709228515625, -0.23828125, 1.3095703125)),\n    ) + vec3<f32>(0.199951171875);\n    let light = clamp(mix(light_light, dark_light, is_dark), vec3<f32>(-0.75), vec3<f32>(1.0));\n    return mix(material, light, intensity);\n}\n\nfn haus_bevel_disp(inside_px: f32, z_r: f32, ior: f32) -> f32 {\n    let u = clamp(1.0 - (inside_px / z_r), 0.0, 1.0);\n    // Smooth C1/C2 Hermite dome profile + meniscus lip taper so 1px lines bend\n    // continuously across the rim instead of snapping across a 1px cliff.\n    let u_smooth = u * u * (3.0 - 2.0 * u);\n    let meniscus = smoothstep(0.0, 2.8, inside_px);\n    let sin_i = u_smooth * 0.86;\n    let theta_i = asin(sin_i);\n    let theta_t = asin(clamp(sin_i / ior, -0.999, 0.999));\n    return tan(theta_i - theta_t) * 1.32 * meniscus;\n}\n\nfn shade(input: ShaderInput) -> vec4<f32> {\n    let sz = max(input.size, vec2<f32>(1.0));\n    let half_size = sz * 0.5;\n    let p = (input.uv - vec2<f32>(0.5)) * sz;\n\n    var quad_radius = select(input.corner_radii.z, input.corner_radii.y, p.y < 0.0);\n    if p.x < 0.0 {\n        quad_radius = select(input.corner_radii.w, input.corner_radii.x, p.y < 0.0);\n    }\n    let explicit_radius = input.params[0].x;\n    let corner_r = select(quad_radius, explicit_radius, explicit_radius > 0.0);\n\n    let shape = haus_glass_shape(p, half_size, corner_r);\n    let sdf = shape.x;\n    let inside = -sdf;\n    let aa = 1.0 / max(input.scale_factor, 1.0);\n    let aa_mask = 1.0 - smoothstep(-aa * 0.8, aa * 0.8, sdf);\n    if aa_mask <= 0.001 {\n        return vec4<f32>(0.0);\n    }\n\n    let bevel_width = input.params[0].y;\n    let ior = max(input.params[0].z, 1.05);\n    let refraction_dial = input.params[0].w;\n    let dispersion = input.params[1].x;\n    let saturation = input.params[1].y;\n    let specular_dial = input.params[1].z;\n    let edge_highlight = input.params[1].w;\n    let darkened_edge = input.params[2].x;\n    let native_rim = input.params[2].y;\n    let tint_opacity = clamp(input.params[2].z, 0.0, 1.0);\n    let is_dark = clamp(input.params[2].w, 0.0, 1.0);\n    let raw_mag = input.params[3].x;\n    let magnification = select(1.0, clamp(raw_mag, 0.5, 2.5), raw_mag > 0.01);\n\n    let z_r = max(bevel_width, 4.0);\n    // Smooth central-difference SDF gradient avoids corner/axis normal kinks on 1px lines.\n    let grad_eps = 0.75;\n    let sdf_dx = haus_glass_shape(p + vec2<f32>(grad_eps, 0.0), half_size, corner_r).x\n        - haus_glass_shape(p - vec2<f32>(grad_eps, 0.0), half_size, corner_r).x;\n    let sdf_dy = haus_glass_shape(p + vec2<f32>(0.0, grad_eps), half_size, corner_r).x\n        - haus_glass_shape(p - vec2<f32>(0.0, grad_eps), half_size, corner_r).x;\n    let grad_raw = vec2<f32>(sdf_dx, sdf_dy);\n    let grad_len = length(grad_raw);\n    let n_edge = select(\n        normalize(shape.yz + vec2<f32>(0.0001)),\n        grad_raw / max(grad_len, 0.0001),\n        grad_len > 0.0001,\n    );\n    let norm_p = clamp(p / max(half_size, vec2<f32>(1.0)), vec2<f32>(-1.0), vec2<f32>(1.0));\n    let n_corner = normalize(norm_p + vec2<f32>(0.0001));\n    let n_out = normalize(n_edge * 0.88 + n_corner * 0.12);\n\n    let zoom_factor = 1.0 - (1.0 / magnification);\n    let edge_amount = min(z_r * 1.25, 20.0) * refraction_dial;\n    let refr_sign = select(-1.0, 1.0, refraction_dial >= 0.0);\n\n    var frosted = vec3<f32>(0.0);\n    if inside < z_r + 1.0 && abs(refraction_dial) > 0.001 {\n        // 8-Rooks stratified subpixel ray-bundle supersampling strictly within the 1x1 pixel\n        // aperture: eliminates 1px line stair-stepping under bevel compression with zero blur.\n        var rook_offsets = array<vec2<f32>, 8>(\n            vec2<f32>(-0.4375, -0.1875),\n            vec2<f32>(-0.3125,  0.3125),\n            vec2<f32>(-0.1875, -0.4375),\n            vec2<f32>(-0.0625,  0.0625),\n            vec2<f32>( 0.0625, -0.3125),\n            vec2<f32>( 0.1875,  0.4375),\n            vec2<f32>( 0.3125, -0.0625),\n            vec2<f32>( 0.4375,  0.1875),\n        );\n        var acc = vec3<f32>(0.0);\n        for (var i: i32 = 0; i < 8; i = i + 1) {\n            let sub_delta = rook_offsets[i];\n            let p_sub = p + sub_delta;\n            let inside_sub = max(inside - dot(sub_delta, n_edge), 0.0);\n            let disp_sub = haus_bevel_disp(inside_sub, z_r, ior);\n            let zoom_sub = -p_sub * zoom_factor;\n            let refr_sub = zoom_sub - n_out * (disp_sub * edge_amount);\n            let chroma_sub = -n_out * (refr_sign * disp_sub * 3.8 * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);\n            let base_sub = p_sub + half_size + refr_sub;\n            let uv_r = clamp((base_sub + chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            let uv_g = clamp(base_sub / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            let uv_b = clamp((base_sub - chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            acc += vec3<f32>(\n                sample_backdrop(uv_r).r,\n                sample_backdrop(uv_g).g,\n                sample_backdrop(uv_b).b,\n            );\n        }\n        frosted = acc * 0.125;\n    } else {\n        let disp_edge = haus_bevel_disp(inside, z_r, ior);\n        let zoom_disp = -p * zoom_factor;\n        let refr = zoom_disp - n_out * (disp_edge * edge_amount);\n        let chroma = -n_out * (refr_sign * disp_edge * 3.8 * dispersion) - p * (zoom_factor * 0.08 * dispersion);\n        let uv_r = clamp((p + half_size + refr + chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        let uv_g = clamp((p + half_size + refr) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        let uv_b = clamp((p + half_size + refr - chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        frosted = vec3<f32>(\n            sample_backdrop(uv_r).r,\n            sample_backdrop(uv_g).g,\n            sample_backdrop(uv_b).b,\n        );\n    }\n\n    var col = haus_apply_saturation(frosted, saturation);\n    col = mix(col, input.colors[0].rgb, tint_opacity);\n\n    // GPUI screen space is y-down, so top-left key light points along (+0.7071, +0.7071).\n    let l_key = vec2<f32>(0.7071, 0.7071);\n    let l_fill = vec2<f32>(-0.7071, -0.7071);\n    let a_key = clamp(dot(-n_out, l_key) + 0.35, 0.0, 1.0);\n    let a_fill = clamp(dot(-n_out, l_fill) + 0.15, 0.0, 1.0) * 0.25;\n    let edge_dist = max(inside, 0.0);\n    let hairline_diff = (edge_dist - 0.45) / 0.35;\n    let hairline = exp(-(hairline_diff * hairline_diff));\n    let total_hl = hairline * (a_key * 0.42 + a_fill * 0.15) * specular_dial;\n    let rim_diff = (edge_dist - 0.65) / 1.1;\n    let edge_rim = exp(-(rim_diff * rim_diff)) * (a_key * 0.65 + a_fill * 0.25 + 0.18) * edge_highlight;\n    let dark_diff = (edge_dist - 0.85) / 1.4;\n    let dark_rim = exp(-(dark_diff * dark_diff)) * darkened_edge;\n\n    var fin = col * (1.0 - dark_rim);\n    if native_rim > 0.5 {\n        let rim_light = haus_glass_rim(edge_dist, n_edge, aa);\n        fin = haus_glass_rim_composite(fin, rim_light, is_dark);\n    } else {\n        fin += (vec3<f32>(1.0) - col) * min(total_hl + edge_rim, 0.95);\n    }\n\n    fin += vec3<f32>((interleaved_noise(input.frag_coord) - 0.5) / 255.0);\n    return vec4<f32>(clamp(fin, vec3<f32>(0.0), vec3<f32>(1.0)), aa_mask);\n}",
+      "glsl": "vec3 haus_glass_shape(vec2 point, vec2 half_size, float radius) {\n    float r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);\n    float extent = r * 1.5286649465560913;\n    vec2 blend = clamp((half_size / r - vec2(1.52866)) / -0.52866, vec2(0.0), vec2(1.0));\n    float normal_extent = mix(extent, r, max(blend.x, blend.y));\n    vec2 corner = abs(point) - half_size + vec2(normal_extent);\n    vec2 q = max((abs(point) - half_size + vec2(extent)) / extent, vec2(0.0));\n    float major = max(q.x, q.y);\n    float minor = min(q.x, q.y);\n    float t = gpui_select(0.0, clamp(minor / major, 0.0, 1.0), major > 0.0);\n    float polynomial = (((3.1560099124908447 - t * 0.9260540008544922) * t - 3.6412200927734375) * t + 1.268030047416687) * t + 0.2685309946537018;\n    float magnitude = length(q);\n    float continuous = magnitude + 1.0 - 1.0 / (1.0 - t * t * clamp(magnitude, 0.0, 1.0) * polynomial);\n    float circular = length(max(q * 1.5286649465560913 - vec2(0.5286650061607361), vec2(0.0))) * 0.6541655659675598 + 0.3458344340324402;\n    float orientation = gpui_select(-1.0, 1.0, q.y > q.x);\n    float weight = clamp(0.5 - orientation + orientation * t, 0.0, 1.0);\n    vec2 distances = mix(vec2(continuous), vec2(circular), blend);\n    float dist = (mix(distances.x, distances.y, weight) - 1.0) * extent + min(max(corner.x, corner.y), 0.0);\n    vec2 n_raw = max(corner, vec2(0.0));\n    float n_len = length(n_raw);\n    vec2 fallback_n = gpui_select(vec2(0.0, 1.0), vec2(1.0, 0.0), corner.x > corner.y);\n    vec2 n_dir = gpui_select(fallback_n, n_raw / max(n_len, 0.0001), n_len > 0.0);\n    vec2 point_sign = vec2(gpui_select(-1.0, 1.0, point.x >= 0.0), gpui_select(-1.0, 1.0, point.y >= 0.0));\n    return vec3(dist, n_dir * point_sign);\n}\n\nvec3 haus_apply_saturation(vec3 col, float sat) {\n    float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));\n    return mix(vec3(luma), col, sat);\n}\n\nfloat haus_rim_band(float distance_inside, float height, float curvature, float angular, float amount, float aa_width) {\n    float x = clamp(distance_inside / height, 0.0, 1.0);\n    float step_falloff = gpui_select(0.0, 1.0, x < 1.0);\n    float falloff = mix(step_falloff, 1.0 - x, curvature);\n    float band_cov = clamp(distance_inside / aa_width + 0.5, 0.0, 1.0) * clamp((height - distance_inside) / aa_width + 0.5, 0.0, 1.0);\n    float a = falloff * band_cov * angular;\n    float bias = 1.0 / max(amount, 0.001) - 2.0;\n    return a / max(1.0 + bias * (1.0 - a), 0.0001);\n}\n\nfloat haus_glass_rim(float distance_inside, vec2 outward_normal, float aa_width) {\n    float facing = abs(outward_normal.y);\n    float spread = cos(1.523526992886717);\n    float diffuse_spread = cos(0.9902925090802006);\n    float angular = clamp((facing - spread) / (1.0 - spread), 0.0, 1.0);\n    float diffuse_angular = clamp((facing - diffuse_spread) / (1.0 - diffuse_spread), 0.0, 1.0);\n    float aa = max(aa_width, 0.0001);\n    return haus_rim_band(distance_inside, 1.0, 0.75, angular, 0.5, aa) + haus_rim_band(distance_inside, 8.0, 1.0, diffuse_angular, 0.07500000298023224, aa);\n}\n\nvec3 haus_glass_rim_composite(vec3 material, float intensity, float is_dark) {\n    vec3 dark_light = vec3(dot(material, vec3(1.09375, -0.357666015625, -0.0360107421875)), dot(material, vec3(-0.1063232421875, 0.84228515625, -0.036102294921875)), dot(material, vec3(-0.10638427734375, -0.357421875, 1.1640625))) + vec3(0.25);\n    vec3 light_light = vec3(dot(material, vec3(1.2626953125, -0.238525390625, -0.0240020751953125)), dot(material, vec3(-0.07080078125, 1.0947265625, -0.0240936279296875)), dot(material, vec3(-0.0709228515625, -0.23828125, 1.3095703125))) + vec3(0.199951171875);\n    vec3 light = clamp(mix(light_light, dark_light, is_dark), vec3(-0.75), vec3(1.0));\n    return mix(material, light, intensity);\n}\n\nfloat haus_bevel_disp(float inside_px, float z_r, float ior) {\n    float u = clamp(1.0 - (inside_px / z_r), 0.0, 1.0);\n    float u_smooth = u * u * (3.0 - 2.0 * u);\n    float meniscus = smoothstep(0.0, 2.8, inside_px);\n    float sin_i = u_smooth * 0.86;\n    float theta_i = asin(sin_i);\n    float theta_t = asin(clamp(sin_i / ior, -0.999, 0.999));\n    return tan(theta_i - theta_t) * 1.32 * meniscus;\n}\n\nvec4 shade(ShaderInput wgsl_input) {\n    vec2 sz = max(wgsl_input.size, vec2(1.0));\n    vec2 half_size = sz * 0.5;\n    vec2 p = (wgsl_input.uv - vec2(0.5)) * sz;\n    float quad_radius = gpui_select(wgsl_input.corner_radii.z, wgsl_input.corner_radii.y, p.y < 0.0);\n    if (p.x < 0.0) {\n        quad_radius = gpui_select(wgsl_input.corner_radii.w, wgsl_input.corner_radii.x, p.y < 0.0);\n    }\n    float explicit_radius = wgsl_input.params[0].x;\n    float corner_r = gpui_select(quad_radius, explicit_radius, explicit_radius > 0.0);\n    vec3 shape = haus_glass_shape(p, half_size, corner_r);\n    float sdf = shape.x;\n    float inside = -sdf;\n    float aa = 1.0 / max(wgsl_input.scale_factor, 1.0);\n    float aa_mask = 1.0 - smoothstep(-aa * 0.8, aa * 0.8, sdf);\n    if (aa_mask <= 0.001) {\n        return vec4(0.0);\n    }\n    float bevel_width = wgsl_input.params[0].y;\n    float ior = max(wgsl_input.params[0].z, 1.05);\n    float refraction_dial = wgsl_input.params[0].w;\n    float dispersion = wgsl_input.params[1].x;\n    float saturation = wgsl_input.params[1].y;\n    float specular_dial = wgsl_input.params[1].z;\n    float edge_highlight = wgsl_input.params[1].w;\n    float darkened_edge = wgsl_input.params[2].x;\n    float native_rim = wgsl_input.params[2].y;\n    float tint_opacity = clamp(wgsl_input.params[2].z, 0.0, 1.0);\n    float is_dark = clamp(wgsl_input.params[2].w, 0.0, 1.0);\n    float raw_mag = wgsl_input.params[3].x;\n    float magnification = gpui_select(1.0, clamp(raw_mag, 0.5, 2.5), raw_mag > 0.01);\n    float z_r = max(bevel_width, 4.0);\n    float grad_eps = 0.75;\n    float sdf_dx = haus_glass_shape(p + vec2(grad_eps, 0.0), half_size, corner_r).x - haus_glass_shape(p - vec2(grad_eps, 0.0), half_size, corner_r).x;\n    float sdf_dy = haus_glass_shape(p + vec2(0.0, grad_eps), half_size, corner_r).x - haus_glass_shape(p - vec2(0.0, grad_eps), half_size, corner_r).x;\n    vec2 grad_raw = vec2(sdf_dx, sdf_dy);\n    float grad_len = length(grad_raw);\n    vec2 n_edge = gpui_select(normalize(shape.yz + vec2(0.0001)), grad_raw / max(grad_len, 0.0001), grad_len > 0.0001);\n    vec2 norm_p = clamp(p / max(half_size, vec2(1.0)), vec2(-1.0), vec2(1.0));\n    vec2 n_corner = normalize(norm_p + vec2(0.0001));\n    vec2 n_out = normalize(n_edge * 0.88 + n_corner * 0.12);\n    float zoom_factor = 1.0 - (1.0 / magnification);\n    float edge_amount = min(z_r * 1.25, 20.0) * refraction_dial;\n    float refr_sign = gpui_select(-1.0, 1.0, refraction_dial >= 0.0);\n    vec3 frosted = vec3(0.0);\n    if (inside < z_r + 1.0 && abs(refraction_dial) > 0.001) {\n        vec2 rook_offsets[8] = vec2[8](vec2(-0.4375, -0.1875), vec2(-0.3125, 0.3125), vec2(-0.1875, -0.4375), vec2(-0.0625, 0.0625), vec2(0.0625, -0.3125), vec2(0.1875, 0.4375), vec2(0.3125, -0.0625), vec2(0.4375, 0.1875));\n        vec3 acc = vec3(0.0);\n        for (int i = 0; i < 8; i = i + 1) {\n            vec2 sub_delta = rook_offsets[i];\n            vec2 p_sub = p + sub_delta;\n            float inside_sub = max(inside - dot(sub_delta, n_edge), 0.0);\n            float disp_sub = haus_bevel_disp(inside_sub, z_r, ior);\n            vec2 zoom_sub = -p_sub * zoom_factor;\n            vec2 refr_sub = zoom_sub - n_out * (disp_sub * edge_amount);\n            vec2 chroma_sub = -n_out * (refr_sign * disp_sub * 3.8 * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);\n            vec2 base_sub = p_sub + half_size + refr_sub;\n            vec2 uv_r = clamp((base_sub + chroma_sub) / sz, vec2(0.0), vec2(1.0));\n            vec2 uv_g = clamp(base_sub / sz, vec2(0.0), vec2(1.0));\n            vec2 uv_b = clamp((base_sub - chroma_sub) / sz, vec2(0.0), vec2(1.0));\n            acc += vec3(sample_backdrop(uv_r).r, sample_backdrop(uv_g).g, sample_backdrop(uv_b).b);\n        }\n        frosted = acc * 0.125;\n    } else {\n        float disp_edge = haus_bevel_disp(inside, z_r, ior);\n        vec2 zoom_disp = -p * zoom_factor;\n        vec2 refr = zoom_disp - n_out * (disp_edge * edge_amount);\n        vec2 chroma = -n_out * (refr_sign * disp_edge * 3.8 * dispersion) - p * (zoom_factor * 0.08 * dispersion);\n        vec2 uv_r = clamp((p + half_size + refr + chroma) / sz, vec2(0.0), vec2(1.0));\n        vec2 uv_g = clamp((p + half_size + refr) / sz, vec2(0.0), vec2(1.0));\n        vec2 uv_b = clamp((p + half_size + refr - chroma) / sz, vec2(0.0), vec2(1.0));\n        frosted = vec3(sample_backdrop(uv_r).r, sample_backdrop(uv_g).g, sample_backdrop(uv_b).b);\n    }\n    vec3 col = haus_apply_saturation(frosted, saturation);\n    col = mix(col, wgsl_input.colors[0].rgb, tint_opacity);\n    vec2 l_key = vec2(0.7071, 0.7071);\n    vec2 l_fill = vec2(-0.7071, -0.7071);\n    float a_key = clamp(dot(-n_out, l_key) + 0.35, 0.0, 1.0);\n    float a_fill = clamp(dot(-n_out, l_fill) + 0.15, 0.0, 1.0) * 0.25;\n    float edge_dist = max(inside, 0.0);\n    float hairline_diff = (edge_dist - 0.45) / 0.35;\n    float hairline = exp(-(hairline_diff * hairline_diff));\n    float total_hl = hairline * (a_key * 0.42 + a_fill * 0.15) * specular_dial;\n    float rim_diff = (edge_dist - 0.65) / 1.1;\n    float edge_rim = exp(-(rim_diff * rim_diff)) * (a_key * 0.65 + a_fill * 0.25 + 0.18) * edge_highlight;\n    float dark_diff = (edge_dist - 0.85) / 1.4;\n    float dark_rim = exp(-(dark_diff * dark_diff)) * darkened_edge;\n    vec3 fin = col * (1.0 - dark_rim);\n    if (native_rim > 0.5) {\n        float rim_light = haus_glass_rim(edge_dist, n_edge, aa);\n        fin = haus_glass_rim_composite(fin, rim_light, is_dark);\n    } else {\n        fin += (vec3(1.0) - col) * min(total_hl + edge_rim, 0.95);\n    }\n    fin += vec3((interleaved_noise(wgsl_input.frag_coord) - 0.5) / 255.0);\n    return vec4(clamp(fin, vec3(0.0), vec3(1.0)), aa_mask);\n}",
+      "svgFilter": {
+       "kind": "liquid-glass-displacement",
+       "blurRadius": 12,
+       "refractionStrength": 16,
+       "chromaticDispersion": 0.65,
+       "cornerExponent": 1.4
+      }
+     },
+     "fallbackBackdrop": {
+      "blurRadius": 12,
+      "saturation": 1.35,
+      "vibrancy": "regular",
+      "tintColor": {
+       "kind": "token",
+       "name": "materialTop"
+      },
+      "tintOpacity": 0.24
+     }
+    },
+    "children": []
+   },
+   {
+    "component": "BlurView",
+    "kind": "box",
+    "style": {
+     "borderWidth": 0.5,
+     "borderColor": "rgba(255, 255, 255, 0.08)",
+     "shadowColor": "rgb(0, 0, 0)",
+     "shadowOffset": {
+      "width": 0,
+      "height": 8
+     },
+     "shadowOpacity": 0.3,
+     "shadowRadius": 24,
+     "elevation": 8,
+     "backgroundColor": "rgb(20, 20, 20)"
+    },
+    "props": {},
+    "events": {},
+    "backdropEffect": {
+     "blurRadius": 22,
+     "saturation": 1.6
+    },
+    "children": []
+   },
+   {
+    "component": "TextInput",
+    "kind": "input",
+    "style": {},
+    "props": {},
+    "events": {},
+    "children": []
+   },
+   {
+    "component": "Image",
+    "kind": "image",
+    "style": {},
+    "props": {
+     "source": {
+      "uri": "data:,"
+     }
+    },
+    "events": {},
+    "children": []
+   }
+  ]
+ },
+ "scene/dark": {
+  "schema": "haus.ui.ir/v1",
+  "themeMode": "dark",
+  "viewport": {
+   "width": 1280,
+   "height": 840,
+   "dpr": 2,
+   "reducedMotion": false,
+   "reducedTransparency": false,
+   "highContrast": false
+  },
+  "rootNodeIndex": 0,
+  "nodes": [
+   {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "kind": "surface",
+    "id": "root",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 8,
+     "gapColumnPx": 8,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 16,
+      "right": 16,
+      "bottom": 16,
+      "left": 16
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    }
+   },
+   {
+    "index": 1,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "text",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "typography": {
+     "fontFamily": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "fontSizePx": 15,
+     "lineHeightPx": 21,
+     "fontWeight": 600,
+     "letterSpacingPx": 0,
+     "colorRgba": [
+      0.9569,
+      0.9569,
+      0.9569,
+      1
+     ],
+     "align": "left",
+     "truncate": false,
+     "tabularNums": false
+    },
+    "text": "Hello"
+   },
+   {
+    "index": 2,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "heading",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "typography": {
+     "fontFamily": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "fontSizePx": 14,
+     "lineHeightPx": 19.6,
+     "fontWeight": 400,
+     "letterSpacingPx": 0,
+     "colorRgba": [
+      0.9569,
+      0.9569,
+      0.9569,
+      1
+     ],
+     "align": "left",
+     "truncate": false,
+     "tabularNums": false
+    },
+    "text": "Title"
+   },
+   {
+    "index": 3,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "button",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "gradient",
+     "fillColorRgba": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "gradientStops": [
+      {
+       "position": 0,
+       "colorRgba": [
+        1,
+        1,
+        1,
+        0
+       ]
+      },
+      {
+       "position": 1,
+       "colorRgba": [
+        0.8941,
+        0.8941,
+        0.8941,
+        1
+       ]
+      }
+     ],
+     "gradientAngleDeg": 155,
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       999,
+       999,
+       999,
+       999
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "typography": {
+     "fontFamily": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "fontSizePx": 14,
+     "lineHeightPx": 19.6,
+     "fontWeight": 400,
+     "letterSpacingPx": 0,
+     "colorRgba": [
+      0.9569,
+      0.9569,
+      0.9569,
+      1
+     ],
+     "align": "left",
+     "truncate": false,
+     "tabularNums": false
+    },
+    "text": "Go",
+    "interactive": {
+     "disabled": false,
+     "selected": false,
+     "checked": false
+    }
+   },
+   {
+    "index": 4,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "surface",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "shader",
+     "fillColorRgba": [
+      0.2353,
+      0.2353,
+      0.2353,
+      0.78
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       26,
+       26,
+       26,
+       26
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": [],
+     "backdrop": {
+      "blurRadiusPx": 12,
+      "saturation": 1.35,
+      "brightness": 1,
+      "contrast": 1,
+      "tintRgba": [
+       0.2353,
+       0.2353,
+       0.2353,
+       0.78
+      ],
+      "noiseOpacity": 0
+     },
+     "shaderIndex": 0,
+     "shaderUniforms": {
+      "resolution": {
+       "type": "builtin",
+       "source": "resolution"
+      },
+      "cornerRadius": {
+       "type": "builtin",
+       "source": "cornerRadius"
+      },
+      "cornerExponent": {
+       "type": "f32",
+       "value": 1.4
+      },
+      "refractionStrength": {
+       "type": "f32",
+       "value": 16
+      },
+      "dispersion": {
+       "type": "f32",
+       "value": 0.65
+      },
+      "magnification": {
+       "type": "f32",
+       "value": 1
+      },
+      "saturation": {
+       "type": "f32",
+       "value": 1.35
+      },
+      "blurRadius": {
+       "type": "f32",
+       "value": 12
+      },
+      "tintOpacity": {
+       "type": "f32",
+       "value": 0.24
+      },
+      "tintColor": {
+       "type": "color",
+       "value": {
+        "kind": "token",
+        "name": "materialTop"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 5,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "box",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "backdrop",
+     "fillColorRgba": [
+      0.0784,
+      0.0784,
+      0.0784,
+      1
+     ],
+     "borderWidthPx": 0.5,
+     "borderColorRgba": [
+      1,
+      1,
+      1,
+      0.08
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": [
+      {
+       "offsetXPx": 0,
+       "offsetYPx": 8,
+       "blurRadiusPx": 24,
+       "spreadRadiusPx": 0,
+       "colorRgba": [
+        0,
+        0,
+        0,
+        0.3
+       ],
+       "inset": false
+      }
+     ],
+     "backdrop": {
+      "blurRadiusPx": 22,
+      "saturation": 1.6,
+      "brightness": 1,
+      "contrast": 1,
+      "tintRgba": [
+       0.0784,
+       0.0784,
+       0.0784,
+       1
+      ],
+      "noiseOpacity": 0
+     },
+     "mask": {
+      "kind": "linear",
+      "angleDeg": 180,
+      "stops": [
+       {
+        "offset": 0,
+        "alpha": 1
+       },
+       {
+        "offset": 1,
+        "alpha": 0
+       }
+      ]
+     }
+    }
+   },
+   {
+    "index": 6,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "input",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "interactive": {
+     "disabled": false,
+     "selected": false,
+     "checked": false,
+     "value": "abc"
+    }
+   },
+   {
+    "index": 7,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "image",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "imageSrc": "data:,"
+   }
+  ],
+  "shaders": [
+   {
+    "index": 0,
+    "shaderId": "haus.liquid-glass.v1",
+    "wgslSource": "// Haus Liquid Glass optical refraction, prism dispersion, magnification, and rim lighting WGSL shader.\n// Canonical single source shared across GPUIX (Metal/wgpu) and Web/Electron (WebGL2 -> SVG backdrop filter).\n\nfn haus_glass_shape(point: vec2<f32>, half_size: vec2<f32>, radius: f32) -> vec3<f32> {\n    let r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);\n    let extent = r * 1.5286649465560913;\n    let blend = clamp((half_size / r - vec2<f32>(1.52866)) / -0.52866, vec2<f32>(0.0), vec2<f32>(1.0));\n    let normal_extent = mix(extent, r, max(blend.x, blend.y));\n    let corner = abs(point) - half_size + vec2<f32>(normal_extent);\n    let q = max((abs(point) - half_size + vec2<f32>(extent)) / extent, vec2<f32>(0.0));\n    let major = max(q.x, q.y);\n    let minor = min(q.x, q.y);\n    let t = select(0.0, clamp(minor / major, 0.0, 1.0), major > 0.0);\n    let polynomial = (((3.1560099124908447 - t * 0.9260540008544922) * t\n        - 3.6412200927734375) * t + 1.268030047416687) * t + 0.2685309946537018;\n    let magnitude = length(q);\n    let continuous = magnitude + 1.0 - 1.0 / (1.0 - t * t * clamp(magnitude, 0.0, 1.0) * polynomial);\n    let circular = length(max(q * 1.5286649465560913 - vec2<f32>(0.5286650061607361), vec2<f32>(0.0)))\n        * 0.6541655659675598 + 0.3458344340324402;\n    let orientation = select(-1.0, 1.0, q.y > q.x);\n    let weight = clamp(0.5 - orientation + orientation * t, 0.0, 1.0);\n    let distances = mix(vec2<f32>(continuous), vec2<f32>(circular), blend);\n    let dist = (mix(distances.x, distances.y, weight) - 1.0) * extent\n        + min(max(corner.x, corner.y), 0.0);\n    let n_raw = max(corner, vec2<f32>(0.0));\n    let n_len = length(n_raw);\n    let fallback_n = select(vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 0.0), corner.x > corner.y);\n    let n_dir = select(fallback_n, n_raw / max(n_len, 0.0001), n_len > 0.0);\n    let point_sign = vec2<f32>(\n        select(-1.0, 1.0, point.x >= 0.0),\n        select(-1.0, 1.0, point.y >= 0.0),\n    );\n    return vec3<f32>(dist, n_dir * point_sign);\n}\n\nfn haus_apply_saturation(col: vec3<f32>, sat: f32) -> vec3<f32> {\n    let luma = dot(col, vec3<f32>(0.2126, 0.7152, 0.0722));\n    return mix(vec3<f32>(luma), col, sat);\n}\n\nfn haus_rim_band(\n    distance_inside: f32,\n    height: f32,\n    curvature: f32,\n    angular: f32,\n    amount: f32,\n    aa_width: f32,\n) -> f32 {\n    let x = clamp(distance_inside / height, 0.0, 1.0);\n    let step_falloff = select(0.0, 1.0, x < 1.0);\n    let falloff = mix(step_falloff, 1.0 - x, curvature);\n    let band_cov = clamp(distance_inside / aa_width + 0.5, 0.0, 1.0)\n        * clamp((height - distance_inside) / aa_width + 0.5, 0.0, 1.0);\n    let a = falloff * band_cov * angular;\n    let bias = 1.0 / max(amount, 0.001) - 2.0;\n    return a / max(1.0 + bias * (1.0 - a), 0.0001);\n}\n\nfn haus_glass_rim(distance_inside: f32, outward_normal: vec2<f32>, aa_width: f32) -> f32 {\n    let facing = abs(outward_normal.y);\n    let spread = cos(1.523526992886717);\n    let diffuse_spread = cos(0.9902925090802006);\n    let angular = clamp((facing - spread) / (1.0 - spread), 0.0, 1.0);\n    let diffuse_angular = clamp((facing - diffuse_spread) / (1.0 - diffuse_spread), 0.0, 1.0);\n    let aa = max(aa_width, 0.0001);\n    return haus_rim_band(distance_inside, 1.0, 0.75, angular, 0.5, aa)\n        + haus_rim_band(distance_inside, 8.0, 1.0, diffuse_angular, 0.07500000298023224, aa);\n}\n\nfn haus_glass_rim_composite(material: vec3<f32>, intensity: f32, is_dark: f32) -> vec3<f32> {\n    let dark_light = vec3<f32>(\n        dot(material, vec3<f32>(1.09375, -0.357666015625, -0.0360107421875)),\n        dot(material, vec3<f32>(-0.1063232421875, 0.84228515625, -0.036102294921875)),\n        dot(material, vec3<f32>(-0.10638427734375, -0.357421875, 1.1640625)),\n    ) + vec3<f32>(0.25);\n    let light_light = vec3<f32>(\n        dot(material, vec3<f32>(1.2626953125, -0.238525390625, -0.0240020751953125)),\n        dot(material, vec3<f32>(-0.07080078125, 1.0947265625, -0.0240936279296875)),\n        dot(material, vec3<f32>(-0.0709228515625, -0.23828125, 1.3095703125)),\n    ) + vec3<f32>(0.199951171875);\n    let light = clamp(mix(light_light, dark_light, is_dark), vec3<f32>(-0.75), vec3<f32>(1.0));\n    return mix(material, light, intensity);\n}\n\nfn haus_bevel_disp(inside_px: f32, z_r: f32, ior: f32) -> f32 {\n    let u = clamp(1.0 - (inside_px / z_r), 0.0, 1.0);\n    // Smooth C1/C2 Hermite dome profile + meniscus lip taper so 1px lines bend\n    // continuously across the rim instead of snapping across a 1px cliff.\n    let u_smooth = u * u * (3.0 - 2.0 * u);\n    let meniscus = smoothstep(0.0, 2.8, inside_px);\n    let sin_i = u_smooth * 0.86;\n    let theta_i = asin(sin_i);\n    let theta_t = asin(clamp(sin_i / ior, -0.999, 0.999));\n    return tan(theta_i - theta_t) * 1.32 * meniscus;\n}\n\nfn shade(input: ShaderInput) -> vec4<f32> {\n    let sz = max(input.size, vec2<f32>(1.0));\n    let half_size = sz * 0.5;\n    let p = (input.uv - vec2<f32>(0.5)) * sz;\n\n    var quad_radius = select(input.corner_radii.z, input.corner_radii.y, p.y < 0.0);\n    if p.x < 0.0 {\n        quad_radius = select(input.corner_radii.w, input.corner_radii.x, p.y < 0.0);\n    }\n    let explicit_radius = input.params[0].x;\n    let corner_r = select(quad_radius, explicit_radius, explicit_radius > 0.0);\n\n    let shape = haus_glass_shape(p, half_size, corner_r);\n    let sdf = shape.x;\n    let inside = -sdf;\n    let aa = 1.0 / max(input.scale_factor, 1.0);\n    let aa_mask = 1.0 - smoothstep(-aa * 0.8, aa * 0.8, sdf);\n    if aa_mask <= 0.001 {\n        return vec4<f32>(0.0);\n    }\n\n    let bevel_width = input.params[0].y;\n    let ior = max(input.params[0].z, 1.05);\n    let refraction_dial = input.params[0].w;\n    let dispersion = input.params[1].x;\n    let saturation = input.params[1].y;\n    let specular_dial = input.params[1].z;\n    let edge_highlight = input.params[1].w;\n    let darkened_edge = input.params[2].x;\n    let native_rim = input.params[2].y;\n    let tint_opacity = clamp(input.params[2].z, 0.0, 1.0);\n    let is_dark = clamp(input.params[2].w, 0.0, 1.0);\n    let raw_mag = input.params[3].x;\n    let magnification = select(1.0, clamp(raw_mag, 0.5, 2.5), raw_mag > 0.01);\n\n    let z_r = max(bevel_width, 4.0);\n    // Smooth central-difference SDF gradient avoids corner/axis normal kinks on 1px lines.\n    let grad_eps = 0.75;\n    let sdf_dx = haus_glass_shape(p + vec2<f32>(grad_eps, 0.0), half_size, corner_r).x\n        - haus_glass_shape(p - vec2<f32>(grad_eps, 0.0), half_size, corner_r).x;\n    let sdf_dy = haus_glass_shape(p + vec2<f32>(0.0, grad_eps), half_size, corner_r).x\n        - haus_glass_shape(p - vec2<f32>(0.0, grad_eps), half_size, corner_r).x;\n    let grad_raw = vec2<f32>(sdf_dx, sdf_dy);\n    let grad_len = length(grad_raw);\n    let n_edge = select(\n        normalize(shape.yz + vec2<f32>(0.0001)),\n        grad_raw / max(grad_len, 0.0001),\n        grad_len > 0.0001,\n    );\n    let norm_p = clamp(p / max(half_size, vec2<f32>(1.0)), vec2<f32>(-1.0), vec2<f32>(1.0));\n    let n_corner = normalize(norm_p + vec2<f32>(0.0001));\n    let n_out = normalize(n_edge * 0.88 + n_corner * 0.12);\n\n    let zoom_factor = 1.0 - (1.0 / magnification);\n    let edge_amount = min(z_r * 1.25, 20.0) * refraction_dial;\n    let refr_sign = select(-1.0, 1.0, refraction_dial >= 0.0);\n\n    var frosted = vec3<f32>(0.0);\n    if inside < z_r + 1.0 && abs(refraction_dial) > 0.001 {\n        // 8-Rooks stratified subpixel ray-bundle supersampling strictly within the 1x1 pixel\n        // aperture: eliminates 1px line stair-stepping under bevel compression with zero blur.\n        var rook_offsets = array<vec2<f32>, 8>(\n            vec2<f32>(-0.4375, -0.1875),\n            vec2<f32>(-0.3125,  0.3125),\n            vec2<f32>(-0.1875, -0.4375),\n            vec2<f32>(-0.0625,  0.0625),\n            vec2<f32>( 0.0625, -0.3125),\n            vec2<f32>( 0.1875,  0.4375),\n            vec2<f32>( 0.3125, -0.0625),\n            vec2<f32>( 0.4375,  0.1875),\n        );\n        var acc = vec3<f32>(0.0);\n        for (var i: i32 = 0; i < 8; i = i + 1) {\n            let sub_delta = rook_offsets[i];\n            let p_sub = p + sub_delta;\n            let inside_sub = max(inside - dot(sub_delta, n_edge), 0.0);\n            let disp_sub = haus_bevel_disp(inside_sub, z_r, ior);\n            let zoom_sub = -p_sub * zoom_factor;\n            let refr_sub = zoom_sub - n_out * (disp_sub * edge_amount);\n            let chroma_sub = -n_out * (refr_sign * disp_sub * 3.8 * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);\n            let base_sub = p_sub + half_size + refr_sub;\n            let uv_r = clamp((base_sub + chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            let uv_g = clamp(base_sub / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            let uv_b = clamp((base_sub - chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            acc += vec3<f32>(\n                sample_backdrop(uv_r).r,\n                sample_backdrop(uv_g).g,\n                sample_backdrop(uv_b).b,\n            );\n        }\n        frosted = acc * 0.125;\n    } else {\n        let disp_edge = haus_bevel_disp(inside, z_r, ior);\n        let zoom_disp = -p * zoom_factor;\n        let refr = zoom_disp - n_out * (disp_edge * edge_amount);\n        let chroma = -n_out * (refr_sign * disp_edge * 3.8 * dispersion) - p * (zoom_factor * 0.08 * dispersion);\n        let uv_r = clamp((p + half_size + refr + chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        let uv_g = clamp((p + half_size + refr) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        let uv_b = clamp((p + half_size + refr - chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        frosted = vec3<f32>(\n            sample_backdrop(uv_r).r,\n            sample_backdrop(uv_g).g,\n            sample_backdrop(uv_b).b,\n        );\n    }\n\n    var col = haus_apply_saturation(frosted, saturation);\n    col = mix(col, input.colors[0].rgb, tint_opacity);\n\n    // GPUI screen space is y-down, so top-left key light points along (+0.7071, +0.7071).\n    let l_key = vec2<f32>(0.7071, 0.7071);\n    let l_fill = vec2<f32>(-0.7071, -0.7071);\n    let a_key = clamp(dot(-n_out, l_key) + 0.35, 0.0, 1.0);\n    let a_fill = clamp(dot(-n_out, l_fill) + 0.15, 0.0, 1.0) * 0.25;\n    let edge_dist = max(inside, 0.0);\n    let hairline_diff = (edge_dist - 0.45) / 0.35;\n    let hairline = exp(-(hairline_diff * hairline_diff));\n    let total_hl = hairline * (a_key * 0.42 + a_fill * 0.15) * specular_dial;\n    let rim_diff = (edge_dist - 0.65) / 1.1;\n    let edge_rim = exp(-(rim_diff * rim_diff)) * (a_key * 0.65 + a_fill * 0.25 + 0.18) * edge_highlight;\n    let dark_diff = (edge_dist - 0.85) / 1.4;\n    let dark_rim = exp(-(dark_diff * dark_diff)) * darkened_edge;\n\n    var fin = col * (1.0 - dark_rim);\n    if native_rim > 0.5 {\n        let rim_light = haus_glass_rim(edge_dist, n_edge, aa);\n        fin = haus_glass_rim_composite(fin, rim_light, is_dark);\n    } else {\n        fin += (vec3<f32>(1.0) - col) * min(total_hl + edge_rim, 0.95);\n    }\n\n    fin += vec3<f32>((interleaved_noise(input.frag_coord) - 0.5) / 255.0);\n    return vec4<f32>(clamp(fin, vec3<f32>(0.0), vec3<f32>(1.0)), aa_mask);\n}",
+    "glslSource": "vec3 haus_glass_shape(vec2 point, vec2 half_size, float radius) {\n    float r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);\n    float extent = r * 1.5286649465560913;\n    vec2 blend = clamp((half_size / r - vec2(1.52866)) / -0.52866, vec2(0.0), vec2(1.0));\n    float normal_extent = mix(extent, r, max(blend.x, blend.y));\n    vec2 corner = abs(point) - half_size + vec2(normal_extent);\n    vec2 q = max((abs(point) - half_size + vec2(extent)) / extent, vec2(0.0));\n    float major = max(q.x, q.y);\n    float minor = min(q.x, q.y);\n    float t = gpui_select(0.0, clamp(minor / major, 0.0, 1.0), major > 0.0);\n    float polynomial = (((3.1560099124908447 - t * 0.9260540008544922) * t - 3.6412200927734375) * t + 1.268030047416687) * t + 0.2685309946537018;\n    float magnitude = length(q);\n    float continuous = magnitude + 1.0 - 1.0 / (1.0 - t * t * clamp(magnitude, 0.0, 1.0) * polynomial);\n    float circular = length(max(q * 1.5286649465560913 - vec2(0.5286650061607361), vec2(0.0))) * 0.6541655659675598 + 0.3458344340324402;\n    float orientation = gpui_select(-1.0, 1.0, q.y > q.x);\n    float weight = clamp(0.5 - orientation + orientation * t, 0.0, 1.0);\n    vec2 distances = mix(vec2(continuous), vec2(circular), blend);\n    float dist = (mix(distances.x, distances.y, weight) - 1.0) * extent + min(max(corner.x, corner.y), 0.0);\n    vec2 n_raw = max(corner, vec2(0.0));\n    float n_len = length(n_raw);\n    vec2 fallback_n = gpui_select(vec2(0.0, 1.0), vec2(1.0, 0.0), corner.x > corner.y);\n    vec2 n_dir = gpui_select(fallback_n, n_raw / max(n_len, 0.0001), n_len > 0.0);\n    vec2 point_sign = vec2(gpui_select(-1.0, 1.0, point.x >= 0.0), gpui_select(-1.0, 1.0, point.y >= 0.0));\n    return vec3(dist, n_dir * point_sign);\n}\n\nvec3 haus_apply_saturation(vec3 col, float sat) {\n    float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));\n    return mix(vec3(luma), col, sat);\n}\n\nfloat haus_rim_band(float distance_inside, float height, float curvature, float angular, float amount, float aa_width) {\n    float x = clamp(distance_inside / height, 0.0, 1.0);\n    float step_falloff = gpui_select(0.0, 1.0, x < 1.0);\n    float falloff = mix(step_falloff, 1.0 - x, curvature);\n    float band_cov = clamp(distance_inside / aa_width + 0.5, 0.0, 1.0) * clamp((height - distance_inside) / aa_width + 0.5, 0.0, 1.0);\n    float a = falloff * band_cov * angular;\n    float bias = 1.0 / max(amount, 0.001) - 2.0;\n    return a / max(1.0 + bias * (1.0 - a), 0.0001);\n}\n\nfloat haus_glass_rim(float distance_inside, vec2 outward_normal, float aa_width) {\n    float facing = abs(outward_normal.y);\n    float spread = cos(1.523526992886717);\n    float diffuse_spread = cos(0.9902925090802006);\n    float angular = clamp((facing - spread) / (1.0 - spread), 0.0, 1.0);\n    float diffuse_angular = clamp((facing - diffuse_spread) / (1.0 - diffuse_spread), 0.0, 1.0);\n    float aa = max(aa_width, 0.0001);\n    return haus_rim_band(distance_inside, 1.0, 0.75, angular, 0.5, aa) + haus_rim_band(distance_inside, 8.0, 1.0, diffuse_angular, 0.07500000298023224, aa);\n}\n\nvec3 haus_glass_rim_composite(vec3 material, float intensity, float is_dark) {\n    vec3 dark_light = vec3(dot(material, vec3(1.09375, -0.357666015625, -0.0360107421875)), dot(material, vec3(-0.1063232421875, 0.84228515625, -0.036102294921875)), dot(material, vec3(-0.10638427734375, -0.357421875, 1.1640625))) + vec3(0.25);\n    vec3 light_light = vec3(dot(material, vec3(1.2626953125, -0.238525390625, -0.0240020751953125)), dot(material, vec3(-0.07080078125, 1.0947265625, -0.0240936279296875)), dot(material, vec3(-0.0709228515625, -0.23828125, 1.3095703125))) + vec3(0.199951171875);\n    vec3 light = clamp(mix(light_light, dark_light, is_dark), vec3(-0.75), vec3(1.0));\n    return mix(material, light, intensity);\n}\n\nfloat haus_bevel_disp(float inside_px, float z_r, float ior) {\n    float u = clamp(1.0 - (inside_px / z_r), 0.0, 1.0);\n    float u_smooth = u * u * (3.0 - 2.0 * u);\n    float meniscus = smoothstep(0.0, 2.8, inside_px);\n    float sin_i = u_smooth * 0.86;\n    float theta_i = asin(sin_i);\n    float theta_t = asin(clamp(sin_i / ior, -0.999, 0.999));\n    return tan(theta_i - theta_t) * 1.32 * meniscus;\n}\n\nvec4 shade(ShaderInput wgsl_input) {\n    vec2 sz = max(wgsl_input.size, vec2(1.0));\n    vec2 half_size = sz * 0.5;\n    vec2 p = (wgsl_input.uv - vec2(0.5)) * sz;\n    float quad_radius = gpui_select(wgsl_input.corner_radii.z, wgsl_input.corner_radii.y, p.y < 0.0);\n    if (p.x < 0.0) {\n        quad_radius = gpui_select(wgsl_input.corner_radii.w, wgsl_input.corner_radii.x, p.y < 0.0);\n    }\n    float explicit_radius = wgsl_input.params[0].x;\n    float corner_r = gpui_select(quad_radius, explicit_radius, explicit_radius > 0.0);\n    vec3 shape = haus_glass_shape(p, half_size, corner_r);\n    float sdf = shape.x;\n    float inside = -sdf;\n    float aa = 1.0 / max(wgsl_input.scale_factor, 1.0);\n    float aa_mask = 1.0 - smoothstep(-aa * 0.8, aa * 0.8, sdf);\n    if (aa_mask <= 0.001) {\n        return vec4(0.0);\n    }\n    float bevel_width = wgsl_input.params[0].y;\n    float ior = max(wgsl_input.params[0].z, 1.05);\n    float refraction_dial = wgsl_input.params[0].w;\n    float dispersion = wgsl_input.params[1].x;\n    float saturation = wgsl_input.params[1].y;\n    float specular_dial = wgsl_input.params[1].z;\n    float edge_highlight = wgsl_input.params[1].w;\n    float darkened_edge = wgsl_input.params[2].x;\n    float native_rim = wgsl_input.params[2].y;\n    float tint_opacity = clamp(wgsl_input.params[2].z, 0.0, 1.0);\n    float is_dark = clamp(wgsl_input.params[2].w, 0.0, 1.0);\n    float raw_mag = wgsl_input.params[3].x;\n    float magnification = gpui_select(1.0, clamp(raw_mag, 0.5, 2.5), raw_mag > 0.01);\n    float z_r = max(bevel_width, 4.0);\n    float grad_eps = 0.75;\n    float sdf_dx = haus_glass_shape(p + vec2(grad_eps, 0.0), half_size, corner_r).x - haus_glass_shape(p - vec2(grad_eps, 0.0), half_size, corner_r).x;\n    float sdf_dy = haus_glass_shape(p + vec2(0.0, grad_eps), half_size, corner_r).x - haus_glass_shape(p - vec2(0.0, grad_eps), half_size, corner_r).x;\n    vec2 grad_raw = vec2(sdf_dx, sdf_dy);\n    float grad_len = length(grad_raw);\n    vec2 n_edge = gpui_select(normalize(shape.yz + vec2(0.0001)), grad_raw / max(grad_len, 0.0001), grad_len > 0.0001);\n    vec2 norm_p = clamp(p / max(half_size, vec2(1.0)), vec2(-1.0), vec2(1.0));\n    vec2 n_corner = normalize(norm_p + vec2(0.0001));\n    vec2 n_out = normalize(n_edge * 0.88 + n_corner * 0.12);\n    float zoom_factor = 1.0 - (1.0 / magnification);\n    float edge_amount = min(z_r * 1.25, 20.0) * refraction_dial;\n    float refr_sign = gpui_select(-1.0, 1.0, refraction_dial >= 0.0);\n    vec3 frosted = vec3(0.0);\n    if (inside < z_r + 1.0 && abs(refraction_dial) > 0.001) {\n        vec2 rook_offsets[8] = vec2[8](vec2(-0.4375, -0.1875), vec2(-0.3125, 0.3125), vec2(-0.1875, -0.4375), vec2(-0.0625, 0.0625), vec2(0.0625, -0.3125), vec2(0.1875, 0.4375), vec2(0.3125, -0.0625), vec2(0.4375, 0.1875));\n        vec3 acc = vec3(0.0);\n        for (int i = 0; i < 8; i = i + 1) {\n            vec2 sub_delta = rook_offsets[i];\n            vec2 p_sub = p + sub_delta;\n            float inside_sub = max(inside - dot(sub_delta, n_edge), 0.0);\n            float disp_sub = haus_bevel_disp(inside_sub, z_r, ior);\n            vec2 zoom_sub = -p_sub * zoom_factor;\n            vec2 refr_sub = zoom_sub - n_out * (disp_sub * edge_amount);\n            vec2 chroma_sub = -n_out * (refr_sign * disp_sub * 3.8 * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);\n            vec2 base_sub = p_sub + half_size + refr_sub;\n            vec2 uv_r = clamp((base_sub + chroma_sub) / sz, vec2(0.0), vec2(1.0));\n            vec2 uv_g = clamp(base_sub / sz, vec2(0.0), vec2(1.0));\n            vec2 uv_b = clamp((base_sub - chroma_sub) / sz, vec2(0.0), vec2(1.0));\n            acc += vec3(sample_backdrop(uv_r).r, sample_backdrop(uv_g).g, sample_backdrop(uv_b).b);\n        }\n        frosted = acc * 0.125;\n    } else {\n        float disp_edge = haus_bevel_disp(inside, z_r, ior);\n        vec2 zoom_disp = -p * zoom_factor;\n        vec2 refr = zoom_disp - n_out * (disp_edge * edge_amount);\n        vec2 chroma = -n_out * (refr_sign * disp_edge * 3.8 * dispersion) - p * (zoom_factor * 0.08 * dispersion);\n        vec2 uv_r = clamp((p + half_size + refr + chroma) / sz, vec2(0.0), vec2(1.0));\n        vec2 uv_g = clamp((p + half_size + refr) / sz, vec2(0.0), vec2(1.0));\n        vec2 uv_b = clamp((p + half_size + refr - chroma) / sz, vec2(0.0), vec2(1.0));\n        frosted = vec3(sample_backdrop(uv_r).r, sample_backdrop(uv_g).g, sample_backdrop(uv_b).b);\n    }\n    vec3 col = haus_apply_saturation(frosted, saturation);\n    col = mix(col, wgsl_input.colors[0].rgb, tint_opacity);\n    vec2 l_key = vec2(0.7071, 0.7071);\n    vec2 l_fill = vec2(-0.7071, -0.7071);\n    float a_key = clamp(dot(-n_out, l_key) + 0.35, 0.0, 1.0);\n    float a_fill = clamp(dot(-n_out, l_fill) + 0.15, 0.0, 1.0) * 0.25;\n    float edge_dist = max(inside, 0.0);\n    float hairline_diff = (edge_dist - 0.45) / 0.35;\n    float hairline = exp(-(hairline_diff * hairline_diff));\n    float total_hl = hairline * (a_key * 0.42 + a_fill * 0.15) * specular_dial;\n    float rim_diff = (edge_dist - 0.65) / 1.1;\n    float edge_rim = exp(-(rim_diff * rim_diff)) * (a_key * 0.65 + a_fill * 0.25 + 0.18) * edge_highlight;\n    float dark_diff = (edge_dist - 0.85) / 1.4;\n    float dark_rim = exp(-(dark_diff * dark_diff)) * darkened_edge;\n    vec3 fin = col * (1.0 - dark_rim);\n    if (native_rim > 0.5) {\n        float rim_light = haus_glass_rim(edge_dist, n_edge, aa);\n        fin = haus_glass_rim_composite(fin, rim_light, is_dark);\n    } else {\n        fin += (vec3(1.0) - col) * min(total_hl + edge_rim, 0.95);\n    }\n    fin += vec3((interleaved_noise(wgsl_input.frag_coord) - 0.5) / 255.0);\n    return vec4(clamp(fin, vec3(0.0), vec3(1.0)), aa_mask);\n}",
+    "defaultUniforms": {
+     "resolution": {
+      "type": "builtin",
+      "source": "resolution"
+     },
+     "cornerRadius": {
+      "type": "builtin",
+      "source": "cornerRadius"
+     },
+     "cornerExponent": {
+      "type": "f32",
+      "value": 1.4
+     },
+     "refractionStrength": {
+      "type": "f32",
+      "value": 16
+     },
+     "dispersion": {
+      "type": "f32",
+      "value": 0.65
+     },
+     "magnification": {
+      "type": "f32",
+      "value": 1
+     },
+     "saturation": {
+      "type": "f32",
+      "value": 1.35
+     },
+     "blurRadius": {
+      "type": "f32",
+      "value": 18
+     },
+     "tintOpacity": {
+      "type": "f32",
+      "value": 0.24
+     },
+     "tintColor": {
+      "type": "color",
+      "value": {
+       "kind": "token",
+       "name": "materialTop"
+      }
+     }
+    }
+   }
+  ]
+ },
+ "host/dark": [
+  {
+   "kind": "box",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "box",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      0.0784,
+      0.0784,
+      0.0784,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       14,
+       14,
+       14,
+       14
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": []
+    }
+   },
+   "shaders": [],
+   "props": {
+    "semantic": "box"
+   }
+  },
+  {
+   "kind": "text",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "text",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      0.0784,
+      0.0784,
+      0.0784,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       14,
+       14,
+       14,
+       14
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": []
+    }
+   },
+   "shaders": [],
+   "props": {
+    "semantic": "span",
+    "text": "text"
+   }
+  },
+  {
+   "kind": "button",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "button",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      0.0784,
+      0.0784,
+      0.0784,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       14,
+       14,
+       14,
+       14
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "interactive": {
+     "disabled": false,
+     "selected": false,
+     "checked": false
+    }
+   },
+   "shaders": [],
+   "props": {
+    "ariaLabel": "Press"
+   }
+  },
+  {
+   "kind": "input",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "input",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      0.0784,
+      0.0784,
+      0.0784,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       14,
+       14,
+       14,
+       14
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "interactive": {
+     "disabled": false,
+     "selected": false,
+     "checked": false
+    }
+   },
+   "shaders": [],
+   "props": {
+    "value": "v",
+    "inputType": "text"
+   }
+  },
+  {
+   "kind": "image",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "image",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    }
+   },
+   "shaders": [],
+   "props": {
+    "vector": true,
+    "viewWidth": 24,
+    "viewHeight": 24,
+    "paths": [
+     {
+      "d": "M4 12h16"
+     }
+    ]
+   }
+  }
+ ],
+ "rn/light": {
+  "component": "View",
+  "kind": "surface",
+  "id": "root",
+  "style": {
+   "flexDirection": "column",
+   "gap": 8,
+   "paddingTop": 16,
+   "paddingRight": 16,
+   "paddingBottom": 16,
+   "paddingLeft": 16,
+   "backgroundColor": "rgb(246, 246, 246)"
+  },
+  "props": {},
+  "events": {},
+  "children": [
+   {
+    "component": "Text",
+    "kind": "text",
+    "style": {
+     "fontSize": 15,
+     "fontWeight": "600"
+    },
+    "props": {},
+    "events": {},
+    "children": [
+     "Hello"
+    ]
+   },
+   {
+    "component": "Text",
+    "kind": "heading",
+    "style": {},
+    "props": {},
+    "events": {},
+    "children": [
+     "Title"
+    ]
+   },
+   {
+    "component": "Pressable",
+    "kind": "button",
+    "style": {
+     "borderTopLeftRadius": 999,
+     "borderTopRightRadius": 999,
+     "borderBottomRightRadius": 999,
+     "borderBottomLeftRadius": 999,
+     "borderCurve": "circular",
+     "backgroundColor": "rgba(255, 255, 255, 0)"
+    },
+    "props": {},
+    "events": {},
+    "children": [
+     "Go"
+    ]
+   },
+   {
+    "component": "ShaderSurfaceView",
+    "kind": "surface",
+    "style": {
+     "borderTopLeftRadius": 26,
+     "borderTopRightRadius": 26,
+     "borderBottomRightRadius": 26,
+     "borderBottomLeftRadius": 26,
+     "borderCurve": "continuous",
+     "backgroundColor": "rgba(255, 255, 255, 0.88)"
+    },
+    "props": {},
+    "events": {},
+    "backdropEffect": {
+     "blurRadius": 12,
+     "saturation": 1.35,
+     "vibrancy": "regular",
+     "tintColor": {
+      "kind": "token",
+      "name": "materialTop"
+     },
+     "tintOpacity": 0.24
+    },
+    "shaderPass": {
+     "id": "haus.liquid-glass.v1",
+     "stage": "backdrop",
+     "samplesBackdrop": true,
+     "uniforms": {
+      "resolution": {
+       "type": "builtin",
+       "source": "resolution"
+      },
+      "cornerRadius": {
+       "type": "builtin",
+       "source": "cornerRadius"
+      },
+      "cornerExponent": {
+       "type": "f32",
+       "value": 1.4
+      },
+      "refractionStrength": {
+       "type": "f32",
+       "value": 16
+      },
+      "dispersion": {
+       "type": "f32",
+       "value": 0.65
+      },
+      "magnification": {
+       "type": "f32",
+       "value": 1
+      },
+      "saturation": {
+       "type": "f32",
+       "value": 1.35
+      },
+      "blurRadius": {
+       "type": "f32",
+       "value": 12
+      },
+      "tintOpacity": {
+       "type": "f32",
+       "value": 0.24
+      },
+      "tintColor": {
+       "type": "color",
+       "value": {
+        "kind": "token",
+        "name": "materialTop"
+       }
+      }
+     },
+     "targets": {
+      "wgsl": "// Haus Liquid Glass optical refraction, prism dispersion, magnification, and rim lighting WGSL shader.\n// Canonical single source shared across GPUIX (Metal/wgpu) and Web/Electron (WebGL2 -> SVG backdrop filter).\n\nfn haus_glass_shape(point: vec2<f32>, half_size: vec2<f32>, radius: f32) -> vec3<f32> {\n    let r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);\n    let extent = r * 1.5286649465560913;\n    let blend = clamp((half_size / r - vec2<f32>(1.52866)) / -0.52866, vec2<f32>(0.0), vec2<f32>(1.0));\n    let normal_extent = mix(extent, r, max(blend.x, blend.y));\n    let corner = abs(point) - half_size + vec2<f32>(normal_extent);\n    let q = max((abs(point) - half_size + vec2<f32>(extent)) / extent, vec2<f32>(0.0));\n    let major = max(q.x, q.y);\n    let minor = min(q.x, q.y);\n    let t = select(0.0, clamp(minor / major, 0.0, 1.0), major > 0.0);\n    let polynomial = (((3.1560099124908447 - t * 0.9260540008544922) * t\n        - 3.6412200927734375) * t + 1.268030047416687) * t + 0.2685309946537018;\n    let magnitude = length(q);\n    let continuous = magnitude + 1.0 - 1.0 / (1.0 - t * t * clamp(magnitude, 0.0, 1.0) * polynomial);\n    let circular = length(max(q * 1.5286649465560913 - vec2<f32>(0.5286650061607361), vec2<f32>(0.0)))\n        * 0.6541655659675598 + 0.3458344340324402;\n    let orientation = select(-1.0, 1.0, q.y > q.x);\n    let weight = clamp(0.5 - orientation + orientation * t, 0.0, 1.0);\n    let distances = mix(vec2<f32>(continuous), vec2<f32>(circular), blend);\n    let dist = (mix(distances.x, distances.y, weight) - 1.0) * extent\n        + min(max(corner.x, corner.y), 0.0);\n    let n_raw = max(corner, vec2<f32>(0.0));\n    let n_len = length(n_raw);\n    let fallback_n = select(vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 0.0), corner.x > corner.y);\n    let n_dir = select(fallback_n, n_raw / max(n_len, 0.0001), n_len > 0.0);\n    let point_sign = vec2<f32>(\n        select(-1.0, 1.0, point.x >= 0.0),\n        select(-1.0, 1.0, point.y >= 0.0),\n    );\n    return vec3<f32>(dist, n_dir * point_sign);\n}\n\nfn haus_apply_saturation(col: vec3<f32>, sat: f32) -> vec3<f32> {\n    let luma = dot(col, vec3<f32>(0.2126, 0.7152, 0.0722));\n    return mix(vec3<f32>(luma), col, sat);\n}\n\nfn haus_rim_band(\n    distance_inside: f32,\n    height: f32,\n    curvature: f32,\n    angular: f32,\n    amount: f32,\n    aa_width: f32,\n) -> f32 {\n    let x = clamp(distance_inside / height, 0.0, 1.0);\n    let step_falloff = select(0.0, 1.0, x < 1.0);\n    let falloff = mix(step_falloff, 1.0 - x, curvature);\n    let band_cov = clamp(distance_inside / aa_width + 0.5, 0.0, 1.0)\n        * clamp((height - distance_inside) / aa_width + 0.5, 0.0, 1.0);\n    let a = falloff * band_cov * angular;\n    let bias = 1.0 / max(amount, 0.001) - 2.0;\n    return a / max(1.0 + bias * (1.0 - a), 0.0001);\n}\n\nfn haus_glass_rim(distance_inside: f32, outward_normal: vec2<f32>, aa_width: f32) -> f32 {\n    let facing = abs(outward_normal.y);\n    let spread = cos(1.523526992886717);\n    let diffuse_spread = cos(0.9902925090802006);\n    let angular = clamp((facing - spread) / (1.0 - spread), 0.0, 1.0);\n    let diffuse_angular = clamp((facing - diffuse_spread) / (1.0 - diffuse_spread), 0.0, 1.0);\n    let aa = max(aa_width, 0.0001);\n    return haus_rim_band(distance_inside, 1.0, 0.75, angular, 0.5, aa)\n        + haus_rim_band(distance_inside, 8.0, 1.0, diffuse_angular, 0.07500000298023224, aa);\n}\n\nfn haus_glass_rim_composite(material: vec3<f32>, intensity: f32, is_dark: f32) -> vec3<f32> {\n    let dark_light = vec3<f32>(\n        dot(material, vec3<f32>(1.09375, -0.357666015625, -0.0360107421875)),\n        dot(material, vec3<f32>(-0.1063232421875, 0.84228515625, -0.036102294921875)),\n        dot(material, vec3<f32>(-0.10638427734375, -0.357421875, 1.1640625)),\n    ) + vec3<f32>(0.25);\n    let light_light = vec3<f32>(\n        dot(material, vec3<f32>(1.2626953125, -0.238525390625, -0.0240020751953125)),\n        dot(material, vec3<f32>(-0.07080078125, 1.0947265625, -0.0240936279296875)),\n        dot(material, vec3<f32>(-0.0709228515625, -0.23828125, 1.3095703125)),\n    ) + vec3<f32>(0.199951171875);\n    let light = clamp(mix(light_light, dark_light, is_dark), vec3<f32>(-0.75), vec3<f32>(1.0));\n    return mix(material, light, intensity);\n}\n\nfn haus_bevel_disp(inside_px: f32, z_r: f32, ior: f32) -> f32 {\n    let u = clamp(1.0 - (inside_px / z_r), 0.0, 1.0);\n    // Smooth C1/C2 Hermite dome profile + meniscus lip taper so 1px lines bend\n    // continuously across the rim instead of snapping across a 1px cliff.\n    let u_smooth = u * u * (3.0 - 2.0 * u);\n    let meniscus = smoothstep(0.0, 2.8, inside_px);\n    let sin_i = u_smooth * 0.86;\n    let theta_i = asin(sin_i);\n    let theta_t = asin(clamp(sin_i / ior, -0.999, 0.999));\n    return tan(theta_i - theta_t) * 1.32 * meniscus;\n}\n\nfn shade(input: ShaderInput) -> vec4<f32> {\n    let sz = max(input.size, vec2<f32>(1.0));\n    let half_size = sz * 0.5;\n    let p = (input.uv - vec2<f32>(0.5)) * sz;\n\n    var quad_radius = select(input.corner_radii.z, input.corner_radii.y, p.y < 0.0);\n    if p.x < 0.0 {\n        quad_radius = select(input.corner_radii.w, input.corner_radii.x, p.y < 0.0);\n    }\n    let explicit_radius = input.params[0].x;\n    let corner_r = select(quad_radius, explicit_radius, explicit_radius > 0.0);\n\n    let shape = haus_glass_shape(p, half_size, corner_r);\n    let sdf = shape.x;\n    let inside = -sdf;\n    let aa = 1.0 / max(input.scale_factor, 1.0);\n    let aa_mask = 1.0 - smoothstep(-aa * 0.8, aa * 0.8, sdf);\n    if aa_mask <= 0.001 {\n        return vec4<f32>(0.0);\n    }\n\n    let bevel_width = input.params[0].y;\n    let ior = max(input.params[0].z, 1.05);\n    let refraction_dial = input.params[0].w;\n    let dispersion = input.params[1].x;\n    let saturation = input.params[1].y;\n    let specular_dial = input.params[1].z;\n    let edge_highlight = input.params[1].w;\n    let darkened_edge = input.params[2].x;\n    let native_rim = input.params[2].y;\n    let tint_opacity = clamp(input.params[2].z, 0.0, 1.0);\n    let is_dark = clamp(input.params[2].w, 0.0, 1.0);\n    let raw_mag = input.params[3].x;\n    let magnification = select(1.0, clamp(raw_mag, 0.5, 2.5), raw_mag > 0.01);\n\n    let z_r = max(bevel_width, 4.0);\n    // Smooth central-difference SDF gradient avoids corner/axis normal kinks on 1px lines.\n    let grad_eps = 0.75;\n    let sdf_dx = haus_glass_shape(p + vec2<f32>(grad_eps, 0.0), half_size, corner_r).x\n        - haus_glass_shape(p - vec2<f32>(grad_eps, 0.0), half_size, corner_r).x;\n    let sdf_dy = haus_glass_shape(p + vec2<f32>(0.0, grad_eps), half_size, corner_r).x\n        - haus_glass_shape(p - vec2<f32>(0.0, grad_eps), half_size, corner_r).x;\n    let grad_raw = vec2<f32>(sdf_dx, sdf_dy);\n    let grad_len = length(grad_raw);\n    let n_edge = select(\n        normalize(shape.yz + vec2<f32>(0.0001)),\n        grad_raw / max(grad_len, 0.0001),\n        grad_len > 0.0001,\n    );\n    let norm_p = clamp(p / max(half_size, vec2<f32>(1.0)), vec2<f32>(-1.0), vec2<f32>(1.0));\n    let n_corner = normalize(norm_p + vec2<f32>(0.0001));\n    let n_out = normalize(n_edge * 0.88 + n_corner * 0.12);\n\n    let zoom_factor = 1.0 - (1.0 / magnification);\n    let edge_amount = min(z_r * 1.25, 20.0) * refraction_dial;\n    let refr_sign = select(-1.0, 1.0, refraction_dial >= 0.0);\n\n    var frosted = vec3<f32>(0.0);\n    if inside < z_r + 1.0 && abs(refraction_dial) > 0.001 {\n        // 8-Rooks stratified subpixel ray-bundle supersampling strictly within the 1x1 pixel\n        // aperture: eliminates 1px line stair-stepping under bevel compression with zero blur.\n        var rook_offsets = array<vec2<f32>, 8>(\n            vec2<f32>(-0.4375, -0.1875),\n            vec2<f32>(-0.3125,  0.3125),\n            vec2<f32>(-0.1875, -0.4375),\n            vec2<f32>(-0.0625,  0.0625),\n            vec2<f32>( 0.0625, -0.3125),\n            vec2<f32>( 0.1875,  0.4375),\n            vec2<f32>( 0.3125, -0.0625),\n            vec2<f32>( 0.4375,  0.1875),\n        );\n        var acc = vec3<f32>(0.0);\n        for (var i: i32 = 0; i < 8; i = i + 1) {\n            let sub_delta = rook_offsets[i];\n            let p_sub = p + sub_delta;\n            let inside_sub = max(inside - dot(sub_delta, n_edge), 0.0);\n            let disp_sub = haus_bevel_disp(inside_sub, z_r, ior);\n            let zoom_sub = -p_sub * zoom_factor;\n            let refr_sub = zoom_sub - n_out * (disp_sub * edge_amount);\n            let chroma_sub = -n_out * (refr_sign * disp_sub * 3.8 * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);\n            let base_sub = p_sub + half_size + refr_sub;\n            let uv_r = clamp((base_sub + chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            let uv_g = clamp(base_sub / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            let uv_b = clamp((base_sub - chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            acc += vec3<f32>(\n                sample_backdrop(uv_r).r,\n                sample_backdrop(uv_g).g,\n                sample_backdrop(uv_b).b,\n            );\n        }\n        frosted = acc * 0.125;\n    } else {\n        let disp_edge = haus_bevel_disp(inside, z_r, ior);\n        let zoom_disp = -p * zoom_factor;\n        let refr = zoom_disp - n_out * (disp_edge * edge_amount);\n        let chroma = -n_out * (refr_sign * disp_edge * 3.8 * dispersion) - p * (zoom_factor * 0.08 * dispersion);\n        let uv_r = clamp((p + half_size + refr + chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        let uv_g = clamp((p + half_size + refr) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        let uv_b = clamp((p + half_size + refr - chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        frosted = vec3<f32>(\n            sample_backdrop(uv_r).r,\n            sample_backdrop(uv_g).g,\n            sample_backdrop(uv_b).b,\n        );\n    }\n\n    var col = haus_apply_saturation(frosted, saturation);\n    col = mix(col, input.colors[0].rgb, tint_opacity);\n\n    // GPUI screen space is y-down, so top-left key light points along (+0.7071, +0.7071).\n    let l_key = vec2<f32>(0.7071, 0.7071);\n    let l_fill = vec2<f32>(-0.7071, -0.7071);\n    let a_key = clamp(dot(-n_out, l_key) + 0.35, 0.0, 1.0);\n    let a_fill = clamp(dot(-n_out, l_fill) + 0.15, 0.0, 1.0) * 0.25;\n    let edge_dist = max(inside, 0.0);\n    let hairline_diff = (edge_dist - 0.45) / 0.35;\n    let hairline = exp(-(hairline_diff * hairline_diff));\n    let total_hl = hairline * (a_key * 0.42 + a_fill * 0.15) * specular_dial;\n    let rim_diff = (edge_dist - 0.65) / 1.1;\n    let edge_rim = exp(-(rim_diff * rim_diff)) * (a_key * 0.65 + a_fill * 0.25 + 0.18) * edge_highlight;\n    let dark_diff = (edge_dist - 0.85) / 1.4;\n    let dark_rim = exp(-(dark_diff * dark_diff)) * darkened_edge;\n\n    var fin = col * (1.0 - dark_rim);\n    if native_rim > 0.5 {\n        let rim_light = haus_glass_rim(edge_dist, n_edge, aa);\n        fin = haus_glass_rim_composite(fin, rim_light, is_dark);\n    } else {\n        fin += (vec3<f32>(1.0) - col) * min(total_hl + edge_rim, 0.95);\n    }\n\n    fin += vec3<f32>((interleaved_noise(input.frag_coord) - 0.5) / 255.0);\n    return vec4<f32>(clamp(fin, vec3<f32>(0.0), vec3<f32>(1.0)), aa_mask);\n}",
+      "glsl": "vec3 haus_glass_shape(vec2 point, vec2 half_size, float radius) {\n    float r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);\n    float extent = r * 1.5286649465560913;\n    vec2 blend = clamp((half_size / r - vec2(1.52866)) / -0.52866, vec2(0.0), vec2(1.0));\n    float normal_extent = mix(extent, r, max(blend.x, blend.y));\n    vec2 corner = abs(point) - half_size + vec2(normal_extent);\n    vec2 q = max((abs(point) - half_size + vec2(extent)) / extent, vec2(0.0));\n    float major = max(q.x, q.y);\n    float minor = min(q.x, q.y);\n    float t = gpui_select(0.0, clamp(minor / major, 0.0, 1.0), major > 0.0);\n    float polynomial = (((3.1560099124908447 - t * 0.9260540008544922) * t - 3.6412200927734375) * t + 1.268030047416687) * t + 0.2685309946537018;\n    float magnitude = length(q);\n    float continuous = magnitude + 1.0 - 1.0 / (1.0 - t * t * clamp(magnitude, 0.0, 1.0) * polynomial);\n    float circular = length(max(q * 1.5286649465560913 - vec2(0.5286650061607361), vec2(0.0))) * 0.6541655659675598 + 0.3458344340324402;\n    float orientation = gpui_select(-1.0, 1.0, q.y > q.x);\n    float weight = clamp(0.5 - orientation + orientation * t, 0.0, 1.0);\n    vec2 distances = mix(vec2(continuous), vec2(circular), blend);\n    float dist = (mix(distances.x, distances.y, weight) - 1.0) * extent + min(max(corner.x, corner.y), 0.0);\n    vec2 n_raw = max(corner, vec2(0.0));\n    float n_len = length(n_raw);\n    vec2 fallback_n = gpui_select(vec2(0.0, 1.0), vec2(1.0, 0.0), corner.x > corner.y);\n    vec2 n_dir = gpui_select(fallback_n, n_raw / max(n_len, 0.0001), n_len > 0.0);\n    vec2 point_sign = vec2(gpui_select(-1.0, 1.0, point.x >= 0.0), gpui_select(-1.0, 1.0, point.y >= 0.0));\n    return vec3(dist, n_dir * point_sign);\n}\n\nvec3 haus_apply_saturation(vec3 col, float sat) {\n    float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));\n    return mix(vec3(luma), col, sat);\n}\n\nfloat haus_rim_band(float distance_inside, float height, float curvature, float angular, float amount, float aa_width) {\n    float x = clamp(distance_inside / height, 0.0, 1.0);\n    float step_falloff = gpui_select(0.0, 1.0, x < 1.0);\n    float falloff = mix(step_falloff, 1.0 - x, curvature);\n    float band_cov = clamp(distance_inside / aa_width + 0.5, 0.0, 1.0) * clamp((height - distance_inside) / aa_width + 0.5, 0.0, 1.0);\n    float a = falloff * band_cov * angular;\n    float bias = 1.0 / max(amount, 0.001) - 2.0;\n    return a / max(1.0 + bias * (1.0 - a), 0.0001);\n}\n\nfloat haus_glass_rim(float distance_inside, vec2 outward_normal, float aa_width) {\n    float facing = abs(outward_normal.y);\n    float spread = cos(1.523526992886717);\n    float diffuse_spread = cos(0.9902925090802006);\n    float angular = clamp((facing - spread) / (1.0 - spread), 0.0, 1.0);\n    float diffuse_angular = clamp((facing - diffuse_spread) / (1.0 - diffuse_spread), 0.0, 1.0);\n    float aa = max(aa_width, 0.0001);\n    return haus_rim_band(distance_inside, 1.0, 0.75, angular, 0.5, aa) + haus_rim_band(distance_inside, 8.0, 1.0, diffuse_angular, 0.07500000298023224, aa);\n}\n\nvec3 haus_glass_rim_composite(vec3 material, float intensity, float is_dark) {\n    vec3 dark_light = vec3(dot(material, vec3(1.09375, -0.357666015625, -0.0360107421875)), dot(material, vec3(-0.1063232421875, 0.84228515625, -0.036102294921875)), dot(material, vec3(-0.10638427734375, -0.357421875, 1.1640625))) + vec3(0.25);\n    vec3 light_light = vec3(dot(material, vec3(1.2626953125, -0.238525390625, -0.0240020751953125)), dot(material, vec3(-0.07080078125, 1.0947265625, -0.0240936279296875)), dot(material, vec3(-0.0709228515625, -0.23828125, 1.3095703125))) + vec3(0.199951171875);\n    vec3 light = clamp(mix(light_light, dark_light, is_dark), vec3(-0.75), vec3(1.0));\n    return mix(material, light, intensity);\n}\n\nfloat haus_bevel_disp(float inside_px, float z_r, float ior) {\n    float u = clamp(1.0 - (inside_px / z_r), 0.0, 1.0);\n    float u_smooth = u * u * (3.0 - 2.0 * u);\n    float meniscus = smoothstep(0.0, 2.8, inside_px);\n    float sin_i = u_smooth * 0.86;\n    float theta_i = asin(sin_i);\n    float theta_t = asin(clamp(sin_i / ior, -0.999, 0.999));\n    return tan(theta_i - theta_t) * 1.32 * meniscus;\n}\n\nvec4 shade(ShaderInput wgsl_input) {\n    vec2 sz = max(wgsl_input.size, vec2(1.0));\n    vec2 half_size = sz * 0.5;\n    vec2 p = (wgsl_input.uv - vec2(0.5)) * sz;\n    float quad_radius = gpui_select(wgsl_input.corner_radii.z, wgsl_input.corner_radii.y, p.y < 0.0);\n    if (p.x < 0.0) {\n        quad_radius = gpui_select(wgsl_input.corner_radii.w, wgsl_input.corner_radii.x, p.y < 0.0);\n    }\n    float explicit_radius = wgsl_input.params[0].x;\n    float corner_r = gpui_select(quad_radius, explicit_radius, explicit_radius > 0.0);\n    vec3 shape = haus_glass_shape(p, half_size, corner_r);\n    float sdf = shape.x;\n    float inside = -sdf;\n    float aa = 1.0 / max(wgsl_input.scale_factor, 1.0);\n    float aa_mask = 1.0 - smoothstep(-aa * 0.8, aa * 0.8, sdf);\n    if (aa_mask <= 0.001) {\n        return vec4(0.0);\n    }\n    float bevel_width = wgsl_input.params[0].y;\n    float ior = max(wgsl_input.params[0].z, 1.05);\n    float refraction_dial = wgsl_input.params[0].w;\n    float dispersion = wgsl_input.params[1].x;\n    float saturation = wgsl_input.params[1].y;\n    float specular_dial = wgsl_input.params[1].z;\n    float edge_highlight = wgsl_input.params[1].w;\n    float darkened_edge = wgsl_input.params[2].x;\n    float native_rim = wgsl_input.params[2].y;\n    float tint_opacity = clamp(wgsl_input.params[2].z, 0.0, 1.0);\n    float is_dark = clamp(wgsl_input.params[2].w, 0.0, 1.0);\n    float raw_mag = wgsl_input.params[3].x;\n    float magnification = gpui_select(1.0, clamp(raw_mag, 0.5, 2.5), raw_mag > 0.01);\n    float z_r = max(bevel_width, 4.0);\n    float grad_eps = 0.75;\n    float sdf_dx = haus_glass_shape(p + vec2(grad_eps, 0.0), half_size, corner_r).x - haus_glass_shape(p - vec2(grad_eps, 0.0), half_size, corner_r).x;\n    float sdf_dy = haus_glass_shape(p + vec2(0.0, grad_eps), half_size, corner_r).x - haus_glass_shape(p - vec2(0.0, grad_eps), half_size, corner_r).x;\n    vec2 grad_raw = vec2(sdf_dx, sdf_dy);\n    float grad_len = length(grad_raw);\n    vec2 n_edge = gpui_select(normalize(shape.yz + vec2(0.0001)), grad_raw / max(grad_len, 0.0001), grad_len > 0.0001);\n    vec2 norm_p = clamp(p / max(half_size, vec2(1.0)), vec2(-1.0), vec2(1.0));\n    vec2 n_corner = normalize(norm_p + vec2(0.0001));\n    vec2 n_out = normalize(n_edge * 0.88 + n_corner * 0.12);\n    float zoom_factor = 1.0 - (1.0 / magnification);\n    float edge_amount = min(z_r * 1.25, 20.0) * refraction_dial;\n    float refr_sign = gpui_select(-1.0, 1.0, refraction_dial >= 0.0);\n    vec3 frosted = vec3(0.0);\n    if (inside < z_r + 1.0 && abs(refraction_dial) > 0.001) {\n        vec2 rook_offsets[8] = vec2[8](vec2(-0.4375, -0.1875), vec2(-0.3125, 0.3125), vec2(-0.1875, -0.4375), vec2(-0.0625, 0.0625), vec2(0.0625, -0.3125), vec2(0.1875, 0.4375), vec2(0.3125, -0.0625), vec2(0.4375, 0.1875));\n        vec3 acc = vec3(0.0);\n        for (int i = 0; i < 8; i = i + 1) {\n            vec2 sub_delta = rook_offsets[i];\n            vec2 p_sub = p + sub_delta;\n            float inside_sub = max(inside - dot(sub_delta, n_edge), 0.0);\n            float disp_sub = haus_bevel_disp(inside_sub, z_r, ior);\n            vec2 zoom_sub = -p_sub * zoom_factor;\n            vec2 refr_sub = zoom_sub - n_out * (disp_sub * edge_amount);\n            vec2 chroma_sub = -n_out * (refr_sign * disp_sub * 3.8 * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);\n            vec2 base_sub = p_sub + half_size + refr_sub;\n            vec2 uv_r = clamp((base_sub + chroma_sub) / sz, vec2(0.0), vec2(1.0));\n            vec2 uv_g = clamp(base_sub / sz, vec2(0.0), vec2(1.0));\n            vec2 uv_b = clamp((base_sub - chroma_sub) / sz, vec2(0.0), vec2(1.0));\n            acc += vec3(sample_backdrop(uv_r).r, sample_backdrop(uv_g).g, sample_backdrop(uv_b).b);\n        }\n        frosted = acc * 0.125;\n    } else {\n        float disp_edge = haus_bevel_disp(inside, z_r, ior);\n        vec2 zoom_disp = -p * zoom_factor;\n        vec2 refr = zoom_disp - n_out * (disp_edge * edge_amount);\n        vec2 chroma = -n_out * (refr_sign * disp_edge * 3.8 * dispersion) - p * (zoom_factor * 0.08 * dispersion);\n        vec2 uv_r = clamp((p + half_size + refr + chroma) / sz, vec2(0.0), vec2(1.0));\n        vec2 uv_g = clamp((p + half_size + refr) / sz, vec2(0.0), vec2(1.0));\n        vec2 uv_b = clamp((p + half_size + refr - chroma) / sz, vec2(0.0), vec2(1.0));\n        frosted = vec3(sample_backdrop(uv_r).r, sample_backdrop(uv_g).g, sample_backdrop(uv_b).b);\n    }\n    vec3 col = haus_apply_saturation(frosted, saturation);\n    col = mix(col, wgsl_input.colors[0].rgb, tint_opacity);\n    vec2 l_key = vec2(0.7071, 0.7071);\n    vec2 l_fill = vec2(-0.7071, -0.7071);\n    float a_key = clamp(dot(-n_out, l_key) + 0.35, 0.0, 1.0);\n    float a_fill = clamp(dot(-n_out, l_fill) + 0.15, 0.0, 1.0) * 0.25;\n    float edge_dist = max(inside, 0.0);\n    float hairline_diff = (edge_dist - 0.45) / 0.35;\n    float hairline = exp(-(hairline_diff * hairline_diff));\n    float total_hl = hairline * (a_key * 0.42 + a_fill * 0.15) * specular_dial;\n    float rim_diff = (edge_dist - 0.65) / 1.1;\n    float edge_rim = exp(-(rim_diff * rim_diff)) * (a_key * 0.65 + a_fill * 0.25 + 0.18) * edge_highlight;\n    float dark_diff = (edge_dist - 0.85) / 1.4;\n    float dark_rim = exp(-(dark_diff * dark_diff)) * darkened_edge;\n    vec3 fin = col * (1.0 - dark_rim);\n    if (native_rim > 0.5) {\n        float rim_light = haus_glass_rim(edge_dist, n_edge, aa);\n        fin = haus_glass_rim_composite(fin, rim_light, is_dark);\n    } else {\n        fin += (vec3(1.0) - col) * min(total_hl + edge_rim, 0.95);\n    }\n    fin += vec3((interleaved_noise(wgsl_input.frag_coord) - 0.5) / 255.0);\n    return vec4(clamp(fin, vec3(0.0), vec3(1.0)), aa_mask);\n}",
+      "svgFilter": {
+       "kind": "liquid-glass-displacement",
+       "blurRadius": 12,
+       "refractionStrength": 16,
+       "chromaticDispersion": 0.65,
+       "cornerExponent": 1.4
+      }
+     },
+     "fallbackBackdrop": {
+      "blurRadius": 12,
+      "saturation": 1.35,
+      "vibrancy": "regular",
+      "tintColor": {
+       "kind": "token",
+       "name": "materialTop"
+      },
+      "tintOpacity": 0.24
+     }
+    },
+    "children": []
+   },
+   {
+    "component": "BlurView",
+    "kind": "box",
+    "style": {
+     "borderWidth": 0.5,
+     "borderColor": "rgba(0, 0, 0, 0.075)",
+     "shadowColor": "rgb(0, 0, 0)",
+     "shadowOffset": {
+      "width": 0,
+      "height": 8
+     },
+     "shadowOpacity": 0.3,
+     "shadowRadius": 24,
+     "elevation": 8,
+     "backgroundColor": "rgb(255, 255, 255)"
+    },
+    "props": {},
+    "events": {},
+    "backdropEffect": {
+     "blurRadius": 22,
+     "saturation": 1.6
+    },
+    "children": []
+   },
+   {
+    "component": "TextInput",
+    "kind": "input",
+    "style": {},
+    "props": {},
+    "events": {},
+    "children": []
+   },
+   {
+    "component": "Image",
+    "kind": "image",
+    "style": {},
+    "props": {
+     "source": {
+      "uri": "data:,"
+     }
+    },
+    "events": {},
+    "children": []
+   }
+  ]
+ },
+ "scene/light": {
+  "schema": "haus.ui.ir/v1",
+  "themeMode": "light",
+  "viewport": {
+   "width": 1280,
+   "height": 840,
+   "dpr": 2,
+   "reducedMotion": false,
+   "reducedTransparency": false,
+   "highContrast": false
+  },
+  "rootNodeIndex": 0,
+  "nodes": [
+   {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "kind": "surface",
+    "id": "root",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 8,
+     "gapColumnPx": 8,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 16,
+      "right": 16,
+      "bottom": 16,
+      "left": 16
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      0.9647,
+      0.9647,
+      0.9647,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    }
+   },
+   {
+    "index": 1,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "text",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "typography": {
+     "fontFamily": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "fontSizePx": 15,
+     "lineHeightPx": 21,
+     "fontWeight": 600,
+     "letterSpacingPx": 0,
+     "colorRgba": [
+      0.1059,
+      0.1059,
+      0.1059,
+      1
+     ],
+     "align": "left",
+     "truncate": false,
+     "tabularNums": false
+    },
+    "text": "Hello"
+   },
+   {
+    "index": 2,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "heading",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "typography": {
+     "fontFamily": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "fontSizePx": 14,
+     "lineHeightPx": 19.6,
+     "fontWeight": 400,
+     "letterSpacingPx": 0,
+     "colorRgba": [
+      0.1059,
+      0.1059,
+      0.1059,
+      1
+     ],
+     "align": "left",
+     "truncate": false,
+     "tabularNums": false
+    },
+    "text": "Title"
+   },
+   {
+    "index": 3,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "button",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "gradient",
+     "fillColorRgba": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "gradientStops": [
+      {
+       "position": 0,
+       "colorRgba": [
+        1,
+        1,
+        1,
+        0
+       ]
+      },
+      {
+       "position": 1,
+       "colorRgba": [
+        0.1059,
+        0.1059,
+        0.1059,
+        1
+       ]
+      }
+     ],
+     "gradientAngleDeg": 155,
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       999,
+       999,
+       999,
+       999
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "typography": {
+     "fontFamily": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Segoe UI\", sans-serif",
+     "fontSizePx": 14,
+     "lineHeightPx": 19.6,
+     "fontWeight": 400,
+     "letterSpacingPx": 0,
+     "colorRgba": [
+      0.1059,
+      0.1059,
+      0.1059,
+      1
+     ],
+     "align": "left",
+     "truncate": false,
+     "tabularNums": false
+    },
+    "text": "Go",
+    "interactive": {
+     "disabled": false,
+     "selected": false,
+     "checked": false
+    }
+   },
+   {
+    "index": 4,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "surface",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "shader",
+     "fillColorRgba": [
+      1,
+      1,
+      1,
+      0.88
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       26,
+       26,
+       26,
+       26
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": [],
+     "backdrop": {
+      "blurRadiusPx": 12,
+      "saturation": 1.35,
+      "brightness": 1,
+      "contrast": 1,
+      "tintRgba": [
+       1,
+       1,
+       1,
+       0.88
+      ],
+      "noiseOpacity": 0
+     },
+     "shaderIndex": 0,
+     "shaderUniforms": {
+      "resolution": {
+       "type": "builtin",
+       "source": "resolution"
+      },
+      "cornerRadius": {
+       "type": "builtin",
+       "source": "cornerRadius"
+      },
+      "cornerExponent": {
+       "type": "f32",
+       "value": 1.4
+      },
+      "refractionStrength": {
+       "type": "f32",
+       "value": 16
+      },
+      "dispersion": {
+       "type": "f32",
+       "value": 0.65
+      },
+      "magnification": {
+       "type": "f32",
+       "value": 1
+      },
+      "saturation": {
+       "type": "f32",
+       "value": 1.35
+      },
+      "blurRadius": {
+       "type": "f32",
+       "value": 12
+      },
+      "tintOpacity": {
+       "type": "f32",
+       "value": 0.24
+      },
+      "tintColor": {
+       "type": "color",
+       "value": {
+        "kind": "token",
+        "name": "materialTop"
+       }
+      }
+     }
+    }
+   },
+   {
+    "index": 5,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "box",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "backdrop",
+     "fillColorRgba": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "borderWidthPx": 0.5,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0.075
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": [
+      {
+       "offsetXPx": 0,
+       "offsetYPx": 8,
+       "blurRadiusPx": 24,
+       "spreadRadiusPx": 0,
+       "colorRgba": [
+        0,
+        0,
+        0,
+        0.3
+       ],
+       "inset": false
+      }
+     ],
+     "backdrop": {
+      "blurRadiusPx": 22,
+      "saturation": 1.6,
+      "brightness": 1,
+      "contrast": 1,
+      "tintRgba": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "noiseOpacity": 0
+     },
+     "mask": {
+      "kind": "linear",
+      "angleDeg": 180,
+      "stops": [
+       {
+        "offset": 0,
+        "alpha": 1
+       },
+       {
+        "offset": 1,
+        "alpha": 0
+       }
+      ]
+     }
+    }
+   },
+   {
+    "index": 6,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "input",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "interactive": {
+     "disabled": false,
+     "selected": false,
+     "checked": false,
+     "value": "abc"
+    }
+   },
+   {
+    "index": 7,
+    "parentIndex": 0,
+    "childIndices": [],
+    "kind": "image",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "imageSrc": "data:,"
+   }
+  ],
+  "shaders": [
+   {
+    "index": 0,
+    "shaderId": "haus.liquid-glass.v1",
+    "wgslSource": "// Haus Liquid Glass optical refraction, prism dispersion, magnification, and rim lighting WGSL shader.\n// Canonical single source shared across GPUIX (Metal/wgpu) and Web/Electron (WebGL2 -> SVG backdrop filter).\n\nfn haus_glass_shape(point: vec2<f32>, half_size: vec2<f32>, radius: f32) -> vec3<f32> {\n    let r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);\n    let extent = r * 1.5286649465560913;\n    let blend = clamp((half_size / r - vec2<f32>(1.52866)) / -0.52866, vec2<f32>(0.0), vec2<f32>(1.0));\n    let normal_extent = mix(extent, r, max(blend.x, blend.y));\n    let corner = abs(point) - half_size + vec2<f32>(normal_extent);\n    let q = max((abs(point) - half_size + vec2<f32>(extent)) / extent, vec2<f32>(0.0));\n    let major = max(q.x, q.y);\n    let minor = min(q.x, q.y);\n    let t = select(0.0, clamp(minor / major, 0.0, 1.0), major > 0.0);\n    let polynomial = (((3.1560099124908447 - t * 0.9260540008544922) * t\n        - 3.6412200927734375) * t + 1.268030047416687) * t + 0.2685309946537018;\n    let magnitude = length(q);\n    let continuous = magnitude + 1.0 - 1.0 / (1.0 - t * t * clamp(magnitude, 0.0, 1.0) * polynomial);\n    let circular = length(max(q * 1.5286649465560913 - vec2<f32>(0.5286650061607361), vec2<f32>(0.0)))\n        * 0.6541655659675598 + 0.3458344340324402;\n    let orientation = select(-1.0, 1.0, q.y > q.x);\n    let weight = clamp(0.5 - orientation + orientation * t, 0.0, 1.0);\n    let distances = mix(vec2<f32>(continuous), vec2<f32>(circular), blend);\n    let dist = (mix(distances.x, distances.y, weight) - 1.0) * extent\n        + min(max(corner.x, corner.y), 0.0);\n    let n_raw = max(corner, vec2<f32>(0.0));\n    let n_len = length(n_raw);\n    let fallback_n = select(vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 0.0), corner.x > corner.y);\n    let n_dir = select(fallback_n, n_raw / max(n_len, 0.0001), n_len > 0.0);\n    let point_sign = vec2<f32>(\n        select(-1.0, 1.0, point.x >= 0.0),\n        select(-1.0, 1.0, point.y >= 0.0),\n    );\n    return vec3<f32>(dist, n_dir * point_sign);\n}\n\nfn haus_apply_saturation(col: vec3<f32>, sat: f32) -> vec3<f32> {\n    let luma = dot(col, vec3<f32>(0.2126, 0.7152, 0.0722));\n    return mix(vec3<f32>(luma), col, sat);\n}\n\nfn haus_rim_band(\n    distance_inside: f32,\n    height: f32,\n    curvature: f32,\n    angular: f32,\n    amount: f32,\n    aa_width: f32,\n) -> f32 {\n    let x = clamp(distance_inside / height, 0.0, 1.0);\n    let step_falloff = select(0.0, 1.0, x < 1.0);\n    let falloff = mix(step_falloff, 1.0 - x, curvature);\n    let band_cov = clamp(distance_inside / aa_width + 0.5, 0.0, 1.0)\n        * clamp((height - distance_inside) / aa_width + 0.5, 0.0, 1.0);\n    let a = falloff * band_cov * angular;\n    let bias = 1.0 / max(amount, 0.001) - 2.0;\n    return a / max(1.0 + bias * (1.0 - a), 0.0001);\n}\n\nfn haus_glass_rim(distance_inside: f32, outward_normal: vec2<f32>, aa_width: f32) -> f32 {\n    let facing = abs(outward_normal.y);\n    let spread = cos(1.523526992886717);\n    let diffuse_spread = cos(0.9902925090802006);\n    let angular = clamp((facing - spread) / (1.0 - spread), 0.0, 1.0);\n    let diffuse_angular = clamp((facing - diffuse_spread) / (1.0 - diffuse_spread), 0.0, 1.0);\n    let aa = max(aa_width, 0.0001);\n    return haus_rim_band(distance_inside, 1.0, 0.75, angular, 0.5, aa)\n        + haus_rim_band(distance_inside, 8.0, 1.0, diffuse_angular, 0.07500000298023224, aa);\n}\n\nfn haus_glass_rim_composite(material: vec3<f32>, intensity: f32, is_dark: f32) -> vec3<f32> {\n    let dark_light = vec3<f32>(\n        dot(material, vec3<f32>(1.09375, -0.357666015625, -0.0360107421875)),\n        dot(material, vec3<f32>(-0.1063232421875, 0.84228515625, -0.036102294921875)),\n        dot(material, vec3<f32>(-0.10638427734375, -0.357421875, 1.1640625)),\n    ) + vec3<f32>(0.25);\n    let light_light = vec3<f32>(\n        dot(material, vec3<f32>(1.2626953125, -0.238525390625, -0.0240020751953125)),\n        dot(material, vec3<f32>(-0.07080078125, 1.0947265625, -0.0240936279296875)),\n        dot(material, vec3<f32>(-0.0709228515625, -0.23828125, 1.3095703125)),\n    ) + vec3<f32>(0.199951171875);\n    let light = clamp(mix(light_light, dark_light, is_dark), vec3<f32>(-0.75), vec3<f32>(1.0));\n    return mix(material, light, intensity);\n}\n\nfn haus_bevel_disp(inside_px: f32, z_r: f32, ior: f32) -> f32 {\n    let u = clamp(1.0 - (inside_px / z_r), 0.0, 1.0);\n    // Smooth C1/C2 Hermite dome profile + meniscus lip taper so 1px lines bend\n    // continuously across the rim instead of snapping across a 1px cliff.\n    let u_smooth = u * u * (3.0 - 2.0 * u);\n    let meniscus = smoothstep(0.0, 2.8, inside_px);\n    let sin_i = u_smooth * 0.86;\n    let theta_i = asin(sin_i);\n    let theta_t = asin(clamp(sin_i / ior, -0.999, 0.999));\n    return tan(theta_i - theta_t) * 1.32 * meniscus;\n}\n\nfn shade(input: ShaderInput) -> vec4<f32> {\n    let sz = max(input.size, vec2<f32>(1.0));\n    let half_size = sz * 0.5;\n    let p = (input.uv - vec2<f32>(0.5)) * sz;\n\n    var quad_radius = select(input.corner_radii.z, input.corner_radii.y, p.y < 0.0);\n    if p.x < 0.0 {\n        quad_radius = select(input.corner_radii.w, input.corner_radii.x, p.y < 0.0);\n    }\n    let explicit_radius = input.params[0].x;\n    let corner_r = select(quad_radius, explicit_radius, explicit_radius > 0.0);\n\n    let shape = haus_glass_shape(p, half_size, corner_r);\n    let sdf = shape.x;\n    let inside = -sdf;\n    let aa = 1.0 / max(input.scale_factor, 1.0);\n    let aa_mask = 1.0 - smoothstep(-aa * 0.8, aa * 0.8, sdf);\n    if aa_mask <= 0.001 {\n        return vec4<f32>(0.0);\n    }\n\n    let bevel_width = input.params[0].y;\n    let ior = max(input.params[0].z, 1.05);\n    let refraction_dial = input.params[0].w;\n    let dispersion = input.params[1].x;\n    let saturation = input.params[1].y;\n    let specular_dial = input.params[1].z;\n    let edge_highlight = input.params[1].w;\n    let darkened_edge = input.params[2].x;\n    let native_rim = input.params[2].y;\n    let tint_opacity = clamp(input.params[2].z, 0.0, 1.0);\n    let is_dark = clamp(input.params[2].w, 0.0, 1.0);\n    let raw_mag = input.params[3].x;\n    let magnification = select(1.0, clamp(raw_mag, 0.5, 2.5), raw_mag > 0.01);\n\n    let z_r = max(bevel_width, 4.0);\n    // Smooth central-difference SDF gradient avoids corner/axis normal kinks on 1px lines.\n    let grad_eps = 0.75;\n    let sdf_dx = haus_glass_shape(p + vec2<f32>(grad_eps, 0.0), half_size, corner_r).x\n        - haus_glass_shape(p - vec2<f32>(grad_eps, 0.0), half_size, corner_r).x;\n    let sdf_dy = haus_glass_shape(p + vec2<f32>(0.0, grad_eps), half_size, corner_r).x\n        - haus_glass_shape(p - vec2<f32>(0.0, grad_eps), half_size, corner_r).x;\n    let grad_raw = vec2<f32>(sdf_dx, sdf_dy);\n    let grad_len = length(grad_raw);\n    let n_edge = select(\n        normalize(shape.yz + vec2<f32>(0.0001)),\n        grad_raw / max(grad_len, 0.0001),\n        grad_len > 0.0001,\n    );\n    let norm_p = clamp(p / max(half_size, vec2<f32>(1.0)), vec2<f32>(-1.0), vec2<f32>(1.0));\n    let n_corner = normalize(norm_p + vec2<f32>(0.0001));\n    let n_out = normalize(n_edge * 0.88 + n_corner * 0.12);\n\n    let zoom_factor = 1.0 - (1.0 / magnification);\n    let edge_amount = min(z_r * 1.25, 20.0) * refraction_dial;\n    let refr_sign = select(-1.0, 1.0, refraction_dial >= 0.0);\n\n    var frosted = vec3<f32>(0.0);\n    if inside < z_r + 1.0 && abs(refraction_dial) > 0.001 {\n        // 8-Rooks stratified subpixel ray-bundle supersampling strictly within the 1x1 pixel\n        // aperture: eliminates 1px line stair-stepping under bevel compression with zero blur.\n        var rook_offsets = array<vec2<f32>, 8>(\n            vec2<f32>(-0.4375, -0.1875),\n            vec2<f32>(-0.3125,  0.3125),\n            vec2<f32>(-0.1875, -0.4375),\n            vec2<f32>(-0.0625,  0.0625),\n            vec2<f32>( 0.0625, -0.3125),\n            vec2<f32>( 0.1875,  0.4375),\n            vec2<f32>( 0.3125, -0.0625),\n            vec2<f32>( 0.4375,  0.1875),\n        );\n        var acc = vec3<f32>(0.0);\n        for (var i: i32 = 0; i < 8; i = i + 1) {\n            let sub_delta = rook_offsets[i];\n            let p_sub = p + sub_delta;\n            let inside_sub = max(inside - dot(sub_delta, n_edge), 0.0);\n            let disp_sub = haus_bevel_disp(inside_sub, z_r, ior);\n            let zoom_sub = -p_sub * zoom_factor;\n            let refr_sub = zoom_sub - n_out * (disp_sub * edge_amount);\n            let chroma_sub = -n_out * (refr_sign * disp_sub * 3.8 * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);\n            let base_sub = p_sub + half_size + refr_sub;\n            let uv_r = clamp((base_sub + chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            let uv_g = clamp(base_sub / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            let uv_b = clamp((base_sub - chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n            acc += vec3<f32>(\n                sample_backdrop(uv_r).r,\n                sample_backdrop(uv_g).g,\n                sample_backdrop(uv_b).b,\n            );\n        }\n        frosted = acc * 0.125;\n    } else {\n        let disp_edge = haus_bevel_disp(inside, z_r, ior);\n        let zoom_disp = -p * zoom_factor;\n        let refr = zoom_disp - n_out * (disp_edge * edge_amount);\n        let chroma = -n_out * (refr_sign * disp_edge * 3.8 * dispersion) - p * (zoom_factor * 0.08 * dispersion);\n        let uv_r = clamp((p + half_size + refr + chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        let uv_g = clamp((p + half_size + refr) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        let uv_b = clamp((p + half_size + refr - chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));\n        frosted = vec3<f32>(\n            sample_backdrop(uv_r).r,\n            sample_backdrop(uv_g).g,\n            sample_backdrop(uv_b).b,\n        );\n    }\n\n    var col = haus_apply_saturation(frosted, saturation);\n    col = mix(col, input.colors[0].rgb, tint_opacity);\n\n    // GPUI screen space is y-down, so top-left key light points along (+0.7071, +0.7071).\n    let l_key = vec2<f32>(0.7071, 0.7071);\n    let l_fill = vec2<f32>(-0.7071, -0.7071);\n    let a_key = clamp(dot(-n_out, l_key) + 0.35, 0.0, 1.0);\n    let a_fill = clamp(dot(-n_out, l_fill) + 0.15, 0.0, 1.0) * 0.25;\n    let edge_dist = max(inside, 0.0);\n    let hairline_diff = (edge_dist - 0.45) / 0.35;\n    let hairline = exp(-(hairline_diff * hairline_diff));\n    let total_hl = hairline * (a_key * 0.42 + a_fill * 0.15) * specular_dial;\n    let rim_diff = (edge_dist - 0.65) / 1.1;\n    let edge_rim = exp(-(rim_diff * rim_diff)) * (a_key * 0.65 + a_fill * 0.25 + 0.18) * edge_highlight;\n    let dark_diff = (edge_dist - 0.85) / 1.4;\n    let dark_rim = exp(-(dark_diff * dark_diff)) * darkened_edge;\n\n    var fin = col * (1.0 - dark_rim);\n    if native_rim > 0.5 {\n        let rim_light = haus_glass_rim(edge_dist, n_edge, aa);\n        fin = haus_glass_rim_composite(fin, rim_light, is_dark);\n    } else {\n        fin += (vec3<f32>(1.0) - col) * min(total_hl + edge_rim, 0.95);\n    }\n\n    fin += vec3<f32>((interleaved_noise(input.frag_coord) - 0.5) / 255.0);\n    return vec4<f32>(clamp(fin, vec3<f32>(0.0), vec3<f32>(1.0)), aa_mask);\n}",
+    "glslSource": "vec3 haus_glass_shape(vec2 point, vec2 half_size, float radius) {\n    float r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);\n    float extent = r * 1.5286649465560913;\n    vec2 blend = clamp((half_size / r - vec2(1.52866)) / -0.52866, vec2(0.0), vec2(1.0));\n    float normal_extent = mix(extent, r, max(blend.x, blend.y));\n    vec2 corner = abs(point) - half_size + vec2(normal_extent);\n    vec2 q = max((abs(point) - half_size + vec2(extent)) / extent, vec2(0.0));\n    float major = max(q.x, q.y);\n    float minor = min(q.x, q.y);\n    float t = gpui_select(0.0, clamp(minor / major, 0.0, 1.0), major > 0.0);\n    float polynomial = (((3.1560099124908447 - t * 0.9260540008544922) * t - 3.6412200927734375) * t + 1.268030047416687) * t + 0.2685309946537018;\n    float magnitude = length(q);\n    float continuous = magnitude + 1.0 - 1.0 / (1.0 - t * t * clamp(magnitude, 0.0, 1.0) * polynomial);\n    float circular = length(max(q * 1.5286649465560913 - vec2(0.5286650061607361), vec2(0.0))) * 0.6541655659675598 + 0.3458344340324402;\n    float orientation = gpui_select(-1.0, 1.0, q.y > q.x);\n    float weight = clamp(0.5 - orientation + orientation * t, 0.0, 1.0);\n    vec2 distances = mix(vec2(continuous), vec2(circular), blend);\n    float dist = (mix(distances.x, distances.y, weight) - 1.0) * extent + min(max(corner.x, corner.y), 0.0);\n    vec2 n_raw = max(corner, vec2(0.0));\n    float n_len = length(n_raw);\n    vec2 fallback_n = gpui_select(vec2(0.0, 1.0), vec2(1.0, 0.0), corner.x > corner.y);\n    vec2 n_dir = gpui_select(fallback_n, n_raw / max(n_len, 0.0001), n_len > 0.0);\n    vec2 point_sign = vec2(gpui_select(-1.0, 1.0, point.x >= 0.0), gpui_select(-1.0, 1.0, point.y >= 0.0));\n    return vec3(dist, n_dir * point_sign);\n}\n\nvec3 haus_apply_saturation(vec3 col, float sat) {\n    float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));\n    return mix(vec3(luma), col, sat);\n}\n\nfloat haus_rim_band(float distance_inside, float height, float curvature, float angular, float amount, float aa_width) {\n    float x = clamp(distance_inside / height, 0.0, 1.0);\n    float step_falloff = gpui_select(0.0, 1.0, x < 1.0);\n    float falloff = mix(step_falloff, 1.0 - x, curvature);\n    float band_cov = clamp(distance_inside / aa_width + 0.5, 0.0, 1.0) * clamp((height - distance_inside) / aa_width + 0.5, 0.0, 1.0);\n    float a = falloff * band_cov * angular;\n    float bias = 1.0 / max(amount, 0.001) - 2.0;\n    return a / max(1.0 + bias * (1.0 - a), 0.0001);\n}\n\nfloat haus_glass_rim(float distance_inside, vec2 outward_normal, float aa_width) {\n    float facing = abs(outward_normal.y);\n    float spread = cos(1.523526992886717);\n    float diffuse_spread = cos(0.9902925090802006);\n    float angular = clamp((facing - spread) / (1.0 - spread), 0.0, 1.0);\n    float diffuse_angular = clamp((facing - diffuse_spread) / (1.0 - diffuse_spread), 0.0, 1.0);\n    float aa = max(aa_width, 0.0001);\n    return haus_rim_band(distance_inside, 1.0, 0.75, angular, 0.5, aa) + haus_rim_band(distance_inside, 8.0, 1.0, diffuse_angular, 0.07500000298023224, aa);\n}\n\nvec3 haus_glass_rim_composite(vec3 material, float intensity, float is_dark) {\n    vec3 dark_light = vec3(dot(material, vec3(1.09375, -0.357666015625, -0.0360107421875)), dot(material, vec3(-0.1063232421875, 0.84228515625, -0.036102294921875)), dot(material, vec3(-0.10638427734375, -0.357421875, 1.1640625))) + vec3(0.25);\n    vec3 light_light = vec3(dot(material, vec3(1.2626953125, -0.238525390625, -0.0240020751953125)), dot(material, vec3(-0.07080078125, 1.0947265625, -0.0240936279296875)), dot(material, vec3(-0.0709228515625, -0.23828125, 1.3095703125))) + vec3(0.199951171875);\n    vec3 light = clamp(mix(light_light, dark_light, is_dark), vec3(-0.75), vec3(1.0));\n    return mix(material, light, intensity);\n}\n\nfloat haus_bevel_disp(float inside_px, float z_r, float ior) {\n    float u = clamp(1.0 - (inside_px / z_r), 0.0, 1.0);\n    float u_smooth = u * u * (3.0 - 2.0 * u);\n    float meniscus = smoothstep(0.0, 2.8, inside_px);\n    float sin_i = u_smooth * 0.86;\n    float theta_i = asin(sin_i);\n    float theta_t = asin(clamp(sin_i / ior, -0.999, 0.999));\n    return tan(theta_i - theta_t) * 1.32 * meniscus;\n}\n\nvec4 shade(ShaderInput wgsl_input) {\n    vec2 sz = max(wgsl_input.size, vec2(1.0));\n    vec2 half_size = sz * 0.5;\n    vec2 p = (wgsl_input.uv - vec2(0.5)) * sz;\n    float quad_radius = gpui_select(wgsl_input.corner_radii.z, wgsl_input.corner_radii.y, p.y < 0.0);\n    if (p.x < 0.0) {\n        quad_radius = gpui_select(wgsl_input.corner_radii.w, wgsl_input.corner_radii.x, p.y < 0.0);\n    }\n    float explicit_radius = wgsl_input.params[0].x;\n    float corner_r = gpui_select(quad_radius, explicit_radius, explicit_radius > 0.0);\n    vec3 shape = haus_glass_shape(p, half_size, corner_r);\n    float sdf = shape.x;\n    float inside = -sdf;\n    float aa = 1.0 / max(wgsl_input.scale_factor, 1.0);\n    float aa_mask = 1.0 - smoothstep(-aa * 0.8, aa * 0.8, sdf);\n    if (aa_mask <= 0.001) {\n        return vec4(0.0);\n    }\n    float bevel_width = wgsl_input.params[0].y;\n    float ior = max(wgsl_input.params[0].z, 1.05);\n    float refraction_dial = wgsl_input.params[0].w;\n    float dispersion = wgsl_input.params[1].x;\n    float saturation = wgsl_input.params[1].y;\n    float specular_dial = wgsl_input.params[1].z;\n    float edge_highlight = wgsl_input.params[1].w;\n    float darkened_edge = wgsl_input.params[2].x;\n    float native_rim = wgsl_input.params[2].y;\n    float tint_opacity = clamp(wgsl_input.params[2].z, 0.0, 1.0);\n    float is_dark = clamp(wgsl_input.params[2].w, 0.0, 1.0);\n    float raw_mag = wgsl_input.params[3].x;\n    float magnification = gpui_select(1.0, clamp(raw_mag, 0.5, 2.5), raw_mag > 0.01);\n    float z_r = max(bevel_width, 4.0);\n    float grad_eps = 0.75;\n    float sdf_dx = haus_glass_shape(p + vec2(grad_eps, 0.0), half_size, corner_r).x - haus_glass_shape(p - vec2(grad_eps, 0.0), half_size, corner_r).x;\n    float sdf_dy = haus_glass_shape(p + vec2(0.0, grad_eps), half_size, corner_r).x - haus_glass_shape(p - vec2(0.0, grad_eps), half_size, corner_r).x;\n    vec2 grad_raw = vec2(sdf_dx, sdf_dy);\n    float grad_len = length(grad_raw);\n    vec2 n_edge = gpui_select(normalize(shape.yz + vec2(0.0001)), grad_raw / max(grad_len, 0.0001), grad_len > 0.0001);\n    vec2 norm_p = clamp(p / max(half_size, vec2(1.0)), vec2(-1.0), vec2(1.0));\n    vec2 n_corner = normalize(norm_p + vec2(0.0001));\n    vec2 n_out = normalize(n_edge * 0.88 + n_corner * 0.12);\n    float zoom_factor = 1.0 - (1.0 / magnification);\n    float edge_amount = min(z_r * 1.25, 20.0) * refraction_dial;\n    float refr_sign = gpui_select(-1.0, 1.0, refraction_dial >= 0.0);\n    vec3 frosted = vec3(0.0);\n    if (inside < z_r + 1.0 && abs(refraction_dial) > 0.001) {\n        vec2 rook_offsets[8] = vec2[8](vec2(-0.4375, -0.1875), vec2(-0.3125, 0.3125), vec2(-0.1875, -0.4375), vec2(-0.0625, 0.0625), vec2(0.0625, -0.3125), vec2(0.1875, 0.4375), vec2(0.3125, -0.0625), vec2(0.4375, 0.1875));\n        vec3 acc = vec3(0.0);\n        for (int i = 0; i < 8; i = i + 1) {\n            vec2 sub_delta = rook_offsets[i];\n            vec2 p_sub = p + sub_delta;\n            float inside_sub = max(inside - dot(sub_delta, n_edge), 0.0);\n            float disp_sub = haus_bevel_disp(inside_sub, z_r, ior);\n            vec2 zoom_sub = -p_sub * zoom_factor;\n            vec2 refr_sub = zoom_sub - n_out * (disp_sub * edge_amount);\n            vec2 chroma_sub = -n_out * (refr_sign * disp_sub * 3.8 * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);\n            vec2 base_sub = p_sub + half_size + refr_sub;\n            vec2 uv_r = clamp((base_sub + chroma_sub) / sz, vec2(0.0), vec2(1.0));\n            vec2 uv_g = clamp(base_sub / sz, vec2(0.0), vec2(1.0));\n            vec2 uv_b = clamp((base_sub - chroma_sub) / sz, vec2(0.0), vec2(1.0));\n            acc += vec3(sample_backdrop(uv_r).r, sample_backdrop(uv_g).g, sample_backdrop(uv_b).b);\n        }\n        frosted = acc * 0.125;\n    } else {\n        float disp_edge = haus_bevel_disp(inside, z_r, ior);\n        vec2 zoom_disp = -p * zoom_factor;\n        vec2 refr = zoom_disp - n_out * (disp_edge * edge_amount);\n        vec2 chroma = -n_out * (refr_sign * disp_edge * 3.8 * dispersion) - p * (zoom_factor * 0.08 * dispersion);\n        vec2 uv_r = clamp((p + half_size + refr + chroma) / sz, vec2(0.0), vec2(1.0));\n        vec2 uv_g = clamp((p + half_size + refr) / sz, vec2(0.0), vec2(1.0));\n        vec2 uv_b = clamp((p + half_size + refr - chroma) / sz, vec2(0.0), vec2(1.0));\n        frosted = vec3(sample_backdrop(uv_r).r, sample_backdrop(uv_g).g, sample_backdrop(uv_b).b);\n    }\n    vec3 col = haus_apply_saturation(frosted, saturation);\n    col = mix(col, wgsl_input.colors[0].rgb, tint_opacity);\n    vec2 l_key = vec2(0.7071, 0.7071);\n    vec2 l_fill = vec2(-0.7071, -0.7071);\n    float a_key = clamp(dot(-n_out, l_key) + 0.35, 0.0, 1.0);\n    float a_fill = clamp(dot(-n_out, l_fill) + 0.15, 0.0, 1.0) * 0.25;\n    float edge_dist = max(inside, 0.0);\n    float hairline_diff = (edge_dist - 0.45) / 0.35;\n    float hairline = exp(-(hairline_diff * hairline_diff));\n    float total_hl = hairline * (a_key * 0.42 + a_fill * 0.15) * specular_dial;\n    float rim_diff = (edge_dist - 0.65) / 1.1;\n    float edge_rim = exp(-(rim_diff * rim_diff)) * (a_key * 0.65 + a_fill * 0.25 + 0.18) * edge_highlight;\n    float dark_diff = (edge_dist - 0.85) / 1.4;\n    float dark_rim = exp(-(dark_diff * dark_diff)) * darkened_edge;\n    vec3 fin = col * (1.0 - dark_rim);\n    if (native_rim > 0.5) {\n        float rim_light = haus_glass_rim(edge_dist, n_edge, aa);\n        fin = haus_glass_rim_composite(fin, rim_light, is_dark);\n    } else {\n        fin += (vec3(1.0) - col) * min(total_hl + edge_rim, 0.95);\n    }\n    fin += vec3((interleaved_noise(wgsl_input.frag_coord) - 0.5) / 255.0);\n    return vec4(clamp(fin, vec3(0.0), vec3(1.0)), aa_mask);\n}",
+    "defaultUniforms": {
+     "resolution": {
+      "type": "builtin",
+      "source": "resolution"
+     },
+     "cornerRadius": {
+      "type": "builtin",
+      "source": "cornerRadius"
+     },
+     "cornerExponent": {
+      "type": "f32",
+      "value": 1.4
+     },
+     "refractionStrength": {
+      "type": "f32",
+      "value": 16
+     },
+     "dispersion": {
+      "type": "f32",
+      "value": 0.65
+     },
+     "magnification": {
+      "type": "f32",
+      "value": 1
+     },
+     "saturation": {
+      "type": "f32",
+      "value": 1.35
+     },
+     "blurRadius": {
+      "type": "f32",
+      "value": 18
+     },
+     "tintOpacity": {
+      "type": "f32",
+      "value": 0.24
+     },
+     "tintColor": {
+      "type": "color",
+      "value": {
+       "kind": "token",
+       "name": "materialTop"
+      }
+     }
+    }
+   }
+  ]
+ },
+ "host/light": [
+  {
+   "kind": "box",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "box",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       14,
+       14,
+       14,
+       14
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": []
+    }
+   },
+   "shaders": [],
+   "props": {
+    "semantic": "box"
+   }
+  },
+  {
+   "kind": "text",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "text",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       14,
+       14,
+       14,
+       14
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": []
+    }
+   },
+   "shaders": [],
+   "props": {
+    "semantic": "span",
+    "text": "text"
+   }
+  },
+  {
+   "kind": "button",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "button",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       14,
+       14,
+       14,
+       14
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "interactive": {
+     "disabled": false,
+     "selected": false,
+     "checked": false
+    }
+   },
+   "shaders": [],
+   "props": {
+    "ariaLabel": "Press"
+   }
+  },
+  {
+   "kind": "input",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "input",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "solid",
+     "fillColorRgba": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       14,
+       14,
+       14,
+       14
+      ],
+      "superellipseExponent": 1.4
+     },
+     "opacity": 1,
+     "shadows": []
+    },
+    "interactive": {
+     "disabled": false,
+     "selected": false,
+     "checked": false
+    }
+   },
+   "shaders": [],
+   "props": {
+    "value": "v",
+    "inputType": "text"
+   }
+  },
+  {
+   "kind": "image",
+   "node": {
+    "index": 0,
+    "parentIndex": null,
+    "childIndices": [],
+    "kind": "image",
+    "layout": {
+     "display": "flex",
+     "flexDirection": "column",
+     "flexWrap": "nowrap",
+     "alignItems": "stretch",
+     "justifyContent": "start",
+     "gapRowPx": 0,
+     "gapColumnPx": 0,
+     "width": {
+      "kind": "auto",
+      "value": 0
+     },
+     "height": {
+      "kind": "auto",
+      "value": 0
+     },
+     "paddingPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "marginPx": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     },
+     "position": "relative",
+     "flexGrow": 0,
+     "flexShrink": 1,
+     "zIndex": 0,
+     "clipChildren": false
+    },
+    "paint": {
+     "fillKind": "none",
+     "fillColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "borderWidthPx": 0,
+     "borderColorRgba": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "corners": {
+      "radiiPx": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "superellipseExponent": 1
+     },
+     "opacity": 1,
+     "shadows": []
+    }
+   },
+   "shaders": [],
+   "props": {
+    "vector": true,
+    "viewWidth": 24,
+    "viewHeight": 24,
+    "paths": [
+     {
+      "d": "M4 12h16"
+     }
+    ]
+   }
+  }
+ ]
+}

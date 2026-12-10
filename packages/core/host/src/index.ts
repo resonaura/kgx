@@ -12,6 +12,8 @@ export * from './host.js';
 export * from './host-events.js';
 export * from './host-media.js';
 export * from './media-layout.js';
+export * from './motion-layer.js';
 export * from './scroll-handle.js';
 export * from './scroll-shadow.js';
 export * from './typography.js';
+export * from './vector.js';

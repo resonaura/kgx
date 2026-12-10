@@ -1,0 +1,49 @@
+{
+  "name": "@kazumigx/renderer-native",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "React Native renderer for KazumiGX: RN content host, native canvas, and UiNode \u2192 RN / native scene-graph compilers.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "react-native": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kazumigx/host": "workspace:*",
+    "@kazumigx/ir": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2",
+    "@types/react": "~19.3.0",
+    "react": "^19.3.1",
+    "react-native": "0.88.1",
+    "react-native-svg": "15.16.0",
+    "expo-gl": "~58.0.4"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-native": ">=0.88",
+    "react-native-svg": ">=15",
+    "expo-gl": ">=58"
+  },
+  "peerDependenciesMeta": {
+    "expo-gl": {
+      "optional": true
+    }
+  }
+}
