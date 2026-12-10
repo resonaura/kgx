@@ -93,6 +93,9 @@
     "browser.mjs",
     "dist",
     "wasm",
-    "LICENSE"
+    "LICENSE",
+    "LICENSE-RUNTIME-APACHE",
+    "LICENSE-RUNTIME-GPL",
+    "THIRD_PARTY_NOTICES.md"
   ]
 }
