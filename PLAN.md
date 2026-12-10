@@ -200,26 +200,38 @@ KGX `main` @ `a779251`, pushed only up to `6b34864`. Uncommitted in KGX: the K6.
   `d77fe0d7` (`docs/migration/extraction-manifest.md`), Haus's last UI commit; later Haus
   commits touch only scripts. Spot diff (names normalised, CRLF ignored) of the legacy Windows
   files from `ba72e878`, `57e8cbf7`, `e7eaa298`, `030fc844`, `461ee3fe` and `93580b8f`: identical
-- [ ] K5.2 Haus consumes KGX from the registry (Haus plan P70). Keep `@haus/ui` and its entry
-      points so Haus's ~370 consumer imports stay; its framework entries become re-exports of
-      `@kgx/*` and their sources are deleted. Haus consumer imports by entry (2026-12-10):
-      `components` 99, `primitives` 70, `gpui` 47, `ir` 38, `@gpuix/react/testing` 36,
-      `controls` 14, `tokens` 10, `@gpuix/react` 10 + `/automation` 10, `.` 9, `@haus/touchbar` 15,
-      `renderers` 8, `native` 5, `@haus/haptics` 7, `web` 3, `charts` 3, `categories` 2,
-      `@gpuix/native` 2, `@gpuix/react/{select,dialog}` 2.
-      Framework, replace with KGX: the `src` folders primitives, ir, renderers, charts, canvas, styles, compiler, generated, gpui and native; `packages/gpui` (→ `@kgx/engine`, `@kgx/native`, `@kgx/react`;
-      `@gpuix/*` imports → `@kgx/*`), `packages/haptics` → `@kgx/haptics`, `packages/touchbar` →
-      `@kgx/touchbar`. Haus's own, keep: `src/components` (268 files of screens), `src/controls`
-      (commissioning, config flows, Hub alerts, cameras), `src/categories`, `src/formatters`,
-      `src/tokens` (chrome), most of `src/web` (filmstrip, presence, talk); also the Haus layouts
-      and screens in apps (owner: do not remove them). Check each `src/web` and `src/tokens`
-      file against KGX before deleting. `Gpui*` names stay as Haus aliases of `Kgx*`; content
-      hosts spread `KGX_CANVAS_HOST`. Acceptance: Haus `pnpm check`, Electron, native desktop,
-      web and mobile builds green; no production Hub, device or HomeKit touched
+- [~] K5.2 Haus consumes KGX from the registry (Haus plan P70), branch `kgx` in Haus.
+  Owner rules (2026-12-10): - **No re-exports.** Haus imports every framework name straight from the `@kgx/*` package
+  that defines it. `@haus/ui` keeps only Haus's own code and entries (components, controls,
+  categories, formatters, tokens, web, HA charts, camera filmstrip, brand icons); its
+  framework entries (primitives, ir, renderers, native, canvas, styles, compiler,
+  generated) are deleted, not turned into re-export files. No alias files in Haus either. - Haus uses the `Kgx*` names (`useKgxUi`, `KgxCard`, `KGX_CONTENT_HOST`, …), not the
+  `Haus*` twins, so K5.3 can delete the twins without touching Haus. - Platform features belong to KazumiGX: haptics and the Touch Bar are `@kgx/haptics` and
+  `@kgx/touchbar` (Haus's `packages/haptics` and `packages/touchbar` are deleted), and so is
+  every other generic "mega feature" (see K5.4). - Haus's own layouts and screens stay (owner: do not remove them).
+  Done in the working tree, not committed: framework sources and 18 duplicated tests deleted
+  (KGX carries them case for case; tests with Haus-only cases stay in Haus); `@gpuix/*`,
+  `@haus/haptics`, `@haus/touchbar` → `@kgx/*`; `Gpui*`/`GPUIX*` → `Kgx*`/`KGX*`; manifests,
+  turbo, workspace, Dockerfile (copies `.npmrc`) updated. Still to do: per-name import
+  rewrite against the KGX export index, Haus host composition (Haus declares
+  `renderCameraFilmstrip` through `UiHostExtensions` and composes `KGX_CONTENT_HOST` +
+  `KGX_CANVAS_HOST` + its filmstrip), `pnpm install` from the registry, CI workflows
+  (`build.yml` built the engine from `packages/gpui`), legacy Windows builds (Haus scripts
+  read `packages/gpui/vendor`; move them onto KGX `packages/hosts/legacy` with
+  `products/haus.json`), then Haus `pnpm check`, Electron, native desktop, web and mobile
+  builds. Acceptance: all green; no production Hub, device or HomeKit touched
 - [ ] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
-      public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` with the `Haus*` aliases
-      moved into Haus, rename `--haus-*` CSS variables, the `haus` palette, fixtures and docs.
-      Dated `docs/history` keeps old names. Haus must stay green after its aliases move
+      public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` and delete the `Haus*`
+      twins (Haus already uses `Kgx*`, K5.2), rename `--haus-*` CSS variables, the `haus`
+      palette, fixtures and docs. Dated `docs/history` keeps old names. Haus must stay green
+- [ ] K5.4 Generic features still in Haus move into KGX (owner: "all these mega features go
+      there"). Candidates in Haus `packages/ui/src/web`: `LiquidGlass` (DOM glass box),
+      `ContextMenu` (needs an icon slot instead of Haus's `UiIcon`), `VirtualSections`
+      (`@tanstack/react-virtual`), `PresenceGrid`, `SmoothImage` (its `resizeCameraImage` stays
+      in Haus). Also audit `apps/desktop` for features KGX already has (`@kgx/desktop`,
+      `@kgx/materials`, menus) and for more generic ones. Haus keeps domain code only: cameras,
+      filmstrip, intercom, HA charts, brand icons, Hub hooks. Ship in the next alpha and switch
+      Haus imports to it
 
 ## Phase 6 — Themes and kit
 
