@@ -222,25 +222,51 @@ capacity and passed on a re-run of that job.
   declare `renderCameraFilmstrip` through `UiHostExtensions`; manifests, turbo, workspace,
   Dockerfile and `build.yml` (no engine build, addon check against `@kgx/native`, notices from
   the package) updated; legacy Windows scripts and workflow build from a pinned KGX checkout
-  (`KGX_ROOT`) and run KGX's PE verifiers (Haus's copies deleted). Still to do: release,
-  `pnpm install`, typecheck, tests, `pnpm check`, Electron, native desktop, web and mobile
-  builds. Acceptance: all green; no production Hub, device or HomeKit touched
+  (`KGX_ROOT`) and run KGX's PE verifiers (Haus's copies deleted); the Haus duplicates listed
+  under K5.4 are deleted in favour of the KGX packages.
+  Verified 2026-12-10 in the Haus tree, against the registry's 0.1.0-alpha.0: `pnpm install`
+  (lockfile has no absolute paths and no `@kgx` peer issues), `pnpm typecheck`, `pnpm lint`,
+  `pnpm rules:check`, `pnpm architecture:check` and `git diff --check` pass. `pnpm test`: 696
+  files pass; the 8 that fail do so for local reasons outside the migration. Five TLS files
+  need `openssl req -newkey ed25519`, which macOS LibreSSL 3.3.6 lacks. Three timed out under
+  load (Hub HA catalog, multiprocess cluster, media cadence) and pass when run alone.
+  `pnpm format:check` flags only an untracked `.claude/launch.json` that is not ours.
+  Still to do: full `pnpm check` on a machine with OpenSSL 3; Electron, native desktop, web
+  and mobile builds; Haus commit (owner). Acceptance: all green; no production Hub, device or
+  HomeKit touched
 
 - [ ] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
       public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` and delete the `Haus*`
       twins (Haus already uses `Kgx*`, K5.2), rename `--haus-*` CSS variables, the `haus`
       palette, fixtures and docs. Dated `docs/history` keeps old names. Haus must stay green
-- [ ] K5.4 Generic features still in Haus move into KGX (owner: "all these mega features go
-      there"). Candidates in Haus `packages/ui/src/web`: `LiquidGlass` (DOM glass box),
-      `ContextMenu` (needs an icon slot instead of Haus's `UiIcon`), `VirtualSections`
-      (`@tanstack/react-virtual`), `PresenceGrid`, `SmoothImage` (its `resizeCameraImage` stays
-      in Haus). Also audit `apps/desktop` for features KGX already has (`@kgx/desktop`,
-      `@kgx/materials`, menus) and for more generic ones. Haus keeps domain code only: cameras,
-      filmstrip, intercom, HA charts, brand icons, Hub hooks. Ship in the next alpha and switch
-      Haus imports to it
-      Also move here: Haus's framework tests that remain (picker-gpui, shader/backdrop,
-      canvas-and-terminal, universal-canvas, controls/select, part of effects) and Haus
-      `docs/architecture/gpui/compositor.md` (engine architecture, still in Haus paths)
+- [~] K5.4 Generic features still in Haus move into KGX (owner: "all these mega features go
+  there"). Audit 2026-12-10, Haus tree against KGX sources:
+  - Done in the Haus working tree: Haus's copies of published KGX code are deleted and Haus
+    imports the KGX packages. Desktop platform layer (`apps/desktop/src/platform` appkit,
+    backdrop, clipboard, dialogs, materials, menus, owner, quit, sidebar, `linux/*`,
+    `windows/acrylic`) → `@kgx/platform-desktop`, `@kgx/platform-materials`; Haus keeps
+    `hub-session.lock` through `acquireProcessOwner({ lockName })` and routes
+    `configurePlatformLogger` to its Sidebar logger. Electron host (navigation guard, native
+    context menu, text-file picker, crash recovery, window chrome) → `@kgx/host-electron`,
+    with `ElectronWindowChromeController({ title: 'Haus', bounds: DESKTOP_WINDOW_BOUNDS })`
+    and `guardNavigation`. Theme tokens → `@kgx/ui`; terminal theme → `@kgx/terminal`;
+    camera `mediaFrameLayout` → `@kgx/host`. KGX carries the framework cases of the Haus
+    tests that covered them (navigation, media layout, tokens).
+  - Owner decision needed: Haus web components with no users and no styles left in Haus
+    (their CSS went in Haus `5d1968e5`): `LiquidGlass` (DOM glass box), `ContextMenu` (web
+    fallback; needs an icon slot instead of Haus's `UiIcon`), `PresenceGrid`,
+    `VirtualSections` (`@tanstack/react-virtual`), `SmoothImage` (its `resizeCameraImage`
+    stays in Haus). Port into KGX, ship in the next alpha and switch Haus to it, or delete
+    them from Haus. Haus keeps domain code only: cameras, filmstrip, intercom, HA charts,
+    brand icons, Hub hooks.
+  - Tests: 20 Haus cases identical to KGX cases apart from names were deleted from Haus
+    (`canvas-and-terminal` whole, 4 in `charts/engine`, 6 in `charts/perf-and-live`, 3 in
+    `controls/kit-components`, 2 in `host-adapter`), plus the 6 KGX canvas cases in
+    `universal-canvas` and the navigation, media-layout and tokens cases. Haus keeps the cases
+    that also cover its own components (`ServerSparkline`, `HomeCategoryDock`, its storyboard,
+    the scans of its own source). Still to compare: `touchbar/renderer`, `picker-gpui`,
+    `shader/backdrop`. Haus `docs/architecture/gpui/compositor.md` (engine architecture) moves
+    here too
 - [ ] K5.5 Legacy Windows host usable by an app outside this repository. Today Haus keeps its
       own copies of `packages/hosts/legacy/build/*` pointed at a KGX checkout, because these
       assume one repository root (`products/haus.json`, `apps/desktop` paths). Split the app
