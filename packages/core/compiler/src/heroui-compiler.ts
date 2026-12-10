@@ -6,13 +6,22 @@
  */
 
 import { mergeStyleSpecs, type UiStyleSpec } from '@kazumigx/ir';
-import { TailwindAstCompiler } from './tailwind-parser.js';
+import { TailwindAstCompiler, type UtilityDiagnostic } from './tailwind-parser.js';
 
 export interface ParsedHeroUiBlock {
   readonly selector: string;
   readonly applyClasses: readonly string[];
   readonly customProperties: Readonly<Record<string, string>>;
   readonly compiledStyle: UiStyleSpec;
+}
+
+export interface HeroUiApplyDiagnostic extends UtilityDiagnostic {
+  readonly selector: string;
+}
+
+export interface HeroUiCssCompilation {
+  readonly blocks: ReadonlyMap<string, ParsedHeroUiBlock>;
+  readonly diagnostics: readonly HeroUiApplyDiagnostic[];
 }
 
 export interface ParsedHeroUiThemeVariables {
@@ -43,6 +52,18 @@ export class HeroUiSourceCompiler {
 
   /** Extracts `@apply` classes and `--custom-prop` tokens per selector from HeroUI CSS. */
   compileComponentCss(cssSource: string): ReadonlyMap<string, ParsedHeroUiBlock> {
+    return this.compileCssBlocks(cssSource);
+  }
+
+  compileComponentCssWithDiagnostics(cssSource: string): HeroUiCssCompilation {
+    const diagnostics: HeroUiApplyDiagnostic[] = [];
+    return { blocks: this.compileCssBlocks(cssSource, diagnostics), diagnostics };
+  }
+
+  private compileCssBlocks(
+    cssSource: string,
+    diagnostics?: HeroUiApplyDiagnostic[],
+  ): ReadonlyMap<string, ParsedHeroUiBlock> {
     const blocks = new Map<string, ParsedHeroUiBlock>();
     const clean = cssSource.replace(/\/\*[\s\S]*?\*\//g, '');
     const ruleRegex = /([.#][a-zA-Z0-9_-]+)\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g;
@@ -72,8 +93,18 @@ export class HeroUiSourceCompiler {
         }
       }
 
-      const compiledStyle = this.tailwind.compileClassList(applyClasses);
       const existing = blocks.get(selector);
+      let compiledStyle: UiStyleSpec;
+      if (diagnostics) {
+        const result = this.tailwind.compileClassListWithDiagnostics(applyClasses);
+        compiledStyle = result.style;
+        const offset = existing?.applyClasses.length ?? 0;
+        for (const diagnostic of result.diagnostics) {
+          diagnostics.push({ ...diagnostic, selector, tokenIndex: offset + diagnostic.tokenIndex });
+        }
+      } else {
+        compiledStyle = this.tailwind.compileClassList(applyClasses);
+      }
       blocks.set(selector, {
         selector,
         applyClasses: existing ? [...existing.applyClasses, ...applyClasses] : applyClasses,

@@ -12,6 +12,7 @@ allowBuilds:
   esbuild: true
   koffi: true
   '@swc/core': true
+  '@parcel/watcher': false
 
 overrides:
   '@kazumigx/native': 'workspace:*'

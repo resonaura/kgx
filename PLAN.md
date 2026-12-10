@@ -108,9 +108,16 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   release addon, single-threaded browser build, and the extraction manifest use the new paths.
   Windows and Linux engine binaries were outside this verification.
 
-## Phase 4 — Compiler, CLI, tooling (not started)
+## Phase 4 — Compiler, CLI, tooling
 
-- [~] K4.1 Style compiler: Tailwind/HeroUI parsers extracted (`@kazumigx/compiler`); diagnostics, CSS/SCSS input open
+- [+] K4.1a Compiler diagnostics for Tailwind utility lists and HeroUI `@apply`
+  (`packages/core/compiler`). Detailed entry points return the same style IR plus ordered
+  utility diagnostics. HeroUI diagnostics include the selector and its class-list index.
+  Three tests cover the API, including a mutation that misses empty variant styles.
+- [+] K4.1b CSS and inline SCSS input through `@kazumigx/compiler/stylesheet`. Ordered rules
+  carry selector lists and portable style IR. Unsupported rules and values produce diagnostics.
+  SCSS supports Sass variables and nesting with file imports disabled. Four tests cover both
+  formats, source locations and file isolation. A mutation verified the `!important` diagnostic.
 - [ ] K4.2 `kazumigx` CLI · K4.3 Theme Studio · K4.4 Benchmarks
 
 ## Phase 5 — Haus integration (not started; Haus is untouched)

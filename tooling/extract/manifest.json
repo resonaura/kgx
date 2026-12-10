@@ -1523,6 +1523,8 @@
     }
   ],
   "protect": [
+    "packages/core/compiler/src/heroui-compiler.ts",
+    "packages/core/compiler/src/tailwind-parser.ts",
     "crates/engine/runtime/crates/kgx_windows_legacy/src/renderer/soft/pal8_tests.rs",
     "crates/engine/runtime/crates/kgx_windows_legacy/src/renderer/soft/liquid_glass_tests.rs",
     "packages/renderers/dom/src/dom-host.tsx",

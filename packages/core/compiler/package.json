@@ -12,6 +12,11 @@
       "development": "./src/index.ts",
       "react-native": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./stylesheet": {
+      "types": "./src/stylesheet.ts",
+      "development": "./src/stylesheet.ts",
+      "default": "./dist/stylesheet.js"
     }
   },
   "files": [
@@ -23,7 +28,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kazumigx/ir": "workspace:*"
+    "@kazumigx/ir": "workspace:*",
+    "postcss": "8.5.34",
+    "sass": "^1.109.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

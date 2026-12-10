@@ -146,14 +146,50 @@ function mergePadding(current: EdgeInsets | undefined, next: EdgeInsets): EdgeIn
  * Pure TypeScript OOP compiler converting Tailwind CSS v4 utility classes and
  * HeroUI `@apply` directives into renderer-agnostic `@haus/ui` `UiStyleSpec` objects.
  */
+export interface UtilityDiagnostic {
+  readonly code: 'unsupported-utility';
+  readonly token: string;
+  /** Zero-based index among the nonempty tokens, in input order. */
+  readonly tokenIndex: number;
+}
+
+export interface TailwindCompilation {
+  readonly style: UiStyleSpec;
+  readonly diagnostics: readonly UtilityDiagnostic[];
+}
+
+function emittedStyle({ responsive, states, ...style }: UiStyleSpec): boolean {
+  return (
+    Object.keys(style).length > 0 ||
+    Object.values(states ?? {}).some((state) => state && Object.keys(state).length > 0) ||
+    Object.values(responsive ?? {}).some(emittedStyle)
+  );
+}
+
 export class TailwindAstCompiler {
   compileClassList(classList: string | readonly string[]): UiStyleSpec {
+    return this.compileClasses(classList);
+  }
+
+  compileClassListWithDiagnostics(classList: string | readonly string[]): TailwindCompilation {
+    const diagnostics: UtilityDiagnostic[] = [];
+    return { style: this.compileClasses(classList, diagnostics), diagnostics };
+  }
+
+  private compileClasses(
+    classList: string | readonly string[],
+    diagnostics?: UtilityDiagnostic[],
+  ): UiStyleSpec {
     const tokens = (typeof classList === 'string' ? classList.split(/\s+/) : classList)
       .map((item) => item.trim())
       .filter(Boolean);
     let result: UiStyleSpec = {};
-    for (const raw of tokens) {
-      result = mergeStyleSpecs(result, this.compileToken(raw));
+    for (const [tokenIndex, token] of tokens.entries()) {
+      const style = this.compileToken(token);
+      if (diagnostics && !emittedStyle(style)) {
+        diagnostics.push({ code: 'unsupported-utility', token, tokenIndex });
+      }
+      result = mergeStyleSpecs(result, style);
     }
     return result;
   }

@@ -38,7 +38,19 @@ source files stay ≤ 500 lines and ≤ 25 per directory.
   bound to the same values as the extracted `Haus*` names; both stay exported. Alias modules are
   generated (`pnpm aliases`); never edit them by hand.
 - **`@kazumigx/theme`** — the open theme API (see `docs/architecture/themes.md`).
-- **`@kazumigx/compiler`** — Tailwind and HeroUI source compilers producing IR (no runtime CSS).
+- **`@kazumigx/compiler`** — Tailwind and HeroUI source compilers producing IR.
+  `compileClassListWithDiagnostics` reports utilities that emit no style with their token index.
+  `compileComponentCssWithDiagnostics` reports the same for parsed HeroUI `@apply` rules,
+  with indices scoped to each selector's class list.
+  The build-time entry `@kazumigx/compiler/stylesheet` compiles CSS or inline SCSS into ordered
+  `{ selectors, style }` rules. [PostCSS](https://postcss.org/api/) ·
+  [Dart Sass](https://sass-lang.com/documentation/js-api/functions/compilestring/)
+  It handles portable dimensions, display, flex direction, gap, margin and padding shorthands,
+  pixel font size and radius, literal hex and RGB colors, opacity, and `@apply`. Callers select
+  rules and handle cascade across selectors. At-rules other than `@apply`, nested CSS rules,
+  `!important`, and unrecognized values produce diagnostics. Sass expands variables and
+  nesting without loading other stylesheets. Declaration locations in SCSS output refer to
+  expanded CSS, and Sass warnings and errors refer to the input.
 - **`@kazumigx/haptics`, `@kazumigx/touchbar`** — platform services from Haus. App-visible Touch Bar
   names come from `configureTouchBar`; native class and module names are KGX-named.
 - **`@kazumigx/platform-materials`** — native window materials for any desktop host: AppKit
