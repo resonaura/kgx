@@ -1,0 +1,35 @@
+{
+  "name": "Haus Desktop",
+  "shortName": "Haus",
+  "publisher": "Haus contributors",
+  "exeBase": "haus-desktop",
+  "zipBase": "Haus-Desktop",
+  "setupBase": "Haus-Setup",
+  "registryKey": "Haus\\DesktopLegacy",
+  "uninstallId": "HausDesktopLegacy",
+  "releaseBaseUrl": "https://github.com/resonaura/haus/releases/latest/download",
+  "signingKeyEnv": "HAUS_UPDATE_SIGNING_KEY_PEM",
+  "previewArgs": "--demo",
+  "readme": [
+    "Run modes:",
+    "  {exe}            Launch interactive desktop client",
+    "  {exe} --demo     Launch Willow House Preview offline",
+    "  {exe} --live     Connect to saved or discovered Haus Hub over TLS 1.3 + X25519MLKEM768",
+    "",
+    "Renderer override:",
+    "  HAUS_LEGACY_RENDERER=soft      Force pure-Rust tile-parallel CPU + GDI Liquid Glass renderer",
+    "  HAUS_LEGACY_RENDERER=d3d9      Use Direct3D 9 / 9Ex (SM 3.0 / SM 2.0 adaptive) when available"
+  ],
+  "layout": {
+    "versionPackage": "apps/desktop/package.json",
+    "outRoot": "apps/desktop/out/gpui-legacy",
+    "xpTargetDir": "packages/gpui/vendor/gpuix/packages/host-legacy/target",
+    "verifyWin95": "scripts/verify-pe-win95.mjs",
+    "verifyXp": "scripts/verify-pe-xp.mjs",
+    "licenses": {
+      "gpuix": "packages/gpui/vendor/gpuix/LICENSE",
+      "gpuiApache": "packages/gpui/vendor/gpui/LICENSE-APACHE",
+      "gpuiGpl": "packages/gpui/vendor/gpui/LICENSE-GPL"
+    }
+  }
+}

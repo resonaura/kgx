@@ -21,3 +21,13 @@ What the extraction must keep exactly, and how each item is proven.
 - PE verifiers no longer default to a Haus build path; pass a binary or set `KAZUMIGX_LEGACY_BINARY`.
 - `packages/hosts/legacy/build` is still Haus-specific (product names, NSIS script) and not yet
   generalized.
+
+## Legacy toolchain identifiers
+
+The legacy Windows build keeps Haus-named internal contracts shared with
+`crates/gpuix/packages/host-legacy`: the custom target triples (`i586-haus-*`, files in
+`host-legacy/targets/`), the `HAUS_*` linker, dlltool and sysroot variables read by `build.rs`
+and the rustc wrappers, the QuickJS `__hausRequire` global and the embedded
+`haus-legacy-bundle.js` name. They are not user-visible. Rename them only as one coordinated
+change verified by a full legacy build and the Win95/Win2K/XP VM checks. Product identity
+(names, installer, registry, release URLs) is configurable through `--product`.

@@ -20,11 +20,14 @@ import {
 } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
+import { loadProduct, type LegacyProduct } from './product.js';
 
 type LegacyArch = 'x86' | 'x64';
 type LegacyTarget = 'xp' | 'win2k' | 'win95';
 
 interface PackageOptions {
+  product: LegacyProduct;
+  repoRoot: string;
   arch: LegacyArch;
   target: LegacyTarget;
   exePath: string;
@@ -42,14 +45,22 @@ interface ZipEntryRecord {
   offset: number;
 }
 
-function parseOptions(argv: string[], repoRoot: string): PackageOptions {
+function parseOptions(argv: string[], defaultRepoRoot: string): PackageOptions {
+  // --product and --repo-root decide every other default, so read them first.
+  const flag = (name: string) => {
+    const index = argv.indexOf(name);
+    return index >= 0 ? (argv[index + 1] ?? null) : null;
+  };
+  const product = loadProduct(flag('--product'));
+  const repoRoot = resolve(flag('--repo-root') ?? defaultRepoRoot);
+  const layout = product.layout;
   let arch: LegacyArch = 'x86';
   let target: LegacyTarget = 'xp';
   let explicitExe: string | null = null;
   let explicitOutDir: string | null = null;
-  let baseUrl = 'https://github.com/resonaura/haus/releases/latest/download';
+  let baseUrl = product.releaseBaseUrl;
   let skipVerify = false;
-  let signingKeyPem = process.env.HAUS_UPDATE_SIGNING_KEY_PEM?.trim() || null;
+  let signingKeyPem = process.env[product.signingKeyEnv]?.trim() || null;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -74,6 +85,8 @@ function parseOptions(argv: string[], repoRoot: string): PackageOptions {
     } else if (arg === '--sign-key') {
       const keyArg = argv[++i] ?? '';
       signingKeyPem = existsSync(keyArg) ? readFileSync(keyArg, 'utf8').trim() : keyArg.trim();
+    } else if (arg === '--product' || arg === '--repo-root') {
+      i++;
     } else if (arg === '--skip-verify') {
       skipVerify = true;
     } else {
@@ -83,25 +96,25 @@ function parseOptions(argv: string[], repoRoot: string): PackageOptions {
 
   const defaultExe =
     target === 'win95'
-      ? resolve(repoRoot, 'apps/desktop/out/gpui-legacy/haus-desktop-win95.exe')
+      ? resolve(repoRoot, layout.outRoot, `${product.exeBase}-win95.exe`)
       : target === 'win2k'
-        ? resolve(repoRoot, 'apps/desktop/out/gpui-legacy/haus-desktop-win2k.exe')
+        ? resolve(repoRoot, layout.outRoot, `${product.exeBase}-win2k.exe`)
         : resolve(
             repoRoot,
-            'packages/gpui/vendor/gpuix/packages/host-legacy/target',
+            layout.xpTargetDir,
             arch === 'x64' ? 'x86_64-pc-windows-msvc' : 'i686-pc-windows-msvc',
-            'release-xp/haus-desktop-xp.exe',
+            `release-xp/${product.exeBase}-xp.exe`,
           );
   const exePath = explicitExe ? resolve(explicitExe) : defaultExe;
   const outDir = explicitOutDir
     ? resolve(explicitOutDir)
     : resolve(
         repoRoot,
-        'apps/desktop/out/gpui-legacy',
+        layout.outRoot,
         target === 'win95' ? 'dist-win95' : target === 'win2k' ? 'dist-win2k' : `dist-${arch}`,
       );
 
-  return { arch, target, exePath, outDir, baseUrl, skipVerify, signingKeyPem };
+  return { product, repoRoot, arch, target, exePath, outDir, baseUrl, skipVerify, signingKeyPem };
 }
 
 function crc32(buf: Buffer): number {
@@ -211,6 +224,7 @@ function signEd25519Payload(
 }
 
 function buildReadme(
+  product: LegacyProduct,
   version: string,
   arch: LegacyArch,
   target: LegacyTarget,
@@ -231,27 +245,21 @@ function buildReadme(
         ? 'Windows 2000 SP4 i586'
         : `Legacy Windows ${arch}`;
   return [
-    `Haus Desktop ${version} (${titleLabel})`,
+    `${product.name} ${version} (${titleLabel})`,
     '========================================',
     '',
     `Supported OS: ${osNote}`,
     '',
-    'Run modes:',
-    `  ${exeName}            Launch interactive desktop client`,
-    `  ${exeName} --demo     Launch Willow House Preview offline`,
-    `  ${exeName} --live     Connect to saved or discovered Haus Hub over TLS 1.3 + X25519MLKEM768`,
-    '',
-    'Renderer override:',
-    '  HAUS_LEGACY_RENDERER=soft      Force pure-Rust tile-parallel CPU + GDI Liquid Glass renderer',
-    '  HAUS_LEGACY_RENDERER=d3d9      Use Direct3D 9 / 9Ex (SM 3.0 / SM 2.0 adaptive) when available',
+    ...product.readme.map((line) => line.replaceAll('{exe}', exeName)),
     '',
   ].join('\r\n');
 }
 
 function main(): void {
   const scriptDir = import.meta.dirname;
-  const repoRoot = resolve(scriptDir, '../../../../..');
-  const opts = parseOptions(process.argv.slice(2), repoRoot);
+  // Default: the KazumiGX checkout this script lives in (packages/hosts/legacy/build).
+  const opts = parseOptions(process.argv.slice(2), resolve(scriptDir, '../../../..'));
+  const { product, repoRoot } = opts;
 
   if (!existsSync(opts.exePath)) {
     throw new Error(`Legacy executable not found at ${opts.exePath}`);
@@ -261,7 +269,7 @@ function main(): void {
     if (opts.target === 'win95') {
       const check = spawnSync(
         'node',
-        [resolve(repoRoot, 'scripts/verify-pe-win95.mjs'), opts.exePath],
+        [resolve(repoRoot, product.layout.verifyWin95), opts.exePath],
         {
           cwd: repoRoot,
           stdio: 'inherit',
@@ -276,7 +284,7 @@ function main(): void {
       const check = spawnSync(
         'node',
         [
-          resolve(repoRoot, 'scripts/verify-pe-xp.mjs'),
+          resolve(repoRoot, product.layout.verifyXp),
           opts.exePath,
           '--target',
           verifyTarget,
@@ -292,7 +300,7 @@ function main(): void {
   }
 
   const desktopPkg = JSON.parse(
-    readFileSync(resolve(repoRoot, 'apps/desktop/package.json'), 'utf8'),
+    readFileSync(resolve(repoRoot, product.layout.versionPackage), 'utf8'),
   ) as { version: string };
   const version = desktopPkg.version;
   const targetKey =
@@ -305,10 +313,10 @@ function main(): void {
           : 'windows-x86';
   const exeName =
     opts.target === 'win95'
-      ? 'haus-desktop-win95.exe'
+      ? `${product.exeBase}-win95.exe`
       : opts.target === 'win2k'
-        ? 'haus-desktop-win2k.exe'
-        : 'haus-desktop-xp.exe';
+        ? `${product.exeBase}-win2k.exe`
+        : `${product.exeBase}-xp.exe`;
   const readmeName =
     opts.target === 'win95'
       ? 'README-WIN95.txt'
@@ -322,7 +330,7 @@ function main(): void {
         ? 'win-x86-win2k'
         : `win-${opts.arch}-legacy`;
 
-  const stageRoot = join(opts.outDir, 'Haus');
+  const stageRoot = join(opts.outDir, product.shortName);
   rmSync(stageRoot, { recursive: true, force: true });
   mkdirSync(join(stageRoot, 'THIRD_PARTY_NOTICES'), { recursive: true });
 
@@ -334,24 +342,24 @@ function main(): void {
     });
   }
   copyFileSync(
-    resolve(repoRoot, 'packages/gpui/vendor/gpuix/LICENSE'),
+    resolve(repoRoot, product.layout.licenses.gpuix),
     join(stageRoot, 'THIRD_PARTY_NOTICES/GPUIX-Apache-2.0.txt'),
   );
   copyFileSync(
-    resolve(repoRoot, 'packages/gpui/vendor/gpui/LICENSE-APACHE'),
+    resolve(repoRoot, product.layout.licenses.gpuiApache),
     join(stageRoot, 'THIRD_PARTY_NOTICES/GPUI-Apache-2.0.txt'),
   );
   copyFileSync(
-    resolve(repoRoot, 'packages/gpui/vendor/gpui/LICENSE-GPL'),
+    resolve(repoRoot, product.layout.licenses.gpuiGpl),
     join(stageRoot, 'THIRD_PARTY_NOTICES/GPUI-GPL-3.0.txt'),
   );
   writeFileSync(
     join(stageRoot, readmeName),
-    buildReadme(version, opts.arch, opts.target, exeName),
+    buildReadme(product, version, opts.arch, opts.target, exeName),
     'utf8',
   );
 
-  const zipName = `Haus-Desktop-${version}-${suffix}.zip`;
+  const zipName = `${product.zipBase}-${version}-${suffix}.zip`;
   const zipPath = join(opts.outDir, zipName);
   writePortableZip(stageRoot, zipPath);
 
@@ -360,7 +368,7 @@ function main(): void {
   const exeSha256 = createHash('sha256').update(exeBytes).digest('hex');
   const zipSha256 = createHash('sha256').update(zipBytes).digest('hex');
 
-  const setupName = `Haus-Setup-${version}-${suffix}.exe`;
+  const setupName = `${product.setupBase}-${version}-${suffix}.exe`;
   const setupPath = join(opts.outDir, setupName);
   const nsisProbe = spawnSync('makensis', ['-VERSION'], { encoding: 'utf8' });
   let setupSha256: string | null = null;
@@ -368,10 +376,16 @@ function main(): void {
     const nsisRes = spawnSync(
       'makensis',
       [
-        `-DHAUS_VERSION=${version}`,
-        `-DHAUS_ARCH=${opts.arch}`,
-        `-DHAUS_EXE=${exeName}`,
-        `-DHAUS_TARGET_LABEL=${
+        `-DPRODUCT_NAME=${product.name}`,
+        `-DPRODUCT_SHORT=${product.shortName}`,
+        `-DPRODUCT_PUBLISHER=${product.publisher}`,
+        `-DPRODUCT_REG_KEY=${product.registryKey}`,
+        `-DPRODUCT_UNINSTALL_ID=${product.uninstallId}`,
+        ...(product.previewArgs ? [`-DPRODUCT_PREVIEW_ARGS=${product.previewArgs}`] : []),
+        `-DAPP_VERSION=${version}`,
+        `-DAPP_ARCH=${opts.arch}`,
+        `-DAPP_EXE=${exeName}`,
+        `-DAPP_TARGET_LABEL=${
           opts.target === 'win95'
             ? 'Windows 95 RTM'
             : opts.target === 'win2k'
@@ -380,7 +394,7 @@ function main(): void {
         }`,
         `-DSTAGE_DIR=${stageRoot}`,
         `-DOUT_FILE=${setupPath}`,
-        resolve(scriptDir, 'haus-xp.nsi'),
+        resolve(scriptDir, 'legacy.nsi'),
       ],
       { stdio: 'inherit' },
     );
@@ -409,10 +423,10 @@ function main(): void {
     version,
     notes:
       opts.target === 'win95'
-        ? 'Haus Desktop Stock Windows 95 RTM (4.00.950 / i586)'
+        ? `${product.name} Stock Windows 95 RTM (4.00.950 / i586)`
         : opts.target === 'win2k'
-          ? 'Haus Desktop Windows 2000 SP4 (i586 no-SSE2)'
-          : `Haus Desktop Legacy Windows (${opts.arch})`,
+          ? `${product.name} Windows 2000 SP4 (i586 no-SSE2)`
+          : `${product.name} Legacy Windows (${opts.arch})`,
     pub_date: new Date().toISOString(),
     platforms: {
       [targetKey]: {
@@ -436,7 +450,7 @@ function main(): void {
   if (setupSha256) console.log(`Packaged NSIS installer: ${setupPath}`);
   else
     console.log(
-      'makensis not installed on host; skipped NSIS .exe generation (haus-xp.nsi ready).',
+      'makensis not installed on host; skipped NSIS .exe generation (legacy.nsi ready).',
     );
 }
 

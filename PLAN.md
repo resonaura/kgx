@@ -15,7 +15,13 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 
 - [+] K1.1 GPUI/GPUIX forks → `crates/` verbatim; Rust tests repointed to canonical WGSL
 - [+] K1.2 Legacy Win95/2K/XP build + PE verifiers → `packages/hosts/legacy`
-- [ ] K1.3 Generalize legacy build scripts (product name, NSIS, paths) away from Haus
+- [+] K1.3 Legacy packaging takes `--product <json>` and `--repo-root` (`build/product.ts`,
+  validated; `products/haus.json` = Haus). `package.ts` + `legacy.nsi` carry no Haus names. With the
+  Haus product, output for XP/Win95/Win2K is byte-identical to Haus `package.ts` (zip, README,
+  licenses, SHA256SUMS; manifest except `pub_date`). NSIS checked by a preprocessor equivalence
+  test, not by `makensis` (not installed). Kept on purpose: toolchain contracts with
+  `host-legacy` (target triples `i586-haus-*`, `HAUS_*` linker/sysroot variables, `__hausRequire`,
+  `haus-legacy-bundle.js`); renaming them needs a coordinated, VM-verified legacy build
 - [+] K1.4 Shaders + transpiler → `@kazumigx/shaders` (byte-identical constants)
 - [+] K1.5 Style IR → `@kazumigx/ir` (baseline fixture)
 - [+] K1.6 Reproducible extractor `tooling/extract` with protect list

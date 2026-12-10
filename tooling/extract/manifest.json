@@ -29,6 +29,12 @@
     {
       "from": "apps/desktop/scripts/gpui/legacy",
       "to": "packages/hosts/legacy/build",
+      "header": false,
+      "exclude": ["haus-xp.nsi"]
+    },
+    {
+      "from": "apps/desktop/scripts/gpui/legacy/haus-xp.nsi",
+      "to": "packages/hosts/legacy/test/fixtures/haus-xp.nsi",
       "header": false
     },
     {
@@ -1341,6 +1347,7 @@
     "packages/renderers/dom/src/dom-reset.ts",
     "packages/renderers/native/src/host.tsx",
     "packages/renderers/kgx/src/image/sample.tsx",
-    "packages/core/host/src/host-media.ts"
+    "packages/core/host/src/host-media.ts",
+    "packages/hosts/legacy/build/package.ts"
   ]
 }
