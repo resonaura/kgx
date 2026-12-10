@@ -38,7 +38,7 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   frame glass. Found and fixed: GPUI paints later inset shadows on top while CSS paints the first
   on top, so `renderer-kgx` now reverses inset shadows (bevel rings were swapped). Recorded: the
   GPUIX window root holds one child; extra top-level siblings replace each other silently.
-  Haus `packages/ui/src/gpui/style.ts` has the same inset ordering; not changed there. Linux/Windows
+  Haus fixed the same ordering in `d77fe0d7`; drop the extraction rewrite when the pin moves past it. Linux/Windows
   backends and the legacy software renderer are not covered by this check
 
 ## Phase 3 — Renderers and components
