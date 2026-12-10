@@ -1,0 +1,161 @@
+# KazumiGX release: builds the engine for every platform and publishes every @kgx package to the
+# KazumiGX registry (https://npm.rsnra.com). Never to npmjs: the @kgx scope there is not ours.
+# Run it from Actions → Release → Run workflow. Needs the KGX_REGISTRY_TOKEN repository secret.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version for every @kgx package, e.g. 0.1.0-alpha.1
+        required: true
+      dry_run:
+        description: Build and pack only; publish nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  REGISTRY: https://npm.rsnra.com/
+  RUST_TOOLCHAIN: '1.97.1'
+  NATIVE_FEATURES: napi-binding,windows-modern,syntect-onig,default-net
+
+jobs:
+  native:
+    name: Engine (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: runner.os == 'Linux'
+        name: Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            pkg-config libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libxcb1-dev libasound2-dev libfontconfig1-dev libssl-dev libvulkan-dev
+      - if: runner.os == 'macOS'
+        name: Metal toolchain
+        run: xcrun --sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+      - name: Rust ${{ env.RUST_TOOLCHAIN }}
+        run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
+      - name: Build the addon
+        working-directory: crates/engine/packages/native
+        run: |
+          pnpm exec napi build --platform --no-js --release --target "${{ matrix.target }}" \
+            --output-dir artifacts --no-default-features --features "$NATIVE_FEATURES"
+      - if: runner.os == 'macOS'
+        name: Align the string table for macOS 27 dyld
+        run: node tooling/native/linkedit.ts crates/engine/packages/native/artifacts/*.node
+      - name: Load the addon
+        working-directory: crates/engine/packages/native
+        run: node -e "const f=require('fs').readdirSync('artifacts').find(n=>n.endsWith('.node')); require('./artifacts/'+f); console.log('loaded', f)"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: native-${{ matrix.target }}
+          path: crates/engine/packages/native/artifacts/*.node
+          if-no-files-found: error
+
+  wasm:
+    name: Engine (WASM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust ${{ env.RUST_TOOLCHAIN }} and wasm-bindgen
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+          version="$(sed -n 's/^wasm-bindgen = "=\(.*\)"$/\1/p' crates/engine/packages/native/Cargo.toml)"
+          cargo install wasm-bindgen-cli --version "$version" --locked
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+      - run: node tooling/wasm/build.ts
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wasm
+          path: crates/engine/packages/native/wasm/
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: [native, wasm]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NPM_CONFIG_REGISTRY: https://npm.rsnra.com/
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+          registry-url: https://npm.rsnra.com/
+          scope: '@kgx'
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: native-*
+          path: crates/engine/packages/native/artifacts
+          merge-multiple: true
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: wasm
+          path: crates/engine/packages/native/wasm
+      - name: Version every package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          node tooling/release/manifests.ts "$VERSION"
+          for dir in crates/engine/packages/native crates/engine/packages/react; do
+            (cd "$dir" && npm pkg set version="$VERSION")
+          done
+      - name: Platform packages
+        working-directory: crates/engine/packages/native
+        run: |
+          pnpm exec napi create-npm-dirs
+          pnpm exec napi artifacts --output-dir artifacts --npm-dir npm
+          ls npm/*/
+      - name: Build
+        run: pnpm build
+      - name: Pack (dry run)
+        if: inputs.dry_run
+        run: pnpm -r --filter "./packages/**" --filter "./crates/engine/packages/*" publish --dry-run --no-git-checks
+      - name: Publish
+        if: ${{ !inputs.dry_run }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.KGX_REGISTRY_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo 'KGX_REGISTRY_TOKEN is not set'; exit 1; }
+          # pnpm and the npm calls inside `napi pre-publish` read the same user config.
+          echo '//npm.rsnra.com/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+          pnpm -r --filter "./packages/**" --filter "./crates/engine/packages/*" publish --no-git-checks
