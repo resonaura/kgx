@@ -83,30 +83,44 @@ const stripes = Array.from({ length: W / 8 }, (_, i) => (
 ));
 
 describe.skipIf(!hasNativeTestRenderer)('KGX paints theme effects', () => {
-  it('Classic: two-ring inset bevel, light top-left and dark bottom-right', async () => {
-    const frame = await capture(
-      'classic',
-      <HausUiProvider host={KGX_CONTENT_HOST} design={classic}>
-        <div style={{ width: W, height: H, padding: 20, backgroundColor: '#008080' }}>
-          <Button>OK</Button>
-        </div>
-      </HausUiProvider>,
-    );
-    const s = frame.width / W; // device pixels per CSS pixel
-    const ring = (v: number) => Array<number>(s).fill(v);
-    const teal = [0, 128, 128];
-    const midX = Math.floor(frame.width / 2);
-    const midY = Math.floor(edgeRow(frame, teal));
-    // Outer ring white then #dfdfdf on the lit sides; #000 then #808080 on the shaded sides.
-    const lit = [...ring(255), ...ring(223), 192];
-    const shade = [...ring(0), ...ring(128), 192];
-    expect(edge(frame, [midX, 0], [0, 1], teal, 2 * s + 1), 'top').toEqual(lit);
-    expect(edge(frame, [0, midY], [1, 0], teal, 2 * s + 1), 'left').toEqual(lit);
-    expect(edge(frame, [midX, frame.height - 1], [0, -1], teal, 2 * s + 1), 'bottom').toEqual(
-      shade,
-    );
-    expect(edge(frame, [frame.width - 1, midY], [-1, 0], teal, 2 * s + 1), 'right').toEqual(shade);
-  });
+  // Red channel of the bevel rings: [highlight, light, face] on the lit sides and
+  // [dark shadow, shadow, face] on the shaded sides. Brick comes from CLASSIC_SCHEMES.
+  const bevels = {
+    standard: { lit: [255, 223, 192], shade: [0, 128, 192] },
+    brick: { lit: [255, 226, 194], shade: [2, 108, 194] },
+  } as const;
+  for (const [palette, expected] of Object.entries(bevels)) {
+    it(`Classic (${palette}): two-ring inset bevel, light top-left and dark bottom-right`, async () => {
+      const frame = await capture(
+        `classic-${palette}`,
+        <HausUiProvider host={KGX_CONTENT_HOST} design={classic} designSelection={{ palette }}>
+          <div style={{ width: W, height: H, padding: 20, backgroundColor: '#008080' }}>
+            <Button>OK</Button>
+          </div>
+        </HausUiProvider>,
+      );
+      const s = frame.width / W; // device pixels per CSS pixel
+      const ring = (v: number) => Array<number>(s).fill(v);
+      const rings = ([outer, inner, face]: readonly number[]) => [
+        ...ring(outer ?? -1),
+        ...ring(inner ?? -1),
+        face,
+      ];
+      const teal = [0, 128, 128];
+      const midX = Math.floor(frame.width / 2);
+      const midY = Math.floor(edgeRow(frame, teal));
+      const lit = rings(expected.lit);
+      const shade = rings(expected.shade);
+      expect(edge(frame, [midX, 0], [0, 1], teal, 2 * s + 1), 'top').toEqual(lit);
+      expect(edge(frame, [0, midY], [1, 0], teal, 2 * s + 1), 'left').toEqual(lit);
+      expect(edge(frame, [midX, frame.height - 1], [0, -1], teal, 2 * s + 1), 'bottom').toEqual(
+        shade,
+      );
+      expect(edge(frame, [frame.width - 1, midY], [-1, 0], teal, 2 * s + 1), 'right').toEqual(
+        shade,
+      );
+    });
+  }
 
   it('Aero: the dialog scrim dims and the frame glass blurs what is behind it', async () => {
     const frame = await capture(

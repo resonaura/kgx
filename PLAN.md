@@ -40,6 +40,17 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K2.3 Component contracts
 - [+] K2.4 Theme API: tokens, layers, variants, presets, slots (null/absent), accessibility, cache
 - [+] K2.5 Themes: Base, Mizu (Haus-compared), Classic 95/98/2000, Luna, Aero + Aero Dark, Metro, shadcn, HeroUI
+- [+] K2.5a Classic colour schemes. Every Classic colour is a palette token (face `surface`,
+  bevel `materialRim`/`borderSubtle`/`border`/`materialEdge`, wells `surfaceSecondary`, caption
+  `accent`→`accentHover`), so a scheme is a palette. 21 schemes from react95 4.0.0 (MIT, notice in
+  `packages/themes/classic`), the set rsnra.art uses: Windows 2000, High Contrast, Brick, Eggplant,
+  Rose, Storm and others. Standard keeps its face, caption and desktop colours. Visible changes
+  for all variants: `border` is #808080 (was a derived light grey) and text is #000 (was
+  near-black); secondary and muted text use the text colour, because the disabled grey fails
+  contrast on the face. The 2000 variant's selection and desktop now use #0a246a and #3a6ea5
+  (were derived blue and near-white). Pixel test covers Standard and Brick bevels.
+- [ ] K2.5b Luna values from XP.css and Aero values from 7.css (both MIT; colours and metrics
+      only, no fonts or images). Needs a full copy of each stylesheet
 - [+] K2.6 Pixel tests (`packages/renderers/native/test/themes/pixels.test.tsx`, Metal capture on macOS): Classic
   button shows the exact two-ring bevel; Aero dialog shows the 35 % scrim and blurred, blue-tinted
   frame glass. Found and fixed: KGX paints later inset shadows on top while CSS paints the first

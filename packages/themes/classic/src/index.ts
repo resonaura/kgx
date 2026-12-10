@@ -15,10 +15,10 @@ import {
 import {
   GradientMaterial,
   SolidMaterial,
+  colorToken,
   corners,
   insets,
   px,
-  rgba,
   type ColorValue,
   type ShadowSpec,
 } from '@kazumigx/ir';
@@ -26,12 +26,21 @@ import { defineRecipe } from '@kazumigx/styles';
 import { defineComponentRecipe, defineThemePreset, extendTheme, slot } from '@kazumigx/theme';
 import { base } from '@kazumigx/theme-base';
 import { classicKit } from './kit.js';
+import { CLASSIC_PALETTES, STANDARD_2000_PALETTE } from './palettes.js';
 
-const face = rgba(192, 192, 192);
-const highlight = rgba(255, 255, 255);
-const light = rgba(223, 223, 223);
-const shadow = rgba(128, 128, 128);
-const darkShadow = rgba(0, 0, 0);
+export { CLASSIC_PALETTES, classicPalette, classicTokens, type ClassicColors } from './palettes.js';
+export { CLASSIC_SCHEMES, type ClassicScheme } from './schemes.js';
+
+// Every colour is a token so palettes (schemes) restyle the whole family; see palettes.ts.
+const face = colorToken('surface');
+const highlight = colorToken('materialRim');
+const light = colorToken('borderSubtle');
+const shadow = colorToken('border');
+const darkShadow = colorToken('materialEdge');
+const well = colorToken('surfaceSecondary');
+const title = colorToken('accent');
+const titleEnd = colorToken('accentHover');
+const titleText = colorToken('accentForeground');
 const square = corners(0, 'round');
 
 const edge = (x: number, y: number, color: ColorValue): ShadowSpec => ({
@@ -96,10 +105,8 @@ const titlebar = (from: ColorValue, to: ColorValue) =>
       90,
     ),
     layout: { height: px(18), padding: insets(0, 3) },
-    typography: { weight: 700, size: 11, color: highlight },
+    typography: { weight: 700, size: 11, color: titleText },
   });
-
-const navy = rgba(0, 0, 128);
 
 export const classic = extendTheme(base, {
   id: 'classic',
@@ -113,30 +120,14 @@ export const classic = extendTheme(base, {
       display: '"MS Sans Serif", Tahoma, sans-serif',
     },
   },
-  palettes: {
-    standard: {
-      id: 'standard',
-      name: 'Standard',
-      neutral: { hue: 0, chroma: 0 },
-      accent: { mode: 'chromatic', hue: 264, chroma: 0.19 },
-      overrides: {
-        light: {
-          surface: face,
-          card: face,
-          controlFill: face,
-          canvas: rgba(0, 128, 128),
-          accent: navy,
-        },
-      },
-    },
-  },
+  palettes: CLASSIC_PALETTES,
   materials: {
     solid: {
       control: new SolidMaterial(face),
       surface: new SolidMaterial(face),
       card: new SolidMaterial(face),
       overlay: new SolidMaterial(face),
-      field: new SolidMaterial(highlight),
+      field: new SolidMaterial(well),
     },
   },
   overlays: { plain: { scrim: null } },
@@ -163,7 +154,7 @@ export const classic = extendTheme(base, {
     ...defineComponentRecipe(inputContract, {
       slots: {
         field: slot.style({
-          material: new SolidMaterial(highlight),
+          material: new SolidMaterial(well),
           shadows: sunken,
           corners: square,
         }),
@@ -173,7 +164,7 @@ export const classic = extendTheme(base, {
     ...defineComponentRecipe(checkboxContract, {
       slots: {
         box: slot.style({
-          material: new SolidMaterial(highlight),
+          material: new SolidMaterial(well),
           shadows: sunken,
           corners: square,
         }),
@@ -188,15 +179,15 @@ export const classic = extendTheme(base, {
     ...defineComponentRecipe(windowContract, {
       slots: {
         frame: slot.style({ material: new SolidMaterial(face), shadows: raised, corners: square }),
-        titlebar: titlebar(navy, navy),
+        titlebar: titlebar(title, title),
         decoration: slot.disabled,
       },
     }),
     ...classicKit({
       face,
-      well: highlight,
-      selection: navy,
-      selectionText: highlight,
+      well,
+      selection: title,
+      selectionText: titleText,
       raised,
       sunken,
       square,
@@ -205,32 +196,18 @@ export const classic = extendTheme(base, {
   variants: {
     '95': {
       components: defineComponentRecipe(windowContract, {
-        slots: { titlebar: titlebar(navy, navy) },
+        slots: { titlebar: titlebar(title, title) },
       }),
     },
     '98': {
       components: defineComponentRecipe(windowContract, {
-        slots: { titlebar: titlebar(navy, rgba(16, 132, 208)) },
+        slots: { titlebar: titlebar(title, titleEnd) },
       }),
     },
     '2000': {
-      palettes: {
-        standard: {
-          id: 'standard',
-          name: 'Standard',
-          neutral: { hue: 70, chroma: 0.008 },
-          accent: { mode: 'chromatic', hue: 258, chroma: 0.16 },
-          overrides: {
-            light: {
-              surface: rgba(212, 208, 200),
-              card: rgba(212, 208, 200),
-              controlFill: rgba(212, 208, 200),
-            },
-          },
-        },
-      },
+      palettes: { standard: STANDARD_2000_PALETTE },
       components: defineComponentRecipe(windowContract, {
-        slots: { titlebar: titlebar(rgba(10, 36, 106), rgba(166, 202, 240)) },
+        slots: { titlebar: titlebar(title, titleEnd) },
       }),
     },
   },
