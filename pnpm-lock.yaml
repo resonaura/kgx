@@ -510,6 +510,12 @@ importers:
       '@kazumigx/compiler':
         specifier: workspace:*
         version: link:../../core/compiler
+      '@kazumigx/theme-aero':
+        specifier: workspace:*
+        version: link:../../themes/aero
+      '@kazumigx/theme-classic':
+        specifier: workspace:*
+        version: link:../../themes/classic
       '@kazumigx/theme-mizu':
         specifier: workspace:*
         version: link:../../themes/mizu

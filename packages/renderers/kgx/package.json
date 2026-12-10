@@ -31,15 +31,17 @@
     "@gpuix/react": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
-    "typescript": "^7.0.2",
-    "@types/react": "~19.3.0",
-    "react": "^19.3.1",
     "@kazumigx/compiler": "workspace:*",
+    "@kazumigx/theme-aero": "workspace:*",
+    "@kazumigx/theme-classic": "workspace:*",
     "@kazumigx/theme-mizu": "workspace:*",
-    "react-dom": "^19.3.1",
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
-    "@napi-rs/canvas": "^1.2.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2"
   },
   "peerDependencies": {
     "react": ">=19",

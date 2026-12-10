@@ -1090,7 +1090,11 @@
         ["'(?:\\.\\./)+controls/camera/presentation\\.js'", "'@kazumigx/host'"],
         ["'\\./vector\\.js'", "'@kazumigx/host'"],
         ["Gpui(?=[A-Z])(?!SvgSource)", "Kgx"],
-        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"]
+        ["\\bGPUIX_CONTENT_HOST\\b", "KGX_CONTENT_HOST"],
+        [
+          "  return shadows\\.map\\(\\(shadow\\) => \\(\\{",
+          "  // CSS paints the first shadow on top; GPUI paints later inset shadows over earlier ones, so\n  // inset shadows go in reverse (Classic's two-ring bevels). Drop shadows keep their order.\n  const ordered = [\n    ...shadows.filter((shadow) => !shadow.inset),\n    ...shadows.filter((shadow) => shadow.inset).reverse(),\n  ];\n  return ordered.map((shadow) => ({"
+        ]
       ],
       "exclude": ["brand-icons.ts", "filmstrip", "terminal", "vector.ts", "index.ts", "canvas"]
     },

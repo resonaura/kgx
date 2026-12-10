@@ -33,7 +33,13 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K2.3 Component contracts
 - [+] K2.4 Theme API: tokens, layers, variants, presets, slots (null/absent), accessibility, cache
 - [+] K2.5 Themes: Base, Mizu (Haus-compared), Classic 95/98/2000, Luna, Aero + Aero Dark, Metro, shadcn, HeroUI
-- [ ] K2.6 Verify GPUIX renders inset shadows (Classic bevels) and backdrop materials (Aero)
+- [+] K2.6 Pixel tests (`renderers/kgx/test/themes/pixels.test.tsx`, Metal capture on macOS): Classic
+  button shows the exact two-ring bevel; Aero dialog shows the 35 % scrim and blurred, blue-tinted
+  frame glass. Found and fixed: GPUI paints later inset shadows on top while CSS paints the first
+  on top, so `renderer-kgx` now reverses inset shadows (bevel rings were swapped). Recorded: the
+  GPUIX window root holds one child; extra top-level siblings replace each other silently.
+  Haus `packages/ui/src/gpui/style.ts` has the same inset ordering; not changed there. Linux/Windows
+  backends and the legacy software renderer are not covered by this check
 
 ## Phase 3 — Renderers and components
 
