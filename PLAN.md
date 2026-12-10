@@ -190,14 +190,16 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 ## Phase 5 — Haus runs on KGX (owner order 2026-12-10: first this, then K5.3, then Phase 6–7)
 
 Handoff state (2026-12-10): Haus branch `kgx` (from `ee45dc1a`), all migration work uncommitted
-(Haus commits wait for the owner). KGX `main` pushed; release 0.1.0-alpha.0 dispatched from
-`bc6a06a` after the dry run passed.
+(Haus commits wait for the owner). KGX `main` pushed. 0.1.0-alpha.0 is published (35 packages,
+tag `latest`) from `bc6a06a`; the first attempt lost its macOS arm64 job to GitHub runner
+capacity and passed on a re-run of that job.
 
-- [ ] K5.0 Real fix for the macOS 27 addon load failure ("mis-aligned LINKEDIT string pool":
-      string table offset % 8 == 4 from an odd indirect-symbol count; Apple ld and rust-lld both).
-      Release CI now runs `tooling/native/linkedit.ts` on the macOS binaries before upload (it
-      moves an aligned copy of the string table to the end when other data follows it). Still
-      to verify: the registry's `@kgx/native-darwin-arm64` loads on macOS 27 without local fixes
+- [+] K5.0 Real fix for the macOS 27 addon load failure ("mis-aligned LINKEDIT string pool":
+  string table offset % 8 == 4 from an odd indirect-symbol count; Apple ld and rust-lld both).
+  Release CI runs `tooling/native/linkedit.ts` on the macOS binaries before upload (it moves
+  an aligned copy of the string table to the end when other data follows it). Verified
+  2026-12-10: the registry's `@kgx/native-darwin-arm64@0.1.0-alpha.0` loads on macOS 27.0
+  with no local fixes (`KazumiGXRenderer` present)
 - [+] K5.1 Haus fixes after the extraction: none missing. The extraction source is Haus
   `d77fe0d7` (`docs/migration/extraction-manifest.md`), Haus's last UI commit; later Haus
   commits touch only scripts. Spot diff (names normalised, CRLF ignored) of the legacy Windows

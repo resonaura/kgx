@@ -46,10 +46,17 @@ describe('navigation guard', () => {
     expect(isInAppNavigation('http://localhost:5173/settings', dev)).toBe(true);
     expect(isInAppNavigation('http://localhost:51730/', dev)).toBe(false);
     expect(isInAppNavigation('http://localhost:5173.evil.test/', dev)).toBe(false);
+    expect(isInAppNavigation('http://localhost:5173@evil.test/', dev)).toBe(false);
     expect(isInAppNavigation('file:///app/index.html', dev)).toBe(true);
     expect(isInAppNavigation('file:///app/index.html', { allowFileUrls: false })).toBe(false);
     expect(isInAppNavigation('https://example.org', { devServerUrl: 'not a url' })).toBe(false);
     expect(isInAppNavigation('nonsense', dev)).toBe(false);
+  });
+
+  it('allows no web origin without a dev server', () => {
+    expect(isInAppNavigation('http://localhost:5173/', {})).toBe(false);
+    expect(isInAppNavigation('https://example.org/', {})).toBe(false);
+    expect(isInAppNavigation('file:///app/renderer/index.html', {})).toBe(true);
   });
 
   it('denies new windows and sends foreign navigation to the browser', async () => {
