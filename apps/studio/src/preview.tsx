@@ -3,98 +3,114 @@
  * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
  * SPDX-License-Identifier: GPL-3.0-or-later.
  *
- * The previewed scene. Built only from @kgx/ui primitives, so the DOM renderer and the
- * KazumiGX engine (WASM) draw the same tree.
+ * The previewed scene: every @kgx/ui component, grouped by category. Built only from library
+ * components, so the DOM renderer and the KazumiGX engine (WASM) draw the same tree.
  */
 
 import { useState } from 'react';
 import {
-  Box,
-  Button,
-  Card,
-  Checkbox,
+  Grid,
+  HausCard,
   Heading,
-  Input,
-  Modal,
-  Row,
+  ScrollArea,
+  Sidebar,
+  SidebarContent,
+  SidebarGroupLabel,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarSection,
   Stack,
-  Switch,
-  Text,
 } from '@kgx/ui';
-import { SolidMaterial, colorToken, insets, pct, type UiStyleSpec } from '@kgx/ir';
+import { SolidMaterial, colorToken, insets, pct, px, type UiStyleSpec } from '@kgx/ir';
+import { categories, type Category } from './gallery/index.js';
 
 export type Variant = 'plain' | 'glass' | 'filled';
 
+const ALL = 'all';
+
 const backdrop: UiStyleSpec = {
-  layout: { width: pct(100), height: pct(100), padding: insets(24), overflowY: 'auto' },
+  layout: { width: pct(100), height: pct(100) },
   material: new SolidMaterial(colorToken('canvas')),
   typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
 };
 
-function Section({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: React.ReactNode;
-}) {
+function Specimens({ category }: { readonly category: Category }) {
+  const cards = category.specimens.map((specimen) => (
+    <HausCard
+      key={specimen.name}
+      title={specimen.name}
+      subtitle={specimen.contract ? `contract: ${specimen.contract}` : 'tokens only'}
+    >
+      {specimen.render()}
+    </HausCard>
+  ));
+  const narrow = cards.filter((_, i) => !category.specimens[i]?.wide);
+  const wide = cards.filter((_, i) => category.specimens[i]?.wide);
   return (
-    <Stack gapPx={10}>
-      <Text size={12} weight={600} tone="secondary">
-        {title}
-      </Text>
-      {children}
+    <Stack gapPx={12}>
+      <Grid gapPx={12} style={{ layout: { gridMinColumnWidth: px(280) } }}>
+        {narrow}
+      </Grid>
+      {wide}
+    </Stack>
+  );
+}
+
+function Section({ category }: { readonly category: Category }) {
+  return (
+    <Stack gapPx={12}>
+      <Heading level={2} size={18}>
+        {category.title}
+      </Heading>
+      <Specimens category={category} />
     </Stack>
   );
 }
 
 export function Preview({ name, variant }: { readonly name: string; readonly variant: Variant }) {
-  const [open, setOpen] = useState(false);
+  const all = categories(variant);
+  const [selected, setSelected] = useState(ALL);
+  const shown = selected === ALL ? all : all.filter(({ id }) => id === selected);
+  const count = all.reduce((sum, { specimens }) => sum + specimens.length, 0);
   return (
-    <Box style={backdrop}>
-      <Stack gapPx={20}>
-        <Heading level={2} size={20}>
-          {name}
-        </Heading>
-        <Section title="Buttons">
-          <Row gapPx={8} wrap>
-            <Button variant={variant} onClick={() => setOpen(true)}>
-              Open dialog
-            </Button>
-            <Button variant="plain">Plain</Button>
-            <Button variant="plain" disabled>
-              Disabled
-            </Button>
-          </Row>
-        </Section>
-        <Section title="Input">
-          <Input aria-label="Workspace name" placeholder="Workspace name" />
-        </Section>
-        <Section title="Toggles">
-          <Row gapPx={16} wrap>
-            <Checkbox defaultChecked label="Show previews" />
-            <Switch defaultChecked label="Live updates" />
-          </Row>
-        </Section>
-        <Section title="Surfaces">
-          <Row gapPx={12} wrap align="stretch">
-            <Card>Plain card</Card>
-            <Card variant="glass">Glass card</Card>
-          </Row>
-        </Section>
-      </Stack>
-      <Modal
-        open={open}
-        onOpenChange={setOpen}
-        title="Preview dialog"
-        footer={
-          <Button variant="filled" onClick={() => setOpen(false)}>
-            Close dialog
-          </Button>
-        }
+    <SidebarProvider defaultOpen style={backdrop}>
+      <Sidebar
+        collapsible="none"
+        aria-label="Categories"
+        value={selected}
+        onValueChange={setSelected}
       >
-        Dialog surfaces and controls use the current theme.
-      </Modal>
-    </Box>
+        <SidebarContent>
+          <SidebarSection>
+            <SidebarGroupLabel>{name}</SidebarGroupLabel>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton value={ALL}>All components</SidebarMenuButton>
+                <SidebarMenuBadge>{count}</SidebarMenuBadge>
+              </SidebarMenuItem>
+              {all.map((category) => (
+                <SidebarMenuItem key={category.id}>
+                  <SidebarMenuButton value={category.id}>{category.title}</SidebarMenuButton>
+                  <SidebarMenuBadge>{category.specimens.length}</SidebarMenuBadge>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarSection>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <ScrollArea style={{ layout: { height: pct(100) } }}>
+          <Stack gapPx={28} style={{ layout: { padding: insets(20) } }}>
+            {shown.map((category) => (
+              <Section key={category.id} category={category} />
+            ))}
+          </Stack>
+        </ScrollArea>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

@@ -11,6 +11,9 @@ import { useState } from 'react';
 import {
   Box,
   Button,
+  HausBadge,
+  Sidebar,
+  SidebarContent,
   HausSelect,
   HausUiProvider,
   Row,
@@ -22,8 +25,11 @@ import {
 import { base } from '@kgx/theme-base';
 import type { Variant } from './preview.js';
 import * as chrome from './chrome.js';
+import { coverage, type Source } from './coverage.js';
 
-type View = 'slots' | 'tokens';
+const SOURCE_LABEL: Readonly<Record<Source, string>> = { own: 'own', base: 'base', none: 'kit' };
+
+type View = 'slots' | 'coverage' | 'tokens';
 const components = [
   { id: 'button', name: 'Button', slots: ['root', 'surface', 'label', 'leading', 'decoration'] },
   { id: 'card', name: 'Card', slots: ['surface', 'decoration'] },
@@ -86,65 +92,88 @@ export function Inspector({
 
   return (
     <HausUiProvider design={base} mode={chromeMode}>
-      <Stack gapPx={14} style={chrome.panel('right')}>
-        <Text weight={600}>Inspector</Text>
-        {facts.map(([label, value]) => (
-          <Row key={label} justify="between">
-            <Text size={12} tone="secondary">
-              {label}
-            </Text>
-            <Text size={12} mono>
-              {value}
-            </Text>
-          </Row>
-        ))}
-        <SegmentedControl<View>
-          aria-label="Inspector view"
-          size="sm"
-          value={view}
-          onChange={setView}
-          items={[
-            { value: 'slots', label: 'Slots' },
-            { value: 'tokens', label: 'Tokens' },
-          ]}
-        />
-        {view === 'slots' ? (
-          <Stack gapPx={8}>
-            <HausSelect
-              aria-label="Component"
-              value={componentId}
-              options={componentOptions}
-              onChange={setComponentId}
-            />
-            {slots.map(({ name, resolution }) => (
-              <Stack key={name} gapPx={2}>
-                <Row justify="between">
-                  <Text size={12} mono>
-                    {name}
-                  </Text>
-                  <Text size={12} tone="secondary">
-                    {resolution.state === 'bound' ? resolution.binding.kind : resolution.state}
-                  </Text>
-                </Row>
-                {'from' in resolution ? (
-                  <Text size={11} tone="muted">
-                    {resolution.from}
-                  </Text>
-                ) : null}
-              </Stack>
+      <Sidebar side="end" collapsible="none" aria-label="Inspector">
+        <SidebarContent>
+          <Stack gapPx={14} paddingPx={12}>
+            <Text weight={600}>Inspector</Text>
+            {facts.map(([label, value]) => (
+              <Row key={label} justify="between">
+                <Text size={12} tone="secondary">
+                  {label}
+                </Text>
+                <Text size={12} mono>
+                  {value}
+                </Text>
+              </Row>
             ))}
+            <SegmentedControl<View>
+              aria-label="Inspector view"
+              size="sm"
+              value={view}
+              onChange={setView}
+              items={[
+                { value: 'slots', label: 'Slots' },
+                { value: 'coverage', label: 'Coverage' },
+                { value: 'tokens', label: 'Tokens' },
+              ]}
+            />
+            {view === 'slots' ? (
+              <Stack gapPx={8}>
+                <HausSelect
+                  aria-label="Component"
+                  value={componentId}
+                  options={componentOptions}
+                  onChange={setComponentId}
+                />
+                {slots.map(({ name, resolution }) => (
+                  <Stack key={name} gapPx={2}>
+                    <Row justify="between">
+                      <Text size={12} mono>
+                        {name}
+                      </Text>
+                      <Text size={12} tone="secondary">
+                        {resolution.state === 'bound' ? resolution.binding.kind : resolution.state}
+                      </Text>
+                    </Row>
+                    {'from' in resolution ? (
+                      <Text size={11} tone="muted">
+                        {resolution.from}
+                      </Text>
+                    ) : null}
+                  </Stack>
+                ))}
+              </Stack>
+            ) : view === 'coverage' ? (
+              <Stack gapPx={6}>
+                {coverage(resolved).map(({ contract, source, missing }) => (
+                  <Row key={contract} justify="between">
+                    <Text size={12} mono>
+                      {contract}
+                    </Text>
+                    <HausBadge
+                      label={
+                        missing.length > 0
+                          ? `${SOURCE_LABEL[source]} · ${missing.length} gaps`
+                          : SOURCE_LABEL[source]
+                      }
+                      tone={source === 'own' ? 'success' : source === 'base' ? 'warning' : 'danger'}
+                    />
+                  </Row>
+                ))}
+              </Stack>
+            ) : (
+              <Box style={chrome.code} ariaLabel="Resolved tokens" tabIndex={0}>
+                <Text size={11} mono style={{ typography: { whiteSpace: 'pre-wrap' } }}>
+                  {JSON.stringify(resolved.tokens, null, 2)}
+                </Text>
+              </Box>
+            )}
+            <Button variant="plain" onClick={download}>
+              Download inspection JSON
+            </Button>
           </Stack>
-        ) : (
-          <Box style={chrome.code} ariaLabel="Resolved tokens" tabIndex={0}>
-            <Text size={11} mono style={{ typography: { whiteSpace: 'pre-wrap' } }}>
-              {JSON.stringify(resolved.tokens, null, 2)}
-            </Text>
-          </Box>
-        )}
-        <Button variant="plain" onClick={download}>
-          Download inspection JSON
-        </Button>
-      </Stack>
+        </SidebarContent>
+      </Sidebar>
     </HausUiProvider>
   );
 }

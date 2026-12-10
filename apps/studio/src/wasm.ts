@@ -10,8 +10,11 @@
  */
 
 import type { ReactNode } from 'react';
+import type { UiContentHost } from '@kgx/host';
 
 export interface WasmPreview {
+  /** The engine's content host, for the provider that wraps each scene. */
+  readonly host: UiContentHost;
   render(scene: ReactNode): void;
 }
 
@@ -23,7 +26,10 @@ export function startWasm(frame: HTMLElement): Promise<WasmPreview> {
 }
 
 async function boot(frame: HTMLElement): Promise<WasmPreview> {
-  const { createRenderer, createRoot } = await import('@kgx/react');
+  const [{ createRenderer, createRoot }, { KGX_CONTENT_HOST }] = await Promise.all([
+    import('@kgx/react'),
+    import('@kgx/renderer-native'),
+  ]);
   const title = document.title;
   const before = new Set(document.querySelectorAll('body > canvas'));
   const renderer = createRenderer();
@@ -33,7 +39,7 @@ async function boot(frame: HTMLElement): Promise<WasmPreview> {
   frame.append(canvas);
   // The engine writes its window title to document.title on every frame.
   renderer.setWindowTitle(title);
-  return { render: (scene) => root.render(scene) };
+  return { host: KGX_CONTENT_HOST, render: (scene) => root.render(scene) };
 }
 
 /** The engine opens its window on a later task; wait for the canvas it appends to <body>. */

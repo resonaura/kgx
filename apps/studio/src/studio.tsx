@@ -10,14 +10,21 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Box,
   Checkbox,
   HausSelect,
   HausUiProvider,
-  Row,
   SegmentedControl,
+  Sidebar,
+  SidebarContent,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarInset,
+  SidebarProvider,
+  SidebarSection,
   Stack,
-  Text,
-  Box,
+  Toolbar,
+  ToolbarTitle,
   type DesignSource,
 } from '@kgx/ui';
 import { base } from '@kgx/theme-base';
@@ -55,23 +62,6 @@ function useSystemDark(): boolean {
   return dark;
 }
 
-function Group({
-  label,
-  children,
-}: {
-  readonly label: string;
-  readonly children: React.ReactNode;
-}) {
-  return (
-    <Stack gapPx={6}>
-      <Text size={12} weight={600} tone="secondary">
-        {label}
-      </Text>
-      {children}
-    </Stack>
-  );
-}
-
 export function Studio() {
   const [themeId, setThemeId] = useState<string>('mizu');
   const [appearance, setAppearance] = useState<Appearance>('theme');
@@ -90,11 +80,8 @@ export function Studio() {
   return (
     <HausUiProvider design={base} mode={chromeMode}>
       <Stack gapPx={0} align="stretch" style={chrome.page}>
-        <Row justify="between" style={chrome.bar}>
-          <Row gapPx={8}>
-            <Text weight={700}>KazumiGX</Text>
-            <Text tone="secondary">Theme Studio</Text>
-          </Row>
+        <Toolbar aria-label="Theme Studio">
+          <ToolbarTitle title="KazumiGX" subtitle="Theme Studio" />
           <SegmentedControl<Renderer>
             aria-label="Renderer"
             size="sm"
@@ -105,49 +92,73 @@ export function Studio() {
               { value: 'wasm', label: 'KazumiGX · WASM' },
             ]}
           />
-        </Row>
-        <Row gapPx={0} style={chrome.workspace}>
-          <Stack gapPx={18} style={chrome.panel('left')}>
-            <Group label="Theme">
-              <HausSelect
-                aria-label="Theme"
-                value={themeId}
-                options={themeOptions}
-                onChange={setThemeId}
-              />
-            </Group>
-            <Group label="Appearance">
-              <SegmentedControl<Appearance>
-                aria-label="Appearance"
-                size="sm"
-                value={appearance}
-                onChange={setAppearance}
-                items={[
-                  { value: 'theme', label: 'Default' },
-                  { value: 'light', label: 'Light' },
-                  { value: 'dark', label: 'Dark' },
-                ]}
-              />
-            </Group>
-            <Group label="Preview button">
-              <HausSelect
-                aria-label="Preview button"
-                value={variant}
-                options={variantOptions}
-                onChange={setVariant}
-              />
-            </Group>
-            <Group label="Accessibility">
-              <Checkbox label="High contrast" checked={highContrast} onChange={setHighContrast} />
-              <Checkbox
-                label="Reduce transparency"
-                checked={reducedTransparency}
-                onChange={setReducedTransparency}
-              />
-              <Checkbox label="Reduce motion" checked={reducedMotion} onChange={setReducedMotion} />
-            </Group>
-          </Stack>
-          <Stack gapPx={0} align="stretch" style={chrome.stage}>
+        </Toolbar>
+        <SidebarProvider defaultOpen style={chrome.workspace}>
+          <Sidebar side="start" collapsible="none" aria-label="Theme settings">
+            <SidebarContent>
+              <SidebarSection>
+                <SidebarGroupLabel>Theme</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <HausSelect
+                    aria-label="Theme"
+                    value={themeId}
+                    options={themeOptions}
+                    onChange={setThemeId}
+                  />
+                </SidebarGroupContent>
+              </SidebarSection>
+              <SidebarSection>
+                <SidebarGroupLabel>Appearance</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SegmentedControl<Appearance>
+                    aria-label="Appearance"
+                    size="sm"
+                    value={appearance}
+                    onChange={setAppearance}
+                    items={[
+                      { value: 'theme', label: 'Default' },
+                      { value: 'light', label: 'Light' },
+                      { value: 'dark', label: 'Dark' },
+                    ]}
+                  />
+                </SidebarGroupContent>
+              </SidebarSection>
+              <SidebarSection>
+                <SidebarGroupLabel>Button variant</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <HausSelect
+                    aria-label="Button variant"
+                    value={variant}
+                    options={variantOptions}
+                    onChange={setVariant}
+                  />
+                </SidebarGroupContent>
+              </SidebarSection>
+              <SidebarSection>
+                <SidebarGroupLabel>Accessibility</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <Stack gapPx={6}>
+                    <Checkbox
+                      label="High contrast"
+                      checked={highContrast}
+                      onChange={setHighContrast}
+                    />
+                    <Checkbox
+                      label="Reduce transparency"
+                      checked={reducedTransparency}
+                      onChange={setReducedTransparency}
+                    />
+                    <Checkbox
+                      label="Reduce motion"
+                      checked={reducedMotion}
+                      onChange={setReducedMotion}
+                    />
+                  </Stack>
+                </SidebarGroupContent>
+              </SidebarSection>
+            </SidebarContent>
+          </Sidebar>
+          <SidebarInset style={chrome.stage}>
             {renderer === 'dom' ? (
               <Box style={chrome.frame}>
                 <HausUiProvider {...preview}>
@@ -158,11 +169,11 @@ export function Studio() {
             <WasmFrame active={renderer === 'wasm'} {...preview}>
               <Preview name={theme.name} variant={variant} />
             </WasmFrame>
-          </Stack>
+          </SidebarInset>
           <HausUiProvider {...preview}>
             <Inspector variant={variant} settings={settings} chromeMode={chromeMode} />
           </HausUiProvider>
-        </Row>
+        </SidebarProvider>
       </Stack>
     </HausUiProvider>
   );

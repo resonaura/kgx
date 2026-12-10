@@ -10,7 +10,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Box, HausUiProvider, Text, type DesignSource } from '@kgx/ui';
 import type { ViewportMetrics } from '@kgx/ir';
-import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { startWasm, type WasmPreview } from './wasm.js';
 import * as chrome from './chrome.js';
 
@@ -45,8 +44,9 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
   }, [active, engine]);
 
   useEffect(() => {
-    engine?.render(
-      <HausUiProvider contentHost={KGX_CONTENT_HOST} {...provider}>
+    if (!engine) return;
+    engine.render(
+      <HausUiProvider contentHost={engine.host} {...provider}>
         {children}
       </HausUiProvider>,
     );
