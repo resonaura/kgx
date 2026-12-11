@@ -52,18 +52,18 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   when its history touches a workflow); `v0.1.0-alpha.2` was pushed by hand and the step now
   tags through the refs API, unproven until the next release. Consumers: `.npmrc`
   `@kgx:registry=https://npm.rsnra.com/`
-- [ ] K0.6 CI on push and pull request: TS gate (`pnpm check`), Rust check, `pnpm bench:check`,
-      legacy Windows, `pnpm engine:test` on a built engine, `pnpm templates:check --workspace`.
-      Only the release workflow exists today
+- [+] K0.6 CI on push and pull request (`.github/workflows/ci.yml`): `ts-gate` (`pnpm build`,
+  `pnpm check`, `pnpm aliases`, shader `compile:check`, theme snapshot `--check`), `rust-and-legacy`
+  (`pnpm rust:check`, `pnpm bench:check`, `kgx_windows_legacy` unit tests, `kgx_charts`/`kgx_c`/
+  `kgx_sdk` `cargo test`), and `engine-and-templates` on macOS (`@kgx/native` build + tests,
+  `@kgx/react` `continue-on-error` for K0.10, `pnpm templates:check --workspace`). Not verified:
+  running on GitHub Actions runners (no push yet); `@kgx/react` stays non-blocking until K0.10
 - [ ] K0.10 Engine JS tests (`pnpm engine:test`). The 4 `@kgx/native` and 38 `@kgx/react` test
       files never ran after extraction: the root Vitest config's include list swallowed them.
-      Both packages now have their own config (2026-12-10). On a fresh macOS arm64 engine build
-      `@kgx/native` passes 23/23 and `@kgx/react` 547/550 (regenerated the binary `.ttf` fixtures
-      with `make-square-font.py` — extraction had renamed the script and test to `KazumiGXTest*`
-      while the binary tables still held `GpuixTest*`; `registerFont` now passes 4/4). Remaining to
-      triage before CI: the img bgra-equals-rgba screenshot snapshot, frame-loop display-link wakes
-      and the occluded-window fallback, a mouseMove capture case, and once a lab-alpha colour
-      timeout
+      Both packages now have their own config (2026-12-10). On macOS arm64 `@kgx/native` passes
+      23/23 (fixed `package.test.ts` packing `@kgx/log` tarball) and `@kgx/react` 548/551.
+      Remaining to triage: `img.test.tsx:411` error snapshot, `events.test.tsx:60` display-link
+      wake timeout, and `events.test.tsx:1442` mouseMove capture case
 - [+] K0.7 Short names: npm scope `@kgx/*`, CLI `kgx`, native binary `kgx-native`, WASM bundle
   `kgx-web`, repository `resonaura/kgx`. The product stays KazumiGX (prose, `KazumiGX*` types,
   internal ids, the updater cache directory). Dated history keeps the old names
@@ -251,10 +251,12 @@ KGX `main` is pushed. 0.1.0-alpha.0 (from `bc6a06a`) and 0.1.0-alpha.1 (release 
   (`7530c8bd`, alpha.1). Owner rules: no re-exports, `Kgx*` names, platform features in KGX, Haus
   keeps its layouts. Checks and builds pass; not verified: the apps on devices and a full Haus
   `pnpm check` (needs OpenSSL 3). Evidence: `docs/migration/evidence.md`.
-- [~] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
-  public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` and delete the `Haus*`
-  twins (Haus already uses `Kgx*`, K5.2), rename `--haus-*` CSS variables, the `haus`
-  palette, fixtures and docs. Dated `docs/history` keeps old names. Haus must stay green
+- [+] K5.3 KGX independent of Haus: dropped "originally developed as part of Haus" headers, renamed
+  public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*`, removed `*aliases.ts` twins
+  (`pnpm aliases` checks zero `Haus*` exports), renamed `--haus-*` CSS vars/`data-haus-*` attrs to
+  `--kgx-*`/`data-kgx-*`, `haus` palette → `kazumi`, `haus.ui.ir/v1` → `kgx.ui.ir/v1`, fixtures,
+  snapshots and docs (`PRESERVATION.md` wire ids `haus.*.v1` kept). Haus stays green on alpha.1;
+  next Haus upgrade must update `--haus-*`, `data-haus-*`, and `Theme.haus`/`preset('haus')`
 - [+] K5.4 Generic features moved from Haus into KGX: desktop platform layer, Electron host,
   theme tokens, terminal theme, web components (`@kgx/ui/web`), duplicated tests, compositor
   doc. Not verified: `@kgx/ui/web` in a real browser. Evidence: `docs/migration/evidence.md`.

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 
 const temp = mkdtempSync(join(tmpdir(), "kgx-native-package-"))
 afterAll(() => rmSync(temp, { recursive: true, force: true }))
@@ -36,19 +36,26 @@ describe("native ESM package", () => {
   // the wasm build. On a cold CI runner that alone can pass the 5s default.
   it("resolves shared subpaths from an installed tarball without an addon", { timeout: 30_000 }, () => {
     const packageRoot = join(fileURLToPath(new URL(".", import.meta.url)), "../..")
-    const packed = run([
-      "npm",
-      "pack",
-      "--json",
-      "--ignore-scripts",
-      "--pack-destination",
-      temp,
-    ], packageRoot)
-    expect(packed.status, packed.stderr).toBe(0)
-    const [{ filename }] = JSON.parse(packed.stdout) as Array<{ filename: string }>
-    writeFileSync(join(temp, "package.json"), '{"type":"module","private":true}\n')
-    const install = run(["bun", "add", join(temp, filename)])
-    expect(install.status, install.stderr).toBe(0)
+    const repoRoot = join(packageRoot, "../../../..")
+    const logRoot = join(repoRoot, "packages/core/log")
+    const packTarball = (dir: string) => {
+      const res = run(["pnpm", "pack", "--json", "--pack-destination", temp], dir)
+      expect(res.status, res.error?.message || res.stderr).toBe(0)
+      const { filename } = JSON.parse(res.stdout) as { filename: string }
+      return resolve(dir, filename)
+    }
+    const nativeTarball = packTarball(packageRoot)
+    const logTarball = packTarball(logRoot)
+    writeFileSync(
+      join(temp, "package.json"),
+      JSON.stringify({
+        type: "module",
+        private: true,
+        overrides: { "@kgx/log": `file:${logTarball}` },
+      }) + "\n",
+    )
+    const install = run(["bun", "add", nativeTarball])
+    expect(install.status, install.error?.message || install.stderr).toBe(0)
 
     const imported = run([
       "node",

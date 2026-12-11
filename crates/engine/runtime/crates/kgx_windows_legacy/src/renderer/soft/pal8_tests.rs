@@ -18,9 +18,9 @@ use super::pal8::{
 };
 
 const LIQUID_GLASS_WGSL: &str =
-    include_str!("../../../../../../kazumigx/packages/native/src/shaders/liquid-glass.wgsl");
+    include_str!("../../../../../../../../packages/graphics/shaders/src/wgsl/liquid-glass.wgsl");
 const GRADIENT_WGSL: &str =
-    include_str!("../../../../../../kazumigx/packages/native/src/shaders/gradient.wgsl");
+    include_str!("../../../../../../packages/native/src/shaders/gradient.wgsl");
 const GLASS_RIM_WGSL: &str =
     include_str!("../../../../../../../../packages/graphics/shaders/src/wgsl/glass-rim.wgsl");
 const PROGRESSIVE_BLUR_WGSL: &str =

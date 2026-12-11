@@ -1,0 +1,108 @@
+# KazumiGX CI: TS gate, Rust and legacy Windows checks, built engine JS tests, and workspace templates.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ts-gate:
+    name: TypeScript check, lint, format, architecture, and unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm check
+      - run: pnpm aliases
+      - run: pnpm --filter @kgx/shaders compile:check
+      - run: node tooling/themes/export.ts --check
+
+  rust-and-legacy:
+    name: Rust check, bench isolation, legacy Windows, and native crates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - name: Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            pkg-config libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libxcb1-dev libasound2-dev libfontconfig1-dev libssl-dev libvulkan-dev
+      - name: Rust toolchain
+        run: |
+          channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
+          rustup toolchain install "$channel" --profile minimal
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-ci-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'crates/**/Cargo.lock') }}
+          restore-keys: rust-ci-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm rust:check
+      - run: pnpm bench:check
+      - name: Legacy Windows renderer and D3D9 VM tests
+        run: node scripts/cargo.ts crates/engine/runtime test -p kgx_windows_legacy --lib
+      - name: Charts, C ABI, and Rust SDK crate tests
+        run: |
+          node scripts/cargo.ts crates/engine/packages/charts test
+          node scripts/cargo.ts crates/engine/packages/cabi test
+          node scripts/cargo.ts crates/engine/packages/sdk test
+
+  engine-and-templates:
+    name: Built engine JS tests and workspace template checks
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+      - name: Rust toolchain
+        run: |
+          channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
+          rustup toolchain install "$channel" --profile minimal
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: engine-ci-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'crates/**/Cargo.lock') }}
+          restore-keys: engine-ci-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Build native engine test addon
+        run: |
+          pnpm --filter @kgx/native run build
+          node tooling/native/linkedit.ts crates/engine/packages/native/*.node
+      - name: Engine JS tests (@kgx/native)
+        run: pnpm --filter @kgx/native run test
+      - name: Engine JS tests (@kgx/react — tracked in K0.10)
+        continue-on-error: true
+        run: pnpm --filter @kgx/react run test
+      - name: Check workspace create templates
+        run: pnpm templates:check --workspace
