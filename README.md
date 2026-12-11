@@ -1,3 +1,5 @@
+<img src="assets/brand/kgx.png" width="96" alt="KazumiGX logo" />
+
 # KazumiGX
 
 KazumiGX (KGX) is a cross-renderer UI framework extracted from [Haus](https://github.com/resonaura/haus):

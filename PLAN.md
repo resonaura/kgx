@@ -5,7 +5,8 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 ## Order of work (owner, 2026-12-10)
 
 1. Done: Haus runs on alpha.1 and its `kgx` line is merged into Haus `main` (K5.2).
-2. Now: K8.10 CLI and templates, then K8.11 toolkits for other languages.
+2. Now: K8.10 CLI and templates, with K8.12 app identity and K8.13 fonts (the owner's additions
+   for what a built app ships with), then K8.11 toolkits for other languages.
 3. Next: K5.3 (KGX independent of Haus) and K0.6 (CI on push and pull request).
 4. Added by the owner, not yet ordered: themes K6.6 Acrylic, K6.7 Fluent, K6.8 Naomi;
    components K3.13 (HeroUI's set) and K3.14 (SwiftUI's set).
@@ -421,6 +422,34 @@ The owner's brief, in short. It binds every agent working on this phase:
     NOT VERIFIED.
   - Publishing to PyPI, NuGet, crates.io or the Go proxy is public registration: it needs a
     separate yes from the owner.
+- [ ] K8.12 App identity (owner, 2026-12-10): one place in a project describes the app, and every
+      build target writes it where its platform looks, so a fresh build is complete. Design in an
+      ADR first; generators are unit-tested; each OS stays NOT VERIFIED until run there.
+  - Metadata: display and short name, identifier (bundle id, AppUserModelID, desktop id),
+    version and build, description, company or creator, copyright, homepage, category. Written
+    to Info.plist, Windows VERSIONINFO (legacy too), Linux `.desktop` and AppStream, Expo
+    `app.json` (iOS, Android), the web manifest and `<title>`.
+  - Icons: the KazumiGX logo (the owner's, in `assets/brand/`: 1024 px PNG, a 16–256 px ICO of
+    32-bit PNG entries, a 1024 px ICNS) is the brand and every template's default. A project overrides with one PNG and may add its own `.icns` (macOS),
+    `.ico` (Windows) and per-size PNGs (Linux); missing formats are generated at build time.
+    Targets: the macOS bundle, the Windows exe, Linux hicolor, iOS and Android, web favicons.
+  - Legacy Windows reads only BMP icon entries: take 4-, 8-, 16- and 24-bit images from the
+    `.ico` when it has them, otherwise generate them (quantize, dither) from the best image.
+  - An optional resource-only Windows DLL holds every icon (app, documents, folders) for shell
+    registrations, legacy Windows included.
+  - File associations: document types (extensions, MIME and UTI, icon, role, description) to
+    Info.plist document and exported types, Windows registration (installer and per user),
+    shared-mime-info and `.desktop` MimeType on Linux, Android intent filters where possible.
+  - Container folders: macOS packages (bundle documents) and Windows and Linux folder icons.
+- [ ] K8.13 Fonts (owner, 2026-12-10): an app ships its own fonts on every target and still
+      reaches the system's fonts everywhere, Windows 95 included.
+  - Fonts are declared once in the project. The native engine embeds and registers them at
+    start (needs `registerFont` fixed, K0.10); the web gets `@font-face` (DOM) and registration
+    (WASM); mobile uses Expo fonts; legacy Windows loads them per process where it can
+    (`AddFontMemResourceEx` from Windows 2000, a private temporary file before that).
+  - System fonts: enumeration and fallback on each platform, GDI on legacy Windows. Themes name
+    families with fallbacks; KGX bundles no Microsoft fonts (K6.6). Only fonts the app may
+    redistribute are embedded.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 
