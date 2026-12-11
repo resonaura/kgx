@@ -69,3 +69,26 @@ t.component('button').slot('decoration'); // { state: 'disabled' } — null disa
 ```
 
 See `ARCHITECTURE.md` and `docs/architecture/themes.md`.
+
+## Acknowledgments
+
+KazumiGX would not exist without GPUI. Zed Industries built a GPU-accelerated UI framework for
+their editor and published it as open source under the Apache License; its element model, layout,
+text system and platform layers are still the core of the KazumiGX engine. Thank you to the
+Zed team and to everyone who has contributed to GPUI, in the Zed repository and now in
+[zed-industries/gpui](https://github.com/zed-industries/gpui).
+
+[GPUIX](https://github.com/remorses/gpuix), by [remorses](https://github.com/remorses) and its
+contributors, showed that GPUI could be driven from Node.js and React, and its bindings and
+reconciler are where KazumiGX's JavaScript side began. Thanks also to the projects whose fixes
+and code KazumiGX carries: [gpui-ce](https://github.com/gpui-ce/gpui-ce),
+[Sonora's GPUI](https://github.com/sonorahq/gpui) and [Comet](https://github.com/zeronsh/comet).
+
+KazumiGX started as the interface layer of [Haus](https://github.com/resonaura/haus), a home
+automation system, built on GPUI and GPUIX. As it grew renderers for the DOM, WebAssembly and
+React Native, an open theme system and its own platform toolkit, it became a project of its own.
+The engineering it inherits is theirs; the mistakes in what we built on it are ours.
+
+These thanks are not the legal notices: the licences and attributions the upstream code requires
+are in each package's `LICENSE` and `THIRD_PARTY_NOTICES.md`, and the upstream revisions are in
+[UPSTREAM.json](UPSTREAM.json) and [docs/upstream](docs/upstream/workflow.md).

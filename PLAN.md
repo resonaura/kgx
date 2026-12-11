@@ -185,14 +185,24 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   into the preview frame. Inspector shows slots and tokens and exports JSON. Nested DOM providers
   no longer overwrite the page's theme variables (only the outermost writes `<html>`). The WASM
   bundle must be rebuilt (`build:web`) to show K2.5c effects; verified in the in-app browser.
-- [ ] K4.4 Benchmarks
+- [~] K4.4 Benchmarks. First suite: `crates/engine/runtime/crates/kgx_platform/benches/text.rs`
+  (criterion through `#[kgx::bench]`: a 5-column text grid redrawn each frame, Metal headless
+  renderer). Feature `bench` on `kgx_platform` includes `font-kit`; without it macOS falls back
+  to the no-op text system and draws no glyphs. Run from the repo root, with `<crate>` =
+  `crates/engine/runtime/crates/kgx_platform`:
+  `node scripts/cargo.ts <crate> bench --features bench,runtime_shaders --bench text`.
+  Baseline 2026-12-10 on the owner's Mac, before K8.3:
+  `refresh-10` 402 µs, `refresh-40` 1.09 ms per frame (criterion medians). Still to add: layout,
+  paint, image and renderer-parity suites; a CI job with stored baselines.
 
 ## Phase 5 — Haus runs on KGX (owner order 2026-12-10: first this, then K5.3, then Phase 6–7)
 
-Handoff state (2026-12-10): Haus branch `kgx` (from `ee45dc1a`), all migration work uncommitted
-(Haus commits wait for the owner). KGX `main` pushed. 0.1.0-alpha.0 is published (35 packages,
-tag `latest`) from `bc6a06a`; the first attempt lost its macOS arm64 job to GitHub runner
-capacity and passed on a re-run of that job.
+Handoff state (2026-12-10, late): Haus branch `kgx` has local commits up to `1112ab01`, not
+pushed. KGX `main` is pushed up to `697a5e8`; everything after it is local (see Phase 8). Since
+the owner's brief (Phase 8) nothing is pushed or published without a separate yes from the
+owner. 0.1.0-alpha.0 (from `bc6a06a`) and 0.1.0-alpha.1 (release run 48681171974, from
+`697a5e8`) are on the registry; alpha.1 carries `@kgx/terminal/theme` and React Native entries
+that point at `dist`.
 
 - [+] K5.0 Real fix for the macOS 27 addon load failure ("mis-aligned LINKEDIT string pool":
   string table offset % 8 == 4 from an odd indirect-symbol count; Apple ld and rust-lld both).
@@ -242,8 +252,12 @@ capacity and passed on a re-run of that job.
   (koffi, Skia `.node`). `33270f1` adds `@kgx/terminal/theme`; a trial renderer build against it
   passes with no Node built-ins. Main, preload, Touch Bar helper and audio driver build.
   Not verified: the apps running on a device or simulator.
-  Still to do: next alpha (owner), then Haus moves to it, imports `@kgx/terminal/theme`, drops
-  the Metro rule and reruns `desktop:build`; full `pnpm check` on a machine with OpenSSL 3.
+  Still to do: Haus moves to alpha.1 (published): bump the `@kgx/*` pins in `apps/desktop`,
+  `apps/mobile`, `apps/web`, `packages/client`, `packages/ui` and the lockfile; import
+  `resolveTerminalPalette` from `@kgx/terminal/theme` in
+  `apps/desktop/src/electron/renderer/src/terminal.tsx`; drop the `withoutReactNativeCondition`
+  rule from `apps/mobile/metro.config.cjs`; rerun `desktop:build`, the mobile `expo export` and
+  the Haus checks; commit locally. Full `pnpm check` on a machine with OpenSSL 3.
   Acceptance: all green; no production Hub, device or
   HomeKit touched
 
@@ -351,6 +365,81 @@ every target: DOM, engine (native and WASM), React Native. No webview, no iframe
 - [ ] K7.4 Tailwind v4 (utilities, variants, theme variables) and SCSS through the compiler
 - [ ] K7.5 shadcn and HeroUI components inside `<WebRenderer>` in Studio, DOM and engine
 - [ ] K7.6 React Native target verified on device or simulator
+
+## Phase 8 — Audit, upstream and ecosystem (owner brief 2026-12-10)
+
+The owner's brief, in short. It binds every agent working on this phase:
+
+- Audit KGX as it is; it is not a greenfield project. Never duplicate, rewrite or roll back KGX's
+  own architecture (renderers, retained layout, themes and materials, platform crates, legacy
+  Windows). Statuses for the feature matrix: IMPLEMENTED, PARTIALLY IMPLEMENTED, MISSING,
+  IMPLEMENTED BUT BROKEN, IMPLEMENTED DIFFERENTLY, EXPERIMENTAL, BLOCKED BY PLATFORM, PLANNED,
+  each with evidence (file, test, command output).
+- Upstream (GPUI in `zed-industries/gpui` and Zed's `crates/gpui*`, GPUIX): judge each change on
+  its own, port only what helps, measure performance claims with KGX's own benchmarks. No blind
+  merges, no dependency or toolchain bumps as a side effect. Process: `docs/upstream/workflow.md`.
+- Forbidden without a separate owner yes: pushing, publishing packages, emails, contacting upstream
+  teams, changing KGX's licence. Never: destructive git, fabricated benchmark numbers, stubs
+  presented as features, disabled tests. A platform that cannot be tested here is NOT VERIFIED.
+  Haus and ResoStage change only where the work needs it.
+- Priorities. P0: audit, upstream, zed#67917, layout (zed#67222), licence audit, renderer parity,
+  dependency isolation, security. P1: developer experience and templates:
+  - `kgx create cross|mobile|web|desktop|empty`, `kgx init`
+  - `kgx add <feature>`, `kgx platform add <platform>`
+
+  P2: native toolkit, materials with capability detection, haptics, optional FFI (Koffi),
+  embedding, system shells, Retro isolated from modern builds (`kgx add retro`). P3: bindings
+  (Rust, C/C++, Python), extension registry. Also accessibility, demo preparation and a final
+  structured report (Outcome, Changed, Checks, Limitations, Plan).
+
+- [+] K8.1 Upstream base. KGX's runtime is zed `1d7e5f1d` (2026-08-26), the merge base of GPUIX's
+  `gpuix` branch; the same tree is gpui `a6252328`. GPUIX pin `0ce4f41`. Since 2026-12-09 Zed
+  takes GPUI from `zed-industries/gpui` (zed#68052). Recorded in `docs/upstream/ledger.json`.
+- [+] K8.2 Upstream intelligence. `tooling/upstream/ledger.ts` (schema and validation: categories,
+  decisions, base / lastReviewed / lastIntegrated checkpoints per source), `scan.ts` (read-only,
+  through `gh`: lists commits after `lastReviewed` that no entry covers), `upstream.test.ts`;
+  `docs/upstream/{ledger.json,workflow.md}`; Claude Code agent `.claude/agents/upstream.md`.
+  Checks: `pnpm exec vitest run tooling/upstream` 6 pass; `node tooling/upstream/scan.ts
+--source gpuix` lists 7 commits, `--source zed` 212 GPUI-path commits since the base.
+- [~] K8.3 zed#67917 per-window glyph and font cache, adapted (uncommitted, in the working tree):
+  - `kgx/src/text_system/cache.rs`: `WindowGlyphCache` (raster bounds and atlas tile per
+    `RenderGlyphParams`, at most 16,384 entries, emptied when the atlas's glyph generation or the
+    scale factor changes) and the `WindowTextSystem` font cache (font ids checked against
+    `TextSystem::font_generation`, dense metrics for font ids below 256, behind a mutex so
+    `WindowTextSystem` stays `Send + Sync`). Tests in `text_system/cache/tests.rs`.
+  - `PlatformAtlas::glyph_generation() -> Option<u64>` (default `None`: windows keep glyphs for one
+    frame) with the `AtlasGlyphGeneration` helper in `platform.rs`. Unlike upstream's one-shot
+    `take_glyphs_invalidated`, a generation works when one atlas serves several windows.
+    Implemented in the Metal, wgpu and test atlases.
+  - `window.rs`: `paint_glyph`/`paint_emoji` look up bounds first and keep KGX's content-mask cull
+    before asking for a tile, so culled glyphs are never rasterized; `begin_glyph_frame` runs at
+    the start of `draw_roots` and before `VisualTestContext::draw` paints. `text_system.rs`:
+    read-first lock paths, `font_generation`, `rasterize_glyph_with_bounds`,
+    `FontMetrics::baseline_offset`. `line.rs` reads metrics through the window's text system.
+  - Also fixed: `Window::present_if_needed` was defined twice under feature `bench` (the bench
+    build did not compile); `BenchWindowContext::simulate_resize` added.
+  - Next, with `R` = `crates/engine/runtime/crates`: (1) compile and run the kgx tests,
+    `node scripts/cargo.ts $R/kgx test --lib --features test-support -- text_system window`,
+    then all kgx lib tests, `node scripts/cargo.ts $R/kgx_wgpu check` and `pnpm rust:check`. (2) Benchmark: a `before` baseline is saved under
+    `target/criterion` from a clean worktree of `697a5e8` plus only the bench plumbing; run the
+    after numbers with `-- --baseline before`. If the baseline is gone, rebuild it the same way
+    (never measure "before" with the cache in). (3) Fill the ledger entry (`kgxFiles`, `tests`,
+    `benchmarks` with measured numbers only, `state: done`). (4) Commit as `perf(text): ...`.
+  - Not verified: DirectX, D3D9, soft and Linux headless atlases keep the default `None` (no
+    Windows or Linux target here); add generation tracking there when they can be checked.
+- [ ] K8.4 zed#67222 persistent layout nodes: ALREADY IMPLEMENTED in KGX's retained layout
+      (`kgx/src/taffy.rs`). Port the upstream tests KGX lacks: rem size change, element-id reuse,
+      hitbox equality in a randomized fresh-versus-retained comparison.
+- [ ] K8.5 Review the backlog with `node tooling/upstream/scan.ts`, oldest first (212 Zed
+      GPUI-path commits, the `zed-industries/gpui` repository, 7 GPUIX commits); record decisions.
+- [+] K8.6 README "Acknowledgments" section; letter draft `docs/drafts/upstream-thanks.md`
+  (not sent; the owner decides).
+- [ ] K8.7 Feature matrix with evidence (`docs/audit/features.md`), then the gap backlog here.
+- [ ] K8.8 Licence audit: every package's licence and notices, GPUI/GPUIX/Comet attributions,
+      dependency licences; open questions go to the owner (ADR 0001 stays the owner's decision).
+- [ ] K8.9 Renderer parity and conformance tests across DOM, engine, WASM and React Native;
+      dependency isolation (Retro and legacy Windows code out of modern bundles); security review.
+- [ ] K8.10 CLI and templates (P1), then P2 and P3 items from the brief.
 
 ## Publication gates (all required before pushing source or publishing npm)
 

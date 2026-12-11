@@ -1,0 +1,105 @@
+{
+  "sources": {
+    "gpui": {
+      "repo": "zed-industries/gpui",
+      "branch": "main",
+      "paths": [],
+      "foreignPrs": { "from": 10000, "repo": "zed-industries/zed" },
+      "base": {
+        "commit": "a625232843494e97afddb61ea64c173459d90c7e",
+        "date": "2026-08-26T08:42:18Z",
+        "note": "Standalone GPUI; carries Zed's GPUI history. This commit is zed@1d7e5f1d, the base of KGX's runtime."
+      },
+      "lastReviewed": {
+        "commit": "a625232843494e97afddb61ea64c173459d90c7e",
+        "date": "2026-08-26T08:42:18Z"
+      },
+      "lastIntegrated": {
+        "commit": "a625232843494e97afddb61ea64c173459d90c7e",
+        "date": "2026-08-26T08:42:18Z"
+      }
+    },
+    "zed": {
+      "repo": "zed-industries/zed",
+      "branch": "main",
+      "paths": ["crates/gpui", "crates/gpui_macros", "crates/gpui_platform", "crates/gpui_wgpu"],
+      "base": {
+        "commit": "1d7e5f1d014acf0d288c6d11be93c31fe647e725",
+        "date": "2026-08-26T08:42:18Z",
+        "note": "Merge base of remorses/zed@gpuix f77e5cfe (UPSTREAM.json), which KGX's runtime was extracted from. Later fixes KGX carries are listed under UPSTREAM.json references."
+      },
+      "lastReviewed": {
+        "commit": "1d7e5f1d014acf0d288c6d11be93c31fe647e725",
+        "date": "2026-08-26T08:42:18Z"
+      },
+      "lastIntegrated": {
+        "commit": "1d7e5f1d014acf0d288c6d11be93c31fe647e725",
+        "date": "2026-08-26T08:42:18Z"
+      }
+    },
+    "gpuix": {
+      "repo": "remorses/gpuix",
+      "branch": "main",
+      "paths": [],
+      "base": {
+        "commit": "0ce4f41fca8ffb9c18fd1efd2631f0f4b97a1abf",
+        "date": "2026-11-01T10:16:27Z",
+        "note": "The GPUIX revision KGX's bindings came from (UPSTREAM.json)."
+      },
+      "lastReviewed": {
+        "commit": "0ce4f41fca8ffb9c18fd1efd2631f0f4b97a1abf",
+        "date": "2026-11-01T10:16:27Z"
+      },
+      "lastIntegrated": {
+        "commit": "0ce4f41fca8ffb9c18fd1efd2631f0f4b97a1abf",
+        "date": "2026-11-01T10:16:27Z"
+      }
+    }
+  },
+  "entries": [
+    {
+      "source": "zed",
+      "commit": "90549abcfd5520eaa58d135aaf97b76570a3e566",
+      "mirrors": { "gpui": "21b2b3016f170d48ccd739a4db16c18a0e2a6261" },
+      "pr": "https://github.com/zed-industries/zed/pull/67222",
+      "date": "2026-11-23T22:31:15Z",
+      "title": "gpui: Keep layout nodes between frames (#67222)",
+      "categories": ["PERFORMANCE", "LAYOUT"],
+      "subsystems": ["taffy", "window", "element"],
+      "state": "done",
+      "decision": "ALREADY IMPLEMENTED",
+      "summary": "Keeps Taffy nodes between frames, keyed by element-id path and order, and invalidates a node and its ancestors only when layout-affecting style or children change. Measured nodes are still measured every frame; unrequested nodes are kept one frame, then removed.",
+      "applicability": "The same problem KGX solved independently in crates/kgx/src/taffy.rs.",
+      "overlap": "KGX keeps nodes by the place that requests them (window.rs LayoutKeys), compares style and children by fingerprint instead of field by field, also keeps measured nodes through element memos (Measured::remembered, which upstream leaves to a later PR), handles stretched roots and roots taken from a parent, and can be switched off with KGX_RETAINED_LAYOUT=0. Upstream keeps an unrequested node for one extra frame; KGX releases it at the end of the frame that did not ask for it.",
+      "reason": "Nothing to port: KGX's implementation covers the PR and goes further. Upstream's tests check three cases KGX's tests do not, which are worth porting as tests: a rem size change, element ids reused by different elements, and identical hitboxes between kept and rebuilt windows.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/src/taffy.rs",
+        "crates/engine/runtime/crates/kgx/src/window.rs"
+      ],
+      "tests": "Existing: taffy.rs kept_layout_nodes_lay_out_as_a_fresh_window_does, a_parent_gets_back_a_child_laid_out_as_a_root, a_stretched_root_turned_child_gets_back_its_auto_size.",
+      "benchmarks": "Not measured against upstream.",
+      "license": "Apache-2.0 (crates/gpui); nothing copied."
+    },
+    {
+      "source": "zed",
+      "commit": "1734436932805c50e79f7961661ca4add705f3ab",
+      "mirrors": { "gpui": "48f1a25e86895326f981b265991bbb5bba805f29" },
+      "pr": "https://github.com/zed-industries/zed/pull/67917",
+      "date": "2026-12-07T13:37:39Z",
+      "title": "gpui: Add per-window glyph cache (#67917)",
+      "categories": ["PERFORMANCE", "TEXT SYSTEM", "RENDERING"],
+      "subsystems": ["text_system", "window", "platform atlas", "metal atlas", "wgpu atlas"],
+      "state": "in progress",
+      "decision": "ADAPTED",
+      "summary": "Per-window caches for glyph raster bounds, atlas tiles, font resolution and font metrics, so painting a glyph skips TextSystem's RwLock and the atlas Mutex. Atlases report when a glyph tile was removed or the atlas cleared (take_glyphs_invalidated); the window drops its cache then and on scale-factor changes. 16,384-entry cap.",
+      "applicability": "KGX painted every glyph through TextSystem::raster_bounds (upgradable RwLock) and the atlas Mutex on every frame, as upstream did before the PR.",
+      "overlap": "None before this change. KGX culls glyphs outside the content mask between the raster-bounds lookup and the atlas lookup, which upstream does not; the adaptation keeps that order. KGX's PlatformAtlas predates upstream's shared AtlasState, so each atlas tracks invalidation itself.",
+      "reason": "Hot-path lock avoidance with no behaviour change. Adapted rather than copied: kept KGX's culling, gave take_glyphs_invalidated a conservative default (true) for atlases not yet tracking it (DirectX, legacy D3D9 and software atlases, which cannot be compiled on macOS), and invalidated on font registration through a font generation counter.",
+      "kgxFiles": [],
+      "tests": "",
+      "benchmarks": "",
+      "license": "Apache-2.0 (crates/gpui); adapted code stays in Apache-2.0 crates.",
+      "ownerReview": "PlatformAtlas gains take_glyphs_invalidated; third-party atlases compile unchanged because of the default."
+    }
+  ]
+}
