@@ -3,7 +3,7 @@
   "version": "0.1.0-alpha.0",
   "type": "module",
   "license": "Apache-2.0",
-  "description": "One app source for every KazumiGX engine: platform info, capabilities and platform-specific files.",
+  "description": "One app source for every KazumiGX engine: the host port and its adapters, platform info and capabilities, and platform-specific files.",
   "sideEffects": false,
   "exports": {
     ".": {
@@ -35,6 +35,16 @@
       "types": "./src/check/index.ts",
       "development": "./src/check/index.ts",
       "default": "./dist/check/index.js"
+    },
+    "./native": {
+      "types": "./src/native/index.ts",
+      "development": "./src/native/index.ts",
+      "default": "./dist/native/index.js"
+    },
+    "./testing": {
+      "types": "./src/testing/index.ts",
+      "development": "./src/testing/index.ts",
+      "default": "./dist/testing/index.js"
     }
   },
   "scripts": {
@@ -42,14 +52,24 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "peerDependencies": {
+    "@kgx/platform-desktop": "*",
+    "@napi-rs/keyring": "2.1.2",
     "vite": ">=7"
   },
   "peerDependenciesMeta": {
+    "@kgx/platform-desktop": {
+      "optional": true
+    },
+    "@napi-rs/keyring": {
+      "optional": true
+    },
     "vite": {
       "optional": true
     }
   },
   "devDependencies": {
+    "@kgx/native": "workspace:*",
+    "@kgx/platform-desktop": "workspace:*",
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2",
     "vite": "8.4.2"
@@ -85,6 +105,14 @@
       "./check": {
         "types": "./dist/check/index.d.ts",
         "default": "./dist/check/index.js"
+      },
+      "./native": {
+        "types": "./dist/native/index.d.ts",
+        "default": "./dist/native/index.js"
+      },
+      "./testing": {
+        "types": "./dist/testing/index.d.ts",
+        "default": "./dist/testing/index.js"
       }
     }
   }

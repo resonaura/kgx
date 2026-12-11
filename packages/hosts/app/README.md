@@ -1,7 +1,34 @@
 # @kgx/app
 
-One app source for every KazumiGX engine (ADR 0007). This first slice (K9.4) covers platform
-isolation; the host port and engine adapters (K9.2) build on it.
+One app source for every KazumiGX engine (ADR 0007): the host port with an adapter per engine,
+platform info, and platform-specific files.
+
+## Host port
+
+`AppHost` has the same services on every engine: `window`, `clipboard`, `notifications`,
+`dialogs`, `secureStorage` and `appearance`. Each reports `support`; when a service is unsupported,
+its `reason` says why and every call throws `UnsupportedError` naming the service, OS and engine.
+Services never quietly do nothing.
+
+```ts
+import { createNativeAppHost } from '@kgx/app/native';
+
+const app = createNativeAppHost({ renderer, appId: 'dev.example.notes', appName: 'Notes' });
+if (app.clipboard.support.supported) await app.clipboard.writeText('Hello');
+await app.secureStorage.set('account', token); // the OS keyring, under the app id
+```
+
+The native adapter builds on the KazumiGX renderer and, through the optional peers
+`@kgx/platform-desktop` and `@napi-rs/keyring`, the save panel and the OS keyring; without them
+those services report what to install. It registers what it supports with `platform.has()`.
+The engine does not report the system appearance yet, so `appearance` is unsupported there.
+Electron, web and mobile adapters follow (K9.2b, K9.2c).
+
+`@kgx/app/testing` has the conformance suite every adapter passes:
+
+```ts
+for (const check of appHostConformance({ create })) it(check.name, () => check.run());
+```
 
 ## Platform files
 

@@ -73,10 +73,11 @@ is no longer needed.
 - **`@kgx/host-electron`** — Electron as a platform host around the DOM renderer: window
   chrome and materials, sender-checked IPC, navigation guard, native menus and file picker, crash
   recovery reports. Entries: main (`.`), `/preload`, process-neutral `/shared`.
-- **`@kgx/app`** — one app source for every engine (ADR 0007): platform files
-  (`tray.macos.ts`, `tray.windows.legacy.ts`) resolved by `/bun`, `/vite` and `/metro`, `kgx-<os>`
-  export conditions, `platform.os`/`engine`/`has()`, and `/check` behind `kgx check`. The host
-  port and engine adapters (K9.2) land here next.
+- **`@kgx/app`** — one app source for every engine (ADR 0007): the `AppHost` port (window,
+  clipboard, notifications, dialogs, secure storage, appearance; each with `support`, unsupported
+  calls throw `UnsupportedError`), adapters (`/native` so far), the `/testing` conformance suite,
+  platform files (`tray.macos.ts`) resolved by `/bun`, `/vite` and `/metro`, `kgx-<os>` export
+  conditions, `platform.os`/`engine`/`has()`, and `/check` behind `kgx check`.
 - **`@kgx/host`** — the host-adapter contract every renderer implements (`UiHostAdapter`,
   `UiContentHost`, media/scroll/typography helpers). Apps add leaves by augmenting
   `UiHostExtensions`; composed video takes an injected `HostMediaComposer`.

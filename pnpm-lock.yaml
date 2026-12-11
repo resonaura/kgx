@@ -517,7 +517,17 @@ importers:
         version: 7.0.2
 
   packages/hosts/app:
+    dependencies:
+      '@napi-rs/keyring':
+        specifier: 2.1.2
+        version: 2.1.2
     devDependencies:
+      '@kgx/native':
+        specifier: workspace:*
+        version: link:../../../crates/engine/packages/native
+      '@kgx/platform-desktop':
+        specifier: workspace:*
+        version: link:../../platform/desktop
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.11
