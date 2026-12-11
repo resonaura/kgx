@@ -413,21 +413,14 @@ The owner's brief, in short. It binds every agent working on this phase:
     device and Windows/Linux runs NOT VERIFIED.
   - Then the remaining P2 and P3 items from the brief: native toolkit, materials with
     capability detection, haptics, optional FFI (Koffi), embedding, system shells, extensions.
-- [~] K8.11 Toolkits for other languages (owner, 2026-12-10): Python first, then C++, C#, Go and
-  Rust, and wherever else KGX can reach.
-  - Python: a UI toolkit and a plotting library for data science and ML. Charts in Mizu by
-    default or any KGX theme, static (PNG, SVG, PDF) and realtime; Jupyter display; live
-    windows fed from numpy and pandas; an API data scientists can pick up quickly.
-  - Foundation: one C ABI over the engine (windows, scene, text, charts, themes) that every
-    language binds to; themes exported as data (tokens and looks) so other hosts render them
-    exactly as the TS renderers do. An ADR decides whether the chart core moves from
-    `@kgx/charts` (TS) into Rust, shared by every language, and measures it against the TS
-    charts.
-  - Per language: Python wheel (PyO3, maturin), C++ header wrapper, C# (P/Invoke, NuGet), Go
-    (cgo module), Rust crate; each with examples and tests. Platforms CI does not run stay
-    NOT VERIFIED.
-  - Publishing to PyPI, NuGet, crates.io or the Go proxy is public registration: it needs a
-    separate yes from the owner.
+- [+] K8.11 Toolkits for other languages (owner, 2026-12-10, ADR 0005 proposed): Python, C++, C#,
+  Go and Rust over one C99 ABI (`kgx_c`) and shared Rust chart core (`kgx_charts`). Exported 8
+  theme families (30 variants, `@kgx/host` parity); `kgx_charts` supports 8 chart types in Mizu
+  by default, SVG/PNG/RGBA/PDF 1.4 and `StreamChart` (2.8x–19.6x faster than TS on 100k pts,
+  macOS arm64); `bindings/python` (PyO3/maturin, NumPy/pandas, Jupyter, UI/headless windows),
+  `bindings/cpp` (C++17), `bindings/csharp` (.NET 8), `bindings/go` (cgo), and
+  `crates/engine/packages/sdk` (Rust). Verified macOS arm64 (`pnpm check`, Cargo/C99/C++17/
+  Python/C#/Go suites); Windows/Linux and live GUI windows NOT VERIFIED. Publishing gated.
 - [+] K8.12 App identity (owner, 2026-12-10): one place in a project describes the app, and every
   build target writes it where its platform looks, so a fresh build is complete. Design in an
   ADR first; generators are unit-tested; each OS stays NOT VERIFIED until run there.
