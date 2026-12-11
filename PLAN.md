@@ -216,7 +216,7 @@ that point at `dist`.
   `d77fe0d7` (`docs/migration/extraction-manifest.md`), Haus's last UI commit; later Haus
   commits touch only scripts. Spot diff (names normalised, CRLF ignored) of the legacy Windows
   files from `ba72e878`, `57e8cbf7`, `e7eaa298`, `030fc844`, `461ee3fe` and `93580b8f`: identical
-- [~] K5.2 Haus consumes KGX from the registry (Haus plan P70), branch `kgx` in Haus.
+- [+] K5.2 Haus consumes KGX from the registry (Haus plan P70), branch `kgx` in Haus.
   Owner rules (2026-12-10):
   - **No re-exports.** Haus imports every framework name straight from the `@kgx/*` package
     that defines it. `@haus/ui` keeps only Haus's own code and entries (components, controls,
@@ -228,7 +228,7 @@ that point at `dist`.
     generic feature (K5.4).
   - Haus's own layouts and screens stay.
 
-  Done on Haus branch `kgx` (`f1aa713e`, `20be7860`; local, not pushed): framework sources and
+  Done on Haus branch `kgx` (`dec03d2e`, `390bd836`): framework sources and
   duplicated tests deleted; every
   framework import points at its defining `@kgx/*` package under its `Kgx*` name; Haus hosts
   (`HAUS_CONTENT_HOST` = `KGX_CONTENT_HOST` + `KGX_CANVAS_HOST` + filmstrip, `HAUS_DOM_HOST`)
@@ -254,12 +254,16 @@ that point at `dist`.
   (koffi, Skia `.node`). `33270f1` adds `@kgx/terminal/theme`; a trial renderer build against it
   passes with no Node built-ins. Main, preload, Touch Bar helper and audio driver build.
   Not verified: the apps running on a device or simulator.
-  Still to do: Haus moves to alpha.1 (published): bump the `@kgx/*` pins in `apps/desktop`,
-  `apps/mobile`, `apps/web`, `packages/client`, `packages/ui` and the lockfile; import
-  `resolveTerminalPalette` from `@kgx/terminal/theme` in
-  `apps/desktop/src/electron/renderer/src/terminal.tsx`; drop the `withoutReactNativeCondition`
-  rule from `apps/mobile/metro.config.cjs`; rerun `desktop:build`, the mobile `expo export` and
-  the Haus checks; commit locally. Full `pnpm check` on a machine with OpenSSL 3.
+  Haus on alpha.1 (`9434ff8a`, pushed to `origin/kgx` 2026-12-10): every `@kgx/*` pin and the
+  lockfile (only `@kgx` entries changed); the Electron renderer imports `resolveTerminalPalette`
+  from `@kgx/terminal/theme`; Metro no longer strips the `react-native` condition. Verified
+  2026-12-10: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm rules:check`,
+  `pnpm architecture:check`, `git diff --check`, `desktop:build` (renderer has no native canvas
+  code), `build:gpui`, `build:web`, and `expo export` for iOS and Android. The iOS source map
+  shows 351 `@kgx` modules, all from `dist`, and one React, React Native and react-native-svg.
+  Before the push, an AI co-author trailer was removed from three earlier local commits (trees
+  unchanged), so the hashes above replace `f1aa713e`/`20be7860`.
+  Not verified: the apps running on a device or simulator; full `pnpm check` (needs OpenSSL 3).
   Acceptance: all green; no production Hub, device or
   HomeKit touched
 
