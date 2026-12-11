@@ -11,8 +11,9 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "__KGX_NAME__-app": "workspace:*",
+    "@kgx/app": "__KGX_VERSION__",
     "@kgx/renderer-mobile": "__KGX_VERSION__",
+    "__KGX_NAME__-app": "workspace:*",
     "expo": "~58.0.22",
     "react": "19.3.0",
     "react-native": "0.88.1",

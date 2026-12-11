@@ -1,3 +1,4 @@
+const { withKgxPlatform } = require('@kgx/app/metro');
 const { getDefaultConfig } = require('expo/metro-config');
 const path = require('node:path');
 
@@ -10,4 +11,5 @@ config.resolver.nodeModulesPaths = [
   path.resolve(workspaceRoot, 'node_modules'),
 ];
 
-module.exports = config;
+// Metro resolves .ios, .android and .web files itself; this adds KazumiGX's export conditions.
+module.exports = withKgxPlatform(config);

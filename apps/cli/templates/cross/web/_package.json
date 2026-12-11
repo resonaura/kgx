@@ -10,6 +10,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@kgx/app": "__KGX_VERSION__",
     "__KGX_NAME__-app": "workspace:*",
     "react": "19.3.0",
     "react-dom": "19.3.0"

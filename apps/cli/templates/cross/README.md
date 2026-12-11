@@ -19,3 +19,10 @@ pnpm dev:mobile    # Expo + React Native renderer
 pnpm build         # builds web, desktop and mobile
 pnpm typecheck     # typechecks app and every target
 ```
+
+## Platform-specific code
+
+Put it beside the shared file: `app/src/tray.macos.ts` or `tray.web.ts` next to `tray.ts`, and
+import `./tray` as usual. Each target's bundler picks its own file (Bun on desktop, Vite on the web,
+Metro on mobile); `platform.os` and `platform.has()` from `@kgx/app` answer the same at runtime.
+`kgx check --dir app` verifies that every platform file still matches its base file.

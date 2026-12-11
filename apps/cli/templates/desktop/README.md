@@ -11,3 +11,7 @@ pnpm build      # typecheck and compile one executable into dist/
 
 The UI lives in `src/app.tsx`; `src/main.tsx` opens the window. KGX packages come from the
 KazumiGX registry (see `.npmrc`).
+
+Platform-specific code goes beside the shared file (`src/tray.macos.ts` next to `src/tray.ts`); the
+dev preload and the build pick the file for the running OS, and `kgx check` verifies it still
+matches its base file.

@@ -10,6 +10,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@kgx/app": "__KGX_VERSION__",
     "@kgx/ir": "__KGX_VERSION__",
     "@kgx/theme-mizu": "__KGX_VERSION__",
     "@kgx/ui": "__KGX_VERSION__",

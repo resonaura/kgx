@@ -7,16 +7,17 @@
     "bun": ">=1.4"
   },
   "scripts": {
-    "dev": "bun --hot src/main.tsx",
-    "start": "bun src/main.tsx",
+    "dev": "bun --preload ./scripts/platform.ts --hot src/main.tsx",
+    "start": "bun --preload ./scripts/platform.ts src/main.tsx",
     "build": "tsc && bun scripts/build.ts",
     "typecheck": "tsc"
   },
   "dependencies": {
-    "__KGX_NAME__-app": "workspace:*",
+    "@kgx/app": "__KGX_VERSION__",
     "@kgx/native": "__KGX_VERSION__",
     "@kgx/react": "__KGX_VERSION__",
     "@kgx/renderer-native": "__KGX_VERSION__",
+    "__KGX_NAME__-app": "workspace:*",
     "react": "19.3.0"
   },
   "devDependencies": {
