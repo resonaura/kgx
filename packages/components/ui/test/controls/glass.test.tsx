@@ -4,10 +4,27 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   DOM_HOST_ADAPTER,
+  Glass,
   GlassLayer,
   HausUiProvider,
   NativeIrHostAdapter,
+  Text,
 } from '../support/index.js';
+
+describe('Glass', () => {
+  it('draws its Liquid Glass backdrop on a hidden sibling layer behind the content', () => {
+    // Ported from Haus packages/ui/test/shader/backdrop.test.ts (Haus `kgx` @ f1aa713e).
+    const html = renderToStaticMarkup(
+      <HausUiProvider mode="dark">
+        <Glass id="test-glass-card">
+          <Text>Inner content</Text>
+        </Glass>
+      </HausUiProvider>,
+    );
+    expect(html).not.toMatch(/id="test-glass-card"[^>]*data-haus-shader=/);
+    expect(html).toMatch(/aria-hidden="true"[^>]*data-haus-shader="haus\.liquid-glass\.v1"/);
+  });
+});
 
 describe('GlassLayer', () => {
   it('fills its parent behind the content, ignores the pointer and is hidden from assistive technology', () => {

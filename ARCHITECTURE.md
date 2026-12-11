@@ -105,6 +105,8 @@ is no longer needed.
 crates. Source revisions are recorded in `UPSTREAM.json`. The native compositor and the legacy D3D9/soft
 renderers implement the shaders above; the Rust tests in `kgx_windows_legacy` read the canonical
 WGSL from `packages/graphics/shaders` so drift is caught by `cargo test`.
+The compositor, Liquid Glass shader, native motion engine and incremental rendering are described
+in `docs/architecture/compositor.md`.
 
 ### KazumiGX in the browser
 

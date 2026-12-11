@@ -216,7 +216,8 @@ capacity and passed on a re-run of that job.
     generic feature (K5.4).
   - Haus's own layouts and screens stay.
 
-  Done in the Haus working tree: framework sources and 18 duplicated tests deleted; every
+  Done on Haus branch `kgx` (`f1aa713e`, `20be7860`; local, not pushed): framework sources and
+  duplicated tests deleted; every
   framework import points at its defining `@kgx/*` package under its `Kgx*` name; Haus hosts
   (`HAUS_CONTENT_HOST` = `KGX_CONTENT_HOST` + `KGX_CANVAS_HOST` + filmstrip, `HAUS_DOM_HOST`)
   declare `renderCameraFilmstrip` through `UiHostExtensions`; manifests, turbo, workspace,
@@ -232,16 +233,16 @@ capacity and passed on a re-run of that job.
   load (Hub HA catalog, multiprocess cluster, media cadence) and pass when run alone.
   `pnpm format:check` flags only an untracked `.claude/launch.json` that is not ours.
   Still to do: full `pnpm check` on a machine with OpenSSL 3; Electron, native desktop, web
-  and mobile builds; Haus commit (owner). Acceptance: all green; no production Hub, device or
+  and mobile builds. Acceptance: all green; no production Hub, device or
   HomeKit touched
 
 - [ ] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
       public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` and delete the `Haus*`
       twins (Haus already uses `Kgx*`, K5.2), rename `--haus-*` CSS variables, the `haus`
       palette, fixtures and docs. Dated `docs/history` keeps old names. Haus must stay green
-- [~] K5.4 Generic features still in Haus move into KGX (owner: "all these mega features go
+- [+] K5.4 Generic features still in Haus move into KGX (owner: "all these mega features go
   there"). Audit 2026-12-10, Haus tree against KGX sources:
-  - Done in the Haus working tree: Haus's copies of published KGX code are deleted and Haus
+  - Done (Haus `kgx` branch): Haus's copies of published KGX code are deleted and Haus
     imports the KGX packages. Desktop platform layer (`apps/desktop/src/platform` appkit,
     backdrop, clipboard, dialogs, materials, menus, owner, quit, sidebar, `linux/*`,
     `windows/acrylic`) → `@kgx/platform-desktop`, `@kgx/platform-materials`; Haus keeps
@@ -268,9 +269,20 @@ capacity and passed on a re-run of that job.
     `controls/kit-components`, 2 in `host-adapter`), plus the 6 KGX canvas cases in
     `universal-canvas` and the navigation, media-layout and tokens cases. Haus keeps the cases
     that also cover its own components (`ServerSparkline`, `HomeCategoryDock`, its storyboard,
-    the scans of its own source). Still to compare: `touchbar/renderer`, `picker-gpui`,
-    `shader/backdrop`. Haus `docs/architecture/gpui/compositor.md` (engine architecture) moves
-    here too
+    the scans of its own source). Compared last: the Touch Bar panel fallback case went to
+    `touchbar/test/identity.test.ts`; Haus's `picker-gpui` engine case to
+    `renderers/native/test/controls/picker-engine.test.tsx` (in-process against `src/`, runs on
+    the native test renderer); five `shader/backdrop` cases to `renderers/dom/test/shader.test.ts`,
+    `renderers/native/test/styles/backdrop.test.ts` and `ui/test/controls/glass.test.tsx`. Haus
+    keeps only its `HomeCategoryDock` backdrop case.
+  - Haus `docs/architecture/gpui/compositor.md` → `docs/architecture/compositor.md`, with KGX
+    paths and names (`KGX_INCREMENTAL`, `KGX_ASYNC_METAL`, `kgx-metal-compositor`,
+    `kgx_shader_fragment`); its Haus benchmark table is kept as Haus evidence, not re-run.
+  - Checks 2026-12-10: KGX `pnpm typecheck`, `lint`, `format:check`, `architecture:check` pass;
+    `pnpm test` 93 files, 387 passed, 5 skipped. Haus `typecheck`, `lint`, `rules:check`,
+    `architecture:check` pass; `@haus/ui` 31 files / 127 tests and desktop 18 files / 65 tests
+    pass. Not verified: the `@kgx/ui/web` components in a real browser (tests use happy-dom);
+    they reach the registry only with the next alpha
 - [ ] K5.5 Legacy Windows host usable by an app outside this repository. Today Haus keeps its
       own copies of `packages/hosts/legacy/build/*` pointed at a KGX checkout, because these
       assume one repository root (`products/haus.json`, `apps/desktop` paths). Split the app

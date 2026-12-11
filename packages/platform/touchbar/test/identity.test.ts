@@ -72,4 +72,14 @@ describe('Touch Bar identity', () => {
     expect(html).toContain('Switch to Atelier');
     expect(html).not.toContain('Haus');
   });
+
+  it('shows the compositor fallback unchanged while no app context is active', () => {
+    // Ported from Haus apps/desktop/test/touchbar/renderer.test.ts.
+    const drm = { Box: 'div', Button: 'button', Text: 'span' } as never;
+    const Panel = createTouchBarPanel(React, drm, join(runtimeDir, 'unused.sock'));
+    const fallback = React.createElement('span', null, 'System controls');
+    expect(renderToStaticMarkup(React.createElement(Panel, { fallback }))).toBe(
+      '<span>System controls</span>',
+    );
+  });
 });
