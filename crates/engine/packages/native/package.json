@@ -95,7 +95,6 @@
     "wasm",
     "LICENSE",
     "LICENSE-RUNTIME-APACHE",
-    "LICENSE-RUNTIME-GPL",
     "THIRD_PARTY_NOTICES.md"
   ]
 }

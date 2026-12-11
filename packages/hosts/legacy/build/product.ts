@@ -1,7 +1,7 @@
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  */
 
 // Product identity and repository layout for legacy Windows packaging (package.ts, the NSIS
@@ -24,7 +24,6 @@ export interface LegacyLayout {
   readonly verifyXp: string;
   readonly engineNotice?: string;
   readonly runtimeApacheNotice?: string;
-  readonly runtimeGplNotice?: string;
   readonly reference?: {
     readonly toolchainManifest: string;
     readonly entry: string;
@@ -35,7 +34,6 @@ export interface LegacyLayout {
   readonly licenses: {
     readonly engine: string;
     readonly runtimeApache: string;
-    readonly runtimeGpl: string;
   };
 }
 
@@ -87,7 +85,6 @@ export const KGX_PRODUCT: LegacyProduct = {
     licenses: {
       engine: 'crates/engine/LICENSE',
       runtimeApache: 'crates/engine/runtime/LICENSE-APACHE',
-      runtimeGpl: 'crates/engine/runtime/LICENSE-GPL',
     },
   },
 };
@@ -150,7 +147,6 @@ export function parseProduct(raw: unknown): LegacyProduct {
       verifyXp: path(layout.verifyXp, 'layout.verifyXp'),
       engineNotice: notice(layout.engineNotice, 'layout.engineNotice'),
       runtimeApacheNotice: notice(layout.runtimeApacheNotice, 'layout.runtimeApacheNotice'),
-      runtimeGplNotice: notice(layout.runtimeGplNotice, 'layout.runtimeGplNotice'),
       reference: reference && {
         toolchainManifest: path(reference.toolchainManifest, 'layout.reference.toolchainManifest'),
         entry: path(reference.entry, 'layout.reference.entry'),
@@ -161,7 +157,6 @@ export function parseProduct(raw: unknown): LegacyProduct {
       licenses: {
         engine: path(licenses.engine, 'layout.licenses.engine'),
         runtimeApache: path(licenses.runtimeApache, 'layout.licenses.runtimeApache'),
-        runtimeGpl: path(licenses.runtimeGpl, 'layout.licenses.runtimeGpl'),
       },
     },
   };

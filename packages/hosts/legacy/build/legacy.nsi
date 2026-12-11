@@ -1,6 +1,6 @@
 ; KazumiGX — originally developed as part of Haus (haus-xp.nsi).
-; Licensed under the GNU General Public License v3.0 or later; see LICENSE.
-; SPDX-License-Identifier: GPL-3.0-or-later.
+; Licensed under the Apache License, Version 2.0; see LICENSE.
+; SPDX-License-Identifier: Apache-2.0.
 ;
 ; NSIS installer for legacy Windows builds (Windows XP SP3+ / 2003 / Vista / Win7, Win2K, Win95).
 ; package.ts passes the product identity (products/*.json) as defines; the fallbacks below are

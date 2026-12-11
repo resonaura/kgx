@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 // Copyright © 2026 Andrii Vynohradov. All rights reserved.
 // Haus Liquid Glass optical refraction, prism dispersion, magnification, and rim lighting WGSL shader.
 // Canonical single source shared across KazumiGX (Metal/wgpu) and Web/Electron (WebGL2 -> SVG backdrop filter).

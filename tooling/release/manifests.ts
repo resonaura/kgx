@@ -1,7 +1,7 @@
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  *
  * Makes the TypeScript packages publishable to the private registry without changing how the
  * workspace resolves them. `exports` keeps pointing at `src` for development; `publishConfig`

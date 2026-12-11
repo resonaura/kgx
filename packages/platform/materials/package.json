@@ -2,7 +2,7 @@
   "name": "@kgx/platform-materials",
   "version": "0.1.0-alpha.0",
   "type": "module",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "sideEffects": false,
   "description": "Native window materials: AppKit Liquid Glass/vibrancy, Windows DWM acrylic, Linux shell blur (Blur My Shell, KWin, Hyprland, YuzuOS).",
   "exports": {

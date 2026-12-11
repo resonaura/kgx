@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 import { expect, it, vi } from 'vitest';
 import type * as Expo from 'expo-haptics';
 import { nativeHapticBackend } from '../src/native/backend.js';

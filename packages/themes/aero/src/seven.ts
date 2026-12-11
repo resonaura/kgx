@@ -1,7 +1,7 @@
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  *
  * Windows 7 measurements from 7.css 0.21.1 (MIT, Copyright (c) 2021 Khang Nguyen Duy; see
  * THIRD_PARTY_NOTICES.md). Colours, gradient stops, radii and sizes only; 7.css's SVG glyphs

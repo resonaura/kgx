@@ -1,8 +1,8 @@
 /*
  * Haus — A thoughtful home.
  * Copyright © 2026 Andrii Vynohradov. All rights reserved.
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  */
 
 //! Pure-Rust IEEE-754 `libm` C math exports (`f64` and `f32`) for `target-win95` (`/NODEFAULTLIB`).

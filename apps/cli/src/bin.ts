@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* SPDX-License-Identifier: GPL-3.0-or-later. */
+/* SPDX-License-Identifier: Apache-2.0. */
 import { readFileSync } from 'node:fs';
 import { run } from './command.js';
 

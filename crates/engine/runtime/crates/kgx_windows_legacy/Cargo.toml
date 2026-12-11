@@ -3,7 +3,7 @@ name = "kgx_windows_legacy"
 version = "0.1.0"
 edition.workspace = true
 publish = false
-license = "GPL-3.0-or-later"
+license = "Apache-2.0"
 description = "Self-contained NT 5.1+ (Windows XP SP3 - Win7) KGX platform and tiered renderer"
 
 [lints]

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov.
+// SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
 // Analytical continuous-corner specular + 8pt diffuse glass rim shader (1:1 macOS / GNOME / Electron).
 
 fn rim_shape_sdf(p: vec2<f32>, half_size: vec2<f32>, radius: f32) -> vec3<f32> {

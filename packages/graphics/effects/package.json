@@ -1,7 +1,7 @@
 {
   "name": "@kgx/effects",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "Open, typed graphics effect contracts and application-scoped registries for KazumiGX.",
   "type": "module",
   "sideEffects": false,

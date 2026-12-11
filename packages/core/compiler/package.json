@@ -1,7 +1,7 @@
 {
   "name": "@kgx/compiler",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "Build-time style compilers: Tailwind utilities and HeroUI/tailwind-variants sources → UiStyleSpec IR.",
   "type": "module",
   "sideEffects": false,

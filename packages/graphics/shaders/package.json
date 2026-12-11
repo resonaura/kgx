@@ -1,7 +1,7 @@
 {
   "name": "@kgx/shaders",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "Canonical KazumiGX shader sources (WGSL/GLSL), compiled constants, and the WGSL→GLSL transpiler.",
   "type": "module",
   "sideEffects": false,

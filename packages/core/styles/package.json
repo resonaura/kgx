@@ -1,7 +1,7 @@
 {
   "name": "@kgx/styles",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "Typed TypeScript style sheets and recipes over the KazumiGX UiStyleSpec IR.",
   "type": "module",
   "sideEffects": false,

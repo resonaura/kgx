@@ -1,5 +1,5 @@
 /* @jsxImportSource @kgx/react */
-/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useKazumiGX, type EventPayload, type PublicInstance, type StyleDesc } from '@kgx/react';

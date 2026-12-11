@@ -1,7 +1,7 @@
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  *
  * Generic contract-slot styling for kit components. Without a `design`, every call returns the
  * kit's own value unchanged (same object), so the Haus output cannot drift.

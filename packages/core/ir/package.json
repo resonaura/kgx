@@ -1,7 +1,7 @@
 {
   "name": "@kgx/ir",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "Renderer-neutral KazumiGX UI IR: UiStyleSpec, MaterialIR, MaskIR, motion, geometry, color, and theme derivation.",
   "type": "module",
   "sideEffects": false,

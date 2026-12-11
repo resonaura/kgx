@@ -1,7 +1,7 @@
 {
   "name": "@kgx/renderer-canvas",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "Optional canvas for the KGX engine renderer: Skia 2D (@napi-rs/canvas) and WebGL2 over native OpenGL (koffi).",
   "type": "module",
   "sideEffects": false,

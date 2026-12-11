@@ -1,7 +1,7 @@
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  *
  * Theme Studio. The chrome is written with @kgx/ui primitives in the neutral Base theme; only
  * the preview frame takes the selected theme. The preview renders through the DOM renderer or

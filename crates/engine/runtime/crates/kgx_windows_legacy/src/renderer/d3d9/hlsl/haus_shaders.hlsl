@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov.
+// SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
 // Canonical Direct3D 9 HLSL reference for all 4 Haus Liquid Glass shaders:
 //   - haus.liquid-glass.v1 (ps_3_0 8-Rooks + adaptive ps_2_0 <= 64 ALU)
 //   - haus.gradient.v1     (4-stop linear/radial + Oklab)

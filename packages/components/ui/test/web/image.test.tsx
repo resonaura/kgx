@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

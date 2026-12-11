@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov.
+// SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
 
 fn shade(input: ShaderInput) -> vec4<f32> {
   let coord = select(input.uv.y, 1.0 - input.uv.y, input.params[0].y > 0.5);

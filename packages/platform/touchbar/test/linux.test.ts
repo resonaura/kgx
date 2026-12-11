@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 import { expect, it, vi } from 'vitest';
 import { createConnection, type Socket } from 'node:net';
 import { mkdtemp, rm, stat } from 'node:fs/promises';

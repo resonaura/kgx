@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 // Copyright © 2026 Andrii Vynohradov. All rights reserved.
 // Continuous cubic-spline rounded rectangle signed distance field.
 

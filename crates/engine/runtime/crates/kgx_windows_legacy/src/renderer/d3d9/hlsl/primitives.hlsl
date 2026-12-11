@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov.
+// SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
 // Canonical Direct3D 9 HLSL (vs_2_0/vs_3_0 & ps_2_0/ps_3_0) for KGX core primitives,
 // Dual-Kawase blur, and 2-pass LCD ClearType subpixel glyph blending.
 

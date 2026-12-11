@@ -1,7 +1,7 @@
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  *
  * Classic bindings for the extended kit contracts: raised panels and sunken wells on the face
  * colour, navy selection. Everything else (no decoration, square corners) comes from Base.

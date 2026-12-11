@@ -2,7 +2,7 @@
   "name": "@kgx/host-electron",
   "version": "0.1.0-alpha.0",
   "type": "module",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "sideEffects": false,
   "description": "Electron platform host for KazumiGX: window chrome and native materials, sender-checked IPC, navigation guards, native menus and dialogs, crash recovery. Pairs with the DOM renderer.",
   "exports": {

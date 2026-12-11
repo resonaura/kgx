@@ -1,7 +1,7 @@
 {
   "name": "@kgx/theme",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "Open KazumiGX theme engine: typed tokens, families, variants, palettes, materials, overlays, density, slots, and inspection.",
   "type": "module",
   "sideEffects": false,

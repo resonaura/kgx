@@ -1,7 +1,7 @@
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  *
  * Luna Blue measurements from XP.css 0.2.6 (MIT, Copyright 2020 Adam Hammad, Jordan Scales; see
  * THIRD_PARTY_NOTICES.md). Colours, gradient stops, radii and sizes only; XP.css's pixel-art

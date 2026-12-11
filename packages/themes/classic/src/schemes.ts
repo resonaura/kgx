@@ -1,7 +1,7 @@
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  *
  * Colour schemes for Classic, as plain sRGB values. Derived from the theme files of react95 4.0.0
  * (MIT, Copyright (c) 2019 Artur Bień; see THIRD_PARTY_NOTICES.md), the selection used by

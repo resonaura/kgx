@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov.
+// SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
 use super::{CustomElement, CustomRenderContext, decode_image_data_url};
 use std::sync::Arc;
 #[derive(Debug, Clone, Default)]

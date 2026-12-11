@@ -21,7 +21,9 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   K0.7). Source is public since 2026-12-10; the owner allows pushing finished work
 - [ ] K0.3 npm scope `@kgx` on npmjs.com: taken by someone else; the owner is negotiating for it
       (2026-12-10). Until then packages go only to the private registry (K0.8); nothing goes to npmjs
-- [~] K0.4 Licensing decision (ADR 0001) — awaiting owner
+- [+] K0.4 Licensing (ADR 0001): Apache-2.0, the owner's decision of 2026-12-10, from the first
+  release after 0.1.0-alpha.1 (alpha.0 and alpha.1 stay GPL). Root `LICENSE`, every manifest and
+  SPDX header changed; zlog/ztracing follow zed#63573; the legacy packager ships no GPL notice
 - [+] K0.5 Architecture gate `scripts/check-architecture.ts`. Ranks every workspace package:
   `packages/*/*`, the engine bindings `@kgx/native` and `@kgx/react` (group `engine`,
   rank 1) and `apps/*`, `examples/*`, `benchmarks/*` (rank 8; nothing may depend on them).
@@ -361,8 +363,9 @@ The owner's brief, in short. It binds every agent working on this phase:
 - [+] K8.6 README "Acknowledgments" section; letter draft `docs/drafts/upstream-thanks.md`
   (not sent; the owner decides).
 - [ ] K8.7 Feature matrix with evidence (`docs/audit/features.md`), then the gap backlog here.
-- [ ] K8.8 Licence audit: every package's licence and notices, GPUI/GPUIX/Comet attributions,
-      dependency licences; open questions go to the owner (ADR 0001 stays the owner's decision).
+- [ ] K8.8 Licence audit for Apache-2.0 (ADR 0001): every dependency's licence (no GPL, LGPL
+      or AGPL in shipped code), notices for GPUI, GPUIX and ported code, a generated
+      `THIRD_PARTY_NOTICES.md` per published package; open questions go to the owner.
 - [ ] K8.9 Renderer parity and conformance tests across DOM, engine, WASM and React Native;
       dependency isolation (Retro and legacy Windows code out of modern bundles); security review.
       Include browser IME event ordering and mobile keyboard reopen/dismiss tests; calibrate
@@ -396,6 +399,6 @@ The owner's brief, in short. It binds every agent working on this phase:
 
 The source is public and alpha packages are on the private registry (K0.2, K0.9).
 
-- [ ] Owner licensing decision (K0.4) · [ ] provenance and notice review (K8.8)
+- [+] Owner licensing decision: Apache-2.0 (K0.4) · [ ] provenance and notice review (K8.8)
 - [+] Secret and confidentiality scan before every push (done for each push since 2026-12-10)
 - [+] The audit report `kazumigx-pre-extraction-audit.md` stays private (never committed)

@@ -1,7 +1,7 @@
 /*
  * KazumiGX — originally developed as part of Haus.
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  *
  * Universal primitives and the component kit. Components render only through the host adapter
  * in context (`HausUiProvider host={…}`), so one tree targets DOM, React Native, or KazumiGX.

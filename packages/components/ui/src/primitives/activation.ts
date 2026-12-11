@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 import type { MouseEvent } from 'react';
 import type { PressableProps } from './elements.js';
 import { deviceHapticEffect, type HapticPort, type HapticInput } from '../controls/haptics.js';

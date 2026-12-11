@@ -9,7 +9,7 @@ work of their contributors. The upstream revisions and Haus extraction source
 are recorded in [UPSTREAM.json](UPSTREAM.json).
 
 > **Status: alpha.** Packages ship as `0.1.0-alpha.*` from the KazumiGX registry (see Install);
-> APIs still change. Licensing is GPL-3.0-or-later pending an owner decision (see `docs/adr/0001-licensing.md`).
+> APIs still change. Licensed under Apache-2.0 (see `LICENSE` and `docs/adr/0001-licensing.md`).
 
 ## Install
 

@@ -1,7 +1,7 @@
 {
   "name": "@kgx/contracts",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "Semantic KazumiGX component contracts: names and visual slots, independent of any theme or renderer.",
   "type": "module",
   "sideEffects": false,

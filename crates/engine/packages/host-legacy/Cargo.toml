@@ -4,7 +4,7 @@
 name = "haus-desktop-legacy"
 version = "0.1.0"
 edition = "2024"
-license = "GPL-3.0-or-later"
+license = "Apache-2.0"
 description = "Single-EXE legacy Windows (2000 SP4 i586 / XP SP3 x86 - Win7) host for Haus native KGX/KazumiGX Desktop"
 
 [[bin]]

@@ -2,7 +2,7 @@
   "name": "@kgx/theme-heroui",
   "version": "0.0.0",
   "private": true,
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
   "exports": {

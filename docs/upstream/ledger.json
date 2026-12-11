@@ -182,7 +182,7 @@
       ],
       "tests": "PASS pnpm bench:check for kgx and kgx_platform, bench-support and bench. Mutation reintroducing test-support was rejected; original manifest restored and guard rerun PASS. PASS kgx --lib --features bench-support,kgx_platform/runtime_shaders -- --test-threads=1: 380 tests. Parallel run: 4 failures from shared global tracing state between existing bench/profiler tests; serial execution is required for this suite.",
       "benchmarks": "Feature isolation only; no speedup claim. The K8.3 before/after measurements predate this isolation and used the same test-support graph on both sides.",
-      "license": "Apache-2.0 upstream adaptation in Apache-2.0 crates; new repository check script GPL-3.0-or-later.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 crates; new repository check script, Apache-2.0 since ADR 0001.",
       "ownerReview": "bench remains a compatibility alias for benchmark APIs, but no longer exposes test APIs implicitly. Consumers needing TestAppContext or fake services must explicitly enable test-support. Internal benchmark callers compile with the isolated feature."
     },
     {
@@ -445,6 +445,35 @@
       "tests": "Checks 2026-12-10 (macOS arm64): kgx lib with kgx_platform/runtime_shaders 337 passed; with bench-support serial 397 passed; kgx_util 3 passed; kgx_web check for wasm32-unknown-unknown passes; pnpm rust:check passes.",
       "benchmarks": "Not applicable.",
       "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
+    },
+    {
+      "source": "gpui",
+      "commit": "7eca1461c93f0497e2dd4325f0bee5b79e0a2939",
+      "mirrors": {
+        "zed": "ac5af8b9e1ea3f7922fbabefe409c05b8766135c"
+      },
+      "pr": "https://github.com/zed-industries/zed/pull/63573",
+      "date": "2026-09-01T21:39:47Z",
+      "title": "Relicense zlog, ztracing, and ztracing_macro under Apache-2.0 (#63573)",
+      "categories": ["LICENSE"],
+      "subsystems": ["zlog", "ztracing", "ztracing_macro"],
+      "state": "done",
+      "decision": "ADOPTED",
+      "summary": "Zed relicensed zlog, ztracing and ztracing_macro from GPL-3.0-or-later to Apache-2.0 so GPUI can ship as a permissively licensed project; only licence metadata changed.",
+      "applicability": "KGX carries the three crates from its base, where they were GPL, and KGX moved to Apache-2.0 (ADR 0001).",
+      "overlap": "None.",
+      "reason": "Same change as upstream: Apache-2.0 manifests, a LICENSE-APACHE link in zlog, the LICENSE-GPL links dropped. KGX also gives kgx_util and kgx_shared_string an explicit licence field, as upstream did for gpui_util.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/zlog/Cargo.toml",
+        "crates/engine/runtime/crates/ztracing/Cargo.toml",
+        "crates/engine/runtime/crates/ztracing_macro/Cargo.toml",
+        "crates/engine/runtime/crates/zlog/LICENSE-APACHE",
+        "crates/engine/runtime/crates/kgx_util/Cargo.toml",
+        "crates/engine/runtime/crates/kgx_shared_string/Cargo.toml"
+      ],
+      "tests": "pnpm rust:check and pnpm check (see the commit).",
+      "benchmarks": "Not applicable.",
+      "license": "Apache-2.0, as relicensed upstream."
     }
   ]
 }

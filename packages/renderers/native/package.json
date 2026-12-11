@@ -1,7 +1,7 @@
 {
   "name": "@kgx/renderer-native",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "KazumiGX engine host adapter, motion, and glass shaders. Canvas is optional (@kgx/renderer-canvas).",
   "type": "module",
   "sideEffects": false,

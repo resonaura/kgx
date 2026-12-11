@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov.
+// SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
 use std::sync::Arc;
 /// Byte order of a packed `setImagePixels` buffer. Alpha is straight in all formats.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -123,9 +123,10 @@ an execution contract, not permission to expand the task.
 
 ## Licensing
 
-- The repository is GPL-3.0-or-later unless a package states otherwise; engine crates keep their
-  upstream licences (see `UPSTREAM.json` and each `LICENSE`). Never relicense existing
-  contributions without the owner's explicit decision (ADR 0001). Keep SPDX headers.
+- The repository is Apache-2.0 (ADR 0001, the owner's decision of 2026-12-10). Upstream code
+  keeps its notices (`UPSTREAM.json`, `crates/engine/runtime/NOTICE.md`, each `LICENSE`). New
+  files carry the Apache-2.0 SPDX header. Never add code under an incompatible licence (GPL,
+  LGPL, AGPL, proprietary) or change the licence without the owner's explicit decision.
 
 ## Risk-triggered review gates
 

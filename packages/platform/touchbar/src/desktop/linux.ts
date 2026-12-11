@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 import { touchBarIdentity } from '../identity.js';
 import { createServer, createConnection, type Socket } from 'node:net';
 import { lstatSync, chmodSync, unlinkSync } from 'node:fs';

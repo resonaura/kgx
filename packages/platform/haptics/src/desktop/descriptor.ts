@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 /** Recognize the actuator collection and its fixed output report, never a byte-pattern substring. */
 export function appleActuatorDescriptor(bytes: Uint8Array): boolean {

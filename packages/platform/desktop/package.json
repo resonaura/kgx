@@ -2,7 +2,7 @@
   "name": "@kgx/platform-desktop",
   "version": "0.1.0-alpha.0",
   "type": "module",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "sideEffects": false,
   "description": "Desktop OS services for KazumiGX hosts: clipboard, open/save dialogs, native context menus, single-instance ownership, AppKit quit hooks, OS keyring.",
   "exports": {

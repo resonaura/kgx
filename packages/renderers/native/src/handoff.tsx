@@ -1,5 +1,5 @@
 /* @jsxImportSource @kgx/react */
-/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 import { useLayoutEffect, useRef } from 'react';
 import type { ImgInstance } from '@kgx/react';
 import type { HostVideoFrame } from '@kgx/host';

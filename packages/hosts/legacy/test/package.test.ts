@@ -1,7 +1,7 @@
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -145,6 +145,11 @@ describe('package.ts', () => {
     expect(readme).toContain('kgx-app-xp.exe            Launch the application');
     const manifest = readFileSync(join(dir, 'out/latest-xp-x86.json'), 'utf8');
     expect(`${readme}${manifest}`).not.toMatch(/haus/i);
+    // The KazumiGX runtime is Apache-2.0 throughout (ADR 0001), so no GPL notice ships.
+    expect(readdirSync(join(dir, 'out/KazumiGX App/THIRD_PARTY_NOTICES')).sort()).toEqual([
+      'KGX-Apache-2.0.txt',
+      'KazumiGX-Apache-2.0.txt',
+    ]);
   });
 
   it('reproduces the Haus release names from products/haus.json', () => {
@@ -168,6 +173,10 @@ describe('package.ts', () => {
       'README-WIN95.txt',
       'THIRD_PARTY_NOTICES',
       'haus-desktop-win95.exe',
+    ]);
+    expect(readdirSync(join(dir, 'out/Haus/THIRD_PARTY_NOTICES')).sort()).toEqual([
+      'GPUI-Apache-2.0.txt',
+      'GPUIX-Apache-2.0.txt',
     ]);
     const manifest = JSON.parse(readFileSync(join(dir, 'out/latest-win95-x86.json'), 'utf8'));
     expect(manifest.platforms['windows-x86-win95'].url).toBe(

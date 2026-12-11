@@ -28,12 +28,10 @@
     "verifyXp": "scripts/verify-pe-xp.mjs",
     "licenses": {
       "engine": "packages/gpui/vendor/gpuix/LICENSE",
-      "runtimeApache": "packages/gpui/vendor/gpui/LICENSE-APACHE",
-      "runtimeGpl": "packages/gpui/vendor/gpui/LICENSE-GPL"
+      "runtimeApache": "packages/gpui/vendor/gpui/LICENSE-APACHE"
     },
     "engineNotice": "GPUIX-Apache-2.0.txt",
     "runtimeApacheNotice": "GPUI-Apache-2.0.txt",
-    "runtimeGplNotice": "GPUI-GPL-3.0.txt",
     "reference": {
       "toolchainManifest": "packages/gpui/manifest.json",
       "entry": "apps/desktop/src/gpui/index.tsx",

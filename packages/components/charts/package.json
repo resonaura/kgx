@@ -1,7 +1,7 @@
 {
   "name": "@kgx/charts",
   "version": "0.1.0-alpha.0",
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "description": "Renderer-neutral charts for KazumiGX: scene builders, decimation, curves, Canvas 2D and SVG painters, live sparklines and chart cards.",
   "type": "module",
   "sideEffects": false,

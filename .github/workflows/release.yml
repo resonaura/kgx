@@ -154,7 +154,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           node tooling/release/manifests.ts "$VERSION"
-          # GPL-3.0-or-later packages ship the license text; the engine packages carry their own.
+          # Every package ships the Apache-2.0 text; the engine packages carry their own copy.
           for manifest in packages/*/*/package.json; do
             dir="$(dirname "$manifest")"
             [ -f "$dir/LICENSE" ] || cp LICENSE "$dir/LICENSE"
@@ -173,15 +173,14 @@ jobs:
       - name: Platform dependencies and notices
         working-directory: crates/engine/packages/native
         run: |
-          # The binaries carry the KGX runtime (Apache-2.0 and GPL-3.0 parts) and ported code, so every
+          # The binaries carry the KGX runtime (Apache-2.0) and ported code, so every
           # package that ships one also ships those licenses and notices.
           cp ../../runtime/LICENSE-APACHE LICENSE-RUNTIME-APACHE
-          cp ../../runtime/LICENSE-GPL LICENSE-RUNTIME-GPL
           cp ../../THIRD_PARTY_NOTICES.md THIRD_PARTY_NOTICES.md
           # What `napi pre-publish` did, without its GitHub release and its unconditional publish.
           node --input-type=module -e "
             import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-            const notices = ['LICENSE', 'LICENSE-RUNTIME-APACHE', 'LICENSE-RUNTIME-GPL', 'THIRD_PARTY_NOTICES.md'];
+            const notices = ['LICENSE', 'LICENSE-RUNTIME-APACHE', 'THIRD_PARTY_NOTICES.md'];
             const write = (file, json) => writeFileSync(file, JSON.stringify(json, null, 2) + '\\n');
             const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
             manifest.optionalDependencies = {};

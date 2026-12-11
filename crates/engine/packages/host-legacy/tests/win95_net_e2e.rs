@@ -1,8 +1,8 @@
 /*
  * Haus — A thoughtful home.
  * Copyright © 2026 Andrii Vynohradov. All rights reserved.
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  */
 
 //! Non-Tokio Win95 networking, TLS 1.3 `X25519MLKEM768`, HTTP/1.1, RFC 6455 WebSocket,

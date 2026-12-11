@@ -1,8 +1,8 @@
 /* @jsxImportSource @kgx/react */
 /*
  * KazumiGX
- * Licensed under the GNU General Public License v3.0 or later; see LICENSE.
- * SPDX-License-Identifier: GPL-3.0-or-later.
+ * Licensed under the Apache License, Version 2.0; see LICENSE.
+ * SPDX-License-Identifier: Apache-2.0.
  *
  * Canvas for the engine running in a browser (the WASM build). Consumers draw into a real, detached
  * `HTMLCanvasElement` (2D, WebGL or WebGL2, so Three.js and raw shaders work unchanged); `present()`
