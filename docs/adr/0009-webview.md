@@ -75,10 +75,10 @@ Protocol. Frames arrive through `Page.startScreencast` into a KGX texture, input
   over `@kgx/ipc` remote mode. Frames are delta rectangles, reduced to the client's colour depth
   with the palette and dithering code KGX already has for legacy icons (`@kgx/identity`).
   Prior art: WRP (Web Rendering Proxy) and Browservice serve current pages to retro machines from
-  a headless Chromium. Old clients have no current TLS, so the link uses KGX's own encryption
-  (Noise with X25519 and ChaCha20-Poly1305, small enough for a 32-bit legacy build) and a pairing
-  like a Hub pairing. The web host sees everything the user browses, so it runs only on a machine
-  the user trusts, and never on the open internet without authentication.
+  a headless Chromium. The link runs over KGX's secure channel (ADR 0007 §6: Noise, X25519,
+  ChaCha20-Poly1305, Monocypher in the legacy build), which needs no TLS from the old system, and
+  pairs the way a Hub does. The web host sees everything the user browses, so it runs only on a
+  machine the user trusts, and never on the open internet without authentication.
 - **MSHTML** stays as the offline last resort, and as an explicit choice for intranet pages built
   for Internet Explorer.
 

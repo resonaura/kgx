@@ -12,6 +12,9 @@ The owner (2026-12-11):
   modules per platform, in the platform's own languages or in TypeScript (koffi and the like).
 - An IPC and datagram toolkit for every platform, and an easy way to run side processes, as
   ResoStage does.
+- Everything works on legacy Windows too. Where the OS lacks something, KGX supplies it (its own
+  code, a sidecar, a remote host) instead of dropping the feature. KGX's own encryption is
+  approved for this.
 
 What exists: Haus keeps two different apps, `apps/desktop/src/gpui` (native engine) and
 `apps/desktop/src/electron` (main, preload, renderer), with a hand-written IPC router.
@@ -91,8 +94,17 @@ app no longer writes an IPC router; KGX keeps `ElectronIpcRouter` as an internal
 - **Typed contracts:** a service is declared once in TypeScript (types plus runtime validators),
   and clients for other languages are generated from the same IDL as ADR 0006's catalogue.
 - **Security:** local sockets are owner-only (mode 0600, a pipe DACL for the user). Every
-  connection presents a per-launch token. Remote access is off until enabled, and then uses TLS.
-  Discovery never authenticates anything.
+  connection presents a per-launch token. Remote access is off until enabled, and then runs over
+  the secure channel below. Discovery never authenticates anything.
+- **Secure channel:** one encrypted channel for every remote link on every OS, Windows 95
+  included, so no feature waits for the system's TLS. A Noise handshake (XX for pairing, IK
+  afterwards) with X25519, ChaCha20-Poly1305 and BLAKE2s; a long-term key per device, paired with
+  a short code the way a Hub pairs; nonces against replay; rekeying on long sessions. The channel
+  is KGX's, the cryptography is not: primitives come from audited libraries, Monocypher (C,
+  CC0/BSD-2-Clause, builds for 32-bit legacy Windows), `snow` (Rust, Apache-2.0/MIT), and
+  `@noble/curves` and `@noble/ciphers` or Node's `crypto` (TypeScript). KGX writes no primitive
+  of its own. Every implementation passes the Noise test vectors and talks to the others
+  (C to Rust to TypeScript) in CI. TLS and WSS remain only where a browser requires them.
 - **Reach:** Bun and Node directly; Electron's main process directly and its renderer through host
   modules; React Native and the legacy Windows host through native modules (Winsock, and named
   pipes where the OS has them).

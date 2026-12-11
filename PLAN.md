@@ -5,6 +5,11 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 Implemented items (`[+]`, awaiting review) live in [`docs/plan/done.md`](docs/plan/done.md) under
 the same phase headings since 2026-12-11; their IDs stay valid. This file keeps open work.
 
+Legacy parity (owner, 2026-12-11): every KGX feature works on legacy Windows too. Where the OS
+lacks a capability, KGX supplies it (its own code, a sidecar, a remote host) instead of dropping
+the feature; only what is physically impossible is reported unsupported, with the reason. KGX's
+own encryption is approved for this (built from audited primitives; ADR 0007 §6).
+
 ## Order of work (owner, 2026-12-10; updated 2026-12-11)
 
 1. Done: Haus on alpha.1, merged into Haus `main` (K5.2); K5.3, CI (K0.6), engine JS tests
@@ -138,8 +143,8 @@ app's own content; arbitrary URLs never fall back to it.
 - [ ] K7.12 Remote engine for systems with no current engine (Windows 95/98/ME/2000, and 3.11
       if it ever becomes a target): `kgx-webhost` (a K9.7 sidecar) runs headless Chromium on a
       machine the user owns and serves the CDP engine over `@kgx/ipc` remote mode; frames as
-      delta rectangles reduced to the client's colour depth; Noise (X25519, ChaCha20-Poly1305)
-      encryption and pairing, since old clients lack current TLS. Done when a Windows 98 VM logs
+      delta rectangles reduced to the client's colour depth; K9.6's secure channel and
+      pairing, so old clients need no TLS of their own. Done when a Windows 98 VM logs
       in to a current OAuth page through a web host on the LAN.
 
 ## Phase 8 — Audit, upstream and ecosystem (owner brief 2026-12-10)
@@ -251,8 +256,11 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
       until run there.
 - [ ] K9.6 `@kgx/ipc` (ADR 0007 §6): Unix sockets, named pipes, TCP, WebSocket; framing,
       request/response, events, streams, cancellation, backpressure; UDP unicast, broadcast and
-      multicast with telemetry and discovery helpers; owner-only sockets and per-launch tokens.
-      CI runs its tests on Linux, macOS and Windows.
+      multicast with telemetry and discovery helpers; owner-only sockets and per-launch tokens;
+      the secure channel for every remote link (Noise, X25519, ChaCha20-Poly1305 from audited
+      libraries: Monocypher in C for the legacy host, `snow`, `@noble`), with Noise test vectors
+      and C/Rust/TypeScript interop tests. CI runs its tests on Linux, macOS and Windows; the
+      legacy host's build (Winsock) runs in a Windows 98 or XP VM before it counts.
 - [ ] K9.7 `@kgx/sidecar` (ADR 0007 §7): `sidecars` in `kgx.json`; ready handshake, restart,
       health, shutdown, dying with the parent, session ids and epochs, logs into `@kgx/log`,
       explicit remote mode; sidecar SDKs in C/C++, Rust, Go, Python and C#. Done when a C++ and a
