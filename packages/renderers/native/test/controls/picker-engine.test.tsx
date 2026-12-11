@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 /*
- * Ported from Haus packages/ui/test/controls/picker-gpui.test.tsx (Haus `kgx` @ f1aa713e).
+ * Ported from Haus packages/ui/test/controls/picker-gpui.test.tsx (Haus `main` @ dec03d2e).
  * Differences: runs in-process against `src/` with `KGX_CONTENT_HOST` (Haus spawned Node against
  * its `dist/` with `HAUS_CONTENT_HOST`, which only adds Haus's canvas and filmstrip leaves).
  * Needs the native test renderer (`hasNativeTestRenderer`); skipped without it, as in Haus.

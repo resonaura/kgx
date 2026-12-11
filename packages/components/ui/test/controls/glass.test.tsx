@@ -13,7 +13,7 @@ import {
 
 describe('Glass', () => {
   it('draws its Liquid Glass backdrop on a hidden sibling layer behind the content', () => {
-    // Ported from Haus packages/ui/test/shader/backdrop.test.ts (Haus `kgx` @ f1aa713e).
+    // Ported from Haus packages/ui/test/shader/backdrop.test.ts (Haus `main` @ dec03d2e).
     const html = renderToStaticMarkup(
       <HausUiProvider mode="dark">
         <Glass id="test-glass-card">

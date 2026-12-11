@@ -2,11 +2,23 @@
 
 Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT agent, awaiting review · `[x]` verified.
 
+## Order of work (owner, 2026-12-10)
+
+1. Done: Haus runs on alpha.1 and its `kgx` line is merged into Haus `main` (K5.2).
+2. Now: K8.10 CLI and templates, then K8.11 toolkits for other languages.
+3. Next: K5.3 (KGX independent of Haus) and K0.6 (CI on push and pull request).
+4. Added by the owner, not yet ordered: themes K6.6 Acrylic, K6.7 Fluent, K6.8 Naomi;
+   components K3.13 (HeroUI's set) and K3.14 (SwiftUI's set).
+5. Later: K5.5 (legacy Windows host for outside apps), K8.7, K8.8, K8.9.
+6. Then Phase 7 (WebRenderer), before the upstream backlog.
+7. Then the atlas glyph-generation backlog (K8.3 follow-up: DirectX, D3D9, soft, Linux).
+8. Last: the upstream backlog, K8.5d onward.
+
 ## Phase 0 — Repository and governance
 
 - [+] K0.1 Sibling monorepo (pnpm 11, `packages/<group>/<name>`, turbo, oxlint, prettier, vitest)
-- [+] K0.2 Public GitHub repo `resonaura/kazumigx` created. Its `main` was pushed up to `73f799b`
-  on 2026-12-10 01:00 (−07:00) before the publication gates below were checked
+- [+] K0.2 Public GitHub repo, now `resonaura/kgx` (created as `resonaura/kazumigx`, renamed in
+  K0.7). Source is public since 2026-12-10; the owner allows pushing finished work
 - [ ] K0.3 npm scope `@kgx` on npmjs.com: taken by someone else; the owner is negotiating for it
       (2026-12-10). Until then packages go only to the private registry (K0.8); nothing goes to npmjs
 - [~] K0.4 Licensing decision (ADR 0001) — awaiting owner
@@ -26,18 +38,13 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   himself (`npm adduser --registry https://npm.rsnra.com`). Never change the server's account
   password; agents do not type passwords. Uplink npmjs for everything except `@kgx/*`.
   Consumers: `.npmrc` `@kgx:registry=https://npm.rsnra.com/`
-- [~] K0.9 Publish `@kgx/*` to the registry. Done: account `resonaura` (owner-created, logged in on
-  this Mac via `~/.npmrc`), registration closed (`max_users: -1`, a new user gets 409);
-  `tooling/release/manifests.ts` set every TS package to `0.1.0-alpha.0`, non-private,
-  `publishConfig` with dist exports (`pnpm pack` of `@kgx/ui` checked: 449 files, d.ts present,
-  internal deps resolved); all 30 TS packages build. `tooling/native/linkedit.ts` pads the
-  macOS addon string table (K5.0) and has unit tests. Not published yet: `@kgx/renderer-native`,
-  `@kgx/renderer-canvas` and `@kgx/terminal` need `@kgx/react` → `@kgx/native`, whose binaries
-  must come from CI (K0.6): a GitHub Actions matrix (macOS arm64, Linux x64, Windows x64/arm64)
-  running the napi build, `linkedit.ts` on darwin, `build:web`, then publish with a registry
-  token secret. Publish the TS packages together with the engine, not before.
-  Consumer setup: `.npmrc` `@kgx:registry=https://npm.rsnra.com/` (in KGX README and Haus)
-- [ ] K0.6 CI workflows (TS gate, Rust check, legacy Windows) — reference copy only
+- [+] K0.9 Publish `@kgx/*` to the registry (account `resonaura`, registration closed). All
+  packages, engine binaries included, go out through `.github/workflows/release.yml` (engine
+  matrix: macOS arm64/x64, Linux x64/arm64, Windows x64/arm64; `linkedit.ts` on darwin;
+  `build:web`). Published: 0.1.0-alpha.0 (from `bc6a06a`) and 0.1.0-alpha.1 (release run
+  48681171974, from `697a5e8`). Consumers: `.npmrc` `@kgx:registry=https://npm.rsnra.com/`
+- [ ] K0.6 CI on push and pull request: TS gate (`pnpm check`), Rust check, `pnpm bench:check`,
+      legacy Windows. Only the release workflow exists today
 - [+] K0.7 Short names: npm scope `@kgx/*`, CLI `kgx`, native binary `kgx-native`, WASM bundle
   `kgx-web`, repository `resonaura/kgx`. The product stays KazumiGX (prose, `KazumiGX*` types,
   internal ids, the updater cache directory). Dated history keeps the old names
@@ -56,7 +63,7 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K1.4 Shaders + transpiler → `@kgx/shaders` (byte-identical constants)
 - [+] K1.5 Style IR → `@kgx/ir` (baseline fixture)
 - [+] K1.6 Reproducible extractor `tooling/extract` with protect list
-- [+] K1.6a Pin extraction to Haus `d77fe0d7` and port its mixed inset/drop shadow tests.
+- [+] K1.6a Pin extraction to Haus `f66ab5a1` (was `d77fe0d7`, same tree) and port its mixed inset/drop shadow tests.
 
 ## Phase 2 — Engine capabilities and theme API
 
@@ -97,7 +104,7 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   frame glass. Found and fixed: KGX paints later inset shadows on top while CSS paints the first
   on top, so `renderer-native` now reverses inset shadows (bevel rings were swapped). Recorded: the
   KazumiGX window root holds one child; extra top-level siblings replace each other silently.
-  The extractor now picks up the upstream ordering fix from `d77fe0d7`. Linux/Windows
+  The extractor now picks up the upstream ordering fix from `f66ab5a1` (was `d77fe0d7`). Linux/Windows
   backends and the legacy software renderer are not covered by this check
 
 ## Phase 3 — Renderers and components
@@ -165,6 +172,13 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [+] K3.12 Engine layout under `crates/engine/{runtime,packages}`. Workspace links, the macOS
   release addon, single-threaded browser build, and the extraction manifest use the new paths.
   Windows and Linux engine binaries were outside this verification.
+- [ ] K3.13 Components: everything HeroUI v3 offers that KGX lacks. Build a gap table of HeroUI's
+      components (`heroui-react` docs) against KGX's control contracts and `@kgx/ui`, then add
+      the missing ones as KGX contracts that every theme styles, on DOM, engine and React Native
+- [ ] K3.14 Components from SwiftUI, the same way: a gap table of SwiftUI's views and controls
+      (the macOS SDK's SwiftUI interface: `NavigationSplitView`, `Form`/`Section`, `Gauge`,
+      `ColorPicker`, `DatePicker`, `Table`, `OutlineGroup`, `DisclosureGroup`, `ControlGroup`,
+      `LabeledContent`, `Inspector`, `ShareLink`…) against KGX, then the missing components
 
 ## Phase 4 — Compiler, CLI, tooling
 
@@ -197,14 +211,12 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   `bench-support` now exposes the real Mac headless path independently of `test-support`;
   `bench` remains an alias. `pnpm bench:check` guards both feature names (K8.5a).
 
-## Phase 5 — Haus runs on KGX (owner order 2026-12-10: first this, then K5.3, then Phase 6–7)
+## Phase 5 — Haus runs on KGX
 
-Handoff state (2026-12-10, late): Haus branch `kgx` has local commits up to `1112ab01`, not
-pushed. KGX `main` is pushed up to `697a5e8`; everything after it is local (see Phase 8). Since
-the owner's brief (Phase 8) nothing is pushed or published without a separate yes from the
-owner. 0.1.0-alpha.0 (from `bc6a06a`) and 0.1.0-alpha.1 (release run 48681171974, from
-`697a5e8`) are on the registry; alpha.1 carries `@kgx/terminal/theme` and React Native entries
-that point at `dist`.
+State (2026-12-10): Haus `main` carries Haus on KazumiGX 0.1.0-alpha.1 (`7530c8bd`); every
+other Haus branch was deleted after a full backup (`~/Downloads/haus-refs-2026-12-10.bundle`).
+KGX `main` is pushed. 0.1.0-alpha.0 (from `bc6a06a`) and 0.1.0-alpha.1 (release run
+48681171974, from `697a5e8`) are on the registry.
 
 - [+] K5.0 Real fix for the macOS 27 addon load failure ("mis-aligned LINKEDIT string pool":
   string table offset % 8 == 4 from an odd indirect-symbol count; Apple ld and rust-lld both).
@@ -213,107 +225,20 @@ that point at `dist`.
   2026-12-10: the registry's `@kgx/native-darwin-arm64@0.1.0-alpha.0` loads on macOS 27.0
   with no local fixes (`KazumiGXRenderer` present)
 - [+] K5.1 Haus fixes after the extraction: none missing. The extraction source is Haus
-  `d77fe0d7` (`docs/migration/extraction-manifest.md`), Haus's last UI commit; later Haus
+  `f66ab5a1` (`docs/migration/extraction-manifest.md`), Haus's last UI commit; later Haus
   commits touch only scripts. Spot diff (names normalised, CRLF ignored) of the legacy Windows
   files from `ba72e878`, `57e8cbf7`, `e7eaa298`, `030fc844`, `461ee3fe` and `93580b8f`: identical
-- [+] K5.2 Haus consumes KGX from the registry (Haus plan P70), branch `kgx` in Haus.
-  Owner rules (2026-12-10):
-  - **No re-exports.** Haus imports every framework name straight from the `@kgx/*` package
-    that defines it. `@haus/ui` keeps only Haus's own code and entries (components, controls,
-    categories, formatters, tokens, web, HA charts, camera filmstrip, brand icons); its
-    framework entries are deleted, not turned into re-export or alias files.
-  - Haus uses the `Kgx*` names, not the `Haus*` twins, so K5.3 can delete the twins.
-  - Platform features belong to KazumiGX: `@kgx/haptics`, `@kgx/touchbar` (Haus's packages are
-    deleted; Haus calls `configureTouchBar` with its own namespace and labels), and every other
-    generic feature (K5.4).
-  - Haus's own layouts and screens stay.
-
-  Done on Haus branch `kgx` (`dec03d2e`, `390bd836`): framework sources and
-  duplicated tests deleted; every
-  framework import points at its defining `@kgx/*` package under its `Kgx*` name; Haus hosts
-  (`HAUS_CONTENT_HOST` = `KGX_CONTENT_HOST` + `KGX_CANVAS_HOST` + filmstrip, `HAUS_DOM_HOST`)
-  declare `renderCameraFilmstrip` through `UiHostExtensions`; manifests, turbo, workspace,
-  Dockerfile and `build.yml` (no engine build, addon check against `@kgx/native`, notices from
-  the package) updated; legacy Windows scripts and workflow build from a pinned KGX checkout
-  (`KGX_ROOT`) and run KGX's PE verifiers (Haus's copies deleted); the Haus duplicates listed
-  under K5.4 are deleted in favour of the KGX packages.
-  Verified 2026-12-10 in the Haus tree, against the registry's 0.1.0-alpha.0: `pnpm install`
-  (lockfile has no absolute paths and no `@kgx` peer issues), `pnpm typecheck`, `pnpm lint`,
-  `pnpm rules:check`, `pnpm architecture:check` and `git diff --check` pass. `pnpm test`: 696
-  files pass; the 8 that fail do so for local reasons outside the migration. Five TLS files
-  need `openssl req -newkey ed25519`, which macOS LibreSSL 3.3.6 lacks. Three timed out under
-  load (Hub HA catalog, multiprocess cluster, media cadence) and pass when run alone.
-  `pnpm format:check` flags only an untracked `.claude/launch.json` that is not ours.
-  Builds 2026-12-10, Haus `kgx` against 0.1.0-alpha.0: native desktop (`build:gpui`), web
-  (`build:web`) and mobile (`expo export` for iOS and Android, mobile typecheck and lint) pass.
-  The mobile bundle takes every `@kgx` module from `dist` with one React, React Native and
-  react-native-svg. Haus's Metro config resolves `@kgx` without the `react-native` condition,
-  because alpha.0 sent React Native to sources whose `.js` specifiers Metro cannot map; fixed
-  for later releases in `fbb7e91`. Electron (`desktop:build`) fails on alpha.0: its renderer
-  imports `resolveTerminalPalette` from `@kgx/terminal`, whose root loads `renderer-canvas`
-  (koffi, Skia `.node`). `33270f1` adds `@kgx/terminal/theme`; a trial renderer build against it
-  passes with no Node built-ins. Main, preload, Touch Bar helper and audio driver build.
-  Not verified: the apps running on a device or simulator.
-  Haus on alpha.1 (`9434ff8a`, pushed to `origin/kgx` 2026-12-10): every `@kgx/*` pin and the
-  lockfile (only `@kgx` entries changed); the Electron renderer imports `resolveTerminalPalette`
-  from `@kgx/terminal/theme`; Metro no longer strips the `react-native` condition. Verified
-  2026-12-10: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm rules:check`,
-  `pnpm architecture:check`, `git diff --check`, `desktop:build` (renderer has no native canvas
-  code), `build:gpui`, `build:web`, and `expo export` for iOS and Android. The iOS source map
-  shows 351 `@kgx` modules, all from `dist`, and one React, React Native and react-native-svg.
-  Before the push, an AI co-author trailer was removed from three earlier local commits (trees
-  unchanged), so the hashes above replace `f1aa713e`/`20be7860`.
-  Not verified: the apps running on a device or simulator; full `pnpm check` (needs OpenSSL 3).
-  Acceptance: all green; no production Hub, device or
-  HomeKit touched
-
+- [+] K5.2 Haus consumes KGX from the registry (Haus plan P70) and is merged into Haus `main`
+  (`7530c8bd`, alpha.1). Owner rules: no re-exports, `Kgx*` names, platform features in KGX, Haus
+  keeps its layouts. Checks and builds pass; not verified: the apps on devices and a full Haus
+  `pnpm check` (needs OpenSSL 3). Evidence: `docs/migration/evidence.md`.
 - [ ] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
       public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` and delete the `Haus*`
       twins (Haus already uses `Kgx*`, K5.2), rename `--haus-*` CSS variables, the `haus`
       palette, fixtures and docs. Dated `docs/history` keeps old names. Haus must stay green
-- [+] K5.4 Generic features still in Haus move into KGX (owner: "all these mega features go
-  there"). Audit 2026-12-10, Haus tree against KGX sources:
-  - Done (Haus `kgx` branch): Haus's copies of published KGX code are deleted and Haus
-    imports the KGX packages. Desktop platform layer (`apps/desktop/src/platform` appkit,
-    backdrop, clipboard, dialogs, materials, menus, owner, quit, sidebar, `linux/*`,
-    `windows/acrylic`) → `@kgx/platform-desktop`, `@kgx/platform-materials`; Haus keeps
-    `hub-session.lock` through `acquireProcessOwner({ lockName })` and routes
-    `configurePlatformLogger` to its Sidebar logger. Electron host (navigation guard, native
-    context menu, text-file picker, crash recovery, window chrome) → `@kgx/host-electron`,
-    with `ElectronWindowChromeController({ title: 'Haus', bounds: DESKTOP_WINDOW_BOUNDS })`
-    and `guardNavigation`. Theme tokens → `@kgx/ui`; terminal theme → `@kgx/terminal`;
-    camera `mediaFrameLayout` → `@kgx/host`. KGX carries the framework cases of the Haus
-    tests that covered them (navigation, media layout, tokens).
-  - Haus's unused web components ported (owner: "Port to KGX"); their Haus copies are deleted
-    in the Haus working tree. Their CSS, removed from Haus in `81ad3fef`, is now KGX style
-    specs. `LiquidGlass` → universal `GlassLayer` beside `Glass`. The rest are DOM-only and
-    sit in the new `@kgx/ui/web` entry: `ContextMenu` (native-menu fallback) → `PopupMenu`
-    (KGX skin, drawn chevron or a `submenuIcon`, items shaped like `NativeContextMenuOption`);
-    `PresenceGrid`; `VirtualSections` (`@tanstack/react-virtual`; Haus's grid class became a
-    `columnProbe`, its 34 px spacing `gapPx`); `SmoothImage` with `downscaleImage` (was
-    `resizeCameraImage`). Fixed while porting: a returning presence child kept its floating
-    geometry, and cancelled animations reported unhandled rejections. Tests run under
-    happy-dom (`test/web`). Ships in the next alpha. Haus keeps domain code only: cameras,
-    filmstrip, intercom, HA charts, brand icons, Hub hooks.
-  - Tests: 20 Haus cases identical to KGX cases apart from names were deleted from Haus
-    (`canvas-and-terminal` whole, 4 in `charts/engine`, 6 in `charts/perf-and-live`, 3 in
-    `controls/kit-components`, 2 in `host-adapter`), plus the 6 KGX canvas cases in
-    `universal-canvas` and the navigation, media-layout and tokens cases. Haus keeps the cases
-    that also cover its own components (`ServerSparkline`, `HomeCategoryDock`, its storyboard,
-    the scans of its own source). Compared last: the Touch Bar panel fallback case went to
-    `touchbar/test/identity.test.ts`; Haus's `picker-gpui` engine case to
-    `renderers/native/test/controls/picker-engine.test.tsx` (in-process against `src/`, runs on
-    the native test renderer); five `shader/backdrop` cases to `renderers/dom/test/shader.test.ts`,
-    `renderers/native/test/styles/backdrop.test.ts` and `ui/test/controls/glass.test.tsx`. Haus
-    keeps only its `HomeCategoryDock` backdrop case.
-  - Haus `docs/architecture/gpui/compositor.md` → `docs/architecture/compositor.md`, with KGX
-    paths and names (`KGX_INCREMENTAL`, `KGX_ASYNC_METAL`, `kgx-metal-compositor`,
-    `kgx_shader_fragment`); its Haus benchmark table is kept as Haus evidence, not re-run.
-  - Checks 2026-12-10: KGX `pnpm typecheck`, `lint`, `format:check`, `architecture:check` pass;
-    `pnpm test` 93 files, 387 passed, 5 skipped. Haus `typecheck`, `lint`, `rules:check`,
-    `architecture:check` pass; `@haus/ui` 31 files / 127 tests and desktop 18 files / 65 tests
-    pass. Not verified: the `@kgx/ui/web` components in a real browser (tests use happy-dom);
-    they reach the registry only with the next alpha
+- [+] K5.4 Generic features moved from Haus into KGX: desktop platform layer, Electron host,
+  theme tokens, terminal theme, web components (`@kgx/ui/web`), duplicated tests, compositor
+  doc. Not verified: `@kgx/ui/web` in a real browser. Evidence: `docs/migration/evidence.md`.
 - [ ] K5.5 Legacy Windows host usable by an app outside this repository. Today Haus keeps its
       own copies of `packages/hosts/legacy/build/*` pointed at a KGX checkout, because these
       assume one repository root (`products/haus.json`, `apps/desktop` paths). Split the app
@@ -326,18 +251,13 @@ that point at `dist`.
 
 ## Phase 6 — Themes and kit
 
-- [~] K6.0 Done but uncommitted (2026-12-10), verify and commit:
-  `components/ui/src/primitives/node-bridge.ts` draws through the content host first (WASM
-  Studio was black: `HausQrCard`/`HausUpdateCard` went through the DOM host and sent
-  `gap: "6px"`, which the engine rejects); `renderers/canvas/src/web.tsx` +
-  `./web` export: `KGX_WEB_CANVAS_HOST`, a browser canvas for the WASM engine (real detached
-  `HTMLCanvasElement`, `present()` → `img.setImagePixels`); Studio uses it, so the WebGL2
-  shader draws in WASM mode (verified in the browser; 2D, Three.js, charts and Three drag not
-  yet checked there); `themes/base/src/compose.ts` (`composeKit(looks)`: one theme's looks
-  → every control contract) and `themes/base/src/kit.ts` rewritten on it (not yet tested).
-  `crates/engine/packages/native/wasm/kgx-web.js` has a hand edit
-  (`./kgx-web_bg.js` → `./kazumigx-web_bg.js`) until the WASM bundle is rebuilt; rebuild
-  (`build:web`) and drop the edit
+- [+] K6.0 WASM canvas host, content-host node bridge and `composeKit` (`309667c`):
+  `components/ui/src/primitives/node-bridge.ts` draws through the content host first;
+  `renderers/canvas/src/web.tsx` (`./web`, `KGX_WEB_CANVAS_HOST`) gives the WASM engine a browser
+  canvas, so the WebGL2 shader draws in WASM Studio; `themes/base/src/compose.ts`
+  (`composeKit(looks)`) and `kit.ts` on it. Left: a test for `composeKit` (it has none); 2D,
+  Three.js, charts and Three drag in WASM mode; rebuild the local WASM bundle (`build:web`) to
+  drop a hand edit of its import name (a gitignored build output)
 - [ ] K6.1 Remove the shadcn and HeroUI themes (`packages/themes/{shadcn,heroui}`, Studio
       families, docs, notices, `components/ui/src/generated/heroui-recipes.ts` if only they use
       it). Their libraries come back through WebRenderer (Phase 7), not as themes
@@ -353,6 +273,16 @@ that point at `dist`.
       (DOM and engine), fix, add a pixel test
 - [ ] K6.5 Studio WASM layout issues: ScrollArea specimen card renders oversized; check every
       category in WASM mode against DOM mode
+- [ ] K6.6 Acrylic theme: the Windows 10 look (Fluent Design, acrylic surfaces, reveal highlight).
+      Styles every contract (as K6.2); window material through `@kgx/platform-materials` with
+      capability detection. No Microsoft assets bundled (fonts, icons, wallpapers): system fonts
+      when present, open fallbacks otherwise
+- [ ] K6.7 Fluent theme: the Windows 11 look (Fluent 2, Mica and acrylic, rounded geometry),
+      same rules as K6.6
+- [ ] K6.8 Naomi theme: a HeroUI-style look as KGX's own theme (K6.1 removes the `heroui` theme;
+      the library itself returns through Phase 7). Style basis: ResoStage (`~/resostage/ui`:
+      HeroUI v3, Tailwind 4, framer-motion; its own styles in `ui/src/styles` and
+      `ui/src/index.css`). Keep HeroUI's MIT notice wherever its tokens are reused
 
 ## Phase 7 — WebRenderer (no webview)
 
@@ -384,8 +314,9 @@ The owner's brief, in short. It binds every agent working on this phase:
 - Upstream (GPUI in `zed-industries/gpui` and Zed's `crates/gpui*`, GPUIX): judge each change on
   its own, port only what helps, measure performance claims with KGX's own benchmarks. No blind
   merges, no dependency or toolchain bumps as a side effect. Process: `docs/upstream/workflow.md`.
-- Forbidden without a separate owner yes: pushing, publishing packages, emails, contacting upstream
-  teams, changing KGX's licence. Never: destructive git, fabricated benchmark numbers, stubs
+- Pushing finished, checked work is allowed (owner, 2026-12-10); scan each push range for
+  secrets, the private audit report and AI attribution first. Forbidden without a separate owner
+  yes: publishing packages, emails, contacting upstream teams, changing KGX's licence. Never: destructive git, fabricated benchmark numbers, stubs
   presented as features, disabled tests. A platform that cannot be tested here is NOT VERIFIED.
   Haus and ResoStage change only where the work needs it.
 - Priorities. P0: audit, upstream, zed#67917, layout (zed#67222), licence audit, renderer parity,
@@ -407,83 +338,24 @@ The owner's brief, in short. It binds every agent working on this phase:
   `docs/upstream/{ledger.json,workflow.md}`; Claude Code agent `.claude/agents/upstream.md`.
   Checks: `pnpm exec vitest run tooling/upstream` 6 pass; `node tooling/upstream/scan.ts
 --source gpuix` lists 7 commits, `--source zed` 212 GPUI-path commits since the base.
-- [+] K8.3 zed#67917 per-window glyph and font cache, adapted (committed locally, not pushed):
-  - `kgx/src/text_system/cache.rs`: `WindowGlyphCache` (raster bounds and atlas tile per
-    `RenderGlyphParams`, at most 16,384 entries, emptied when the atlas's glyph generation or the
-    scale factor changes) and the `WindowTextSystem` font cache (font ids checked against
-    `TextSystem::font_generation`, dense metrics for font ids below 256, behind a mutex so
-    `WindowTextSystem` stays `Send + Sync`). Tests in `text_system/cache/tests.rs`.
-  - `PlatformAtlas::glyph_generation() -> Option<u64>` (default `None`: windows keep glyphs for one
-    frame) with the `AtlasGlyphGeneration` helper in `platform.rs`. Unlike upstream's one-shot
-    `take_glyphs_invalidated`, a generation works when one atlas serves several windows.
-    Implemented in the Metal, wgpu and test atlases.
-  - `window.rs`: `paint_glyph`/`paint_emoji` look up bounds first and keep KGX's content-mask cull
-    before asking for a tile, so culled glyphs are never rasterized; `begin_glyph_frame` runs at
-    the start of `draw_roots` and before `VisualTestContext::draw` paints. `text_system.rs`:
-    read-first lock paths, `font_generation`, `rasterize_glyph_with_bounds`,
-    `FontMetrics::baseline_offset`. `line.rs` reads metrics through the window's text system.
-  - Also fixed: `Window::present_if_needed` was defined twice under feature `bench` (the bench
-    build did not compile); `BenchWindowContext::simulate_resize` added.
-  - Verified 2026-12-10: kgx lib 320 tests, Metal atlas 7 tests and wgpu atlas 6 tests
-    pass; GPU atlas tests ran outside the sandbox on the Mac. `pnpm rust:check` passes
-    (local rust-objcopy/LLVM stripping warnings remain). The font-cache regression test
-    checks registration interleaving, preventing an old result from entering a newer cache.
-    `pnpm check` passes outside the sandbox: 96 files, 397 passed, 5 skipped; sandboxed
-    tests cannot access Touch Bar sockets and native macOS services. `git diff --check` passes.
-  - `kgx_platform/benches/text.rs` against the saved `697a5e8` baseline with identical
-    bench plumbing: 50 cells show no significant change; 200 cells improve 15.87% by
-    Criterion means (95% CI -21.20% to -10.65%). Latest measured results and limitations
-    are in `docs/upstream/ledger.json`. An earlier after-run the same day measured -11.2% and
-    -21.0%; that spread is this machine's run-to-run noise, so the final run is reported.
-  - Not verified: DirectX, D3D9, soft and Linux headless atlases keep the default `None` (no
-    Windows or Linux target here); add generation tracking there when they can be checked.
-- [+] K8.4 zed#67222 persistent layout nodes: ALREADY IMPLEMENTED in KGX's retained layout.
-  Added `kgx/src/taffy/retention.rs`: six window-level equivalence tests, including rem
-  size changes and reused element ids. `taffy.rs` compares painted output and hitbox
-  bounds, clips and behavior over 224 seeded changes against fresh windows; test write
-  counts now accumulate across frames. All 320 kgx lib tests pass on macOS; other
-  platforms are not verified.
-- [~] K8.5 Review the backlog with `node tooling/upstream/scan.ts`, oldest first (212 Zed
-  GPUI-path commits, the `zed-industries/gpui` repository, 7 GPUIX commits); record decisions.
-- [+] K8.5a Reviewed the oldest GPUI changes through zed#63244. Adapted benchmark
-  isolation (zed#63039/#63244) across `kgx`, `kgx_apple`, `kgx_macos`, `kgx_platform`;
-  `bench` aliases `bench-support`, which includes real Mac font-kit shaping. Test prompt
-  helpers moved to `kgx/src/platform/test/prompts.rs`; the existing platform file shrank.
-  `scripts/check-bench.ts` / `pnpm bench:check` checks resolved package features for both
-  names and rejects a test-support mutation. `BlockedHttpClient` replaces fake HTTP.
-  Checks 2026-12-10: `pnpm bench:check`, `pnpm rust:check`, canonical and alias benchmark
-  compilation, and both real Metal text scenes (`bench -- --test`) pass. kgx lib with
-  `bench-support,kgx_platform/runtime_shaders` and `-- --test-threads=1`: 380 passed.
-  `pnpm check`: PASS, 96 files / 397 tests passed, 5 skipped; `git diff --check`: PASS.
-  Parallel bench/profiler tests still interfere through process-global tracing (4 failures).
-  Mobile keyboard PR #63220 keeps KGX's synchronous touch/input design; iOS behavior is
-  not verified. Ledger checkpoints advance to #63244; the remaining queue is still open.
-- [+] K8.5b Adapted GPUI input changes #63264/#63271/#63294/#63311. Rust input
-  contracts expose assistance preferences and optional UTF-16 editable regions; web maps
-  attributes only on changes, invalidates uncertain state after an error, and bounds IME
-  context/imports. Selection previews own the mirror until imported or rejected. `blur()`
-  and `disable_focus()` retain their signatures; pending chord observers run after the
-  window update. New helpers/tests: `kgx/src/input/`, `kgx_web/src/ime_mirror/` and
-  `events/selection.rs`; design and support limits: `docs/architecture/input.md`.
-  Checks 2026-12-10: kgx lib 323 passed, native IME helper tests 4 passed, `pnpm rust:check`,
-  WASM `kgx_web check --target wasm32-unknown-unknown --no-default-features`, benchmark
-  compilation and `pnpm bench:check` pass. Browser/device IME conformance is NOT VERIFIED;
-  `pnpm check`: PASS, 96 files / 397 passed, 5 skipped; `git diff --check`: PASS.
-  native assistance policy and JavaScript host input props are unchanged. Ledger reviewed/
-  integrated checkpoints advance to #63311 (GPUI) and #63294 (Zed paths).
-- [+] K8.5c Reviewed and adapted the four GPUI commits after #63311:
-  - #63339 Windows shell discovery: `kgx_util/src/shell.rs` takes its root paths as arguments,
-    so the lookup is tested on every platform; restart fails cleanly without PowerShell.
-  - #63373 touch events: `kgx/src/gestures/{touch,velocity}.rs` and `kgx/src/window/touch.rs`
-    turn raw touches into taps and scrolls with momentum. Time comes from the executor
-    clock, reduce-motion drops momentum, deactivation cancels touches. `kgx_web` keeps its
-    own pointer-event touch path; no KGX platform emits raw touches yet.
-  - #63493 `WebPlatform::new_with_text_system`; existing constructors keep the bundled fonts.
-  - #63484 blocking executor APIs compile out on WebAssembly; quit handlers run async there.
-  - Checks 2026-12-10 (macOS arm64): kgx lib 337 passed; `bench-support` serial 397 passed;
-    kgx_util 3 passed; `kgx_web` wasm32 check, `pnpm bench:check`, `pnpm rust:check` and
-    `git diff --check` pass. NOT VERIFIED: the Windows build, touch hardware, browser fonts.
-  - Ledger checkpoints: GPUI `11259003` (#63484), Zed paths `98c6c140`.
+- [+] K8.3 zed#67917 per-window glyph and font cache, adapted (`277bbc4`). Atlases report a glyph
+  generation, so one atlas serves several windows; culling still runs before rasterization.
+  Text bench: 200 cells −15.87% (95% CI −21.20% to −10.65%), 50 cells unchanged. Not verified:
+  DirectX, D3D9, soft and Linux atlases. Evidence: `docs/migration/evidence.md`, the ledger.
+- [+] K8.4 zed#67222 persistent layout nodes: already implemented by KGX's retained layout; six
+  window-level equivalence tests in `kgx/src/taffy/retention.rs`. Evidence:
+  `docs/migration/evidence.md`.
+- [~] K8.5 Paused by the owner until last (order item 8). Review the backlog with
+  `node tooling/upstream/scan.ts`, oldest first, and record decisions. Left on 2026-12-10: 204
+  Zed GPUI-path commits, about 370 in `zed-industries/gpui` (a superset), 7 in GPUIX.
+- [+] K8.5a zed#63039/#63244 benchmark isolation: feature `bench-support` (`bench` stays an
+  alias), `pnpm bench:check`. Evidence: `docs/migration/evidence.md`.
+- [+] K8.5b #63264/#63271/#63294/#63311: text input configuration, editable ranges and IME
+  selection ownership on the web. Browser and device IME NOT VERIFIED. Evidence:
+  `docs/migration/evidence.md`.
+- [+] K8.5c #63339/#63373/#63493/#63484: Windows shell discovery, touch recognizer, application
+  web fonts, blocking executor APIs gated on WebAssembly. NOT VERIFIED: the Windows build,
+  touch hardware, browser fonts. Evidence: `docs/migration/evidence.md`.
 - [ ] K8.5d Review the next GPUI commits, oldest first: #59572 (macOS prompt on `objc2`),
       #63505 (scroll physics), #63396 (corgi build), #63533, #63553, #63159, #63561, #63573.
 - [+] K8.6 README "Acknowledgments" section; letter draft `docs/drafts/upstream-thanks.md`
@@ -495,9 +367,35 @@ The owner's brief, in short. It binds every agent working on this phase:
       dependency isolation (Retro and legacy Windows code out of modern bundles); security review.
       Include browser IME event ordering and mobile keyboard reopen/dismiss tests; calibrate
       viewport state before adopting visibility heuristics (K8.5b static review).
-- [ ] K8.10 CLI and templates (P1), then P2 and P3 items from the brief.
+- [ ] K8.10 CLI and templates (now). Extend `apps/cli` (K4.2); start with a short ADR (where
+      templates live, how they pin published versions, offline use):
+  - `kgx create cross|mobile|web|desktop|empty <dir>`: templates install `@kgx/*` from the
+    registry and build on their own; each has a test that creates it in a temporary directory,
+    installs, typechecks and builds it.
+  - `kgx init` adds KGX to an existing project; `kgx add <feature>` (theme, haptics, touchbar,
+    charts, terminal, `retro` kept out of modern bundles); `kgx platform add <platform>`.
+  - Then the remaining P2 and P3 items from the brief: native toolkit, materials with
+    capability detection, haptics, optional FFI (Koffi), embedding, system shells, extensions.
+- [ ] K8.11 Toolkits for other languages (owner, 2026-12-10): Python first, then C++, C#, Go and
+      Rust, and wherever else KGX can reach.
+  - Python: a UI toolkit and a plotting library for data science and ML. Charts in Mizu by
+    default or any KGX theme, static (PNG, SVG, PDF) and realtime; Jupyter display; live
+    windows fed from numpy and pandas; an API data scientists can pick up quickly.
+  - Foundation: one C ABI over the engine (windows, scene, text, charts, themes) that every
+    language binds to; themes exported as data (tokens and looks) so other hosts render them
+    exactly as the TS renderers do. An ADR decides whether the chart core moves from
+    `@kgx/charts` (TS) into Rust, shared by every language, and measures it against the TS
+    charts.
+  - Per language: Python wheel (PyO3, maturin), C++ header wrapper, C# (P/Invoke, NuGet), Go
+    (cgo module), Rust crate; each with examples and tests. Platforms CI does not run stay
+    NOT VERIFIED.
+  - Publishing to PyPI, NuGet, crates.io or the Go proxy is public registration: it needs a
+    separate yes from the owner.
 
-## Publication gates (all required before pushing source or publishing npm)
+## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 
-- [ ] Owner licensing decision · [ ] provenance/notice review · [ ] secret/confidentiality scan
-- [ ] audit report excluded (`kazumigx-pre-extraction-audit.md` is private) · [ ] owner approval to push
+The source is public and alpha packages are on the private registry (K0.2, K0.9).
+
+- [ ] Owner licensing decision (K0.4) · [ ] provenance and notice review (K8.8)
+- [+] Secret and confidentiality scan before every push (done for each push since 2026-12-10)
+- [+] The audit report `kazumigx-pre-extraction-audit.md` stays private (never committed)

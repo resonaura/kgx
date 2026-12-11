@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright © 2026 Andrii Vynohradov. */
 
 /*
- * Ported from Haus packages/ui/test/shader/backdrop.test.ts (Haus `kgx` @ f1aa713e): the cases
+ * Ported from Haus packages/ui/test/shader/backdrop.test.ts (Haus `main` @ dec03d2e): the cases
  * that cover this renderer alone.
  */
 

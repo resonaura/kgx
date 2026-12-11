@@ -2,8 +2,8 @@
   "$comment": "Allowlisted extraction from Haus. Run: node tooling/extract/run.ts --haus <path> [--rev <sha>]. Entries copy git-tracked files only.",
   "source": {
     "repository": "resonaura/haus",
-    "branch": "codex/platform",
-    "commit": "d77fe0d72ef274eb1588ce692fdbda3d9d183f8d"
+    "branch": "main",
+    "commit": "f66ab5a1bb1a2f8a4662bf8be8441a533eb6c75d"
   },
   "entries": [
     {
