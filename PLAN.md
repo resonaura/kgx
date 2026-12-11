@@ -58,10 +58,12 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 - [ ] K0.10 Engine JS tests (`pnpm engine:test`). The 4 `@kgx/native` and 38 `@kgx/react` test
       files never ran after extraction: the root Vitest config's include list swallowed them.
       Both packages now have their own config (2026-12-10). On a fresh macOS arm64 engine build
-      `@kgx/native` passes 23/23 and `@kgx/react` 542/550. Failing, to triage before CI:
-      `registerFont` has no effect (fonts ×3, the word keeps a fallback font's width), the img
-      bgra-equals-rgba screenshot, frame-loop display-link wakes and the occluded-window
-      fallback, a mouseMove capture case, and once a lab-alpha colour timeout
+      `@kgx/native` passes 23/23 and `@kgx/react` 547/550 (regenerated the binary `.ttf` fixtures
+      with `make-square-font.py` — extraction had renamed the script and test to `KazumiGXTest*`
+      while the binary tables still held `GpuixTest*`; `registerFont` now passes 4/4). Remaining to
+      triage before CI: the img bgra-equals-rgba screenshot snapshot, frame-loop display-link wakes
+      and the occluded-window fallback, a mouseMove capture case, and once a lab-alpha colour
+      timeout
 - [+] K0.7 Short names: npm scope `@kgx/*`, CLI `kgx`, native binary `kgx-native`, WASM bundle
   `kgx-web`, repository `resonaura/kgx`. The product stays KazumiGX (prose, `KazumiGX*` types,
   internal ids, the updater cache directory). Dated history keeps the old names
@@ -457,8 +459,8 @@ The owner's brief, in short. It binds every agent working on this phase:
 - [ ] K8.13 Fonts (owner, 2026-12-10): an app ships its own fonts on every target and still
       reaches the system's fonts everywhere, Windows 95 included.
   - Fonts are declared once in the project. The native engine embeds and registers them at
-    start (needs `registerFont` fixed, K0.10); the web gets `@font-face` (DOM) and registration
-    (WASM); mobile uses Expo fonts; legacy Windows loads them per process where it can
+    start (`registerFont` verified 4/4 on macOS arm64); the web gets `@font-face` (DOM) and
+    registration (WASM); mobile uses Expo fonts; legacy Windows loads them per process where it can
     (`AddFontMemResourceEx` from Windows 2000, a private temporary file before that).
   - System fonts: enumeration and fallback on each platform, GDI on legacy Windows. Themes name
     families with fallbacks; KGX bundles no Microsoft fonts (K6.6). Only fonts the app may
