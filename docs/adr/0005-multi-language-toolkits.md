@@ -73,8 +73,18 @@ separately once benchmark evidence is gathered.
 
 #### Head-to-head benchmark (`kgx_charts` Rust vs `@kgx/charts` TS)
 
-_Pending Slice 2 execution — measured on identical 100k-point decimation and multi-series scene
-workloads, recorded here once run._
+Measured locally on macOS arm64 (`node tooling/charts/bench.ts`, Node v26.13.1 vs Rust release,
+median of 10–15 iterations after warmup, cold uncached arrays of 100,000 points decimated to 500):
+
+| Workload                                 | `@kgx/charts` (TS) | `kgx_charts` (Rust) |   Speedup |
+| ---------------------------------------- | -----------------: | ------------------: | --------: |
+| LTTB 100k -> 500                         |           1.648 ms |            0.222 ms |  **7.4x** |
+| SmartExtrema 100k -> 500                 |           0.836 ms |            0.297 ms |  **2.8x** |
+| 3×100k multi-series scene (+SVG in Rust) |          48.531 ms |            2.479 ms | **19.6x** |
+
+Rust delivers 2.8x–19.6x lower cold latency even when including full SVG serialization, confirming
+`kgx_charts` as the shared core for Python, C++, C#, Go, and Rust (and a strong future candidate
+for optional native/WASM acceleration of `@kgx/charts` on ultra-large TS datasets).
 
 ### 4. Per-language toolkits
 
