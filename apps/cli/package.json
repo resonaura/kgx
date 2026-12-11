@@ -15,13 +15,14 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@kgx/app": "workspace:*",
     "@kgx/compiler": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2"
   },
-  "description": "The kgx command: create KazumiGX projects and compile stylesheets.",
+  "description": "The kgx command: create KazumiGX projects, check platform files and compile stylesheets.",
   "publishConfig": {
     "registry": "https://npm.rsnra.com/",
     "access": "public"

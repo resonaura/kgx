@@ -33,6 +33,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@kgx/app':
+        specifier: workspace:*
+        version: link:../../packages/hosts/app
       '@kgx/compiler':
         specifier: workspace:*
         version: link:../../packages/core/compiler
@@ -512,6 +515,18 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+
+  packages/hosts/app:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@26.6.11)(sass@1.109.0)(terser@5.51.4)
 
   packages/hosts/electron:
     dependencies:

@@ -1,0 +1,175 @@
+/* SPDX-License-Identifier: Apache-2.0. */
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { join, parse, relative, resolve, sep } from 'node:path';
+import {
+  findPlatformFiles,
+  selfImportMessage,
+  selfImports,
+  type PlatformFile,
+} from '../resolve/files.js';
+import {
+  isEngine,
+  isOperatingSystem,
+  operatingSystemOf,
+  platformSuffixes,
+  type OperatingSystem,
+  type Target,
+} from '../target.js';
+import { findTypeScript, runTypeScript, type Diagnostic } from './tsc.js';
+
+export interface CheckOptions {
+  readonly projectDir: string;
+  /** Source directories, relative to the project. Default: `app` and `src`. */
+  readonly directories?: readonly string[];
+  /** Targets to typecheck as. Default: one for each platform suffix the project uses. */
+  readonly targets?: readonly Target[];
+  /** The project's tsconfig, relative to the project. Default: `tsconfig.json`. */
+  readonly tsconfig?: string;
+}
+
+export interface CheckStep {
+  /** `conformance`, or a target such as `macos` or `windows/legacy`. */
+  readonly name: string;
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+export interface CheckReport {
+  readonly files: readonly PlatformFile[];
+  readonly steps: readonly CheckStep[];
+  readonly ok: boolean;
+}
+
+export const targetName = (target: Target): string =>
+  target.engine ? `${target.os}/${target.engine}` : target.os;
+
+/** One target per suffix in use; an engine-only suffix (`.electron`) is checked on the host OS. */
+export function targetsFor(
+  files: readonly PlatformFile[],
+  hostOs: OperatingSystem = operatingSystemOf(process.platform) ?? 'linux',
+): Target[] {
+  const targets = new Map<string, Target>();
+  for (const { suffix } of files) {
+    const [first = '', second] = suffix.slice(1).split('.');
+    let target: Target | undefined;
+    if (isOperatingSystem(first)) {
+      target = second && isEngine(second) ? { os: first, engine: second } : { os: first };
+    } else if (isEngine(first)) {
+      target = { os: hostOs, engine: first };
+    }
+    if (target) targets.set(targetName(target), target);
+  }
+  return [...targets.values()];
+}
+
+/** `./src/camera.js` style specifier from the generated file to a source file. */
+function specifier(from: string, file: string): string {
+  const path = relative(from, file).split(sep).join('/');
+  return (path.startsWith('.') ? path : `./${path}`)
+    .replace(/\.[jt]sx?$/, '.js')
+    .replace(/\.mts$/, '.mjs');
+}
+
+function writeConfig(
+  cacheDir: string,
+  name: string,
+  base: string,
+  compilerOptions: Readonly<Record<string, unknown>>,
+  inputs: Readonly<Record<string, readonly string[]>> = {},
+): string {
+  const file = join(cacheDir, `tsconfig.${name}.json`);
+  // rootDir only shapes emitted output; the filesystem root lets these checks see every file.
+  const options = { noEmit: true, rootDir: parse(cacheDir).root, ...compilerOptions };
+  writeFileSync(
+    file,
+    `${JSON.stringify({ extends: base, compilerOptions: options, ...inputs }, null, 2)}\n`,
+  );
+  return file;
+}
+
+/**
+ * Checks a project's platform files: each one must satisfy its base file (every value the base
+ * exports, with a compatible type), and the project must typecheck as each target resolves its
+ * imports, through TypeScript's `moduleSuffixes`. Generated configs go to
+ * `node_modules/.cache/kgx/check`.
+ */
+export function checkPlatformFiles(options: CheckOptions): CheckReport {
+  // TypeScript reports real paths, so the project's must be real too (macOS /var is /private/var).
+  const projectDir = realpathSync(resolve(options.projectDir));
+  const directories = (options.directories ?? ['app', 'src']).map((dir) => join(projectDir, dir));
+  const files = findPlatformFiles(directories);
+  const paired = files.filter((file) => file.base !== undefined);
+  const targets = options.targets ?? targetsFor(files);
+  if (paired.length === 0 && targets.length === 0) return { files, steps: [], ok: true };
+
+  const tsconfig = resolve(projectDir, options.tsconfig ?? 'tsconfig.json');
+  if (!existsSync(tsconfig))
+    throw new Error(`No ${relative(projectDir, tsconfig)} in ${projectDir}.`);
+  const tsc = findTypeScript(projectDir);
+  const cacheDir = join(projectDir, 'node_modules', '.cache', 'kgx', 'check');
+  mkdirSync(cacheDir, { recursive: true });
+  writeFileSync(join(cacheDir, 'package.json'), '{ "type": "module" }\n');
+  const steps: CheckStep[] = [];
+
+  if (paired.length > 0) {
+    const imports: string[] = [];
+    const checks: string[] = [];
+    paired.forEach((file, index) => {
+      imports.push(`import type * as Base${index} from '${specifier(cacheDir, file.base ?? '')}';`);
+      imports.push(`import type * as Platform${index} from '${specifier(cacheDir, file.file)}';`);
+      checks.push(
+        `export type Check${index} = Conforms<typeof Base${index}, typeof Platform${index}>;`,
+      );
+    });
+    const header = [
+      '// Generated by kgx check.',
+      ...imports,
+      // A base's `export const supported = false` is typed `false`; compare primitives, not literals.
+      'type Widen<T> = T extends string ? string : T extends number ? number : T extends boolean ? boolean : T extends bigint ? bigint : T;',
+      'type Conforms<Base, Platform extends { [K in keyof Base]: Widen<Base[K]> }> = Platform;',
+    ];
+    writeFileSync(join(cacheDir, 'conformance.ts'), `${[...header, ...checks].join('\n')}\n`);
+    const config = writeConfig(
+      cacheDir,
+      'conformance',
+      tsconfig,
+      {},
+      {
+        files: ['./conformance.ts'],
+        include: [],
+      },
+    );
+    const generated = relative(projectDir, join(cacheDir, 'conformance.ts'));
+    const diagnostics = runTypeScript(tsc, projectDir, config).map((diagnostic) => {
+      if (diagnostic.file !== generated || diagnostic.line === undefined) return diagnostic;
+      const file = paired[diagnostic.line - header.length - 1];
+      if (!file?.base) return diagnostic;
+      const base = relative(projectDir, file.base);
+      return {
+        file: relative(projectDir, file.file),
+        code: diagnostic.code,
+        message: `does not satisfy ${base}: ${diagnostic.message}`,
+      };
+    });
+    for (const file of paired) {
+      for (const found of selfImports(file.file, file.base ?? '')) {
+        const path = relative(projectDir, file.file);
+        diagnostics.push({
+          file: path,
+          line: found.line,
+          code: 'self-import',
+          message: selfImportMessage(path, found.specifier),
+        });
+      }
+    }
+    steps.push({ name: 'conformance', diagnostics });
+  }
+
+  for (const target of targets) {
+    const name = targetName(target);
+    const config = writeConfig(cacheDir, name.replace('/', '-'), tsconfig, {
+      moduleSuffixes: platformSuffixes(target),
+    });
+    steps.push({ name, diagnostics: runTypeScript(tsc, projectDir, config) });
+  }
+  return { files, steps, ok: steps.every((step) => step.diagnostics.length === 0) };
+}

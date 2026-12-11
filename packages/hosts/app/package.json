@@ -1,0 +1,91 @@
+{
+  "name": "@kgx/app",
+  "version": "0.1.0-alpha.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "One app source for every KazumiGX engine: platform info, capabilities and platform-specific files.",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./resolve": {
+      "types": "./src/resolve/files.ts",
+      "development": "./src/resolve/files.ts",
+      "default": "./dist/resolve/files.js"
+    },
+    "./bun": {
+      "types": "./src/resolve/bun.ts",
+      "development": "./src/resolve/bun.ts",
+      "default": "./dist/resolve/bun.js"
+    },
+    "./vite": {
+      "types": "./src/resolve/vite.ts",
+      "development": "./src/resolve/vite.ts",
+      "default": "./dist/resolve/vite.js"
+    },
+    "./metro": {
+      "types": "./src/resolve/metro.ts",
+      "development": "./src/resolve/metro.ts",
+      "default": "./dist/resolve/metro.js"
+    },
+    "./check": {
+      "types": "./src/check/index.ts",
+      "development": "./src/check/index.ts",
+      "default": "./dist/check/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "vite": ">=7"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2",
+    "vite": "8.4.2"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./resolve": {
+        "types": "./dist/resolve/files.d.ts",
+        "default": "./dist/resolve/files.js"
+      },
+      "./bun": {
+        "types": "./dist/resolve/bun.d.ts",
+        "default": "./dist/resolve/bun.js"
+      },
+      "./vite": {
+        "types": "./dist/resolve/vite.d.ts",
+        "default": "./dist/resolve/vite.js"
+      },
+      "./metro": {
+        "types": "./dist/resolve/metro.d.ts",
+        "default": "./dist/resolve/metro.js"
+      },
+      "./check": {
+        "types": "./dist/check/index.d.ts",
+        "default": "./dist/check/index.js"
+      }
+    }
+  }
+}
