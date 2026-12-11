@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>KazumiGX</PackageId>
+    <Version>0.1.0-alpha.0</Version>
+    <Authors>Andrii Vynohradov</Authors>
+    <Description>KazumiGX .NET P/Invoke bindings over libkgx_c for Mizu themes, charts (SVG/PNG/PDF/stream), and native windows.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/resonaura/kgx</RepositoryUrl>
+  </PropertyGroup>
+</Project>

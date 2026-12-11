@@ -1,0 +1,39 @@
+[workspace]
+
+[package]
+name = "kgx_sdk"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Safe ergonomic Rust toolkit for KazumiGX themes, charts (SVG/PNG/PDF/stream), and native GPU UI"
+
+[lib]
+name = "kgx_sdk"
+path = "src/lib.rs"
+
+[features]
+default = ["native-window"]
+native-window = ["dep:kgx-native"]
+
+[dependencies]
+kgx_charts = { path = "../charts" }
+kgx-native = { path = "../native", default-features = false, features = ["embedded-host"], optional = true }
+serde_json = "1"
+thiserror = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-text = "=21.0.0"
+core-graphics = "=0.24.0"
+kgx_platform = { path = "../../runtime/crates/kgx_platform", default-features = false, features = ["font-kit", "runtime_shaders"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+kgx-native = { path = "../native", default-features = false, features = ["embedded-host", "windows-modern"], optional = true }
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.resvg]
+opt-level = 3
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
