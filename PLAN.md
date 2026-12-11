@@ -232,8 +232,19 @@ capacity and passed on a re-run of that job.
   need `openssl req -newkey ed25519`, which macOS LibreSSL 3.3.6 lacks. Three timed out under
   load (Hub HA catalog, multiprocess cluster, media cadence) and pass when run alone.
   `pnpm format:check` flags only an untracked `.claude/launch.json` that is not ours.
-  Still to do: full `pnpm check` on a machine with OpenSSL 3; Electron, native desktop, web
-  and mobile builds. Acceptance: all green; no production Hub, device or
+  Builds 2026-12-10, Haus `kgx` against 0.1.0-alpha.0: native desktop (`build:gpui`), web
+  (`build:web`) and mobile (`expo export` for iOS and Android, mobile typecheck and lint) pass.
+  The mobile bundle takes every `@kgx` module from `dist` with one React, React Native and
+  react-native-svg. Haus's Metro config resolves `@kgx` without the `react-native` condition,
+  because alpha.0 sent React Native to sources whose `.js` specifiers Metro cannot map; fixed
+  for later releases in `fbb7e91`. Electron (`desktop:build`) fails on alpha.0: its renderer
+  imports `resolveTerminalPalette` from `@kgx/terminal`, whose root loads `renderer-canvas`
+  (koffi, Skia `.node`). `33270f1` adds `@kgx/terminal/theme`; a trial renderer build against it
+  passes with no Node built-ins. Main, preload, Touch Bar helper and audio driver build.
+  Not verified: the apps running on a device or simulator.
+  Still to do: next alpha (owner), then Haus moves to it, imports `@kgx/terminal/theme`, drops
+  the Metro rule and reruns `desktop:build`; full `pnpm check` on a machine with OpenSSL 3.
+  Acceptance: all green; no production Hub, device or
   HomeKit touched
 
 - [ ] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
