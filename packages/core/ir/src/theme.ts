@@ -117,15 +117,15 @@ const DEFAULT_BACKDROP: Required<ThemeBackdropSpec> = {
 };
 
 export const KGX_THEME_DEFINITION: ThemeDefinition = {
-  id: 'haus',
-  name: 'Haus',
+  id: 'kazumi',
+  name: 'Kazumi',
   neutral: { hue: 0, chroma: 0 },
   accent: { mode: 'monochrome' },
   backdrop: { tint: [0, 0, 0] },
 };
 
 export const THEME_PRESET_DEFINITIONS = {
-  haus: KGX_THEME_DEFINITION,
+  kazumi: KGX_THEME_DEFINITION,
   graphite: {
     id: 'graphite',
     name: 'Graphite',
@@ -383,16 +383,16 @@ export class Theme {
     this.definition = definition;
   }
 
-  /** Canonical pure-neutral Haus theme. */
-  static readonly haus = new Theme(KGX_THEME_DEFINITION);
-  static readonly default = Theme.haus;
+  /** Canonical pure-neutral Kazumi theme. */
+  static readonly kazumi = new Theme(KGX_THEME_DEFINITION);
+  static readonly default = Theme.kazumi;
 
   static create(definition: ThemeDefinition): Theme {
     return new Theme(definition);
   }
 
   static preset(id: ThemePresetId): Theme {
-    if (id === 'haus') return Theme.haus;
+    if (id === 'kazumi') return Theme.kazumi;
     return new Theme(THEME_PRESET_DEFINITIONS[id]);
   }
 

@@ -36,7 +36,7 @@ describe('VirtualSections', () => {
     expect(html).toContain('data-section-count="3"');
     // One column until a column probe reports the grid: 800 + 300 + 500.
     expect(html).toMatch(
-      /^<div style="[^"]*height:1600px[^"]*"[^>]*data-haus-kind="virtual-sections"/,
+      /^<div style="[^"]*height:1600px[^"]*"[^>]*data-kgx-kind="virtual-sections"/,
     );
     expect(estimateHeight.mock.calls.every(([, columns]) => columns === 1)).toBe(true);
     expect(html).toContain('overflow-anchor:none');

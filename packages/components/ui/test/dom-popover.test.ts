@@ -63,14 +63,14 @@ describe('DOM portal popover positioning and rendering', () => {
     );
 
     expect(portaledNode).not.toBeNull();
-    expect(html).toContain('data-haus-kind="popover-anchor"');
+    expect(html).toContain('data-kgx-kind="popover-anchor"');
     expect(html).toContain('data-portal-slot="true"');
     const portalHtml = renderToStaticMarkup(
       React.createElement(React.Fragment, null, portaledNode),
     );
     expect(portalHtml).toContain('id="test-calendar-popover"');
     expect(portalHtml).toContain('class="custom-popover-surface"');
-    expect(portalHtml).toContain('data-haus-kind="popover"');
+    expect(portalHtml).toContain('data-kgx-kind="popover"');
     expect(portalHtml).toContain('position:fixed');
     expect(portalHtml).toContain('z-index:1100');
   });

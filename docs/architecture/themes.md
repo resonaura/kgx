@@ -45,7 +45,7 @@ motion). React Native renders the first text shadow only and no pulse.
 | Theme   | Character                                                         | Variants / presets                             |
 | ------- | ----------------------------------------------------------------- | ---------------------------------------------- |
 | base    | neutral, square, borders + focus ring, all decoration disabled    | —                                              |
-| mizu    | Haus look: liquid glass, GlassRim, Haus palettes (byte-compared)  | palettes haus/graphite/warm/ocean              |
+| mizu    | Mizu look: liquid glass, GlassRim, Kazumi/Mizu palettes           | palettes kazumi/graphite/warm/ocean            |
 | classic | flat face, two-tone inset bevels; every colour is a token         | 95, 98, 2000; Standard + 21 schemes (react95)  |
 | luna    | glossy gradients, rounded caption caps; Blue measured from XP.css | blue, olive, silver                            |
 | aero    | backdrop-blurred frames, 7.css controls, focus glow               | vista, seven; Aero Dark preset                 |
@@ -60,8 +60,8 @@ Retro themes are data approximations; they ship no Microsoft bitmaps, icons, sou
 `KgxUiProvider` takes `design` (a theme or preset) and an optional `designSelection` (variant,
 palette, material, overlay, density). Appearance follows `mode` (`auto` without a document
 `data-theme` uses the theme's default); `reducedTransparency`, `reducedMotion`, and
-`highContrast` come from the viewport. Without `design` the kit renders its built-in Haus/Mizu
-skin, byte-identical to Haus 93580b8f (`test/fixtures/haus-kit.json`).
+`highContrast` come from the viewport. Without `design` the kit renders its built-in Mizu skin
+(`test/fixtures/kit.json`).
 
 Contracted components and the slots they draw:
 

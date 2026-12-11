@@ -152,7 +152,7 @@ export interface NativeCompiledShaderIR {
 }
 
 export interface KgxSceneGraphIR {
-  readonly schema: 'haus.ui.ir/v1';
+  readonly schema: 'kgx.ui.ir/v1';
   readonly themeMode: ThemeMode;
   readonly viewport: ViewportMetrics;
   readonly rootNodeIndex: number;
@@ -480,7 +480,7 @@ export class NativeSceneGraphRenderer implements UiRenderer<KgxSceneGraphIR> {
     visit(root, null);
 
     return {
-      schema: 'haus.ui.ir/v1',
+      schema: 'kgx.ui.ir/v1',
       themeMode: context.theme.mode,
       viewport: context.viewport,
       rootNodeIndex: 0,

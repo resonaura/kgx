@@ -40,7 +40,7 @@ export interface KgxCalendarProps {
 }
 
 /**
- * Pure adapter-backed month calendar built strictly from `@haus/ui` primitives — ZERO HTML tags.
+ * Pure adapter-backed month calendar built strictly from `@kgx/ui` primitives — ZERO HTML tags.
  */
 export function KgxCalendar({
   value,

@@ -21,7 +21,7 @@ export interface KgxColorPickerProps {
 
 /**
  * Adapter-driven HSB color picker (Hue, Saturation, Brightness + live preview swatch)
- * built strictly from `@haus/ui` primitives — ZERO direct HTML tags.
+ * built strictly from `@kgx/ui` primitives — ZERO direct HTML tags.
  */
 export function KgxColorPicker({
   value,

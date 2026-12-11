@@ -23,7 +23,7 @@ export const TimeRangeSelector: React.FC<TimeRangeSelectorProps> = ({
   <SegmentedControl<TimeRangePreset>
     size="sm"
     aria-label="Time range"
-    className={`haus-time-range-selector ${className}`.trim()}
+    className={`kgx-time-range-selector ${className}`.trim()}
     value={selected}
     items={presets.map((preset) => ({
       value: preset,

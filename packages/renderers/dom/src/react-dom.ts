@@ -157,7 +157,7 @@ function applyCornersCss(
   );
   if (corners.shape === 'superellipse' && maxRadius < PILL_RADIUS_THRESHOLD) {
     const exp = corners.exponent ?? 1.4;
-    target['--haus-corner-exponent'] = String(exp);
+    target['--kgx-corner-exponent'] = String(exp);
     target['cornerShape'] = `superellipse(${exp})`;
   } else if (corners.shape === 'bevel') {
     target['cornerShape'] = 'bevel';
@@ -262,7 +262,7 @@ function applyMaterialCss(
       if (primaryPass) {
         for (const [uKey, uVal] of Object.entries(primaryPass.uniforms)) {
           if (uVal.type === 'f32') {
-            target[`--haus-u-${uKey}`] = String(uVal.value);
+            target[`--kgx-u-${uKey}`] = String(uVal.value);
           }
         }
       }
@@ -379,7 +379,7 @@ export class ReactDomRenderer implements UiRenderer<React.ReactElement> {
 
     const domProps: Record<string, unknown> = {
       style,
-      'data-haus-kind': node.kind,
+      'data-kgx-kind': node.kind,
     };
 
     if (node.id) domProps.id = node.id;
@@ -388,7 +388,7 @@ export class ReactDomRenderer implements UiRenderer<React.ReactElement> {
     if (node.props.ariaLabel) domProps['aria-label'] = node.props.ariaLabel;
     if (node.props.ariaPressed !== undefined) domProps['aria-pressed'] = node.props.ariaPressed;
     if (node.props.testId) domProps['data-testid'] = node.props.testId;
-    if (shaderId) domProps['data-haus-shader'] = shaderId;
+    if (shaderId) domProps['data-kgx-shader'] = shaderId;
 
     if (node.kind === 'button') {
       domProps.type = 'button';

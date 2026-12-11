@@ -42,7 +42,7 @@ import {
   switchStyles,
 } from './support/index.js';
 
-describe('@haus/ui adapter-driven TSX + pure TS style system', () => {
+describe('@kgx/ui adapter-driven TSX + pure TS style system', () => {
   it('resolves pure TypeScript stylesheets and interactive states without CSS/SCSS', () => {
     const theme = createKgxUiTheme('dark');
     const swOn = switchStyles.resolve(theme, { checked: true, size: 'md' }, DEFAULT_VIEWPORT);
@@ -151,7 +151,7 @@ describe('@haus/ui adapter-driven TSX + pure TS style system', () => {
     expect(shaderRecords[0]?.shaders[0]?.glslSource).toContain('shade(ShaderInput');
   });
 
-  it('enforces zero direct HTML/SVG elements inside every @haus/ui TSX primitive source', () => {
+  it('enforces zero direct HTML/SVG elements inside every @kgx/ui TSX primitive source', () => {
     const primitivesDir = resolve(import.meta.dirname, '../src/primitives');
     const collectTsx = (dir: string): string[] => {
       const result: string[] = [];

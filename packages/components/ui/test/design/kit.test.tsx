@@ -29,7 +29,7 @@ import { KIT_ENVIRONMENTS, kitCases, renderCase, type KitModules } from './corpu
 
 const m: KitModules = { React, renderToStaticMarkup, ui, NativeIrHostAdapter };
 const cases = kitCases(m);
-const RIM = /data-haus-glass-rim/g;
+const RIM = /data-kgx-glass-rim/g;
 const GLASS_SHADER = 'haus.liquid-glass';
 const RAISED = 'inset 1px 1px 0px 0px rgb(255, 255, 255)';
 const SUNKEN = 'inset 1px 1px 0px 0px rgb(128, 128, 128)';

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import * as ir from '../src/index.js';
 import { captureIr } from './capture.js';
 
-const FIXTURE = resolve(import.meta.dirname, 'fixtures/haus-baseline.json');
+const FIXTURE = resolve(import.meta.dirname, 'fixtures/baseline.json');
 const HAUS_IR = process.env.KGX_CAPTURE_HAUS_IR;
 
 describe('IR preservation baseline (Haus 93580b8f)', () => {

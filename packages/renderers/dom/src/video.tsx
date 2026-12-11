@@ -92,7 +92,7 @@ export function DomVideo({
       loop={props.loop}
       controls={props.controls}
       preload={props.preload}
-      data-haus-kind="video"
+      data-kgx-kind="video"
       {...dataProps}
       onTimeUpdate={
         props.onTimeUpdate ? (event) => props.onTimeUpdate?.(wrapVideoEvent(event)) : undefined
@@ -120,7 +120,7 @@ export function DomVideo({
   return composed && Composer ? (
     <Composer
       id={props.id}
-      dataAttrs={{ ...props.dataAttrs, 'data-haus-video-composition': true }}
+      dataAttrs={{ ...props.dataAttrs, 'data-kgx-video-composition': true }}
       size={size}
       onPictureBounds={props.onPictureBounds}
       objectFit={props.objectFit}

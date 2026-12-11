@@ -83,7 +83,7 @@ export function DomVector({
         role={props.role}
         aria-label={props.ariaLabel}
         aria-hidden={props.ariaHidden}
-        data-haus-kind="vector-markup"
+        data-kgx-kind="vector-markup"
         dangerouslySetInnerHTML={{ __html: props.rawSvgMarkup }}
       />
     );
@@ -199,7 +199,7 @@ export function DomVector({
       aria-disabled={props.ariaDisabled}
       focusable={props.focusable === false ? 'false' : undefined}
       className={props.className}
-      data-haus-kind="vector"
+      data-kgx-kind="vector"
       style={mergedStyle}
       onPointerDown={
         props.onPointerDownEvent
@@ -424,7 +424,7 @@ export function DomCanvas({
       aria-valuemax={props.ariaValueMax}
       aria-valuenow={props.ariaValueNow}
       aria-valuetext={props.ariaValueText}
-      data-haus-kind="canvas"
+      data-kgx-kind="canvas"
       {...dataProps}
       onPointerEnter={props.onPointerEnter}
       onPointerLeave={props.onPointerLeave}

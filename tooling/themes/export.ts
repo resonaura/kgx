@@ -82,12 +82,12 @@ export function buildExportedThemeFamilies(): readonly ExportedThemeFamilyFile[]
     {
       family: 'mizu',
       entries: [
-        entryFromTheme('mizu-dark', ['mizu', 'mizu:dark', 'mizu-haus-dark'], mizu, {
-          palette: 'haus',
+        entryFromTheme('mizu-dark', ['mizu', 'mizu:dark', 'mizu-kazumi-dark'], mizu, {
+          palette: 'kazumi',
           appearance: 'dark',
         }),
-        entryFromTheme('mizu-light', ['mizu:light', 'mizu-haus-light'], mizu, {
-          palette: 'haus',
+        entryFromTheme('mizu-light', ['mizu:light', 'mizu-kazumi-light'], mizu, {
+          palette: 'kazumi',
           appearance: 'light',
         }),
         entryFromTheme('mizu-ocean-dark', ['mizu:ocean', 'mizu-ocean'], mizu, {

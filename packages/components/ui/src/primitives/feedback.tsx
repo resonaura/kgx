@@ -159,7 +159,7 @@ export function KgxToastRegion({
     <Box
       role="region"
       ariaLabel={ariaLabel}
-      className={['haus-toast-region', className].filter(Boolean).join(' ')}
+      className={['kgx-toast-region', className].filter(Boolean).join(' ')}
       style={baseStyles.region}
       dataKind="toast-region"
     >
@@ -181,7 +181,7 @@ function HausToastCard({
 }): React.ReactElement {
   const styles = useKgxStyles(toastStyles, item.tone);
   return (
-    <Row role="status" className="haus-toast" style={styles.card} dataKind="toast">
+    <Row role="status" className="kgx-toast" style={styles.card} dataKind="toast">
       <Box style={styles.indicator} />
       <Text style={styles.title}>{item.title}</Text>
       <Pressable ariaLabel="Dismiss notification" style={styles.closeButton} onActivate={onDismiss}>

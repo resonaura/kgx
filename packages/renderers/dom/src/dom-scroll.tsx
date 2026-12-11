@@ -16,96 +16,96 @@ import {
   resolveScrollShadowEdges,
 } from '@kgx/host';
 
-const SCROLL_SHADOW_STYLE_ATTR = 'data-haus-scroll-shadow-css';
+const SCROLL_SHADOW_STYLE_ATTR = 'data-kgx-scroll-shadow-css';
 
 /**
  * Smoothstep-matched multi-stop CSS mask with `@property` `<length>` interpolation so
  * edge fade masks appear and disappear smoothly with zero React re-renders during scroll.
  */
 export const KGX_DOM_SCROLL_SHADOW_CSS = `
-@property --haus-ss-start {
+@property --kgx-ss-start {
   syntax: '<length>';
   inherits: false;
   initial-value: 0px;
 }
-@property --haus-ss-end {
+@property --kgx-ss-end {
   syntax: '<length>';
   inherits: false;
   initial-value: 0px;
 }
-[data-haus-scroll-shadow='true'] {
-  --haus-ss-duration: ${DEFAULT_SCROLL_SHADOW_TRANSITION_MS}ms;
+[data-kgx-scroll-shadow='true'] {
+  --kgx-ss-duration: ${DEFAULT_SCROLL_SHADOW_TRANSITION_MS}ms;
   transition:
-    --haus-ss-start var(--haus-ss-duration) cubic-bezier(0.22, 1, 0.36, 1),
-    --haus-ss-end var(--haus-ss-duration) cubic-bezier(0.22, 1, 0.36, 1);
+    --kgx-ss-start var(--kgx-ss-duration) cubic-bezier(0.22, 1, 0.36, 1),
+    --kgx-ss-end var(--kgx-ss-duration) cubic-bezier(0.22, 1, 0.36, 1);
 }
-[data-haus-scroll-shadow='true'][data-haus-ss-masked='true'][data-orientation='vertical'] {
+[data-kgx-scroll-shadow='true'][data-kgx-ss-masked='true'][data-orientation='vertical'] {
   mask-image: linear-gradient(
     to bottom,
     transparent 0px,
-    rgb(0 0 0 / 0.16) calc(var(--haus-ss-start) * 0.25),
-    rgb(0 0 0 / 0.5) calc(var(--haus-ss-start) * 0.5),
-    rgb(0 0 0 / 0.84) calc(var(--haus-ss-start) * 0.75),
-    #000 var(--haus-ss-start),
-    #000 calc(100% - var(--haus-ss-end)),
-    rgb(0 0 0 / 0.84) calc(100% - var(--haus-ss-end) * 0.75),
-    rgb(0 0 0 / 0.5) calc(100% - var(--haus-ss-end) * 0.5),
-    rgb(0 0 0 / 0.16) calc(100% - var(--haus-ss-end) * 0.25),
+    rgb(0 0 0 / 0.16) calc(var(--kgx-ss-start) * 0.25),
+    rgb(0 0 0 / 0.5) calc(var(--kgx-ss-start) * 0.5),
+    rgb(0 0 0 / 0.84) calc(var(--kgx-ss-start) * 0.75),
+    #000 var(--kgx-ss-start),
+    #000 calc(100% - var(--kgx-ss-end)),
+    rgb(0 0 0 / 0.84) calc(100% - var(--kgx-ss-end) * 0.75),
+    rgb(0 0 0 / 0.5) calc(100% - var(--kgx-ss-end) * 0.5),
+    rgb(0 0 0 / 0.16) calc(100% - var(--kgx-ss-end) * 0.25),
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0px,
-    rgb(0 0 0 / 0.16) calc(var(--haus-ss-start) * 0.25),
-    rgb(0 0 0 / 0.5) calc(var(--haus-ss-start) * 0.5),
-    rgb(0 0 0 / 0.84) calc(var(--haus-ss-start) * 0.75),
-    #000 var(--haus-ss-start),
-    #000 calc(100% - var(--haus-ss-end)),
-    rgb(0 0 0 / 0.84) calc(100% - var(--haus-ss-end) * 0.75),
-    rgb(0 0 0 / 0.5) calc(100% - var(--haus-ss-end) * 0.5),
-    rgb(0 0 0 / 0.16) calc(100% - var(--haus-ss-end) * 0.25),
+    rgb(0 0 0 / 0.16) calc(var(--kgx-ss-start) * 0.25),
+    rgb(0 0 0 / 0.5) calc(var(--kgx-ss-start) * 0.5),
+    rgb(0 0 0 / 0.84) calc(var(--kgx-ss-start) * 0.75),
+    #000 var(--kgx-ss-start),
+    #000 calc(100% - var(--kgx-ss-end)),
+    rgb(0 0 0 / 0.84) calc(100% - var(--kgx-ss-end) * 0.75),
+    rgb(0 0 0 / 0.5) calc(100% - var(--kgx-ss-end) * 0.5),
+    rgb(0 0 0 / 0.16) calc(100% - var(--kgx-ss-end) * 0.25),
     transparent 100%
   );
 }
-[data-haus-scroll-shadow='true'][data-haus-ss-masked='true'][data-orientation='horizontal'] {
+[data-kgx-scroll-shadow='true'][data-kgx-ss-masked='true'][data-orientation='horizontal'] {
   mask-image: linear-gradient(
     to right,
     transparent 0px,
-    rgb(0 0 0 / 0.16) calc(var(--haus-ss-start) * 0.25),
-    rgb(0 0 0 / 0.5) calc(var(--haus-ss-start) * 0.5),
-    rgb(0 0 0 / 0.84) calc(var(--haus-ss-start) * 0.75),
-    #000 var(--haus-ss-start),
-    #000 calc(100% - var(--haus-ss-end)),
-    rgb(0 0 0 / 0.84) calc(100% - var(--haus-ss-end) * 0.75),
-    rgb(0 0 0 / 0.5) calc(100% - var(--haus-ss-end) * 0.5),
-    rgb(0 0 0 / 0.16) calc(100% - var(--haus-ss-end) * 0.25),
+    rgb(0 0 0 / 0.16) calc(var(--kgx-ss-start) * 0.25),
+    rgb(0 0 0 / 0.5) calc(var(--kgx-ss-start) * 0.5),
+    rgb(0 0 0 / 0.84) calc(var(--kgx-ss-start) * 0.75),
+    #000 var(--kgx-ss-start),
+    #000 calc(100% - var(--kgx-ss-end)),
+    rgb(0 0 0 / 0.84) calc(100% - var(--kgx-ss-end) * 0.75),
+    rgb(0 0 0 / 0.5) calc(100% - var(--kgx-ss-end) * 0.5),
+    rgb(0 0 0 / 0.16) calc(100% - var(--kgx-ss-end) * 0.25),
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0px,
-    rgb(0 0 0 / 0.16) calc(var(--haus-ss-start) * 0.25),
-    rgb(0 0 0 / 0.5) calc(var(--haus-ss-start) * 0.5),
-    rgb(0 0 0 / 0.84) calc(var(--haus-ss-start) * 0.75),
-    #000 var(--haus-ss-start),
-    #000 calc(100% - var(--haus-ss-end)),
-    rgb(0 0 0 / 0.84) calc(100% - var(--haus-ss-end) * 0.75),
-    rgb(0 0 0 / 0.5) calc(100% - var(--haus-ss-end) * 0.5),
-    rgb(0 0 0 / 0.16) calc(100% - var(--haus-ss-end) * 0.25),
+    rgb(0 0 0 / 0.16) calc(var(--kgx-ss-start) * 0.25),
+    rgb(0 0 0 / 0.5) calc(var(--kgx-ss-start) * 0.5),
+    rgb(0 0 0 / 0.84) calc(var(--kgx-ss-start) * 0.75),
+    #000 var(--kgx-ss-start),
+    #000 calc(100% - var(--kgx-ss-end)),
+    rgb(0 0 0 / 0.84) calc(100% - var(--kgx-ss-end) * 0.75),
+    rgb(0 0 0 / 0.5) calc(100% - var(--kgx-ss-end) * 0.5),
+    rgb(0 0 0 / 0.16) calc(100% - var(--kgx-ss-end) * 0.25),
     transparent 100%
   );
 }
-[data-haus-scroll-shadow='true'][data-haus-ss-static='true'] {
+[data-kgx-scroll-shadow='true'][data-kgx-ss-static='true'] {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-haus-scroll-shadow='true'] {
+  [data-kgx-scroll-shadow='true'] {
     transition: none;
   }
 }
 `.trim();
 
-/** Idempotently appends the `@haus/ui` smooth scroll-shadow stylesheet into `<head>`. */
+/** Idempotently appends the `@kgx/ui` smooth scroll-shadow stylesheet into `<head>`. */
 export function ensureDomScrollShadowStyle(doc?: Document): void {
   const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
   if (!targetDoc?.head) return;
@@ -153,10 +153,10 @@ export function DomScrollView({
       clearUnmaskTimer();
       if (lastAppliedRef.current.start !== '0px' || lastAppliedRef.current.end !== '0px') {
         lastAppliedRef.current = { start: '0px', end: '0px' };
-        el.style.setProperty('--haus-ss-start', '0px');
-        el.style.setProperty('--haus-ss-end', '0px');
+        el.style.setProperty('--kgx-ss-start', '0px');
+        el.style.setProperty('--kgx-ss-end', '0px');
       }
-      delete el.dataset.hausSsMasked;
+      delete el.dataset.kgxSsMasked;
       return;
     }
     const offsetPx = orientation === 'horizontal' ? el.scrollLeft : el.scrollTop;
@@ -174,29 +174,29 @@ export function DomScrollView({
     const masked = targets.startPx > 0.5 || targets.endPx > 0.5;
     if (masked) {
       clearUnmaskTimer();
-      el.dataset.hausSsMasked = 'true';
+      el.dataset.kgxSsMasked = 'true';
     } else if (
-      el.dataset.hausSsStatic === 'true' ||
+      el.dataset.kgxSsStatic === 'true' ||
       transitionMs <= 0 ||
-      el.dataset.hausSsMasked !== 'true'
+      el.dataset.kgxSsMasked !== 'true'
     ) {
       clearUnmaskTimer();
-      delete el.dataset.hausSsMasked;
+      delete el.dataset.kgxSsMasked;
     } else if (unmaskTimerRef.current === null) {
       unmaskTimerRef.current = setTimeout(() => {
         unmaskTimerRef.current = null;
-        if (ref.current === el) delete el.dataset.hausSsMasked;
+        if (ref.current === el) delete el.dataset.kgxSsMasked;
       }, transitionMs);
     }
     const nextStart = `${targets.startPx.toFixed(2)}px`;
     const nextEnd = `${targets.endPx.toFixed(2)}px`;
     if (lastAppliedRef.current.start !== nextStart) {
       lastAppliedRef.current.start = nextStart;
-      el.style.setProperty('--haus-ss-start', nextStart);
+      el.style.setProperty('--kgx-ss-start', nextStart);
     }
     if (lastAppliedRef.current.end !== nextEnd) {
       lastAppliedRef.current.end = nextEnd;
-      el.style.setProperty('--haus-ss-end', nextEnd);
+      el.style.setProperty('--kgx-ss-end', nextEnd);
     }
   }, [orientation, size, shadowActive, edges.start, edges.end, transitionMs, clearUnmaskTimer]);
 
@@ -204,14 +204,14 @@ export function DomScrollView({
     ensureDomScrollShadowStyle(ref.current?.ownerDocument);
     const el = ref.current;
     if (!el) return undefined;
-    el.dataset.hausSsStatic = 'true';
+    el.dataset.kgxSsStatic = 'true';
     syncMask();
     if (transitionMs === 0 || typeof requestAnimationFrame !== 'function') {
-      if (transitionMs > 0) delete el.dataset.hausSsStatic;
+      if (transitionMs > 0) delete el.dataset.kgxSsStatic;
       return undefined;
     }
     const raf = requestAnimationFrame(() => {
-      if (ref.current === el) delete el.dataset.hausSsStatic;
+      if (ref.current === el) delete el.dataset.kgxSsStatic;
     });
     return () => cancelAnimationFrame(raf);
   }, [syncMask, transitionMs]);
@@ -264,7 +264,7 @@ export function DomScrollView({
   );
 
   const shadowVars = shadowActive
-    ? ({ '--haus-ss-duration': `${transitionMs}ms` } as React.CSSProperties)
+    ? ({ '--kgx-ss-duration': `${transitionMs}ms` } as React.CSSProperties)
     : undefined;
 
   return (
@@ -279,9 +279,9 @@ export function DomScrollView({
         syncMask();
         props.onScroll?.();
       }}
-      data-haus-kind="scroll"
+      data-kgx-kind="scroll"
       data-orientation={orientation}
-      data-haus-scroll-shadow={shadowActive ? 'true' : undefined}
+      data-kgx-scroll-shadow={shadowActive ? 'true' : undefined}
       style={{
         overflowX: orientation === 'horizontal' ? 'auto' : 'hidden',
         overflowY: orientation === 'vertical' ? 'auto' : 'hidden',

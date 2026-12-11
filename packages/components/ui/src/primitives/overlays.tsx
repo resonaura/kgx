@@ -234,7 +234,7 @@ export function KgxDialog({
       >
         {scrollable ? (
           <KgxScrollArea
-            className="haus-dialog-scroll"
+            className="kgx-dialog-scroll"
             orientation="vertical"
             size={24}
             hideScrollBar
@@ -305,8 +305,8 @@ export function KgxDialog({
         ariaModal
         ariaLabel={title}
         dataKind="modal"
-        dataAttrs={{ 'data-haus-glass-rim': 'managed' }}
-        className={['haus-dialog', className].filter(Boolean).join(' ')}
+        dataAttrs={{ 'data-kgx-glass-rim': 'managed' }}
+        className={['kgx-dialog', className].filter(Boolean).join(' ')}
         style={closing ? composeStyles(panel, { pointerEvents: 'none' }) : panel}
         motion={dialogPanelMotion(closing, motionPreset)}
         stopPropagation

@@ -5,21 +5,21 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-const RESET_STYLE_ATTR = 'data-haus-ui-reset';
+const RESET_STYLE_ATTR = 'data-kgx-ui-reset';
 
 /**
  * Zero-specificity (`:where(...)`) full browser UA reset for all semantic HTML tags
- * emitted by `@haus/ui`'s DOM host adapter. Because `:where(...)` carries `(0, 0, 0)`
- * specificity, inline `@haus/ui` styles and component/utility layers always win cleanly
+ * emitted by `@kgx/ui`'s DOM host adapter. Because `:where(...)` carries `(0, 0, 0)`
+ * specificity, inline `@kgx/ui` styles and component/utility layers always win cleanly
  * without UA margins, button chrome, list bullets, or fieldset borders leaking through.
  */
 export const KGX_DOM_RESET_CSS = `
-@property --haus-mask-from { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
-@property --haus-mask-to { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
-@property --haus-mask-top { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --haus-mask-right { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --haus-mask-bottom { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --haus-mask-left { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --kgx-mask-from { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --kgx-mask-to { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@property --kgx-mask-top { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --kgx-mask-right { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --kgx-mask-bottom { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --kgx-mask-left { syntax: '<number>'; inherits: false; initial-value: 1; }
 :where(*, *::before, *::after) {
   box-sizing: border-box;
   border: 0 solid transparent;
@@ -112,7 +112,7 @@ export const KGX_DOM_PULSE_CSS =
 /** What `ensureDomResetStyle` injects: the Haus reset, then KGX additions. */
 export const DOM_RESET_STYLESHEET = `${KGX_DOM_RESET_CSS}\n${KGX_DOM_PLACEHOLDER_CSS}\n${KGX_DOM_PULSE_CSS}`;
 
-/** Idempotently prepends the zero-specificity `@haus/ui` DOM tag reset into `<head>`. */
+/** Idempotently prepends the zero-specificity `@kgx/ui` DOM tag reset into `<head>`. */
 export function ensureDomResetStyle(doc?: Document): void {
   const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
   if (!targetDoc?.head) return;

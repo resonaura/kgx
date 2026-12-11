@@ -442,7 +442,7 @@ export class UiTheme {
   }
 }
 
-/** Standard OOP contract implemented by every renderer-agnostic component blueprint in `@haus/ui`. */
+/** Standard OOP contract implemented by every renderer-agnostic component blueprint in `@kgx/ui`. */
 export interface UiComponent<TProps> {
   readonly name: string;
   build(props: TProps, theme: UiTheme, viewport: ViewportMetrics): UiNode;

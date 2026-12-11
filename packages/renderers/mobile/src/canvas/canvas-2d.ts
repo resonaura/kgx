@@ -137,7 +137,7 @@ export class ReactNativeCanvas2dContext {
   }
 
   createLinearGradient(x0: number, y0: number, x1: number, y1: number): CanvasGradientLike {
-    const id = `haus-rn-g-${this.nextGradId++}`;
+    const id = `kgx-rn-g-${this.nextGradId++}`;
     const stops: Array<{ readonly offset: number; readonly color: string }> = [];
     const grad: CanvasGradientLike = {
       id,

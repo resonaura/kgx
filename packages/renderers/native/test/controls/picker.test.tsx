@@ -233,7 +233,7 @@ describe('Combobox and Select Liquid Glass, ScrollShadow, adaptive placement, an
       ),
     );
     expect(domSelectHtml).toContain('id="dom-select-popover"');
-    expect(domSelectHtml).toContain('data-haus-kind="popover"');
+    expect(domSelectHtml).toContain('data-kgx-kind="popover"');
     expect(domSelectHtml).toContain('background-color:rgba(26, 26, 26, 0.84)');
     expect(domSelectHtml).toContain('backdrop-filter:blur(');
     expect(domSelectHtml).not.toMatch(/id="dom-select-popover"[^>]*box-shadow/);
@@ -305,9 +305,9 @@ describe('Combobox and Select Liquid Glass, ScrollShadow, adaptive placement, an
         }),
       ),
     );
-    expect(domComboHtml).toContain('data-haus-scroll-shadow="true"');
+    expect(domComboHtml).toContain('data-kgx-scroll-shadow="true"');
     expect(domComboHtml).toContain('data-orientation="vertical"');
-    expect(domComboHtml).toContain('--haus-ss-duration:180ms');
+    expect(domComboHtml).toContain('--kgx-ss-duration:180ms');
     expect(domComboHtml).toContain('scrollbar-width:none');
   });
 

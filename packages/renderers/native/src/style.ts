@@ -417,7 +417,7 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
   return resolved;
 }
 
-/** Converts any `@haus/ui` `UiStyleSpec` into a native KazumiGX compositor `StyleDesc`. */
+/** Converts any `@kgx/ui` `UiStyleSpec` into a native KazumiGX compositor `StyleDesc`. */
 export function styleFor(style: UiStyleSpec | undefined, context: RenderContext): StyleDesc {
   const base = buildSingleStyle(style, context);
   const hover = overlayStyleDesc(style?.states?.hover, context);

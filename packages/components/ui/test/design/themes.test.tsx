@@ -28,7 +28,7 @@ import { kitCases, renderCase, type KitEnvironment, type KitModules } from './co
 const m: KitModules = { React, renderToStaticMarkup, ui, NativeIrHostAdapter };
 const cases = kitCases(m);
 const h = React.createElement;
-const RIM = 'data-haus-glass-rim';
+const RIM = 'data-kgx-glass-rim';
 const GLASS_SHADER = 'haus.liquid-glass';
 const THEMES: readonly KgxTheme[] = [base, mizu, classic, luna, aero, metro, shadcn, heroui];
 

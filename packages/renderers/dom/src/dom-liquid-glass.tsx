@@ -109,10 +109,10 @@ export function useLiquidGlassSurface<TElement extends HTMLElement = HTMLElement
       backgroundColor: resolvedShader.fallbackBackgroundColor,
       backdropFilter: resolvedShader.fallbackBackdropFilter || undefined,
       WebkitBackdropFilter: resolvedShader.fallbackBackdropFilter || undefined,
-      '--haus-lg-bevel-width': `${settings.edgeWidth}px`,
-      '--haus-lg-refraction': String(settings.refractionStrength),
-      '--haus-lg-dispersion': String(settings.dispersion),
-      '--haus-lg-blur-radius': `${Math.round(effectiveBlurRadius)}px`,
+      '--kgx-lg-bevel-width': `${settings.edgeWidth}px`,
+      '--kgx-lg-refraction': String(settings.refractionStrength),
+      '--kgx-lg-dispersion': String(settings.dispersion),
+      '--kgx-lg-blur-radius': `${Math.round(effectiveBlurRadius)}px`,
     };
     return styleMap;
   }, [effectiveBlurRadius, resolvedShader, settings]);

@@ -43,7 +43,7 @@ describe('masks', () => {
       context,
     ).style as Record<string, string>;
     expect(linear.maskImage).toContain('linear-gradient(90deg');
-    expect(linear.maskImage).toContain('var(--haus-mask-from, 0%)');
+    expect(linear.maskImage).toContain('var(--kgx-mask-from, 0%)');
     expect(linear.WebkitMaskImage).toBe(linear.maskImage);
     const radial = compileStyleToReactCss(
       {
@@ -61,8 +61,8 @@ describe('masks', () => {
     const style = compileStyleToReactCss({ mask: new EdgeMask({ left: 24, right: 24 }) }, context)
       .style as Record<string, string>;
     expect(style.maskComposite).toBe('intersect');
-    expect(style.maskImage).toContain('24px * var(--haus-mask-left, 1)');
-    expect(KGX_DOM_RESET_CSS).toContain('@property --haus-mask-left');
+    expect(style.maskImage).toContain('24px * var(--kgx-mask-left, 1)');
+    expect(KGX_DOM_RESET_CSS).toContain('@property --kgx-mask-left');
   });
 
   it('merges, serializes and maps masks to KazumiGX edge fades', () => {

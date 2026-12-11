@@ -1,5 +1,5 @@
 {
- "haus/dark/false": {
+ "kazumi/dark/false": {
   "control": {
    "kind": "shader",
    "passes": [
@@ -203,7 +203,7 @@
    }
   }
  },
- "haus/dark/true": {
+ "kazumi/dark/true": {
   "control": {
    "kind": "solid",
    "color": {
@@ -225,7 +225,7 @@
    }
   }
  },
- "haus/light/false": {
+ "kazumi/light/false": {
   "control": {
    "kind": "shader",
    "passes": [
@@ -429,7 +429,7 @@
    }
   }
  },
- "haus/light/true": {
+ "kazumi/light/true": {
   "control": {
    "kind": "solid",
    "color": {

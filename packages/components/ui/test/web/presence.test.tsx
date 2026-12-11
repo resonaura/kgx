@@ -28,7 +28,7 @@ afterEach(() => {
 describe('PresenceGrid', () => {
   it('wraps each keyed child and keeps the caller grid class', () => {
     const { container } = mount(grid(['a', 'b', 'c']));
-    const root = container.querySelector<HTMLElement>('[data-haus-kind="presence-grid"]');
+    const root = container.querySelector<HTMLElement>('[data-kgx-kind="presence-grid"]');
     expect(root?.className).toBe('tiles');
     expect(root?.style.position).toBe('relative');
     expect(labels(container)).toEqual(['a', 'b', 'c']);

@@ -96,14 +96,14 @@ function clampAlpha(value: number): number {
 }
 
 /**
- * Stop positions are expressed through `--haus-mask-from` / `--haus-mask-to` (registered
+ * Stop positions are expressed through `--kgx-mask-from` / `--kgx-mask-to` (registered
  * `<percentage>` properties), so motion can wipe or reveal a mask by animating them.
  */
 function stopCss(stops: readonly MaskStop[]): string {
   return stops
     .map(
       (stop) =>
-        `rgba(0, 0, 0, ${clampAlpha(stop.alpha)}) calc(var(--haus-mask-from, 0%) + (var(--haus-mask-to, 100%) - var(--haus-mask-from, 0%)) * ${Number(stop.offset.toFixed(4))})`,
+        `rgba(0, 0, 0, ${clampAlpha(stop.alpha)}) calc(var(--kgx-mask-from, 0%) + (var(--kgx-mask-to, 100%) - var(--kgx-mask-from, 0%)) * ${Number(stop.offset.toFixed(4))})`,
     )
     .join(', ');
 }
@@ -127,7 +127,7 @@ export function maskToCss(mask: MaskIR): MaskCss | undefined {
         if (size && size > 0) {
           // The registered strength property lets motion fade each edge in or out.
           layers.push(
-            `linear-gradient(${direction}, transparent 0, #000 calc(${size}px * var(--haus-mask-${side}, 1)))`,
+            `linear-gradient(${direction}, transparent 0, #000 calc(${size}px * var(--kgx-mask-${side}, 1)))`,
           );
         }
       };

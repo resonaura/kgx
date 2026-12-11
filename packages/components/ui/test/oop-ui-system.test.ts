@@ -50,7 +50,7 @@ function createContext(overrides?: Partial<RenderContext['viewport']>): RenderCo
   };
 }
 
-describe('@haus/ui cross-renderer OOP UI system', () => {
+describe('@kgx/ui cross-renderer OOP UI system', () => {
   it('compiles Tailwind + HeroUI utilities into renderer-agnostic UiStyleSpec IR', () => {
     const tw = new TailwindAstCompiler();
     const spec = tw.compileClassList(
@@ -148,9 +148,9 @@ describe('@haus/ui cross-renderer OOP UI system', () => {
     // 1. React DOM Renderer
     const domRenderer = new ReactDomRenderer();
     const domElement = domRenderer.render(tree, ctx);
-    expect(domElement.props['data-haus-shader']).toBe('haus.liquid-glass.v1');
+    expect(domElement.props['data-kgx-shader']).toBe('haus.liquid-glass.v1');
     expect(domElement.props.style.backdropFilter).toContain('blur(24px)');
-    expect(domElement.props.style['--haus-corner-exponent']).toBe('1.4');
+    expect(domElement.props.style['--kgx-corner-exponent']).toBe('1.4');
 
     // Reduced transparency fallback disables backdropFilter cleanly
     const reducedCtx = createContext({ reducedTransparency: true });
@@ -173,7 +173,7 @@ describe('@haus/ui cross-renderer OOP UI system', () => {
     // 3. Rust wgpu/Taffy & C++ Skia/Yoga Native Scene Graph IR
     const nativeRenderer = new NativeSceneGraphRenderer();
     const ir = nativeRenderer.render(tree, ctx);
-    expect(ir.schema).toBe('haus.ui.ir/v1');
+    expect(ir.schema).toBe('kgx.ui.ir/v1');
     expect(ir.nodes.length).toBe(3);
     expect(ir.shaders.length).toBe(2);
     expect(ir.shaders[0]?.shaderId).toBe('haus.liquid-glass.v1');

@@ -169,7 +169,7 @@ export function SegmentsEngine<T extends string = string>({
       ariaLabel={ariaLabel}
       className={className}
       dataKind={segmented ? 'segmented' : 'tab-bar'}
-      dataAttrs={hasCustomMaterial ? { 'data-haus-segment-backdrop': 'glass' } : undefined}
+      dataAttrs={hasCustomMaterial ? { 'data-kgx-segment-backdrop': 'glass' } : undefined}
       style={composeStyles(
         {
           layout: {
@@ -197,7 +197,7 @@ export function SegmentsEngine<T extends string = string>({
       {backdropGlassMaterial && skin.kind('track') === 'default' && (
         <Box
           ariaHidden
-          dataAttrs={{ 'data-haus-segment-backdrop': 'glass' }}
+          dataAttrs={{ 'data-kgx-segment-backdrop': 'glass' }}
           style={{
             layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
             material: backdropGlassMaterial,

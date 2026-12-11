@@ -112,8 +112,8 @@ describe('Liquid Glass subtle magnification, 8-rook edge supersampling, Switch r
   });
 
   it('adapts colored controls to active theme and swaps SegmentedControl dark track/thumb while keeping light mode intact', () => {
-    const hausDark = createKgxUiTheme('dark', Theme.preset('haus'));
-    const hausLight = createKgxUiTheme('light', Theme.preset('haus'));
+    const hausDark = createKgxUiTheme('dark', Theme.preset('kazumi'));
+    const hausLight = createKgxUiTheme('light', Theme.preset('kazumi'));
     const oceanDark = createKgxUiTheme('dark', Theme.preset('ocean'));
     const warmLight = createKgxUiTheme('light', Theme.preset('warm'));
 
@@ -149,7 +149,7 @@ describe('Liquid Glass subtle magnification, 8-rook edge supersampling, Switch r
     );
     expect(darkOnlySegHtml).toContain('linear-gradient(155deg');
     expect(darkOnlySegHtml).toContain('rgba(255, 255, 255, 0.15)');
-    expect(darkOnlySegHtml.match(/data-haus-glass-rim="pill"/g)).toHaveLength(2);
+    expect(darkOnlySegHtml.match(/data-kgx-glass-rim="pill"/g)).toHaveLength(2);
 
     const darkKitHtml = renderToStaticMarkup(
       h(
@@ -168,7 +168,7 @@ describe('Liquid Glass subtle magnification, 8-rook edge supersampling, Switch r
     );
     expect(lightSegHtml).toContain('rgba(118, 118, 128, 0.12)');
     expect(lightSegHtml).toContain('rgb(255, 255, 255)');
-    expect(lightSegHtml.match(/data-haus-glass-rim="pill"/g)).toHaveLength(1);
+    expect(lightSegHtml.match(/data-kgx-glass-rim="pill"/g)).toHaveLength(1);
   });
 
   it('tracks DOM box drags across window and commits release outside element bounds without mouseleave cancel', () => {

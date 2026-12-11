@@ -55,7 +55,7 @@ export function ChartTooltipOverlay({
   tooltip,
   containerWidth,
   containerHeight,
-  idPrefix = 'haus-chart',
+  idPrefix = 'kgx-chart',
 }: ChartTooltipOverlayProps): React.ReactElement | null {
   const ctx = useKgxUi();
   const isDark = ctx.theme.mode === 'dark';

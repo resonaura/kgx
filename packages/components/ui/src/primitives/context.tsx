@@ -328,8 +328,8 @@ export function KgxUiProvider({
     for (const [key, val] of Object.entries(vars)) {
       root.style.setProperty(key, val);
     }
-    if (vars['--haus-text-primary']) {
-      root.style.color = vars['--haus-text-primary'];
+    if (vars['--kgx-text-primary']) {
+      root.style.color = vars['--kgx-text-primary'];
     }
     root.style.colorScheme = resolvedMode;
     return undefined;

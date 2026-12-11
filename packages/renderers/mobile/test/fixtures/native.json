@@ -198,7 +198,7 @@
   ]
  },
  "scene/dark": {
-  "schema": "haus.ui.ir/v1",
+  "schema": "kgx.ui.ir/v1",
   "themeMode": "dark",
   "viewport": {
    "width": 1280,
@@ -1584,7 +1584,7 @@
   ]
  },
  "scene/light": {
-  "schema": "haus.ui.ir/v1",
+  "schema": "kgx.ui.ir/v1",
   "themeMode": "light",
   "viewport": {
    "width": 1280,

@@ -18,8 +18,8 @@ import type { ChartScene } from '../src/core/scene.js';
 import type { KgxChartSpec } from '../src/core/types.js';
 
 const NOW = Date.UTC(2026, 11, 6, 19, 0, 0);
-const darkUi = Theme.preset('haus').forAppearance('dark');
-const lightUi = Theme.preset('haus').forAppearance('light');
+const darkUi = Theme.preset('kazumi').forAppearance('dark');
+const lightUi = Theme.preset('kazumi').forAppearance('light');
 const oceanUi = Theme.preset('ocean').forAppearance('dark');
 
 describe('Extreme-dataset chart performance & aggregation', () => {
@@ -230,7 +230,7 @@ describe('Hover morphing, animated tooltip, EdgeMask & accent sparklines', () =>
     const tooltipHtml = renderToStaticMarkup(
       React.createElement(
         KgxUiProvider,
-        { mode: 'dark', theme: Theme.preset('haus') },
+        { mode: 'dark', theme: Theme.preset('kazumi') },
         React.createElement(ChartTooltipOverlay, {
           idPrefix: 't-hover',
           tooltip: {
@@ -272,7 +272,7 @@ describe('Hover morphing, animated tooltip, EdgeMask & accent sparklines', () =>
     const sparkHtml = renderToStaticMarkup(
       React.createElement(
         KgxUiProvider,
-        { mode: 'light', theme: Theme.preset('haus') },
+        { mode: 'light', theme: Theme.preset('kazumi') },
         React.createElement(LiveSparkline, {
           samples: samples.map((s) => ({ time: s.time, value: s.cpu })),
           color: 'accent',

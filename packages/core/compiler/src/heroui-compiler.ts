@@ -41,7 +41,7 @@ export interface ParsedHeroUiTvRecipe {
 /**
  * Pure TypeScript OOP compiler that ingests HeroUI v3 `.css` / `.styles.ts` and
  * Haus theme SCSS sources, converting their `@apply` Tailwind directives, CSS variables,
- * and `tv({...})` variant trees into `@haus/ui` `UiStyleSpec` and `StyleRecipe` definitions.
+ * and `tv({...})` variant trees into `@kgx/ui` `UiStyleSpec` and `StyleRecipe` definitions.
  */
 export class HeroUiSourceCompiler {
   private readonly tailwind: TailwindAstCompiler;

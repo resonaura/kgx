@@ -101,7 +101,7 @@ export class DomShaderBackdropManager {
     if (binding.filterKey) {
       this.releaseFilter(binding.filterKey);
     }
-    el.removeAttribute('data-haus-shader-filter');
+    el.removeAttribute('data-kgx-shader-filter');
     if (restoreFallback) {
       const fb = binding.resolved.fallbackBackdropFilter;
       el.style.backdropFilter = fb;
@@ -139,7 +139,7 @@ export class DomShaderBackdropManager {
     if (!host) return null;
     const svg = this.doc.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('data-haus-shader-defs', 'live');
+    svg.setAttribute('data-kgx-shader-defs', 'live');
     svg.style.position = 'fixed';
     svg.style.left = '-9999px';
     svg.style.top = '-9999px';
@@ -177,7 +177,7 @@ export class DomShaderBackdropManager {
     }
     const defs = this.ensureDefs();
     if (!defs) return null;
-    const id = `haus-sb-${this.nextFilterSeq++}`;
+    const id = `kgx-sb-${this.nextFilterSeq++}`;
     const element = this.doc.createElementNS(SVG_NS, 'filter');
     defs.appendChild(element);
     const record: ActiveFilterRecord = { id, element, refCount: 1 };
@@ -202,7 +202,7 @@ export class DomShaderBackdropManager {
       binding.filterId = null;
       binding.appliedFilterCss = null;
     }
-    el.removeAttribute('data-haus-shader-filter');
+    el.removeAttribute('data-kgx-shader-filter');
     const fb = binding.resolved.fallbackBackdropFilter;
     if (el.style.backdropFilter !== fb) {
       el.style.backdropFilter = fb;
@@ -257,8 +257,8 @@ export class DomShaderBackdropManager {
     if (el.style.backgroundColor !== 'transparent') {
       el.style.backgroundColor = 'transparent';
     }
-    if (el.getAttribute('data-haus-shader-filter') !== filterId) {
-      el.setAttribute('data-haus-shader-filter', filterId);
+    if (el.getAttribute('data-kgx-shader-filter') !== filterId) {
+      el.setAttribute('data-kgx-shader-filter', filterId);
     }
   }
 }

@@ -37,7 +37,7 @@ export function ChartSurface({
 }: ChartSurfaceProps): React.ReactElement {
   const ctx = useKgxUi();
   const autoId = React.useId().replaceAll(/[^a-zA-Z0-9_-]/g, '');
-  const baseId = id ?? `haus-chart-${autoId}`;
+  const baseId = id ?? `kgx-chart-${autoId}`;
 
   const [measuredWidth, setMeasuredWidth] = React.useState<number>(
     explicitWidth ?? DEFAULT_FALLBACK_WIDTH,

@@ -75,7 +75,7 @@ import { createLensMaterial, THUMB_SHADOWS } from '../../src/tokens/controls.js'
 
 const h = React.createElement;
 
-describe('@haus/ui unified controls, physics, theme tokens, and cross-host rendering', () => {
+describe('@kgx/ui unified controls, physics, theme tokens, and cross-host rendering', () => {
   it('integrates glass and control tokens into the unified Theme across dark, light, and presets', () => {
     const dark = createKgxUiTheme('dark');
     const light = createKgxUiTheme('light');
@@ -107,10 +107,10 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
       expect(ocean.color(token)).toBeDefined();
     }
 
-    const cssVars = resolveThemeCssVariables(Theme.preset('haus'), 'dark');
-    expect(cssVars['--haus-switch-on']).toBeDefined();
-    expect(cssVars['--haus-control-accent']).toBeDefined();
-    expect(cssVars['--haus-tab-selection']).toBeDefined();
+    const cssVars = resolveThemeCssVariables(Theme.preset('kazumi'), 'dark');
+    expect(cssVars['--kgx-switch-on']).toBeDefined();
+    expect(cssVars['--kgx-control-accent']).toBeDefined();
+    expect(cssVars['--kgx-tab-selection']).toBeDefined();
 
     expect(SWITCH_SIZES.md).toMatchObject({
       width: 62,
@@ -131,7 +131,7 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
     });
   });
 
-  it('keeps @haus/ui source free of upstream brand naming', () => {
+  it('keeps @kgx/ui source free of upstream brand naming', () => {
     const srcRoot = resolve(import.meta.dirname, '../../src');
     const collect = (dir: string): string[] => {
       const out: string[] = [];
@@ -149,7 +149,7 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
       const content = readFileSync(file, 'utf8');
       expect(
         content.toLowerCase(),
-        `${file} must not reference glisse inside @haus/ui`,
+        `${file} must not reference glisse inside @kgx/ui`,
       ).not.toContain('glisse');
     }
   });
@@ -401,7 +401,7 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
     const domHtml = renderToStaticMarkup(h(KgxUiProvider, { mode: 'dark' }, buildSuite()));
     expect(domHtml).toContain('kit-seg-day');
     expect(domHtml).toContain('kit-tabs-home');
-    expect(domHtml).toContain('data-haus-glass-rim="pill"');
+    expect(domHtml).toContain('data-kgx-glass-rim="pill"');
     expect(domHtml).not.toContain('inset 0 ');
     expect(domHtml).toContain('Remove accessory?');
     expect(domHtml).toContain('Scene Settings');

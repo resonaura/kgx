@@ -14,7 +14,7 @@ import {
 } from '../src/index.js';
 import { capture, type DomModules } from './corpus.js';
 
-const FIXTURE = resolve(import.meta.dirname, 'fixtures/haus-dom.json');
+const FIXTURE = resolve(import.meta.dirname, 'fixtures/dom.json');
 const HAUS_ROOT = process.env.KGX_CAPTURE_HAUS_ROOT;
 
 async function load<T>(path: string): Promise<T> {

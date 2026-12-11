@@ -49,7 +49,7 @@ export function DomImage({
               })
           : undefined
       }
-      data-haus-kind="image"
+      data-kgx-kind="image"
       style={mergedStyle}
     />
   );

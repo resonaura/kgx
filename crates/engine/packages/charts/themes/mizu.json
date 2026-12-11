@@ -6,7 +6,7 @@
       "aliases": [
         "mizu",
         "mizu:dark",
-        "mizu-haus-dark"
+        "mizu-kazumi-dark"
       ],
       "data": {
         "schemaVersion": 1,
@@ -15,7 +15,7 @@
         "family": "mizu",
         "variant": null,
         "appearance": "dark",
-        "paletteId": "haus",
+        "paletteId": "kazumi",
         "materialPolicy": "glass",
         "overlayPolicy": null,
         "densityId": null,
@@ -1262,7 +1262,7 @@
       "slug": "mizu-light",
       "aliases": [
         "mizu:light",
-        "mizu-haus-light"
+        "mizu-kazumi-light"
       ],
       "data": {
         "schemaVersion": 1,
@@ -1271,7 +1271,7 @@
         "family": "mizu",
         "variant": null,
         "appearance": "light",
-        "paletteId": "haus",
+        "paletteId": "kazumi",
         "materialPolicy": "glass",
         "overlayPolicy": null,
         "densityId": null,

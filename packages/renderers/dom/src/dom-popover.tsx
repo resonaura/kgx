@@ -247,10 +247,10 @@ export function DomPopover({
       id={props.id}
       role="dialog"
       className={props.className}
-      data-haus-kind="popover"
+      data-kgx-kind="popover"
       data-placement={resolvedPlacement}
       data-closing={closing ? 'true' : undefined}
-      data-haus-shader={surfaceShaderId}
+      data-kgx-shader={surfaceShaderId}
       style={{
         ...cleanSurfaceCss,
         transformOrigin,
@@ -266,7 +266,7 @@ export function DomPopover({
   ) : null;
 
   return (
-    <div ref={anchorRef} data-haus-kind="popover-anchor" style={anchorCss}>
+    <div ref={anchorRef} data-kgx-kind="popover-anchor" style={anchorCss}>
       {props.trigger}
       {surfaceElement ? (portal ? portal(surfaceElement) : surfaceElement) : null}
     </div>

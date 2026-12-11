@@ -66,7 +66,7 @@ entry points return **straight alpha** sRGB `vec4<f32>`; `kgx_shader_fragment` m
 
 `crates/engine/packages/native/src/shaders/liquid-glass.wgsl` is the continuous-superellipse
 optical glass pass, drawn with `.samples_backdrop(true).custom_shape_alpha(true)` and pre-blurred
-through `ShaderInstance::backdrop_blur(...)`. The shader id keeps its Haus name until K5.3.
+through `ShaderInstance::backdrop_blur(...)`. Wire id stays `haus.liquid-glass.v1` with `kgx.*` aliases (`PRESERVATION.md`).
 
 - **Shape and normal field**: `haus_glass_shape` evaluates a continuous superellipse SDF
   (`dist`, outward edge normal), blended to circular arcs for small radii and anti-aliased over

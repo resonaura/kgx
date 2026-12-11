@@ -54,7 +54,7 @@ afterEach(() => {
 describe('PopupMenu', () => {
   it('opens a labelled menu at the point and focuses the first enabled row', () => {
     const { container } = open();
-    const surface = container.querySelector<HTMLElement>('[data-haus-kind="popup-menu"]');
+    const surface = container.querySelector<HTMLElement>('[data-kgx-kind="popup-menu"]');
     expect(surface?.style.position).toBe('fixed');
     expect(surface?.style.top).toBe('40px');
     expect(surface?.style.left).toBe('60px');
@@ -99,7 +99,7 @@ describe('PopupMenu', () => {
     expect(focusedLabel()).toBe('Hall');
     key(button(container, 'Hall'), 'ArrowLeft');
     expect(focusedLabel()).toBe('Move to');
-    expect(container.querySelector('[data-haus-kind="popup-submenu"]')).toBeNull();
+    expect(container.querySelector('[data-kgx-kind="popup-submenu"]')).toBeNull();
     expect(onAction).not.toHaveBeenCalled();
   });
 
@@ -115,7 +115,7 @@ describe('PopupMenu', () => {
     const { container, onClose } = open();
     key(button(container, 'Open'), 'Escape');
     key(button(container, 'Open'), 'Tab');
-    const backdrop = container.querySelector('[data-haus-kind="popup-menu-backdrop"]');
+    const backdrop = container.querySelector('[data-kgx-kind="popup-menu-backdrop"]');
     act(() => {
       backdrop?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     });
@@ -136,7 +136,7 @@ describe('PopupMenu', () => {
     const submenuOf = (x: number) => {
       const { container, unmount } = open(x);
       act(() => (button(container, 'Move to') as HTMLElement).click());
-      const style = container.querySelector<HTMLElement>('[data-haus-kind="popup-submenu"]')?.style;
+      const style = container.querySelector<HTMLElement>('[data-kgx-kind="popup-submenu"]')?.style;
       const side = { left: style?.left, right: style?.right };
       unmount();
       return side;

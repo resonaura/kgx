@@ -21,8 +21,8 @@ describe('Glass', () => {
         </Glass>
       </KgxUiProvider>,
     );
-    expect(html).not.toMatch(/id="test-glass-card"[^>]*data-haus-shader=/);
-    expect(html).toMatch(/aria-hidden="true"[^>]*data-haus-shader="haus\.liquid-glass\.v1"/);
+    expect(html).not.toMatch(/id="test-glass-card"[^>]*data-kgx-shader=/);
+    expect(html).toMatch(/aria-hidden="true"[^>]*data-kgx-shader="haus\.liquid-glass\.v1"/);
   });
 });
 
@@ -33,7 +33,7 @@ describe('GlassLayer', () => {
         <GlassLayer radiusPx={18} />
       </KgxUiProvider>,
     );
-    expect(html).toContain('data-haus-kind="glass-layer"');
+    expect(html).toContain('data-kgx-kind="glass-layer"');
     expect(html).toContain('aria-hidden="true"');
     expect(html).toMatch(/position:absolute/);
     expect(html).toMatch(/pointer-events:none/);

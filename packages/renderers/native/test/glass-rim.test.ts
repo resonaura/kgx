@@ -94,7 +94,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
         React.createElement(GlassRim, { preset: 'card', opacity: 0.56 }),
       ),
     );
-    expect(neutral).toContain('data-haus-glass-rim="card"');
+    expect(neutral).toContain('data-kgx-glass-rim="card"');
     expect(neutral).toContain('data-rim-mode="neutral"');
     expect(neutral).toContain('var(--glass-rim-card)');
 
@@ -133,7 +133,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
         React.createElement(GlassRim, { preset: 'card' }),
       ),
     );
-    expect(suppressed).not.toContain('data-haus-glass-rim');
+    expect(suppressed).not.toContain('data-kgx-glass-rim');
   });
 
   it('packs KazumiGX glass-rim.wgsl uniforms and animated flag cleanly', () => {

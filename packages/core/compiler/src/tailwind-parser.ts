@@ -144,7 +144,7 @@ function mergePadding(current: EdgeInsets | undefined, next: EdgeInsets): EdgeIn
 
 /**
  * Pure TypeScript OOP compiler converting Tailwind CSS v4 utility classes and
- * HeroUI `@apply` directives into renderer-agnostic `@haus/ui` `UiStyleSpec` objects.
+ * HeroUI `@apply` directives into renderer-agnostic `@kgx/ui` `UiStyleSpec` objects.
  */
 export interface UtilityDiagnostic {
   readonly code: 'unsupported-utility';

@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-/* Haus uses continuous corners and concentric insets; these are web material
+/* KazumiGX uses continuous corners and concentric insets; these are web material
    recipes inspired by Apple's HIG, not the private Icon Composer renderer. */
 :root {
   --radius-card: 26px;
@@ -36,13 +36,13 @@
 }
 
 /* Content remains quiet; curvature is shared across rooms, devices and management. */
-:root .accessory-tile:not([data-haus-device-tile='shared']):not(.is-active),
+:root .accessory-tile:not([data-kgx-device-tile='shared']):not(.is-active),
 :root
   :is(
-    .camera-card:not([data-haus-camera-tile='shared']),
-    .accessory-tile:not([data-haus-device-tile='shared']),
+    .camera-card:not([data-kgx-camera-tile='shared']),
+    .accessory-tile:not([data-kgx-device-tile='shared']),
     .room-overview-card,
-    .mood-card:not([data-haus-scene-card='shared']),
+    .mood-card:not([data-kgx-scene-card='shared']),
     .integration-card,
     .addon-card,
     .settings-card,
@@ -54,10 +54,10 @@
   ) {
   border-radius: var(--radius-card);
 }
-:root .haus-dialog {
+:root .kgx-dialog {
   border-radius: var(--radius-panel) !important;
 }
-:root :is(.haus-device-modal, .dashboard-dialog, .search-box) {
+:root :is(.kgx-device-modal, .dashboard-dialog, .search-box) {
   border-radius: var(--radius-panel);
 }
 :root
@@ -78,10 +78,10 @@
     .add-button.button,
     .management-intro .button,
     .addon-actions .button,
-    .haus-primary-action,
+    .kgx-primary-action,
     .mood-restore,
-    .haus-favorite,
-    .haus-visibility-row .button,
+    .kgx-favorite,
+    .kgx-visibility-row .button,
     .filter-tabs > button
   ) {
   border-radius: var(--radius-control);
@@ -94,11 +94,11 @@
     .management-field textarea,
     .management-toolbar select,
     .flow-prepare select,
-    .haus-field input,
-    .haus-field select,
-    .haus-field textarea,
-    .haus-secondary-entity form input,
-    .haus-secondary-entity select
+    .kgx-field input,
+    .kgx-field select,
+    .kgx-field textarea,
+    .kgx-secondary-entity form input,
+    .kgx-secondary-entity select
   ) {
   border-radius: var(--radius-field);
 }
@@ -108,19 +108,19 @@
     .scene-options-popover .menu-item,
     .integration-picker > button,
     .flow-discovered > button,
-    .haus-device-tabs .tabs__indicator
+    .kgx-device-tabs .tabs__indicator
   ) {
   border-radius: var(--radius-inset);
 }
 :root
   :is(
-    .mood-card:not([data-haus-scene-card='shared']) .mood-icon,
+    .mood-card:not([data-kgx-scene-card='shared']) .mood-icon,
     .room-overview-icon,
     .home-avatar,
     .inventory-glyph,
     .management-intro-icon,
-    .haus-sensor-glyph,
-    .haus-media-art
+    .kgx-sensor-glyph,
+    .kgx-media-art
   ) {
   border-radius: 28%;
 }
@@ -133,10 +133,10 @@
       input,
       select,
       textarea,
-      .camera-card:not([data-haus-camera-tile='shared']),
-      .accessory-tile:not([data-haus-device-tile='shared']),
+      .camera-card:not([data-kgx-camera-tile='shared']),
+      .accessory-tile:not([data-kgx-device-tile='shared']),
       .room-overview-card,
-      .mood-card:not([data-haus-scene-card='shared']),
+      .mood-card:not([data-kgx-scene-card='shared']),
       .integration-card,
       .addon-card,
       .settings-card,
@@ -145,8 +145,8 @@
       .management-intro,
       .inventory-table,
       .integration-entry-detail,
-      .haus-dialog,
-      .haus-device-modal,
+      .kgx-dialog,
+      .kgx-device-modal,
       .dashboard-dialog,
       .search-box,
       .home-picker,
@@ -157,22 +157,22 @@
       .management-fields fieldset,
       .management-server-text,
       .management-search,
-      .mood-card:not([data-haus-scene-card='shared']) .mood-icon,
+      .mood-card:not([data-kgx-scene-card='shared']) .mood-icon,
       .room-overview-icon,
       .inventory-glyph,
       .management-intro-icon,
-      .haus-sensor-glyph,
-      .haus-media-art,
-      .haus-colour-area,
-      .haus-inline-warning,
-      .haus-attrs-scroll,
-      .haus-device-tabs .tabs__list:not([data-haus-kind='segmented']),
-      .haus-device-tabs .tabs__indicator,
+      .kgx-sensor-glyph,
+      .kgx-media-art,
+      .kgx-colour-area,
+      .kgx-inline-warning,
+      .kgx-attrs-scroll,
+      .kgx-device-tabs .tabs__list:not([data-kgx-kind='segmented']),
+      .kgx-device-tabs .tabs__indicator,
       .dropdown__popover,
       .popover,
       .scene-options-popover .menu-item,
       .server-markdown pre,
-      .haus-advanced pre
+      .kgx-advanced pre
     ) {
     corner-shape: var(--continuous-corner);
   }
@@ -183,8 +183,8 @@
       .home-avatar,
       .inventory-glyph,
       .management-intro-icon,
-      .haus-sensor-glyph,
-      .haus-media-art
+      .kgx-sensor-glyph,
+      .kgx-media-art
     ) {
     border-radius: 25.5%;
     corner-shape: var(--icon-corner);
@@ -195,16 +195,16 @@
       .theme-toggle,
       .profile-button,
       .mood-details.button,
-      .haus-controller-close,
-      .haus-temperature-buttons button,
-      .haus-play-button,
-      .haus-swatch,
+      .kgx-controller-close,
+      .kgx-temperature-buttons button,
+      .kgx-play-button,
+      .kgx-swatch,
       .scene-colour-choices > button,
       .scene-colour-choices input,
-      .haus-thermostat,
+      .kgx-thermostat,
       .accessory-icon,
-      .haus-fan-orb,
-      .haus-lock-orb,
+      .kgx-fan-orb,
+      .kgx-lock-orb,
       .overview-status-bar > button,
       .room-scene-chip,
       .status-pill,
@@ -224,10 +224,10 @@
     .theme-toggle,
     .profile-button,
     .mood-details.button,
-    .haus-controller-close,
-    .haus-temperature-buttons button,
-    .haus-play-button,
-    .haus-swatch
+    .kgx-controller-close,
+    .kgx-temperature-buttons button,
+    .kgx-play-button,
+    .kgx-swatch
   ) {
   border-radius: 50%;
 }
@@ -245,7 +245,7 @@
 }
 
 /* Glass belongs to navigation and transient controls, above the content plane. */
-:root .topbar:not([data-haus-topbar='shared']) {
+:root .topbar:not([data-kgx-topbar='shared']) {
   background: color-mix(in srgb, var(--canvas) 78%, transparent);
   backdrop-filter: blur(24px) saturate(125%);
   -webkit-backdrop-filter: blur(24px) saturate(125%);
@@ -273,9 +273,9 @@
 :root
   :is(
     .theme-toggle,
-    .profile-button:not([data-haus-topbar-profile='shared']),
+    .profile-button:not([data-kgx-topbar-profile='shared']),
     .mood-details.button,
-    .haus-controller-close
+    .kgx-controller-close
   ) {
   background: linear-gradient(155deg, var(--material-top), var(--material-bottom));
   border: 1px solid var(--material-edge);
@@ -393,7 +393,7 @@
       .theme-toggle,
       .profile-button,
       .mood-details.button,
-      .haus-controller-close
+      .kgx-controller-close
     ) {
     background: var(--card);
     backdrop-filter: none;

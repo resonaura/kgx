@@ -89,7 +89,7 @@ export function KgxImperativeMotionBox({
   readonly renderElement?: (props: Record<string, unknown>) => React.ReactElement;
 }) {
   const rawId = useId();
-  const baseId = `haus-ml-${rawId}`;
+  const baseId = `kgx-ml-${rawId}`;
   const { renderer } = useKazumiGX();
   const rendererRef = useRef(renderer);
   rendererRef.current = renderer;

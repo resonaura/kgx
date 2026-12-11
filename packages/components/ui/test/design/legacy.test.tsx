@@ -18,7 +18,7 @@ import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
 import * as ui from '../../src/index.js';
 import { captureKit, type KitModules } from './corpus.js';
 
-const FIXTURE = resolve(import.meta.dirname, '../fixtures/haus-kit.json');
+const FIXTURE = resolve(import.meta.dirname, '../fixtures/kit.json');
 const HAUS_ROOT = process.env.KGX_CAPTURE_HAUS_ROOT;
 
 async function load<T>(path: string): Promise<T> {

@@ -9,7 +9,7 @@ import { NativeSceneGraphRenderer } from '../src/native-ir.js';
 import { ReactNativeRenderer } from '../src/react-native.js';
 import { capture, type NativeModules } from './corpus.js';
 
-const FIXTURE = resolve(import.meta.dirname, 'fixtures/haus-native.json');
+const FIXTURE = resolve(import.meta.dirname, 'fixtures/native.json');
 const HAUS_ROOT = process.env.KGX_CAPTURE_HAUS_ROOT;
 
 async function load<T>(path: string): Promise<T> {

@@ -449,7 +449,7 @@ export function DomGlassRim({
     <span
       ref={spanRef}
       aria-hidden="true"
-      data-haus-glass-rim={preset.name}
+      data-kgx-glass-rim={preset.name}
       data-rim-mode={hasEffect ? 'effect' : isAdaptive ? 'tint' : 'neutral'}
       style={style}
     />

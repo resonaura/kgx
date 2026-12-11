@@ -68,7 +68,7 @@ const allocMs = bench(3, 15, () => {
   if (pts.length === 0) throw new Error('empty');
 });
 
-const uiTheme = resolveTheme(mizu, { palette: 'haus', appearance: 'dark' }).ui;
+const uiTheme = resolveTheme(mizu, { palette: 'kazumi', appearance: 'dark' }).ui;
 
 const tsSceneColdMs = bench(2, 10, () => {
   const series: ChartCartesianSeries[] = [

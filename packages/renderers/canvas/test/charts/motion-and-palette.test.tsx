@@ -49,10 +49,10 @@ describe('Unified App Palette, Circular Spacing, Animations & Live Stream', () =
 
     // CSS variables automatically expose unified app chart & spectrum tokens
     const vars = resolveThemeCssVariables(customTheme, 'light');
-    expect(vars['--haus-chart1']).toBeTruthy();
-    expect(vars['--haus-chart8']).toBeTruthy();
-    expect(vars['--haus-chart-grid']).toBeTruthy();
-    expect(vars['--haus-hue-orange']).toBeTruthy();
+    expect(vars['--kgx-chart1']).toBeTruthy();
+    expect(vars['--kgx-chart8']).toBeTruthy();
+    expect(vars['--kgx-chart-grid']).toBeTruthy();
+    expect(vars['--kgx-hue-orange']).toBeTruthy();
 
     // Extended themes inherit and override dataPalette cleanly
     const extended = customTheme.extend({
@@ -65,8 +65,8 @@ describe('Unified App Palette, Circular Spacing, Animations & Live Stream', () =
   });
 
   it('gives circular radial rings and donut slices generous spacing, inner clearance, and rounded corners', () => {
-    const darkHaus = Theme.haus.forAppearance('dark');
-    const lightHaus = Theme.haus.forAppearance('light');
+    const darkHaus = Theme.kazumi.forAppearance('dark');
+    const lightHaus = Theme.kazumi.forAppearance('light');
 
     const radialScene = buildChartScene(
       {
@@ -126,8 +126,8 @@ describe('Unified App Palette, Circular Spacing, Animations & Live Stream', () =
   });
 
   it('animates entrance reveals and smoothly morphs scenes across data and theme updates', () => {
-    const darkHaus = Theme.haus.forAppearance('dark');
-    const lightHaus = Theme.haus.forAppearance('light');
+    const darkHaus = Theme.kazumi.forAppearance('dark');
+    const lightHaus = Theme.kazumi.forAppearance('light');
 
     const sceneA = buildChartScene(
       {

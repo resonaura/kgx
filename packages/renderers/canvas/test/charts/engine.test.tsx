@@ -24,8 +24,8 @@ const NOW = Date.UTC(2026, 11, 6, 18, 0, 0);
 const HOUR = 3_600_000;
 
 describe('Haus Charts Engine — Core, Decimation, Smoothing, Themes & Renderers', () => {
-  const darkHaus = Theme.haus.forAppearance('dark');
-  const lightHaus = Theme.haus.forAppearance('light');
+  const darkHaus = Theme.kazumi.forAppearance('dark');
+  const lightHaus = Theme.kazumi.forAppearance('light');
   const darkOcean = Theme.preset('ocean').forAppearance('dark');
 
   it('decimates 10,000 dense samples to key points while strictly preserving spikes, troughs, and gaps', () => {

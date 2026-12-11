@@ -147,7 +147,7 @@ export class DomHostAdapter implements UiHostAdapter {
         'aria-label': props.ariaLabel,
         'aria-hidden': props.ariaHidden,
         'aria-live': props.ariaLive,
-        'data-haus-kind': props.dataKind ?? 'text',
+        'data-kgx-kind': props.dataKind ?? 'text',
         ...dataProps,
       },
       props.children,
@@ -167,7 +167,7 @@ export class DomHostAdapter implements UiHostAdapter {
         tabIndex: props.tabIndex,
         className: props.className,
         style: { margin: 0, ...style },
-        'data-haus-kind': props.dataKind ?? 'heading',
+        'data-kgx-kind': props.dataKind ?? 'heading',
         ...dataProps,
       },
       props.children,
@@ -203,9 +203,9 @@ export class DomHostAdapter implements UiHostAdapter {
         aria-activedescendant={props.ariaActiveDescendant}
         aria-required={props.ariaRequired}
         aria-invalid={props.ariaInvalid}
-        data-haus-kind={props.dataKind ?? 'button'}
-        data-haus-variant={props.dataVariant}
-        data-haus-shader={shaderId}
+        data-kgx-kind={props.dataKind ?? 'button'}
+        data-kgx-variant={props.dataVariant}
+        data-kgx-shader={shaderId}
         {...dataProps}
         onMouseEnter={props.onPointerEnter}
         onMouseLeave={props.onPointerLeave}
@@ -358,7 +358,7 @@ export class DomHostAdapter implements UiHostAdapter {
         rel={props.rel}
         title={props.title}
         className={props.className}
-        data-haus-kind="link"
+        data-kgx-kind="link"
         style={style}
         onClick={
           props.onPress
@@ -380,7 +380,7 @@ export class DomHostAdapter implements UiHostAdapter {
       <hr
         id={props.id}
         className={props.className}
-        data-haus-kind="divider"
+        data-kgx-kind="divider"
         style={{ border: 'none', margin: 0, ...style }}
       />
     );
@@ -397,7 +397,7 @@ export class DomHostAdapter implements UiHostAdapter {
         id={props.id}
         className={props.className}
         noValidate={props.noValidate}
-        data-haus-kind="form"
+        data-kgx-kind="form"
         style={style}
         onSubmit={(event) => {
           event.preventDefault();
@@ -418,7 +418,7 @@ export class DomHostAdapter implements UiHostAdapter {
           title={props.title}
           aria-label={props.ariaLabel}
           className={props.className}
-          data-haus-kind="code-block"
+          data-kgx-kind="code-block"
           style={style}
         >
           <code>{props.children}</code>
@@ -431,7 +431,7 @@ export class DomHostAdapter implements UiHostAdapter {
         title={props.title}
         aria-label={props.ariaLabel}
         className={props.className}
-        data-haus-kind="code"
+        data-kgx-kind="code"
         style={style}
       >
         {props.children}
@@ -446,7 +446,7 @@ export class DomHostAdapter implements UiHostAdapter {
         id={props.id}
         className={props.className}
         open={props.defaultOpen}
-        data-haus-kind="disclosure"
+        data-kgx-kind="disclosure"
         style={style}
         onToggle={
           props.onToggle ? (event) => props.onToggle?.(event.currentTarget.open) : undefined

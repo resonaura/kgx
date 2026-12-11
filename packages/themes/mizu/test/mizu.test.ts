@@ -6,7 +6,7 @@ import { Theme } from '@kgx/ir';
 import { resolveTheme } from '@kgx/theme';
 import { createControlGlassMaterial, createGlassSurfaceMaterial, mizu } from '../src/index.js';
 
-const FIXTURE = resolve(import.meta.dirname, 'fixtures/haus-materials.json');
+const FIXTURE = resolve(import.meta.dirname, 'fixtures/materials.json');
 const HAUS_ROOT = process.env.KGX_CAPTURE_HAUS_ROOT;
 
 interface ControlsModule {
@@ -19,7 +19,7 @@ interface IrModule {
 
 function capture(controls: ControlsModule, ir: IrModule): unknown {
   const out: Record<string, unknown> = {};
-  for (const preset of ['haus', 'graphite', 'warm', 'ocean'] as const) {
+  for (const preset of ['kazumi', 'graphite', 'warm', 'ocean'] as const) {
     for (const mode of ['dark', 'light'] as const) {
       const ui = ir.Theme.preset(preset).forAppearance(mode);
       for (const reduced of [false, true]) {
@@ -61,7 +61,7 @@ describe('Mizu preservation (Haus 93580b8f)', () => {
   it('routes the theme material policy through the same functions', () => {
     for (const reducedTransparency of [false, true]) {
       const r = resolveTheme(mizu, { appearance: 'dark', reducedTransparency });
-      const ui = Theme.preset('haus').forAppearance('dark');
+      const ui = Theme.preset('kazumi').forAppearance('dark');
       expect(r.material('control')).toEqual(
         createControlGlassMaterial(ui, undefined, reducedTransparency).toIR(),
       );
@@ -69,7 +69,7 @@ describe('Mizu preservation (Haus 93580b8f)', () => {
   });
 
   it('derives the exact Haus palette and geometry', () => {
-    for (const preset of ['haus', 'graphite', 'warm', 'ocean'] as const) {
+    for (const preset of ['kazumi', 'graphite', 'warm', 'ocean'] as const) {
       for (const mode of ['dark', 'light'] as const) {
         expect(resolveTheme(mizu, { palette: preset, appearance: mode }).palette).toEqual(
           Theme.preset(preset).palette(mode),

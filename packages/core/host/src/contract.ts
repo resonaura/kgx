@@ -145,7 +145,7 @@ function camelToKebab(token: string): string {
   return token.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 }
 
-/** Exports a resolved `Theme` appearance as `--haus-*` CSS custom properties. */
+/** Exports a resolved `Theme` appearance as `--kgx-*` CSS custom properties. */
 export function resolveThemeCssVariables(
   theme: Theme,
   appearance: ThemeAppearance,
@@ -155,7 +155,7 @@ export function resolveThemeCssVariables(
   for (const [token, value] of Object.entries(resolved.palette.colors) as Array<
     [SemanticColorToken, ColorValue]
   >) {
-    vars[`--haus-${camelToKebab(token)}`] = resolveColorToCss(value, resolved, false);
+    vars[`--kgx-${camelToKebab(token)}`] = resolveColorToCss(value, resolved, false);
   }
   return vars;
 }

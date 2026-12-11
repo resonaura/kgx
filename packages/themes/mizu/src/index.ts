@@ -153,7 +153,7 @@ export const mizu = defineTheme({
     fontFamilies: DEFAULT_THEME_FONT_FAMILIES,
   },
   palettes: {
-    haus: paletteOf('haus'),
+    kazumi: paletteOf('kazumi'),
     graphite: paletteOf('graphite'),
     warm: paletteOf('warm'),
     ocean: paletteOf('ocean'),
@@ -176,9 +176,9 @@ export const mizu = defineTheme({
       cardPlain: new SolidMaterial(colorToken('card')),
     },
   },
-  defaults: { palette: 'haus', appearance: 'dark', material: 'glass' },
+  defaults: { palette: 'kazumi', appearance: 'dark', material: 'glass' },
   accessibility: {
-    // Haus drops glass for opaque fills and never mounts the button rim under reduced transparency.
+    // Mizu drops glass for opaque fills and never mounts the button rim under reduced transparency.
     reducedTransparency: {
       defaults: { material: 'solid' },
       components: {

@@ -105,8 +105,8 @@ describe('scroll shadow unified math & presets', () => {
 
 describe('DOM & KazumiGX scroll shadow adapters', () => {
   it('defines @property length transitions, smoothstep stops, and reduced-motion override in DOM CSS', () => {
-    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('@property --haus-ss-start');
-    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('@property --haus-ss-end');
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('@property --kgx-ss-start');
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('@property --kgx-ss-end');
     expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain("syntax: '<length>'");
     expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('cubic-bezier(0.22, 1, 0.36, 1)');
     expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('prefers-reduced-motion: reduce');
@@ -124,8 +124,8 @@ describe('DOM & KazumiGX scroll shadow adapters', () => {
         }),
       ),
     );
-    expect(enabledHtml).toContain('data-haus-scroll-shadow="true"');
-    expect(enabledHtml).toContain('--haus-ss-duration:220ms');
+    expect(enabledHtml).toContain('data-kgx-scroll-shadow="true"');
+    expect(enabledHtml).toContain('--kgx-ss-duration:220ms');
     expect(enabledHtml).toContain('overflow-y:auto');
 
     const disabledHtml = renderToStaticMarkup(
@@ -138,7 +138,7 @@ describe('DOM & KazumiGX scroll shadow adapters', () => {
         }),
       ),
     );
-    expect(disabledHtml).not.toContain('data-haus-scroll-shadow="true"');
+    expect(disabledHtml).not.toContain('data-kgx-scroll-shadow="true"');
     expect(disabledHtml).toContain('overflow-y:auto');
 
     const reducedMotionHtml = renderToStaticMarkup(
@@ -152,7 +152,7 @@ describe('DOM & KazumiGX scroll shadow adapters', () => {
       ),
     );
     expect(reducedMotionHtml).toContain('data-orientation="horizontal"');
-    expect(reducedMotionHtml).toContain('--haus-ss-duration:0ms');
+    expect(reducedMotionHtml).toContain('--kgx-ss-duration:0ms');
   });
 
   it('forwards fade mode, transitionMs, edges, and scrollability cleanly in KazumiGX host', () => {

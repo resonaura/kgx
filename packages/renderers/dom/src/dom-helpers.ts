@@ -169,8 +169,8 @@ export function buildDomBoxProps(
     'aria-valuemin': props.ariaValueMin,
     'aria-valuemax': props.ariaValueMax,
     'aria-valuenow': props.ariaValueNow,
-    'data-haus-kind': props.dataKind ?? 'box',
-    'data-haus-shader': shaderId,
+    'data-kgx-kind': props.dataKind ?? 'box',
+    'data-kgx-shader': shaderId,
     ...dataProps,
     onClick:
       props.onPress || props.onBackdropPress || props.stopPropagation
@@ -178,8 +178,8 @@ export function buildDomBoxProps(
             if (props.stopPropagation) event.stopPropagation();
             props.onPress?.();
             if (props.onBackdropPress && event.target === event.currentTarget) {
-              const startedInside = event.currentTarget.dataset.hausBd === '0';
-              delete event.currentTarget.dataset.hausBd;
+              const startedInside = event.currentTarget.dataset.kgxBd === '0';
+              delete event.currentTarget.dataset.kgxBd;
               if (!startedInside) {
                 event.stopPropagation();
                 props.onBackdropPress();
@@ -192,7 +192,7 @@ export function buildDomBoxProps(
         ? (event: React.PointerEvent<HTMLElement>) => {
             const targetEl = event.currentTarget;
             if (props.onBackdropPress) {
-              targetEl.dataset.hausBd = event.target === targetEl ? '1' : '0';
+              targetEl.dataset.kgxBd = event.target === targetEl ? '1' : '0';
             }
             props.onPointerDown?.();
             if (props.onPointerDownEvent) {

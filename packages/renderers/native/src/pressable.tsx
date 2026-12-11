@@ -96,9 +96,9 @@ export function KgxAnimatedPressable({
   children,
 }: KgxAnimatedPressableProps) {
   const rawId = useId();
-  const hoverId = `haus-pr-h-${rawId}`;
-  const opacityId = `haus-pr-o-${rawId}`;
-  const scaleId = `haus-pr-s-${rawId}`;
+  const hoverId = `kgx-pr-h-${rawId}`;
+  const opacityId = `kgx-pr-o-${rawId}`;
+  const scaleId = `kgx-pr-s-${rawId}`;
   const { renderer } = useKazumiGX();
   const rendererRef = useRef(renderer);
   rendererRef.current = renderer;

@@ -42,7 +42,7 @@ export function DomTextInput({
   readonly context: RenderContext;
 }): React.ReactElement {
   const autoListId = React.useId();
-  const listId = props.suggestions?.length ? `haus-dl-${autoListId}` : undefined;
+  const listId = props.suggestions?.length ? `kgx-dl-${autoListId}` : undefined;
   const { style } = compileStyleToReactCss(props.style ?? {}, context);
   const mergedStyle = mergeSurfaceStyle(
     { outline: 'none', boxSizing: 'border-box', ...style },
@@ -80,7 +80,7 @@ export function DomTextInput({
       aria-expanded={props.ariaExpanded}
       aria-controls={props.ariaControls}
       aria-activedescendant={props.ariaActiveDescendant}
-      data-haus-kind="input"
+      data-kgx-kind="input"
       onChange={(event) => props.onChange?.(event.target.value)}
       onFocus={props.onFocus}
       onBlur={props.onBlur}
@@ -172,7 +172,7 @@ export function DomTextArea({
       required={props.required}
       spellCheck={props.spellCheck}
       aria-label={props.ariaLabel}
-      data-haus-kind="textarea"
+      data-kgx-kind="textarea"
       onChange={(event) => props.onChange?.(event.target.value)}
       style={placeholder.style}
     />
@@ -226,7 +226,7 @@ export function DomSelect({
       required={props.required}
       aria-label={props.ariaLabel}
       aria-invalid={props.ariaInvalid}
-      data-haus-kind="select"
+      data-kgx-kind="select"
       onChange={(event) => {
         if (props.multiple) {
           props.onMultiChange?.([...event.target.selectedOptions].map((opt) => opt.value));
@@ -267,7 +267,7 @@ export function DomCheckbox({
       checked={props.checked}
       disabled={props.disabled}
       aria-label={props.ariaLabel}
-      data-haus-kind="checkbox"
+      data-kgx-kind="checkbox"
       onClick={props.stopPropagation ? (event) => event.stopPropagation() : undefined}
       onChange={(event) => props.onChange?.(event.target.checked)}
       style={style}
@@ -291,7 +291,7 @@ export function DomFileInput({
       accept={props.accept}
       disabled={props.disabled}
       aria-label={props.ariaLabel}
-      data-haus-kind="file-input"
+      data-kgx-kind="file-input"
       onChange={(event) => props.onFileChange?.(event.currentTarget.files?.[0])}
       style={style}
     />
@@ -360,7 +360,7 @@ export function DomRangeInput({
       step={props.step}
       value={props.value}
       disabled={props.disabled}
-      data-haus-kind="range-input"
+      data-kgx-kind="range-input"
       onPointerDown={(event) => {
         if (inactive || event.button !== 0) return;
         event.preventDefault();

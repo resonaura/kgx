@@ -55,13 +55,13 @@ describe('Universal Canvas & ThreeCanvas', () => {
     const domHtml = renderToStaticMarkup(
       <Canvas id="test-canvas-2d" context="2d" width={320} height={180} ariaLabel="2D plot" />,
     );
-    expect(domHtml).toContain('data-haus-kind="canvas"');
+    expect(domHtml).toContain('data-kgx-kind="canvas"');
     expect(domHtml).toContain('id="test-canvas-2d"');
 
     const threeHtml = renderToStaticMarkup(
       <ThreeCanvas id="test-three-scene" width={400} height={240} ariaLabel="3D speakers" />,
     );
-    expect(threeHtml).toContain('data-haus-kind="canvas"');
+    expect(threeHtml).toContain('data-kgx-kind="canvas"');
     expect(threeHtml).toContain('id="test-three-scene"');
 
     const irHost = new NativeIrHostAdapter();

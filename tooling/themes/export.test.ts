@@ -19,7 +19,7 @@ describe('exported theme snapshots', () => {
     expect(mizuFamily).toBeDefined();
 
     for (const appearance of ['dark', 'light'] as const) {
-      const live = resolveTheme(mizu, { palette: 'haus', appearance });
+      const live = resolveTheme(mizu, { palette: 'kazumi', appearance });
       const exported = mizuFamily!.entries.find((e) => e.slug === `mizu-${appearance}`)!.data;
       for (const [token, color] of Object.entries(live.palette.colors)) {
         const hostSrgb = resolveColorToSrgb(color, live.ui);

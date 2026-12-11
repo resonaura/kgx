@@ -35,9 +35,8 @@ is no longer needed.
   continuous-corner GLSL, the WGSL→GLSL transpiler, and the generated constants
   (`pnpm --filter @kgx/shaders compile:check` proves they are current). Wire ids stay
   `haus.*.v1` because the native compositors match on them.
-- **`@kgx/ir`** — the Haus UI IR, extracted unchanged: `UiStyleSpec`, `mergeStyleSpecs`,
-  materials, GlassRim, OKLCH palette derivation, motion. Byte-level baseline in
-  `packages/core/ir/test/fixtures/haus-baseline.json`.
+- **`@kgx/ir`** — the UI IR: `UiStyleSpec`, `mergeStyleSpecs`, materials, GlassRim, OKLCH palette
+  derivation, motion. Byte-level baseline in `packages/core/ir/test/fixtures/baseline.json`.
 - **`@kgx/effects`** — `defineEffect` (namespaced `<ns>.<name>.v<N>` ids, typed params),
   `EffectRegistry` (aliases, app-scoped child registries, `error | keep-first | replace` collision
   policy) and `resolve(id, capabilities)` returning an explicit, portable, or fallback decision with
@@ -46,9 +45,9 @@ is no longer needed.
   variants, defaults, per-selection cache). Not a CSS dialect.
 - **`@kgx/contracts`** — component contracts: the named slots a theme may fill
   (button, card, input, checkbox, switch, dialog, window).
-- **Names.** Public API has `Kgx*` names (`KgxUiProvider`, `useKgxUi`, `createKgxUiTheme`, `KGX_*`)
-  bound to the same values as the extracted `Haus*` names; both stay exported. Alias modules are
-  generated (`pnpm aliases`); never edit them by hand.
+- **Names.** Public API exports canonical `Kgx*` names (`KgxUiProvider`, `useKgxUi`,
+  `createKgxUiTheme`, `KGX_*`). Legacy `Haus*` alias twins were removed in K5.3; `pnpm aliases`
+  checks that no `Haus*` exports return.
 - **`@kgx/theme`** — the open theme API (see `docs/architecture/themes.md`).
 - **`@kgx/compiler`** — Tailwind and HeroUI source compilers producing IR.
   `compileClassListWithDiagnostics` reports utilities that emit no style with their token index.

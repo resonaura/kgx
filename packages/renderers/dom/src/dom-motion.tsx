@@ -43,12 +43,12 @@ function easeToCss(ease: UiMotionEase | undefined): string {
 }
 
 const MASK_VARS = {
-  maskFrom: { name: '--haus-mask-from', unit: '%', scale: 100 },
-  maskTo: { name: '--haus-mask-to', unit: '%', scale: 100 },
-  maskTop: { name: '--haus-mask-top', unit: '', scale: 1 },
-  maskRight: { name: '--haus-mask-right', unit: '', scale: 1 },
-  maskBottom: { name: '--haus-mask-bottom', unit: '', scale: 1 },
-  maskLeft: { name: '--haus-mask-left', unit: '', scale: 1 },
+  maskFrom: { name: '--kgx-mask-from', unit: '%', scale: 100 },
+  maskTo: { name: '--kgx-mask-to', unit: '%', scale: 100 },
+  maskTop: { name: '--kgx-mask-top', unit: '', scale: 1 },
+  maskRight: { name: '--kgx-mask-right', unit: '', scale: 1 },
+  maskBottom: { name: '--kgx-mask-bottom', unit: '', scale: 1 },
+  maskLeft: { name: '--kgx-mask-left', unit: '', scale: 1 },
 } as const;
 const MASK_KEYS = Object.keys(MASK_VARS) as (keyof typeof MASK_VARS)[];
 
