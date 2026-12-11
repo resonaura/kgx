@@ -4,6 +4,7 @@ out
 coverage
 target
 crates
+bindings
 pnpm-lock.yaml
 .turbo
 packages/hosts/legacy/build

@@ -1,0 +1,40 @@
+[workspace]
+
+[package]
+name = "kgx_python"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "PyO3 native extension for the KazumiGX Python UI and plotting toolkit"
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[features]
+default = ["native-window"]
+native-window = ["dep:kgx-native"]
+
+[dependencies]
+kgx_charts = { path = "../../crates/engine/packages/charts" }
+kgx-native = { path = "../../crates/engine/packages/native", default-features = false, features = ["embedded-host"], optional = true }
+pyo3 = { version = "0.24", features = ["extension-module"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-text = "=21.0.0"
+core-graphics = "=0.24.0"
+kgx_platform = { path = "../../crates/engine/runtime/crates/kgx_platform", default-features = false, features = ["font-kit", "runtime_shaders"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+kgx-native = { path = "../../crates/engine/packages/native", default-features = false, features = ["embedded-host", "windows-modern"], optional = true }
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.resvg]
+opt-level = 3
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
