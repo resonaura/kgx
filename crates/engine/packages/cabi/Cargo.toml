@@ -1,0 +1,40 @@
+[workspace]
+
+[package]
+name = "kgx_c"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Unified C99 ABI over KazumiGX themes, charts, fonts, and native GPU windows"
+
+[lib]
+name = "kgx_c"
+path = "src/lib.rs"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[features]
+default = ["native-window"]
+native-window = ["dep:kgx-native"]
+
+[dependencies]
+kgx_charts = { path = "../charts" }
+kgx-native = { path = "../native", default-features = false, features = ["embedded-host"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-text = "=21.0.0"
+core-graphics = "=0.24.0"
+kgx_platform = { path = "../../runtime/crates/kgx_platform", default-features = false, features = ["font-kit", "runtime_shaders"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+kgx-native = { path = "../native", default-features = false, features = ["embedded-host", "windows-modern"], optional = true }
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.resvg]
+opt-level = 3
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
