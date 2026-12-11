@@ -456,15 +456,23 @@ The owner's brief, in short. It binds every agent working on this phase:
     `pnpm templates:check --workspace` passes for all four templates; the macOS bundle opens its
     window and mounts (arm64). Windows (modern and legacy 95/2K/XP), Linux, iOS and Android
     runtime runs NOT VERIFIED.
-- [ ] K8.13 Fonts (owner, 2026-12-10): an app ships its own fonts on every target and still
-      reaches the system's fonts everywhere, Windows 95 included.
-  - Fonts are declared once in the project. The native engine embeds and registers them at
-    start (`registerFont` verified 4/4 on macOS arm64); the web gets `@font-face` (DOM) and
-    registration (WASM); mobile uses Expo fonts; legacy Windows loads them per process where it can
-    (`AddFontMemResourceEx` from Windows 2000, a private temporary file before that).
-  - System fonts: enumeration and fallback on each platform, GDI on legacy Windows. Themes name
-    families with fallbacks; KGX bundles no Microsoft fonts (K6.6). Only fonts the app may
-    redistribute are embedded.
+- [+] K8.13 Fonts (owner, 2026-12-10, ADR 0004 proposed): an app ships its own fonts on every
+  target and still reaches system fonts everywhere, Windows 95 included.
+  - `@kgx/identity`: `fonts[]` in `kgx.json` + `schema.json` (static and variable weights), binary
+    header check (`inspectFontBytes`), `@font-face` CSS + `fonts.json` + `registerWasmFonts` wired
+    into `@kgx/identity/vite`, Expo `expo-font` + `expoFontMap`, desktop `loadProjectFonts`, and
+    `@kgx/identity/bun` (`kgxFontsBunPlugin` for `virtual:kgx-fonts`). No Microsoft fonts bundled.
+  - Engine & React: `@kgx/react` `render(node, { fonts })` registers app fonts before initial
+    mount; `listFonts()` exposed across N-API, `TestKazumiGXRenderer`, WASM (`registerFont` +
+    `listFonts`), and `host-legacy`.
+  - Legacy Windows: `kgx_cosmic_text::legacy_fonts` resolves real available sans/serif/monospace
+    fallbacks; `kgx_windows_legacy::fonts` adds `LegacyTextSystem` with per-process GDI loading
+    (`AddFontMemResourceEx` on Win2000+, private temp file + `AddFontResourceExA`/`AddFontResourceA`
+    cleaned up on drop on Win95/98/ME) and GDI `EnumFontFamiliesExA`/`W` enumeration.
+  - Verified: `pnpm build`, `pnpm check`, `fonts.test.tsx` (5/5 on macOS arm64), `kgx_cosmic_text`
+    (1/1), `kgx_windows_legacy` `--test fonts` (3/3), `kgx-native` native + `wasm32` check,
+    `host-legacy` check. Live Windows (modern and 95/2K/XP), Linux, iOS, Android, and browser WASM
+    runs NOT VERIFIED.
 - [+] K8.14 Unified logging (owner, 2026-12-10): Haus-style logs across all of KGX —
   `HH:MM:SS.mmm  LVL  [module]  message` with ANSI 256-color badges and module colors, built-in
   credential redaction, error formatting, throttling, ring-buffer history and subscriptions, and

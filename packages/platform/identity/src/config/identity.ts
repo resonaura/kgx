@@ -24,6 +24,22 @@ export interface FolderIcon {
   readonly icon: string;
 }
 
+export type FontStyle = 'normal' | 'italic' | 'oblique';
+export type FontDisplay = 'auto' | 'block' | 'swap' | 'fallback' | 'optional';
+export type FontFormat = 'ttf' | 'otf' | 'woff2' | 'woff';
+
+/** One redistributable font face shipped by the project in `kgx.json`. */
+export interface FontFaceSpec {
+  readonly family: string;
+  /** Relative path to a `.ttf`, `.otf`, `.woff2` or `.woff` file inside the project. */
+  readonly file: string;
+  readonly format: FontFormat;
+  /** Numeric weight (`100..900`) or variable range (`[min, max]`). */
+  readonly weight: number | readonly [number, number];
+  readonly style: FontStyle;
+  readonly display: FontDisplay;
+}
+
 /** Icon files, relative to the project. Only `png` is required. */
 export interface IconPaths {
   readonly png: string;
@@ -51,6 +67,7 @@ export interface AppIdentity {
   readonly icon: IconPaths;
   readonly documents: readonly DocumentType[];
   readonly folders: readonly FolderIcon[];
+  readonly fonts: readonly FontFaceSpec[];
 }
 
 /** What `package.json` offers when `kgx.json` leaves a field out. */
@@ -107,6 +124,7 @@ export function parseIdentity(json: unknown, defaults: PackageDefaults = {}): Ap
     'icon',
     'documents',
     'folders',
+    'fonts',
   ]);
   for (const key of Object.keys(json)) if (!known.has(key)) problems.push(`unknown field "${key}"`);
 
@@ -159,6 +177,9 @@ export function parseIdentity(json: unknown, defaults: PackageDefaults = {}): Ap
     if (!folderIcon) problems.push(`${where}icon is required`);
     return { name: folderName ?? '', icon: folderIcon ?? '' };
   });
+  const fonts = parseList(json.fonts, 'fonts', problems, (font, where) =>
+    parseFont(font, where, problems, text),
+  );
 
   if (problems.length) throw new IdentityError(problems);
   const appName = name ?? '';
@@ -178,6 +199,7 @@ export function parseIdentity(json: unknown, defaults: PackageDefaults = {}): Ap
     icon,
     documents,
     folders,
+    fonts,
   };
 }
 
@@ -269,4 +291,77 @@ function parseDocument(
     package: isPackage === true,
     owned: owned !== false,
   };
+}
+
+const FONT_EXT = /\.(ttf|otf|woff2|woff)$/i;
+const FONT_STYLES = new Set<FontStyle>(['normal', 'italic', 'oblique']);
+const FONT_DISPLAYS = new Set<FontDisplay>(['auto', 'block', 'swap', 'fallback', 'optional']);
+const isSafeRelative = (p: string) =>
+  !p.startsWith('/') &&
+  !/^[A-Za-z]:/.test(p) &&
+  !p.split(/[\\/]/).includes('..') &&
+  !/[\r\n\0]/.test(p);
+
+function isValidWeight(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 100 && value <= 900;
+}
+
+function parseFont(
+  font: Record<string, unknown>,
+  where: string,
+  problems: string[],
+  text: (record: Record<string, unknown>, key: string, where: string) => string | undefined,
+): FontFaceSpec {
+  const family = text(font, 'family', where);
+  if (!family) problems.push(`${where}family is required`);
+  else if (/[\r\n\0]/.test(family)) problems.push(`${where}family must not contain line breaks`);
+
+  const file = text(font, 'file', where);
+  let format: FontFormat = 'ttf';
+  if (!file) {
+    problems.push(`${where}file is required`);
+  } else {
+    const match = FONT_EXT.exec(file);
+    if (!isSafeRelative(file))
+      problems.push(`${where}file "${file}" must be a relative project path`);
+    if (!match) problems.push(`${where}file "${file}" must end in .ttf, .otf, .woff2 or .woff`);
+    else format = match[1]!.toLowerCase() as FontFormat;
+  }
+
+  let weight: number | readonly [number, number] = 400;
+  if (font.weight !== undefined) {
+    if (isValidWeight(font.weight)) {
+      weight = font.weight;
+    } else if (
+      Array.isArray(font.weight) &&
+      font.weight.length === 2 &&
+      isValidWeight(font.weight[0]) &&
+      isValidWeight(font.weight[1]) &&
+      font.weight[0] <= font.weight[1]
+    ) {
+      weight = [font.weight[0], font.weight[1]];
+    } else {
+      problems.push(`${where}weight must be an integer 100-900 or [min, max] range`);
+    }
+  }
+
+  const rawStyle = font.style ?? 'normal';
+  const style: FontStyle =
+    typeof rawStyle === 'string' && FONT_STYLES.has(rawStyle as FontStyle)
+      ? (rawStyle as FontStyle)
+      : 'normal';
+  if (typeof rawStyle !== 'string' || !FONT_STYLES.has(rawStyle as FontStyle)) {
+    problems.push(`${where}style must be normal, italic or oblique`);
+  }
+
+  const rawDisplay = font.display ?? 'swap';
+  const display: FontDisplay =
+    typeof rawDisplay === 'string' && FONT_DISPLAYS.has(rawDisplay as FontDisplay)
+      ? (rawDisplay as FontDisplay)
+      : 'swap';
+  if (typeof rawDisplay !== 'string' || !FONT_DISPLAYS.has(rawDisplay as FontDisplay)) {
+    problems.push(`${where}display must be auto, block, swap, fallback or optional`);
+  }
+
+  return { family: family ?? '', file: file ?? '', format, weight, style, display };
 }

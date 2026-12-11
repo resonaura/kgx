@@ -559,6 +559,9 @@ pub(crate) enum UiCommand {
         bytes: Vec<u8>,
         response: SyncSender<std::result::Result<(), String>>,
     },
+    ListFonts {
+        response: SyncSender<Vec<String>>,
+    },
     GetScrollOffset {
         id: u64,
         response: SyncSender<Option<[f64; 2]>>,
@@ -791,6 +794,11 @@ pub(crate) async fn run_ui_commands(
             UiCommand::RegisterFont { bytes, response } => {
                 window.update(cx, move |view, window, cx| {
                     response.send(view.register_font(bytes, window, cx)).ok();
+                })
+            }
+            UiCommand::ListFonts { response } => {
+                window.update(cx, move |view, window, _cx| {
+                    response.send(view.list_fonts(window)).ok();
                 })
             }
             UiCommand::GetScrollOffset { id, response } => {
@@ -3117,6 +3125,31 @@ impl KazumiGXRenderer {
         Err(Error::from_reason("Unsupported operating system"))
     }
 
+    /// Lists every font family currently available to the platform text system
+    /// (both installed system fonts and fonts registered via `registerFont`).
+    #[napi]
+    pub fn list_fonts(&self) -> Result<Vec<String>> {
+        #[cfg(target_os = "macos")]
+        {
+            return update_window(move |view, window, _cx| view.list_fonts(window));
+        }
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        {
+            let (response, receiver) = sync_channel(1);
+            self.send_ui_command(UiCommand::ListFonts { response })?;
+            return recv_ui_response(receiver, "the font list");
+        }
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err(Error::from_reason("Unsupported operating system"))
+    }
+
     #[napi]
     pub fn get_automation_tree(&self, force_render: Option<bool>) -> Result<String> {
         if force_render == Some(true) {
@@ -4249,6 +4282,19 @@ impl WebKazumiGXRenderer {
         })
     }
 
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = registerFont)]
+    pub fn register_font(&self, data: &[u8]) -> Result<(), wasm_bindgen::JsValue> {
+        let bytes = data.to_vec();
+        update_web_window(move |view, window, cx| view.register_font(bytes, window, cx))?
+            .map_err(|error| wasm_bindgen::JsValue::from_str(&error))
+    }
+
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = listFonts)]
+    pub fn list_fonts(&self) -> Result<wasm_bindgen::JsValue, wasm_bindgen::JsValue> {
+        let names = update_web_window(|view, window, _cx| view.list_fonts(window))?;
+        Ok(web_string_array(names))
+    }
+
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = clockPause)]
     pub fn clock_pause(&self) -> Result<f64, wasm_bindgen::JsValue> {
         update_web_window(|view, _window, cx| {
@@ -4908,6 +4954,11 @@ impl KazumiGXView {
         cx.notify();
         window.refresh();
         Ok(())
+    }
+
+    /// Lists every font family known to the platform text system (system + registered).
+    pub(crate) fn list_fonts(&self, window: &kgx::Window) -> Vec<String> {
+        window.text_system().all_font_names()
     }
 
     pub(crate) fn scroll_element_into_view(&self, id: u64) -> bool {

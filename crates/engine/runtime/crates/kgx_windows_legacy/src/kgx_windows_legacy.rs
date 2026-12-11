@@ -14,6 +14,7 @@
 //! - Runtime capability probing via `LoadLibraryW` (never static IAT) for D3D9/OpenGL.
 
 pub mod dispatcher;
+pub mod fonts;
 pub mod renderer;
 
 #[cfg(target_os = "windows")]

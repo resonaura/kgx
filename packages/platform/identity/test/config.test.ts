@@ -84,7 +84,7 @@ describe('parseIdentity', () => {
     expect(problems({ name: 'A', id: 'a.b', version: '1.70000.0' })).toEqual([
       'version "1.70000.0" has a part above 65535, which Windows cannot store',
     ]);
-    expect(problems({ name: 'A', id: 'a.b', fonts: [] })).toEqual(['unknown field "fonts"']);
+    expect(problems({ name: 'A', id: 'a.b', splash: [] })).toEqual(['unknown field "splash"']);
   });
 });
 

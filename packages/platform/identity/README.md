@@ -49,6 +49,15 @@ hand-made files, give an object: `{ "png": …, "ico": …, "icns": …, "linux"
 false` opens a type without claiming it, and `package: true` makes a folder one document on
 macOS. `folders` names icons for folders the app creates (`applyFolderIcon`).
 
+## Fonts
+
+`fonts` lists redistributable font faces (`family`, `file`, optional `weight` `100..900` or
+`[min, max]`, `style`, `display`). `@kgx/identity/vite` serves and emits them under `<base>fonts/`,
+generates `fonts.css` (`@font-face`) and `fonts.json` (for WASM `registerWasmFonts`), `expoConfig()`
+adds the `expo-font` plugin, `loadProjectFonts()` reads `.ttf`/`.otf` buffers for `@kgx/react`
+`render(..., { fonts })`, and `@kgx/identity/bun` (`kgxFontsBunPlugin()`) embeds them into compiled
+desktop executables under `virtual:kgx-fonts`.
+
 For the legacy Windows host, `prepareLegacyWindows()` builds a compiled `.res` (app icon with
 legacy BMP depths, `VERSIONINFO` and manifest) plus `resources/icons.dll` when document or
 folder icons exist; pass `KGX_LEGACY_RES=<path>` to `crates/engine/packages/host-legacy`.

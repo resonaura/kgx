@@ -113,6 +113,7 @@
     setImagePixels(elementId, width, height, pixels, format) { gp.setImagePixels(this._id, Number(elementId), Number(width), Number(height), toU8(pixels), format ?? null); }
     setImage(elementId, bytes) { gp.setImage(this._id, Number(elementId), toU8(bytes)); }
     registerFont(data) { gp.registerFont(this._id, toU8(data)); }
+    listFonts() { return callJson(this._id, 'listFonts'); }
     getAutomationTree(forceRender) { return callJson(this._id, 'getAutomationTree', forceRender ?? null); }
     getElementBounds(id, forceRender) { return callJson(this._id, 'getElementBounds', { id: Number(id), forceRender: forceRender ?? null }); }
     getElementsAt(x, y, forceRender) { return callJson(this._id, 'getElementsAt', { x: Number(x), y: Number(y), forceRender: forceRender ?? null }); }

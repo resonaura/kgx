@@ -225,6 +225,8 @@ export declare class KazumiGXRenderer {
    * exist then has already fallen back to another font.
    */
   registerFont(data: Buffer): void
+  /** Lists every font family currently available to the platform text system. */
+  listFonts(): Array<string>
   getAutomationTree(forceRender?: boolean | undefined | null): string
   getElementBounds(id: number, forceRender?: boolean | undefined | null): ElementBounds | null
   /**
@@ -442,6 +444,8 @@ export declare class TestKazumiGXRenderer {
   setImage(elementId: number, bytes: Buffer): void
   /** Make the fonts in a TrueType or OpenType file usable by `fontFamily`. */
   registerFont(data: Buffer): void
+  /** Lists every font family currently available to the platform text system. */
+  listFonts(): Array<string>
   /**
    * The logical scroll anchor of a `<virtual-list>`:
    * `[itemIndex, offsetInItemPx, viewportHeightPx]`, or null for anything

@@ -100,6 +100,37 @@
         "required": ["name", "icon"],
         "properties": { "name": { "type": "string" }, "icon": { "type": "string" } }
       }
+    },
+    "fonts": {
+      "type": "array",
+      "description": "Redistributable font faces embedded by every target.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["family", "file"],
+        "properties": {
+          "family": { "type": "string", "minLength": 1 },
+          "file": {
+            "type": "string",
+            "pattern": "\\.(ttf|otf|woff2|woff)$",
+            "description": "Relative path to a .ttf, .otf, .woff2 or .woff file."
+          },
+          "weight": {
+            "description": "Numeric weight (100-900) or [min, max] range for variable fonts.",
+            "oneOf": [
+              { "type": "integer", "minimum": 100, "maximum": 900 },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "integer", "minimum": 100, "maximum": 900 }
+              }
+            ]
+          },
+          "style": { "enum": ["normal", "italic", "oblique"] },
+          "display": { "enum": ["auto", "block", "swap", "fallback", "optional"] }
+        }
+      }
     }
   }
 }

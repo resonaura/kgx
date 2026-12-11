@@ -117,10 +117,67 @@ pub(crate) fn build_legacy_font_db(options: &LegacyFontOptions) -> cosmic_text::
         }
     }
 
-    db.set_sans_serif_family(&options.system_font_fallback);
-    db.set_serif_family("Georgia");
-    db.set_monospace_family("Lilex");
+    db.set_sans_serif_family(
+        resolve_fallback_family(
+            &db,
+            &[
+                options.system_font_fallback.as_str(),
+                "Segoe UI",
+                "Tahoma",
+                "MS Sans Serif",
+                "Arial",
+                "Helvetica",
+                "DejaVu Sans",
+                "Liberation Sans",
+            ],
+        )
+        .as_deref()
+        .unwrap_or(&options.system_font_fallback),
+    );
+    db.set_serif_family(
+        resolve_fallback_family(
+            &db,
+            &["Georgia", "Times New Roman", "DejaVu Serif", "Liberation Serif"],
+        )
+        .as_deref()
+        .unwrap_or("Georgia"),
+    );
+    db.set_monospace_family(
+        resolve_fallback_family(
+            &db,
+            &[
+                "Lilex",
+                "Consolas",
+                "Lucida Console",
+                "Courier New",
+                "DejaVu Sans Mono",
+                "Liberation Mono",
+            ],
+        )
+        .as_deref()
+        .unwrap_or("Lilex"),
+    );
     db
+}
+
+/// Picks the first family from `preferred` that is actually loaded in `db` (case-insensitive),
+/// or falls back to the first loaded face's family if none of the preferred names exist.
+pub fn resolve_fallback_family(
+    db: &cosmic_text::fontdb::Database,
+    preferred: &[&str],
+) -> Option<String> {
+    for candidate in preferred {
+        for face in db.faces() {
+            for (family, _) in &face.families {
+                if family.eq_ignore_ascii_case(candidate) {
+                    return Some(family.clone());
+                }
+            }
+        }
+    }
+    db.faces()
+        .next()
+        .and_then(|face| face.families.first().map(|(family, _)| family.clone()))
 }
 
 pub(crate) fn load_dir_if_exists(db: &mut cosmic_text::fontdb::Database, dir: &Path) {
@@ -153,5 +210,15 @@ mod tests {
             db.faces().count() >= 2,
             "expected bundled IBM Plex Sans / Lilex faces to load"
         );
+        assert_eq!(
+            resolve_fallback_family(&db, &["Missing Font", "IBM Plex Sans", "Arial"]).as_deref(),
+            Some("IBM Plex Sans")
+        );
+        assert_eq!(
+            resolve_fallback_family(&db, &["Missing Mono", "Lilex", "Courier New"]).as_deref(),
+            Some("Lilex")
+        );
+        // When no preferred name matches, falls back to an actually loaded face instead of a missing name.
+        assert!(resolve_fallback_family(&db, &["Totally Absent"]).is_some());
     }
 }

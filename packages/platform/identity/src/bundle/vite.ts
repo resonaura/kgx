@@ -3,12 +3,22 @@ import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { IDENTITY_FILE, readIconSources, readIdentity } from '../config/load.js';
 import { buildIcons } from '../icon/build.js';
+import {
+  FONT_MIME_TYPES,
+  readFontFile,
+  webFontAssetPath,
+  webFontsCss,
+  webFontsManifest,
+} from '../platform/fonts.js';
 import { WEB_ICON_SIZES, webHead, webIconPath, webManifest } from '../platform/web.js';
 
 const TYPES: Readonly<Record<string, string>> = {
   '.ico': 'image/x-icon',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  ...FONT_MIME_TYPES,
 };
 
 /**
@@ -33,12 +43,21 @@ export function kgxIdentity(options: { readonly project?: string } = {}): Plugin
       for (const file of [png, ico, icns, ...Object.values(linux ?? {})]) {
         if (file) watched.add(join(dir, file));
       }
+      for (const font of identity.fonts) watched.add(join(dir, font.file));
       const icons = buildIcons(await readIconSources(dir, identity));
       const files = new Map<string, string | Uint8Array>([
         ['favicon.ico', icons.favicon],
         ['manifest.webmanifest', webManifest(identity)],
         ...WEB_ICON_SIZES.map((size) => [webIconPath(size), icons.png(size)] as const),
       ]);
+      if (identity.fonts.length) {
+        for (let i = 0; i < identity.fonts.length; i += 1) {
+          const font = identity.fonts[i]!;
+          files.set(webFontAssetPath(font, i), await readFontFile(dir, font.file));
+        }
+        files.set('fonts.css', webFontsCss(identity, base));
+        files.set('fonts.json', `${JSON.stringify(webFontsManifest(identity, base), null, 2)}\n`);
+      }
       return { head: webHead(identity, base), files };
     })());
 

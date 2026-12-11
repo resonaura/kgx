@@ -16,6 +16,11 @@
       "types": "./src/bundle/vite.ts",
       "development": "./src/bundle/vite.ts",
       "default": "./dist/bundle/vite.js"
+    },
+    "./bun": {
+      "types": "./src/bundle/bun.ts",
+      "development": "./src/bundle/bun.ts",
+      "default": "./dist/bundle/bun.js"
     }
   },
   "scripts": {
@@ -52,6 +57,10 @@
       "./vite": {
         "types": "./dist/bundle/vite.d.ts",
         "default": "./dist/bundle/vite.js"
+      },
+      "./bun": {
+        "types": "./dist/bundle/bun.d.ts",
+        "default": "./dist/bundle/bun.js"
       }
     }
   }

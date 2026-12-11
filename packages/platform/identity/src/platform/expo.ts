@@ -1,6 +1,21 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import type { AppIdentity } from '../config/identity.js';
 import { slug } from '../config/identity.js';
+import { isNativeFontFormat } from './fonts.js';
+
+/** Family-to-file map of native `.ttf`/`.otf` fonts for Expo `useFonts()` or `expo-font`. */
+export function expoFontMap(identity: AppIdentity): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const font of identity.fonts) {
+    if (!isNativeFontFormat(font.format)) continue;
+    const key =
+      font.weight === 400 && font.style === 'normal'
+        ? font.family
+        : `${font.family}-${Array.isArray(font.weight) ? `${font.weight[0]}_${font.weight[1]}` : font.weight}-${font.style}`;
+    out[key] = `./${font.file.replace(/^\.\//, '')}`;
+  }
+  return out;
+}
 
 /** An Android application id from a reverse-DNS id: segments may not hold dashes or start with digits. */
 export function androidPackage(id: string): string {
@@ -14,12 +29,18 @@ export function androidPackage(id: string): string {
 export function expoConfig(identity: AppIdentity, icon: string) {
   const files = identity.documents.filter((doc) => !doc.package);
   const owned = identity.documents.filter((doc) => doc.owned);
+  const nativeFonts = identity.fonts
+    .filter((font) => isNativeFontFormat(font.format))
+    .map((font) => `./${font.file.replace(/^\.\//, '')}`);
   return {
     name: identity.name,
     slug: slug(identity.name) || slug(identity.id),
     version: identity.version.split('-')[0] ?? identity.version,
     icon,
     ...(identity.description ? { description: identity.description } : {}),
+    ...(nativeFonts.length
+      ? { plugins: [['expo-font', { fonts: nativeFonts }] as [string, { fonts: string[] }]] }
+      : {}),
     ios: {
       bundleIdentifier: identity.id,
       buildNumber: String(identity.build),

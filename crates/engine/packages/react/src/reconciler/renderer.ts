@@ -113,6 +113,7 @@ export function installBrowserAutomation(
 
 type RenderSlot = {
   renderer?: NativeRenderer
+  registeredFonts?: WeakSet<object>
   root?: Root
   loop?: FrameLoop
   lastNode?: ReactNode
@@ -305,6 +306,15 @@ function reloadApp(slot: RenderSlot): void {
 }
 
 const kgxLog = createLogger("kgx")
+const fontsLog = createLogger("fonts")
+
+function toFontBuffer(data: Uint8Array | ArrayBuffer): Uint8Array {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data)
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  }
+  return bytes
+}
 
 function showRuntimeError(error: Error | string, componentStack?: string): void {
   const formatted = formatRuntimeError(error, componentStack)
@@ -349,6 +359,8 @@ function renderSlot(): RenderSlot {
 export interface RenderOptions extends WindowOptions, WindowKeyEventHandlers {
   onEvent?: (event: EventPayload) => void
   renderer?: NativeRenderer
+  /** TrueType/OpenType font buffers embedded by the app, registered before initial mount. */
+  fonts?: readonly (Uint8Array | ArrayBuffer)[]
   /** KGX scene overlay. Does not go through React or layout. */
   debugFrameOverlay?: DebugFrameOverlayMode
 }
@@ -374,6 +386,7 @@ export function render(node: ReactNode, options: RenderOptions = {}): Root {
     tabNavigation,
     keyboardFocusDim,
     renderer: injected,
+    fonts,
     debugFrameOverlay,
     ...windowOptions
   } = options
@@ -392,6 +405,19 @@ export function render(node: ReactNode, options: RenderOptions = {}): Root {
   const host = slot.renderer
   if (!host) {
     throw new Error("KazumiGX renderer is not initialized")
+  }
+  if (fonts?.length && host.registerFont) {
+    slot.registeredFonts ??= new WeakSet()
+    let registered = 0
+    for (const font of fonts) {
+      if (slot.registeredFonts.has(font)) continue
+      host.registerFont(toFontBuffer(font) as Buffer)
+      slot.registeredFonts.add(font)
+      registered += 1
+    }
+    if (registered > 0) {
+      fontsLog.info(`registered ${registered} app font${registered === 1 ? "" : "s"}`)
+    }
   }
   installRuntimeErrorHandlers()
   if (!injected && host instanceof KazumiGXRenderer && !slot.loop) {

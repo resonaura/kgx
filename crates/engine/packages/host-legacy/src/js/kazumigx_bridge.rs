@@ -329,6 +329,7 @@ fn invoke_json(
         }
         "setIncrementalRendering" => json!(r.set_incremental_rendering(args.as_bool())),
         "isIncrementalRenderingEnabled" => json!(r.is_incremental_rendering_enabled()),
+        "listFonts" => json!(r.list_fonts()?),
         "getAutomationTree" => json!(r.get_automation_tree(args.as_bool())?),
         "getElementBounds" => serde_json::to_value(r.get_element_bounds(
             args["id"].as_f64().unwrap_or(0.0),

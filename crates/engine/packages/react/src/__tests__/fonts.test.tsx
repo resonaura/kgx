@@ -1,6 +1,7 @@
 import fs from "fs"
 import { describe, expect, it } from "vitest"
-import { createTestRoot, hasNativeTestRenderer } from "../testing.js"
+import { render as renderApp, resetRender } from "../reconciler/renderer.js"
+import { TestRenderer, createTestRoot, hasNativeTestRenderer } from "../testing.js"
 
 const describeNative = hasNativeTestRenderer ? describe : describe.skip
 
@@ -79,6 +80,23 @@ describeNative("registerFont", () => {
       expect(wordWidth(renderer)).toBeGreaterThan(0)
     } finally {
       unmount()
+    }
+  })
+
+  it("registers app fonts automatically via render(..., { fonts }) before initial mount", () => {
+    resetRender()
+    const renderer = new TestRenderer()
+    try {
+      renderApp(row("KazumiGXTestSquare"), { renderer, fonts: [SQUARE_FONT] })
+      renderer.flush()
+      expectSquareWidth(renderer)
+
+      // Remounting with the same buffer reference keeps the font without failing or re-registering.
+      renderApp(row("KazumiGXTestSquare"), { renderer, fonts: [SQUARE_FONT] })
+      renderer.flush()
+      expectSquareWidth(renderer)
+    } finally {
+      resetRender()
     }
   })
 })

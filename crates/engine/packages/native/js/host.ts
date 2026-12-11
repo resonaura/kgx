@@ -980,6 +980,7 @@ export type NativeRenderer = MutationHost &
       | "writeToClipboard"
       | "readFromClipboard"
       | "registerFont"
+      | "listFonts"
       | "promptForPaths"
       | "activateWindow"
       | "minimizeWindow"

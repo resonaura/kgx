@@ -23,6 +23,10 @@ export {
   type AppIdentity,
   type DocumentType,
   type FolderIcon,
+  type FontDisplay,
+  type FontFaceSpec,
+  type FontFormat,
+  type FontStyle,
   type IconPaths,
   type PackageDefaults,
 } from './config/identity.js';
@@ -31,7 +35,22 @@ export { IDENTITY_FILE, readIconSources, readIdentity } from './config/load.js';
 export { infoPlist, type BundleFiles } from './platform/macos.js';
 export { appStream, desktopEntry, mimeIconName, mimeInfo } from './platform/linux.js';
 export { WEB_ICON_SIZES, webHead, webIconPath, webManifest } from './platform/web.js';
-export { androidPackage, expoConfig } from './platform/expo.js';
+export { androidPackage, expoConfig, expoFontMap } from './platform/expo.js';
+export {
+  FONT_MIME_TYPES,
+  inspectFontBytes,
+  isNativeFontFormat,
+  loadProjectFonts,
+  readFontFile,
+  registerWasmFonts,
+  webFontAssetPath,
+  webFontsCss,
+  webFontsManifest,
+  type LoadedFont,
+  type ProjectFonts,
+  type WasmFontRegistrar,
+  type WebFontManifestEntry,
+} from './platform/fonts.js';
 export {
   bunWindowsOptions,
   resourceScript,

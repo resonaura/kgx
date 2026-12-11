@@ -17,7 +17,7 @@ use kgx::{
     BackgroundExecutor, ForegroundExecutor, NoopTextSystem, PlatformTextSystem,
     PriorityQueueReceiver,
 };
-use kgx_cosmic_text::{CosmicTextSystem, LegacyFontOptions};
+use kgx_cosmic_text::LegacyFontOptions;
 use parking_lot::RwLock;
 use smallvec::SmallVec;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
@@ -89,7 +89,7 @@ impl LegacyWindowsPlatform {
         let text_system: Arc<dyn PlatformTextSystem> = if headless {
             Arc::new(NoopTextSystem::new())
         } else {
-            Arc::new(CosmicTextSystem::new_legacy_windows(
+            Arc::new(crate::fonts::LegacyTextSystem::new(
                 &LegacyFontOptions::default(),
             ))
         };

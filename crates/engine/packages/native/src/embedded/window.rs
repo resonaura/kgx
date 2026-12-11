@@ -419,4 +419,25 @@ impl EmbeddedKazumiGXRenderer {
         )))]
         Err("Unsupported operating system".to_string())
     }
+
+    pub fn list_fonts(&self) -> Result<Vec<String>, String> {
+        if self.headless.is_some() {
+            return Ok(Vec::new());
+        }
+        #[cfg(target_os = "macos")]
+        return update_window_raw(|view, window, _cx| view.list_fonts(window));
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        {
+            let (response, receiver) = sync_channel(1);
+            self.send_ui_command(UiCommand::ListFonts { response })?;
+            return recv_ui_response_raw(receiver, "the font list");
+        }
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err("Unsupported operating system".to_string())
+    }
 }

@@ -52,5 +52,6 @@ export function webHead(identity: AppIdentity, base = ''): string {
     `<link rel="icon" type="image/png" sizes="192x192" href="${base}${webIconPath(192)}" />`,
     `<link rel="apple-touch-icon" href="${base}${webIconPath(180)}" />`,
     `<link rel="manifest" href="${base}manifest.webmanifest" />`,
+    ...(identity.fonts.length ? [`<link rel="stylesheet" href="${base}fonts.css" />`] : []),
   ].join('\n');
 }

@@ -956,6 +956,18 @@ impl TestKazumiGXRenderer {
         })
     }
 
+    /// Lists every font family currently available to the platform text system.
+    #[napi]
+    pub fn list_fonts(&self) -> Result<Vec<String>> {
+        with_test_state(|cx, window, view| {
+            let view = view.clone();
+            cx.update_window(window, |_, window, app| {
+                view.read(app).list_fonts(window)
+            })
+            .map_err(|e| Error::from_reason(e.to_string()))
+        })
+    }
+
     /// The logical scroll anchor of a `<virtual-list>`:
     /// `[itemIndex, offsetInItemPx, viewportHeightPx]`, or null for anything
     /// else. `itemIndex == item count` is kgx's at-end sentinel.
