@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
-import { useHausUi } from '@kgx/ui';
+import { useKgxUi } from '@kgx/ui';
 import { Box, Row, Stack, Text } from '@kgx/ui';
 import { GlassRim } from '@kgx/ui';
 import { createControlGlassMaterial, parseColorInput } from '@kgx/theme-mizu';
@@ -57,7 +57,7 @@ export function ChartTooltipOverlay({
   containerHeight,
   idPrefix = 'haus-chart',
 }: ChartTooltipOverlayProps): React.ReactElement | null {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const isDark = ctx.theme.mode === 'dark';
   const reducedMotion = ctx.viewport.reducedMotion;
 

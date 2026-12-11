@@ -6,29 +6,29 @@
  */
 
 import * as React from 'react';
-import { HausColor, parseHausColor } from '@kgx/ir';
+import { KgxColor, parseKgxColor } from '@kgx/ir';
 import { colorToken, corners, insets, pct, px, rgba } from '@kgx/ir';
 import { GradientMaterial, SolidMaterial } from '@kgx/ir';
-import { HausSlider } from './controls.js';
+import { KgxSlider } from './controls.js';
 import { Box, Row, Stack, Text } from './elements.js';
 
-export interface HausColorPickerProps {
-  readonly value: HausColor;
+export interface KgxColorPickerProps {
+  readonly value: KgxColor;
   readonly disabled?: boolean;
-  readonly onChange: (color: HausColor) => void;
-  readonly onChangeEnd?: (color: HausColor) => void;
+  readonly onChange: (color: KgxColor) => void;
+  readonly onChangeEnd?: (color: KgxColor) => void;
 }
 
 /**
  * Adapter-driven HSB color picker (Hue, Saturation, Brightness + live preview swatch)
  * built strictly from `@haus/ui` primitives — ZERO direct HTML tags.
  */
-export function HausColorPicker({
+export function KgxColorPicker({
   value,
   disabled,
   onChange,
   onChangeEnd,
-}: HausColorPickerProps): React.ReactElement {
+}: KgxColorPickerProps): React.ReactElement {
   const hsb = value.toFormat('hsb');
   const hue = Math.round(hsb.getChannelValue('hue'));
   const saturation = Math.round(hsb.getChannelValue('saturation'));
@@ -40,7 +40,7 @@ export function HausColorPicker({
     rgb.getChannelValue('blue'),
     1,
   );
-  const pureHueRgb = parseHausColor(`hsb(${hue}, 100%, 100%)`).toFormat('rgb');
+  const pureHueRgb = parseKgxColor(`hsb(${hue}, 100%, 100%)`).toFormat('rgb');
   const pureHueColor = rgba(
     pureHueRgb.getChannelValue('red'),
     pureHueRgb.getChannelValue('green'),
@@ -48,7 +48,7 @@ export function HausColorPicker({
     1,
   );
 
-  const emit = (next: HausColor, commit: boolean) => {
+  const emit = (next: KgxColor, commit: boolean) => {
     onChange(next);
     if (commit) onChangeEnd?.(next);
   };
@@ -90,7 +90,7 @@ export function HausColorPicker({
         </Row>
       </Box>
 
-      <HausSlider
+      <KgxSlider
         label="Hue"
         aria-label="Hue"
         value={hue}
@@ -103,7 +103,7 @@ export function HausColorPicker({
         onChangeEnd={(nextHue) => emit(hsb.withChannelValue('hue', nextHue), true)}
       />
 
-      <HausSlider
+      <KgxSlider
         label="Saturation"
         aria-label="Saturation"
         value={saturation}
@@ -116,7 +116,7 @@ export function HausColorPicker({
         onChangeEnd={(nextSat) => emit(hsb.withChannelValue('saturation', nextSat), true)}
       />
 
-      <HausSlider
+      <KgxSlider
         label="Intensity"
         aria-label="Color intensity"
         value={brightness}

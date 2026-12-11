@@ -6,17 +6,17 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createHausUiTheme } from '@kgx/ui';
+import { createKgxUiTheme } from '@kgx/ui';
 import { styleFor } from '../src/style.js';
 import { EdgeMask, LinearMask, RadialMask, mergeStyleSpecs } from '@kgx/ir';
 import { createDefaultShaderRegistry } from '@kgx/ir';
 import { UiNode } from '@kgx/ir';
 import type { RenderContext } from '@kgx/host';
-import { HAUS_DOM_RESET_CSS } from '@kgx/renderer-dom';
+import { KGX_DOM_RESET_CSS } from '@kgx/renderer-dom';
 import { compileStyleToReactCss } from '@kgx/renderer-dom';
 
 const context: RenderContext = {
-  theme: createHausUiTheme('dark'),
+  theme: createKgxUiTheme('dark'),
   viewport: {
     width: 1440,
     height: 900,
@@ -62,7 +62,7 @@ describe('masks', () => {
       .style as Record<string, string>;
     expect(style.maskComposite).toBe('intersect');
     expect(style.maskImage).toContain('24px * var(--haus-mask-left, 1)');
-    expect(HAUS_DOM_RESET_CSS).toContain('@property --haus-mask-left');
+    expect(KGX_DOM_RESET_CSS).toContain('@property --haus-mask-left');
   });
 
   it('merges, serializes and maps masks to KazumiGX edge fades', () => {

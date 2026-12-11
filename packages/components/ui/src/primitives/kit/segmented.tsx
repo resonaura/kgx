@@ -27,7 +27,7 @@ export interface SegmentedControlProps<T extends string = string> {
   readonly size?: ControlSize;
   /** Enables a theme- and blur-aware frosted glass backdrop beneath segmented controls. */
   readonly backdropBlur?: boolean;
-  /** Optional Liquid Glass / blur settings override (defaults to `HausUiProvider.liquidGlass`). */
+  /** Optional Liquid Glass / blur settings override (defaults to `KgxUiProvider.liquidGlass`). */
   readonly liquidGlass?: PersistentBarGlassConfig;
   readonly 'aria-label'?: string;
   readonly className?: string;

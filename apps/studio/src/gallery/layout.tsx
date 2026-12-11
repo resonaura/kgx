@@ -8,7 +8,7 @@ import {
   Box,
   Divider,
   Grid,
-  HausSplitPane,
+  KgxSplitPane,
   Row,
   ScrollArea,
   Stack,
@@ -97,10 +97,10 @@ export const layout: Category = {
       name: 'SplitPane',
       wide: true,
       render: () => (
-        <HausSplitPane>
+        <KgxSplitPane>
           <Tile label="Primary" />
           <Tile label="Secondary" />
-        </HausSplitPane>
+        </KgxSplitPane>
       ),
     },
     {

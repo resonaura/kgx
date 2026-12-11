@@ -4,7 +4,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
-  HausUiProvider,
+  KgxUiProvider,
   LiveSparkline,
   Theme,
   buildChartScene,
@@ -15,7 +15,7 @@ import {
 } from './kit.js';
 import { ChartTooltipOverlay } from '../src/render/tooltip.js';
 import type { ChartScene } from '../src/core/scene.js';
-import type { HausChartSpec } from '../src/core/types.js';
+import type { KgxChartSpec } from '../src/core/types.js';
 
 const NOW = Date.UTC(2026, 11, 6, 19, 0, 0);
 const darkUi = Theme.preset('haus').forAppearance('dark');
@@ -28,7 +28,7 @@ describe('Extreme-dataset chart performance & aggregation', () => {
       x: NOW - (200_000 - i) * 1000,
       y: 20 + Math.sin(i / 400) * 6 + (i === 123_456 ? 18 : 0),
     }));
-    const spec: HausChartSpec = {
+    const spec: KgxChartSpec = {
       kind: 'area',
       unit: '°C',
       smoothing: { curve: 'smooth', tension: 0.45 },
@@ -98,7 +98,7 @@ describe('Extreme-dataset chart performance & aggregation', () => {
       x: (i % 1000) * 0.1,
       y: (i % 1000) * 0.08 + Math.sin(i) * 4,
     }));
-    const spec: HausChartSpec = {
+    const spec: KgxChartSpec = {
       kind: 'scatter',
       scatter: [{ id: 's1', name: 'Observations', points, showTrendline: true }],
     };
@@ -170,7 +170,7 @@ describe('Extreme-dataset chart performance & aggregation', () => {
 
 describe('Hover morphing, animated tooltip, EdgeMask & accent sparklines', () => {
   it('smoothly morphs hovered markers/crosshairs and fades out departing hover overlays', () => {
-    const spec: HausChartSpec = {
+    const spec: KgxChartSpec = {
       kind: 'area',
       series: [
         {
@@ -229,7 +229,7 @@ describe('Hover morphing, animated tooltip, EdgeMask & accent sparklines', () =>
   it('renders GPU-composited animated tooltip wrapper and EdgeMask-styled accent sparkline', () => {
     const tooltipHtml = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark', theme: Theme.preset('haus') },
         React.createElement(ChartTooltipOverlay, {
           idPrefix: 't-hover',
@@ -271,7 +271,7 @@ describe('Hover morphing, animated tooltip, EdgeMask & accent sparklines', () =>
     ];
     const sparkHtml = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'light', theme: Theme.preset('haus') },
         React.createElement(LiveSparkline, {
           samples: samples.map((s) => ({ time: s.time, value: s.cpu })),

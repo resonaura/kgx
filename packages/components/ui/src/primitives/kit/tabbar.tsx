@@ -45,4 +45,4 @@ export function TabBar<T extends string = string>({
   return <SegmentsEngine<T> {...rest} kind="tab-bar" onValueChange={handleSelect} />;
 }
 
-export const HausTabBar = TabBar;
+export const KgxTabBar = TabBar;

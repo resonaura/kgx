@@ -16,7 +16,7 @@ import {
   resolveCanvasDpr,
   ThreeCanvas,
 } from '../src/index.js';
-import { HausUiProvider } from '@kgx/ui';
+import { KgxUiProvider } from '@kgx/ui';
 import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
 
 describe('Universal Canvas & ThreeCanvas', () => {
@@ -66,9 +66,9 @@ describe('Universal Canvas & ThreeCanvas', () => {
 
     const irHost = new NativeIrHostAdapter();
     renderToStaticMarkup(
-      <HausUiProvider host={irHost}>
+      <KgxUiProvider host={irHost}>
         <ThreeCanvas id="ir-three" width={300} height={200} />
-      </HausUiProvider>,
+      </KgxUiProvider>,
     );
     const records = irHost.takeRecords();
     const canvasRec = records.find((r) => r.props.id === 'ir-three');

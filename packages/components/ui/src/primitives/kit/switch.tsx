@@ -19,7 +19,7 @@ import {
   THUMB_SHADOWS,
   type ControlSize,
 } from '../../tokens/controls.js';
-import { useHausStyles, useHausUi } from '../context.js';
+import { useKgxStyles, useKgxUi } from '../context.js';
 import { Box, Pressable, Row, Stack, Text } from '../elements.js';
 import { GlassRim } from '../glass-rim.js';
 import { nowMs, useControlSize, useControllable } from './controllable.js';
@@ -50,7 +50,7 @@ export interface SwitchProps {
 
 export { switchMagneticPosition };
 
-export function HausSwitch({
+export function KgxSwitch({
   deviceAction,
   id,
   checked: checkedProp,
@@ -68,7 +68,7 @@ export function HausSwitch({
   onChange,
   onCheckedChange,
 }: SwitchProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const size = useControlSize(explicitSize, 'md');
   const dim = SWITCH_SIZES[size];
   const effectiveDisabled = Boolean(disabled ?? isDisabled);
@@ -83,7 +83,7 @@ export function HausSwitch({
   );
 
   const [checked, setChecked] = useControllable(controlledChecked, defaultChecked, emitChange);
-  const styles = useHausStyles(switchStyles, {
+  const styles = useKgxStyles(switchStyles, {
     checked,
     disabled: effectiveDisabled,
     size,
@@ -482,4 +482,4 @@ export function HausSwitch({
   );
 }
 
-export const Switch = HausSwitch;
+export const Switch = KgxSwitch;

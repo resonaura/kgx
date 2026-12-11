@@ -16,7 +16,7 @@ import {
   resolveChartTheme,
   resolveThresholdColor,
   serializeChartSceneToSvg,
-  type HausChartSpec,
+  type KgxChartSpec,
 } from './kit.js';
 import { createNativeCanvas } from '../../src/element.js';
 
@@ -120,7 +120,7 @@ describe('Haus Charts Engine — Core, Decimation, Smoothing, Themes & Renderers
   });
 
   it('compiles all 16 chart types into valid scenes with hit-testing, Skia Canvas2D pixels, and SVG markup', () => {
-    const specs: readonly HausChartSpec[] = [
+    const specs: readonly KgxChartSpec[] = [
       {
         kind: 'line',
         unit: '°C',

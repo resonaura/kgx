@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
 import type { UiContentHost } from '@kgx/host';
 import { CANVAS_MISSING_MESSAGE, KGX_CONTENT_HOST } from '@kgx/renderer-native';
-import { CanvasSurface, HausUiProvider } from '@kgx/ui';
+import { CanvasSurface, KgxUiProvider } from '@kgx/ui';
 import { KGX_CANVAS_HOST, KgxCanvasElement } from '../src/index.js';
 
 const h = React.createElement;
@@ -22,7 +22,7 @@ function mount(contentHost: UiContentHost, onCanvasReady: (canvas: unknown) => v
   const root = createTestRoot({ width: 320, height: 240 });
   root.render(
     h(
-      HausUiProvider,
+      KgxUiProvider,
       { mode: 'dark', contentHost },
       h(CanvasSurface, { id: 'surface', width: 200, height: 120, onCanvasReady }),
     ),

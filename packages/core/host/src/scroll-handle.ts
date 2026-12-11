@@ -7,13 +7,13 @@
 
 import type * as React from 'react';
 
-export interface HausScrollToOptions {
+export interface KgxScrollToOptions {
   readonly left?: number;
   readonly top?: number;
   readonly behavior?: 'auto' | 'instant' | 'smooth';
 }
 
-export interface HausScrollIntoViewOptions {
+export interface KgxScrollIntoViewOptions {
   readonly axis?: 'x' | 'y';
   readonly align?: 'center' | 'nearest';
   readonly behavior?: 'auto' | 'instant' | 'smooth';
@@ -23,8 +23,8 @@ export interface HausScrollIntoViewOptions {
  * Platform-neutral imperative scroll container handle implemented natively by
  * DOM `HTMLDivElement` and exposed via `scrollRef` on KazumiGX `ScrollView`.
  */
-export interface HausScrollHandle {
-  scrollTo(options: HausScrollToOptions): void;
+export interface KgxScrollHandle {
+  scrollTo(options: KgxScrollToOptions): void;
   scrollTo(left: number, top: number): void;
   readonly scrollLeft: number;
   readonly scrollTop: number;
@@ -32,7 +32,7 @@ export interface HausScrollHandle {
   readonly clientHeight: number;
   readonly scrollWidth: number;
   readonly scrollHeight: number;
-  scrollElementIntoView?(target: unknown, options?: HausScrollIntoViewOptions): boolean;
+  scrollElementIntoView?(target: unknown, options?: KgxScrollIntoViewOptions): boolean;
 }
 
 interface DomRectLike {
@@ -48,11 +48,11 @@ interface DomBoxLike {
   getBoundingClientRect(): DomRectLike;
 }
 
-interface DomScrollableLike extends HausScrollHandle {
+interface DomScrollableLike extends KgxScrollHandle {
   getBoundingClientRect(): DomRectLike;
 }
 
-function isScrollHandle(value: unknown): value is HausScrollHandle {
+function isScrollHandle(value: unknown): value is KgxScrollHandle {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -79,7 +79,7 @@ function isDomScrollable(value: unknown): value is DomScrollableLike {
   );
 }
 
-/** Reads horizontal scroll offset (`scrollLeft`) from a DOM element or KazumiGX `HausScrollHandle`. */
+/** Reads horizontal scroll offset (`scrollLeft`) from a DOM element or KazumiGX `KgxScrollHandle`. */
 export function readScrollLeft(container: unknown): number {
   return isScrollHandle(container) ? container.scrollLeft : 0;
 }
@@ -94,8 +94,8 @@ export function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): vo
   (ref as { current: T | null }).current = value;
 }
 
-/** Programmatically scrolls either a DOM scroll element or a KazumiGX `HausScrollHandle`. */
-export function scrollContainerTo(container: unknown, options: HausScrollToOptions): boolean {
+/** Programmatically scrolls either a DOM scroll element or a KazumiGX `KgxScrollHandle`. */
+export function scrollContainerTo(container: unknown, options: KgxScrollToOptions): boolean {
   if (!isScrollHandle(container)) return false;
   container.scrollTo(options);
   return true;

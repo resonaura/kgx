@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DOM_HOST_ADAPTER, HausUiProvider } from '../support/index.js';
+import { DOM_HOST_ADAPTER, KgxUiProvider } from '../support/index.js';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -13,9 +13,9 @@ export function mount(node: React.ReactElement) {
   document.body.append(container);
   const root = createRoot(container);
   const wrap = (child: React.ReactElement) => (
-    <HausUiProvider mode="dark" host={DOM_HOST_ADAPTER}>
+    <KgxUiProvider mode="dark" host={DOM_HOST_ADAPTER}>
       {child}
-    </HausUiProvider>
+    </KgxUiProvider>
   );
   act(() => root.render(wrap(node)));
   return {

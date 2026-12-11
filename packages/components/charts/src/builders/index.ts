@@ -3,7 +3,7 @@
 import type { UiTheme } from '@kgx/ir';
 import { resolveChartTheme } from '../core/palette.js';
 import type { ChartScene } from '../core/scene.js';
-import type { HausChartSpec } from '../core/types.js';
+import type { KgxChartSpec } from '../core/types.js';
 import { buildBarScene } from './bar.js';
 import { buildBoxPlotScene } from './boxplot.js';
 import { buildCartesianScene } from './cartesian.js';
@@ -26,11 +26,11 @@ export interface BuildChartSceneOptions {
 const EMPTY_HIDDEN: ReadonlySet<string> = new Set();
 
 /**
- * Pure deterministic chart scene compiler: takes any `HausChartSpec` + active `UiTheme`
+ * Pure deterministic chart scene compiler: takes any `KgxChartSpec` + active `UiTheme`
  * and produces a renderer-neutral `ChartScene` consumable by Canvas2D (KazumiGX Skia / DOM)
  * and SVG (`VectorGraphic` / React Native).
  */
-export function buildChartScene(spec: HausChartSpec, opts: BuildChartSceneOptions): ChartScene {
+export function buildChartScene(spec: KgxChartSpec, opts: BuildChartSceneOptions): ChartScene {
   const width = Math.max(40, Math.round(opts.width));
   const height = Math.max(24, Math.round(opts.height));
   const chartTheme = resolveChartTheme(opts.theme, spec.colors);

@@ -5,19 +5,19 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-export { AlertDialog, HausAlertDialog, type AlertDialogProps } from './alert.js';
+export { AlertDialog, KgxAlertDialog, type AlertDialogProps } from './alert.js';
 export { Button, type ButtonProps } from './button.js';
 export {
   Checkbox,
-  HausCheckbox,
-  HausRadioGroup,
+  KgxCheckbox,
+  KgxRadioGroup,
   RadioGroup,
   type CheckboxProps,
   type RadioGroupItem,
   type RadioGroupProps,
 } from './checkbox.js';
-export { Combobox, HausCombobox, type ComboboxItem, type ComboboxProps } from './combobox.js';
-export { ContextMenu, HausContextMenu, type ContextMenuProps } from './context-menu.js';
+export { Combobox, KgxCombobox, type ComboboxItem, type ComboboxProps } from './combobox.js';
+export { ContextMenu, KgxContextMenu, type ContextMenuProps } from './context-menu.js';
 export {
   GlassWithinContext,
   ModalControlSizeContext,
@@ -26,8 +26,8 @@ export {
 } from './controllable.js';
 export { Glass, GlassLayer, type GlassLayerProps, type GlassProps } from './glass.js';
 export {
-  HausInput,
-  HausSearchField,
+  KgxInput,
+  KgxSearchField,
   Input,
   SearchField,
   type InputProps,
@@ -42,7 +42,7 @@ export {
 } from './lens-rail.js';
 export {
   ActionMenu,
-  HausActionMenu,
+  KgxActionMenu,
   type ActionMenuProps,
   type MenuActionItem,
   type MenuEntry,
@@ -65,13 +65,13 @@ export {
   type SegmentedControlItem,
   type SegmentedControlProps,
 } from './segments.js';
-export { HausTabBar, TabBar, type TabBarItem, type TabBarProps } from './tabbar.js';
-export { HausSheet, rubberBand, Sheet, type SheetProps, type SheetSnapPoint } from './sheet.js';
+export { KgxTabBar, TabBar, type TabBarItem, type TabBarProps } from './tabbar.js';
+export { KgxSheet, rubberBand, Sheet, type SheetProps, type SheetSnapPoint } from './sheet.js';
 export * from './sidebar/index.js';
 export { Slider, type SliderProps } from './slider.js';
 export { createSpring, prefersReducedMotion, springing, within, type Spring } from './spring.js';
 export {
-  HausStepper,
+  KgxStepper,
   Progress,
   Select,
   Stepper,
@@ -82,8 +82,8 @@ export {
 } from './stepper.js';
 export { Switch, type SwitchProps } from './switch.js';
 export {
-  HausToolbar,
-  HausToolbarTitle,
+  KgxToolbar,
+  KgxToolbarTitle,
   Toolbar,
   ToolbarGroup,
   ToolbarTitle,

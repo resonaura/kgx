@@ -7,14 +7,14 @@
 
 import * as React from 'react';
 import type { UiNode } from '@kgx/ir';
-import type { HausUiContextValue } from './context.js';
+import type { KgxUiContextValue } from './context.js';
 import { Select } from './kit/select.js';
 
 /**
  * Renders a `UiNode` tree through the content host (the engine inside a KGX frame), falling back
  * to the base host for primitives the content host does not draw itself.
  */
-export function renderUiNodeThroughHost(node: UiNode, ctx: HausUiContextValue): React.ReactElement {
+export function renderUiNodeThroughHost(node: UiNode, ctx: KgxUiContextValue): React.ReactElement {
   const renderedChildren: React.ReactNode[] = [];
   if (node.props.text !== undefined) renderedChildren.push(node.props.text);
   node.children.forEach((child, idx) => {

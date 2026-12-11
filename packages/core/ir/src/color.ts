@@ -5,8 +5,8 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-export type HausColorSpace = 'rgb' | 'hsl' | 'hsb';
-export type HausColorChannel =
+export type KgxColorSpace = 'rgb' | 'hsl' | 'hsb';
+export type KgxColorChannel =
   'red' | 'green' | 'blue' | 'hue' | 'saturation' | 'brightness' | 'lightness';
 
 function clamp(value: number, min: number, max: number): number {
@@ -94,24 +94,24 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
  * Pure TypeScript OOP color value supporting RGB, HSL, and HSB conversions
  * across React DOM, React Native, and native Rust/C++ renderers.
  */
-export class HausColor {
+export class KgxColor {
   private readonly r: number;
   private readonly g: number;
   private readonly b: number;
-  readonly space: HausColorSpace;
+  readonly space: KgxColorSpace;
 
-  constructor(r: number, g: number, b: number, space: HausColorSpace = 'rgb') {
+  constructor(r: number, g: number, b: number, space: KgxColorSpace = 'rgb') {
     this.r = Math.round(clamp(r, 0, 255));
     this.g = Math.round(clamp(g, 0, 255));
     this.b = Math.round(clamp(b, 0, 255));
     this.space = space;
   }
 
-  toFormat(space: HausColorSpace): HausColor {
-    return new HausColor(this.r, this.g, this.b, space);
+  toFormat(space: KgxColorSpace): KgxColor {
+    return new KgxColor(this.r, this.g, this.b, space);
   }
 
-  getChannelValue(channel: HausColorChannel): number {
+  getChannelValue(channel: KgxColorChannel): number {
     switch (channel) {
       case 'red':
         return this.r;
@@ -134,10 +134,10 @@ export class HausColor {
     }
   }
 
-  withChannelValue(channel: HausColorChannel, value: number): HausColor {
-    if (channel === 'red') return new HausColor(value, this.g, this.b, this.space);
-    if (channel === 'green') return new HausColor(this.r, value, this.b, this.space);
-    if (channel === 'blue') return new HausColor(this.r, this.g, value, this.space);
+  withChannelValue(channel: KgxColorChannel, value: number): KgxColor {
+    if (channel === 'red') return new KgxColor(value, this.g, this.b, this.space);
+    if (channel === 'green') return new KgxColor(this.r, value, this.b, this.space);
+    if (channel === 'blue') return new KgxColor(this.r, this.g, value, this.space);
     if (channel === 'lightness' || this.space === 'hsl') {
       const [h, s, l] = rgbToHsl(this.r, this.g, this.b);
       const next: [number, number, number] = [
@@ -146,7 +146,7 @@ export class HausColor {
         channel === 'lightness' ? value : l,
       ];
       const [r, g, b] = hslToRgb(next[0], next[1], next[2]);
-      return new HausColor(r, g, b, 'hsl');
+      return new KgxColor(r, g, b, 'hsl');
     }
     const [h, s, v] = rgbToHsb(this.r, this.g, this.b);
     const next: [number, number, number] = [
@@ -155,7 +155,7 @@ export class HausColor {
       channel === 'brightness' ? value : v,
     ];
     const [r, g, b] = hsbToRgb(next[0], next[1], next[2]);
-    return new HausColor(r, g, b, 'hsb');
+    return new KgxColor(r, g, b, 'hsb');
   }
 
   toString(format: 'hex' | 'rgb' | 'hsl' | 'css' = 'hex'): string {
@@ -171,13 +171,13 @@ export class HausColor {
   }
 }
 
-export function parseHausColor(input: string): HausColor {
+export function parseKgxColor(input: string): KgxColor {
   const trimmed = input.trim().toLowerCase();
   const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(trimmed);
   if (hexMatch) {
     const raw = hexMatch[1]!;
     const full = raw.length === 3 ? `${raw[0]}${raw[0]}${raw[1]}${raw[1]}${raw[2]}${raw[2]}` : raw;
-    return new HausColor(
+    return new KgxColor(
       Number.parseInt(full.slice(0, 2), 16),
       Number.parseInt(full.slice(2, 4), 16),
       Number.parseInt(full.slice(4, 6), 16),
@@ -187,7 +187,7 @@ export function parseHausColor(input: string): HausColor {
 
   const rgbMatch = /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)/.exec(trimmed);
   if (rgbMatch) {
-    return new HausColor(Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3]), 'rgb');
+    return new KgxColor(Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3]), 'rgb');
   }
 
   const hslMatch = /^hsla?\(\s*([\d.]+)(?:deg)?\s*[,\s]\s*([\d.]+)%\s*[,\s]\s*([\d.]+)%/.exec(
@@ -195,7 +195,7 @@ export function parseHausColor(input: string): HausColor {
   );
   if (hslMatch) {
     const [r, g, b] = hslToRgb(Number(hslMatch[1]), Number(hslMatch[2]), Number(hslMatch[3]));
-    return new HausColor(r, g, b, 'hsl');
+    return new KgxColor(r, g, b, 'hsl');
   }
 
   const hsbMatch = /^hsba?\(\s*([\d.]+)(?:deg)?\s*[,\s]\s*([\d.]+)%\s*[,\s]\s*([\d.]+)%/.exec(
@@ -203,8 +203,8 @@ export function parseHausColor(input: string): HausColor {
   );
   if (hsbMatch) {
     const [r, g, b] = hsbToRgb(Number(hsbMatch[1]), Number(hsbMatch[2]), Number(hsbMatch[3]));
-    return new HausColor(r, g, b, 'hsb');
+    return new KgxColor(r, g, b, 'hsb');
   }
 
-  return new HausColor(243, 207, 116, 'rgb');
+  return new KgxColor(243, 207, 116, 'rgb');
 }

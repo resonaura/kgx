@@ -5,9 +5,9 @@
  */
 
 import {
-  HausDisclosure,
-  HausTabs,
-  HausTabsView,
+  KgxDisclosure,
+  KgxTabs,
+  KgxTabsView,
   Sidebar,
   SidebarContent,
   SidebarGroupLabel,
@@ -43,7 +43,7 @@ export const navigation: Category = {
       contract: 'tabs',
       wide: true,
       render: () => (
-        <HausTabs
+        <KgxTabs
           aria-label="Settings"
           defaultSelectedKey="general"
           items={[
@@ -59,29 +59,29 @@ export const navigation: Category = {
       contract: 'tabs',
       wide: true,
       render: () => (
-        <HausTabsView defaultSelectedKey="one">
-          <HausTabsView.ListContainer>
-            <HausTabsView.List aria-label="Pages">
-              <HausTabsView.Tab id="one">One</HausTabsView.Tab>
-              <HausTabsView.Tab id="two">Two</HausTabsView.Tab>
-              <HausTabsView.Indicator />
-            </HausTabsView.List>
-          </HausTabsView.ListContainer>
-          <HausTabsView.Panel id="one">
+        <KgxTabsView defaultSelectedKey="one">
+          <KgxTabsView.ListContainer>
+            <KgxTabsView.List aria-label="Pages">
+              <KgxTabsView.Tab id="one">One</KgxTabsView.Tab>
+              <KgxTabsView.Tab id="two">Two</KgxTabsView.Tab>
+              <KgxTabsView.Indicator />
+            </KgxTabsView.List>
+          </KgxTabsView.ListContainer>
+          <KgxTabsView.Panel id="one">
             <Text>First page</Text>
-          </HausTabsView.Panel>
-          <HausTabsView.Panel id="two">
+          </KgxTabsView.Panel>
+          <KgxTabsView.Panel id="two">
             <Text>Second page</Text>
-          </HausTabsView.Panel>
-        </HausTabsView>
+          </KgxTabsView.Panel>
+        </KgxTabsView>
       ),
     },
     {
       name: 'Disclosure',
       render: () => (
-        <HausDisclosure summary="Advanced" defaultOpen>
+        <KgxDisclosure summary="Advanced" defaultOpen>
           <Text tone="secondary">Hidden until opened.</Text>
-        </HausDisclosure>
+        </KgxDisclosure>
       ),
     },
     {

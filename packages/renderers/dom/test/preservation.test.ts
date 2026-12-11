@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import * as ir from '@kgx/ir';
 import {
   DOM_HOST_ADAPTER,
-  HAUS_DOM_RESET_CSS,
+  KGX_DOM_RESET_CSS,
   compileStyleToReactCss,
   resolveShaderBackdrop,
 } from '../src/index.js';
@@ -37,7 +37,7 @@ describe('DOM renderer preservation (Haus 93580b8f)', () => {
       compileStyleToReactCss: renderers.compileStyleToReactCss,
       resolveShaderBackdrop: renderers.resolveShaderBackdrop,
       host: renderers.DOM_HOST_ADAPTER,
-      resetCss: renderers.HAUS_DOM_RESET_CSS,
+      resetCss: renderers.KGX_DOM_RESET_CSS,
     };
     writeFileSync(FIXTURE, `${JSON.stringify(capture(modules), null, 1)}\n`);
   });
@@ -51,7 +51,7 @@ describe('DOM renderer preservation (Haus 93580b8f)', () => {
       compileStyleToReactCss,
       resolveShaderBackdrop,
       host: DOM_HOST_ADAPTER,
-      resetCss: HAUS_DOM_RESET_CSS,
+      resetCss: KGX_DOM_RESET_CSS,
     });
     expect(actual).toEqual(JSON.parse(readFileSync(FIXTURE, 'utf8')));
   });

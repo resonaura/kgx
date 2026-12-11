@@ -11,15 +11,15 @@ import type { UiStyleSpec } from '@kgx/ir';
 import type { HostDataAttrs, HostPointerEvent, HostSurfaceTokens } from '@kgx/host';
 import { dialogStyles, type DialogStyleProps } from '../styles/overlays.js';
 import { composeStyles } from '../styles/sheet.js';
-import { useHausStyles, useHausUi } from './context.js';
+import { useKgxStyles, useKgxUi } from './context.js';
 import {
   dialogBackdropMotion,
   dialogEnterDurationMs,
   dialogExitDurationMs,
   dialogPanelMotion,
-  HausDialogAnimatingContext,
-  HausDialogCloseContext,
-  HausDialogClosingContext,
+  KgxDialogAnimatingContext,
+  KgxDialogCloseContext,
+  KgxDialogClosingContext,
   type DialogMotionPreset,
   useDialogTransition,
 } from './dialog-motion.js';
@@ -46,7 +46,7 @@ function resolveDialogSize(size: ModalContainerSize): DialogStyleProps['size'] {
   return 'md';
 }
 
-export interface HausModalRootProps {
+export interface KgxModalRootProps {
   readonly isOpen?: boolean;
   readonly motion?: DialogMotionPreset;
   readonly onOpenChange?: (open: boolean) => void;
@@ -58,8 +58,8 @@ function ModalRoot({
   motion = 'default',
   onOpenChange,
   children,
-}: HausModalRootProps): React.ReactElement | null {
-  const ctx = useHausUi();
+}: KgxModalRootProps): React.ReactElement | null {
+  const ctx = useKgxUi();
   const dismissableRef = React.useRef(true);
   const handleClose = React.useCallback(() => onOpenChange?.(false), [onOpenChange]);
   const { mounted, closing, animating, requestClose } = useDialogTransition({
@@ -80,17 +80,17 @@ function ModalRoot({
   if (!mounted) return null;
 
   const content = (
-    <HausDialogCloseContext.Provider value={requestClose}>
-      <HausDialogClosingContext.Provider value={closing}>
-        <HausDialogAnimatingContext.Provider value={animating}>
+    <KgxDialogCloseContext.Provider value={requestClose}>
+      <KgxDialogClosingContext.Provider value={closing}>
+        <KgxDialogAnimatingContext.Provider value={animating}>
           <ModalOverlayContext.Provider
             value={{ closing, motion, onClose: requestClose, dismissableRef }}
           >
             {children}
           </ModalOverlayContext.Provider>
-        </HausDialogAnimatingContext.Provider>
-      </HausDialogClosingContext.Provider>
-    </HausDialogCloseContext.Provider>
+        </KgxDialogAnimatingContext.Provider>
+      </KgxDialogClosingContext.Provider>
+    </KgxDialogCloseContext.Provider>
   );
   return <>{ctx.portal ? ctx.portal(content) : content}</>;
 }
@@ -116,7 +116,7 @@ function ModalBackdrop({
   readonly onPointerDownCapture?: (event: HostPointerEvent) => void;
   readonly children?: React.ReactNode;
 }): React.ReactElement | null {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const parentCtx = React.useContext(ModalOverlayContext);
   const resolvedMotion: DialogMotionPreset = motion ?? parentCtx?.motion ?? 'default';
   const standaloneDismissableRef = React.useRef(isDismissable);
@@ -146,7 +146,7 @@ function ModalBackdrop({
 
   const backdropMode =
     variant === 'liquid-glass' ? 'liquid-glass' : variant === 'blur' ? 'blur' : 'dim';
-  const styles = useHausStyles(dialogStyles, { size: 'md', backdrop: backdropMode });
+  const styles = useKgxStyles(dialogStyles, { size: 'md', backdrop: backdropMode });
 
   if (isStandalone ? !standaloneTransition.mounted : isOpen === false) return null;
 
@@ -172,9 +172,9 @@ function ModalBackdrop({
 
   if (isStandalone) {
     const wrapped = (
-      <HausDialogCloseContext.Provider value={standaloneTransition.requestClose}>
-        <HausDialogClosingContext.Provider value={closing}>
-          <HausDialogAnimatingContext.Provider value={standaloneTransition.animating}>
+      <KgxDialogCloseContext.Provider value={standaloneTransition.requestClose}>
+        <KgxDialogClosingContext.Provider value={closing}>
+          <KgxDialogAnimatingContext.Provider value={standaloneTransition.animating}>
             <ModalOverlayContext.Provider
               value={{
                 closing,
@@ -185,9 +185,9 @@ function ModalBackdrop({
             >
               {backdropNode}
             </ModalOverlayContext.Provider>
-          </HausDialogAnimatingContext.Provider>
-        </HausDialogClosingContext.Provider>
-      </HausDialogCloseContext.Provider>
+          </KgxDialogAnimatingContext.Provider>
+        </KgxDialogClosingContext.Provider>
+      </KgxDialogCloseContext.Provider>
     );
     return <>{ctx.portal ? ctx.portal(wrapped) : wrapped}</>;
   }
@@ -294,7 +294,7 @@ function ModalDialog({
       : resolvedSize === 'cover'
         ? 'zoom'
         : 'default');
-  const styles = useHausStyles(dialogStyles, {
+  const styles = useKgxStyles(dialogStyles, {
     size: resolvedSize,
     backdrop: 'blur',
   });
@@ -340,7 +340,7 @@ function ModalCloseTrigger({
   const modalCtx = React.useContext(ModalOverlayContext);
   const containerSize = React.useContext(ModalContainerContext);
   const isCover = containerSize === 'cover';
-  const styles = useHausStyles(dialogStyles, {
+  const styles = useKgxStyles(dialogStyles, {
     size: resolveDialogSize(containerSize),
     backdrop: 'blur',
   });
@@ -435,7 +435,7 @@ function ModalFooter({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
-  const styles = useHausStyles(dialogStyles, { size: 'md', backdrop: 'blur' });
+  const styles = useKgxStyles(dialogStyles, { size: 'md', backdrop: 'blur' });
   return (
     <Row
       className={['modal__footer', className].filter(Boolean).join(' ')}
@@ -447,10 +447,10 @@ function ModalFooter({
 }
 
 /**
- * Compound adapter-backed modal overlay (`HausModalOverlay.Backdrop`, `.Container`, `.Dialog`,
+ * Compound adapter-backed modal overlay (`KgxModalOverlay.Backdrop`, `.Container`, `.Dialog`,
  * `.Header`, `.Heading`, `.Body`, `.Footer`, `.CloseTrigger`) — ZERO direct HTML tags.
  */
-export const HausModalOverlay = Object.assign(ModalRoot, {
+export const KgxModalOverlay = Object.assign(ModalRoot, {
   Backdrop: ModalBackdrop,
   Container: ModalContainer,
   Dialog: ModalDialog,

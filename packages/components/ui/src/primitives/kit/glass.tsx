@@ -9,7 +9,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, LiquidGlassMaterial, rgba, type ColorValue } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial, parseColorInput } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, type BoxProps } from '../elements.js';
 import { GlassRim } from '../glass-rim.js';
 import { GlassWithinContext } from './controllable.js';
@@ -49,7 +49,7 @@ export function Glass({
   onKeyDown,
   ...rest
 }: GlassProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const within = React.useContext(GlassWithinContext);
   const press = useInteractivePress({
     active: interactive,

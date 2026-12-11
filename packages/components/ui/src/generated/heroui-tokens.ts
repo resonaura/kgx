@@ -17,10 +17,10 @@ export const HEROUI_EXTRACTED_META = {
   compiledComponentCount: 12,
 } as const;
 
-export const HAUS_LIGHT_PALETTE: ThemePalette = Theme.default.palette('light');
+export const KGX_LIGHT_PALETTE: ThemePalette = Theme.default.palette('light');
 
-export const HAUS_DARK_PALETTE: ThemePalette = Theme.default.palette('dark');
+export const KGX_DARK_PALETTE: ThemePalette = Theme.default.palette('dark');
 
-export function createHausUiTheme(mode: ThemeMode = 'dark', theme: Theme = Theme.default): UiTheme {
+export function createKgxUiTheme(mode: ThemeMode = 'dark', theme: Theme = Theme.default): UiTheme {
   return theme.forAppearance(mode, COMPILED_HEROUI_RECIPES);
 }

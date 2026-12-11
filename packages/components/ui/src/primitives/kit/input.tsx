@@ -16,7 +16,7 @@ import {
   createGlassSurfaceMaterial,
   type ControlSize,
 } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Pressable, TextInput, VectorGraphic } from '../elements.js';
 import { GlassRim } from '../glass-rim.js';
 import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
@@ -95,7 +95,7 @@ export function Input({
   onBlur,
   onKeyDown,
 }: InputProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const within = React.useContext(GlassWithinContext);
   const size = useControlSize(explicitSize, 'lg');
   const dim = CONTROL_SIZES[size];
@@ -306,7 +306,7 @@ export function Input({
   );
 }
 
-export const HausInput = Input;
+export const KgxInput = Input;
 
 export type SearchFieldProps = Omit<InputProps, 'type'>;
 
@@ -346,4 +346,4 @@ export function SearchField({
   );
 }
 
-export const HausSearchField = SearchField;
+export const KgxSearchField = SearchField;

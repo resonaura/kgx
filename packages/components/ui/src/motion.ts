@@ -7,4 +7,3 @@
 // `@kgx/ui/dialog-motion`: the extracted dialog motion module plus its Kgx names.
 
 export * from './primitives/dialog-motion.js';
-export * from './motion-aliases.js';

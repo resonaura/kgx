@@ -19,7 +19,7 @@ export interface KitModules {
   readonly renderToStaticMarkup: typeof RenderToStaticMarkup;
   readonly ui: Pick<
     typeof Ui,
-    'HausUiProvider' | 'Button' | 'Card' | 'Input' | 'Checkbox' | 'Switch' | 'Modal'
+    'KgxUiProvider' | 'Button' | 'Card' | 'Input' | 'Checkbox' | 'Switch' | 'Modal'
   > &
     MoreUi;
   readonly NativeIrHostAdapter: typeof NativeHost;
@@ -92,7 +92,7 @@ export function renderCase(
   const host = env.native ? new m.NativeIrHostAdapter() : undefined;
   const markup = m.renderToStaticMarkup(
     m.React.createElement(
-      m.ui.HausUiProvider,
+      m.ui.KgxUiProvider,
       {
         mode: env.mode,
         reducedTransparency: env.reducedTransparency,

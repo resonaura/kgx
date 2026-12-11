@@ -13,7 +13,7 @@ import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Heading, Row, Text } from '../elements.js';
 import { GlassWithinContext, useControllable } from './controllable.js';
 import { createSpring } from './spring.js';
@@ -80,7 +80,7 @@ export function AlertDialog({
   onOpenChange,
   children,
 }: AlertDialogProps): React.ReactElement | null {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(dialogContract.name, { kind: 'alert' });
   const autoId = React.useId();
   const baseId = id ?? autoId;
@@ -188,4 +188,4 @@ export function AlertDialog({
   return <>{ctx.portal ? ctx.portal(dialog) : dialog}</>;
 }
 
-export const HausAlertDialog = AlertDialog;
+export const KgxAlertDialog = AlertDialog;

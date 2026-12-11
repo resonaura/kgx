@@ -15,7 +15,7 @@ import {
   type ThemeSelection,
 } from '@kgx/theme';
 
-/** A KGX theme, or a named preset over one (e.g. Aero Dark), given to `HausUiProvider`'s `design`. */
+/** A KGX theme, or a named preset over one (e.g. Aero Dark), given to `KgxUiProvider`'s `design`. */
 export type DesignSource = KgxTheme | ThemePreset;
 
 /**

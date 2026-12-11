@@ -6,7 +6,7 @@ import type { ImgInstance, StyleDesc } from '@kgx/react';
 import type { HostVideoFrame, HostVideoProps } from '@kgx/host';
 import { MediaComposition } from '@kgx/ui';
 import { playbackVolume, type MediaSize } from '@kgx/host';
-import { useHausUi } from '@kgx/ui';
+import { useKgxUi } from '@kgx/ui';
 import { KgxFrameHandoff, type NativeFrameHandoff } from './handoff.js';
 
 const transparentPixel = new Uint8Array(4);
@@ -46,7 +46,7 @@ function sampleAmbilightFrame(
 }
 
 export function KgxVideo({ video, style }: { video: HostVideoProps; style: StyleDesc }) {
-  const { viewport } = useHausUi();
+  const { viewport } = useKgxUi();
   const [size, setSize] = useState<MediaSize>();
   const intrinsic = useRef<MediaSize | undefined>(undefined);
   const sampleInterval = useRef(AMBILIGHT_INTERVAL_MS);

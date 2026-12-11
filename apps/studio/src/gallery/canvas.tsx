@@ -7,7 +7,7 @@
 import { useRef } from 'react';
 import { Canvas, ThreeCanvas } from '@kgx/canvas';
 import { StatGraphCard, TimeseriesChart } from '@kgx/charts';
-import { useHausUi, HausQrCard, Image, QrGraphic, VectorGraphic, Row } from '@kgx/ui';
+import { useKgxUi, KgxQrCard, Image, QrGraphic, VectorGraphic, Row } from '@kgx/ui';
 import { colorToken, pct, px } from '@kgx/ir';
 import { resolveColorToSrgb } from '@kgx/host';
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ import type { Category } from './types.js';
 const canvasStyle = { layout: { width: pct(100), height: px(160) } } as const;
 
 function ShaderCanvas() {
-  const { theme } = useHausUi();
+  const { theme } = useKgxUi();
   const [r, g, b] = resolveColorToSrgb(colorToken('accent'), theme);
   const program = useRef<ShaderProgram | null>(null);
   return (
@@ -43,7 +43,7 @@ function ShaderCanvas() {
 }
 
 function Canvas2d() {
-  const { theme } = useHausUi();
+  const { theme } = useKgxUi();
   const [r, g, b] = resolveColorToSrgb(colorToken('accent'), theme);
   return (
     <Canvas
@@ -154,7 +154,7 @@ export const media: Category = {
             sizePx={72}
             ariaLabel="QR"
           />
-          <HausQrCard title="Guest Wi-Fi" ssid="Studio" isGuest />
+          <KgxQrCard title="Guest Wi-Fi" ssid="Studio" isGuest />
         </Row>
       ),
     },

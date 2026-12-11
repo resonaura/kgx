@@ -15,9 +15,9 @@ import type { UiStyleSpec } from '@kgx/ir';
 import { resolvePersistentBarGlass, type PersistentBarGlassConfig } from '@kgx/ir';
 import { DEFAULT_SCROLL_SHADOW_SIZE_PX, DEFAULT_SCROLL_SHADOW_TRANSITION_MS } from '@kgx/host';
 import { createControlGlassMaterial } from '../../../tokens/controls.js';
-import { useHausUi } from '../../context.js';
+import { useKgxUi } from '../../context.js';
 import { Box, Pressable, ScrollView, Text, VectorGraphic } from '../../elements.js';
-import { HausPopover } from '../../feedback.js';
+import { KgxPopover } from '../../feedback.js';
 import { createSpring } from '../spring.js';
 
 const CHECK_MARK = [{ d: 'm3.5 8.5 3 3 6-7' }] as const;
@@ -111,7 +111,7 @@ export function PickerPopover({
   onOpenChange,
   children,
 }: PickerPopoverProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(popoverContract.name);
   const [resolvedPlacement, setResolvedPlacement] = React.useState<
     'top' | 'bottom' | 'left' | 'right'
@@ -139,7 +139,7 @@ export function PickerPopover({
   }, [ctx.liquidGlass, ctx.theme, ctx.viewport.reducedTransparency, isDark]);
 
   return (
-    <HausPopover
+    <KgxPopover
       id={`${baseId}-popover`}
       open={shown}
       closing={!open && shown}
@@ -214,7 +214,7 @@ export function PickerPopover({
           <SkinRim skin={skin} preset="control" radiusPx={PICKER_RADIUS_PX} opacity={0.14} />
         )}
       </Box>
-    </HausPopover>
+    </KgxPopover>
   );
 }
 
@@ -312,7 +312,7 @@ export function PickerOptionRow({
 
 /** Kit popup with the same optics, presence and masked scrolling as Select. */
 export function Popover(props: Omit<PickerPopoverProps, 'shown' | 'progress' | 'role'>) {
-  const { viewport } = useHausUi();
+  const { viewport } = useKgxUi();
   const presence = usePopoverSpringPresence(props.open, viewport.reducedMotion);
   return <PickerPopover {...props} {...presence} role="dialog" />;
 }

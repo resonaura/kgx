@@ -18,7 +18,7 @@ import * as React from 'react';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
-import { Button, HausUiProvider, Modal } from '@kgx/ui';
+import { Button, KgxUiProvider, Modal } from '@kgx/ui';
 import { aero } from '@kgx/theme-aero';
 import { classic } from '@kgx/theme-classic';
 import { luna } from '@kgx/theme-luna';
@@ -95,11 +95,11 @@ describe.skipIf(!hasNativeTestRenderer)('KGX paints theme effects', () => {
     it(`Classic (${palette}): two-ring inset bevel, light top-left and dark bottom-right`, async () => {
       const frame = await capture(
         `classic-${palette}`,
-        <HausUiProvider host={KGX_CONTENT_HOST} design={classic} designSelection={{ palette }}>
+        <KgxUiProvider host={KGX_CONTENT_HOST} design={classic} designSelection={{ palette }}>
           <div style={{ width: W, height: H, padding: 20, backgroundColor: '#008080' }}>
             <Button>OK</Button>
           </div>
-        </HausUiProvider>,
+        </KgxUiProvider>,
       );
       const s = frame.width / W; // device pixels per CSS pixel
       const ring = (v: number) => Array<number>(s).fill(v);
@@ -151,11 +151,11 @@ describe.skipIf(!hasNativeTestRenderer)('KGX paints theme effects', () => {
     it(`${face.name}: the button face follows the reference gradient`, async () => {
       const frame = await capture(
         `${face.name}-face`,
-        <HausUiProvider host={KGX_CONTENT_HOST} design={face.design}>
+        <KgxUiProvider host={KGX_CONTENT_HOST} design={face.design}>
           <div style={{ width: W, height: H, padding: 20, backgroundColor: '#008080' }}>
             <Button>OK</Button>
           </div>
-        </HausUiProvider>,
+        </KgxUiProvider>,
       );
       const s = frame.width / W;
       const x = 30 * s;
@@ -174,7 +174,7 @@ describe.skipIf(!hasNativeTestRenderer)('KGX paints theme effects', () => {
   it('Aero: the dialog scrim dims and the frame glass blurs what is behind it', async () => {
     const frame = await capture(
       'aero',
-      <HausUiProvider host={KGX_CONTENT_HOST} design={aero}>
+      <KgxUiProvider host={KGX_CONTENT_HOST} design={aero}>
         <div style={{ width: W, height: H }}>
           <div style={{ width: W, height: H, display: 'flex', flexDirection: 'row' }}>
             {stripes}
@@ -183,7 +183,7 @@ describe.skipIf(!hasNativeTestRenderer)('KGX paints theme effects', () => {
             {' '}
           </Modal>
         </div>
-      </HausUiProvider>,
+      </KgxUiProvider>,
     );
     const s = frame.width / W;
     const span = (y: number) => {

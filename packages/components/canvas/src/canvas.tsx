@@ -8,7 +8,7 @@
 import * as React from 'react';
 import { pct } from '@kgx/ir';
 import { CanvasSurface } from '@kgx/ui';
-import { useHausUi } from '@kgx/ui';
+import { useKgxUi } from '@kgx/ui';
 import type { HostSurfacePointerEvent } from '@kgx/host';
 import { assignRef } from '@kgx/host';
 import { composeStyles } from '@kgx/ui';
@@ -177,7 +177,7 @@ export function Canvas({
   onKeyDown,
   fallback,
 }: CanvasProps): React.ReactElement {
-  const ui = useHausUi();
+  const ui = useKgxUi();
   const resolvedDpr = resolveCanvasDpr(dpr, ui.viewport.dpr);
   const [layoutSize, setLayoutSize] = React.useState<{
     readonly width: number;

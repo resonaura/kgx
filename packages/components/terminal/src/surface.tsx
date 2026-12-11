@@ -10,7 +10,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } fro
 import type { TerminalSearchOptions } from './options.js';
 import type { EventPayload, KeyEvent, StyleDesc } from '@kgx/react';
 import { useKazumiGX } from '@kgx/react';
-import { useHausUi } from '@kgx/ui';
+import { useKgxUi } from '@kgx/ui';
 import type { KgxCanvasElement } from '@kgx/renderer-canvas';
 import { KgxCanvas } from '@kgx/renderer-canvas';
 import { KgxXtermEngine } from './engine.js';
@@ -69,7 +69,7 @@ export function KgxXtermTerminal({
   onOpenSearch,
   onCopyText,
 }: KgxXtermTerminalProps) {
-  const { theme } = useHausUi();
+  const { theme } = useKgxUi();
   const { renderer } = useKazumiGX();
   const canvasRef = useRef<KgxCanvasElement | null>(null);
   const engineRef = useRef<KgxXtermEngine | null>(null);

@@ -57,7 +57,7 @@ Retro themes are data approximations; they ship no Microsoft bitmaps, icons, sou
 
 ## Using a theme with the kit
 
-`HausUiProvider` takes `design` (a theme or preset) and an optional `designSelection` (variant,
+`KgxUiProvider` takes `design` (a theme or preset) and an optional `designSelection` (variant,
 palette, material, overlay, density). Appearance follows `mode` (`auto` without a document
 `data-theme` uses the theme's default); `reducedTransparency`, `reducedMotion`, and
 `highContrast` come from the viewport. Without `design` the kit renders its built-in Haus/Mizu

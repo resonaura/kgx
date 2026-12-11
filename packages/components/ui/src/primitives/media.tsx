@@ -22,7 +22,7 @@ import type {
 } from '@kgx/host';
 import { sliderDetent } from '../controls/haptics.js';
 import { MediaComposition } from './composition.js';
-import { useHausUi } from './context.js';
+import { useKgxUi } from './context.js';
 import { ForegroundContext } from './text/foreground.js';
 import { resolveColorToCss } from '@kgx/host';
 import { composeStyles } from '../styles/sheet.js';
@@ -36,7 +36,7 @@ export function ProgressiveBlur({
 }: Omit<HostProgressiveBlurProps, 'start'> & {
   readonly start?: number;
 }): React.ReactElement | null {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   if (ctx.viewport.reducedTransparency || !Number.isFinite(maxRadius) || maxRadius <= 0)
     return null;
   const props = {
@@ -50,7 +50,7 @@ export function ProgressiveBlur({
 
 /** Platform-neutral range input leaf delegated strictly to `UiHostAdapter`. */
 export function RangeInput(props: HostRangeInputProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const position = React.useRef(sliderDetent(props.value, props.min, props.max, props.step));
   React.useEffect(() => {
     position.current = sliderDetent(props.value, props.min, props.max, props.step);
@@ -75,14 +75,14 @@ export function RangeInput(props: HostRangeInputProps): React.ReactElement {
 
 /** Platform-neutral text input leaf delegated strictly to `UiHostAdapter`. */
 export function TextInput(props: HostTextInputProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   if (ctx.contentHost.renderTextInput) return ctx.contentHost.renderTextInput(props, ctx);
   return ctx.host.renderTextInput(props, ctx);
 }
 
 /** Platform-neutral multi-line text area leaf delegated strictly to `UiHostAdapter`. */
 export function TextArea(props: HostTextAreaProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   return ctx.contentHost.renderTextArea?.(props, ctx) ?? ctx.host.renderTextArea(props, ctx);
 }
 
@@ -90,31 +90,31 @@ export { SelectInput } from './kit/picker/legacy.js';
 
 /** Platform-neutral checkbox leaf delegated strictly to `UiHostAdapter`. */
 export function CheckboxInput(props: HostCheckboxProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   return ctx.host.renderCheckbox(props, ctx);
 }
 
 /** Platform-neutral file input leaf delegated strictly to `UiHostAdapter`. */
 export function FileInput(props: HostFileInputProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   return ctx.host.renderFileInput(props, ctx);
 }
 
 /** Platform-neutral scrollable viewport delegated strictly to `UiHostAdapter`. */
 export function ScrollView(props: HostScrollViewProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   return ctx.contentHost.renderScrollView?.(props, ctx) ?? ctx.host.renderScrollView(props, ctx);
 }
 
 /** Platform-neutral image leaf delegated strictly to `UiHostAdapter`. */
 export function Image(props: HostImageProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   return ctx.contentHost.renderImage?.(props, ctx) ?? ctx.host.renderImage(props, ctx);
 }
 
 /** Platform-neutral vector graphic leaf (QR matrices, charts, icons) delegated to `UiHostAdapter`. */
 export function VectorGraphic(props: HostVectorProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const foreground = React.useContext(ForegroundContext);
   return ctx.contentHost.renderVector(
     foreground
@@ -133,7 +133,7 @@ export function VectorGraphic(props: HostVectorProps): React.ReactElement {
 
 /** Platform-neutral video surface delegated strictly to `UiHostAdapter` (DOM video / native decoder texture). */
 export function VideoSurface(props: HostVideoProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   // Hosts never import the component layer; composed video gets the shared composer from here.
   const hostProps: HostVideoProps =
     (props.composition || props.ambilight) && !props.composer
@@ -145,12 +145,12 @@ export function VideoSurface(props: HostVideoProps): React.ReactElement {
 
 /** Platform-neutral raster canvas surface delegated strictly to `UiHostAdapter` (DOM canvas / native GPU surface). */
 export function CanvasSurface(props: HostCanvasProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   return ctx.contentHost.renderCanvas?.(props, ctx) ?? ctx.host.renderCanvas(props, ctx);
 }
 
 /** Platform-neutral link leaf delegated strictly to `UiHostAdapter`. */
-export function HausLink(props: HostLinkProps): React.ReactElement {
-  const ctx = useHausUi();
+export function KgxLink(props: HostLinkProps): React.ReactElement {
+  const ctx = useKgxUi();
   return ctx.contentHost.renderLink?.(props, ctx) ?? ctx.host.renderLink(props, ctx);
 }

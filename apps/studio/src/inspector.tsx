@@ -11,16 +11,16 @@ import { useState } from 'react';
 import {
   Box,
   Button,
-  HausBadge,
+  KgxBadge,
   Sidebar,
   SidebarContent,
-  HausSelect,
-  HausUiProvider,
+  KgxSelect,
+  KgxUiProvider,
   Row,
   SegmentedControl,
   Stack,
   Text,
-  useHausUi,
+  useKgxUi,
 } from '@kgx/ui';
 import { base } from '@kgx/theme-base';
 import type { Variant } from './preview.js';
@@ -47,7 +47,7 @@ export function Inspector({
   readonly settings: Readonly<Record<string, string | boolean>>;
   readonly chromeMode: 'light' | 'dark';
 }) {
-  const resolved = useHausUi().design?.resolved;
+  const resolved = useKgxUi().design?.resolved;
   const [view, setView] = useState<View>('slots');
   const [componentId, setComponentId] = useState<string>('button');
   if (!resolved) return null;
@@ -91,7 +91,7 @@ export function Inspector({
   }
 
   return (
-    <HausUiProvider design={base} mode={chromeMode}>
+    <KgxUiProvider design={base} mode={chromeMode}>
       <Sidebar side="end" collapsible="none" aria-label="Inspector">
         <SidebarContent>
           <Stack gapPx={14} paddingPx={12}>
@@ -119,7 +119,7 @@ export function Inspector({
             />
             {view === 'slots' ? (
               <Stack gapPx={8}>
-                <HausSelect
+                <KgxSelect
                   aria-label="Component"
                   value={componentId}
                   options={componentOptions}
@@ -150,7 +150,7 @@ export function Inspector({
                     <Text size={12} mono>
                       {contract}
                     </Text>
-                    <HausBadge
+                    <KgxBadge
                       label={
                         missing.length > 0
                           ? `${SOURCE_LABEL[source]} · ${missing.length} gaps`
@@ -174,6 +174,6 @@ export function Inspector({
           </Stack>
         </SidebarContent>
       </Sidebar>
-    </HausUiProvider>
+    </KgxUiProvider>
   );
 }

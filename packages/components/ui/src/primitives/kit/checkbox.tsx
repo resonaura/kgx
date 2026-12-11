@@ -12,7 +12,7 @@ import type { UiStyleSpec } from '@kgx/ir';
 import { resolveColorToCss } from '@kgx/host';
 import { resolveCapsuleThumbColor } from '../../styles/controls.js';
 import { composeStyles } from '../../styles/sheet.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Pressable, Row, Text, VectorGraphic } from '../elements.js';
 import { useControllable } from './controllable.js';
 import { designCheckbox } from '../../design/checkbox.js';
@@ -49,7 +49,7 @@ export function Checkbox({
   onChange,
   onCheckedChange,
 }: CheckboxProps): React.ReactElement {
-  const { theme, design } = useHausUi();
+  const { theme, design } = useKgxUi();
   const emit = React.useCallback(
     (next: boolean) => {
       onChange?.(next);
@@ -181,7 +181,7 @@ export function Checkbox({
   );
 }
 
-export const HausCheckbox = Checkbox;
+export const KgxCheckbox = Checkbox;
 
 export interface RadioGroupItem<T extends string = string> {
   readonly value: T;
@@ -218,7 +218,7 @@ export function RadioGroup<T extends string = string>({
   onChange,
   onValueChange,
 }: RadioGroupProps<T>): React.ReactElement {
-  const { theme } = useHausUi();
+  const { theme } = useKgxUi();
   const activeFill = accentColor ?? colorToken('controlAccent');
   const dotColor = resolveCapsuleThumbColor(accentColor, theme);
   const emit = React.useCallback(
@@ -335,4 +335,4 @@ export function RadioGroup<T extends string = string>({
   );
 }
 
-export const HausRadioGroup = RadioGroup;
+export const KgxRadioGroup = RadioGroup;

@@ -11,7 +11,7 @@ import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, px } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box } from '../elements.js';
 import { MenuCardRows, type MenuEntry } from './menu.js';
 import { createSpring } from './spring.js';
@@ -37,7 +37,7 @@ export function ContextMenu({
   onOpenChange,
   children,
 }: ContextMenuProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(menuContract.name);
   const [open, setOpen] = React.useState(false);
   const [point, setPoint] = React.useState({ x: 80, y: 80 });
@@ -185,4 +185,4 @@ export function ContextMenu({
   );
 }
 
-export const HausContextMenu = ContextMenu;
+export const KgxContextMenu = ContextMenu;

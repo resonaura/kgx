@@ -16,5 +16,3 @@ export * from './motion.js';
 export * from './node.js';
 export * from './palette.js';
 export * from './theme.js';
-
-export * from './aliases.js';

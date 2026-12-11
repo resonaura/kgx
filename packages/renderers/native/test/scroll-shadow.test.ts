@@ -11,12 +11,12 @@ import { describe, expect, it } from 'vitest';
 import {
   computeScrollShadowRampPx,
   computeScrollShadowTargets,
-  createHausUiTheme,
+  createKgxUiTheme,
   DEFAULT_SCROLL_SHADOW_SIZE_PX,
   DEFAULT_SCROLL_SHADOW_TRANSITION_MS,
-  HAUS_DOM_SCROLL_SHADOW_CSS,
-  HausScrollArea,
-  HausUiProvider,
+  KGX_DOM_SCROLL_SHADOW_CSS,
+  KgxScrollArea,
+  KgxUiProvider,
   resolveScrollShadowEdges,
   SCROLL_SHADOW_PRESETS,
 } from './support/index.js';
@@ -105,19 +105,19 @@ describe('scroll shadow unified math & presets', () => {
 
 describe('DOM & KazumiGX scroll shadow adapters', () => {
   it('defines @property length transitions, smoothstep stops, and reduced-motion override in DOM CSS', () => {
-    expect(HAUS_DOM_SCROLL_SHADOW_CSS).toContain('@property --haus-ss-start');
-    expect(HAUS_DOM_SCROLL_SHADOW_CSS).toContain('@property --haus-ss-end');
-    expect(HAUS_DOM_SCROLL_SHADOW_CSS).toContain("syntax: '<length>'");
-    expect(HAUS_DOM_SCROLL_SHADOW_CSS).toContain('cubic-bezier(0.22, 1, 0.36, 1)');
-    expect(HAUS_DOM_SCROLL_SHADOW_CSS).toContain('prefers-reduced-motion: reduce');
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('@property --haus-ss-start');
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('@property --haus-ss-end');
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain("syntax: '<length>'");
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('cubic-bezier(0.22, 1, 0.36, 1)');
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('prefers-reduced-motion: reduce');
   });
 
   it('emits smooth transition attributes on DomScrollView and respects isEnabled and reducedMotion', () => {
     const enabledHtml = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         null,
-        React.createElement(HausScrollArea, {
+        React.createElement(KgxScrollArea, {
           orientation: 'vertical',
           size: SCROLL_SHADOW_PRESETS.main,
           transitionMs: 220,
@@ -130,9 +130,9 @@ describe('DOM & KazumiGX scroll shadow adapters', () => {
 
     const disabledHtml = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         null,
-        React.createElement(HausScrollArea, {
+        React.createElement(KgxScrollArea, {
           orientation: 'vertical',
           isEnabled: false,
         }),
@@ -143,9 +143,9 @@ describe('DOM & KazumiGX scroll shadow adapters', () => {
 
     const reducedMotionHtml = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         { viewport: { reducedMotion: true } },
-        React.createElement(HausScrollArea, {
+        React.createElement(KgxScrollArea, {
           orientation: 'horizontal',
           size: SCROLL_SHADOW_PRESETS.rail,
         }),
@@ -157,7 +157,7 @@ describe('DOM & KazumiGX scroll shadow adapters', () => {
 
   it('forwards fade mode, transitionMs, edges, and scrollability cleanly in KazumiGX host', () => {
     const context = {
-      theme: createHausUiTheme('dark'),
+      theme: createKgxUiTheme('dark'),
       viewport: {
         width: 1280,
         height: 800,

@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { AlertDialog, Button, HausPopover, Modal, Sheet, Stack, Text } from '@kgx/ui';
+import { AlertDialog, Button, KgxPopover, Modal, Sheet, Stack, Text } from '@kgx/ui';
 import type { Category } from './types.js';
 
 function ModalDemo() {
@@ -65,7 +65,7 @@ function SheetDemo() {
 function PopoverDemo() {
   const [open, setOpen] = useState(false);
   return (
-    <HausPopover
+    <KgxPopover
       open={open}
       onOpenChange={setOpen}
       trigger={
@@ -78,7 +78,7 @@ function PopoverDemo() {
         <Text weight={600}>Popover</Text>
         <Text tone="secondary">Anchored to its trigger.</Text>
       </Stack>
-    </HausPopover>
+    </KgxPopover>
   );
 }
 

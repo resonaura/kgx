@@ -27,7 +27,7 @@ import type {
   ImperativeLayerValues,
 } from '@kgx/host';
 import { composeStyles, resolveInteractiveStyle } from '../styles/sheet.js';
-import { useHausUi } from './context.js';
+import { useKgxUi } from './context.js';
 import { withHapticFeedback } from './activation.js';
 import { ForegroundContext } from './text/foreground.js';
 export * from './media.js';
@@ -108,7 +108,7 @@ export function Box({
   dataKind = 'box',
   ...rest
 }: BoxProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const merged = composeStyles(
     paddingPx !== undefined || gapPx !== undefined
       ? {
@@ -137,7 +137,7 @@ export function Stack({
   style,
   ...rest
 }: StackProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const merged = composeStyles(
     {
       layout: {
@@ -168,7 +168,7 @@ export function Row({
   style,
   ...rest
 }: RowProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const merged = composeStyles(
     {
       layout: {
@@ -200,7 +200,7 @@ export function Grid({
   style,
   ...rest
 }: GridProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const merged = composeStyles(
     {
       layout: {
@@ -250,7 +250,7 @@ const TONE_MAP = {
 } as const;
 
 export function Text({ tone, size, weight, mono, style, ...rest }: TextProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const foreground = React.useContext(ForegroundContext);
   const hasTypography = tone !== undefined || size !== undefined || weight !== undefined || mono;
   const merged = composeStyles(
@@ -295,7 +295,7 @@ export function Heading({
   style,
   ...rest
 }: HeadingProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const hasExplicitTypography = tone !== undefined || size !== undefined || weight !== undefined;
   const merged = composeStyles(
     hasExplicitTypography || !rest.className || ctx.contentHost !== ctx.host
@@ -375,7 +375,7 @@ function StateTrackedPressable({
   onBlur,
   ...rest
 }: PressableProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const [hovered, setHovered] = React.useState(false);
   const [pressed, setPressed] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
@@ -437,7 +437,7 @@ function StateTrackedPressable({
  * renderer pseudo-styles with zero JS round-trips.
  */
 export function Pressable(input: PressableProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const props = withHapticFeedback(input, ctx.haptics);
   const rimStates = Object.values(props.style?.states ?? {}).some(
     (state) => state?.glassRim !== undefined,
@@ -472,7 +472,7 @@ export function Divider({
   style,
   ...rest
 }: DividerProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const vertical = orientation === 'vertical';
   const merged = composeStyles(
     {

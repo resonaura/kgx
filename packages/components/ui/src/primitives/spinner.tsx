@@ -12,7 +12,7 @@ import type { UiMotionSpec } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../styles/sheet.js';
 import { parseColorInput, type ControlSize } from '../tokens/controls.js';
-import { useHausUi } from './context.js';
+import { useKgxUi } from './context.js';
 import { Box } from './elements.js';
 
 export type SpinnerSize = ControlSize | number;
@@ -77,7 +77,7 @@ function resolveSpinnerPx(size: SpinnerSize | undefined): number {
 }
 
 /** Eight-spoke compositor-animated progress indicator shared across DOM, KazumiGX, and Mobile. */
-export function HausSpinner({
+export function KgxSpinner({
   id,
   size = 'md',
   label,
@@ -87,7 +87,7 @@ export function HausSpinner({
   className,
   style,
 }: SpinnerProps): React.ReactElement {
-  const { contentHost, host, viewport } = useHausUi();
+  const { contentHost, host, viewport } = useKgxUi();
   const diameter = resolveSpinnerPx(size);
   const spokeWidth = Number(Math.max(1.5, diameter * 0.125).toFixed(2));
   const spokeHeight = Number(Math.max(3.5, diameter * 0.3).toFixed(2));
@@ -158,4 +158,4 @@ export function HausSpinner({
   );
 }
 
-export const Spinner = HausSpinner;
+export const Spinner = KgxSpinner;

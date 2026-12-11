@@ -13,7 +13,7 @@ import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../../tokens/controls.js';
-import { useHausUi } from '../../context.js';
+import { useKgxUi } from '../../context.js';
 import { Box, VectorGraphic } from '../../elements.js';
 import { Button, type ButtonProps } from '../button.js';
 import { GlassWithinContext, useControllable } from '../controllable.js';
@@ -65,7 +65,7 @@ export function SidebarProvider({
   onOpenChange,
   children,
 }: SidebarProviderProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const autoId = React.useId();
   const id = explicitId ?? autoId;
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
@@ -171,7 +171,7 @@ export function Sidebar({
   onValueChange,
   children,
 }: SidebarProps): React.ReactElement | null {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(sidebarContract.name);
   const shared = React.useContext(SidebarSharedContext);
   const collapsible = shared ? requested : 'none';

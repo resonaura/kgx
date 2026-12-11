@@ -30,7 +30,7 @@ export interface ProgressBarBlueprintProps {
 }
 
 export class ProgressBarBlueprint implements UiComponent<ProgressBarBlueprintProps> {
-  readonly name = 'HausProgressBar';
+  readonly name = 'KgxProgressBar';
 
   build(props: ProgressBarBlueprintProps): UiNode {
     const max = props.max ?? 100;
@@ -135,7 +135,7 @@ export interface UpdateCardBlueprintProps {
 }
 
 export class UpdateCardBlueprint implements UiComponent<UpdateCardBlueprintProps> {
-  readonly name = 'HausUpdateCard';
+  readonly name = 'KgxUpdateCard';
   private readonly glass = new GlassSurfaceBlueprint();
   private readonly badge = new BadgeBlueprint();
   private readonly button = new ButtonBlueprint();
@@ -305,7 +305,7 @@ export interface QrCardBlueprintProps {
 }
 
 export class QrCardBlueprint implements UiComponent<QrCardBlueprintProps> {
-  readonly name = 'HausQrCard';
+  readonly name = 'KgxQrCard';
   private readonly glass = new GlassSurfaceBlueprint();
   private readonly badge = new BadgeBlueprint();
 

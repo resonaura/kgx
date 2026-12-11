@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
-import { Button, HausButton, HausUiProvider, Text, ToolbarGroup } from '../support/index.js';
+import { Button, KgxButton, KgxUiProvider, Text, ToolbarGroup } from '../support/index.js';
 import {
   GlassWithinContext,
   ModalControlSizeContext,
@@ -30,21 +30,21 @@ class CaptureHost extends NativeIrHostAdapter {
 function render(child: React.ReactNode, reducedTransparency = false) {
   const host = new CaptureHost();
   renderToStaticMarkup(
-    <HausUiProvider
+    <KgxUiProvider
       host={host}
       mode="dark"
       reducedTransparency={reducedTransparency}
       liquidGlass={{ enabled: true, blurPx: 9, refractionStrength: 0.7 }}
     >
       {child}
-    </HausUiProvider>,
+    </KgxUiProvider>,
   );
   return { host, records: host.takeRecords() };
 }
 
-it('gives HausButton the kit dimensions, materials and content for every supported variant', () => {
+it('gives KgxButton the kit dimensions, materials and content for every supported variant', () => {
   for (const variant of ['glass', 'filled', 'plain'] as const) {
-    const legacy = render(<HausButton variant={variant} label="Connect" fullWidth />);
+    const legacy = render(<KgxButton variant={variant} label="Connect" fullWidth />);
     const kit = render(
       <Button variant={variant} fullWidth aria-label="Connect">
         Connect
@@ -62,9 +62,9 @@ it('gives HausButton the kit dimensions, materials and content for every support
 it('transitions only the surface on hover and respects reduced motion', () => {
   const markup = (reducedMotion: boolean) =>
     renderToStaticMarkup(
-      <HausUiProvider mode="dark" viewport={{ reducedMotion }}>
-        <HausButton label="Hover" />
-      </HausUiProvider>,
+      <KgxUiProvider mode="dark" viewport={{ reducedMotion }}>
+        <KgxButton label="Hover" />
+      </KgxUiProvider>,
     );
   expect(markup(false)).toContain('background-color 160ms');
   expect(markup(true)).not.toContain('background-color 160ms');
@@ -90,7 +90,7 @@ it('uses untinted camera optics even inside a modal, with the same rim; coloured
     expect(result.records.some((r) => r.node.paint.fillKind === 'shader')).toBe(false);
     expect(result.host.rims).toHaveLength(0);
   }
-  const plain = render(<HausButton label="Default plain" />);
+  const plain = render(<KgxButton label="Default plain" />);
   expect(plain.records.find((r) => r.kind === 'button')?.props.dataVariant).toBe('plain');
   expect(plain.records.some((r) => r.node.paint.fillKind === 'shader')).toBe(false);
   expect(plain.host.rims).toEqual([{ preset: 'pill', radiusPx: 20, opacity: 0.42 }]);
@@ -114,7 +114,7 @@ it('preserves form/ref/accessibility props and icon geometry, and blocks callbac
     onPress = vi.fn();
   const active = render(
     <ModalControlSizeContext.Provider value="sm">
-      <HausButton
+      <KgxButton
         label="Save"
         aria-expanded
         aria-controls="options"
@@ -127,7 +127,7 @@ it('preserves form/ref/accessibility props and icon geometry, and blocks callbac
         onPress={onPress}
       >
         <Text>+</Text>
-      </HausButton>
+      </KgxButton>
     </ModalControlSizeContext.Provider>,
   );
   const button = active.host.buttons[0];
@@ -152,7 +152,7 @@ it('preserves form/ref/accessibility props and icon geometry, and blocks callbac
     { isDisabled: true },
     { loading: true },
   ]) {
-    const busy = render(<HausButton {...props} label="Save" onClick={onClick} onPress={onPress} />);
+    const busy = render(<KgxButton {...props} label="Save" onClick={onClick} onPress={onPress} />);
     expect(busy.host.buttons[0]?.disabled).toBe(true);
     busy.host.buttons[0]?.onActivate?.({ source: 'pointer' });
   }

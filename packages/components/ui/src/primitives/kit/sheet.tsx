@@ -15,7 +15,7 @@ import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
 import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Heading, Pressable, Row, ScrollView, VectorGraphic } from '../elements.js';
 import { Button } from './button.js';
 import { GlassWithinContext, nowMs, useControllable } from './controllable.js';
@@ -82,7 +82,7 @@ export function Sheet({
   onOpenChange,
   children,
 }: SheetProps): React.ReactElement | null {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(sheetContract.name);
   const autoId = React.useId();
   const baseId = id ?? autoId;
@@ -494,4 +494,4 @@ export function Sheet({
   return <>{ctx.portal ? ctx.portal(sheetNode) : sheetNode}</>;
 }
 
-export const HausSheet = Sheet;
+export const KgxSheet = Sheet;

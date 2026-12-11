@@ -7,7 +7,7 @@
 /* One style with per-side borders, text shadows and a shadow pulse, lowered by each renderer. */
 
 import { describe, expect, it } from 'vitest';
-import { createHausUiTheme } from '@kgx/ui';
+import { createKgxUiTheme } from '@kgx/ui';
 import { UiNode, createDefaultShaderRegistry, rgba, type UiStyleSpec } from '@kgx/ir';
 import type { RenderContext } from '@kgx/host';
 import { compileStyleToReactCss } from '@kgx/renderer-dom';
@@ -15,7 +15,7 @@ import { ReactNativeRenderer } from '@kgx/renderer-mobile/compilers';
 import { styleFor } from '../../src/style.js';
 
 const context = (reducedMotion = false): RenderContext => ({
-  theme: createHausUiTheme('light'),
+  theme: createKgxUiTheme('light'),
   viewport: {
     width: 1440,
     height: 900,

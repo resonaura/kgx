@@ -43,8 +43,7 @@ export function captureIr(ir: IrModule): unknown {
   }
   const glassShape: unknown[] = [];
   for (let y = -30; y <= 30; y += 7.5) {
-    for (let x = -60; x <= 60; x += 15)
-      glassShape.push(ir.evaluateHausGlassShape(x, y, 60, 30, 26));
+    for (let x = -60; x <= 60; x += 15) glassShape.push(ir.evaluateKgxGlassShape(x, y, 60, 30, 26));
   }
   const nineSlice = [
     { radius: 14, scale: 2, isDark: true },

@@ -3,14 +3,14 @@
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, transparentColor } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
-import { useHausUi } from '@kgx/ui';
+import { useKgxUi } from '@kgx/ui';
 import { Box, Pressable, Row, Stack, Text } from '@kgx/ui';
 import { CanvasSurface, VectorGraphic } from '@kgx/ui';
 import type { HostKeyEvent, HostSurfacePointerEvent } from '@kgx/host';
 import { parseColorInput } from '@kgx/theme-mizu';
 import { buildChartScene } from '../builders/index.js';
 import { hitTestChartScene, type ChartLegendEntry } from '../core/scene.js';
-import type { ChartTooltipPayload, HausChartSpec } from '../core/types.js';
+import type { ChartTooltipPayload, KgxChartSpec } from '../core/types.js';
 import type { CanvasElementLike } from './canvas.js';
 import { serializeChartSceneToSvg } from './svg.js';
 import { ChartTooltipOverlay } from './tooltip.js';
@@ -18,7 +18,7 @@ import { useAnimatedChartCanvas } from './use-animated-canvas.js';
 
 export interface ChartSurfaceProps {
   readonly id?: string;
-  readonly spec: HausChartSpec;
+  readonly spec: KgxChartSpec;
   readonly width?: number;
   readonly height?: number;
   readonly className?: string;
@@ -35,7 +35,7 @@ export function ChartSurface({
   className,
   onHoverChange,
 }: ChartSurfaceProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const autoId = React.useId().replaceAll(/[^a-zA-Z0-9_-]/g, '');
   const baseId = id ?? `haus-chart-${autoId}`;
 

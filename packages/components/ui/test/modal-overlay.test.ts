@@ -8,25 +8,25 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { HausModalOverlay, HausUiProvider } from './support/index.js';
+import { KgxModalOverlay, KgxUiProvider } from './support/index.js';
 
 function renderOverlay(node: React.ReactElement): string {
-  return renderToStaticMarkup(React.createElement(HausUiProvider, null, node));
+  return renderToStaticMarkup(React.createElement(KgxUiProvider, null, node));
 }
 
-describe('HausModalOverlay container size propagation', () => {
+describe('KgxModalOverlay container size propagation', () => {
   it('propagates size="cover" to full-viewport container, dialog, and overlay close trigger without clobbering className padding', () => {
     const html = renderOverlay(
       React.createElement(
-        HausModalOverlay.Backdrop,
+        KgxModalOverlay.Backdrop,
         { isOpen: true, onOpenChange: () => {} },
         React.createElement(
-          HausModalOverlay.Container,
+          KgxModalOverlay.Container,
           { size: 'cover', className: 'camera-modal-container' },
           React.createElement(
-            HausModalOverlay.Dialog,
+            KgxModalOverlay.Dialog,
             { className: 'camera-dialog camera-viewer' },
-            React.createElement(HausModalOverlay.CloseTrigger, null),
+            React.createElement(KgxModalOverlay.CloseTrigger, null),
             React.createElement('div', null, 'Camera body'),
           ),
         ),
@@ -62,13 +62,13 @@ describe('HausModalOverlay container size propagation', () => {
   it('propagates size="lg" from ModalContainer to ModalDialog', () => {
     const html = renderOverlay(
       React.createElement(
-        HausModalOverlay.Backdrop,
+        KgxModalOverlay.Backdrop,
         { isOpen: true, onOpenChange: () => {} },
         React.createElement(
-          HausModalOverlay.Container,
+          KgxModalOverlay.Container,
           { size: 'lg' },
           React.createElement(
-            HausModalOverlay.Dialog,
+            KgxModalOverlay.Dialog,
             null,
             React.createElement('div', null, 'Large dialog'),
           ),

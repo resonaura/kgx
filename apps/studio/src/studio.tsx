@@ -12,8 +12,8 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Checkbox,
-  HausSelect,
-  HausUiProvider,
+  KgxSelect,
+  KgxUiProvider,
   SegmentedControl,
   Sidebar,
   SidebarContent,
@@ -78,7 +78,7 @@ export function Studio() {
   const preview = { design: theme, mode, reducedTransparency, viewport } as const;
 
   return (
-    <HausUiProvider design={base} mode={chromeMode}>
+    <KgxUiProvider design={base} mode={chromeMode}>
       <Stack gapPx={0} align="stretch" style={chrome.page}>
         <Toolbar aria-label="Theme Studio">
           <ToolbarTitle title="KazumiGX" subtitle="Theme Studio" />
@@ -99,7 +99,7 @@ export function Studio() {
               <SidebarSection>
                 <SidebarGroupLabel>Theme</SidebarGroupLabel>
                 <SidebarGroupContent>
-                  <HausSelect
+                  <KgxSelect
                     aria-label="Theme"
                     value={themeId}
                     options={themeOptions}
@@ -126,7 +126,7 @@ export function Studio() {
               <SidebarSection>
                 <SidebarGroupLabel>Button variant</SidebarGroupLabel>
                 <SidebarGroupContent>
-                  <HausSelect
+                  <KgxSelect
                     aria-label="Button variant"
                     value={variant}
                     options={variantOptions}
@@ -161,20 +161,20 @@ export function Studio() {
           <SidebarInset style={chrome.stage}>
             {renderer === 'dom' ? (
               <Box style={chrome.frame}>
-                <HausUiProvider {...preview}>
+                <KgxUiProvider {...preview}>
                   <Preview name={theme.name} variant={variant} />
-                </HausUiProvider>
+                </KgxUiProvider>
               </Box>
             ) : null}
             <WasmFrame active={renderer === 'wasm'} {...preview}>
               <Preview name={theme.name} variant={variant} />
             </WasmFrame>
           </SidebarInset>
-          <HausUiProvider {...preview}>
+          <KgxUiProvider {...preview}>
             <Inspector variant={variant} settings={settings} chromeMode={chromeMode} />
-          </HausUiProvider>
+          </KgxUiProvider>
         </SidebarProvider>
       </Stack>
-    </HausUiProvider>
+    </KgxUiProvider>
   );
 }

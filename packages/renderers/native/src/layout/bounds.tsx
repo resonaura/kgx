@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef, type ReactElement } from 'react';
 import { useKazumiGX } from '@kgx/react';
-import { useHausDialogAnimating } from '@kgx/ui/dialog-motion';
+import { useKgxDialogAnimating } from '@kgx/ui/dialog-motion';
 import type { HostBoxProps } from '@kgx/host';
 import { assignRef } from '@kgx/host';
 
@@ -15,7 +15,7 @@ export function KgxMeasuredBounds({
   readonly render: (props: HostBoxProps) => ReactElement;
 }) {
   const { renderer } = useKazumiGX();
-  const paused = useHausDialogAnimating();
+  const paused = useKgxDialogAnimating();
   const id = useRef<number | undefined>(undefined);
   const previous = useRef('');
   const callback = useRef(props.onBoundsChange);

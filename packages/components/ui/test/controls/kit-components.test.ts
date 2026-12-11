@@ -25,12 +25,12 @@ import {
   Checkbox,
   Combobox,
   ContextMenu,
-  createHausUiTheme,
+  createKgxUiTheme,
   createSpring,
   Glass,
-  HausSpinner,
-  HausTabsView,
-  HausUiProvider,
+  KgxSpinner,
+  KgxTabsView,
+  KgxUiProvider,
   Input,
   LensController,
   LensOverlay,
@@ -77,9 +77,9 @@ const h = React.createElement;
 
 describe('@haus/ui unified controls, physics, theme tokens, and cross-host rendering', () => {
   it('integrates glass and control tokens into the unified Theme across dark, light, and presets', () => {
-    const dark = createHausUiTheme('dark');
-    const light = createHausUiTheme('light');
-    const ocean = createHausUiTheme('dark', Theme.preset('ocean'));
+    const dark = createKgxUiTheme('dark');
+    const light = createKgxUiTheme('light');
+    const ocean = createKgxUiTheme('dark', Theme.preset('ocean'));
 
     for (const token of [
       'glassRegular',
@@ -178,11 +178,11 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
     expect(rubberBand(-50, 100)).toBe(-rubberBand(50, 100));
   });
 
-  it('renders 8-spoke HausSpinner / Spinner across DOM and NativeIrHostAdapter', () => {
-    expect(Spinner).toBe(HausSpinner);
+  it('renders 8-spoke KgxSpinner / Spinner across DOM and NativeIrHostAdapter', () => {
+    expect(Spinner).toBe(KgxSpinner);
     const domHtml = renderToStaticMarkup(
       h(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark' },
         h(Spinner, { id: 'sp-default' }),
         h(Spinner, { id: 'sp-custom', size: 14, color: '#34c759', label: 'Syncing hub' }),
@@ -202,7 +202,7 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
     const nativeHost = new NativeIrHostAdapter();
     const nativeHtml = renderToStaticMarkup(
       h(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark', host: nativeHost },
         h(Spinner, { id: 'sp-native', size: 'lg' }),
       ),
@@ -267,7 +267,7 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
           ],
           onValueChange: () => undefined,
         }),
-        h(HausTabsView, {
+        h(KgxTabsView, {
           selectedKey: 'a',
           onSelectionChange: () => undefined,
           items: [
@@ -398,7 +398,7 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
         ),
       );
 
-    const domHtml = renderToStaticMarkup(h(HausUiProvider, { mode: 'dark' }, buildSuite()));
+    const domHtml = renderToStaticMarkup(h(KgxUiProvider, { mode: 'dark' }, buildSuite()));
     expect(domHtml).toContain('kit-seg-day');
     expect(domHtml).toContain('kit-tabs-home');
     expect(domHtml).toContain('data-haus-glass-rim="pill"');
@@ -409,7 +409,7 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
 
     const nativeHost = new NativeIrHostAdapter();
     const nativeHtml = renderToStaticMarkup(
-      h(HausUiProvider, { mode: 'dark', host: nativeHost }, buildSuite()),
+      h(KgxUiProvider, { mode: 'dark', host: nativeHost }, buildSuite()),
     );
     expect(nativeHtml).not.toMatch(
       /<(div|span|button|input|textarea|select|option|section|form|svg)\b/i,
@@ -425,11 +425,11 @@ describe('@haus/ui unified controls, physics, theme tokens, and cross-host rende
   it('positions moving glass lenses via GPU-composited DOM translate3d and untransformed native layout bounds', () => {
     const controller = new LensController();
     controller.show({ left: 184, top: -6, width: 120, height: 60, opacity: 0.94 });
-    const mat = createLensMaterial(createHausUiTheme('dark'));
+    const mat = createLensMaterial(createKgxUiTheme('dark'));
     const renderLens = () =>
       renderToStaticMarkup(
         h(
-          HausUiProvider,
+          KgxUiProvider,
           { mode: 'dark' },
           h(LensOverlay, { controller, material: mat, corners: corners(999), rimRadiusPx: 999 }),
         ),

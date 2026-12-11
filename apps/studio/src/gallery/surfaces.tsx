@@ -8,9 +8,9 @@ import {
   Card,
   Glass,
   GlassRim,
-  HausCard,
-  HausGlassSurface,
-  HausSurface,
+  KgxCard,
+  KgxGlassSurface,
+  KgxSurface,
   ProgressiveBlur,
   Row,
   Stack,
@@ -58,12 +58,12 @@ export const surfaces: Category = {
       ),
     },
     {
-      name: 'HausCard',
+      name: 'KgxCard',
       contract: 'card',
       render: () => (
-        <HausCard title="Living room" subtitle="3 devices" badge={{ label: 'On', tone: 'success' }}>
+        <KgxCard title="Living room" subtitle="3 devices" badge={{ label: 'On', tone: 'success' }}>
           <Text tone="secondary">Card body</Text>
-        </HausCard>
+        </KgxCard>
       ),
     },
     {
@@ -71,8 +71,8 @@ export const surfaces: Category = {
       contract: 'card',
       render: () => (
         <Stack gapPx={8}>
-          <HausSurface>Surface</HausSurface>
-          <HausGlassSurface>Glass surface</HausGlassSurface>
+          <KgxSurface>Surface</KgxSurface>
+          <KgxGlassSurface>Glass surface</KgxGlassSurface>
         </Stack>
       ),
     },

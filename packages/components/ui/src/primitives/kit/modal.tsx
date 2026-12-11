@@ -12,7 +12,7 @@ import type { UiStyleSpec } from '@kgx/ir';
 import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial, type ControlSize } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Heading, Row, ScrollView, Stack, VectorGraphic } from '../elements.js';
 import { GlassRim } from '../glass-rim.js';
 import { designDialog, dialogTitleStyle } from '../../design/dialog.js';
@@ -66,7 +66,7 @@ export function ModalTitle({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const modal = useModalContext('ModalTitle');
-  const { design } = useHausUi();
+  const { design } = useKgxUi();
   return (
     <Heading
       id={modal.titleId}
@@ -232,7 +232,7 @@ function ModalRoot({
   onOpenChange,
   children,
 }: ModalProps): React.ReactElement | null {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const autoId = React.useId();
   const baseId = id ?? autoId;
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);

@@ -7,23 +7,23 @@
 import { useState } from 'react';
 import {
   FileInput,
-  HausCalendar,
-  HausColorPicker,
-  HausForm,
-  HausTextArea,
-  HausTextField,
+  KgxCalendar,
+  KgxColorPicker,
+  KgxForm,
+  KgxTextArea,
+  KgxTextField,
   Input,
   SearchField,
   Stack,
   Stepper,
 } from '@kgx/ui';
-import { parseHausColor } from '@kgx/ir';
+import { parseKgxColor } from '@kgx/ir';
 import type { Category } from './types.js';
 
 function TextFieldDemo() {
   const [value, setValue] = useState('Studio');
   return (
-    <HausTextField
+    <KgxTextField
       label="Name"
       description="Shown in the title bar."
       value={value}
@@ -34,17 +34,17 @@ function TextFieldDemo() {
 
 function TextAreaDemo() {
   const [value, setValue] = useState('Multi-line\ntext');
-  return <HausTextArea label="Notes" value={value} rows={3} onChange={setValue} />;
+  return <KgxTextArea label="Notes" value={value} rows={3} onChange={setValue} />;
 }
 
 function CalendarDemo() {
   const [day, setDay] = useState('2026-12-10');
-  return <HausCalendar value={day} onChange={setDay} />;
+  return <KgxCalendar value={day} onChange={setDay} />;
 }
 
 function ColorDemo() {
-  const [color, setColor] = useState(() => parseHausColor('#3d7bad'));
-  return <HausColorPicker value={color} onChange={setColor} />;
+  const [color, setColor] = useState(() => parseKgxColor('#3d7bad'));
+  return <KgxColorPicker value={color} onChange={setColor} />;
 }
 
 export const inputs: Category = {
@@ -79,12 +79,12 @@ export const inputs: Category = {
       name: 'Form',
       wide: true,
       render: () => (
-        <HausForm onSubmit={() => undefined}>
+        <KgxForm onSubmit={() => undefined}>
           <Stack gapPx={8}>
             <Input aria-label="Email" placeholder="Email" />
             <Input aria-label="Password" placeholder="Password" />
           </Stack>
-        </HausForm>
+        </KgxForm>
       ),
     },
   ],

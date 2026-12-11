@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { computePopoverPosition } from '@kgx/renderer-dom';
 import { DOM_HOST_ADAPTER, DomHostAdapter } from '@kgx/renderer-dom';
-import { HausPopover, HausUiProvider } from './support/index.js';
+import { KgxPopover, KgxUiProvider } from './support/index.js';
 
 describe('DOM portal popover positioning and rendering', () => {
   it('flips placement when overflowing and clamps inside viewport bounds', () => {
@@ -37,11 +37,11 @@ describe('DOM portal popover positioning and rendering', () => {
     expect(endClamped.left).toBe(1280 - 280 - 8);
   });
 
-  it('delegates open DOM HausPopover surface through ctx.portal as fixed overlay above modals', () => {
+  it('delegates open DOM KgxPopover surface through ctx.portal as fixed overlay above modals', () => {
     let portaledNode: React.ReactNode = null;
     const html = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         {
           mode: 'dark',
           host: DOM_HOST_ADAPTER,
@@ -50,7 +50,7 @@ describe('DOM portal popover positioning and rendering', () => {
             return React.createElement('div', { 'data-portal-slot': 'true' }, node);
           },
         },
-        React.createElement(HausPopover, {
+        React.createElement(KgxPopover, {
           id: 'test-calendar-popover',
           open: true,
           placement: 'bottom',

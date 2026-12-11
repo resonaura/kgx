@@ -335,7 +335,7 @@ export function uniformsFromLiquidGlassSettings(
 }
 
 /** Analytical continuous-corner supercircle SDF (`hausGlassShape`). */
-export function evaluateHausGlassShape(
+export function evaluateKgxGlassShape(
   px: number,
   py: number,
   halfWidth: number,

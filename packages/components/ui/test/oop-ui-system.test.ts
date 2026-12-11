@@ -13,10 +13,10 @@ import {
   colorToken,
   COMPILED_HEROUI_RECIPES,
   createDefaultShaderRegistry,
-  createHausUiTheme,
+  createKgxUiTheme,
   DEFAULT_LIQUID_GLASS_SETTINGS,
   DEFAULT_VIEWPORT,
-  evaluateHausGlassShape,
+  evaluateKgxGlassShape,
   glassMaterialControls,
   GlassSurfaceBlueprint,
   HeroUiSourceCompiler,
@@ -41,7 +41,7 @@ import {
 
 function createContext(overrides?: Partial<RenderContext['viewport']>): RenderContext {
   return {
-    theme: createHausUiTheme('dark'),
+    theme: createKgxUiTheme('dark'),
     viewport: {
       ...DEFAULT_VIEWPORT,
       ...overrides,
@@ -291,8 +291,8 @@ describe('@haus/ui cross-renderer OOP UI system', () => {
     expect(frostedUniforms.u_tint_a).toBeGreaterThan(lowUniforms.u_tint_a ?? 0);
 
     // Analytical supercircle SDF returns negative distance inside and positive outside
-    const centerSdf = evaluateHausGlassShape(0, 0, 200, 32, 32);
-    const outsideSdf = evaluateHausGlassShape(250, 0, 200, 32, 32);
+    const centerSdf = evaluateKgxGlassShape(0, 0, 200, 32, 32);
+    const outsideSdf = evaluateKgxGlassShape(250, 0, 200, 32, 32);
     expect(centerSdf.distance).toBeLessThan(0);
     expect(outsideSdf.distance).toBeGreaterThan(0);
   });

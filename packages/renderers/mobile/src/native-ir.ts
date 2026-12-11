@@ -151,7 +151,7 @@ export interface NativeCompiledShaderIR {
   readonly defaultUniforms: Readonly<Record<string, ShaderUniformValue>>;
 }
 
-export interface HausSceneGraphIR {
+export interface KgxSceneGraphIR {
   readonly schema: 'haus.ui.ir/v1';
   readonly themeMode: ThemeMode;
   readonly viewport: ViewportMetrics;
@@ -234,10 +234,10 @@ function buildTaffyLayout(
  * Pluggable OOP Native Scene Graph renderer targeting Rust (`wgpu` + `Taffy`)
  * and C++ (`Skia` + `Yoga`) engines with WGSL/GLSL shader pass compilation.
  */
-export class NativeSceneGraphRenderer implements UiRenderer<HausSceneGraphIR> {
+export class NativeSceneGraphRenderer implements UiRenderer<KgxSceneGraphIR> {
   readonly target = 'native-ir' as const;
 
-  render(root: UiNode, context: RenderContext): HausSceneGraphIR {
+  render(root: UiNode, context: RenderContext): KgxSceneGraphIR {
     const nodes: Array<NativeSceneNodeIR | undefined> = [];
     const shaders: NativeCompiledShaderIR[] = [];
     const shaderIndexById = new Map<string, number>();

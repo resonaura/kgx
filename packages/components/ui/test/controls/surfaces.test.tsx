@@ -5,9 +5,9 @@ import { expect, it } from 'vitest';
 import {
   Box,
   Card,
-  HausCard,
-  HausSelect,
-  HausUiProvider,
+  KgxCard,
+  KgxSelect,
+  KgxUiProvider,
   Select,
   UiNode,
   composeStyles,
@@ -28,9 +28,9 @@ class Host extends NativeIrHostAdapter {
 function native(child: React.ReactNode, reducedTransparency = false) {
   const host = new Host();
   renderToStaticMarkup(
-    <HausUiProvider host={host} mode="dark" reducedTransparency={reducedTransparency}>
+    <KgxUiProvider host={host} mode="dark" reducedTransparency={reducedTransparency}>
       {child}
-    </HausUiProvider>,
+    </KgxUiProvider>,
   );
   return host;
 }
@@ -71,7 +71,7 @@ it('preserves independent rim settings through composition, interaction and seri
   expect(native(<Box style={style} />, true).rims).toHaveLength(0);
 });
 it('gives new and legacy cards the neutral server surface and permits a different border without removing the rim', () => {
-  for (const child of [<Card key="card" id="card" />, <HausCard key="legacy" id="card" />]) {
+  for (const child of [<Card key="card" id="card" />, <KgxCard key="legacy" id="card" />]) {
     const host = native(child);
     const record = host.takeRecords().find((record) => record.node.id === 'card');
     expect(record?.node.paint.fillKind).toBe('solid');
@@ -92,8 +92,8 @@ it('gives new and legacy cards the neutral server surface and permits a differen
 });
 it('routes old Select callers to the kit picker and retains native form value, required and disabled semantics', () => {
   const html = renderToStaticMarkup(
-    <HausUiProvider>
-      <HausSelect
+    <KgxUiProvider>
+      <KgxSelect
         id="legacy"
         value="auto"
         label="Mode"
@@ -108,7 +108,7 @@ it('routes old Select callers to the kit picker and retains native form value, r
         items={[{ value: 'auto', label: 'Automatic' }]}
         disabled
       />
-    </HausUiProvider>,
+    </KgxUiProvider>,
   );
   expect(html).toContain('id="legacy"');
   expect(html).toContain('role="combobox"');

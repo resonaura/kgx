@@ -10,10 +10,10 @@ import { pct, px } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import { sliderStyles } from '../styles/controls.js';
 import { composeStyles } from '../styles/sheet.js';
-import { useHausStyles } from './context.js';
+import { useKgxStyles } from './context.js';
 import { Box, RangeInput, Stack, Text } from './elements.js';
 import { SegmentedControl } from './kit/segments.js';
-import { HausSlider } from './kit/slider.js';
+import { KgxSlider } from './kit/slider.js';
 
 interface TabsRegistration {
   readonly id: string;
@@ -147,10 +147,10 @@ function TabsPanel({
 }
 
 /**
- * Compound adapter-backed Tabs (`HausTabsView.ListContainer`, `.List`, `.Tab`, `.Indicator`, `.Panel`)
+ * Compound adapter-backed Tabs (`KgxTabsView.ListContainer`, `.List`, `.Tab`, `.Indicator`, `.Panel`)
  * — ZERO direct HTML tags.
  */
-export const HausTabsView = Object.assign(TabsRoot, {
+export const KgxTabsView = Object.assign(TabsRoot, {
   ListContainer: TabsListContainer,
   List: TabsList,
   Tab: TabsTab,
@@ -173,7 +173,7 @@ interface SliderCtx {
 
 const SliderContext = React.createContext<SliderCtx | null>(null);
 
-export interface HausRangeSliderProps {
+export interface KgxRangeSliderProps {
   readonly value?: number | number[];
   readonly defaultValue?: number | number[];
   readonly minValue?: number;
@@ -203,7 +203,7 @@ function RangeSliderRoot({
   onChange,
   onChangeEnd,
   children,
-}: HausRangeSliderProps): React.ReactElement {
+}: KgxRangeSliderProps): React.ReactElement {
   const raw = Array.isArray(value)
     ? (value[0] ?? minValue)
     : (value ?? (Array.isArray(defaultValue) ? defaultValue[0] : defaultValue) ?? minValue);
@@ -211,7 +211,7 @@ function RangeSliderRoot({
   const span = Math.max(1e-9, maxValue - minValue);
   const ratioPct = ((clamped - minValue) / span) * 100;
   const vertical = orientation === 'vertical';
-  const styles = useHausStyles(sliderStyles, { ratioPct, disabled: isDisabled });
+  const styles = useKgxStyles(sliderStyles, { ratioPct, disabled: isDisabled });
 
   return (
     <SliderContext.Provider
@@ -247,7 +247,7 @@ function RangeSliderTrack({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ctx = React.useContext(SliderContext);
-  const styles = useHausStyles(sliderStyles, {
+  const styles = useKgxStyles(sliderStyles, {
     ratioPct: ctx?.ratioPct ?? 0,
     disabled: ctx?.disabled,
   });
@@ -278,7 +278,7 @@ function RangeSliderTrack({
   }
 
   return (
-    <HausSlider
+    <KgxSlider
       className={['slider__track', className].filter(Boolean).join(' ')}
       aria-label={ctx?.ariaLabel}
       value={ctx?.value ?? 0}
@@ -294,7 +294,7 @@ function RangeSliderTrack({
 
 function RangeSliderFill(): React.ReactElement | null {
   const ctx = React.useContext(SliderContext);
-  const styles = useHausStyles(sliderStyles, {
+  const styles = useKgxStyles(sliderStyles, {
     ratioPct: ctx?.ratioPct ?? 0,
     disabled: ctx?.disabled,
   });
@@ -344,10 +344,10 @@ function RangeSliderMarks(): React.ReactElement | null {
 }
 
 /**
- * Compound adapter-backed Slider (`HausRangeSlider.Track`, `.Fill`, `.Thumb`, `.Output`, `.Marks`)
+ * Compound adapter-backed Slider (`KgxRangeSlider.Track`, `.Fill`, `.Thumb`, `.Output`, `.Marks`)
  * — ZERO direct HTML tags.
  */
-export const HausRangeSlider = Object.assign(RangeSliderRoot, {
+export const KgxRangeSlider = Object.assign(RangeSliderRoot, {
   Root: RangeSliderRoot,
   Track: RangeSliderTrack,
   Fill: RangeSliderFill,

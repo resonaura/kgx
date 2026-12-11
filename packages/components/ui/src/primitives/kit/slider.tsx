@@ -20,7 +20,7 @@ import {
   THUMB_SHADOWS,
   type ControlSize,
 } from '../../tokens/controls.js';
-import { useHausStyles, useHausUi } from '../context.js';
+import { useKgxStyles, useKgxUi } from '../context.js';
 import { Box, RangeInput, Row, Text } from '../elements.js';
 import { useControlSize, useControllable } from './controllable.js';
 import { LensOverlay, useLensController } from './lens-overlay.js';
@@ -50,7 +50,7 @@ export interface SliderProps {
 
 const unit = (v: number): number => Math.min(1, Math.max(0, v));
 
-export function HausSlider({
+export function KgxSlider({
   id,
   value: valueProp,
   defaultValue,
@@ -71,7 +71,7 @@ export function HausSlider({
   onValueChange,
   onChangeEnd,
 }: SliderProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(sliderContract.name);
   const size = useControlSize(explicitSize, 'md');
   const dim = SLIDER_SIZES[size];
@@ -88,7 +88,7 @@ export function HausSlider({
   const clamped = Math.max(min, Math.min(max, rawValue));
   const progress = max > min ? unit((clamped - min) / (max - min)) : 0;
   const ratioPct = progress * 100;
-  const styles = useHausStyles(sliderStyles, { ratioPct, disabled, size, accentColor });
+  const styles = useKgxStyles(sliderStyles, { ratioPct, disabled, size, accentColor });
 
   const [trackWidth, setTrackWidth] = React.useState(0);
 
@@ -335,4 +335,4 @@ export function HausSlider({
   );
 }
 
-export const Slider = HausSlider;
+export const Slider = KgxSlider;

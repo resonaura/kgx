@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import { formatAxisTime, normalizeTimestampMs } from './core/scales.js';
-import type { ChartSeriesPoint, HausChartSpec } from './core/types.js';
-import { HausChart } from './haus-chart.js';
+import type { ChartSeriesPoint, KgxChartSpec } from './core/types.js';
+import { KgxChart } from './kgx-chart.js';
 import type { TimeseriesChartProps } from './types.js';
 
 /**
@@ -30,7 +30,7 @@ export const TimeseriesChart: React.FC<TimeseriesChartProps> = ({
   onHoverPoint,
   className,
 }) => {
-  const spec = React.useMemo<HausChartSpec>(() => {
+  const spec = React.useMemo<KgxChartSpec>(() => {
     if (kind === 'bar') {
       const normalized = data.map((p) => ({
         ts: normalizeTimestampMs(p.timestamp),
@@ -120,7 +120,7 @@ export const TimeseriesChart: React.FC<TimeseriesChartProps> = ({
   );
 
   return (
-    <HausChart
+    <KgxChart
       id={id}
       {...spec}
       height={height}

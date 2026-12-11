@@ -15,5 +15,3 @@ export * from './dom-scroll.js';
 export * from './motion/imperative.js';
 export * from './react-dom.js';
 export * from './shader/index.js';
-
-export * from './aliases.js';

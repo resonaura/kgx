@@ -1,14 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 import * as React from 'react';
 import { resolveStyleForViewport } from '@kgx/ir';
-import type { HausUiContextValue } from './context.js';
+import type { KgxUiContextValue } from './context.js';
 import type { HostBoxProps, HostPressableProps } from '@kgx/host';
 import { GlassRim } from './glass-rim.js';
 
-function withRim<T extends HostBoxProps | HostPressableProps>(
-  props: T,
-  ctx: HausUiContextValue,
-): T {
+function withRim<T extends HostBoxProps | HostPressableProps>(props: T, ctx: KgxUiContextValue): T {
   const style = resolveStyleForViewport(props.style ?? {}, ctx.viewport.width);
   if (!style.glassRim || ctx.viewport.reducedTransparency) return props;
   const options = typeof style.glassRim === 'object' ? style.glassRim : {};
@@ -32,9 +29,9 @@ function withRim<T extends HostBoxProps | HostPressableProps>(
 }
 
 /** Adds an inert optical overlay within the existing surface, without a layout wrapper. */
-export function renderBoxWithRim(props: HostBoxProps, ctx: HausUiContextValue) {
+export function renderBoxWithRim(props: HostBoxProps, ctx: KgxUiContextValue) {
   return ctx.contentHost.renderBox(withRim(props, ctx), ctx);
 }
-export function renderPressableWithRim(props: HostPressableProps, ctx: HausUiContextValue) {
+export function renderPressableWithRim(props: HostPressableProps, ctx: KgxUiContextValue) {
   return ctx.contentHost.renderPressable(withRim(props, ctx), ctx);
 }

@@ -133,9 +133,9 @@ describe('kit components styled by KGX themes', () => {
     const crimson = render('button-filled', metro, {}, { palette: 'crimson' });
     expect(cobalt).not.toBe(crimson);
     // Aero Dark selects the dark appearance when the provider does not force one.
-    const Probe = () => h('i', null, ui.useHausUi().theme.mode);
+    const Probe = () => h('i', null, ui.useKgxUi().theme.mode);
     const mode = (design: ui.DesignSource, provider: ThemeMode | 'auto') =>
-      renderToStaticMarkup(h(ui.HausUiProvider, { mode: provider, design }, h(Probe)));
+      renderToStaticMarkup(h(ui.KgxUiProvider, { mode: provider, design }, h(Probe)));
     expect(mode(aeroDark, 'auto')).toBe('<i>dark</i>');
     expect(mode(aero, 'auto')).toBe('<i>light</i>');
     expect(mode(classic, 'dark')).toBe('<i>dark</i>');
@@ -161,16 +161,16 @@ describe('kit components styled by KGX themes', () => {
     expect(render('button-plain', classic)).not.toContain('border:1px solid rgb(0, 0, 0)');
   });
 
-  it('re-resolves the design inside HausUiThemeScope', () => {
+  it('re-resolves the design inside KgxUiThemeScope', () => {
     const Probe = () => {
-      const ctx = ui.useHausUi();
+      const ctx = ui.useKgxUi();
       return h('i', null, `${ctx.theme.mode}:${ctx.design?.resolved.appearance}`);
     };
     const out = renderToStaticMarkup(
       h(
-        ui.HausUiProvider,
+        ui.KgxUiProvider,
         { mode: 'light', design: aero },
-        h(ui.HausUiThemeScope, { mode: 'dark', children: h(Probe) }),
+        h(ui.KgxUiThemeScope, { mode: 'dark', children: h(Probe) }),
       ),
     );
     expect(out).toBe('<i>dark:dark</i>');

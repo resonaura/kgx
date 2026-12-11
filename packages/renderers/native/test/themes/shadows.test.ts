@@ -6,14 +6,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createHausUiTheme } from '@kgx/ui';
+import { createKgxUiTheme } from '@kgx/ui';
 import { styleFor } from '../../src/style.js';
 import { rgba, type ShadowSpec } from '@kgx/ir';
 import { createDefaultShaderRegistry } from '@kgx/ir';
 import type { RenderContext } from '@kgx/host';
 
 const context: RenderContext = {
-  theme: createHausUiTheme('dark'),
+  theme: createKgxUiTheme('dark'),
   viewport: {
     width: 1440,
     height: 900,

@@ -26,10 +26,10 @@ import {
   parseColorInput,
   type ControlSize,
 } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Pressable, Text } from '../elements.js';
 import { GlassRim } from '../glass-rim.js';
-import { HausSpinner } from '../spinner.js';
+import { KgxSpinner } from '../spinner.js';
 import { ButtonGroupContext, useControlSize } from './controllable.js';
 import { useInteractivePress } from './press.js';
 import { createSpring } from './spring.js';
@@ -96,7 +96,7 @@ export function Button({
   onPress,
   children,
 }: ButtonProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const grouped = React.useContext(ButtonGroupContext);
   const resolvedSize = useControlSize(explicitSize, 'lg');
   const dim = CONTROL_SIZES[resolvedSize];
@@ -304,7 +304,7 @@ export function Button({
         pointerEvents: 'none',
       }}
     >
-      <HausSpinner size="sm" color={ink} />
+      <KgxSpinner size="sm" color={ink} />
     </Box>
   ) : icon ? (
     <Box

@@ -15,10 +15,8 @@ export * from './render/svg.js';
 export * from './render/tooltip.js';
 export * from './render/surface.js';
 export * from './live-stream.js';
-export * from './haus-chart.js';
+export * from './kgx-chart.js';
 export * from './chart-card.js';
 export * from './TimeRangeSelector.js';
 export * from './TimeseriesChart.js';
 export * from './StatGraphCard.js';
-
-export * from './aliases.js';

@@ -34,7 +34,7 @@ export interface InteractionFlags {
  * Evaluates typed `UiStyleSpec` slot maps against `UiTheme` and `ViewportMetrics`
  * so the same stylesheet drives React DOM, React Native, and Native (Rust/C++) renderers.
  */
-export class HausStyleSheet<TSlots extends StyleSlotMap, TProps = void> {
+export class KgxStyleSheet<TSlots extends StyleSlotMap, TProps = void> {
   constructor(
     readonly name: string,
     private readonly factory: StyleSheetFactory<TSlots, TProps>,
@@ -49,8 +49,8 @@ export class HausStyleSheet<TSlots extends StyleSlotMap, TProps = void> {
 export function defineStyleSheet<TSlots extends StyleSlotMap, TProps = void>(
   name: string,
   factory: StyleSheetFactory<TSlots, TProps>,
-): HausStyleSheet<TSlots, TProps> {
-  return new HausStyleSheet(name, factory);
+): KgxStyleSheet<TSlots, TProps> {
+  return new KgxStyleSheet(name, factory);
 }
 
 /** Deterministically composes multiple `UiStyleSpec` layers without mutating inputs. */

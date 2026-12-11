@@ -16,8 +16,8 @@ import {
   createPersistentBarBackdropMaterial,
   type ControlSize,
 } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
-import { Box, HausLink, Row, Stack, Text } from '../elements.js';
+import { useKgxUi } from '../context.js';
+import { Box, KgxLink, Row, Stack, Text } from '../elements.js';
 import { Button } from './button.js';
 import { ButtonGroupContext, useControlSize } from './controllable.js';
 
@@ -89,7 +89,7 @@ export function ToolbarTitle({
   );
 }
 
-export const HausToolbarTitle = ToolbarTitle;
+export const KgxToolbarTitle = ToolbarTitle;
 
 function isToolbarGroup(entry: ToolbarEntry): entry is readonly ToolbarItem[] {
   return (
@@ -115,7 +115,7 @@ function ToolbarButtonGroup({
     <ToolbarGroup size={size} style={style}>
       {items.map((item, idx) =>
         item.href != null && !item.disabled ? (
-          <HausLink
+          <KgxLink
             key={`${item.label}-${idx}`}
             href={item.href}
             target={item.target}
@@ -139,7 +139,7 @@ function ToolbarButtonGroup({
                 {item.label}
               </Text>
             )}
-          </HausLink>
+          </KgxLink>
         ) : (
           <Button
             key={`${item.label}-${idx}`}
@@ -214,7 +214,7 @@ export function Toolbar({
   );
 }
 
-export const HausToolbar = Toolbar;
+export const KgxToolbar = Toolbar;
 
 export function ToolbarGroup({
   children,
@@ -227,7 +227,7 @@ export function ToolbarGroup({
   readonly style?: UiStyleSpec;
   readonly size?: ControlSize;
 }): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(toolbarContract.name);
   const size = useControlSize(explicitSize, 'md');
   const height = CONTROL_SIZES[size].height;

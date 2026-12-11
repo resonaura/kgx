@@ -17,7 +17,7 @@
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
-import { HausUiProvider, SegmentedControl, Slider, Switch, TabBar } from '@kgx/ui';
+import { KgxUiProvider, SegmentedControl, Slider, Switch, TabBar } from '@kgx/ui';
 import { KGX_CONTENT_HOST } from '../../src/index.js';
 
 const h = React.createElement;
@@ -49,7 +49,7 @@ describe('KGX engine drag', () => {
 
         testRoot.render(
           h(
-            HausUiProvider,
+            KgxUiProvider,
             { mode: 'dark', contentHost: KGX_CONTENT_HOST },
             h(
               'div',

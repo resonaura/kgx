@@ -7,10 +7,10 @@
 import { useEffect, useState } from 'react';
 import {
   Button,
-  HausProgressBar,
-  HausToastQueue,
-  HausToastRegion,
-  HausUpdateCard,
+  KgxProgressBar,
+  KgxToastQueue,
+  KgxToastRegion,
+  KgxUpdateCard,
   Progress,
   Row,
   Spinner,
@@ -19,7 +19,7 @@ import {
 import type { Category } from './types.js';
 
 function ToastDemo() {
-  const [queue] = useState(() => new HausToastQueue());
+  const [queue] = useState(() => new KgxToastQueue());
   useEffect(() => () => queue.destroy(), [queue]);
   return (
     <>
@@ -31,7 +31,7 @@ function ToastDemo() {
           Show error
         </Button>
       </Row>
-      <HausToastRegion queue={queue} aria-label="Notifications" />
+      <KgxToastRegion queue={queue} aria-label="Notifications" />
     </>
   );
 }
@@ -50,9 +50,9 @@ export const feedback: Category = {
       contract: 'progress',
       render: () => (
         <Stack gapPx={8}>
-          <HausProgressBar value={35} label="Accent" />
-          <HausProgressBar value={70} tone="success" label="Success" />
-          <HausProgressBar indeterminate tone="warning" label="Indeterminate" />
+          <KgxProgressBar value={35} label="Accent" />
+          <KgxProgressBar value={70} tone="success" label="Success" />
+          <KgxProgressBar indeterminate tone="warning" label="Indeterminate" />
         </Stack>
       ),
     },
@@ -71,7 +71,7 @@ export const feedback: Category = {
       name: 'UpdateCard',
       wide: true,
       render: () => (
-        <HausUpdateCard
+        <KgxUpdateCard
           title="KazumiGX"
           installedVersion="0.11.0"
           latestVersion="0.12.0"

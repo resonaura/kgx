@@ -15,7 +15,7 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import type { ResolvedComponent } from '@kgx/theme';
-import { useHausUi } from '../primitives/context.js';
+import { useKgxUi } from '../primitives/context.js';
 import { GlassRim } from '../primitives/glass-rim.js';
 import { BARE_SKIN, decoration, withPolicyMaterial, type Decoration } from './apply.js';
 import type { DesignState } from './resolve.js';
@@ -152,7 +152,7 @@ export function createSkin(
 
 /** Slot styling for one contracted component instance. */
 export function useSkin(contract: string, intents: VariantSelection = {}): Skin {
-  const { design } = useHausUi();
+  const { design } = useKgxUi();
   if (!design) return KIT_SKIN;
   return createSkin(design, design.resolved.component(contract), intents);
 }

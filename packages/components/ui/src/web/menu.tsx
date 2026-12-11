@@ -5,7 +5,7 @@ import { menuContract } from '@kgx/contracts';
 import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
 import { useSkin } from '../design/skin.js';
-import { useHausUi } from '../primitives/context.js';
+import { useKgxUi } from '../primitives/context.js';
 import { Box, Pressable, VectorGraphic } from '../primitives/elements.js';
 import { createGlassSurfaceMaterial } from '../tokens/controls.js';
 
@@ -56,7 +56,7 @@ export function PopupMenu({
   onAction,
   onClose,
 }: PopupMenuProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(menuContract.name);
   const root = React.useRef<HTMLDivElement>(null);
   const [shown, setShown] = React.useState(false);
@@ -138,7 +138,7 @@ function MenuLevel({
   onClose,
   onBack,
 }: Level): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(menuContract.name);
   const [openId, setOpenId] = React.useState<string>();
   const [activeId, setActiveId] = React.useState<string>();

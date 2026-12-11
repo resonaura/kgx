@@ -6,7 +6,7 @@ import { GradientMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import type { HostBounds, HostDataAttrs } from '@kgx/host';
 import { composeStyles } from '../styles/sheet.js';
-import { useHausUi } from './context.js';
+import { useKgxUi } from './context.js';
 import { Box } from './elements.js';
 
 /** Hosts provide a picture and a small ambient texture. Layout, motion and light falloff stay shared. */
@@ -33,7 +33,7 @@ export function MediaComposition({
   readonly ambient?: ReactNode;
   readonly onPictureBounds?: (bounds: HostBounds) => void;
 }) {
-  const { viewport } = useHausUi();
+  const { viewport } = useKgxUi();
   const [bounds, setBounds] = useState<MediaSize>({ width: 0, height: 0 });
   const onLayout = useCallback(
     (next: MediaSize) =>

@@ -4,7 +4,7 @@ Shared semantic haptics for Haus. The root API contains preferences, validation,
 
 - `@haus/haptics/desktop`: `openDesktopHaptics(directory, isActive)` owns local atomic preferences, macOS AppKit/MultitouchSupport, Linux evdev FF and direct T2 HID adapters.
 - `@haus/haptics/native`: `openNativeHaptics({platform, androidApi, active, read, write, vibration})` uses Expo SDK 58. Android callers supply the numeric `Platform.Version`. `androidVibrationDriver()` detects the optional native module; standard Expo effects remain available without it.
-- `@haus/ui`: inject the port through `HausUiProvider`. Stepped sliders handle detents. An explicit `deviceAction="on" | "off" | "lock" | "unlock"` on a shared control opts into device feedback. Navigation stays quiet. Desktop adapters verify trackpad origin; mobile adapters require touch origin.
+- `@haus/ui`: inject the port through `KgxUiProvider`. Stepped sliders handle detents. An explicit `deviceAction="on" | "off" | "lock" | "unlock"` on a shared control opts into device feedback. Navigation stays quiet. Desktop adapters verify trackpad origin; mobile adapters require touch origin.
 
 `perform` never queues a replay of a device command. Haptic feedback is independent of command acknowledgement. Global preferences and foreground lifecycle apply to every effect. Call `cancel` on blur/background and `close` when the owner is disposed.
 

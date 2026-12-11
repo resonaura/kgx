@@ -4,7 +4,7 @@ import { colorToken, corners, insets } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, type BoxProps } from '../elements.js';
 import { designCard } from '../../design/card.js';
 import { DecorationLayer } from '../../design/layer.js';
@@ -26,7 +26,7 @@ export function Card({
   onPointerLeave,
   ...rest
 }: CardProps) {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const radiusPx = radiusProp ?? 24;
   const paddingPx = paddingProp ?? 22;
   const [hovered, setHovered] = React.useState(false);

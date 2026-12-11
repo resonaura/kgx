@@ -20,8 +20,8 @@ import {
   createPersistentBarBackdropMaterial,
   type ControlSize,
 } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
-import { Box, HausLink, Pressable, Stack, Text } from '../elements.js';
+import { useKgxUi } from '../context.js';
+import { Box, KgxLink, Pressable, Stack, Text } from '../elements.js';
 import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
 import { LensOverlay } from './lens-overlay.js';
 import { useSlidingLensRail, type LensRailSlot } from './lens-rail.js';
@@ -44,7 +44,7 @@ export interface SegmentsEngineProps<T extends string = string> {
   readonly size?: ControlSize;
   /** Enables a theme- and blur-aware frosted glass backdrop beneath segmented controls. */
   readonly backdropBlur?: boolean;
-  /** Optional Liquid Glass / blur settings override (defaults to `HausUiProvider.liquidGlass`). */
+  /** Optional Liquid Glass / blur settings override (defaults to `KgxUiProvider.liquidGlass`). */
   readonly liquidGlass?: PersistentBarGlassConfig;
   readonly 'aria-label'?: string;
   readonly className?: string;
@@ -66,7 +66,7 @@ export function SegmentsEngine<T extends string = string>({
   style,
   onValueChange,
 }: SegmentsEngineProps<T>): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const within = React.useContext(GlassWithinContext);
   const segmented = kind === 'segmented';
   const skin = useSkin(segmented ? segmentedContract.name : tabsContract.name);
@@ -421,7 +421,7 @@ export function SegmentsEngine<T extends string = string>({
             }}
           >
             {item.href !== undefined ? (
-              <HausLink
+              <KgxLink
                 id={itemId}
                 href={item.href}
                 style={itemStyle}
@@ -430,7 +430,7 @@ export function SegmentsEngine<T extends string = string>({
                 }}
               >
                 {faceContent}
-              </HausLink>
+              </KgxLink>
             ) : (
               <Pressable
                 id={itemId}

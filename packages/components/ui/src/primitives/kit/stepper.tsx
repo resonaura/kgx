@@ -17,7 +17,7 @@ import {
   createGlassSurfaceMaterial,
   type ControlSize,
 } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Pressable, Text, VectorGraphic } from '../elements.js';
 import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
 import { useInteractivePress } from './press.js';
@@ -56,7 +56,7 @@ export function Stepper({
   onChange,
   onValueChange,
 }: StepperProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(stepperContract.name);
   const within = React.useContext(GlassWithinContext);
   const size = useControlSize(explicitSize, 'md');
@@ -246,7 +246,7 @@ export function Stepper({
   );
 }
 
-export const HausStepper = Stepper;
+export const KgxStepper = Stepper;
 
 export { Select, type SelectFieldItem, type SelectFieldProps } from './select.js';
 
@@ -267,7 +267,7 @@ export function Progress({
   className,
   style,
 }: ProgressProps): React.ReactElement {
-  const { viewport } = useHausUi();
+  const { viewport } = useKgxUi();
   const progressSkin = useSkin(progressContract.name);
   const done = value == null ? undefined : Math.min(1, Math.max(0, max > 0 ? value / max : 0));
 

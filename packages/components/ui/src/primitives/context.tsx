@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { createHausUiTheme } from '../generated/index.js';
+import { createKgxUiTheme } from '../generated/index.js';
 import type { ViewportMetrics } from '@kgx/ir';
 import {
   sanitizeLiquidGlassSettings,
@@ -20,13 +20,13 @@ import { resolveThemeCssVariables, type RenderContext } from '@kgx/host';
 import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
 import { ensureDomResetStyle } from '@kgx/renderer-dom';
 import type { UiContentHost, UiHostAdapter } from '@kgx/host';
-import { NativeSceneGraphRenderer, type HausSceneGraphIR } from '@kgx/renderer-mobile/compilers';
+import { NativeSceneGraphRenderer, type KgxSceneGraphIR } from '@kgx/renderer-mobile/compilers';
 import { ReactDomRenderer } from '@kgx/renderer-dom';
 import {
   ReactNativeRenderer,
   type ReactNativeElementDescriptor,
 } from '@kgx/renderer-mobile/compilers';
-import type { HausStyleSheet, StyleSlotMap } from '../styles/sheet.js';
+import type { KgxStyleSheet, StyleSlotMap } from '../styles/sheet.js';
 import {
   resolveDesign,
   type DesignSelection,
@@ -35,8 +35,8 @@ import {
 } from '../design/resolve.js';
 import type { HapticPort } from '../controls/haptics.js';
 
-const DEFAULT_DARK_THEME = createHausUiTheme('dark');
-const DEFAULT_LIGHT_THEME = createHausUiTheme('light');
+const DEFAULT_DARK_THEME = createKgxUiTheme('dark');
+const DEFAULT_LIGHT_THEME = createKgxUiTheme('light');
 
 function readDocumentThemeMode(): ThemeMode {
   if (typeof document === 'undefined') return 'dark';
@@ -77,14 +77,14 @@ function readViewportMetrics(): ViewportMetrics {
 
 /**
  * Application services carried by the UI context (Haus adds its brand-icon port, for example).
- * Augment it with declaration merging and pass values through `HausUiProvider`'s `extensions`;
- * they are spread onto the context value, so `useHausUi().<name>` reads them directly.
+ * Augment it with declaration merging and pass values through `KgxUiProvider`'s `extensions`;
+ * they are spread onto the context value, so `useKgxUi().<name>` reads them directly.
  */
 export interface UiContextExtensions {}
 
-export interface HausUiContextValue extends RenderContext, Partial<UiContextExtensions> {
+export interface KgxUiContextValue extends RenderContext, Partial<UiContextExtensions> {
   readonly themeDefinition: Theme;
-  /** Root theme from the enclosing `HausUiProvider`, unaffected by `HausUiThemeScope`. */
+  /** Root theme from the enclosing `KgxUiProvider`, unaffected by `KgxUiThemeScope`. */
   readonly globalTheme: UiTheme;
   readonly globalThemeDefinition: Theme;
   readonly liquidGlass?: PersistentBarGlassConfig;
@@ -97,7 +97,7 @@ export interface HausUiContextValue extends RenderContext, Partial<UiContextExte
   readonly domRenderer: ReactDomRenderer;
   readonly nativeRenderer: NativeSceneGraphRenderer;
   readonly reactNativeRenderer: ReactNativeRenderer;
-  readonly compileToNativeIR: (node: UiNode) => HausSceneGraphIR;
+  readonly compileToNativeIR: (node: UiNode) => KgxSceneGraphIR;
   readonly compileToReactNative: (node: UiNode) => ReactNativeElementDescriptor;
 }
 
@@ -106,10 +106,10 @@ const DOM_RENDERER = new ReactDomRenderer();
 const NATIVE_RENDERER = new NativeSceneGraphRenderer();
 const RN_RENDERER = new ReactNativeRenderer();
 
-const HausUiContext = React.createContext<HausUiContextValue | null>(null);
+const KgxUiContext = React.createContext<KgxUiContextValue | null>(null);
 
-export function useHausUi(): HausUiContextValue {
-  const existing = React.useContext(HausUiContext);
+export function useKgxUi(): KgxUiContextValue {
+  const existing = React.useContext(KgxUiContext);
   const [fallbackViewport, setFallbackViewport] =
     React.useState<ViewportMetrics>(readViewportMetrics);
 
@@ -121,7 +121,7 @@ export function useHausUi(): HausUiContextValue {
     return () => window.removeEventListener('resize', onResize);
   }, [existing]);
 
-  return React.useMemo<HausUiContextValue>(() => {
+  return React.useMemo<KgxUiContextValue>(() => {
     if (existing) return existing;
     const theme = readDocumentThemeMode() === 'light' ? DEFAULT_LIGHT_THEME : DEFAULT_DARK_THEME;
     const ctx: RenderContext = {
@@ -145,16 +145,16 @@ export function useHausUi(): HausUiContextValue {
   }, [existing, fallbackViewport]);
 }
 
-/** Resolves a pure TypeScript `HausStyleSheet` against the active theme and viewport. */
-export function useHausStyles<TSlots extends StyleSlotMap, TProps = void>(
-  sheet: HausStyleSheet<TSlots, TProps>,
+/** Resolves a pure TypeScript `KgxStyleSheet` against the active theme and viewport. */
+export function useKgxStyles<TSlots extends StyleSlotMap, TProps = void>(
+  sheet: KgxStyleSheet<TSlots, TProps>,
   props: TProps,
 ): TSlots {
-  const { theme, viewport } = useHausUi();
+  const { theme, viewport } = useKgxUi();
   return sheet.resolve(theme, props, viewport);
 }
 
-export function HausUiThemeScope({
+export function KgxUiThemeScope({
   mode,
   theme: themeOverride,
   children,
@@ -163,7 +163,7 @@ export function HausUiThemeScope({
   readonly theme?: Theme;
   readonly children: React.ReactNode;
 }): React.ReactElement {
-  const parent = useHausUi();
+  const parent = useKgxUi();
   const value = React.useMemo(() => {
     const design =
       parent.design && parent.design.resolved.appearance !== mode
@@ -183,7 +183,7 @@ export function HausUiThemeScope({
         ? mode === 'light'
           ? DEFAULT_LIGHT_THEME
           : DEFAULT_DARK_THEME
-        : createHausUiTheme(mode, activeDefinition);
+        : createKgxUiTheme(mode, activeDefinition);
     const context = { theme, viewport: parent.viewport, shaderRegistry: parent.shaderRegistry };
     return {
       ...parent,
@@ -194,10 +194,10 @@ export function HausUiThemeScope({
       compileToReactNative: (node: UiNode) => parent.reactNativeRenderer.render(node, context),
     };
   }, [parent, mode, themeOverride]);
-  return <HausUiContext.Provider value={value}>{children}</HausUiContext.Provider>;
+  return <KgxUiContext.Provider value={value}>{children}</KgxUiContext.Provider>;
 }
 
-export interface HausUiProviderProps {
+export interface KgxUiProviderProps {
   readonly mode?: ThemeMode | 'auto';
   readonly theme?: Theme;
   /**
@@ -223,7 +223,7 @@ export interface HausUiProviderProps {
   readonly children?: React.ReactNode;
 }
 
-export function HausUiProvider({
+export function KgxUiProvider({
   mode = 'auto',
   theme: legacyThemeDefinition = Theme.default,
   design,
@@ -240,11 +240,11 @@ export function HausUiProvider({
   haptics,
   customShaders,
   children,
-}: HausUiProviderProps): React.ReactElement {
+}: KgxUiProviderProps): React.ReactElement {
   const readDom = host === contentHost && host.target === 'react-dom';
   // Document-wide theme variables belong to the outermost provider; nested scopes must not
   // overwrite the page's theme.
-  const outermost = React.useContext(HausUiContext) === null;
+  const outermost = React.useContext(KgxUiContext) === null;
   const [viewport, setViewport] = React.useState<ViewportMetrics>(readViewportMetrics);
   const [autoMode, setAutoMode] = React.useState<ThemeMode>(() =>
     readDom && mode === 'auto' ? readDocumentThemeMode() : 'dark',
@@ -335,13 +335,13 @@ export function HausUiProvider({
     return undefined;
   }, [readDom, outermost, themeDefinition, resolvedMode]);
 
-  const value = React.useMemo<HausUiContextValue>(() => {
+  const value = React.useMemo<KgxUiContextValue>(() => {
     const theme =
       themeDefinition === Theme.default
         ? resolvedMode === 'light'
           ? DEFAULT_LIGHT_THEME
           : DEFAULT_DARK_THEME
-        : createHausUiTheme(resolvedMode, themeDefinition);
+        : createKgxUiTheme(resolvedMode, themeDefinition);
     const ctx: RenderContext = { theme, viewport: effectiveViewport, shaderRegistry };
     return {
       ...extensions,
@@ -376,9 +376,9 @@ export function HausUiProvider({
   ]);
 
   return (
-    <HausUiContext.Provider value={value}>
+    <KgxUiContext.Provider value={value}>
       {host === contentHost ? (host.renderShaderDefs?.(shaderRegistry) ?? null) : null}
       {children}
-    </HausUiContext.Provider>
+    </KgxUiContext.Provider>
   );
 }

@@ -28,7 +28,7 @@ export interface SwitchBlueprintProps {
 }
 
 export class SwitchBlueprint implements UiComponent<SwitchBlueprintProps> {
-  readonly name = 'HausSwitch';
+  readonly name = 'KgxSwitch';
 
   build(props: SwitchBlueprintProps, theme: UiTheme): UiNode {
     const dim = SWITCH_SIZES[props.size ?? 'md'];
@@ -108,7 +108,7 @@ export interface SliderBlueprintProps {
 }
 
 export class SliderBlueprint implements UiComponent<SliderBlueprintProps> {
-  readonly name = 'HausSlider';
+  readonly name = 'KgxSlider';
 
   build(props: SliderBlueprintProps, theme: UiTheme): UiNode {
     const dim = SLIDER_SIZES[props.size ?? 'md'];
@@ -285,7 +285,7 @@ export interface SegmentedControlBlueprintProps<T extends string = string> {
 }
 
 export class SegmentedControlBlueprint implements UiComponent<SegmentedControlBlueprintProps> {
-  readonly name = 'HausSegmentedControl';
+  readonly name = 'KgxSegmentedControl';
 
   build(props: SegmentedControlBlueprintProps, theme: UiTheme): UiNode {
     return new UiNode({
@@ -364,7 +364,7 @@ export interface TabsBlueprintProps {
 }
 
 export class TabsBlueprint implements UiComponent<TabsBlueprintProps> {
-  readonly name = 'HausTabs';
+  readonly name = 'KgxTabs';
 
   build(props: TabsBlueprintProps, theme: UiTheme): UiNode {
     return new UiNode({

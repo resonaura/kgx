@@ -116,7 +116,7 @@ const DEFAULT_BACKDROP: Required<ThemeBackdropSpec> = {
   fallbackAlphaLight: 0.34,
 };
 
-export const HAUS_THEME_DEFINITION: ThemeDefinition = {
+export const KGX_THEME_DEFINITION: ThemeDefinition = {
   id: 'haus',
   name: 'Haus',
   neutral: { hue: 0, chroma: 0 },
@@ -125,7 +125,7 @@ export const HAUS_THEME_DEFINITION: ThemeDefinition = {
 };
 
 export const THEME_PRESET_DEFINITIONS = {
-  haus: HAUS_THEME_DEFINITION,
+  haus: KGX_THEME_DEFINITION,
   graphite: {
     id: 'graphite',
     name: 'Graphite',
@@ -377,14 +377,14 @@ export class Theme {
   private readonly paletteCache = new Map<ThemeAppearance, ThemePalette>();
   private readonly resolvedCache = new Map<ThemeAppearance, UiTheme>();
 
-  constructor(definition: ThemeDefinition = HAUS_THEME_DEFINITION) {
+  constructor(definition: ThemeDefinition = KGX_THEME_DEFINITION) {
     this.id = definition.id;
     this.name = definition.name;
     this.definition = definition;
   }
 
   /** Canonical pure-neutral Haus theme. */
-  static readonly haus = new Theme(HAUS_THEME_DEFINITION);
+  static readonly haus = new Theme(KGX_THEME_DEFINITION);
   static readonly default = Theme.haus;
 
   static create(definition: ThemeDefinition): Theme {
@@ -458,4 +458,4 @@ export class Theme {
   }
 }
 
-export { Theme as HausTheme };
+export { Theme as KgxTheme };

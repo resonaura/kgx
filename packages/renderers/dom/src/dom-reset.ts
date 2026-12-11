@@ -13,7 +13,7 @@ const RESET_STYLE_ATTR = 'data-haus-ui-reset';
  * specificity, inline `@haus/ui` styles and component/utility layers always win cleanly
  * without UA margins, button chrome, list bullets, or fieldset borders leaking through.
  */
-export const HAUS_DOM_RESET_CSS = `
+export const KGX_DOM_RESET_CSS = `
 @property --haus-mask-from { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 @property --haus-mask-to { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
 @property --haus-mask-top { syntax: '<number>'; inherits: false; initial-value: 1; }
@@ -110,7 +110,7 @@ export const KGX_DOM_PULSE_CSS =
   '@keyframes kgx-shadow-pulse { from { box-shadow: var(--kgx-pulse-from); } to { box-shadow: var(--kgx-pulse-to); } }';
 
 /** What `ensureDomResetStyle` injects: the Haus reset, then KGX additions. */
-export const DOM_RESET_STYLESHEET = `${HAUS_DOM_RESET_CSS}\n${KGX_DOM_PLACEHOLDER_CSS}\n${KGX_DOM_PULSE_CSS}`;
+export const DOM_RESET_STYLESHEET = `${KGX_DOM_RESET_CSS}\n${KGX_DOM_PLACEHOLDER_CSS}\n${KGX_DOM_PULSE_CSS}`;
 
 /** Idempotently prepends the zero-specificity `@haus/ui` DOM tag reset into `<head>`. */
 export function ensureDomResetStyle(doc?: Document): void {

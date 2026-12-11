@@ -9,8 +9,8 @@ import {
   ActionMenu,
   Button,
   ContextMenu,
-  HausButton,
-  HausMenu,
+  KgxButton,
+  KgxMenu,
   Pressable,
   Row,
   Stack,
@@ -24,7 +24,7 @@ const noop = () => undefined;
 function MenuDemo() {
   const [open, setOpen] = useState(false);
   return (
-    <HausMenu
+    <KgxMenu
       open={open}
       onOpenChange={setOpen}
       trigger={<Button variant="plain">Menu</Button>}
@@ -75,9 +75,9 @@ export function actions(variant: Variant): Category {
         ),
       },
       {
-        name: 'HausButton',
+        name: 'KgxButton',
         contract: 'button',
-        render: () => <HausButton onPress={noop}>Blueprint button</HausButton>,
+        render: () => <KgxButton onPress={noop}>Blueprint button</KgxButton>,
       },
       {
         name: 'Pressable',

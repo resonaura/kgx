@@ -40,12 +40,12 @@ export function resolveCapsuleThumbColor(
   return theme.color('accentForeground');
 }
 
-export type HausControlSize = 'sm' | 'md' | 'lg';
+export type KgxControlSize = 'sm' | 'md' | 'lg';
 
 export interface SwitchStyleProps {
   readonly checked: boolean;
   readonly disabled?: boolean;
-  readonly size: HausControlSize;
+  readonly size: KgxControlSize;
   readonly accentColor?: ColorValue;
 }
 
@@ -114,7 +114,7 @@ export const switchStyles = defineStyleSheet('switch', (theme, props: SwitchStyl
 export interface SliderStyleProps {
   readonly ratioPct: number;
   readonly disabled?: boolean;
-  readonly size?: HausControlSize;
+  readonly size?: KgxControlSize;
   readonly accentColor?: ColorValue;
 }
 

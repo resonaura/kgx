@@ -33,7 +33,7 @@ export interface TextFieldBlueprintProps {
 }
 
 export class TextFieldBlueprint implements UiComponent<TextFieldBlueprintProps> {
-  readonly name = 'HausTextField';
+  readonly name = 'KgxTextField';
 
   build(props: TextFieldBlueprintProps, theme: UiTheme): UiNode {
     return new UiNode({
@@ -82,7 +82,7 @@ export interface SelectBlueprintProps {
 }
 
 export class SelectBlueprint implements UiComponent<SelectBlueprintProps> {
-  readonly name = 'HausSelect';
+  readonly name = 'KgxSelect';
 
   build(props: SelectBlueprintProps, _theme: UiTheme): UiNode {
     return new UiNode({
@@ -114,7 +114,7 @@ export interface ScrollAreaBlueprintProps {
 }
 
 export class ScrollAreaBlueprint implements UiComponent<ScrollAreaBlueprintProps> {
-  readonly name = 'HausScrollArea';
+  readonly name = 'KgxScrollArea';
 
   build(props: ScrollAreaBlueprintProps): UiNode {
     const orientation = props.orientation ?? 'vertical';
@@ -149,7 +149,7 @@ export interface DividerBlueprintProps {
 }
 
 export class DividerBlueprint implements UiComponent<DividerBlueprintProps> {
-  readonly name = 'HausDivider';
+  readonly name = 'KgxDivider';
 
   build(props: DividerBlueprintProps): UiNode {
     const vertical = props.orientation === 'vertical';
@@ -180,7 +180,7 @@ export interface DialogBlueprintProps {
 }
 
 export class DialogBlueprint implements UiComponent<DialogBlueprintProps> {
-  readonly name = 'HausDialog';
+  readonly name = 'KgxDialog';
 
   build(props: DialogBlueprintProps, theme: UiTheme, _viewport: ViewportMetrics): UiNode {
     const size = props.size ?? 'md';

@@ -8,9 +8,9 @@ import { useState } from 'react';
 import {
   Checkbox,
   Combobox,
-  HausRangeSlider,
-  HausSegmentedControl,
-  HausSelect,
+  KgxRangeSlider,
+  KgxSegmentedControl,
+  KgxSelect,
   RadioGroup,
   Row,
   SegmentedControl,
@@ -35,7 +35,7 @@ function SliderDemo() {
 function SegmentedDemo() {
   const [value, setValue] = useState('day');
   return (
-    <HausSegmentedControl
+    <KgxSegmentedControl
       aria-label="Range"
       value={value}
       onChange={setValue}
@@ -48,9 +48,9 @@ function SegmentedDemo() {
   );
 }
 
-function HausSelectDemo() {
+function KgxSelectDemo() {
   const [value, setValue] = useState('pear');
-  return <HausSelect aria-label="Fruit" value={value} options={fruit} onChange={setValue} />;
+  return <KgxSelect aria-label="Fruit" value={value} options={fruit} onChange={setValue} />;
 }
 
 export const selection: Category = {
@@ -89,20 +89,20 @@ export const selection: Category = {
     {
       name: 'RangeSlider',
       contract: 'slider',
-      render: () => <HausRangeSlider aria-label="Price" defaultValue={[20, 70]} />,
+      render: () => <KgxRangeSlider aria-label="Price" defaultValue={[20, 70]} />,
     },
     {
       name: 'SegmentedControl',
       contract: 'segmented',
       render: () => <SegmentedControl aria-label="View" items={fruit} defaultValue="pear" />,
     },
-    { name: 'HausSegmentedControl', contract: 'segmented', render: () => <SegmentedDemo /> },
+    { name: 'KgxSegmentedControl', contract: 'segmented', render: () => <SegmentedDemo /> },
     {
       name: 'Select',
       contract: 'select',
       render: () => <Select aria-label="Fruit" items={fruit} defaultValue="apple" />,
     },
-    { name: 'HausSelect', contract: 'select', render: () => <HausSelectDemo /> },
+    { name: 'KgxSelect', contract: 'select', render: () => <KgxSelectDemo /> },
     {
       name: 'Combobox',
       contract: 'popover',

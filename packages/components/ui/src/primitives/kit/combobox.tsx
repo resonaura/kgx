@@ -12,7 +12,7 @@ import type { UiStyleSpec } from '@kgx/ir';
 import { keepElementVisibleInScroll } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import type { ControlSize } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Pressable, Text, VectorGraphic } from '../elements.js';
 import { nowMs, useControllable } from './controllable.js';
 import { Input } from './input.js';
@@ -74,7 +74,7 @@ export function Combobox<T extends string = string>({
   onOpenChange,
   onInputValueChange,
 }: ComboboxProps<T>): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const autoId = React.useId();
   const baseId = id ?? autoId;
   const emit = React.useCallback(
@@ -312,4 +312,4 @@ export function Combobox<T extends string = string>({
   );
 }
 
-export const HausCombobox = Combobox;
+export const KgxCombobox = Combobox;

@@ -35,7 +35,7 @@ export interface SurfaceBlueprintProps {
 }
 
 export class SurfaceBlueprint implements UiComponent<SurfaceBlueprintProps> {
-  readonly name = 'HausSurface';
+  readonly name = 'KgxSurface';
 
   build(props: SurfaceBlueprintProps, theme: UiTheme): UiNode {
     const tokenMap: Record<NonNullable<SurfaceBlueprintProps['elevation']>, SemanticColorToken> = {
@@ -86,7 +86,7 @@ export interface GlassSurfaceBlueprintProps {
 }
 
 export class GlassSurfaceBlueprint implements UiComponent<GlassSurfaceBlueprintProps> {
-  readonly name = 'HausGlassSurface';
+  readonly name = 'KgxGlassSurface';
 
   build(props: GlassSurfaceBlueprintProps, theme: UiTheme): UiNode {
     const variant = props.variant ?? 'liquid-glass';
@@ -182,7 +182,7 @@ export interface ButtonBlueprintProps {
 }
 
 export class ButtonBlueprint implements UiComponent<ButtonBlueprintProps> {
-  readonly name = 'HausButton';
+  readonly name = 'KgxButton';
 
   build(props: ButtonBlueprintProps, theme: UiTheme): UiNode {
     const recipe = theme.recipe('button');
@@ -221,7 +221,7 @@ export interface BadgeBlueprintProps {
 }
 
 export class BadgeBlueprint implements UiComponent<BadgeBlueprintProps> {
-  readonly name = 'HausBadge';
+  readonly name = 'KgxBadge';
 
   build(props: BadgeBlueprintProps, theme: UiTheme): UiNode {
     const recipe = theme.recipe('badge');
@@ -245,7 +245,7 @@ export interface SplitPaneBlueprintProps {
 }
 
 export class SplitPaneBlueprint implements UiComponent<SplitPaneBlueprintProps> {
-  readonly name = 'HausSplitPane';
+  readonly name = 'KgxSplitPane';
 
   build(props: SplitPaneBlueprintProps, _theme: UiTheme, viewport: ViewportMetrics): UiNode {
     const minCol = props.minColumnWidthPx ?? 340;
@@ -294,7 +294,7 @@ export interface ModalBlueprintProps {
 }
 
 export class ModalBlueprint implements UiComponent<ModalBlueprintProps> {
-  readonly name = 'HausModal';
+  readonly name = 'KgxModal';
 
   build(props: ModalBlueprintProps, theme: UiTheme, _viewport: ViewportMetrics): UiNode {
     const recipe = theme.recipe('modal');

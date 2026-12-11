@@ -2,7 +2,7 @@
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { DOM_HOST_ADAPTER, HausUiProvider } from '../support/index.js';
+import { DOM_HOST_ADAPTER, KgxUiProvider } from '../support/index.js';
 import { VirtualSections } from '../../src/web/index.js';
 
 type Room = { readonly id: string; readonly devices: number };
@@ -17,7 +17,7 @@ function render() {
     (room: Room, columns: number) => Math.ceil(room.devices / columns) * 100,
   );
   const html = renderToStaticMarkup(
-    <HausUiProvider mode="dark" host={DOM_HOST_ADAPTER}>
+    <KgxUiProvider mode="dark" host={DOM_HOST_ADAPTER}>
       <VirtualSections
         items={ROOMS}
         getKey={(room) => room.id}
@@ -25,7 +25,7 @@ function render() {
         renderSection={(room) => <h2>{room.id}</h2>}
         scrollRef={{ current: null }}
       />
-    </HausUiProvider>,
+    </KgxUiProvider>,
   );
   return { html, estimateHeight };
 }

@@ -9,9 +9,9 @@ import { clampLength, colorToken, corners, insets, pct, px, rgba, vw } from '@kg
 import { BackdropMaterial, LiquidGlassMaterial, SolidMaterial } from '@kgx/ir';
 import { defineStyleSheet } from './sheet.js';
 
-export type HausToastTone = 'default' | 'success' | 'warning' | 'danger';
+export type KgxToastTone = 'default' | 'success' | 'warning' | 'danger';
 
-export const toastStyles = defineStyleSheet('toast', (theme, tone: HausToastTone) => {
+export const toastStyles = defineStyleSheet('toast', (theme, tone: KgxToastTone) => {
   const isDark = theme.mode === 'dark';
   const indicatorColor =
     tone === 'success'

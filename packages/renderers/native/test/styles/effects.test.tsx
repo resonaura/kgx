@@ -16,7 +16,7 @@ import * as React from 'react';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
-import { Box, HausUiProvider, Text } from '@kgx/ui';
+import { Box, KgxUiProvider, Text } from '@kgx/ui';
 import { SolidMaterial, px, rgba, type UiStyleSpec } from '@kgx/ir';
 import { classic } from '@kgx/theme-classic';
 import { KGX_CONTENT_HOST } from '../../src/index.js';
@@ -53,7 +53,7 @@ async function capture(name: string, body: React.ReactElement, frames = 1, gapMs
   const paths: string[] = [];
   try {
     root.render(
-      <HausUiProvider contentHost={KGX_CONTENT_HOST} design={classic}>
+      <KgxUiProvider contentHost={KGX_CONTENT_HOST} design={classic}>
         <Box
           style={{
             layout: {
@@ -66,7 +66,7 @@ async function capture(name: string, body: React.ReactElement, frames = 1, gapMs
         >
           {body}
         </Box>
-      </HausUiProvider>,
+      </KgxUiProvider>,
     );
     for (let k = 0; k < frames; k += 1) {
       if (k > 0) await new Promise((resolve) => setTimeout(resolve, gapMs));

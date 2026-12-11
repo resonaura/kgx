@@ -16,27 +16,27 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
-  createHausUiTheme,
+  createKgxUiTheme,
   DEFAULT_VIEWPORT,
   dialogStyles,
-  HausButton,
-  HausCard,
-  HausCode,
-  HausDialog,
-  HausDisclosure,
-  HausForm,
-  HausMenu,
-  HausProgressBar,
-  HausScrollArea,
-  HausSegmentedControl,
-  HausSelect,
-  HausSlider,
-  HausSwitch,
-  HausTextArea,
-  HausTextField,
-  HausToastQueue,
-  HausToastRegion,
-  HausUiProvider,
+  KgxButton,
+  KgxCard,
+  KgxCode,
+  KgxDialog,
+  KgxDisclosure,
+  KgxForm,
+  KgxMenu,
+  KgxProgressBar,
+  KgxScrollArea,
+  KgxSegmentedControl,
+  KgxSelect,
+  KgxSlider,
+  KgxSwitch,
+  KgxTextArea,
+  KgxTextField,
+  KgxToastQueue,
+  KgxToastRegion,
+  KgxUiProvider,
   NativeIrHostAdapter,
   sliderStyles,
   switchStyles,
@@ -44,7 +44,7 @@ import {
 
 describe('@haus/ui adapter-driven TSX + pure TS style system', () => {
   it('resolves pure TypeScript stylesheets and interactive states without CSS/SCSS', () => {
-    const theme = createHausUiTheme('dark');
+    const theme = createKgxUiTheme('dark');
     const swOn = switchStyles.resolve(theme, { checked: true, size: 'md' }, DEFAULT_VIEWPORT);
     const swOff = switchStyles.resolve(theme, { checked: false, size: 'md' }, DEFAULT_VIEWPORT);
     expect(swOn.track.layout?.justifyContent).toBe('end');
@@ -68,25 +68,25 @@ describe('@haus/ui adapter-driven TSX + pure TS style system', () => {
 
   it('renders TSX components through NativeIrHostAdapter for Rust/C++ GPU engines with zero HTML output', () => {
     const nativeHost = new NativeIrHostAdapter();
-    const toastQueue = new HausToastQueue(3);
+    const toastQueue = new KgxToastQueue(3);
     toastQueue.add('Connected to Haus Hub', 'success');
 
     const tree = React.createElement(
-      HausUiProvider,
+      KgxUiProvider,
       { mode: 'dark', host: nativeHost },
       React.createElement(
-        HausCard,
+        KgxCard,
         { title: 'Network', subtitle: 'Mesh router', glass: true },
-        React.createElement(HausButton, { variant: 'glass', label: 'Install update' }),
-        React.createElement(HausSwitch, { checked: true, label: 'Auto updates' }),
-        React.createElement(HausSlider, {
+        React.createElement(KgxButton, { variant: 'glass', label: 'Install update' }),
+        React.createElement(KgxSwitch, { checked: true, label: 'Auto updates' }),
+        React.createElement(KgxSlider, {
           label: 'Blur strength',
           value: 0.5,
           min: 0,
           max: 1,
           step: 0.01,
         }),
-        React.createElement(HausSegmentedControl, {
+        React.createElement(KgxSegmentedControl, {
           value: 'dark',
           options: [
             { value: 'light', label: 'Light' },
@@ -94,27 +94,27 @@ describe('@haus/ui adapter-driven TSX + pure TS style system', () => {
           ],
           onChange: () => undefined,
         }),
-        React.createElement(HausTextField, { value: 'Haus', label: 'Home name' }),
-        React.createElement(HausTextArea, { value: '{}', label: 'JSON' }),
-        React.createElement(HausCode, { block: true }, 'haus.local'),
-        React.createElement(HausDisclosure, { summary: 'Details' }, 'Extra info'),
-        React.createElement(HausForm, { onSubmit: () => undefined }, 'Form body'),
-        React.createElement(HausProgressBar, { indeterminate: true, ariaLabel: 'Measuring' }),
-        React.createElement(HausMenu, {
+        React.createElement(KgxTextField, { value: 'Haus', label: 'Home name' }),
+        React.createElement(KgxTextArea, { value: '{}', label: 'JSON' }),
+        React.createElement(KgxCode, { block: true }, 'haus.local'),
+        React.createElement(KgxDisclosure, { summary: 'Details' }, 'Extra info'),
+        React.createElement(KgxForm, { onSubmit: () => undefined }, 'Form body'),
+        React.createElement(KgxProgressBar, { indeterminate: true, ariaLabel: 'Measuring' }),
+        React.createElement(KgxMenu, {
           open: true,
           onOpenChange: () => undefined,
-          trigger: React.createElement(HausButton, { label: 'Menu' }),
+          trigger: React.createElement(KgxButton, { label: 'Menu' }),
           items: [{ id: 'edit', label: 'Edit', onAction: () => undefined }],
         }),
-        React.createElement(HausToastRegion, { queue: toastQueue }),
-        React.createElement(HausSelect, {
+        React.createElement(KgxToastRegion, { queue: toastQueue }),
+        React.createElement(KgxSelect, {
           value: 'dock',
           options: [{ value: 'dock', label: 'Dock' }],
           onChange: () => undefined,
         }),
-        React.createElement(HausScrollArea, { orientation: 'vertical' }, 'Scrollable'),
+        React.createElement(KgxScrollArea, { orientation: 'vertical' }, 'Scrollable'),
         React.createElement(
-          HausDialog,
+          KgxDialog,
           { title: 'Confirm', backdrop: 'liquid-glass', onClose: () => undefined },
           'Body',
         ),

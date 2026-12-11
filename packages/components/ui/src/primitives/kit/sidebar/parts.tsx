@@ -184,7 +184,7 @@ export function SidebarSection({
   );
 }
 
-export const HausSidebarGroup = SidebarSection;
+export const KgxSidebarGroup = SidebarSection;
 
 export function SidebarGroupLabel({
   id,

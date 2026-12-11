@@ -12,13 +12,13 @@ import {
   COMPILED_GLASS_RIM_WGSL,
   GLASS_RIM_PRESETS,
   GlassRim,
-  HausUiProvider,
+  KgxUiProvider,
   LiquidGlassMaterial,
   SegmentedControl,
   compileStyleToReactCss,
   corners,
   createDefaultShaderRegistry,
-  createHausUiTheme,
+  createKgxUiTheme,
   evaluateGlassRimIntensity,
   evaluateGlassRimSdf,
   mixColor,
@@ -34,7 +34,7 @@ import type { RenderContext } from '@kgx/host';
 
 function testRenderContext(overrides: Partial<RenderContext['viewport']> = {}): RenderContext {
   return {
-    theme: createHausUiTheme('dark'),
+    theme: createKgxUiTheme('dark'),
     viewport: {
       width: 1280,
       height: 800,
@@ -89,7 +89,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
   it('renders DOM GlassRim for neutral, tinted, multi-color effects and suppresses under reducedTransparency', () => {
     const neutral = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark' },
         React.createElement(GlassRim, { preset: 'card', opacity: 0.56 }),
       ),
@@ -100,7 +100,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
 
     const tinted = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark' },
         React.createElement(GlassRim, {
           preset: 'card',
@@ -114,7 +114,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
 
     const effect = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark' },
         React.createElement(GlassRim, {
           preset: 'card',
@@ -128,7 +128,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
 
     const suppressed = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark', reducedTransparency: true },
         React.createElement(GlassRim, { preset: 'card' }),
       ),
@@ -238,7 +238,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
 
     const segmentedHtml = renderToStaticMarkup(
       React.createElement(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark' },
         React.createElement(SegmentedControl, {
           value: 'day',
@@ -254,7 +254,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
   });
 
   it('mixes colors with transparent using CSS Color 5 premultiplied alpha', () => {
-    const theme = createHausUiTheme('dark');
+    const theme = createKgxUiTheme('dark');
     expect(
       resolveColorToSrgb(mixColor(transparentColor, rgba(255, 204, 46, 1), 0.25), theme),
     ).toEqual([255, 204, 46, 0.25]);

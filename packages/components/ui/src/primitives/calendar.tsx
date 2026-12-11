@@ -8,7 +8,7 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
-import { useHausUi } from './context.js';
+import { useKgxUi } from './context.js';
 import { Box, Grid, Pressable, Row, Stack, Text } from './elements.js';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
@@ -26,7 +26,7 @@ function formatYmd(year: number, month: number, day: number): string {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-export interface HausCalendarProps {
+export interface KgxCalendarProps {
   /** Selected date in `YYYY-MM-DD` format. */
   readonly value: string;
   /** Latest selectable date in `YYYY-MM-DD` format. */
@@ -42,7 +42,7 @@ export interface HausCalendarProps {
 /**
  * Pure adapter-backed month calendar built strictly from `@haus/ui` primitives — ZERO HTML tags.
  */
-export function HausCalendar({
+export function KgxCalendar({
   value,
   maxDate,
   markedDates,
@@ -50,8 +50,8 @@ export function HausCalendar({
   ariaLabel = 'Calendar',
   onChange,
   onMonthChange,
-}: HausCalendarProps): React.ReactElement {
-  const { theme } = useHausUi();
+}: KgxCalendarProps): React.ReactElement {
+  const { theme } = useKgxUi();
   const initial = parseYmd(value);
   const [cursor, setCursor] = React.useState<{ year: number; month: number }>({
     year: initial.year,

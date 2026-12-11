@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 import type { HostSelectProps } from '@kgx/host';
-import { useHausUi } from '../../context.js';
+import { useKgxUi } from '../../context.js';
 
 /** Invisible platform form bridge; the visible picker always belongs to kit Select. */
 export function SelectFormInput(props: HostSelectProps) {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const hidden = { ...props, ariaHidden: true, tabIndex: -1 };
   return ctx.contentHost.renderSelect?.(hidden, ctx) ?? ctx.host.renderSelect(hidden, ctx);
 }

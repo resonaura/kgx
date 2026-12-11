@@ -26,21 +26,21 @@ import {
   type SurfaceBlueprintProps,
   type UpdateCardBlueprintProps,
 } from './blueprints.js';
-import { useHausUi } from './context.js';
+import { useKgxUi } from './context.js';
 import { Box, Heading, Row, Stack, Text } from './elements.js';
 import { renderUiNodeThroughHost } from './node-bridge.js';
 
 export {
-  HausUiProvider,
-  useHausStyles,
-  useHausUi,
-  type HausUiContextValue,
-  type HausUiProviderProps,
+  KgxUiProvider,
+  useKgxStyles,
+  useKgxUi,
+  type KgxUiContextValue,
+  type KgxUiProviderProps,
 } from './context.js';
 
 /** Renders any pure OOP `UiNode` scene graph through the active platform host adapter. */
-export function HausNodeView({ node }: { readonly node: UiNode }): React.ReactElement {
-  const ctx = useHausUi();
+export function KgxNodeView({ node }: { readonly node: UiNode }): React.ReactElement {
+  const ctx = useKgxUi();
   return renderUiNodeThroughHost(node, ctx);
 }
 
@@ -53,17 +53,17 @@ const PROGRESS_BLUEPRINT = new ProgressBarBlueprint();
 const UPDATE_BLUEPRINT = new UpdateCardBlueprint();
 const QR_BLUEPRINT = new QrCardBlueprint();
 
-export interface HausSurfaceProps extends Omit<SurfaceBlueprintProps, 'children'> {
+export interface KgxSurfaceProps extends Omit<SurfaceBlueprintProps, 'children'> {
   readonly className?: string;
   readonly children?: React.ReactNode;
 }
 
-export function HausSurface({
+export function KgxSurface({
   className,
   children,
   ...blueprintProps
-}: HausSurfaceProps): React.ReactElement {
-  const ctx = useHausUi();
+}: KgxSurfaceProps): React.ReactElement {
+  const ctx = useKgxUi();
   const node = SURFACE_BLUEPRINT.build(blueprintProps, ctx.theme);
   return (
     <Box id={node.id} className={className} style={node.style} dataKind="surface">
@@ -72,17 +72,17 @@ export function HausSurface({
   );
 }
 
-export interface HausGlassSurfaceProps extends Omit<GlassSurfaceBlueprintProps, 'children'> {
+export interface KgxGlassSurfaceProps extends Omit<GlassSurfaceBlueprintProps, 'children'> {
   readonly className?: string;
   readonly children?: React.ReactNode;
 }
 
-export function HausGlassSurface({
+export function KgxGlassSurface({
   className,
   children,
   ...blueprintProps
-}: HausGlassSurfaceProps): React.ReactElement {
-  const ctx = useHausUi();
+}: KgxGlassSurfaceProps): React.ReactElement {
+  const ctx = useKgxUi();
   const node = GLASS_BLUEPRINT.build(blueprintProps, ctx.theme);
   return (
     <Box id={node.id} className={className} style={node.style} dataKind="glass-surface">
@@ -91,8 +91,8 @@ export function HausGlassSurface({
   );
 }
 
-export function HausBadge(props: BadgeBlueprintProps): React.ReactElement {
-  const ctx = useHausUi();
+export function KgxBadge(props: BadgeBlueprintProps): React.ReactElement {
+  const ctx = useKgxUi();
   const node = BADGE_BLUEPRINT.build(props, ctx.theme);
   return (
     <Text id={node.id} style={node.style}>
@@ -101,7 +101,7 @@ export function HausBadge(props: BadgeBlueprintProps): React.ReactElement {
   );
 }
 
-export interface HausCardProps {
+export interface KgxCardProps {
   readonly id?: string;
   readonly title?: string;
   readonly subtitle?: string;
@@ -114,7 +114,7 @@ export interface HausCardProps {
   readonly children?: React.ReactNode;
 }
 
-export function HausCard({
+export function KgxCard({
   id,
   title,
   subtitle,
@@ -125,7 +125,7 @@ export function HausCard({
   className,
   headerRight,
   children,
-}: HausCardProps): React.ReactElement {
+}: KgxCardProps): React.ReactElement {
   return (
     <Card
       id={id}
@@ -155,7 +155,7 @@ export function HausCard({
             )}
           </Stack>
           <Row gapPx={8} style={{ layout: { flexShrink: 0 } }}>
-            {badge && <HausBadge label={badge.label} tone={badge.tone} />}
+            {badge && <KgxBadge label={badge.label} tone={badge.tone} />}
             {headerRight}
           </Row>
         </Row>
@@ -165,17 +165,17 @@ export function HausCard({
   );
 }
 
-export interface HausSplitPaneProps extends Omit<SplitPaneBlueprintProps, 'children'> {
+export interface KgxSplitPaneProps extends Omit<SplitPaneBlueprintProps, 'children'> {
   readonly className?: string;
   readonly children?: React.ReactNode;
 }
 
-export function HausSplitPane({
+export function KgxSplitPane({
   className,
   children,
   ...rest
-}: HausSplitPaneProps): React.ReactElement {
-  const ctx = useHausUi();
+}: KgxSplitPaneProps): React.ReactElement {
+  const ctx = useKgxUi();
   const childCount = React.Children.count(children);
   const placeholderNodes = Array.from({ length: Math.max(1, childCount) }, () =>
     SURFACE_BLUEPRINT.build({}, ctx.theme),
@@ -192,7 +192,7 @@ export function HausSplitPane({
   );
 }
 
-export interface HausModalProps extends Omit<
+export interface KgxModalProps extends Omit<
   ModalBlueprintProps,
   'children' | 'headerActions' | 'footer'
 > {
@@ -202,7 +202,7 @@ export interface HausModalProps extends Omit<
   readonly children?: React.ReactNode;
 }
 
-export function HausModal({
+export function KgxModal({
   className,
   title,
   subtitle,
@@ -213,8 +213,8 @@ export function HausModal({
   headerActions,
   footer,
   children,
-}: HausModalProps): React.ReactElement {
-  const ctx = useHausUi();
+}: KgxModalProps): React.ReactElement {
+  const ctx = useKgxUi();
   const node = MODAL_BLUEPRINT.build(
     {
       title,
@@ -246,20 +246,20 @@ export function HausModal({
   );
 }
 
-export function HausProgressBar(props: ProgressBarBlueprintProps): React.ReactElement {
-  const ctx = useHausUi();
+export function KgxProgressBar(props: ProgressBarBlueprintProps): React.ReactElement {
+  const ctx = useKgxUi();
   const node = PROGRESS_BLUEPRINT.build(props);
   return renderUiNodeThroughHost(node, ctx);
 }
 
-export function HausUpdateCard(props: UpdateCardBlueprintProps): React.ReactElement {
-  const ctx = useHausUi();
+export function KgxUpdateCard(props: UpdateCardBlueprintProps): React.ReactElement {
+  const ctx = useKgxUi();
   const node = UPDATE_BLUEPRINT.build(props, ctx.theme, ctx.viewport);
   return renderUiNodeThroughHost(node, ctx);
 }
 
-export function HausQrCard(props: QrCardBlueprintProps): React.ReactElement {
-  const ctx = useHausUi();
+export function KgxQrCard(props: QrCardBlueprintProps): React.ReactElement {
+  const ctx = useKgxUi();
   const node = QR_BLUEPRINT.build(props, ctx.theme);
   return renderUiNodeThroughHost(node, ctx);
 }

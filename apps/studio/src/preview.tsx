@@ -10,7 +10,7 @@
 import { useState } from 'react';
 import {
   Grid,
-  HausCard,
+  KgxCard,
   Heading,
   ScrollArea,
   Sidebar,
@@ -40,13 +40,13 @@ const backdrop: UiStyleSpec = {
 
 function Specimens({ category }: { readonly category: Category }) {
   const cards = category.specimens.map((specimen) => (
-    <HausCard
+    <KgxCard
       key={specimen.name}
       title={specimen.name}
       subtitle={specimen.contract ? `contract: ${specimen.contract}` : 'tokens only'}
     >
       {specimen.render()}
-    </HausCard>
+    </KgxCard>
   ));
   const narrow = cards.filter((_, i) => !category.specimens[i]?.wide);
   const wide = cards.filter((_, i) => category.specimens[i]?.wide);

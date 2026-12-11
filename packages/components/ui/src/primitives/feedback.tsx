@@ -13,19 +13,19 @@ import type {
   HostFormProps,
   HostTextAreaProps,
 } from '@kgx/host';
-import { codeStyles, popoverStyles, toastStyles, type HausToastTone } from '../styles/feedback.js';
+import { codeStyles, popoverStyles, toastStyles, type KgxToastTone } from '../styles/feedback.js';
 import { fieldStyles } from '../styles/overlays.js';
 import { composeStyles } from '../styles/sheet.js';
-import { useHausStyles, useHausUi } from './context.js';
+import { useKgxStyles, useKgxUi } from './context.js';
 import { Box, Divider, Pressable, Row, Stack, Text } from './elements.js';
 
-export interface HausToastEntry {
+export interface KgxToastEntry {
   readonly id: string;
   readonly title: string;
-  readonly tone: HausToastTone;
+  readonly tone: KgxToastTone;
 }
 
-export interface HausToastOptions {
+export interface KgxToastOptions {
   readonly timeout?: number;
   readonly onClose?: () => void;
 }
@@ -34,8 +34,8 @@ export interface HausToastOptions {
  * Pure TypeScript OOP toast queue — zero DOM/HeroUI dependencies.
  * Deduplicates and bounds visible notices across Desktop, Mobile, and Native renderers.
  */
-export class HausToastQueue {
-  private items: HausToastEntry[] = [];
+export class KgxToastQueue {
+  private items: KgxToastEntry[] = [];
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly closeCallbacks = new Map<string, () => void>();
   private readonly listeners = new Set<() => void>();
@@ -43,11 +43,11 @@ export class HausToastQueue {
 
   constructor(private readonly maxVisible = 3) {}
 
-  getSnapshot = (): readonly HausToastEntry[] => this.items;
+  getSnapshot = (): readonly KgxToastEntry[] => this.items;
 
   get visibleToasts(): ReadonlyArray<{
     readonly key: string;
-    readonly content: { readonly title: string; readonly variant: HausToastTone };
+    readonly content: { readonly title: string; readonly variant: KgxToastTone };
   }> {
     return this.items.map((item) => ({
       key: item.id,
@@ -62,7 +62,7 @@ export class HausToastQueue {
     };
   };
 
-  add(title: string, tone: HausToastTone = 'default', options: HausToastOptions = {}): string {
+  add(title: string, tone: KgxToastTone = 'default', options: KgxToastOptions = {}): string {
     const id = `toast-${++this.sequence}`;
     if (options.onClose) this.closeCallbacks.set(id, options.onClose);
     const next = [...this.items, { id, title, tone }];
@@ -79,8 +79,8 @@ export class HausToastQueue {
   update(
     id: string,
     title: string,
-    tone: HausToastTone = 'default',
-    options: HausToastOptions = {},
+    tone: KgxToastTone = 'default',
+    options: KgxToastOptions = {},
   ): boolean {
     const index = this.items.findIndex((item) => item.id === id);
     if (index === -1) return false;
@@ -138,20 +138,20 @@ export class HausToastQueue {
   }
 }
 
-export interface HausToastRegionProps {
-  readonly queue: HausToastQueue;
+export interface KgxToastRegionProps {
+  readonly queue: KgxToastQueue;
   readonly className?: string;
   readonly 'aria-label'?: string;
 }
 
-export function HausToastRegion({
+export function KgxToastRegion({
   queue,
   className,
   'aria-label': ariaLabel = 'Notifications',
-}: HausToastRegionProps): React.ReactElement | null {
-  const ctx = useHausUi();
+}: KgxToastRegionProps): React.ReactElement | null {
+  const ctx = useKgxUi();
   const toasts = React.useSyncExternalStore(queue.subscribe, queue.getSnapshot, queue.getSnapshot);
-  const baseStyles = useHausStyles(toastStyles, 'default');
+  const baseStyles = useKgxStyles(toastStyles, 'default');
 
   if (toasts.length === 0) return null;
 
@@ -176,10 +176,10 @@ function HausToastCard({
   item,
   onDismiss,
 }: {
-  readonly item: HausToastEntry;
+  readonly item: KgxToastEntry;
   readonly onDismiss: () => void;
 }): React.ReactElement {
-  const styles = useHausStyles(toastStyles, item.tone);
+  const styles = useKgxStyles(toastStyles, item.tone);
   return (
     <Row role="status" className="haus-toast" style={styles.card} dataKind="toast">
       <Box style={styles.indicator} />
@@ -191,7 +191,7 @@ function HausToastCard({
   );
 }
 
-export interface HausPopoverProps {
+export interface KgxPopoverProps {
   readonly id?: string;
   readonly open: boolean;
   readonly closing?: boolean;
@@ -207,7 +207,7 @@ export interface HausPopoverProps {
   readonly children: React.ReactNode;
 }
 
-export function HausPopover({
+export function KgxPopover({
   id,
   open,
   closing = false,
@@ -221,9 +221,9 @@ export function HausPopover({
   onResolvedPlacementChange,
   trigger,
   children,
-}: HausPopoverProps): React.ReactElement {
-  const ctx = useHausUi();
-  const styles = useHausStyles(popoverStyles, placement);
+}: KgxPopoverProps): React.ReactElement {
+  const ctx = useKgxUi();
+  const styles = useKgxStyles(popoverStyles, placement);
   const resolvedAnchorStyle = composeStyles(styles.anchor, anchorStyle);
   const surfaceStyle = composeStyles(styles.surface, style);
 
@@ -266,7 +266,7 @@ export function HausPopover({
   );
 }
 
-export interface HausMenuItem {
+export interface KgxMenuItem {
   readonly id: string;
   readonly label: string;
   readonly icon?: React.ReactNode;
@@ -276,25 +276,25 @@ export interface HausMenuItem {
   readonly onAction: () => void;
 }
 
-export interface HausMenuProps {
+export interface KgxMenuProps {
   readonly open: boolean;
   readonly placement?: 'top' | 'bottom' | 'left' | 'right';
-  readonly items: readonly HausMenuItem[];
+  readonly items: readonly KgxMenuItem[];
   readonly onOpenChange: (open: boolean) => void;
   readonly trigger: React.ReactNode;
 }
 
-export function HausMenu({
+export function KgxMenu({
   open,
   placement = 'bottom',
   items,
   onOpenChange,
   trigger,
-}: HausMenuProps): React.ReactElement {
-  const styles = useHausStyles(popoverStyles, placement);
+}: KgxMenuProps): React.ReactElement {
+  const styles = useKgxStyles(popoverStyles, placement);
 
   return (
-    <HausPopover open={open} placement={placement} onOpenChange={onOpenChange} trigger={trigger}>
+    <KgxPopover open={open} placement={placement} onOpenChange={onOpenChange} trigger={trigger}>
       <Stack gapPx={2} role="menu">
         {items.map((item) => (
           <React.Fragment key={item.id}>
@@ -316,30 +316,30 @@ export function HausMenu({
           </React.Fragment>
         ))}
       </Stack>
-    </HausPopover>
+    </KgxPopover>
   );
 }
 
-export function HausForm(props: HostFormProps): React.ReactElement {
-  const ctx = useHausUi();
+export function KgxForm(props: HostFormProps): React.ReactElement {
+  const ctx = useKgxUi();
   return ctx.host.renderForm(props, ctx);
 }
 
-export interface HausTextAreaProps extends HostTextAreaProps {
+export interface KgxTextAreaProps extends HostTextAreaProps {
   readonly label?: string;
   readonly description?: string;
   readonly error?: string;
 }
 
-export function HausTextArea({
+export function KgxTextArea({
   label,
   description,
   error,
   style,
   ...rest
-}: HausTextAreaProps): React.ReactElement {
-  const ctx = useHausUi();
-  const styles = useHausStyles(fieldStyles, { error: Boolean(error), disabled: rest.disabled });
+}: KgxTextAreaProps): React.ReactElement {
+  const ctx = useKgxUi();
+  const styles = useKgxStyles(fieldStyles, { error: Boolean(error), disabled: rest.disabled });
   const areaProps = {
     ...rest,
     ariaLabel: rest.ariaLabel ?? label,
@@ -361,9 +361,9 @@ export function HausTextArea({
   );
 }
 
-export function HausCode({ block, style, ...rest }: HostCodeProps): React.ReactElement {
-  const ctx = useHausUi();
-  const styles = useHausStyles(codeStyles, undefined);
+export function KgxCode({ block, style, ...rest }: HostCodeProps): React.ReactElement {
+  const ctx = useKgxUi();
+  const styles = useKgxStyles(codeStyles, undefined);
   const props = {
     ...rest,
     block,
@@ -372,7 +372,7 @@ export function HausCode({ block, style, ...rest }: HostCodeProps): React.ReactE
   return ctx.contentHost.renderCode?.(props, ctx) ?? ctx.host.renderCode(props, ctx);
 }
 
-export function HausDisclosure(props: HostDisclosureProps): React.ReactElement {
-  const ctx = useHausUi();
+export function KgxDisclosure(props: HostDisclosureProps): React.ReactElement {
+  const ctx = useKgxUi();
   return ctx.host.renderDisclosure(props, ctx);
 }

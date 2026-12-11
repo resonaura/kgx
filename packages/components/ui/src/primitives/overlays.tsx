@@ -12,20 +12,20 @@ import type { UiStyleSpec } from '@kgx/ir';
 import { DEFAULT_SCROLL_SHADOW_SIZE_PX, type ScrollShadowEdge } from '@kgx/host';
 import { dialogStyles, fieldStyles } from '../styles/overlays.js';
 import { composeStyles } from '../styles/sheet.js';
-import { useHausStyles, useHausUi } from './context.js';
+import { useKgxStyles, useKgxUi } from './context.js';
 import {
   dialogBackdropMotion,
   dialogEnterDurationMs,
   dialogExitDurationMs,
   dialogPanelMotion,
-  HausDialogAnimatingContext,
-  HausDialogCloseContext,
-  HausDialogClosingContext,
+  KgxDialogAnimatingContext,
+  KgxDialogCloseContext,
+  KgxDialogClosingContext,
   type DialogMotionPreset,
   useDialogTransition,
-  useHausDialogAnimating,
-  useHausDialogClose,
-  useHausDialogClosing,
+  useKgxDialogAnimating,
+  useKgxDialogClose,
+  useKgxDialogClosing,
 } from './dialog-motion.js';
 import {
   Box,
@@ -43,7 +43,7 @@ import { GlassRim, type GlassRimProps } from './glass-rim.js';
 
 const CLOSE_X_PATHS = [{ d: 'M18 6 6 18' }, { d: 'm6 6 12 12' }] as const;
 
-export interface HausScrollAreaProps {
+export interface KgxScrollAreaProps {
   readonly id?: string;
   readonly className?: string;
   readonly orientation?: 'vertical' | 'horizontal';
@@ -62,7 +62,7 @@ export interface HausScrollAreaProps {
   readonly children?: React.ReactNode;
 }
 
-export function HausScrollArea({
+export function KgxScrollArea({
   id,
   className,
   orientation = 'vertical',
@@ -79,7 +79,7 @@ export function HausScrollArea({
   scrollRef,
   style,
   children,
-}: HausScrollAreaProps): React.ReactElement {
+}: KgxScrollAreaProps): React.ReactElement {
   return (
     <ScrollView
       id={id}
@@ -102,14 +102,9 @@ export function HausScrollArea({
   );
 }
 
-export {
-  useHausDialogAnimating,
-  useHausDialogClose,
-  useHausDialogClosing,
-  type DialogMotionPreset,
-};
+export { useKgxDialogAnimating, useKgxDialogClose, useKgxDialogClosing, type DialogMotionPreset };
 
-export interface HausDialogProps {
+export interface KgxDialogProps {
   readonly open?: boolean;
   readonly title: string;
   readonly subtitle?: string;
@@ -129,7 +124,7 @@ export interface HausDialogProps {
   readonly children?: React.ReactNode;
 }
 
-export function HausDialog({
+export function KgxDialog({
   open = true,
   title,
   subtitle,
@@ -147,9 +142,9 @@ export function HausDialog({
   footer,
   onClose,
   children,
-}: HausDialogProps): React.ReactElement | null {
-  const ctx = useHausUi();
-  const styles = useHausStyles(dialogStyles, { size, backdrop });
+}: KgxDialogProps): React.ReactElement | null {
+  const ctx = useKgxUi();
+  const styles = useKgxStyles(dialogStyles, { size, backdrop });
   const motionPreset: DialogMotionPreset = motion ?? (size === 'cover' ? 'zoom' : 'default');
   const { mounted, closing, animating, requestClose } = useDialogTransition({
     open,
@@ -238,7 +233,7 @@ export function HausDialog({
         }
       >
         {scrollable ? (
-          <HausScrollArea
+          <KgxScrollArea
             className="haus-dialog-scroll"
             orientation="vertical"
             size={24}
@@ -246,7 +241,7 @@ export function HausDialog({
             style={{ layout: { width: pct(100), flexGrow: 1, flexShrink: 1, minHeight: px(0) } }}
           >
             {children}
-          </HausScrollArea>
+          </KgxScrollArea>
         ) : (
           children
         )}
@@ -271,14 +266,14 @@ export function HausDialog({
       />
     );
   const content = (
-    <HausDialogCloseContext.Provider value={requestClose}>
-      <HausDialogClosingContext.Provider value={closing}>
-        <HausDialogAnimatingContext.Provider value={animating}>
+    <KgxDialogCloseContext.Provider value={requestClose}>
+      <KgxDialogClosingContext.Provider value={closing}>
+        <KgxDialogAnimatingContext.Provider value={animating}>
           {chromeless ? children : context}
           {rimLayer}
-        </HausDialogAnimatingContext.Provider>
-      </HausDialogClosingContext.Provider>
-    </HausDialogCloseContext.Provider>
+        </KgxDialogAnimatingContext.Provider>
+      </KgxDialogClosingContext.Provider>
+    </KgxDialogCloseContext.Provider>
   );
   if (ctx.contentHost.renderDialogFrame) {
     return ctx.contentHost.renderDialogFrame(
@@ -324,7 +319,7 @@ export function HausDialog({
   return <>{ctx.portal ? ctx.portal(dialog) : dialog}</>;
 }
 
-export interface HausTextFieldProps {
+export interface KgxTextFieldProps {
   readonly id?: string;
   readonly value: string;
   readonly type?: 'text' | 'password' | 'email' | 'url' | 'number' | 'search' | 'color';
@@ -349,7 +344,7 @@ export interface HausTextFieldProps {
   readonly onChange?: (value: string) => void;
 }
 
-export function HausTextField({
+export function KgxTextField({
   id,
   value,
   type = 'text',
@@ -372,10 +367,10 @@ export function HausTextField({
   className,
   style,
   onChange,
-}: HausTextFieldProps): React.ReactElement {
+}: KgxTextFieldProps): React.ReactElement {
   const effectiveDisabled = disabled ?? isDisabled;
   const effectiveRequired = required ?? isRequired;
-  const styles = useHausStyles(fieldStyles, {
+  const styles = useKgxStyles(fieldStyles, {
     error: Boolean(error),
     disabled: effectiveDisabled,
   });
@@ -410,15 +405,15 @@ export function HausTextField({
   );
 }
 
-export interface HausSelectOption<T extends string = string> {
+export interface KgxSelectOption<T extends string = string> {
   readonly value: T;
   readonly label: string;
 }
 
-export interface HausSelectProps<T extends string = string> {
+export interface KgxSelectProps<T extends string = string> {
   readonly id?: string;
   readonly value: T;
-  readonly options: readonly HausSelectOption<T>[];
+  readonly options: readonly KgxSelectOption<T>[];
   readonly label?: string;
   readonly disabled?: boolean;
   readonly required?: boolean;
@@ -428,7 +423,7 @@ export interface HausSelectProps<T extends string = string> {
   readonly onChange: (value: T) => void;
 }
 
-export function HausSelect<T extends string = string>({
+export function KgxSelect<T extends string = string>({
   id,
   value,
   options,
@@ -439,7 +434,7 @@ export function HausSelect<T extends string = string>({
   className,
   style,
   onChange,
-}: HausSelectProps<T>): React.ReactElement {
+}: KgxSelectProps<T>): React.ReactElement {
   return (
     <Select
       id={id}
@@ -455,9 +450,9 @@ export function HausSelect<T extends string = string>({
   );
 }
 
-export const HausDivider = Divider;
+export const KgxDivider = Divider;
 
-export function HausLabel({
+export function KgxLabel({
   children,
   className,
   style,
@@ -473,7 +468,7 @@ export function HausLabel({
   );
 }
 
-export function HausDescription({
+export function KgxDescription({
   children,
   className,
   style,

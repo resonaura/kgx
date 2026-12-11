@@ -6,18 +6,18 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createHausUiTheme } from '@kgx/ui';
+import { createKgxUiTheme } from '@kgx/ui';
 import { styleFor } from '../src/style.js';
 import { buildKgxSvgSource } from '@kgx/host';
 import { corners, superellipseToContinuousRadiusRatio } from '@kgx/ir';
 import { createDefaultShaderRegistry } from '@kgx/ir';
 import type { RenderContext } from '@kgx/host';
-import { HAUS_DOM_RESET_CSS } from '@kgx/renderer-dom';
+import { KGX_DOM_RESET_CSS } from '@kgx/renderer-dom';
 import { compileStyleToReactCss } from '@kgx/renderer-dom';
 
 function makeContext(): RenderContext {
   return {
-    theme: createHausUiTheme('dark'),
+    theme: createKgxUiTheme('dark'),
     viewport: {
       width: 1440,
       height: 900,
@@ -32,14 +32,14 @@ function makeContext(): RenderContext {
 
 describe('DOM CSS reset and cross-renderer corner parity', () => {
   it('provides a zero-specificity :where(...) reset covering all semantic HTML tags', () => {
-    expect(HAUS_DOM_RESET_CSS).toContain(':where(*, *::before, *::after)');
-    expect(HAUS_DOM_RESET_CSS).toContain(':where(button, input, select, textarea)');
-    expect(HAUS_DOM_RESET_CSS).toContain(':where(h1, h2, h3, h4, h5, h6');
-    expect(HAUS_DOM_RESET_CSS).toContain(':where(ul, ol)');
-    expect(HAUS_DOM_RESET_CSS).toContain(':where(img, svg, video, canvas');
-    expect(HAUS_DOM_RESET_CSS).toContain(':where(table)');
-    expect(HAUS_DOM_RESET_CSS).toContain('box-sizing: border-box');
-    expect(HAUS_DOM_RESET_CSS).toContain('appearance: none');
+    expect(KGX_DOM_RESET_CSS).toContain(':where(*, *::before, *::after)');
+    expect(KGX_DOM_RESET_CSS).toContain(':where(button, input, select, textarea)');
+    expect(KGX_DOM_RESET_CSS).toContain(':where(h1, h2, h3, h4, h5, h6');
+    expect(KGX_DOM_RESET_CSS).toContain(':where(ul, ol)');
+    expect(KGX_DOM_RESET_CSS).toContain(':where(img, svg, video, canvas');
+    expect(KGX_DOM_RESET_CSS).toContain(':where(table)');
+    expect(KGX_DOM_RESET_CSS).toContain('box-sizing: border-box');
+    expect(KGX_DOM_RESET_CSS).toContain('appearance: none');
   });
 
   it('aligns KGX continuous corner diagonal inset to CSS superellipse(1.4) within 0.05px', () => {

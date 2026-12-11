@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { expect, it } from 'vitest';
-import { createHausUiTheme } from '../support/index.js';
+import { createKgxUiTheme } from '../support/index.js';
 import { colorToken, mixColor, rgba } from '@kgx/ir';
 import { buttonInk } from '../../src/primitives/kit/button/contrast.js';
 import { resolveColorToSrgb } from '@kgx/host';
@@ -17,7 +17,7 @@ function luminance(channels: readonly number[]) {
 
 it('chooses readable ink across the sRGB gamut, themes, tokens and translucent mixed accents', () => {
   for (const mode of ['dark', 'light'] as const) {
-    const theme = createHausUiTheme(mode);
+    const theme = createKgxUiTheme(mode);
     const fills = [
       colorToken('controlAccent'),
       mixColor(rgba(255, 210, 0, 0.5), rgba(20, 20, 180, 0.8), 0.4),

@@ -3,7 +3,7 @@
  * Licensed under the Apache License, Version 2.0; see LICENSE.
  * SPDX-License-Identifier: Apache-2.0.
  *
- * KGX themes drive the kit through component contracts: pass `design` to `HausUiProvider`.
+ * KGX themes drive the kit through component contracts: pass `design` to `KgxUiProvider`.
  */
 
 export type { DesignSelection, DesignSource, DesignState } from './resolve.js';

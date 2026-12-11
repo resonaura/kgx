@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import type { ChartTooltipPayload, HausChartSpec } from './core/types.js';
+import type { ChartTooltipPayload, KgxChartSpec } from './core/types.js';
 import { ChartSurface } from './render/surface.js';
 
-export type HausChartProps = HausChartSpec & {
+export type KgxChartProps = KgxChartSpec & {
   readonly id?: string;
   readonly width?: number;
   readonly height?: number;
@@ -21,14 +21,14 @@ export type HausChartProps = HausChartSpec & {
  * Mixed combos, and Sparklines — with theme-reactive palettes, full color overrides,
  * configurable smoothing, automatic key-point decimation, and Liquid Glass hover overlays.
  */
-export function HausChart({
+export function KgxChart({
   id,
   width,
   height,
   className,
   onHoverChange,
   ...spec
-}: HausChartProps): React.ReactElement {
+}: KgxChartProps): React.ReactElement {
   const defaultHeight =
     spec.kind === 'sparkline'
       ? 42
@@ -39,7 +39,7 @@ export function HausChart({
   return (
     <ChartSurface
       id={id}
-      spec={spec as HausChartSpec}
+      spec={spec as KgxChartSpec}
       width={width}
       height={height ?? defaultHeight}
       className={className}

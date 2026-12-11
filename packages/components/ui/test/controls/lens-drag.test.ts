@@ -17,9 +17,9 @@ import type { ShaderUniformValue } from '@kgx/ir';
 import {
   Button,
   Checkbox,
-  createHausUiTheme,
+  createKgxUiTheme,
   Glass,
-  HausUiProvider,
+  KgxUiProvider,
   LIQUID_GLASS_WGSL,
   NativeIrHostAdapter,
   Progress,
@@ -49,7 +49,7 @@ describe('Liquid Glass subtle magnification, 8-rook edge supersampling, Switch r
 
     const readShaderUniforms = (element: React.ReactElement) => {
       const host = new NativeIrHostAdapter();
-      renderToStaticMarkup(h(HausUiProvider, { mode: 'dark', host }, element));
+      renderToStaticMarkup(h(KgxUiProvider, { mode: 'dark', host }, element));
       return host
         .takeRecords()
         .filter(
@@ -112,10 +112,10 @@ describe('Liquid Glass subtle magnification, 8-rook edge supersampling, Switch r
   });
 
   it('adapts colored controls to active theme and swaps SegmentedControl dark track/thumb while keeping light mode intact', () => {
-    const hausDark = createHausUiTheme('dark', Theme.preset('haus'));
-    const hausLight = createHausUiTheme('light', Theme.preset('haus'));
-    const oceanDark = createHausUiTheme('dark', Theme.preset('ocean'));
-    const warmLight = createHausUiTheme('light', Theme.preset('warm'));
+    const hausDark = createKgxUiTheme('dark', Theme.preset('haus'));
+    const hausLight = createKgxUiTheme('light', Theme.preset('haus'));
+    const oceanDark = createKgxUiTheme('dark', Theme.preset('ocean'));
+    const warmLight = createKgxUiTheme('light', Theme.preset('warm'));
 
     for (const themed of [hausDark, hausLight, oceanDark, warmLight]) {
       expect(themed.color('switchOn')).toEqual(themed.color('accent'));
@@ -145,7 +145,7 @@ describe('Liquid Glass subtle magnification, 8-rook edge supersampling, Switch r
     ] as const;
 
     const darkOnlySegHtml = renderToStaticMarkup(
-      h(HausUiProvider, { mode: 'dark' }, h(SegmentedControl, { value: 'dark', items: segItems })),
+      h(KgxUiProvider, { mode: 'dark' }, h(SegmentedControl, { value: 'dark', items: segItems })),
     );
     expect(darkOnlySegHtml).toContain('linear-gradient(155deg');
     expect(darkOnlySegHtml).toContain('rgba(255, 255, 255, 0.15)');
@@ -153,7 +153,7 @@ describe('Liquid Glass subtle magnification, 8-rook edge supersampling, Switch r
 
     const darkKitHtml = renderToStaticMarkup(
       h(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark' },
         h(Checkbox, { checked: true, label: 'Notifications' }),
         h(RadioGroup, { value: 'a', items: [{ value: 'a', label: 'Auto' }] }),
@@ -164,11 +164,7 @@ describe('Liquid Glass subtle magnification, 8-rook edge supersampling, Switch r
     expect(darkKitHtml).toContain('Notifications');
 
     const lightSegHtml = renderToStaticMarkup(
-      h(
-        HausUiProvider,
-        { mode: 'light' },
-        h(SegmentedControl, { value: 'light', items: segItems }),
-      ),
+      h(KgxUiProvider, { mode: 'light' }, h(SegmentedControl, { value: 'light', items: segItems })),
     );
     expect(lightSegHtml).toContain('rgba(118, 118, 128, 0.12)');
     expect(lightSegHtml).toContain('rgb(255, 255, 255)');

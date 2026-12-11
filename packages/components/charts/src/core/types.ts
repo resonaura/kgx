@@ -359,7 +359,7 @@ export interface ChartBaseOptions {
   readonly emptyMessage?: string;
 }
 
-export type HausChartSpec =
+export type KgxChartSpec =
   | (ChartBaseOptions & {
       readonly kind: 'line' | 'area' | 'mixed' | 'sparkline';
       readonly series: readonly ChartCartesianSeries[];

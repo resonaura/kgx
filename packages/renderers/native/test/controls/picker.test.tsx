@@ -16,10 +16,10 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   Button,
   Combobox,
-  createHausUiTheme,
+  createKgxUiTheme,
   DEFAULT_VIEWPORT,
-  HAUS_DOM_SCROLL_SHADOW_CSS,
-  HausUiProvider,
+  KGX_DOM_SCROLL_SHADOW_CSS,
+  KgxUiProvider,
   Select,
   UiNode,
 } from '../support/index.js';
@@ -90,7 +90,7 @@ function captureWithHost(
   const host = new PickerCaptureHost();
   renderToStaticMarkup(
     h(
-      HausUiProvider,
+      KgxUiProvider,
       {
         mode: options.mode ?? 'dark',
         host,
@@ -112,7 +112,7 @@ function makeRenderCtx(
 ): MockRenderCtx {
   // KazumiGX: an empty registry instead of a cast stub; both resolve no shaders.
   const ctx: MockRenderCtx = {
-    theme: createHausUiTheme(mode),
+    theme: createKgxUiTheme(mode),
     viewport: DEFAULT_VIEWPORT,
     shaderRegistry: new ShaderRegistry(),
   };
@@ -222,7 +222,7 @@ describe('Combobox and Select Liquid Glass, ScrollShadow, adaptive placement, an
 
     const domSelectHtml = renderToStaticMarkup(
       h(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark', host: DOM_HOST_ADAPTER },
         h(Select, {
           id: 'dom-select',
@@ -257,9 +257,9 @@ describe('Combobox and Select Liquid Glass, ScrollShadow, adaptive placement, an
   });
 
   it('configures smooth multi-stop gradient-masked ScrollView inside Combobox and Select', () => {
-    expect(HAUS_DOM_SCROLL_SHADOW_CSS).toContain('transparent 0px');
-    expect(HAUS_DOM_SCROLL_SHADOW_CSS).toContain('rgb(0 0 0 / 0.16)');
-    expect(HAUS_DOM_SCROLL_SHADOW_CSS).toContain('rgb(0 0 0 / 0.84)');
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('transparent 0px');
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('rgb(0 0 0 / 0.16)');
+    expect(KGX_DOM_SCROLL_SHADOW_CSS).toContain('rgb(0 0 0 / 0.84)');
 
     for (const element of [
       h(Select, {
@@ -292,7 +292,7 @@ describe('Combobox and Select Liquid Glass, ScrollShadow, adaptive placement, an
 
     const domComboHtml = renderToStaticMarkup(
       h(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark', host: DOM_HOST_ADAPTER },
         h(Combobox, {
           id: 'dom-ss-combo',
@@ -373,7 +373,7 @@ describe('Combobox and Select Liquid Glass, ScrollShadow, adaptive placement, an
 
     const closingDomHtml = renderToStaticMarkup(
       h(
-        HausUiProvider,
+        KgxUiProvider,
         { mode: 'dark', host: DOM_HOST_ADAPTER },
         h(PickerPopover, {
           baseId: 'exit-dom-picker',

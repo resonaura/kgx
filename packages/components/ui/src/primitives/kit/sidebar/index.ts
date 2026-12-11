@@ -16,7 +16,7 @@ export {
   type SidebarProviderProps,
 } from './context.js';
 export {
-  HausSidebarGroup,
+  KgxSidebarGroup,
   SidebarContent,
   SidebarFooter,
   SidebarGroupAction,

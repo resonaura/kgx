@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { pct, px } from '@kgx/ir';
 import { EdgeMask } from '@kgx/ir';
-import { useHausUi } from '@kgx/ui';
+import { useKgxUi } from '@kgx/ui';
 import { Box } from '@kgx/ui';
 import { CanvasSurface, VectorGraphic } from '@kgx/ui';
 import { buildCurveCommands, pathCommandsToSvgD } from './core/curves.js';
@@ -109,7 +109,7 @@ export const LiveSparkline = React.memo(function LiveSparkline({
   edgeFadePx,
   className,
 }: LiveSparklineProps): React.ReactElement | null {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const [measuredWidth, setMeasuredWidth] = React.useState(DEFAULT_WIDTH);
   const canvasRef = React.useRef<CanvasElementLike | null>(null);
   const edgeMask = React.useMemo(

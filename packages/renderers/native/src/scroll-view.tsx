@@ -7,9 +7,9 @@ import type { RenderContext } from '@kgx/host';
 import type { HostScrollViewProps } from '@kgx/host';
 import {
   assignRef,
-  type HausScrollHandle,
-  type HausScrollIntoViewOptions,
-  type HausScrollToOptions,
+  type KgxScrollHandle,
+  type KgxScrollIntoViewOptions,
+  type KgxScrollToOptions,
 } from '@kgx/host';
 import {
   DEFAULT_SCROLL_SHADOW_SIZE_PX,
@@ -108,7 +108,7 @@ export function buildKgxScrollViewStyle(
   };
 }
 
-/** KazumiGX native scroll container with smooth fade shadows and a `HausScrollHandle` ref API. */
+/** KazumiGX native scroll container with smooth fade shadows and a `KgxScrollHandle` ref API. */
 export function KgxScrollView({
   props,
   context,
@@ -148,10 +148,10 @@ export function KgxScrollView({
     [],
   );
 
-  const handle = useMemo<HausScrollHandle>(() => {
-    const scrollTo = (optionsOrLeft: HausScrollToOptions | number, topArg?: number): void => {
+  const handle = useMemo<KgxScrollHandle>(() => {
+    const scrollTo = (optionsOrLeft: KgxScrollToOptions | number, topArg?: number): void => {
       cancelAnimation();
-      const opts: HausScrollToOptions =
+      const opts: KgxScrollToOptions =
         typeof optionsOrLeft === 'number'
           ? { left: optionsOrLeft, top: topArg ?? 0, behavior: 'instant' }
           : optionsOrLeft;
@@ -196,7 +196,7 @@ export function KgxScrollView({
 
     const tryScrollElementIntoView = (
       target: unknown,
-      opts: HausScrollIntoViewOptions,
+      opts: KgxScrollIntoViewOptions,
       allowRetry: boolean,
     ): boolean => {
       const axis = opts.axis ?? 'x';

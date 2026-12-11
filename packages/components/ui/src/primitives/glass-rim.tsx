@@ -6,7 +6,7 @@
  */
 
 import type * as React from 'react';
-import { useHausUi } from './context.js';
+import { useKgxUi } from './context.js';
 import type { HostGlassRimProps } from '@kgx/host';
 
 export type GlassRimProps = HostGlassRimProps;
@@ -16,7 +16,7 @@ export type GlassRimProps = HostGlassRimProps;
  * Renders the 9-slice + vibrancy mask on DOM/Electron and `glass-rim.wgsl` on KazumiGX.
  */
 export function GlassRim(props: GlassRimProps): React.ReactElement | null {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   if (ctx.contentHost.renderGlassRim) {
     return ctx.contentHost.renderGlassRim(props, ctx);
   }

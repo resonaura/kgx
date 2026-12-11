@@ -8,25 +8,25 @@
 import * as React from 'react';
 import type { PersistentBarGlassConfig } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
-import type { HausControlSize } from '../styles/controls.js';
+import type { KgxControlSize } from '../styles/controls.js';
 import { Box, Stack } from './elements.js';
 import { Button, type ButtonProps } from './kit/button.js';
 import { SegmentedControl, type SegmentedControlItem } from './kit/segments.js';
-import { HausSlider, type SliderProps } from './kit/slider.js';
-import { HausSwitch, type SwitchProps } from './kit/switch.js';
+import { KgxSlider, type SliderProps } from './kit/slider.js';
+import { KgxSwitch, type SwitchProps } from './kit/switch.js';
 
-export type HausSwitchProps = SwitchProps;
-export type HausSliderProps = SliderProps;
-export { HausSwitch, HausSlider };
+export type KgxSwitchProps = SwitchProps;
+export type KgxSliderProps = SliderProps;
+export { KgxSwitch, KgxSlider };
 
-export interface HausButtonProps extends ButtonProps {
+export interface KgxButtonProps extends ButtonProps {
   readonly label?: string;
   readonly isDisabled?: boolean;
   readonly isPending?: boolean;
   readonly isIconOnly?: boolean;
 }
 
-export function HausButton({
+export function KgxButton({
   label,
   disabled,
   isDisabled,
@@ -37,7 +37,7 @@ export function HausButton({
   icon,
   children,
   ...props
-}: HausButtonProps): React.ReactElement {
+}: KgxButtonProps): React.ReactElement {
   return (
     <Button
       {...props}
@@ -51,20 +51,20 @@ export function HausButton({
   );
 }
 
-export interface HausSegmentedOption<T extends string = string> {
+export interface KgxSegmentedOption<T extends string = string> {
   readonly value: T;
   readonly label: string;
   readonly disabled?: boolean;
 }
 
-export interface HausSegmentedControlProps<T extends string = string> {
+export interface KgxSegmentedControlProps<T extends string = string> {
   readonly id?: string;
   readonly value: T;
-  readonly options: readonly HausSegmentedOption<T>[];
-  readonly size?: HausControlSize;
+  readonly options: readonly KgxSegmentedOption<T>[];
+  readonly size?: KgxControlSize;
   /** Enables a theme- and blur-aware frosted glass backdrop beneath segmented controls. */
   readonly backdropBlur?: boolean;
-  /** Optional Liquid Glass / blur settings override (defaults to `HausUiProvider.liquidGlass`). */
+  /** Optional Liquid Glass / blur settings override (defaults to `KgxUiProvider.liquidGlass`). */
   readonly liquidGlass?: PersistentBarGlassConfig;
   readonly 'aria-label'?: string;
   readonly className?: string;
@@ -72,7 +72,7 @@ export interface HausSegmentedControlProps<T extends string = string> {
   readonly onChange: (value: T) => void;
 }
 
-export function HausSegmentedControl<T extends string = string>({
+export function KgxSegmentedControl<T extends string = string>({
   id,
   value,
   options,
@@ -83,7 +83,7 @@ export function HausSegmentedControl<T extends string = string>({
   className,
   style,
   onChange,
-}: HausSegmentedControlProps<T>): React.ReactElement {
+}: KgxSegmentedControlProps<T>): React.ReactElement {
   return (
     <SegmentedControl<T>
       id={id}
@@ -100,7 +100,7 @@ export function HausSegmentedControl<T extends string = string>({
   );
 }
 
-export interface HausTabItem {
+export interface KgxTabItem {
   readonly key: string;
   readonly label: string;
   readonly icon?: React.ReactNode;
@@ -108,9 +108,9 @@ export interface HausTabItem {
   readonly content?: React.ReactNode;
 }
 
-export interface HausTabsProps {
+export interface KgxTabsProps {
   readonly id?: string;
-  readonly items: readonly HausTabItem[];
+  readonly items: readonly KgxTabItem[];
   readonly selectedKey?: string;
   readonly defaultSelectedKey?: string;
   readonly 'aria-label'?: string;
@@ -119,7 +119,7 @@ export interface HausTabsProps {
   readonly onSelectionChange?: (key: string) => void;
 }
 
-export function HausTabs({
+export function KgxTabs({
   id,
   items,
   selectedKey,
@@ -128,7 +128,7 @@ export function HausTabs({
   className,
   style,
   onSelectionChange,
-}: HausTabsProps): React.ReactElement {
+}: KgxTabsProps): React.ReactElement {
   const [internalKey, setInternalKey] = React.useState(defaultSelectedKey ?? items[0]?.key ?? '');
   const activeKey = selectedKey ?? internalKey;
   const activeItem = items.find((item) => item.key === activeKey) ?? items[0];

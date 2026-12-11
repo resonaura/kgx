@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { UiTheme } from '@kgx/ir';
 import type { ChartScene } from '../core/scene.js';
-import type { HausChartSpec } from '../core/types.js';
+import type { KgxChartSpec } from '../core/types.js';
 import { paintChartSceneToCanvas, type CanvasElementLike } from './canvas.js';
 import { applyEntranceToScene, interpolateChartScenes } from './motion.js';
 
@@ -23,7 +23,7 @@ function scheduleChartFrame(cb: (nowMs: number) => void): () => void {
 type ActiveAnimState =
   | {
       readonly mode: 'entrance';
-      readonly kind: HausChartSpec['kind'];
+      readonly kind: KgxChartSpec['kind'];
       readonly startMs: number;
       readonly durationMs: number;
     }
@@ -43,7 +43,7 @@ export function useAnimatedChartCanvas(params: {
   readonly useCanvas: boolean;
   readonly canvasRef: React.RefObject<CanvasElementLike | null>;
   readonly scene: ChartScene;
-  readonly spec: HausChartSpec;
+  readonly spec: KgxChartSpec;
   readonly width: number;
   readonly height: number;
   readonly theme: UiTheme;
@@ -66,8 +66,8 @@ export function useAnimatedChartCanvas(params: {
   const animCancelRef = React.useRef<(() => void) | null>(null);
   const animStateRef = React.useRef<ActiveAnimState | null>(null);
   const prevStructuralRef = React.useRef<{
-    readonly kind: HausChartSpec['kind'];
-    readonly spec: HausChartSpec;
+    readonly kind: KgxChartSpec['kind'];
+    readonly spec: KgxChartSpec;
     readonly width: number;
     readonly height: number;
     readonly theme: UiTheme;

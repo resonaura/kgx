@@ -5,11 +5,11 @@
  */
 
 import {
-  HausBadge,
-  HausCode,
-  HausDescription,
-  HausLabel,
-  HausLink,
+  KgxBadge,
+  KgxCode,
+  KgxDescription,
+  KgxLabel,
+  KgxLink,
   Heading,
   Row,
   Stack,
@@ -48,22 +48,22 @@ export const text: Category = {
       name: 'Label · Description',
       render: () => (
         <Stack gapPx={4}>
-          <HausLabel>Workspace name</HausLabel>
-          <HausDescription>Shown to everyone in the workspace.</HausDescription>
+          <KgxLabel>Workspace name</KgxLabel>
+          <KgxDescription>Shown to everyone in the workspace.</KgxDescription>
         </Stack>
       ),
     },
-    { name: 'Link', render: () => <HausLink href="#">Read the guide</HausLink> },
-    { name: 'Code', render: () => <HausCode block>{'const theme = extendTheme(base);'}</HausCode> },
+    { name: 'Link', render: () => <KgxLink href="#">Read the guide</KgxLink> },
+    { name: 'Code', render: () => <KgxCode block>{'const theme = extendTheme(base);'}</KgxCode> },
     {
       name: 'Badge',
       render: () => (
         <Row gapPx={6} wrap>
-          <HausBadge label="Default" />
-          <HausBadge label="Accent" tone="accent" />
-          <HausBadge label="Success" tone="success" />
-          <HausBadge label="Warning" tone="warning" />
-          <HausBadge label="Danger" tone="danger" />
+          <KgxBadge label="Default" />
+          <KgxBadge label="Accent" tone="accent" />
+          <KgxBadge label="Success" tone="success" />
+          <KgxBadge label="Warning" tone="warning" />
+          <KgxBadge label="Danger" tone="danger" />
         </Row>
       ),
     },

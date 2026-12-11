@@ -11,7 +11,7 @@ import {
   createGlassSurfaceMaterial,
   type ControlSize,
 } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Pressable, Text, VectorGraphic } from '../elements.js';
 import { GlassWithinContext, nowMs, useControlSize, useControllable } from './controllable.js';
 import { PickerOptionRow, PickerPopover, usePopoverSpringPresence } from './picker/menu.js';
@@ -73,7 +73,7 @@ export function Select<T extends string = string>({
   onMultiChange,
   onOpenChange,
 }: SelectFieldProps<T>) {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(selectContract.name);
   const within = React.useContext(GlassWithinContext);
   const size = useControlSize(explicitSize, 'lg');

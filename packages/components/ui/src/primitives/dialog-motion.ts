@@ -28,23 +28,23 @@ export function dialogExitDurationMs(preset: DialogMotionPreset = 'default'): nu
   return preset === 'zoom' ? DIALOG_ZOOM_UNMOUNT_MS : DIALOG_EXIT_DURATION_MS;
 }
 
-export const HausDialogCloseContext = React.createContext<(() => void) | null>(null);
-export const HausDialogClosingContext = React.createContext<boolean>(false);
-export const HausDialogAnimatingContext = React.createContext<boolean>(false);
+export const KgxDialogCloseContext = React.createContext<(() => void) | null>(null);
+export const KgxDialogClosingContext = React.createContext<boolean>(false);
+export const KgxDialogAnimatingContext = React.createContext<boolean>(false);
 
 /** Returns a close trigger that plays the dialog's smooth exit animation before unmounting. */
-export function useHausDialogClose(): (() => void) | null {
-  return React.useContext(HausDialogCloseContext);
+export function useKgxDialogClose(): (() => void) | null {
+  return React.useContext(KgxDialogCloseContext);
 }
 
 /** Returns whether the enclosing dialog is currently playing its exit transition. */
-export function useHausDialogClosing(): boolean {
-  return React.useContext(HausDialogClosingContext);
+export function useKgxDialogClosing(): boolean {
+  return React.useContext(KgxDialogClosingContext);
 }
 
 /** Returns whether the enclosing dialog is currently running its enter or exit transition. */
-export function useHausDialogAnimating(): boolean {
-  return React.useContext(HausDialogAnimatingContext);
+export function useKgxDialogAnimating(): boolean {
+  return React.useContext(KgxDialogAnimatingContext);
 }
 
 /** Manages smooth enter/exit lifecycle for dialogs rendered via either `open` toggles or conditional unmount. */

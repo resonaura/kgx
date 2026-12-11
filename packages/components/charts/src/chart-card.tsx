@@ -3,11 +3,11 @@
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, rgba } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
-import { useHausUi } from '@kgx/ui';
+import { useKgxUi } from '@kgx/ui';
 import { Box, Divider, Heading, Row, Stack, Text } from '@kgx/ui';
 import { Card } from '@kgx/ui';
-import type { ChartTooltipPayload, HausChartSpec } from './core/types.js';
-import { HausChart } from './haus-chart.js';
+import type { ChartTooltipPayload, KgxChartSpec } from './core/types.js';
+import { KgxChart } from './kgx-chart.js';
 
 export interface ChartCardStat {
   readonly label: string;
@@ -25,7 +25,7 @@ export interface ChartCardProps {
     readonly text: string;
     readonly tone?: 'positive' | 'negative' | 'neutral';
   };
-  readonly spec?: HausChartSpec;
+  readonly spec?: KgxChartSpec;
   readonly children?: React.ReactNode;
   readonly height?: number;
   readonly variant?: 'plain' | 'glass';
@@ -39,7 +39,7 @@ export interface ChartCardProps {
 }
 
 /**
- * Apple-Way UI Kit chart card wrapping `<HausChart />` in Haus's canonical `<Card>`
+ * Apple-Way UI Kit chart card wrapping `<KgxChart />` in Haus's canonical `<Card>`
  * frame with tabular KPI readout, delta badge, controls slot, and summary strip.
  */
 export function ChartCard({
@@ -61,7 +61,7 @@ export function ChartCard({
   className,
   onHoverChange,
 }: ChartCardProps): React.ReactElement {
-  const { theme } = useHausUi();
+  const { theme } = useKgxUi();
   const isDark = theme.mode === 'dark';
 
   const deltaToneColor =
@@ -139,7 +139,7 @@ export function ChartCard({
 
       <Box style={{ layout: { position: 'relative', width: pct(100) } }}>
         {spec ? (
-          <HausChart
+          <KgxChart
             id={id ? `${id}-chart` : undefined}
             {...spec}
             height={height}

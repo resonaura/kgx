@@ -8,7 +8,7 @@ import type { HostVectorProps, RenderContext, UiHostAdapter } from '@kgx/host';
 import type * as ReactNS from 'react';
 import type {
   compileStyleToReactCss,
-  HAUS_DOM_RESET_CSS,
+  KGX_DOM_RESET_CSS,
   resolveShaderBackdrop,
 } from '../src/index.js';
 
@@ -19,7 +19,7 @@ export interface DomModules {
   readonly compileStyleToReactCss: typeof compileStyleToReactCss;
   readonly resolveShaderBackdrop: typeof resolveShaderBackdrop;
   readonly host: UiHostAdapter;
-  readonly resetCss: typeof HAUS_DOM_RESET_CSS;
+  readonly resetCss: typeof KGX_DOM_RESET_CSS;
 }
 
 function styles(ir: typeof IR): Record<string, IR.UiStyleSpec> {

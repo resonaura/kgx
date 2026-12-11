@@ -22,7 +22,7 @@ const SCROLL_SHADOW_STYLE_ATTR = 'data-haus-scroll-shadow-css';
  * Smoothstep-matched multi-stop CSS mask with `@property` `<length>` interpolation so
  * edge fade masks appear and disappear smoothly with zero React re-renders during scroll.
  */
-export const HAUS_DOM_SCROLL_SHADOW_CSS = `
+export const KGX_DOM_SCROLL_SHADOW_CSS = `
 @property --haus-ss-start {
   syntax: '<length>';
   inherits: false;
@@ -112,7 +112,7 @@ export function ensureDomScrollShadowStyle(doc?: Document): void {
   if (targetDoc.head.querySelector(`style[${SCROLL_SHADOW_STYLE_ATTR}]`)) return;
   const style = targetDoc.createElement('style');
   style.setAttribute(SCROLL_SHADOW_STYLE_ATTR, '1');
-  style.textContent = HAUS_DOM_SCROLL_SHADOW_CSS;
+  style.textContent = KGX_DOM_SCROLL_SHADOW_CSS;
   targetDoc.head.append(style);
 }
 

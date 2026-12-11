@@ -14,9 +14,9 @@ import type { UiStyleSpec } from '@kgx/ir';
 import type { HostKeyEvent, HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
-import { useHausUi } from '../context.js';
+import { useKgxUi } from '../context.js';
 import { Box, Divider, Pressable, Text, VectorGraphic } from '../elements.js';
-import { HausPopover } from '../feedback.js';
+import { KgxPopover } from '../feedback.js';
 import { Button } from './button.js';
 import { nowMs, useControllable } from './controllable.js';
 import { createSpring } from './spring.js';
@@ -305,7 +305,7 @@ export function ActionMenu({
   style,
   onOpenChange,
 }: ActionMenuProps): React.ReactElement {
-  const ctx = useHausUi();
+  const ctx = useKgxUi();
   const skin = useSkin(menuContract.name);
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
   const [morph, setMorph] = React.useState(0);
@@ -340,7 +340,7 @@ export function ActionMenu({
   );
 
   return (
-    <HausPopover
+    <KgxPopover
       id={id}
       open={open}
       placement="bottom"
@@ -393,8 +393,8 @@ export function ActionMenu({
           <SkinRim skin={skin} preset="panel" radiusPx={20} opacity={0.68} />
         )}
       </Box>
-    </HausPopover>
+    </KgxPopover>
   );
 }
 
-export const HausActionMenu = ActionMenu;
+export const KgxActionMenu = ActionMenu;

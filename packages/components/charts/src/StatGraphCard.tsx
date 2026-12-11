@@ -3,13 +3,13 @@
 import * as React from 'react';
 import { ChartCard } from './chart-card.js';
 import { formatChartNumber, normalizeTimestampMs } from './core/scales.js';
-import type { HausChartSpec } from './core/types.js';
+import type { KgxChartSpec } from './core/types.js';
 import { TimeRangeSelector } from './TimeRangeSelector.js';
 import type { StatGraphCardProps, TimeRangePreset } from './types.js';
 
 /**
  * Apple-Way UI Kit telemetry stat card combining KPI header, `TimeRangeSelector`,
- * interactive theme-aware `<HausChart />`, and tabular min/avg/max summary strip.
+ * interactive theme-aware `<KgxChart />`, and tabular min/avg/max summary strip.
  */
 export const StatGraphCard: React.FC<StatGraphCardProps> = ({
   id,
@@ -78,7 +78,7 @@ export const StatGraphCard: React.FC<StatGraphCardProps> = ({
 
   const effectiveKind = kind ?? (metadata?.kind === 'counter' ? 'bar' : 'area');
 
-  const spec = React.useMemo<HausChartSpec>(() => {
+  const spec = React.useMemo<KgxChartSpec>(() => {
     if (effectiveKind === 'bar') {
       const span =
         data.length >= 2
