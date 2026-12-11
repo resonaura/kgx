@@ -10,6 +10,11 @@
       "types": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./theme": {
+      "types": "./src/theme.ts",
+      "development": "./src/theme.ts",
+      "default": "./dist/theme.js"
     }
   },
   "files": [
@@ -43,6 +48,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./theme": {
+        "types": "./dist/theme.d.ts",
+        "default": "./dist/theme.js"
       }
     }
   }

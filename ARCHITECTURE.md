@@ -97,7 +97,8 @@ is no longer needed.
   `{ ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST }`. `renderer-native` keeps `@napi-rs/canvas` only as an
   optional peer for image sampling.
 - **`@kgx/terminal`** — optional `@xterm/headless` terminal (`KgxXtermTerminal`, engine,
-  keymap, search, palette) painted on a `renderer-canvas` surface.
+  keymap, search, palette) painted on a `renderer-canvas` surface. `./theme` is the palette
+  alone, with no imports, for browser bundles that must not load the native canvas.
 
 ## Native engine
 
