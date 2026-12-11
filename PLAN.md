@@ -52,18 +52,22 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   when its history touches a workflow); `v0.1.0-alpha.2` was pushed by hand and the step now
   tags through the refs API, unproven until the next release. Consumers: `.npmrc`
   `@kgx:registry=https://npm.rsnra.com/`
-- [+] K0.6 CI on push and pull request (`.github/workflows/ci.yml`): `ts-gate` (`pnpm build`,
-  `pnpm check`, `pnpm aliases`, shader `compile:check`, theme snapshot `--check`), `rust-and-legacy`
-  (`pnpm rust:check`, `pnpm bench:check`, `kgx_windows_legacy` unit tests, `kgx_charts`/`kgx_c`/
-  `kgx_sdk` `cargo test`), and `engine-and-templates` on macOS (`@kgx/native` build + tests,
-  `@kgx/react` `continue-on-error` for K0.10, `pnpm templates:check --workspace`). Not verified:
-  running on GitHub Actions runners (no push yet); `@kgx/react` stays non-blocking until K0.10
-- [ ] K0.10 Engine JS tests (`pnpm engine:test`). The 4 `@kgx/native` and 38 `@kgx/react` test
-      files never ran after extraction: the root Vitest config's include list swallowed them.
-      Both packages now have their own config (2026-12-10). On macOS arm64 `@kgx/native` passes
-      23/23 (fixed `package.test.ts` packing `@kgx/log` tarball) and `@kgx/react` 548/551.
-      Remaining to triage: `img.test.tsx:411` error snapshot, `events.test.tsx:60` display-link
-      wake timeout, and `events.test.tsx:1442` mouseMove capture case
+- [+] K0.6 CI on push and pull request (`.github/workflows/ci.yml`). `wasm` builds the browser
+  bundle as `release.yml` does (Rust 1.97.1, pinned wasm-bindgen) and hands it to every job, since
+  Studio's build imports it. `ts-gate`: typecheck, lint, format, architecture, aliases, shaders,
+  theme snapshot. `rust-and-legacy` (Linux): `rust:check`, `bench:check`, `kgx_windows_legacy`,
+  `kgx_charts`/`kgx_c`/`kgx_sdk` tests, then the Linux test addon and `pnpm test`. macOS: the test
+  addon, `pnpm test`, `@kgx/native` and `@kgx/react` (both blocking), `templates:check --workspace`.
+  Green on GitHub runners from `89cbdb0` (run 48867954739): unit tests 461 + 9 skipped on macOS
+  and 105 of 110 files on Linux, where 5 skip because the Linux test renderer is a stub
+- [+] K0.10 Engine JS tests (`pnpm engine:test`). The 4 `@kgx/native` and 38 `@kgx/react` test
+  files never ran after extraction (the root Vitest include list swallowed them); both packages
+  have their own config (2026-12-10). The last three failures were stale tests (2026-12-11): the
+  img error predated the bottom-up pixel formats; the press-only test expected no mouseUp after a
+  release outside, which the engine sends so a Pressable un-presses; the display-link test's
+  unfocused window opened under another window, and macOS stops an occluded window's display link.
+  It now skips locally with that reason when no wake arrives and stays strict on CI; the frame
+  loop tests moved to `loop/frame.test.ts`. CI macOS: `@kgx/native` 23/23, `@kgx/react` 551/551
 - [+] K0.7 Short names: npm scope `@kgx/*`, CLI `kgx`, native binary `kgx-native`, WASM bundle
   `kgx-web`, repository `resonaura/kgx`. The product stays KazumiGX (prose, `KazumiGX*` types,
   internal ids, the updater cache directory). Dated history keeps the old names
