@@ -1,6 +1,7 @@
 # ADR 0005 — Multi-language toolkits, C ABI, theme export and shared chart core
 
-Status: **proposed** (K8.11)
+Status: **proposed** (K8.11). §3 (the Rust chart core) and retained-tree windows as the
+user-facing API are superseded by [ADR 0006](0006-every-language.md) (owner, 2026-12-11).
 
 ## Context
 
