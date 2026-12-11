@@ -59,12 +59,24 @@ app no longer writes an IPC router; KGX keeps `ElectronIpcRouter` as an internal
 
 ### 4. Platform isolation
 
-- File suffixes, resolved by KGX's Bun, Vite and Metro plugins: `x.macos.ts`, `x.windows.ts`,
-  `x.linux.ts`, `x.ios.ts`, `x.android.ts`, `x.web.ts`, and the engine suffixes `x.native.ts`,
-  `x.electron.ts`, falling back to `x.ts`. The base file declares the interface, and `kgx check`
-  fails when a platform file does not satisfy it.
-- Package export conditions (`kgx-macos`, `kgx-windows`, …) for libraries.
-- At runtime, `platform.os`, `platform.engine`, `platform.version` and `platform.has(capability)`.
+- File suffixes beside a base file: the OS suffixes `x.macos.ts`, `x.windows.ts`, `x.linux.ts`,
+  `x.ios.ts`, `x.android.ts`, `x.web.ts`, and the engine suffixes `x.electron.ts` and
+  `x.legacy.ts`, combinable as `x.macos.electron.ts`. A target tries OS and engine, then OS, then
+  engine, then the base (the OS wins, as in React Native). The native engine has no suffix: its
+  code is the base file, and Metro reserves `.native` for any mobile platform.
+- Resolved by `@kgx/app`'s Bun build plugin, a Bun preload for `bun --hot` (Bun 1.4 runs a runtime
+  plugin's `onResolve` only for the entry point, so the preload redirects base files at load
+  time), and a Vite plugin. Metro resolves `.ios`, `.android` and `.web` itself.
+- A platform file may not import its own base: TypeScript and Metro resolve that import to the
+  file itself, so KGX's resolvers report it too. Shared code goes in a module of its own.
+- The base file declares the interface. `kgx check` fails when a platform file lacks a value its
+  base exports or gives it an incompatible type (top-level literal types are widened, so
+  `supported = false` and `supported = true` conform), and typechecks the project once per
+  target with TypeScript's `moduleSuffixes`, as that target resolves imports.
+- Package export conditions `kgx-<os>` and `kgx-<os>-<engine>` for libraries, passed by the Bun
+  and Vite plugins and, for Metro, by `withKgxPlatform`.
+- At runtime, `platform.os`, `platform.engine`, `platform.version` (undefined when unknown) and
+  `platform.has(capability)`, which denies capabilities nobody registered.
 
 ### 5. Native modules
 

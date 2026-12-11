@@ -246,9 +246,27 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
       Electron's main process behind a generated, validated preload proxy. Done when the
       template's file and keyring access works on both engines with no IPC code in `app/`, and a
       test proves the proxy rejects malformed arguments.
-- [ ] K9.4 Platform isolation (ADR 0007 §4): OS and engine file suffixes in the Bun, Vite and
-      Metro plugins, export conditions, `platform.has()`, and a `kgx check` that fails when a
-      platform file does not satisfy its base interface.
+- [+] K9.4 Platform isolation (ADR 0007 §4): OS and engine file suffixes in the Bun, Vite and
+  Metro plugins, export conditions, `platform.has()`, and a `kgx check` that fails when a
+  platform file does not satisfy its base interface. Done ahead of K9.2, which builds on it.
+  - New `@kgx/app` (`packages/hosts/app`): suffixes `.macos` … `.web` and `.electron`, `.legacy`
+    (no `.native`: Metro reserves it); a Bun build plugin, a Bun preload for `bun --hot` (Bun
+    1.4 runs runtime `onResolve` only for the entry, so base files are redirected at load), a
+    Vite plugin, `withKgxPlatform` for Metro; `kgx-<os>[-<engine>]` conditions; `platform`
+    with detection (Bun, Node, Electron main and renderer, React Native, browser) and
+    deny-by-default `has()`. A platform file importing its own base is an error everywhere.
+  - `kgx check`: a generated conformance file (each platform file against `typeof` its base,
+    top-level literals widened) and one `tsc` run per target with `moduleSuffixes`, using the
+    project's TypeScript.
+  - Templates: desktop and cross/desktop build with the plugin and preload it in `dev`/`start`;
+    web and cross/web use the Vite plugin; cross/mobile's Metro config adds the conditions.
+  - Checks: `@kgx/app` 26 tests, CLI 19 (`kgx check` pass, fail, unknown target), workspace
+    `pnpm test` 114 files (493 passed, 5 skipped), `pnpm typecheck` 34/34, `pnpm build` 34/34,
+    `templates:check --workspace` desktop, web and cross ok. In a generated desktop project, a
+    `src/tray.macos.ts` was picked by the dev preload and the build, and `kgx check` passed it
+    and then failed it with the missing export named.
+  - NOT VERIFIED: Windows and Linux runs of the plugins (CI runs the unit tests on Linux), the
+    mobile template on a device, Electron renderer detection in a real Electron window.
 - [ ] K9.5 Native modules (ADR 0007 §5): `@kgx/ffi` over koffi (first prove koffi under Bun) and
       `bun:ffi`; `kgx native add --lang rust|c|cpp|swift|objc|csharp` with build, signing and
       bundling for both engines; Expo modules for iOS and Android. Done when one example module
