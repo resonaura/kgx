@@ -15,6 +15,8 @@ async function compile(args: string[], input: string) {
   let stdout = '';
   let stderr = '';
   const status = await runCommand(args, {
+    cwd: process.cwd(),
+    userAgent: undefined,
     input: () => input,
     output: (text) => (stdout += text),
     diagnostics: (text) => (stderr += text),
@@ -57,8 +59,9 @@ describe('kgx CLI', () => {
     const help = run(['--help']);
     expect(help.status, help.stderr).toBe(0);
     expect(help.stdout).toContain('kgx compile <file|->');
+    expect(help.stdout).toContain('kgx create <dir>');
     const unknown = run(['alias', 'install']);
     expect(unknown.status).not.toBe(0);
-    expect(unknown.stderr).toBe('kgx: Unknown command. See kgx --help.\n');
+    expect(unknown.stderr).toBe('kgx: Unknown command "alias". See kgx --help.\n');
   });
 });

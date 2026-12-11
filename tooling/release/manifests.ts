@@ -60,13 +60,19 @@ export function publishedExports(exports: ExportMap): ExportMap {
   return out;
 }
 
+/** Apps published beside the packages: the `kgx` command. */
+const PUBLISHED_APPS = ['apps/cli'];
+
 export function packageDirs(): string[] {
   const groups = join(ROOT, 'packages');
-  return readdirSync(groups).flatMap((group) =>
-    readdirSync(join(groups, group))
-      .map((name) => join(groups, group, name))
-      .filter((dir) => existsSync(join(dir, 'package.json'))),
-  );
+  return [
+    ...readdirSync(groups).flatMap((group) =>
+      readdirSync(join(groups, group))
+        .map((name) => join(groups, group, name))
+        .filter((dir) => existsSync(join(dir, 'package.json'))),
+    ),
+    ...PUBLISHED_APPS.map((dir) => join(ROOT, dir)),
+  ];
 }
 
 function prepare(manifest: Manifest, version: string): Manifest {

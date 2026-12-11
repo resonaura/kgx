@@ -370,11 +370,15 @@ The owner's brief, in short. It binds every agent working on this phase:
       dependency isolation (Retro and legacy Windows code out of modern bundles); security review.
       Include browser IME event ordering and mobile keyboard reopen/dismiss tests; calibrate
       viewport state before adopting visibility heuristics (K8.5b static review).
-- [ ] K8.10 CLI and templates (now). Extend `apps/cli` (K4.2); start with a short ADR (where
-      templates live, how they pin published versions, offline use):
-  - `kgx create cross|mobile|web|desktop|empty <dir>`: templates install `@kgx/*` from the
-    registry and build on their own; each has a test that creates it in a temporary directory,
-    installs, typechecks and builds it.
+- [~] K8.10 CLI and templates (now). Extend `apps/cli` (K4.2). Design: ADR 0002 (proposed:
+  templates ship in the CLI, pinned to its version; `@kgx/cli` published with each release):
+  - [+] `kgx create <dir> --template web|empty` (2026-12-10): layered templates in
+    `apps/cli/templates`, `@kgx/*` pinned to the CLI's release, `.npmrc` and pnpm settings
+    included, never overwrites; `@kgx/cli` joins the release. `pnpm templates:check` creates,
+    installs and builds each template (web and empty pass on alpha.1; the web app renders and
+    counts in a browser).
+  - [ ] Templates `desktop` (native engine under Bun, `@kgx/native/bun` compile plugin moved
+        from Haus), `mobile` (Expo) and `cross`; `kgx platform add`.
   - `kgx init` adds KGX to an existing project; `kgx add <feature>` (theme, haptics, touchbar,
     charts, terminal, `retro` kept out of modern bundles); `kgx platform add <platform>`.
   - Then the remaining P2 and P3 items from the brief: native toolkit, materials with

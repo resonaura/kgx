@@ -24,7 +24,7 @@ pnpm add @kgx/ui @kgx/theme-mizu
 Reading needs no account. pnpm 11 holds back versions younger than `minimumReleaseAge`; add
 `'@kgx/*'` to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` to take new releases at once.
 Maintainers publish with `node tooling/release/manifests.ts <version>`, then
-`pnpm -r publish --filter "./packages/**"` while logged in to the registry (the engine packages
+`pnpm -r publish --filter "./packages/**" --filter ./apps/cli` while logged in to the registry (the engine packages
 `@kgx/native` and `@kgx/react` publish from CI with every platform binary).
 
 ## Layout
@@ -49,13 +49,16 @@ pnpm rust:check       # KazumiGX native with the pinned toolchain
 
 ## CLI
 
-Build the workspace with `pnpm build` and run
-`node apps/cli/dist/bin.js compile theme.scss`. The CLI infers CSS or SCSS from
-the extension. Use `--format css` or `--format scss` with stdin (`-`) or another
-extension. Output is JSON, and diagnostics go to stderr. Syntax errors and
-`--strict` diagnostics exit with status 1 before emitting JSON.
+`kgx` (`@kgx/cli`, published from the release after 0.1.0-alpha.2) starts projects and compiles
+stylesheets. From the workspace, build it with `pnpm build` and run `node apps/cli/dist/bin.js`.
 
-The CLI package exposes `kgx` as its executable.
+- `kgx create my-app` writes a web app (React, Vite, the DOM renderer, Mizu) with every `@kgx/*`
+  package pinned to the CLI's own release and `.npmrc` pointing at the registry. `--template empty`
+  writes the shared app without a target; `--dry-run` lists the files; existing files are never
+  overwritten. Desktop, mobile and cross-platform templates follow (ADR 0002).
+- `kgx compile theme.scss` prints JSON style IR. It infers CSS or SCSS from the extension; use
+  `--format css|scss` with stdin (`-`). Diagnostics go to stderr; syntax errors and `--strict`
+  diagnostics exit with status 1 before emitting JSON.
 
 ## Themes in one minute
 

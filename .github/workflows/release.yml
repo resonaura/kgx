@@ -155,7 +155,7 @@ jobs:
         run: |
           node tooling/release/manifests.ts "$VERSION"
           # Every package ships the Apache-2.0 text; the engine packages carry their own copy.
-          for manifest in packages/*/*/package.json; do
+          for manifest in packages/*/*/package.json apps/cli/package.json; do
             dir="$(dirname "$manifest")"
             [ -f "$dir/LICENSE" ] || cp LICENSE "$dir/LICENSE"
           done
@@ -212,7 +212,7 @@ jobs:
           for dir in crates/engine/packages/native/npm/*/; do
             (cd "$dir" && npm publish --access public --tag "$TAG" "${flags[@]}")
           done
-          pnpm -r --filter "./packages/**" --filter "./crates/engine/packages/*" publish \
+          pnpm -r --filter "./packages/**" --filter "./apps/cli" --filter "./crates/engine/packages/*" publish \
             --no-git-checks --access public --tag "$TAG" "${flags[@]}"
       - if: ${{ !inputs.dry_run }}
         name: Tag the released commit

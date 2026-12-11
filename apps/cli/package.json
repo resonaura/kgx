@@ -1,14 +1,14 @@
 {
   "name": "@kgx/cli",
   "version": "0.0.0",
-  "private": true,
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
     "kgx": "./dist/bin.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "templates"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -20,5 +20,10 @@
   "devDependencies": {
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2"
+  },
+  "description": "The kgx command: create KazumiGX projects and compile stylesheets.",
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public"
   }
 }
