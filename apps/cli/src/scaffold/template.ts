@@ -32,6 +32,11 @@ export const TEMPLATES = {
     layers: ['shared', 'desktop'],
     start: 'dev',
   },
+  mobile: {
+    summary: 'iOS and Android with Expo and the React Native renderer',
+    layers: ['shared', 'mobile'],
+    start: 'dev',
+  },
   empty: {
     summary: 'KGX dependencies and the shared app, no target yet',
     layers: ['shared', 'empty'],

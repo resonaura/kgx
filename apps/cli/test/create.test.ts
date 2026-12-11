@@ -109,7 +109,7 @@ describe('kgx create', () => {
   it('rejects unknown templates, invalid package names and an unreleased version', () => {
     const cwd = sandbox();
     expect(() => kgx(['app', '--template', 'qt', ...VERSION], cwd)).toThrow(
-      'Unknown template "qt". Choose one of: web, desktop, empty.',
+      'Unknown template "qt". Choose one of: web, desktop, mobile, empty.',
     );
     expect(() => kgx(['My App', ...VERSION], cwd)).toThrow('"My App" is not a valid package name');
     expect(kgx(['My App', '--name', 'my-app', '--dry-run', ...VERSION], cwd).status).toBe(0);

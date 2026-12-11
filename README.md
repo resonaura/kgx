@@ -57,9 +57,9 @@ stylesheets. From the workspace, build it with `pnpm build` and run `node apps/c
 - `kgx create my-app` writes a web app (React, Vite, the DOM renderer, Mizu) with every `@kgx/*`
   package pinned to the CLI's own release and `.npmrc` pointing at the registry. `--template empty`
   writes the shared app without a target; `--template desktop` opens it in a native window drawn
-  by the KazumiGX engine (Bun 1.4+, `pnpm build` compiles one executable). `--dry-run` lists the
-  files; existing files are never overwritten. Mobile and cross-platform templates follow
-  (ADR 0002).
+  by the KazumiGX engine (Bun 1.4+, `pnpm build` compiles one executable); `--template mobile`
+  is Expo for iOS and Android. `--dry-run` lists the files; existing files are never
+  overwritten. A cross-platform template follows (ADR 0002).
 - `kgx compile theme.scss` prints JSON style IR. It infers CSS or SCSS from the extension; use
   `--format css|scss` with stdin (`-`). Diagnostics go to stderr; syntax errors and `--strict`
   diagnostics exit with status 1 before emitting JSON.

@@ -397,7 +397,11 @@ The owner's brief, in short. It binds every agent working on this phase:
     the executable opens its window and mounts (macOS arm64; the window was not inspected by
     eye). Windows and Linux NOT VERIFIED. Haus switches to `@kgx/native/bun` once a release
     carries it.
-  - [ ] Templates `mobile` (Expo) and `cross`; `kgx platform add`.
+  - [+] Template `mobile` (2026-12-10): Expo 58, React Native 0.88, the KGX mobile renderer
+    inside the safe area. On 0.1.0-alpha.2 it installs, typechecks and exports iOS and Android
+    bundles; the iOS source map has one React, one React Native, one react-native-svg and all
+    178 KGX modules from `dist`. Runs on a device or simulator NOT VERIFIED.
+  - [ ] Template `cross` and `kgx platform add`.
   - `kgx init` adds KGX to an existing project; `kgx add <feature>` (theme, haptics, touchbar,
     charts, terminal, `retro` kept out of modern bundles); `kgx platform add <platform>`.
   - Then the remaining P2 and P3 items from the brief: native toolkit, materials with
