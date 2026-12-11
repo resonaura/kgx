@@ -6,6 +6,8 @@
 
 pub mod cartesian;
 pub mod categorical;
+pub mod distribution;
+pub mod heatmap;
 
 use crate::scales::{format_number, NiceScale};
 use crate::scene::{ChartScene, DrawCommand, LegendItem, LinearGradient, Paint, PlotBounds, TextAlign};
@@ -361,9 +363,9 @@ pub fn build_scene(spec: &ChartSpec, theme: &ThemeData) -> Result<ChartScene, Ch
         }
         ChartKind::Scatter => cartesian::build_scatter_scene(spec, theme),
         ChartKind::Bar => categorical::build_bar_scene(spec, theme),
-        ChartKind::Histogram => categorical::build_histogram_scene(spec, theme),
-        ChartKind::BoxPlot => categorical::build_boxplot_scene(spec, theme),
-        ChartKind::Heatmap => categorical::build_heatmap_scene(spec, theme),
+        ChartKind::Histogram => distribution::build_histogram_scene(spec, theme),
+        ChartKind::BoxPlot => distribution::build_boxplot_scene(spec, theme),
+        ChartKind::Heatmap => heatmap::build_heatmap_scene(spec, theme),
     }
 }
 
