@@ -1,0 +1,22 @@
+{
+  "name": "__KGX_NAME__-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/app.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@kgx/ir": "__KGX_VERSION__",
+    "@kgx/theme-mizu": "__KGX_VERSION__",
+    "@kgx/ui": "__KGX_VERSION__",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

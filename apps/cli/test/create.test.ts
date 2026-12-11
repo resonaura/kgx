@@ -104,7 +104,7 @@ describe('kgx create', () => {
       const scripts = (JSON.parse(text) as { scripts?: object }).scripts;
       expect(Object.keys(scripts ?? {}), template).toContain(TEMPLATES[template].start);
       expect(
-        files.some(({ path }) => path === 'src/app.tsx'),
+        files.some(({ path }) => path === 'src/app.tsx' || path === 'app/src/app.tsx'),
         template,
       ).toBe(true);
     }
@@ -141,7 +141,7 @@ describe('kgx create', () => {
   it('rejects unknown templates, invalid package names and an unreleased version', () => {
     const cwd = sandbox();
     expect(() => kgx(['app', '--template', 'qt', ...VERSION], cwd)).toThrow(
-      'Unknown template "qt". Choose one of: web, desktop, mobile, empty.',
+      'Unknown template "qt". Choose one of: web, desktop, mobile, cross, empty.',
     );
     expect(() => kgx(['My App', ...VERSION], cwd)).toThrow('"My App" is not a valid package name');
     expect(kgx(['My App', '--name', 'my-app', '--dry-run', ...VERSION], cwd).status).toBe(0);

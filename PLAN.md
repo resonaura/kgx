@@ -405,9 +405,12 @@ The owner's brief, in short. It binds every agent working on this phase:
     inside the safe area. On 0.1.0-alpha.2 it installs, typechecks and exports iOS and Android
     bundles; the iOS source map has one React, one React Native, one react-native-svg and all
     178 KGX modules from `dist`. Runs on a device or simulator NOT VERIFIED.
-  - [ ] Template `cross` and `kgx platform add`.
-  - `kgx init` adds KGX to an existing project; `kgx add <feature>` (theme, haptics, touchbar,
-    charts, terminal, `retro` kept out of modern bundles); `kgx platform add <platform>`.
+  - [+] Template `cross`, `kgx platform add`, `kgx init` and `kgx add` (2026-12-10): `cross`
+    workspace (`app/`, `web/`, `desktop/`, `mobile/`, root `kgx.json` + Metro config);
+    `kgx platform add <web|desktop|mobile>` converts single-target projects preserving user edits;
+    `kgx init` configures React apps; `kgx add` adds themes/charts/terminal/haptics/touchbar and
+    isolated `retro` (`legacy/`). `pnpm templates:check --workspace` passes all 5 templates;
+    device and Windows/Linux runs NOT VERIFIED.
   - Then the remaining P2 and P3 items from the brief: native toolkit, materials with
     capability detection, haptics, optional FFI (Koffi), embedding, system shells, extensions.
 - [ ] K8.11 Toolkits for other languages (owner, 2026-12-10): Python first, then C++, C#, Go and

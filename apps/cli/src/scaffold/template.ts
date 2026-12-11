@@ -13,12 +13,31 @@ const RENAMES: Readonly<Record<string, string>> = {
   '_package.json': 'package.json',
 };
 
+export type TemplateLayer =
+  | string
+  | {
+      readonly dir: string;
+      /** Optional subdirectory prefix inside the generated project. */
+      readonly into?: string;
+      /** Include only these relative paths from `dir`. */
+      readonly only?: readonly string[];
+      /** Omit these relative paths from `dir`. */
+      readonly exclude?: readonly string[];
+    };
+
 export interface TemplateInfo {
   readonly summary: string;
   /** Directories under `templates/`, applied in order; a later layer replaces earlier files. */
-  readonly layers: readonly string[];
+  readonly layers: readonly TemplateLayer[];
   /** The script to run after installing. */
   readonly start: string;
+}
+
+export const PLATFORMS = ['web', 'desktop', 'mobile'] as const;
+export type PlatformTarget = (typeof PLATFORMS)[number];
+
+export function isPlatformTarget(value: string): value is PlatformTarget {
+  return (PLATFORMS as readonly string[]).includes(value);
 }
 
 export const TEMPLATES = {
@@ -35,6 +54,15 @@ export const TEMPLATES = {
   mobile: {
     summary: 'iOS and Android with Expo and the React Native renderer',
     layers: ['shared', 'mobile'],
+    start: 'dev',
+  },
+  cross: {
+    summary: 'One workspace with shared app/ plus web/, desktop/ and mobile/ targets',
+    layers: [
+      { dir: 'shared', exclude: ['src/app.tsx'] },
+      { dir: 'shared', only: ['src/app.tsx'], into: 'app' },
+      'cross',
+    ],
     start: 'dev',
   },
   empty: {
@@ -109,16 +137,19 @@ function fill(text: string, values: TemplateValues): string {
     .replaceAll('__KGX_VERSION__', values.kgxVersion);
 }
 
-/** Every file a template writes, in path order, with its values filled in. */
-export function planTemplate(
-  template: TemplateName,
-  values: TemplateValues,
-  root: string = TEMPLATES_ROOT,
-): PlannedFile[] {
-  const sources = new Map<string, string>();
-  for (const layer of TEMPLATES[template].layers) {
-    walk(join(root, layer), join(root, layer), sources);
+function applyLayer(layer: TemplateLayer, root: string, sources: Map<string, string>): void {
+  const spec = typeof layer === 'string' ? { dir: layer } : layer;
+  const local = new Map<string, string>();
+  const base = join(root, spec.dir);
+  walk(base, base, local);
+  for (const [path, source] of local) {
+    if (spec.only && !spec.only.includes(path)) continue;
+    if (spec.exclude && spec.exclude.includes(path)) continue;
+    sources.set(spec.into ? `${spec.into}/${path}` : path, source);
   }
+}
+
+function materialize(sources: Map<string, string>, values: TemplateValues): PlannedFile[] {
   return [...sources.keys()].sort().map((path) => {
     const source = sources.get(path) ?? '';
     return {
@@ -128,6 +159,38 @@ export function planTemplate(
         : fill(readFileSync(source, 'utf8'), values),
     };
   });
+}
+
+/** Every file a template writes, in path order, with its values filled in. */
+export function planTemplate(
+  template: TemplateName,
+  values: TemplateValues,
+  root: string = TEMPLATES_ROOT,
+): PlannedFile[] {
+  const sources = new Map<string, string>();
+  for (const layer of TEMPLATES[template].layers) applyLayer(layer, root, sources);
+  return materialize(sources, values);
+}
+
+/** Files for one target directory (`web/`, `desktop/`, or `mobile/`) in a `cross` workspace. */
+export function planPlatformFiles(
+  platform: PlatformTarget,
+  values: TemplateValues,
+  root: string = TEMPLATES_ROOT,
+): PlannedFile[] {
+  const sources = new Map<string, string>();
+  applyLayer({ dir: `cross/${platform}`, into: platform }, root, sources);
+  return materialize(sources, values);
+}
+
+/** Files for the shared `app/` package (`app/package.json`, `app/tsconfig.json`) in a `cross` workspace. */
+export function planCrossAppFiles(
+  values: TemplateValues,
+  root: string = TEMPLATES_ROOT,
+): PlannedFile[] {
+  const sources = new Map<string, string>();
+  applyLayer({ dir: 'cross/app', into: 'app' }, root, sources);
+  return materialize(sources, values);
 }
 
 /** Files of `plan` that already exist under `target`. */

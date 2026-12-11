@@ -1,0 +1,17 @@
+{
+  "name": "__KGX_NAME__",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm run dev:web",
+    "dev:web": "pnpm --filter __KGX_NAME__-web dev",
+    "dev:desktop": "pnpm --filter __KGX_NAME__-desktop dev",
+    "dev:mobile": "pnpm --filter __KGX_NAME__-mobile dev",
+    "build": "pnpm run build:web && pnpm run build:desktop && pnpm run build:mobile",
+    "build:web": "pnpm --filter __KGX_NAME__-web build",
+    "build:desktop": "pnpm --filter __KGX_NAME__-desktop build",
+    "build:mobile": "pnpm --filter __KGX_NAME__-mobile build",
+    "typecheck": "pnpm -r run typecheck"
+  }
+}

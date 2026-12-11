@@ -1,0 +1,12 @@
+# pnpm settings; npm, Yarn and Bun ignore this file.
+packages:
+  - app
+  - web
+  - desktop
+  - mobile
+# KazumiGX releases are fresh by design: take them without pnpm's release-age delay.
+minimumReleaseAgeExclude:
+  - '@kgx/*'
+# koffi is the desktop FFI behind @kgx/haptics and @kgx/touchbar; it ships prebuilt binaries.
+allowBuilds:
+  koffi: true

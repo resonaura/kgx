@@ -1,0 +1,6 @@
+{
+  "expo": {
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "automatic"
+  }
+}

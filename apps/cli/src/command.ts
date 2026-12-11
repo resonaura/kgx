@@ -1,9 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. */
+import { add, addUsage } from './commands/add.js';
 import { compile, compileUsage, type CompileIO } from './commands/compile.js';
 import { cliVersion, create, createUsage, type CreateIO } from './commands/create.js';
+import { init, initUsage } from './commands/init.js';
+import { platform, platformUsage } from './commands/platform.js';
 
 const usage = `Usage:
-${createUsage}${compileUsage}  kgx --version
+${createUsage}${platformUsage}${initUsage}${addUsage}${compileUsage}  kgx --version
   kgx --help
 `;
 
@@ -21,5 +24,8 @@ export async function run(args: readonly string[], io: CommandIO): Promise<numbe
   }
   if (command === 'compile') return compile(rest, io);
   if (command === 'create') return create(rest, io);
+  if (command === 'platform') return platform(rest, io);
+  if (command === 'init') return init(rest, io);
+  if (command === 'add') return add(rest, io);
   throw new Error(`Unknown command "${command}". See kgx --help.`);
 }
