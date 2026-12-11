@@ -3,7 +3,7 @@
     "crates/engine/packages/native/js/automation/client.ts": 1196,
     "crates/engine/packages/native/js/host.ts": 1091,
     "crates/engine/packages/native/js/testing.ts": 795,
-    "crates/engine/packages/react/src/__tests__/events.test.tsx": 2469,
+    "crates/engine/packages/react/src/__tests__/events.test.tsx": 2213,
     "crates/engine/packages/react/src/__tests__/floating-controls.test.tsx": 1435,
     "crates/engine/packages/react/src/__tests__/highlight.test.tsx": 575,
     "crates/engine/packages/react/src/__tests__/input.test.tsx": 592,
