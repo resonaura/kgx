@@ -122,13 +122,25 @@ app's own content; arbitrary URLs never fall back to it.
       capabilities, `capabilities`, fallback with "open in browser") and native child-view mode
       with WKWebView (macOS) and the Electron engine. Done when an OAuth-style page loads,
       navigates under an allowlist and exchanges bridge messages on both engines on macOS.
-- [ ] K7.8 Engines on the other platforms: WebView2 (Windows 10/11; 7/8.1 when present), MSHTML
-      for Windows 95–XP and as the 7/8.1 fallback, WebKitGTK (Linux), `react-native-webview`
-      (iOS, Android), sandboxed `<iframe>` (web). Each NOT VERIFIED until run on its platform.
+- [ ] K7.8 Engines on the other platforms: WebView2 (Windows 10/11; 7/8.1 when present),
+      WebKitGTK (Linux), `react-native-webview` (iOS, Android), sandboxed `<iframe>` (web), and
+      MSHTML as the offline last resort on Windows 95–8.1. Each NOT VERIFIED until run on its
+      platform.
 - [ ] K7.9 Texture mode where the engine allows it (WebView2 composition controller, CEF
       off-screen, WPE WebKit), so a web view clips, rounds, blurs and layers like any element.
 - [ ] K7.10 Optional engines selectable in `kgx.json`: CEF everywhere it runs, Servo as an
       experiment. Never a default.
+- [ ] K7.11 The CDP engine (ADR 0009): one backend that drives a Chromium over the DevTools
+      protocol (screencast frames into a KGX texture, input, navigation, bridge). First with a
+      user-installed Supermium on Windows XP–8.1; verify that it runs headless with CDP on XP.
+      Supermium states no licence (2026-12-11), so it is not bundled; asking its author for terms
+      is the owner's call.
+- [ ] K7.12 Remote engine for systems with no current engine (Windows 95/98/ME/2000, and 3.11
+      if it ever becomes a target): `kgx-webhost` (a K9.7 sidecar) runs headless Chromium on a
+      machine the user owns and serves the CDP engine over `@kgx/ipc` remote mode; frames as
+      delta rectangles reduced to the client's colour depth; Noise (X25519, ChaCha20-Poly1305)
+      encryption and pairing, since old clients lack current TLS. Done when a Windows 98 VM logs
+      in to a current OAuth page through a web host on the LAN.
 
 ## Phase 8 — Audit, upstream and ecosystem (owner brief 2026-12-10)
 
