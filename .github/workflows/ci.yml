@@ -160,8 +160,7 @@ jobs:
           node tooling/native/linkedit.ts crates/engine/packages/native/*.node
       - name: Engine JS tests (@kgx/native)
         run: pnpm --filter @kgx/native run test
-      - name: Engine JS tests (@kgx/react — tracked in K0.10)
-        continue-on-error: true
+      - name: Engine JS tests (@kgx/react)
         run: pnpm --filter @kgx/react run test
       - name: Check workspace create templates
         run: pnpm templates:check --workspace
