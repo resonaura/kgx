@@ -76,6 +76,19 @@ describe('resolvePlatformFile', () => {
     }
   });
 
+  it('leaves imports of data and binary files alone', () => {
+    writeFileSync(join(dir, 'kgx.json'), '{}');
+    writeFileSync(join(dir, 'addon.node'), '');
+    try {
+      expect(resolvePlatformFile('./kgx.json', main(), { os: 'macos' })).toBeUndefined();
+      expect(resolvePlatformFile('./addon.node', main(), { os: 'macos' })).toBeUndefined();
+      expect(resolvePlatformFile('./missing/deeper', main(), { os: 'macos' })).toBeUndefined();
+    } finally {
+      rmSync(join(dir, 'kgx.json'));
+      rmSync(join(dir, 'addon.node'));
+    }
+  });
+
   it('rejects a platform file that imports its own base', () => {
     expect(() =>
       resolvePlatformFile('./camera', join(dir, 'camera.linux.ts'), { os: 'linux' }),
@@ -184,6 +197,29 @@ describe('bundler plugins', () => {
     expect(built.stdout).toContain('+windows');
     expect(built.stdout).toMatch(/["']shared["']/);
     expect(built.stdout).not.toMatch(/["']base["']/);
+  });
+
+  it.skipIf(bun.status !== 0)('builds imports of data files with Bun', () => {
+    // Bun's statSync throws ENOTDIR for `config.json/index.macos.ts`, where Node returns nothing.
+    writeFileSync(join(dir, 'config.json'), '{ "name": "kgx" }');
+    writeFileSync(
+      join(dir, 'data.ts'),
+      "import config from './config.json';\nconsole.log(config.name);\n",
+    );
+    const script = join(dir, 'build-data.ts');
+    writeFileSync(
+      script,
+      [
+        `import { kgxPlatformBunPlugin } from ${JSON.stringify(bunEntry)};`,
+        `const result = await Bun.build({ entrypoints: [${JSON.stringify(join(dir, 'data.ts'))}],`,
+        "  plugins: [kgxPlatformBunPlugin({ os: 'macos', engine: 'native' })] });",
+        'if (!result.success) { console.error(result.logs); process.exit(1); }',
+        "console.log('built');",
+      ].join('\n'),
+    );
+    const built = runBun([script]);
+    expect(built.status, built.stderr).toBe(0);
+    expect(built.stdout).toContain('built');
   });
 
   it.skipIf(bun.status !== 0)('resolves platform files at runtime through a Bun preload', () => {

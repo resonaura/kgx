@@ -13,13 +13,28 @@ export const SOURCE_EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js', '.mts', '.mjs'] 
 
 export interface FileProbe {
   isFile(path: string): boolean;
+  isDirectory(path: string): boolean;
+}
+
+/** A path that is absent, or runs through a file (`kgx.json/index.ts`): neither file nor folder. */
+const isAbsent = (error: unknown): boolean =>
+  error instanceof Error &&
+  'code' in error &&
+  (error.code === 'ENOENT' || error.code === 'ENOTDIR');
+
+function stat(path: string) {
+  try {
+    return statSync(path);
+  } catch (error) {
+    // Absent paths are answered as such; any other failure (permissions, I/O) is reported.
+    if (isAbsent(error)) return undefined;
+    throw error;
+  }
 }
 
 const disk: FileProbe = {
-  isFile(path) {
-    // A missing path is simply not a file; any other failure (permissions, I/O) is reported.
-    return statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
-  },
+  isFile: (path) => stat(path)?.isFile() ?? false,
+  isDirectory: (path) => stat(path)?.isDirectory() ?? false,
 };
 
 /**
@@ -62,7 +77,9 @@ export function resolvePlatformFile(
   if (file || known) return file;
   // As in TypeScript and Metro, a file beside the folder wins; otherwise `./camera` may name
   // `camera/index.ts`, whose platform files are `camera/index.macos.ts` and so on.
-  if (SOURCE_EXTENSIONS.some((item) => probe.isFile(stem + item))) return undefined;
+  if (!probe.isDirectory(stem) || SOURCE_EXTENSIONS.some((item) => probe.isFile(stem + item))) {
+    return undefined;
+  }
   return variant(join(stem, 'index'));
 }
 
