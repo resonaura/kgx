@@ -408,7 +408,9 @@ describeNative("custom element: img", () => {
         imgRef!.setImagePixels(240, 140, rgbaFill(240, 140, 0, 0, 0), {
           format: "argb" as "bgra",
         }),
-      ).toThrowErrorMatchingInlineSnapshot(`[Error: Unknown pixel format "argb", expected "rgba" or "bgra"]`)
+      ).toThrowErrorMatchingInlineSnapshot(
+        `[Error: Unknown pixel format "argb", expected "rgba", "bgra", "rgba-bottom-up", or "bgra-bottom-up"]`,
+      )
     })
 
     it("paints encoded bytes from setImage on the img ref", () => {

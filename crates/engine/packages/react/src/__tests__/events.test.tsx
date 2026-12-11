@@ -1420,7 +1420,9 @@ describeNative("events", () => {
       expect(received).toEqual(["down", "move:200,0", "up"])
     })
 
-    it("does not capture when the element only listens for mouseDown and mouseUp", () => {
+    // A press-only element (no mouseMove listener) is not captured, but the press it started
+    // still ends where the pointer is released: Pressable clears its pressed look on mouseUp.
+    it("ends a press released outside an element that only listens for mouseDown and mouseUp", () => {
       const received: string[] = []
 
       function PressOnly() {
@@ -1437,9 +1439,14 @@ describeNative("events", () => {
 
       testRoot.render(<PressOnly />)
       testRoot.renderer.nativeSimulateMouseDown(20, 20)
+      testRoot.renderer.nativeSimulateMouseMove(200, 20, 0)
       testRoot.renderer.nativeSimulateMouseUp(200, 20, 0)
+      expect(received).toEqual(["down", "up"])
 
-      expect(received).toEqual(["down"])
+      received.length = 0
+      testRoot.renderer.nativeSimulateMouseDown(20, 20)
+      testRoot.renderer.nativeSimulateMouseUp(30, 20, 0)
+      expect(received).toEqual(["down", "up"])
     })
 
     it("still delivers move and up to an overlay mounted on mouseDown", () => {
