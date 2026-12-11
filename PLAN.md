@@ -5,8 +5,9 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
 ## Order of work (owner, 2026-12-10)
 
 1. Done: Haus runs on alpha.1 and its `kgx` line is merged into Haus `main` (K5.2).
-2. Now: K8.10 CLI and templates, with K8.12 app identity and K8.13 fonts (the owner's additions
-   for what a built app ships with), then K8.11 toolkits for other languages.
+2. Now: K8.10 CLI and templates, with K8.12 app identity, K8.13 fonts and K8.14 unified logging
+   (the owner's additions for what a built app ships with), then K8.11 toolkits for other
+   languages.
 3. Next: K5.3 (KGX independent of Haus) and K0.6 (CI on push and pull request).
 4. Added by the owner, not yet ordered: themes K6.6 Acrylic, K6.7 Fluent, K6.8 Naomi;
    components K3.13 (HeroUI's set) and K3.14 (SwiftUI's set).
@@ -462,6 +463,20 @@ The owner's brief, in short. It binds every agent working on this phase:
   - System fonts: enumeration and fallback on each platform, GDI on legacy Windows. Themes name
     families with fallbacks; KGX bundles no Microsoft fonts (K6.6). Only fonts the app may
     redistribute are embedded.
+- [+] K8.14 Unified logging (owner, 2026-12-10): Haus-style logs across all of KGX —
+  `HH:MM:SS.mmm  LVL  [module]  message` with ANSI 256-color badges and module colors, built-in
+  credential redaction, error formatting, throttling, ring-buffer history and subscriptions, and
+  configurable sink/level (`KGX_LOG_LEVEL`, `KGX_LOG_COLOR`, `NO_COLOR`, browser-safe defaults).
+  - `@kgx/log` (`packages/core/log`, rank 0, zero dependencies) wired into `@kgx/react`,
+    `@kgx/native` (`cpu-throttle`), `@kgx/platform-materials` (preserving
+    `configurePlatformLogger`), `@kgx/touchbar`, and `@kgx/renderer-native` (`canvas`).
+  - Matching Rust formatters in `crates/engine/packages/native/src/logging.rs` (custom
+    `env_logger` formatter with `KGX_LOG_LEVEL` / `KGX_LOG_COLOR` / redaction) and
+    `crates/engine/runtime/crates/kgx_web/src/logging.rs` (WASM browser console).
+  - Verified: `pnpm build`, `pnpm check` (106 test files, 459 passed), `@kgx/react`
+    `render.test.tsx` + `automation-protocol.test.ts` (27 passed), `kgx-native` `logging::tests`
+    (2 passed), `kgx_web` `wasm32-unknown-unknown` check, and live macOS `Desktop.app` output.
+    Browser WASM runtime and Windows/Linux native engine logs NOT VERIFIED on those targets.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 

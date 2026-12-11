@@ -1,4 +1,5 @@
 import React, { type ReactNode } from "react"
+import { createLogger } from "@kgx/log"
 import { KazumiGXRenderer } from "@kgx/native"
 import type { EventPayload, WindowOptions } from "@kgx/native"
 import { App as AutomationApp } from "@kgx/native/automation"
@@ -303,9 +304,11 @@ function reloadApp(slot: RenderSlot): void {
   mountRoot({ slot, node: slot.lastNode, options: slot.lastOptions ?? {} })
 }
 
+const kgxLog = createLogger("kgx")
+
 function showRuntimeError(error: Error | string, componentStack?: string): void {
   const formatted = formatRuntimeError(error, componentStack)
-  console.error("[kgx] runtime error:", formatted.stack)
+  kgxLog.error("runtime error", formatted.stack)
   const slot = Reflect.get(globalThis, RENDER_HOST_KEY) as RenderSlot | undefined
   if (!slot?.root || slot.overlayShown) return
   slot.overlayShown = true
@@ -318,7 +321,7 @@ function showRuntimeError(error: Error | string, componentStack?: string): void 
     slot.overlayShown = true
   } catch (overlayError) {
     slot.overlayShown = false
-    console.error("[kgx] failed to show runtime error overlay:", overlayError)
+    kgxLog.error("failed to show runtime error overlay", overlayError)
   }
 }
 
@@ -383,7 +386,7 @@ export function render(node: ReactNode, options: RenderOptions = {}): Root {
       const renderer = createRenderer()
       renderer.init(windowOptions)
       slot.renderer = renderer
-      console.log("[kgx] created native window")
+      kgxLog.info("created native window")
     }
   }
   const host = slot.renderer
@@ -409,7 +412,7 @@ export function render(node: ReactNode, options: RenderOptions = {}): Root {
     host.setDebugFrameOverlay?.(debugFrameOverlay)
   }
   if (slot.root) {
-    console.log("[kgx] remount: unmount previous tree")
+    kgxLog.info("remount: unmount previous tree")
   }
   slot.lastNode = node
   slot.lastOptions = {
@@ -421,6 +424,6 @@ export function render(node: ReactNode, options: RenderOptions = {}): Root {
     keyboardFocusDim,
   }
   const root = mountRoot({ slot, node, options: slot.lastOptions })
-  console.log(remount ? "[kgx] remount complete" : "[kgx] mount complete")
+  kgxLog.info(remount ? "remount complete" : "mount complete")
   return root
 }

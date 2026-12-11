@@ -24,7 +24,7 @@
     "legacy:verify:xp": "node packages/hosts/legacy/verify/verify-pe-xp.mjs",
     "build:native": "turbo run build --filter=@kgx/native --filter=@kgx/react",
     "aliases": "node tooling/aliases/run.ts",
-    "engine:js": "pnpm --filter @kgx/native run build:js && pnpm --filter @kgx/react run build"
+    "engine:js": "pnpm --filter @kgx/log run build && pnpm --filter @kgx/native run build:js && pnpm --filter @kgx/react run build"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

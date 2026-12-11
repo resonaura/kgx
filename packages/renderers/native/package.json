@@ -23,6 +23,7 @@
   "dependencies": {
     "@kgx/host": "workspace:*",
     "@kgx/ir": "workspace:*",
+    "@kgx/log": "workspace:*",
     "@kgx/renderer-dom": "workspace:*",
     "@kgx/renderer-mobile": "workspace:*",
     "@kgx/shaders": "workspace:*",

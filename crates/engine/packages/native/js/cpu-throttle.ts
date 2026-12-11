@@ -1,4 +1,7 @@
 /// macOS CPU clamp helpers that stay safe to import in browser bundles.
+import { createLogger } from "@kgx/log"
+
+const throttleLog = createLogger("throttle")
 
 export const MAC_CPU_THROTTLES = ["utility", "background", "maintenance"] as const
 
@@ -36,7 +39,7 @@ export function applyMacCpuThrottleFromEnv(): MacCpuThrottle | null {
       `THROTTLE=${mode} must wrap the vitest process. Use examples/vitest.config.ts.`,
     )
   }
-  console.log(`[throttle] taskpolicy -c ${mode}`)
+  throttleLog.info(`taskpolicy -c ${mode}`)
   const { spawnSync } = process.getBuiltinModule("node:child_process")
   const result = spawnSync("taskpolicy", ["-c", mode, ...process.argv], {
     stdio: "inherit",

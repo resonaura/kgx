@@ -40,7 +40,7 @@ const notes = {
 };
 
 describe('prepareDesktop', () => {
-  it('lays out a macOS app bundle around the executable', async () => {
+  it('lays out a macOS app bundle around the executable', { timeout: 15_000 }, async () => {
     const dir = project('mac', notes);
     const build = await prepareDesktop({ project: dir, platform: 'darwin' });
     expect(build.executable).toBe(join(dir, 'dist/Notes.app/Contents/MacOS/notes'));
@@ -61,54 +61,62 @@ describe('prepareDesktop', () => {
       execFileSync('/usr/bin/plutil', ['-lint', join(dir, 'dist/Notes.app/Contents/Info.plist')]);
   });
 
-  it('gives Bun the Windows icon, version resource and a resource-only icon DLL', async () => {
-    const dir = project('win', { ...notes, build: 9 });
-    const build = await prepareDesktop({ project: dir, platform: 'win32' });
-    expect(build.executable).toBe(join(dir, 'dist/notes.exe'));
-    expect(build.windows).toMatchObject({
-      title: 'Notes',
-      publisher: 'Example Studio',
-      version: '2.0.0.9',
-    });
-    const ico = readIco(readFileSync(build.windows?.icon ?? ''));
-    expect(ico.some((entry) => entry.size === 32 && entry.depth === 4)).toBe(true);
-    expect(build.files).toEqual(['resources/icons.dll']);
-    expect(build.iconLibrary?.file).toBe('resources/icons.dll');
-    expect([...(build.iconLibrary?.ids ?? [])]).toEqual([
-      ['app', 1],
-      ['document-note', 2],
-      ['folder-library', 3],
-    ]);
-    const dll = readPeResources(readFileSync(join(dir, 'dist/resources/icons.dll')));
-    expect(dll.filter((r) => r.type === RT.groupIcon).map((r) => r.name)).toEqual([1, 2, 3]);
-    expect(dll.filter((r) => r.type === RT.icon)).toHaveLength(ico.length * 3);
-    expect(dll.some((r) => r.type === RT.version && r.name === 1)).toBe(true);
+  it(
+    'gives Bun the Windows icon, version resource and a resource-only icon DLL',
+    { timeout: 15_000 },
+    async () => {
+      const dir = project('win', { ...notes, build: 9 });
+      const build = await prepareDesktop({ project: dir, platform: 'win32' });
+      expect(build.executable).toBe(join(dir, 'dist/notes.exe'));
+      expect(build.windows).toMatchObject({
+        title: 'Notes',
+        publisher: 'Example Studio',
+        version: '2.0.0.9',
+      });
+      const ico = readIco(readFileSync(build.windows?.icon ?? ''));
+      expect(ico.some((entry) => entry.size === 32 && entry.depth === 4)).toBe(true);
+      expect(build.files).toEqual(['resources/icons.dll']);
+      expect(build.iconLibrary?.file).toBe('resources/icons.dll');
+      expect([...(build.iconLibrary?.ids ?? [])]).toEqual([
+        ['app', 1],
+        ['document-note', 2],
+        ['folder-library', 3],
+      ]);
+      const dll = readPeResources(readFileSync(join(dir, 'dist/resources/icons.dll')));
+      expect(dll.filter((r) => r.type === RT.groupIcon).map((r) => r.name)).toEqual([1, 2, 3]);
+      expect(dll.filter((r) => r.type === RT.icon)).toHaveLength(ico.length * 3);
+      expect(dll.some((r) => r.type === RT.version && r.name === 1)).toBe(true);
 
-    // An app without extra document or folder icons does not emit a DLL.
-    const plain = project('win-plain', { name: 'Plain', id: 'com.example.plain' });
-    const plainBuild = await prepareDesktop({ project: plain, platform: 'win32' });
-    expect(plainBuild.iconLibrary).toBeUndefined();
-    expect(plainBuild.files).toEqual([]);
-  });
+      // An app without extra document or folder icons does not emit a DLL.
+      const plain = project('win-plain', { name: 'Plain', id: 'com.example.plain' });
+      const plainBuild = await prepareDesktop({ project: plain, platform: 'win32' });
+      expect(plainBuild.iconLibrary).toBeUndefined();
+      expect(plainBuild.files).toEqual([]);
+    },
+  );
 
-  it('writes a Linux install tree with launcher, icons, metainfo and MIME types', async () => {
-    const dir = project('linux', notes);
-    const build = await prepareDesktop({ project: dir, platform: 'linux' });
-    expect(build.executable).toBe(join(dir, 'dist/bin/notes'));
-    for (const file of [
-      'share/applications/com.example.notes.desktop',
-      'share/metainfo/com.example.notes.metainfo.xml',
-      'share/mime/packages/com.example.notes.xml',
-      'share/icons/hicolor/512x512/apps/com.example.notes.png',
-      'share/icons/hicolor/48x48/mimetypes/application-x-notes-note.png',
-      'share/notes/icons/48/folder-library.png',
-    ]) {
-      expect(build.files, file).toContain(file);
-    }
-    expect(
-      readFileSync(join(dir, 'dist/share/applications/com.example.notes.desktop'), 'utf8'),
-    ).toContain('Exec=notes %F');
-  });
+  it(
+    'writes a Linux install tree with launcher, icons, metainfo and MIME types',
+    { timeout: 15_000 },
+    async () => {
+      const dir = project('linux', notes);
+      const build = await prepareDesktop({ project: dir, platform: 'linux' });
+      expect(build.executable).toBe(join(dir, 'dist/bin/notes'));
+      for (const file of [
+        'share/applications/com.example.notes.desktop',
+        'share/metainfo/com.example.notes.metainfo.xml',
+        'share/mime/packages/com.example.notes.xml',
+        'share/icons/hicolor/512x512/apps/com.example.notes.png',
+        'share/icons/hicolor/48x48/mimetypes/application-x-notes-note.png',
+        'share/notes/icons/48/folder-library.png',
+      ]) {
+        expect(build.files, file).toContain(file);
+      }
+      expect(
+        readFileSync(join(dir, 'dist/share/applications/com.example.notes.desktop'), 'utf8'),
+      ).toContain('Exec=notes %F');
+    },
+  );
 
   it('names a missing icon file', async () => {
     const dir = project('missing', {

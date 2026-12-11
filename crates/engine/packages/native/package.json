@@ -82,6 +82,7 @@
     "version": "napi version"
   },
   "dependencies": {
+    "@kgx/log": "workspace:^",
     "eventsource-parser": "^4.1.0",
     "zod": "^4.4.3"
   },

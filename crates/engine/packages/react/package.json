@@ -87,6 +87,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@kgx/log": "workspace:^",
     "@kgx/native": "workspace:^",
     "react-reconciler": "^0.33.0"
   },

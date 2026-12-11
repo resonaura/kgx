@@ -94,7 +94,7 @@ pub struct EmbeddedKazumiGXRenderer {
 
 impl EmbeddedKazumiGXRenderer {
     pub fn new(event_callback: Option<EventCallback>) -> Self {
-        let _ = env_logger::try_init();
+        crate::logging::init_logging();
         Self {
             event_callback: Mutex::new(event_callback),
             tree: Arc::new(Mutex::new(RetainedTree::new())),

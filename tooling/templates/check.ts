@@ -64,10 +64,17 @@ function stageNative(packs: string): string {
   const stage = join(packs, 'native');
   const manifest = JSON.parse(readFileSync(join(NATIVE, 'package.json'), 'utf8')) as {
     files: string[];
+    dependencies?: Record<string, string>;
   };
   const addons = readdirSync(NATIVE).filter((file) => file.endsWith('.node'));
   if (!addons.length) throw new Error('Build the engine first: no .node addon in @kgx/native.');
   manifest.files = [...manifest.files.filter((file) => file !== 'wasm'), ...addons];
+  // The staged copy sits outside the workspace, so rewrite `workspace:` ranges; overrides replace them.
+  if (manifest.dependencies) {
+    for (const [dep, range] of Object.entries(manifest.dependencies)) {
+      if (range.startsWith('workspace:')) manifest.dependencies[dep] = '*';
+    }
+  }
   // Notices the release copies in (LICENSE-RUNTIME-APACHE) are absent locally.
   for (const file of manifest.files.filter((name) => existsSync(join(NATIVE, name)))) {
     cpSync(join(NATIVE, file), join(stage, file), { recursive: true });

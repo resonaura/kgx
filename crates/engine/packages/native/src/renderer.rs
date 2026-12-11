@@ -1419,7 +1419,7 @@ impl KazumiGXRenderer {
 
     #[napi(constructor)]
     pub fn new(event_callback: Option<ThreadsafeFunction<EventPayload>>) -> Self {
-        let _ = env_logger::try_init();
+        crate::logging::init_logging();
         Self {
             event_callback: Mutex::new(event_callback.map(Arc::new)),
             tree: Arc::new(Mutex::new(RetainedTree::new())),

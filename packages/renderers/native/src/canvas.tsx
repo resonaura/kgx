@@ -5,8 +5,11 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { createLogger } from '@kgx/log';
 import type { StyleDesc } from '@kgx/react';
 import type { HostCanvasProps } from '@kgx/host';
+
+const canvasLog = createLogger('canvas');
 
 export const CANVAS_MISSING_MESSAGE =
   'KGX renderer: canvases need @kgx/renderer-canvas; spread KGX_CANVAS_HOST into the content host.';
@@ -25,7 +28,7 @@ export function KgxCanvasMissing({
 }) {
   if (!warned) {
     warned = true;
-    console.warn(CANVAS_MISSING_MESSAGE);
+    canvasLog.warn(CANVAS_MISSING_MESSAGE);
   }
   return <div testId={canvas.id} aria-label={canvas.ariaLabel} style={style} />;
 }

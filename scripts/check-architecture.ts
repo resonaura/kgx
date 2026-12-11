@@ -17,12 +17,13 @@ const LAYERS: Readonly<Record<string, number>> = {
   renderers: 5,
   components: 6,
   hosts: 7,
-  // Engine bindings (crates/engine/packages/*) depend on nothing under packages/.
+  // Engine bindings (crates/engine/packages/*) may only depend on layer 0 (`@kgx/log`).
   engine: 1,
   // Applications, examples and benchmarks may use anything; nothing may depend on them.
   apps: 8,
 };
 const PACKAGE_RANK: Readonly<Record<string, number>> = {
+  '@kgx/log': 0,
   '@kgx/shaders': 0,
   '@kgx/ir': 1,
   '@kgx/theme': 3,

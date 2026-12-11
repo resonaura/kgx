@@ -24,6 +24,8 @@ mod diff;
 mod element_tree;
 #[cfg(feature = "embedded-host")]
 pub mod embedded;
+#[cfg(not(target_family = "wasm"))]
+mod logging;
 mod markdown;
 mod motion;
 mod motion_values;

@@ -4,15 +4,24 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-/** Where material diagnostics go. Defaults to the console; apps route it to their own logger. */
+import { createLogger } from '@kgx/log';
+
+/** Where material diagnostics go. Defaults to `@kgx/log`; apps can route it to their own logger. */
 export interface PlatformLogger {
   info(message: string, ...detail: unknown[]): void;
   warn(message: string, ...detail: unknown[]): void;
 }
 
+const defaultLogger = createLogger('materials');
+
+function formatDetail(detail: readonly unknown[]): unknown {
+  if (detail.length === 0) return undefined;
+  return detail.length === 1 ? detail[0] : detail;
+}
+
 const consoleLogger: PlatformLogger = {
-  info: (message, ...detail) => console.info(`[materials] ${message}`, ...detail),
-  warn: (message, ...detail) => console.warn(`[materials] ${message}`, ...detail),
+  info: (message, ...detail) => defaultLogger.info(message, formatDetail(detail)),
+  warn: (message, ...detail) => defaultLogger.warn(message, formatDetail(detail)),
 };
 
 let sink: PlatformLogger = consoleLogger;

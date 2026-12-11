@@ -5,14 +5,14 @@ KGX separates **capability** (what an engine can draw) from **policy** (what a t
 ## Layers (enforced by `scripts/check-architecture.ts`)
 
 ```
-shaders (0) → ir · engine: native, react (1) → platform/* (1) · effects · styles · contracts ·
+log · shaders (0) → ir · engine: native, react (1) → platform/* (1) · effects · styles · contracts ·
   compiler · host (2) → theme (3) → themes/* (4) → renderer-dom · renderer-mobile (5)
   → ui · charts · canvas (6) → renderer-native (6.5) → renderer-canvas (6.6) → terminal (6.7)
   → hosts/* (7) → apps/* · examples/* · benchmarks/* (8)
 ```
 
 `engine` is `crates/engine/packages/{native,react}`: the NAPI/WASM binding and its React
-reconciler. They depend on nothing under `packages/`.
+reconciler. They may depend only on layer-0 packages (`@kgx/log`).
 
 `renderer-native` sits above `ui` because the KGX engine adapter reuses component-level pieces
 (`MediaComposition`, `SelectInput`, `Box`).
@@ -27,6 +27,10 @@ is no longer needed.
 
 ## Packages
 
+- **`@kgx/log`** — unified Haus-style logger (`HH:MM:SS.mmm  LVL  [module]  message`) with
+  256-color ANSI badges and per-module colors, credential redaction, error formatting, throttling,
+  ring-buffer history, live subscriptions, and global sink configuration (`KGX_LOG_LEVEL`,
+  `KGX_LOG_COLOR`, `NO_COLOR`). Zero dependencies; safe in Node, Bun, browser and React Native.
 - **`@kgx/shaders`** — canonical `liquid-glass`, `glass-rim`, `progressive-blur` WGSL and the
   continuous-corner GLSL, the WGSL→GLSL transpiler, and the generated constants
   (`pnpm --filter @kgx/shaders compile:check` proves they are current). Wire ids stay

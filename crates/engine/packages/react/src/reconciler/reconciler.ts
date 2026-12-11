@@ -1,5 +1,6 @@
 import React from "react"
 import type { ReactNode } from "react"
+import { createLogger } from "@kgx/log"
 import ReactReconciler from "react-reconciler"
 import type { OpaqueRoot } from "react-reconciler"
 import { ConcurrentRoot } from "react-reconciler/constants.js"
@@ -115,11 +116,14 @@ export function createRoot(
     }
   }
 
+  const log = createLogger("kgx")
   const onUncaughtError =
     rootEventHandlers.onUncaughtError ??
     ((error: Error) => {
-      console.error(error)
+      log.error("uncaught error", error)
     })
+  const onCaughtError = (error: unknown) => log.error("caught error", error)
+  const onRecoverableError = (error: unknown) => log.error("recoverable error", error)
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   container = (reconciler.createContainer as any)(
@@ -130,8 +134,8 @@ export function createRoot(
     null,
     "",
     onUncaughtError,
-    console.error,
-    console.error,
+    onCaughtError,
+    onRecoverableError,
     null
   )
 

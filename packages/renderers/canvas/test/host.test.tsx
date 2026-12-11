@@ -41,7 +41,11 @@ describe('KGX canvas add-on', () => {
     try {
       expect(root.renderer.findByTestId('surface')).toBeTruthy();
       expect(ready.some((c) => c instanceof KgxCanvasElement)).toBe(true);
-      expect(warn).not.toHaveBeenCalledWith(CANVAS_MISSING_MESSAGE);
+      expect(
+        warn.mock.calls.filter(
+          ([m]) => typeof m === 'string' && m.includes(CANVAS_MISSING_MESSAGE),
+        ),
+      ).toHaveLength(0);
     } finally {
       root.unmount();
     }
@@ -59,6 +63,8 @@ describe('KGX canvas add-on', () => {
       }
     }
     expect(ready).toEqual([]);
-    expect(warn.mock.calls.filter(([m]) => m === CANVAS_MISSING_MESSAGE)).toHaveLength(1);
+    expect(
+      warn.mock.calls.filter(([m]) => typeof m === 'string' && m.includes(CANVAS_MISSING_MESSAGE)),
+    ).toHaveLength(1);
   });
 });

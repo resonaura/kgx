@@ -55,8 +55,9 @@ describe('platform logger', () => {
     applyWindowsAcrylicFallback(window, '10.0.19045', failing);
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(consoleWarn).toHaveBeenCalledWith(
-      '[materials] Windows acrylic fallback unavailable',
-      expect.any(Error),
+      expect.stringMatching(
+        /WRN\s+\[materials\]\s+Windows acrylic fallback unavailable — dwm down/,
+      ),
     );
   });
 });

@@ -131,6 +131,9 @@ importers:
 
   crates/engine/packages/native:
     dependencies:
+      '@kgx/log':
+        specifier: workspace:^
+        version: link:../../../../packages/core/log
       eventsource-parser:
         specifier: ^4.1.0
         version: 4.1.3
@@ -153,6 +156,9 @@ importers:
 
   crates/engine/packages/react:
     dependencies:
+      '@kgx/log':
+        specifier: workspace:^
+        version: link:../../../../packages/core/log
       '@kgx/native':
         specifier: workspace:*
         version: link:../native
@@ -438,6 +444,15 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/core/log:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/core/styles:
     dependencies:
       '@kgx/ir':
@@ -575,6 +590,9 @@ importers:
 
   packages/platform/materials:
     dependencies:
+      '@kgx/log':
+        specifier: workspace:*
+        version: link:../../core/log
       koffi:
         specifier: ^3.3.3
         version: 3.4.1
@@ -591,6 +609,9 @@ importers:
 
   packages/platform/touchbar:
     dependencies:
+      '@kgx/log':
+        specifier: workspace:*
+        version: link:../../core/log
       koffi:
         specifier: ^3.3.3
         version: 3.4.1
@@ -724,6 +745,9 @@ importers:
       '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
+      '@kgx/log':
+        specifier: workspace:*
+        version: link:../../core/log
       '@kgx/react':
         specifier: workspace:*
         version: link:../../../crates/engine/packages/react

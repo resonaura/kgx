@@ -5,7 +5,10 @@ import { lstatSync, chmodSync, unlinkSync } from 'node:fs';
 import { touchBarSocketPath } from './path.js';
 import { touchBarLease } from './lease.js';
 export { touchBarSocketPath } from './path.js';
+import { createLogger } from '@kgx/log';
 import type { TouchBarSnapshot } from '../index.js';
+
+const touchbarLog = createLogger('touchbar');
 
 /** A compositor companion owns DRM/input. KazumiGX never takes over another Touch Bar driver. */
 export function linuxTouchBar(
@@ -83,8 +86,7 @@ export function linuxTouchBar(
   });
   server.once('close', release);
   let retry = false;
-  const warn = (error: Error) =>
-    console.warn('Touch Bar bridge unavailable:', 'code' in error ? error.code : error.message);
+  const warn = (error: Error) => touchbarLog.warn('Touch Bar bridge unavailable', error);
   const listen = () => server.listen(path, () => chmodSync(path, 0o600));
   server.on('error', (error) => {
     if (!closed && !retry && 'code' in error && error.code === 'EADDRINUSE') {
@@ -113,7 +115,7 @@ export function linuxTouchBar(
       });
       return;
     }
-    console.warn('Touch Bar bridge unavailable:', 'code' in error ? error.code : error.message);
+    warn(error);
   });
   listen();
   server.unref();
