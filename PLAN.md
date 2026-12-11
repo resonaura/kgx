@@ -413,8 +413,8 @@ The owner's brief, in short. It binds every agent working on this phase:
     device and Windows/Linux runs NOT VERIFIED.
   - Then the remaining P2 and P3 items from the brief: native toolkit, materials with
     capability detection, haptics, optional FFI (Koffi), embedding, system shells, extensions.
-- [ ] K8.11 Toolkits for other languages (owner, 2026-12-10): Python first, then C++, C#, Go and
-      Rust, and wherever else KGX can reach.
+- [~] K8.11 Toolkits for other languages (owner, 2026-12-10): Python first, then C++, C#, Go and
+  Rust, and wherever else KGX can reach.
   - Python: a UI toolkit and a plotting library for data science and ML. Charts in Mizu by
     default or any KGX theme, static (PNG, SVG, PDF) and realtime; Jupyter display; live
     windows fed from numpy and pandas; an API data scientists can pick up quickly.

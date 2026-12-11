@@ -213,6 +213,11 @@ export class ResolvedTheme<T extends TokenTree = TokenTree> {
     return readToken(this.tokens, path) !== undefined;
   }
 
+  /** Material roles declared in the active material policy. */
+  materialRoles(): readonly string[] {
+    return Object.keys(this.materials);
+  }
+
   /** Material for a surface role: `undefined` = not specified, `null` = explicitly none. */
   material(role: string): MaterialIR | null | undefined {
     if (!(role in this.materials)) return undefined;

@@ -18,6 +18,13 @@ export type {
 } from './theme.js';
 export { ResolvedTheme } from './resolve.js';
 export type { ResolvedComponent, SlotResolution, ThemeSelection } from './resolve.js';
+export {
+  THEME_DATA_SCHEMA_VERSION,
+  exportThemeData,
+  formatExportedColor,
+  resolveThemeColorToSrgb,
+} from './export.js';
+export type { ExportThemeOptions, ExportedColor, ExportedThemeData } from './export.js';
 export { resolveTheme, resolvePreset } from './cache.js';
 export { defineTokens, mergeTokens, readToken } from './tokens.js';
 export type {
