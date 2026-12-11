@@ -237,18 +237,33 @@ style; and KGX's own packaging config for every system and engine instead of
 `electron-builder.yml`. Designs: ADR 0006 (languages), 0007 (app source, modules, IPC, side
 processes), 0008 (packaging). Every new package needs a real consumer (templates, Haus).
 
-- [ ] K9.2 `@kgx/app` (ADR 0007 §1–2): one host port (windows, lifecycle, menus, tray, dialogs,
-      clipboard, notifications, secure storage, appearance, haptics, Touch Bar, updater, file
-      associations, power) with `supported` per OS and engine, adapters for native, Electron,
-      web and mobile built from the existing platform packages. Done when the `desktop` template
-      runs the same `app/` on the native engine and on Electron, and both pass the same tests.
-      Split into slices, each accepted on its own (K9.4 landed first and supplies `platform`):
-  - [ ] K9.2a The port and the native adapter: services for window (title, activate, minimize,
-        zoom, fullscreen, size, insets), clipboard text, notifications, open and save dialogs,
-        secure storage and appearance; each reports `supported` with a reason, and an
-        unsupported call throws `UnsupportedError` naming service, OS and engine. A
-        conformance suite in `@kgx/app/testing` that every adapter runs; `@kgx/app/native`
-        passes it against the engine's test renderer and `@kgx/platform-desktop`.
+- [~] K9.2 `@kgx/app` (ADR 0007 §1–2): one host port (windows, lifecycle, menus, tray, dialogs,
+  clipboard, notifications, secure storage, appearance, haptics, Touch Bar, updater, file
+  associations, power) with `supported` per OS and engine, adapters for native, Electron,
+  web and mobile built from the existing platform packages. Done when the `desktop` template
+  runs the same `app/` on the native engine and on Electron, and both pass the same tests.
+  Split into slices, each accepted on its own (K9.4 landed first and supplies `platform`):
+  - [+] K9.2a The port and the native adapter: services for window (title, activate, minimize,
+    zoom, fullscreen, size, insets), clipboard text, notifications, open and save dialogs,
+    secure storage and appearance; each reports `supported` with a reason, and an
+    unsupported call throws `UnsupportedError` naming service, OS and engine. A
+    conformance suite in `@kgx/app/testing` that every adapter runs; `@kgx/app/native`
+    passes it against the engine's test renderer and `@kgx/platform-desktop`.
+    - `AppHost`, `Support`, `UnsupportedError` and `unavailable*()` services for adapters;
+      `createNativeAppHost` builds each service from the renderer methods it has (the test
+      renderer lacks window chrome and notifications, so those report it), fans notification
+      responses out to every listener, credits notifications to the app id, and registers
+      support with `platform.has()`. The app passes `@kgx/platform-desktop` in for the save
+      panel and the OS keyring (a run-time package lookup fails in `bun build --compile`
+      executables, as a probe showed), so `@kgx/app` has no dependency that pulls the engine
+      into web apps; without it dialogs and secure storage say what to pass. Appearance is unsupported: the engine has no API for it.
+    - Checks: `@kgx/app` 57 tests, with the conformance suite run against a full fake
+      renderer, a partial one, and the engine's real test renderer on macOS, and every entry
+      loaded under Node's type stripping (the CLI runs from source; a parameter property broke
+      it once). A web project built from the template installs neither `@kgx/native` nor
+      `@kgx/platform-desktop`; it still gets koffi through `@kgx/ui` → `@kgx/haptics`, as before.
+    - NOT VERIFIED: the real save panel and OS keyring through `desktop` (tests inject both so they
+      never open a panel or touch the keychain; to verify by hand in K9.2e), a real window.
   - [ ] K9.2b `@kgx/app/electron`: the same services in the main process and a preload bridge
         on `@kgx/host-electron`'s sender-checked IPC, so renderer code calls the port unchanged;
         passes the conformance suite, and on macOS in a real Electron window.
@@ -282,7 +297,11 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
     `pnpm test` 114 files (493 passed, 5 skipped), `pnpm typecheck` 34/34, `pnpm build` 34/34,
     `templates:check --workspace` desktop, web and cross ok. In a generated desktop project, a
     `src/tray.macos.ts` was picked by the dev preload and the build, and `kgx check` passed it
-    and then failed it with the missing export named.
+    and then failed it with the missing export named. CI run 48882620048 then failed the
+    desktop and cross template builds: under Bun, the folder lookup added after the local
+    template check stat'ed `kgx.json/index.macos.tsx` and Bun throws ENOTDIR where Node does not.
+    Fixed (folders only when one exists, ENOTDIR read as absent) with a Bun regression test that
+    fails on the pushed code; every template rechecked afterwards.
   - NOT VERIFIED: Windows and Linux runs of the plugins (CI runs the unit tests on Linux), the
     mobile template on a device, Electron renderer detection in a real Electron window.
 - [ ] K9.5 Native modules (ADR 0007 §5): `@kgx/ffi` over koffi (first prove koffi under Bun) and
