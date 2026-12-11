@@ -8,7 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', async () => (await import('./fake.js')).electron);
 vi.mock('@kgx/platform-materials/linux', () => ({
-  LinuxShellMaterial: class {},
+  // attach() starts it on Linux, so the mock needs the methods the controller calls.
+  LinuxShellMaterial: class {
+    start = vi.fn(async () => undefined);
+    dispose = vi.fn();
+  },
   readLinuxWindowControls: vi.fn(async () => ({ enabled: false })),
   watchKiwiControls: vi.fn(() => () => undefined),
 }));
