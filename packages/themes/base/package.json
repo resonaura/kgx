@@ -37,7 +37,6 @@
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
-        "react-native": "./src/index.ts",
         "default": "./dist/index.js"
       }
     }

@@ -5,8 +5,9 @@
  *
  * Makes the TypeScript packages publishable to the private registry without changing how the
  * workspace resolves them. `exports` keeps pointing at `src` for development; `publishConfig`
- * carries the published shape (types and code from `dist`, React Native still from `src`), which
- * pnpm swaps in when it packs. The engine packages (`@kgx/native`, `@kgx/react`) publish from CI
+ * carries the published shape (types and code from `dist`), which pnpm swaps in when it packs.
+ * React Native resolves `default` too: the sources use NodeNext `.js` specifiers, which a stock
+ * Metro cannot map back to `.ts`. The engine packages (`@kgx/native`, `@kgx/react`) publish from CI
  * with every platform binary and are not touched here.
  *
  *   node tooling/release/manifests.ts <version>   # e.g. 0.1.0-alpha.0
@@ -49,7 +50,6 @@ export function publishedExports(exports: ExportMap): ExportMap {
     const source = entry.types ?? entry.development;
     const next: Conditions = {};
     if (source) next.types = toDist(source, 'd.ts');
-    if (entry['react-native']) next['react-native'] = entry['react-native'];
     for (const [condition, target] of Object.entries(entry)) {
       if (['types', 'development', 'react-native', 'default'].includes(condition)) continue;
       next[condition] = target.startsWith('./src/') ? toDist(target, 'js') : target;

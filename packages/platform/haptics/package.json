@@ -60,17 +60,14 @@
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
-        "react-native": "./src/index.ts",
         "default": "./dist/index.js"
       },
       "./desktop": {
         "types": "./dist/desktop/index.d.ts",
-        "react-native": "./src/desktop/index.ts",
         "default": "./dist/desktop/index.js"
       },
       "./native": {
         "types": "./dist/native/index.d.ts",
-        "react-native": "./src/native/index.ts",
         "default": "./dist/native/index.js"
       }
     }

@@ -43,12 +43,10 @@
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
-        "react-native": "./src/index.ts",
         "default": "./dist/index.js"
       },
       "./controls": {
         "types": "./dist/controls.d.ts",
-        "react-native": "./src/controls.ts",
         "default": "./dist/controls.js"
       }
     }

@@ -64,22 +64,18 @@
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
-        "react-native": "./src/index.ts",
         "default": "./dist/index.js"
       },
       "./desktop": {
         "types": "./dist/desktop/index.d.ts",
-        "react-native": "./src/desktop/index.ts",
         "default": "./dist/desktop/index.js"
       },
       "./linux": {
         "types": "./dist/linux/index.d.ts",
-        "react-native": "./src/linux/index.ts",
         "default": "./dist/linux/index.js"
       },
       "./react": {
         "types": "./dist/react.d.ts",
-        "react-native": "./src/react.tsx",
         "default": "./dist/react.js"
       }
     }
