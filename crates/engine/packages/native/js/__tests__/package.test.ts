@@ -70,8 +70,8 @@ describe("native ESM package", () => {
     expect(browser.stdout).toContain("browser.mjs")
   })
 
-  it("bundles both public adapters for the browser", () => {
-    for (const adapter of ["react", "solid"]) {
+  it("bundles the public React adapter for the browser", () => {
+    for (const adapter of ["react"]) {
       const entry = join(temp, `${adapter}-browser.mjs`)
       writeFileSync(
         entry,

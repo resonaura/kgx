@@ -6,17 +6,32 @@
  * Checks the `kgx create` templates end to end: creates each one in a temporary directory with
  * the CLI from source, installs it from the registries, and runs its `build` script (or
  * `typecheck` where it has no build). Needs the network; not part of `pnpm check`.
+ * `--workspace` installs the workspace's own packages as built (`pnpm build`) instead of a
+ * release: every package packed as it would publish, `@kgx/native` with the locally built
+ * engine inside. That checks a template before its KGX changes are released.
  *
  *   pnpm templates:check                          # every template, latest KGX release
  *   pnpm templates:check --kgx-version 0.1.0-alpha.2 --template web --keep
+ *   pnpm templates:check --workspace --template desktop
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { TEMPLATES, isTemplateName } from '../../apps/cli/src/scaffold/template.ts';
+import { packageDirs } from '../release/manifests.ts';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const REGISTRY = 'https://npm.rsnra.com/';
@@ -31,32 +46,78 @@ function sh(command: string, args: readonly string[], cwd: string): string {
   return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+const NATIVE = join(ROOT, 'crates/engine/packages/native');
+const ENGINE_REACT = join(ROOT, 'crates/engine/packages/react');
+
+function pack(dir: string, packs: string): { name: string; filename: string } {
+  return JSON.parse(sh('pnpm', ['pack', '--json', '--pack-destination', packs], dir)) as {
+    name: string;
+    filename: string;
+  };
+}
+
+/**
+ * `@kgx/native` as an installed copy would look, with the locally built engine beside its loader
+ * (releases ship it in a platform package instead). The browser build is left out.
+ */
+function stageNative(packs: string): string {
+  const stage = join(packs, 'native');
+  const manifest = JSON.parse(readFileSync(join(NATIVE, 'package.json'), 'utf8')) as {
+    files: string[];
+  };
+  const addons = readdirSync(NATIVE).filter((file) => file.endsWith('.node'));
+  if (!addons.length) throw new Error('Build the engine first: no .node addon in @kgx/native.');
+  manifest.files = [...manifest.files.filter((file) => file !== 'wasm'), ...addons];
+  // Notices the release copies in (LICENSE-RUNTIME-APACHE) are absent locally.
+  for (const file of manifest.files.filter((name) => existsSync(join(NATIVE, name)))) {
+    cpSync(join(NATIVE, file), join(stage, file), { recursive: true });
+  }
+  writeFileSync(join(stage, 'package.json'), JSON.stringify(manifest, null, 2));
+  return stage;
+}
+
+/** pnpm overrides that point every `@kgx` package at the workspace. */
+function workspaceOverrides(packs: string): string {
+  mkdirSync(packs, { recursive: true });
+  const dirs = packageDirs().filter((dir) => !dir.endsWith('/apps/cli'));
+  const lines = [...dirs, ENGINE_REACT, stageNative(packs)].map((dir) => {
+    const packed = pack(dir, packs);
+    return `  '${packed.name}': ${JSON.stringify(`file:${packed.filename}`)}`;
+  });
+  return `overrides:\n${lines.join('\n')}\n`;
+}
+
 function main(): number {
   const { values } = parseArgs({
     options: {
       'kgx-version': { type: 'string' },
       template: { type: 'string', multiple: true },
       keep: { type: 'boolean' },
+      workspace: { type: 'boolean' },
     },
   });
-  const version =
-    values['kgx-version'] ??
-    sh('pnpm', ['view', '@kgx/ui@latest', 'version', `--registry=${REGISTRY}`], ROOT).trim();
+  const version = values.workspace
+    ? '0.0.0-workspace'
+    : (values['kgx-version'] ??
+      sh('pnpm', ['view', '@kgx/ui@latest', 'version', `--registry=${REGISTRY}`], ROOT).trim());
   const templates = values.template ?? Object.keys(TEMPLATES);
   const work = mkdtempSync(join(tmpdir(), 'kgx-templates-'));
+  const overrides = values.workspace ? workspaceOverrides(join(work, 'packs')) : undefined;
+  const source = values.workspace ? 'the workspace' : `KazumiGX ${version}`;
   let failures = 0;
   for (const template of templates) {
     if (!isTemplateName(template)) throw new Error(`Unknown template "${template}".`);
     const dir = join(work, template);
     try {
       sh(process.execPath, [...CLI, 'create', dir, '-t', template, '--kgx-version', version], work);
+      if (overrides) appendFileSync(join(dir, 'pnpm-workspace.yaml'), overrides);
       sh('pnpm', ['install'], dir);
       const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
         scripts?: Record<string, string>;
       };
       const script = manifest.scripts?.build ? 'build' : 'typecheck';
       sh('pnpm', ['run', script], dir);
-      console.log(`ok   ${template}: install, ${script} (KazumiGX ${version})`);
+      console.log(`ok   ${template}: install, ${script} (${source})`);
     } catch (error) {
       failures += 1;
       const output = error as { stdout?: string; stderr?: string; message?: string };

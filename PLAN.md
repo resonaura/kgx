@@ -44,9 +44,22 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   packages, engine binaries included, go out through `.github/workflows/release.yml` (engine
   matrix: macOS arm64/x64, Linux x64/arm64, Windows x64/arm64; `linkedit.ts` on darwin;
   `build:web`). Published: 0.1.0-alpha.0 (from `bc6a06a`) and 0.1.0-alpha.1 (release run
-  48681171974, from `697a5e8`). Consumers: `.npmrc` `@kgx:registry=https://npm.rsnra.com/`
+  48681171974, from `697a5e8`) and 0.1.0-alpha.2 (run 48713087822, from `83b797a`: the first
+  Apache-2.0 release; all 35 packages checked on the registry, `latest` points at it). The
+  run's own tag push was refused (the token may not tag a commit that is no longer main's tip
+  when its history touches a workflow); `v0.1.0-alpha.2` was pushed by hand and the step now
+  tags through the refs API, unproven until the next release. Consumers: `.npmrc`
+  `@kgx:registry=https://npm.rsnra.com/`
 - [ ] K0.6 CI on push and pull request: TS gate (`pnpm check`), Rust check, `pnpm bench:check`,
-      legacy Windows. Only the release workflow exists today
+      legacy Windows, `pnpm engine:test` on a built engine, `pnpm templates:check --workspace`.
+      Only the release workflow exists today
+- [ ] K0.10 Engine JS tests (`pnpm engine:test`). The 4 `@kgx/native` and 38 `@kgx/react` test
+      files never ran after extraction: the root Vitest config's include list swallowed them.
+      Both packages now have their own config (2026-12-10). On a fresh macOS arm64 engine build
+      `@kgx/native` passes 23/23 and `@kgx/react` 542/550. Failing, to triage before CI:
+      `registerFont` has no effect (fonts ×3, the word keeps a fallback font's width), the img
+      bgra-equals-rgba screenshot, frame-loop display-link wakes and the occluded-window
+      fallback, a mouseMove capture case, and once a lab-alpha colour timeout
 - [+] K0.7 Short names: npm scope `@kgx/*`, CLI `kgx`, native binary `kgx-native`, WASM bundle
   `kgx-web`, repository `resonaura/kgx`. The product stays KazumiGX (prose, `KazumiGX*` types,
   internal ids, the updater cache directory). Dated history keeps the old names
@@ -377,8 +390,14 @@ The owner's brief, in short. It binds every agent working on this phase:
     included, never overwrites; `@kgx/cli` joins the release. `pnpm templates:check` creates,
     installs and builds each template (web and empty pass on alpha.1; the web app renders and
     counts in a browser).
-  - [ ] Templates `desktop` (native engine under Bun, `@kgx/native/bun` compile plugin moved
-        from Haus), `mobile` (Expo) and `cross`; `kgx platform add`.
+  - [+] Template `desktop` (2026-12-10): `render()` from `@kgx/react` in a native window,
+    `bun --hot` in development, `bun build --compile` through the new `@kgx/native/bun` plugin
+    (moved from Haus's build script). `pnpm templates:check --workspace` packs the workspace
+    with the locally built engine; the desktop template installs, typechecks and compiles, and
+    the executable opens its window and mounts (macOS arm64; the window was not inspected by
+    eye). Windows and Linux NOT VERIFIED. Haus switches to `@kgx/native/bun` once a release
+    carries it.
+  - [ ] Templates `mobile` (Expo) and `cross`; `kgx platform add`.
   - `kgx init` adds KGX to an existing project; `kgx add <feature>` (theme, haptics, touchbar,
     charts, terminal, `retro` kept out of modern bundles); `kgx platform add <platform>`.
   - Then the remaining P2 and P3 items from the brief: native toolkit, materials with

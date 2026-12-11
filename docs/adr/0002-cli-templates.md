@@ -51,7 +51,9 @@ desktop runs `@kgx/react`'s `render()` on the `@kgx/native` engine under Bun; mo
 - The release workflow publishes `apps/cli` too; `tooling/release/manifests.ts` must include it.
 - The README gains a quick start built on `kgx create`.
 - Templates change with releases; their integration tests guard them.
-- The desktop template follows Haus: `bun --conditions=development src/main.tsx` in
-  development and `bun build --compile` for a single executable. Compiling needs a Bun plugin
-  that embeds the `@kgx/native` addon; Haus keeps it in its own build script, so it moves into
-  KGX (`@kgx/native/bun`) and Haus switches to it. Signing and installers come later.
+- The desktop template follows Haus: Bun runs `src/main.tsx` (`bun --hot` in development) and
+  `bun build --compile` makes a single executable. Compiling needs a Bun plugin that embeds the
+  `@kgx/native` addon; it moved from Haus's build script into KGX (`@kgx/native/bun`), and Haus
+  switches to it once a release carries it. Signing and installers come later.
+- `pnpm templates:check --workspace` packs the workspace (the engine with the local build) so a
+  template can be checked before the KGX changes it needs are released.

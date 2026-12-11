@@ -27,6 +27,11 @@ export const TEMPLATES = {
     layers: ['shared', 'web'],
     start: 'dev',
   },
+  desktop: {
+    summary: 'A native window drawn by the KazumiGX engine, run and compiled with Bun',
+    layers: ['shared', 'desktop'],
+    start: 'dev',
+  },
   empty: {
     summary: 'KGX dependencies and the shared app, no target yet',
     layers: ['shared', 'empty'],

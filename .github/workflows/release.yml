@@ -218,7 +218,12 @@ jobs:
         name: Tag the released commit
         env:
           VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Apps that build KGX sources (the legacy Windows host) pin this tag.
-          git tag "v$VERSION" "$GITHUB_SHA"
-          git push origin "refs/tags/v$VERSION"
+          # Apps that build KGX sources (the legacy Windows host) pin this tag. `git push` with this
+          # token is refused once the commit is no longer main's tip and its history touches a
+          # workflow (v0.1.0-alpha.2); the refs API is the suggested alternative, not yet proven here.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA" || {
+            echo "::error::Published, but not tagged. Tag it: git tag v$VERSION $GITHUB_SHA && git push origin refs/tags/v$VERSION"
+            exit 1
+          }

@@ -19,6 +19,7 @@
     "rust:check": "node scripts/cargo.ts crates/engine/packages/native check --release --lib --features kgx_platform/runtime_shaders",
     "bench:check": "node scripts/check-bench.ts",
     "templates:check": "node tooling/templates/check.ts",
+    "engine:test": "pnpm --filter @kgx/native --filter @kgx/react --sequential test",
     "legacy:verify:win95": "node packages/hosts/legacy/verify/verify-pe-win95.mjs",
     "legacy:verify:xp": "node packages/hosts/legacy/verify/verify-pe-xp.mjs",
     "build:native": "turbo run build --filter=@kgx/native --filter=@kgx/react",
