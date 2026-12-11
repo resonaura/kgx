@@ -31,6 +31,7 @@ fn etagere_point_to_device(point: etagere::Point) -> Point<DevicePixels> {
 pub struct WgpuAtlas {
     state: Mutex<WgpuAtlasState>,
     has_tile_mutations: AtomicBool,
+    glyph_generation: kgx::AtlasGlyphGeneration,
 }
 
 struct PendingUpload {
@@ -86,6 +87,7 @@ impl WgpuAtlas {
                 reset_epoch: 0,
             }),
             has_tile_mutations: AtomicBool::new(false),
+            glyph_generation: kgx::AtlasGlyphGeneration::default(),
         }
     }
 
@@ -130,6 +132,7 @@ impl WgpuAtlas {
         lock.tile_generations.clear();
         lock.reset_epoch = lock.reset_epoch.wrapping_add(1);
         self.has_tile_mutations.store(true, Ordering::Relaxed);
+        self.glyph_generation.bump();
     }
 
     /// Handles device lost by clearing all textures and cached tiles.
@@ -145,6 +148,7 @@ impl WgpuAtlas {
         lock.tile_generations.clear();
         lock.reset_epoch = lock.reset_epoch.wrapping_add(1);
         self.has_tile_mutations.store(true, Ordering::Relaxed);
+        self.glyph_generation.bump();
     }
 }
 
@@ -200,6 +204,7 @@ impl PlatformAtlas for WgpuAtlas {
         let Some(tile) = lock.tiles_by_key.remove(key) else {
             return;
         };
+        self.glyph_generation.bump_if_glyph(key);
         let id = tile.texture_id;
         lock.bump_tile_generation(id, tile.tile_id);
         self.has_tile_mutations.store(true, Ordering::Relaxed);
@@ -221,6 +226,10 @@ impl PlatformAtlas for WgpuAtlas {
                 *texture_slot = Some(texture);
             }
         }
+    }
+
+    fn glyph_generation(&self) -> Option<u64> {
+        self.glyph_generation.get()
     }
 }
 
@@ -610,6 +619,53 @@ mod tests {
         atlas.remove(&big_key_a);
         let tile_b = insert(&big_key_b, big);
         assert_eq!(tile_b.texture_id, keeper_tile.texture_id);
+        Ok(())
+    }
+
+    #[test]
+    fn glyph_generation_changes_when_glyph_tiles_go() -> anyhow::Result<()> {
+        let (device, queue) = test_device_and_queue()?;
+        let atlas = WgpuAtlas::new(device, queue, wgpu::TextureFormat::Bgra8Unorm);
+        let glyph = AtlasKey::Glyph(kgx::RenderGlyphParams {
+            font_id: kgx::FontId(1),
+            glyph_id: kgx::GlyphId(42),
+            font_size: kgx::px(14.),
+            subpixel_variant: Default::default(),
+            scale_factor: 2.,
+            is_emoji: false,
+            subpixel_rendering: false,
+            dilation: 0,
+        });
+        let image = AtlasKey::Image(RenderImageParams {
+            image_id: ImageId(1),
+            frame_index: 0,
+        });
+        let size = Size {
+            width: DevicePixels(1),
+            height: DevicePixels(1),
+        };
+        atlas.get_or_insert_with(&glyph, &mut || Ok(Some((size, Cow::Owned(vec![0xff])))))?;
+        atlas.get_or_insert_with(&image, &mut || {
+            Ok(Some((size, Cow::Owned(vec![0, 0, 0, 255]))))
+        })?;
+        let generation = atlas.glyph_generation();
+        assert!(generation.is_some());
+
+        atlas.remove(&image);
+        assert_eq!(
+            atlas.glyph_generation(),
+            generation,
+            "images leave glyph tiles alone"
+        );
+        atlas.remove(&glyph);
+        let removed = atlas.glyph_generation();
+        assert_ne!(removed, generation, "a removed glyph frees its tile");
+        atlas.clear();
+        assert_ne!(
+            atlas.glyph_generation(),
+            removed,
+            "clearing frees every glyph tile"
+        );
         Ok(())
     }
 

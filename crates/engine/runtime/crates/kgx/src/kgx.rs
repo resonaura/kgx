@@ -42,9 +42,9 @@ pub mod profiler;
 pub mod queue;
 mod scene;
 mod shader;
+mod shadow_pulse;
 mod shared_uri;
 mod spring;
-mod shadow_pulse;
 mod style;
 mod styled;
 mod subscription;
@@ -129,14 +129,14 @@ macro_rules! bench_main {
         criterion::criterion_main!($($tokens)*);
     };
 }
-pub use kgx_shared_string::*;
-pub use kgx_util::arc_cow::ArcCow;
 pub use http_client;
 pub use input::*;
 pub use inspector::*;
 pub use interactive::*;
 use key_dispatch::*;
 pub use keymap::*;
+pub use kgx_shared_string::*;
+pub use kgx_util::arc_cow::ArcCow;
 pub use path_builder::*;
 pub use platform::*;
 pub use profiler::*;
@@ -160,6 +160,7 @@ pub use util::{FutureExt, Timeout};
 pub use view::*;
 pub use window::*;
 
+#[cfg(not(target_family = "wasm"))]
 pub use pollster::block_on;
 
 /// The context trait, allows the different contexts in KGX to be used
@@ -395,8 +396,7 @@ mod incremental_state {
         )
     }
 
-    static ACTIVE_STYLE_EPOCH: std::sync::atomic::AtomicU64 =
-        std::sync::atomic::AtomicU64::new(0);
+    static ACTIVE_STYLE_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
     #[inline]
     pub fn bump_active_style_epoch() {

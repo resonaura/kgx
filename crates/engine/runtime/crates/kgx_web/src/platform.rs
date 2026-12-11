@@ -15,7 +15,6 @@ use kgx::{
 };
 use kgx_wgpu::{PreparedWebGraphics, WebBackendPreference, WgpuContext, wgpu};
 use std::{
-    borrow::Cow,
     cell::{Cell, RefCell},
     path::{Path, PathBuf},
     rc::Rc,
@@ -23,16 +22,9 @@ use std::{
 };
 use wasm_bindgen::prelude::*;
 
-static BUNDLED_FONTS: &[&[u8]] = &[
-    include_bytes!("../../../assets/fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf"),
-    include_bytes!("../../../assets/fonts/ibm-plex-sans/IBMPlexSans-Italic.ttf"),
-    include_bytes!("../../../assets/fonts/ibm-plex-sans/IBMPlexSans-SemiBold.ttf"),
-    include_bytes!("../../../assets/fonts/ibm-plex-sans/IBMPlexSans-SemiBoldItalic.ttf"),
-    include_bytes!("../../../assets/fonts/lilex/Lilex-Regular.ttf"),
-    include_bytes!("../../../assets/fonts/lilex/Lilex-Bold.ttf"),
-    include_bytes!("../../../assets/fonts/lilex/Lilex-Italic.ttf"),
-    include_bytes!("../../../assets/fonts/lilex/Lilex-BoldItalic.ttf"),
-];
+/// Browser platform with a configurable text system.
+/// Existing constructors load the bundled fonts. Applications can provide their own
+/// registered fonts with [`Self::new_with_text_system`].
 
 pub struct WebPlatform {
     browser_window: web_sys::Window,
@@ -124,6 +116,21 @@ impl WebPlatform {
         allow_multi_threading: bool,
         backend_preference: WebBackendPreference,
     ) -> Self {
+        Self::new_with_text_system(
+            allow_multi_threading,
+            backend_preference,
+            crate::fonts::bundled_text_system(),
+        )
+    }
+
+    /// Uses the supplied text system without registering bundled fonts.
+    /// Register application fonts before opening a window. Its fallback family should
+    /// match the application's default text style.
+    pub fn new_with_text_system(
+        allow_multi_threading: bool,
+        backend_preference: WebBackendPreference,
+        text_system: Arc<dyn PlatformTextSystem>,
+    ) -> Self {
         let browser_window =
             web_sys::window().expect("must be running in a browser window context");
         let dispatcher = Arc::new(WebDispatcher::new(
@@ -132,17 +139,6 @@ impl WebPlatform {
         ));
         let background_executor = BackgroundExecutor::new(dispatcher.clone());
         let foreground_executor = ForegroundExecutor::new(dispatcher.clone());
-        let text_system = Arc::new(kgx_wgpu::CosmicTextSystem::new_without_system_fonts(
-            "IBM Plex Sans",
-        ));
-        let fonts = BUNDLED_FONTS
-            .iter()
-            .map(|bytes| Cow::Borrowed(*bytes))
-            .collect();
-        if let Err(error) = text_system.add_fonts(fonts) {
-            log::error!("failed to load bundled fonts: {error:#}");
-        }
-        let text_system: Arc<dyn PlatformTextSystem> = text_system;
         let active_display: Rc<dyn PlatformDisplay> =
             Rc::new(WebDisplay::new(browser_window.clone()));
 

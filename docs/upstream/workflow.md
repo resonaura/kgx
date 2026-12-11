@@ -45,6 +45,10 @@ with `mirrors`; the scanner skips it everywhere by its pull request link.
    measure performance claims with KGX's own benchmarks (`crates/kgx_platform/benches`),
    before and after on the same machine. Fill `kgxFiles`, `tests`, `benchmarks`, set `state` to
    `done`.
+   Benchmark consumers use `kgx_platform/bench-support` (`bench` remains an alias).
+   Run `pnpm bench:check` to reject `test-support` in the resolved normal/build dependency
+   graph. Run benchmark/profiler Rust unit tests with `-- --test-threads=1`: tracing state
+   and frame-event collection are process-global, so these suites interfere in parallel.
 6. Move `lastReviewed` (and `lastIntegrated` when everything up to it is in) to the last commit
    settled, and run `pnpm exec vitest run tooling/upstream`.
 

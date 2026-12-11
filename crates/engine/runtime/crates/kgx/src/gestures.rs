@@ -10,6 +10,11 @@
 //! [`PinchEvent`](crate::PinchEvent)s — so components written against
 //! `on_click` and scroll containers work untouched on mobile.
 
+mod touch;
+mod velocity;
+
+pub(crate) use touch::{RecognizedTouchGesture, TouchGestureRecognizer};
+
 use std::time::Duration;
 
 use web_time::Instant;

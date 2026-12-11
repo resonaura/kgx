@@ -16,6 +16,10 @@ multithreaded = ["dep:wasm_thread", "scheduler/wasm-threads"]
 [lib]
 path = "src/kgx_web.rs"
 
+[[test]]
+name = "ime"
+path = "src/ime_mirror/ranges.rs"
+
 [target.'cfg(target_family = "wasm")'.dependencies]
 kgx.workspace = true
 scheduler.workspace = true

@@ -1,3 +1,5 @@
+mod selection;
+
 use std::rc::Rc;
 
 use kgx::{
@@ -165,6 +167,7 @@ impl WebWindowInner {
             self.register_blur(),
             self.register_pointer_enter(),
         ];
+        handles.extend(self.register_selection_change());
         handles.extend(self.register_visibility_change());
         handles.extend(self.register_appearance_change());
         handles.extend(self.register_fullscreen_change());
@@ -730,7 +733,9 @@ impl WebWindowInner {
                 && let Some(text) = key_char
             {
                 this.with_input_handler(|handler| {
-                    handler.replace_text_in_range(None, &text);
+                    if selection::accepts_edit(handler) {
+                        handler.replace_text_in_range(None, &text);
+                    }
                 });
                 // The character went into the input handler; suppress browser
                 // side-effects for the same keystroke (space scrolling the
@@ -878,11 +883,17 @@ impl WebWindowInner {
                     .range
                     .start
                     .saturating_sub(removed_before_selection)
-                    ..selection.range.end + removed_after_selection;
+                    ..selection.range.end.saturating_add(removed_after_selection);
+                let editable = handler.text_input_editable_range();
+                if !crate::ime_mirror::ranges::contains(editable.as_ref(), &range) {
+                    return false;
+                }
                 handler.replace_text_in_range(Some(range), &inserted_text);
                 true
             });
             if applied != Some(true) {
+                this.ime_mirror.reject_selection_import();
+                this.schedule_ime_mirror_sync();
                 return;
             }
 
@@ -978,8 +989,11 @@ impl WebWindowInner {
             if image_files.is_empty() {
                 if let Some(text) = text {
                     this.with_input_handler(|handler| {
-                        handler.paste(ClipboardItem::new_string(text));
+                        if selection::accepts_edit(handler) {
+                            handler.paste(ClipboardItem::new_string(text));
+                        }
                     });
+                    this.schedule_ime_mirror_sync();
                 }
                 return;
             }
@@ -1007,8 +1021,11 @@ impl WebWindowInner {
                     return;
                 }
                 this.with_input_handler(|handler| {
-                    handler.paste(ClipboardItem { entries });
+                    if selection::accepts_edit(handler) {
+                        handler.paste(ClipboardItem { entries });
+                    }
                 });
+                this.schedule_ime_mirror_sync();
             });
         })
     }
@@ -1027,7 +1044,9 @@ impl WebWindowInner {
             let data = event.data().unwrap_or_default();
             this.is_composing.set(true);
             this.with_input_handler(|handler| {
-                handler.replace_and_mark_text_in_range(None, &data, None);
+                if selection::accepts_edit(handler) {
+                    handler.replace_and_mark_text_in_range(None, &data, None);
+                }
             });
         })
     }
@@ -1044,7 +1063,7 @@ impl WebWindowInner {
                 // editor has already unmarked (keeping the composed text as
                 // committed content); inserting `data` at the selection
                 // would duplicate the word at the new caret position.
-                if handler.marked_text_range().is_some() {
+                if handler.marked_text_range().is_some() && selection::accepts_edit(handler) {
                     handler.replace_text_in_range(None, &data);
                 }
                 handler.unmark_text();

@@ -6,8 +6,9 @@ use crate::{
     WindowBackgroundAppearance, WindowBounds, WindowControlArea, WindowParams,
 };
 use collections::HashMap;
-use kgx_util::ResultExt as _;
+#[cfg(any(test, feature = "test-support"))]
 use image::RgbaImage;
+use kgx_util::ResultExt as _;
 use parking_lot::Mutex;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::{
@@ -41,6 +42,10 @@ pub(crate) struct TestWindowState {
     frame_scheduled: bool,
     frame_callback_pending: bool,
     input_handler: Option<PlatformInputHandler>,
+    #[cfg(any(test, feature = "test-support"))]
+    text_input_configurations: Vec<crate::TextInputConfiguration>,
+    #[cfg(any(test, feature = "test-support"))]
+    reject_next_text_input_configuration: bool,
     is_fullscreen: bool,
     appearance: WindowAppearance,
     external_drag_files: Vec<(PathBuf, bool)>,
@@ -69,6 +74,18 @@ impl HasDisplayHandle for TestWindow {
 }
 
 impl TestWindow {
+    /// Configurations forwarded to this window's input session, in order.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn text_input_configurations(&self) -> Vec<crate::TextInputConfiguration> {
+        self.0.lock().text_input_configurations.clone()
+    }
+
+    /// Rejects one configuration update to exercise the window's retry path.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn reject_next_text_input_configuration(&self) {
+        self.0.lock().reject_next_text_input_configuration = true;
+    }
+
     pub(crate) fn new(
         handle: AnyWindowHandle,
         params: WindowParams,
@@ -103,6 +120,10 @@ impl TestWindow {
             frame_scheduled: false,
             frame_callback_pending: false,
             input_handler: None,
+            #[cfg(any(test, feature = "test-support"))]
+            text_input_configurations: Vec::new(),
+            #[cfg(any(test, feature = "test-support"))]
+            reject_next_text_input_configuration: false,
             is_fullscreen: false,
             appearance: WindowAppearance::Light,
             external_drag_files: Vec::new(),
@@ -255,6 +276,19 @@ impl PlatformWindow for TestWindow {
 
     fn take_input_handler(&mut self) -> Option<PlatformInputHandler> {
         self.0.lock().input_handler.take()
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    fn set_text_input_configuration(
+        &mut self,
+        configuration: crate::TextInputConfiguration,
+    ) -> anyhow::Result<()> {
+        let mut state = self.0.lock();
+        if std::mem::take(&mut state.reject_next_text_input_configuration) {
+            anyhow::bail!("injected text input configuration error");
+        }
+        state.text_input_configurations.push(configuration);
+        Ok(())
     }
 
     fn prompt(
@@ -462,14 +496,17 @@ pub(crate) struct TestAtlasState {
     tiles: HashMap<AtlasKey, AtlasTile>,
 }
 
-pub(crate) struct TestAtlas(Mutex<TestAtlasState>);
+pub(crate) struct TestAtlas(Mutex<TestAtlasState>, crate::AtlasGlyphGeneration);
 
 impl TestAtlas {
     pub fn new() -> Self {
-        TestAtlas(Mutex::new(TestAtlasState {
-            next_id: 0,
-            tiles: HashMap::default(),
-        }))
+        TestAtlas(
+            Mutex::new(TestAtlasState {
+                next_id: 0,
+                tiles: HashMap::default(),
+            }),
+            crate::AtlasGlyphGeneration::default(),
+        )
     }
 }
 
@@ -518,7 +555,13 @@ impl PlatformAtlas for TestAtlas {
 
     fn remove(&self, key: &AtlasKey) {
         let mut state = self.0.lock();
-        state.tiles.remove(key);
+        if state.tiles.remove(key).is_some() {
+            self.1.bump_if_glyph(key);
+        }
+    }
+
+    fn glyph_generation(&self) -> Option<u64> {
+        self.1.get()
     }
 
     fn contains(&self, key: &AtlasKey) -> bool {

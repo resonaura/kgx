@@ -192,8 +192,10 @@ Markers: `[ ]` open · `[~]` in progress · `[+]` implemented by a non-ChatGPT a
   `crates/engine/runtime/crates/kgx_platform`:
   `node scripts/cargo.ts <crate> bench --features bench,runtime_shaders --bench text`.
   Baseline 2026-12-10 on the owner's Mac, before K8.3:
-  `refresh-10` 402 µs, `refresh-40` 1.09 ms per frame (criterion medians). Still to add: layout,
+  `refresh-10` 402 µs, `refresh-40` 1.09 ms per frame (Criterion slope estimates). Still to add: layout,
   paint, image and renderer-parity suites; a CI job with stored baselines.
+  `bench-support` now exposes the real Mac headless path independently of `test-support`;
+  `bench` remains an alias. `pnpm bench:check` guards both feature names (K8.5a).
 
 ## Phase 5 — Haus runs on KGX (owner order 2026-12-10: first this, then K5.3, then Phase 6–7)
 
@@ -401,7 +403,7 @@ The owner's brief, in short. It binds every agent working on this phase:
   `docs/upstream/{ledger.json,workflow.md}`; Claude Code agent `.claude/agents/upstream.md`.
   Checks: `pnpm exec vitest run tooling/upstream` 6 pass; `node tooling/upstream/scan.ts
 --source gpuix` lists 7 commits, `--source zed` 212 GPUI-path commits since the base.
-- [~] K8.3 zed#67917 per-window glyph and font cache, adapted (uncommitted, in the working tree):
+- [+] K8.3 zed#67917 per-window glyph and font cache, adapted (committed locally, not pushed):
   - `kgx/src/text_system/cache.rs`: `WindowGlyphCache` (raster bounds and atlas tile per
     `RenderGlyphParams`, at most 16,384 entries, emptied when the atlas's glyph generation or the
     scale factor changes) and the `WindowTextSystem` font cache (font ids checked against
@@ -418,20 +420,68 @@ The owner's brief, in short. It binds every agent working on this phase:
     `FontMetrics::baseline_offset`. `line.rs` reads metrics through the window's text system.
   - Also fixed: `Window::present_if_needed` was defined twice under feature `bench` (the bench
     build did not compile); `BenchWindowContext::simulate_resize` added.
-  - Next, with `R` = `crates/engine/runtime/crates`: (1) compile and run the kgx tests,
-    `node scripts/cargo.ts $R/kgx test --lib --features test-support -- text_system window`,
-    then all kgx lib tests, `node scripts/cargo.ts $R/kgx_wgpu check` and `pnpm rust:check`. (2) Benchmark: a `before` baseline is saved under
-    `target/criterion` from a clean worktree of `697a5e8` plus only the bench plumbing; run the
-    after numbers with `-- --baseline before`. If the baseline is gone, rebuild it the same way
-    (never measure "before" with the cache in). (3) Fill the ledger entry (`kgxFiles`, `tests`,
-    `benchmarks` with measured numbers only, `state: done`). (4) Commit as `perf(text): ...`.
+  - Verified 2026-12-10: kgx lib 320 tests, Metal atlas 7 tests and wgpu atlas 6 tests
+    pass; GPU atlas tests ran outside the sandbox on the Mac. `pnpm rust:check` passes
+    (local rust-objcopy/LLVM stripping warnings remain). The font-cache regression test
+    checks registration interleaving, preventing an old result from entering a newer cache.
+    `pnpm check` passes outside the sandbox: 96 files, 397 passed, 5 skipped; sandboxed
+    tests cannot access Touch Bar sockets and native macOS services. `git diff --check` passes.
+  - `kgx_platform/benches/text.rs` against the saved `697a5e8` baseline with identical
+    bench plumbing: 50 cells show no significant change; 200 cells improve 15.87% by
+    Criterion means (95% CI -21.20% to -10.65%). Latest measured results and limitations
+    are in `docs/upstream/ledger.json`. An earlier after-run the same day measured -11.2% and
+    -21.0%; that spread is this machine's run-to-run noise, so the final run is reported.
   - Not verified: DirectX, D3D9, soft and Linux headless atlases keep the default `None` (no
     Windows or Linux target here); add generation tracking there when they can be checked.
-- [ ] K8.4 zed#67222 persistent layout nodes: ALREADY IMPLEMENTED in KGX's retained layout
-      (`kgx/src/taffy.rs`). Port the upstream tests KGX lacks: rem size change, element-id reuse,
-      hitbox equality in a randomized fresh-versus-retained comparison.
-- [ ] K8.5 Review the backlog with `node tooling/upstream/scan.ts`, oldest first (212 Zed
-      GPUI-path commits, the `zed-industries/gpui` repository, 7 GPUIX commits); record decisions.
+- [+] K8.4 zed#67222 persistent layout nodes: ALREADY IMPLEMENTED in KGX's retained layout.
+  Added `kgx/src/taffy/retention.rs`: six window-level equivalence tests, including rem
+  size changes and reused element ids. `taffy.rs` compares painted output and hitbox
+  bounds, clips and behavior over 224 seeded changes against fresh windows; test write
+  counts now accumulate across frames. All 320 kgx lib tests pass on macOS; other
+  platforms are not verified.
+- [~] K8.5 Review the backlog with `node tooling/upstream/scan.ts`, oldest first (212 Zed
+  GPUI-path commits, the `zed-industries/gpui` repository, 7 GPUIX commits); record decisions.
+- [+] K8.5a Reviewed the oldest GPUI changes through zed#63244. Adapted benchmark
+  isolation (zed#63039/#63244) across `kgx`, `kgx_apple`, `kgx_macos`, `kgx_platform`;
+  `bench` aliases `bench-support`, which includes real Mac font-kit shaping. Test prompt
+  helpers moved to `kgx/src/platform/test/prompts.rs`; the existing platform file shrank.
+  `scripts/check-bench.ts` / `pnpm bench:check` checks resolved package features for both
+  names and rejects a test-support mutation. `BlockedHttpClient` replaces fake HTTP.
+  Checks 2026-12-10: `pnpm bench:check`, `pnpm rust:check`, canonical and alias benchmark
+  compilation, and both real Metal text scenes (`bench -- --test`) pass. kgx lib with
+  `bench-support,kgx_platform/runtime_shaders` and `-- --test-threads=1`: 380 passed.
+  `pnpm check`: PASS, 96 files / 397 tests passed, 5 skipped; `git diff --check`: PASS.
+  Parallel bench/profiler tests still interfere through process-global tracing (4 failures).
+  Mobile keyboard PR #63220 keeps KGX's synchronous touch/input design; iOS behavior is
+  not verified. Ledger checkpoints advance to #63244; the remaining queue is still open.
+- [+] K8.5b Adapted GPUI input changes #63264/#63271/#63294/#63311. Rust input
+  contracts expose assistance preferences and optional UTF-16 editable regions; web maps
+  attributes only on changes, invalidates uncertain state after an error, and bounds IME
+  context/imports. Selection previews own the mirror until imported or rejected. `blur()`
+  and `disable_focus()` retain their signatures; pending chord observers run after the
+  window update. New helpers/tests: `kgx/src/input/`, `kgx_web/src/ime_mirror/` and
+  `events/selection.rs`; design and support limits: `docs/architecture/input.md`.
+  Checks 2026-12-10: kgx lib 323 passed, native IME helper tests 4 passed, `pnpm rust:check`,
+  WASM `kgx_web check --target wasm32-unknown-unknown --no-default-features`, benchmark
+  compilation and `pnpm bench:check` pass. Browser/device IME conformance is NOT VERIFIED;
+  `pnpm check`: PASS, 96 files / 397 passed, 5 skipped; `git diff --check`: PASS.
+  native assistance policy and JavaScript host input props are unchanged. Ledger reviewed/
+  integrated checkpoints advance to #63311 (GPUI) and #63294 (Zed paths).
+- [+] K8.5c Reviewed and adapted the four GPUI commits after #63311:
+  - #63339 Windows shell discovery: `kgx_util/src/shell.rs` takes its root paths as arguments,
+    so the lookup is tested on every platform; restart fails cleanly without PowerShell.
+  - #63373 touch events: `kgx/src/gestures/{touch,velocity}.rs` and `kgx/src/window/touch.rs`
+    turn raw touches into taps and scrolls with momentum. Time comes from the executor
+    clock, reduce-motion drops momentum, deactivation cancels touches. `kgx_web` keeps its
+    own pointer-event touch path; no KGX platform emits raw touches yet.
+  - #63493 `WebPlatform::new_with_text_system`; existing constructors keep the bundled fonts.
+  - #63484 blocking executor APIs compile out on WebAssembly; quit handlers run async there.
+  - Checks 2026-12-10 (macOS arm64): kgx lib 337 passed; `bench-support` serial 397 passed;
+    kgx_util 3 passed; `kgx_web` wasm32 check, `pnpm bench:check`, `pnpm rust:check` and
+    `git diff --check` pass. NOT VERIFIED: the Windows build, touch hardware, browser fonts.
+  - Ledger checkpoints: GPUI `11259003` (#63484), Zed paths `98c6c140`.
+- [ ] K8.5d Review the next GPUI commits, oldest first: #59572 (macOS prompt on `objc2`),
+      #63505 (scroll physics), #63396 (corgi build), #63533, #63553, #63159, #63561, #63573.
 - [+] K8.6 README "Acknowledgments" section; letter draft `docs/drafts/upstream-thanks.md`
   (not sent; the owner decides).
 - [ ] K8.7 Feature matrix with evidence (`docs/audit/features.md`), then the gap backlog here.
@@ -439,6 +489,8 @@ The owner's brief, in short. It binds every agent working on this phase:
       dependency licences; open questions go to the owner (ADR 0001 stays the owner's decision).
 - [ ] K8.9 Renderer parity and conformance tests across DOM, engine, WASM and React Native;
       dependency isolation (Retro and legacy Windows code out of modern bundles); security review.
+      Include browser IME event ordering and mobile keyboard reopen/dismiss tests; calibrate
+      viewport state before adopting visibility heuristics (K8.5b static review).
 - [ ] K8.10 CLI and templates (P1), then P2 and P3 items from the brief.
 
 ## Publication gates (all required before pushing source or publishing npm)

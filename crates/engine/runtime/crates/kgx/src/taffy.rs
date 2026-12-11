@@ -109,6 +109,9 @@ pub struct TaffyLayoutEngine {
     /// How many nodes the frame being drawn made or wrote to, which is what lays a tree out
     /// again. Tests and perf telemetry read it to check how many layout nodes were mutated.
     pub(crate) writes: usize,
+    /// Writes of the frames before the one being drawn, which tests compare across frames.
+    #[cfg(test)]
+    earlier_writes: usize,
     absolute_layout_bounds: FxHashMap<LayoutId, Bounds<Pixels>>,
     /// Unrounded absolute border-box top-left per-node coordinate in device pixels.
     absolute_outer_origins: FxHashMap<LayoutId, Point<f32>>,
@@ -131,6 +134,8 @@ impl TaffyLayoutEngine {
             uprooted: FxHashSet::default(),
             retain: *RETAIN,
             writes: 0,
+            #[cfg(test)]
+            earlier_writes: 0,
             absolute_layout_bounds: FxHashMap::default(),
             absolute_outer_origins: FxHashMap::default(),
             computed_layouts: FxHashSet::default(),
@@ -139,7 +144,17 @@ impl TaffyLayoutEngine {
     }
 
     pub(crate) fn take_writes(&mut self) -> usize {
+        #[cfg(test)]
+        {
+            self.earlier_writes += self.writes;
+        }
         std::mem::take(&mut self.writes)
+    }
+
+    /// Every write since the engine was made, across frames.
+    #[cfg(test)]
+    pub(crate) fn total_writes(&self) -> usize {
+        self.earlier_writes + self.writes
     }
 
     #[inline]
@@ -158,7 +173,7 @@ impl TaffyLayoutEngine {
                 self.uprooted.clear();
             }
         }
-        self.writes = 0;
+        self.take_writes();
         self.absolute_layout_bounds.clear();
         self.absolute_outer_origins.clear();
         self.computed_layouts.clear();
@@ -1313,6 +1328,17 @@ impl From<Size<Pixels>> for Size<AvailableSpace> {
 }
 
 #[cfg(test)]
+impl TaffyLayoutEngine {
+    /// How many nodes the layout tree holds, kept or not.
+    pub(crate) fn node_count(&self) -> usize {
+        self.taffy.total_node_count()
+    }
+}
+
+#[cfg(test)]
+mod retention;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -1403,12 +1429,14 @@ mod tests {
             div()
                 .flex()
                 .flex_col()
+                .occlude()
                 .gap_2()
                 .p_2()
                 .when(self.recolored, |this| this.text_color(red()))
                 .child(
                     div()
                         .id("title")
+                        .occlude()
                         .w(px(if self.wide { 300. } else { 120. }))
                         .bg(red())
                         .child(SharedString::from(title)),
@@ -1416,6 +1444,7 @@ mod tests {
                 .child(
                     div()
                         .when(self.hidden, |this| this.hidden())
+                        .occlude()
                         .h(px(30.))
                         .bg(green())
                         .child("hidden now and then"),
@@ -1423,6 +1452,7 @@ mod tests {
                 .children((first_row..first_row + 5).map(|row| {
                     div()
                         .id(("row", row))
+                        .occlude()
                         .h(px(20.))
                         .flex()
                         .gap_1()
@@ -1442,7 +1472,7 @@ mod tests {
         cx.update_window(window, |_, window, cx| {
             let arena_clear_needed = window.draw(cx);
             let scene = &window.rendered_frame.scene;
-            let painted = scene
+            let mut painted: Vec<String> = scene
                 .quads
                 .iter()
                 .map(|quad| format!("quad {:?} {:?}", quad.bounds, quad.background))
@@ -1453,6 +1483,13 @@ mod tests {
                     )
                 }))
                 .collect();
+            assert!(!window.rendered_frame.hitboxes.is_empty());
+            painted.extend(window.rendered_frame.hitboxes.iter().map(|hitbox| {
+                format!(
+                    "hitbox {:?} {:?} {:?}",
+                    hitbox.bounds, hitbox.content_mask, hitbox.behavior
+                )
+            }));
             arena_clear_needed.clear(cx);
             painted
         })
@@ -1475,10 +1512,15 @@ mod tests {
         // With retention turned off every frame builds the tree anew, which only the drawing
         // comparison applies to.
         let retained = *RETAIN;
-        // Coprime with the field count, so every field is flipped on and off beside every
-        // setting of its neighbours.
-        for step in 0..Shown::FIELDS * 12 {
-            let field = step * 3 % Shown::FIELDS;
+        use rand::{Rng as _, SeedableRng as _};
+        let mut rng = rand::rngs::StdRng::seed_from_u64(67222);
+        // Visit each field first, then vary their combinations reproducibly.
+        for step in 0..Shown::FIELDS * 32 {
+            let field = if step < Shown::FIELDS {
+                step
+            } else {
+                rng.random_range(0..Shown::FIELDS)
+            };
             let shown = root.update(cx, |shown, cx| {
                 shown.flip(field);
                 cx.notify();

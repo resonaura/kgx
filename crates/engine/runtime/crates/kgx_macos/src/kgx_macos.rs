@@ -22,7 +22,7 @@ pub mod metal_renderer {
         InstanceBufferPool, MetalRenderer, PathRasterizationVertex, PathSprite, SurfaceBounds,
     };
 
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(any(test, feature = "bench-support", feature = "test-support"))]
     pub use kgx_apple::metal_renderer::MetalHeadlessRenderer;
 }
 

@@ -9,10 +9,10 @@ pub mod layer_shell;
 /// Types for configuring parent-anchored popup windows such as menus, dropdowns and tooltips.
 pub mod popup;
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(any(test, feature = "test-support", feature = "bench-support"))]
 mod threaded_dispatcher;
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(any(test, feature = "test-support", feature = "bench-support"))]
 mod test;
 
 #[cfg(all(
@@ -50,7 +50,7 @@ use anyhow::bail;
 use anyhow::{Context as _, Result};
 use async_task::Runnable;
 use futures::channel::oneshot;
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(any(test, feature = "test-support", feature = "bench-support"))]
 use image::RgbaImage;
 use image::codecs::gif::GifDecoder;
 use image::{AnimationDecoder as _, DynamicImage, Frame};
@@ -81,13 +81,13 @@ pub use app_menu::*;
 pub use keyboard::*;
 pub use keystroke::*;
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(any(test, feature = "test-support", feature = "bench-support"))]
 pub(crate) use test::*;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use test::{TestDispatcher, TestScreenCaptureSource, TestScreenCaptureStream};
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(any(test, feature = "test-support", feature = "bench-support"))]
 pub use threaded_dispatcher::ThreadedDispatcher;
 
 #[cfg(all(
@@ -833,6 +833,16 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     fn capslock(&self) -> Capslock;
     fn set_input_handler(&mut self, input_handler: PlatformInputHandler);
     fn take_input_handler(&mut self) -> Option<PlatformInputHandler>;
+    /// Apply preferences for the focused text region. The window forwards only
+    /// changes so that an unchanged frame does not restart a browser IME session.
+    /// Backends without configurable text assistance retain their current policy.
+    /// Return an error when an attempted configuration could not be fully applied.
+    fn set_text_input_configuration(
+        &mut self,
+        _configuration: crate::TextInputConfiguration,
+    ) -> Result<()> {
+        Ok(())
+    }
     /// Records that the current pointer gesture targeted editable text.
     /// Mobile web platforms use this synchronous signal to open the software
     /// keyboard while the browser's user gesture is still active.
@@ -1006,7 +1016,7 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     /// Inform the adapter of updated window bounds.
     fn a11y_update_window_bounds(&self) {}
 
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(any(test, feature = "test-support", feature = "bench-support"))]
     fn as_test(&mut self) -> Option<&mut TestWindow> {
         None
     }
@@ -1021,7 +1031,7 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
 }
 
 /// A renderer for headless windows that can produce real rendered output.
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(any(test, feature = "test-support", feature = "bench-support"))]
 pub trait PlatformHeadlessRenderer {
     /// Render a scene and return the result as an RGBA image.
     fn render_scene_to_image(
@@ -1094,7 +1104,7 @@ pub trait PlatformDispatcher: Send + Sync {
 
     // This cfg must match the `threaded_dispatcher` module's, which implements
     // this method whenever it compiles.
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(any(test, feature = "test-support", feature = "bench-support"))]
     fn as_threaded(&self) -> Option<&ThreadedDispatcher> {
         None
     }
@@ -1375,9 +1385,44 @@ pub trait PlatformAtlas {
 
     fn remove(&self, key: &AtlasKey);
 
-    #[cfg(any(test, feature = "test-support"))]
+    /// A counter that changes whenever a glyph tile is removed or the atlas is cleared.
+    ///
+    /// Windows keep the glyph tiles they painted from frame to frame and drop them when this
+    /// value differs from the one they saw last, so an atlas that frees or moves a glyph tile
+    /// must change it. Each window compares on its own, so one atlas may serve several windows.
+    /// `None`, the default, means the atlas cannot tell, and windows keep glyph tiles for a
+    /// single frame.
+    fn glyph_generation(&self) -> Option<u64> {
+        None
+    }
+
+    #[cfg(any(test, feature = "test-support", feature = "bench-support"))]
     fn contains(&self, _key: &AtlasKey) -> bool {
         false
+    }
+}
+
+/// The counter behind [`PlatformAtlas::glyph_generation`] for an atlas to embed.
+#[doc(hidden)]
+#[derive(Default)]
+pub struct AtlasGlyphGeneration(std::sync::atomic::AtomicU64);
+
+impl AtlasGlyphGeneration {
+    /// Records that glyph tiles may have been freed: the atlas was cleared or lost its device.
+    pub fn bump(&self) {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+    }
+
+    /// Records the removal of `key` when it is a glyph.
+    pub fn bump_if_glyph(&self, key: &AtlasKey) {
+        if matches!(key, AtlasKey::Glyph(_)) {
+            self.bump();
+        }
+    }
+
+    /// The current value, for [`PlatformAtlas::glyph_generation`].
+    pub fn get(&self) -> Option<u64> {
+        Some(self.0.load(std::sync::atomic::Ordering::Acquire))
     }
 }
 
@@ -1755,6 +1800,23 @@ impl PlatformInputHandler {
             })
             .unwrap_or(false)
     }
+
+    /// See [`InputHandler::text_input_configuration`].
+    pub fn text_input_configuration(
+        &mut self,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> crate::TextInputConfiguration {
+        self.handler.text_input_configuration(window, cx)
+    }
+
+    /// See [`InputHandler::text_input_editable_range`].
+    pub fn text_input_editable_range(&mut self) -> Option<Range<usize>> {
+        self.cx
+            .update(|window, cx| self.handler.text_input_editable_range(window, cx))
+            .ok()
+            .flatten()
+    }
 }
 
 /// A struct representing a selection in a text buffer, in UTF16 characters.
@@ -1913,6 +1975,19 @@ pub trait InputHandler: 'static {
         true
     }
 
+    /// The contiguous UTF-16 range that a platform IME may read and edit.
+    ///
+    /// Mirroring platforms keep context inside this range. It should contain the
+    /// current selection; a selection crossing its boundary gets an empty IME
+    /// context instead of exposing text outside the range. `None` is unbounded.
+    fn text_input_editable_range(
+        &mut self,
+        _window: &mut Window,
+        _cx: &mut App,
+    ) -> Option<Range<usize>> {
+        None
+    }
+
     /// Returns whether printable keys should be routed to the IME before keybinding
     /// matching when a non-ASCII input source (e.g. Japanese, Korean, Chinese IME)
     /// is active. This prevents multi-stroke keybindings like `jj` from intercepting
@@ -1923,6 +1998,18 @@ pub trait InputHandler: 'static {
     /// The terminal keeps the default `false` so that raw keys reach the terminal process.
     fn prefers_ime_for_printable_keys(&mut self, _window: &mut Window, _cx: &mut App) -> bool {
         false
+    }
+
+    /// Preferences for platform text assistance, queried every frame.
+    ///
+    /// Implementations should be cheap. Only changed preferences are forwarded
+    /// to the platform, and losing the input handler restores the default.
+    fn text_input_configuration(
+        &mut self,
+        _window: &mut Window,
+        _cx: &mut App,
+    ) -> crate::TextInputConfiguration {
+        crate::TextInputConfiguration::default()
     }
 }
 

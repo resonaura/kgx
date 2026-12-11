@@ -3294,6 +3294,7 @@ name = "kgx_platform"
 version = "0.1.0"
 dependencies = [
  "console_error_panic_hook",
+ "criterion",
  "kgx",
  "kgx_linux",
  "kgx_macos",

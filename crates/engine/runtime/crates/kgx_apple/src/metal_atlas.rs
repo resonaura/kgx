@@ -36,6 +36,7 @@ pub struct MetalAtlas {
     has_retired_tiles: AtomicBool,
     enqueued_scene_seq: AtomicU64,
     gpu_completed_scene_seq: AtomicU64,
+    glyph_generation: kgx::AtlasGlyphGeneration,
 }
 
 impl MetalAtlas {
@@ -58,6 +59,7 @@ impl MetalAtlas {
             has_retired_tiles: AtomicBool::new(false),
             enqueued_scene_seq: AtomicU64::new(0),
             gpu_completed_scene_seq: AtomicU64::new(0),
+            glyph_generation: kgx::AtlasGlyphGeneration::default(),
         }
     }
 
@@ -213,6 +215,7 @@ impl PlatformAtlas for MetalAtlas {
         let Some(tile) = lock.tiles_by_key.remove(key) else {
             return;
         };
+        self.glyph_generation.bump_if_glyph(key);
         let id = tile.texture_id;
         lock.bump_tile_generation(id, tile.tile_id);
         self.has_tile_mutations.store(true, Ordering::Relaxed);
@@ -265,6 +268,10 @@ impl PlatformAtlas for MetalAtlas {
                 }
             }
         }
+    }
+
+    fn glyph_generation(&self) -> Option<u64> {
+        self.glyph_generation.get()
     }
 }
 
@@ -568,6 +575,50 @@ mod tests {
     }
 
     #[test]
+    fn removing_a_glyph_changes_the_glyph_generation() {
+        let atlas = create_atlas().expect("a Metal device is required to test glyph removal");
+        let glyph = AtlasKey::Glyph(kgx::RenderGlyphParams {
+            font_id: kgx::FontId(1),
+            glyph_id: kgx::GlyphId(42),
+            font_size: kgx::px(14.),
+            subpixel_variant: Default::default(),
+            scale_factor: 2.,
+            is_emoji: false,
+            subpixel_rendering: false,
+            dilation: 0,
+        });
+        let glyph_size = Size {
+            width: DevicePixels(3),
+            height: DevicePixels(2),
+        };
+        atlas
+            .get_or_insert_with(&glyph, &mut || {
+                Ok(Some((glyph_size, Cow::Owned(vec![0xff; 6]))))
+            })
+            .expect("allocation should succeed");
+        let image = make_image_key(1, 0);
+        insert_tile(&atlas, &image, glyph_size);
+        let generation = atlas.glyph_generation();
+        assert!(generation.is_some());
+
+        atlas.remove(&image);
+        assert_eq!(
+            atlas.glyph_generation(),
+            generation,
+            "images leave glyph tiles alone"
+        );
+        atlas.remove(&glyph);
+        let removed = atlas.glyph_generation();
+        assert_ne!(removed, generation, "a removed glyph frees its tile");
+        atlas.remove(&glyph);
+        assert_eq!(
+            atlas.glyph_generation(),
+            removed,
+            "nothing was left to remove"
+        );
+    }
+
+    #[test]
     fn test_update_reuses_same_sized_tile() {
         let Some(atlas) = create_atlas() else {
             return;
@@ -694,7 +745,11 @@ mod tests {
             (tile_mem_f1.texture_id, tile_mem_f1.bounds),
             (tile_swap_f1.texture_id, tile_swap_f1.bounds),
         ];
-        for (name, tile) in [("cpu", tile_cpu_f2), ("mem", tile_mem_f2), ("swap", tile_swap_f2)] {
+        for (name, tile) in [
+            ("cpu", tile_cpu_f2),
+            ("mem", tile_mem_f2),
+            ("swap", tile_swap_f2),
+        ] {
             assert!(
                 !frame1_rects.contains(&(tile.texture_id, tile.bounds)),
                 "Frame 2 {name} tile overwrote an in-flight Frame 1 atlas region!"

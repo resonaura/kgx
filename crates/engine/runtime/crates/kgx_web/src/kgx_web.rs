@@ -8,6 +8,7 @@
 mod dispatcher;
 mod display;
 mod events;
+mod fonts;
 mod http_client;
 mod ime_mirror;
 mod keyboard;
@@ -17,9 +18,9 @@ mod window;
 
 pub use dispatcher::WebDispatcher;
 pub use display::WebDisplay;
-pub use kgx_wgpu::WebBackendPreference;
 pub use http_client::{FetchCredentials, FetchHttpClient};
 pub use keyboard::WebKeyboardLayout;
+pub use kgx_wgpu::WebBackendPreference;
 pub use logging::init_logging;
 pub use platform::{WebPlatform, WebWindowError};
 pub use window::WebWindow;

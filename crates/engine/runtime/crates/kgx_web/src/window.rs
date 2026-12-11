@@ -692,6 +692,13 @@ impl PlatformWindow for WebWindow {
         self.inner.state.borrow_mut().input_handler.take()
     }
 
+    fn set_text_input_configuration(
+        &mut self,
+        configuration: kgx::TextInputConfiguration,
+    ) -> anyhow::Result<()> {
+        self.inner.ime_mirror.apply_configuration(&configuration)
+    }
+
     fn request_text_input(&self) {
         self.inner.text_input_requested.set(true);
     }

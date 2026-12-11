@@ -13,6 +13,7 @@ path = "src/kgx_macos.rs"
 
 [features]
 default = ["kgx/default"]
+bench-support = ["kgx/bench-support", "kgx_apple/bench-support"]
 test-support = ["kgx/test-support", "kgx_apple/test-support"]
 runtime_shaders = ["kgx_apple/runtime_shaders"]
 font-kit = ["dep:font-kit"]

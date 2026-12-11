@@ -4,19 +4,24 @@
       "repo": "zed-industries/gpui",
       "branch": "main",
       "paths": [],
-      "foreignPrs": { "from": 10000, "repo": "zed-industries/zed" },
+      "foreignPrs": {
+        "from": 10000,
+        "repo": "zed-industries/zed"
+      },
       "base": {
         "commit": "a625232843494e97afddb61ea64c173459d90c7e",
         "date": "2026-08-26T08:42:18Z",
         "note": "Standalone GPUI; carries Zed's GPUI history. This commit is zed@1d7e5f1d, the base of KGX's runtime."
       },
       "lastReviewed": {
-        "commit": "a625232843494e97afddb61ea64c173459d90c7e",
-        "date": "2026-08-26T08:42:18Z"
+        "commit": "11259003464b43317cfe5355784db5fc10316a68",
+        "date": "2026-08-31T13:35:07Z",
+        "note": "Through #63484: shell discovery, touch recognizer (window side), application web fonts and WebAssembly executor gating adapted; Windows, touch hardware and browser behaviour NOT VERIFIED (see entries)."
       },
       "lastIntegrated": {
-        "commit": "a625232843494e97afddb61ea64c173459d90c7e",
-        "date": "2026-08-26T08:42:18Z"
+        "commit": "11259003464b43317cfe5355784db5fc10316a68",
+        "date": "2026-08-31T13:35:07Z",
+        "note": "Through #63484: shell discovery, touch recognizer (window side), application web fonts and WebAssembly executor gating adapted; Windows, touch hardware and browser behaviour NOT VERIFIED (see entries)."
       }
     },
     "zed": {
@@ -29,12 +34,14 @@
         "note": "Merge base of remorses/zed@gpuix f77e5cfe (UPSTREAM.json), which KGX's runtime was extracted from. Later fixes KGX carries are listed under UPSTREAM.json references."
       },
       "lastReviewed": {
-        "commit": "1d7e5f1d014acf0d288c6d11be93c31fe647e725",
-        "date": "2026-08-26T08:42:18Z"
+        "commit": "98c6c1403b14463d6274b791f5a5471cdb4345f3",
+        "date": "2026-08-31T13:38:42Z",
+        "note": "Through zed@98c6c140 (#63484, GPUI mirror 11259003): touch recognizer, application web fonts and WebAssembly executor gating adapted; touch hardware and browser behaviour NOT VERIFIED (see entries)."
       },
       "lastIntegrated": {
-        "commit": "1d7e5f1d014acf0d288c6d11be93c31fe647e725",
-        "date": "2026-08-26T08:42:18Z"
+        "commit": "98c6c1403b14463d6274b791f5a5471cdb4345f3",
+        "date": "2026-08-31T13:38:42Z",
+        "note": "Through zed@98c6c140 (#63484, GPUI mirror 11259003): touch recognizer, application web fonts and WebAssembly executor gating adapted; touch hardware and browser behaviour NOT VERIFIED (see entries)."
       }
     },
     "gpuix": {
@@ -60,7 +67,9 @@
     {
       "source": "zed",
       "commit": "90549abcfd5520eaa58d135aaf97b76570a3e566",
-      "mirrors": { "gpui": "21b2b3016f170d48ccd739a4db16c18a0e2a6261" },
+      "mirrors": {
+        "gpui": "21b2b3016f170d48ccd739a4db16c18a0e2a6261"
+      },
       "pr": "https://github.com/zed-industries/zed/pull/67222",
       "date": "2026-11-23T22:31:15Z",
       "title": "gpui: Keep layout nodes between frames (#67222)",
@@ -71,35 +80,371 @@
       "summary": "Keeps Taffy nodes between frames, keyed by element-id path and order, and invalidates a node and its ancestors only when layout-affecting style or children change. Measured nodes are still measured every frame; unrequested nodes are kept one frame, then removed.",
       "applicability": "The same problem KGX solved independently in crates/kgx/src/taffy.rs.",
       "overlap": "KGX keeps nodes by the place that requests them (window.rs LayoutKeys), compares style and children by fingerprint instead of field by field, also keeps measured nodes through element memos (Measured::remembered, which upstream leaves to a later PR), handles stretched roots and roots taken from a parent, and can be switched off with KGX_RETAINED_LAYOUT=0. Upstream keeps an unrequested node for one extra frame; KGX releases it at the end of the frame that did not ask for it.",
-      "reason": "Nothing to port: KGX's implementation covers the PR and goes further. Upstream's tests check three cases KGX's tests do not, which are worth porting as tests: a rem size change, element ids reused by different elements, and identical hitboxes between kept and rebuilt windows.",
+      "reason": "Nothing to port in the implementation: KGX's covers the PR and goes further. Upstream's window-level equivalence tests were ported (rem size change, element ids reused by different elements, hidden and shown, a root reused as a child, a root leaving its parent, nodes not piling up when ids change every frame). The existing fresh-versus-retained scene comparison also checks hitbox bounds, clips and behavior over 224 seeded state changes. Porting them showed that KGX's own kept_layout_nodes_lay_out_as_a_fresh_window_does had been failing: Window::draw takes the per-frame write count, so the test's cross-frame count never grew. Tests now read a cumulative count.",
       "kgxFiles": [
         "crates/engine/runtime/crates/kgx/src/taffy.rs",
+        "crates/engine/runtime/crates/kgx/src/taffy/retention.rs",
         "crates/engine/runtime/crates/kgx/src/window.rs"
       ],
-      "tests": "Existing: taffy.rs kept_layout_nodes_lay_out_as_a_fresh_window_does, a_parent_gets_back_a_child_laid_out_as_a_root, a_stretched_root_turned_child_gets_back_its_auto_size.",
+      "tests": "taffy.rs tests (3) and taffy/retention.rs (6, ported): pass. node scripts/cargo.ts crates/engine/runtime/crates/kgx test --lib --features kgx_platform/runtime_shaders: 320 passed, 2026-12-10.",
       "benchmarks": "Not measured against upstream.",
-      "license": "Apache-2.0 (crates/gpui); nothing copied."
+      "license": "Apache-2.0 (crates/gpui); test scenarios adapted in Apache-2.0 crates."
     },
     {
       "source": "zed",
       "commit": "1734436932805c50e79f7961661ca4add705f3ab",
-      "mirrors": { "gpui": "48f1a25e86895326f981b265991bbb5bba805f29" },
+      "mirrors": {
+        "gpui": "48f1a25e86895326f981b265991bbb5bba805f29"
+      },
       "pr": "https://github.com/zed-industries/zed/pull/67917",
       "date": "2026-12-07T13:37:39Z",
       "title": "gpui: Add per-window glyph cache (#67917)",
       "categories": ["PERFORMANCE", "TEXT SYSTEM", "RENDERING"],
       "subsystems": ["text_system", "window", "platform atlas", "metal atlas", "wgpu atlas"],
-      "state": "in progress",
+      "state": "done",
       "decision": "ADAPTED",
-      "summary": "Per-window caches for glyph raster bounds, atlas tiles, font resolution and font metrics, so painting a glyph skips TextSystem's RwLock and the atlas Mutex. Atlases report when a glyph tile was removed or the atlas cleared (take_glyphs_invalidated); the window drops its cache then and on scale-factor changes. 16,384-entry cap.",
+      "summary": "Per-window caches for glyph raster bounds, atlas tiles, font resolution and font metrics, so painting a glyph skips TextSystem's RwLock and the atlas Mutex. Atlases report when a glyph tile was removed or the atlas cleared; the window drops its cache then and on scale-factor changes. 16,384-entry cap.",
       "applicability": "KGX painted every glyph through TextSystem::raster_bounds (upgradable RwLock) and the atlas Mutex on every frame, as upstream did before the PR.",
-      "overlap": "None before this change. KGX culls glyphs outside the content mask between the raster-bounds lookup and the atlas lookup, which upstream does not; the adaptation keeps that order. KGX's PlatformAtlas predates upstream's shared AtlasState, so each atlas tracks invalidation itself.",
-      "reason": "Hot-path lock avoidance with no behaviour change. Adapted rather than copied: kept KGX's culling, gave take_glyphs_invalidated a conservative default (true) for atlases not yet tracking it (DirectX, legacy D3D9 and software atlases, which cannot be compiled on macOS), and invalidated on font registration through a font generation counter.",
-      "kgxFiles": [],
-      "tests": "",
-      "benchmarks": "",
+      "overlap": "None before this change. KGX culls glyphs outside the content mask between the raster-bounds lookup and the atlas lookup, which upstream does not; the adaptation keeps that order, so culled glyphs are never rasterized. KGX's PlatformAtlas predates upstream's shared AtlasState, so each atlas tracks removals itself.",
+      "reason": "Hot-path lock avoidance with no behaviour change. Adapted rather than copied: atlases expose glyph_generation() -> Option<u64> instead of the one-shot take_glyphs_invalidated, so one atlas can serve several windows and each notices removals on its own; the default None keeps glyphs for a single frame in atlases not tracking it yet (DirectX, legacy D3D9 and software, Linux headless: not compiled here, NOT VERIFIED). The font cache sits behind a mutex so WindowTextSystem stays Send + Sync (upstream uses a RefCell). Font registration bumps a font generation that the window checks. The cache is validated before every paint pass (draw_roots and VisualTestContext::draw).",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/src/text_system/cache.rs",
+        "crates/engine/runtime/crates/kgx/src/text_system/cache/tests.rs",
+        "crates/engine/runtime/crates/kgx/src/text_system.rs",
+        "crates/engine/runtime/crates/kgx/src/text_system/line.rs",
+        "crates/engine/runtime/crates/kgx/src/window.rs",
+        "crates/engine/runtime/crates/kgx/src/platform.rs",
+        "crates/engine/runtime/crates/kgx/src/platform/test/window.rs",
+        "crates/engine/runtime/crates/kgx/src/app/test_context.rs",
+        "crates/engine/runtime/crates/kgx_apple/src/metal_atlas.rs",
+        "crates/engine/runtime/crates/kgx_wgpu/src/wgpu_atlas.rs"
+      ],
+      "tests": "text_system/cache/tests.rs (9: tile and bounds reuse, culled glyphs not rasterized, invalidation on glyph removal and scale change, two windows sharing an atlas, untracked atlas, bound, font cache, registration interleaving, Send + Sync); metal_atlas removing_a_glyph_changes_the_glyph_generation; wgpu_atlas glyph_generation_changes_when_glyph_tiles_go. kgx lib 320 passed, kgx_apple metal_atlas 7 passed, kgx_wgpu wgpu_atlas 6 passed, 2026-12-10, macOS arm64 with a Metal device.",
+      "benchmarks": "kgx_platform benches/text.rs (5-column text grid redrawn per frame, IBM Plex Sans 13 px, Metal headless renderer), final verification run on the owner's Mac, 2026-12-10; before = 697a5e8 plus identical bench plumbing only. Criterion slope estimates: refresh-10 (50 cells) 402.15 us -> 400.16 us; refresh-40 (200 cells) 1.0907 ms -> 0.99492 ms. Criterion mean changes: refresh-10 -4.22% (95% CI -11.77% to +3.22%, p=0.32: no significant change); refresh-40 -15.87% (95% CI -21.20% to -10.65%, p<0.05: improved). Aggregate window draw p99 1.423 ms -> 1.170 ms (includes warmup/calibration). Single saved before run and single final after run, 20 samples per scenario; not measured on Windows, Linux or web. An earlier after-run the same day, before the final font-cache changes, measured refresh-10 -11.2% (95% CI -18.0% to -4.6%) and refresh-40 -21.0% (95% CI -26.3% to -15.8%); the gap between the two runs is within this machine's run-to-run spread, so the final run is the reported figure.",
       "license": "Apache-2.0 (crates/gpui); adapted code stays in Apache-2.0 crates.",
-      "ownerReview": "PlatformAtlas gains take_glyphs_invalidated; third-party atlases compile unchanged because of the default."
+      "ownerReview": "PlatformAtlas gains glyph_generation() with a default, so other atlases compile unchanged. WindowTextSystem gains resolve_font and metric methods that shadow TextSystem's through Deref and return the same values."
+    },
+    {
+      "source": "gpui",
+      "commit": "21e22ce8ee81d366085251af2f63894ce1b88e75",
+      "pr": "https://github.com/zed-industries/zed/pull/63220",
+      "date": "2026-08-26T09:49:03Z",
+      "title": "gpui_web: Improve mobile keyboard focus handling (#63220)",
+      "categories": ["BUGFIX", "PLATFORM"],
+      "subsystems": ["web touch input", "IME mirror"],
+      "decision": "SUPERSEDED BY KGX",
+      "state": "done",
+      "summary": "Keeps the mobile software keyboard active across editable taps, blurs the mirror for non-editable controls and cancels iOS touchend defaults separately.",
+      "applicability": "KGX has a browser engine and mobile touch arbitration, but its tap-to-input handshake differs from upstream.",
+      "overlap": "kgx_web/src/events.rs begin_touch/end_touch distinguish a tap from a pan before dispatching input; finish_text_input_request reads the synchronous request_text_input flag and sets readOnly before focus. It does not infer editability from the previous frame input_handler or its bounds.",
+      "reason": "Keep KGX touch arbitration and its synchronous request_text_input handshake instead of replacing it with the upstream mouse-pointer path. The separate iOS touchend cancellation is not assumed necessary or safe without an iOS keyboard test; mobile browser keyboard reopen/dismiss behavior remains NOT VERIFIED under K8.9.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx_web/src/events.rs",
+        "crates/engine/runtime/crates/kgx_web/src/window.rs",
+        "crates/engine/runtime/crates/kgx/src/platform.rs",
+        "crates/engine/runtime/crates/kgx/src/window.rs"
+      ],
+      "tests": "Source comparison only. iOS/Android software keyboard behavior NOT VERIFIED.",
+      "benchmarks": "Not measured; no performance claim.",
+      "license": "Apache-2.0; upstream reviewed, no code copied."
+    },
+    {
+      "source": "gpui",
+      "commit": "30e4fb5555d9e3ff888cfbeba18044e99d1f6575",
+      "mirrors": {
+        "zed": "1f7eae7fb753be69ac8cd80575daf43103c85883"
+      },
+      "pr": "https://github.com/zed-industries/zed/pull/63039",
+      "date": "2026-08-26T09:51:50Z",
+      "title": "gpui: Separate benchmark support from test support (#63039)",
+      "categories": ["TOOLING", "DEPENDENCY", "PERFORMANCE"],
+      "subsystems": ["bench context", "platform feature isolation", "threaded dispatcher"],
+      "decision": "ADAPTED",
+      "state": "done",
+      "summary": "Introduces bench-support independent of test-support, preserves bench as an alias and replaces the benchmark fake HTTP client with BlockedHttpClient.",
+      "applicability": "KGX benchmark contexts previously enabled leak detection, fake HTTP and test support transitively.",
+      "overlap": "KGX already has the real threaded dispatcher and headless fixture, plus a BenchWindowContext::simulate_resize helper needed when no display reports a size.",
+      "reason": "Gate benchmark-only APIs on bench-support while keeping test APIs behind test-support/cfg(test). Unlike the upstream patch, also exclude the test dispatcher module and PlatformDispatcher::as_test from benchmark builds; the KGX scheduler adapter already gates those paths. Keep simulate_resize on the internal headless window. Scripts check resolved package feature lists, not just feature edges (Cargo omits some root-enabled feature edges). Test prompt state and response helpers moved intact to test/prompts.rs (test-support only); the existing platform file shrinks from 604 to 546 lines.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/Cargo.toml",
+        "crates/engine/runtime/crates/kgx/src/app.rs",
+        "crates/engine/runtime/crates/kgx/src/app/bench_context.rs",
+        "crates/engine/runtime/crates/kgx/src/platform.rs",
+        "crates/engine/runtime/crates/kgx/src/platform/test.rs",
+        "crates/engine/runtime/crates/kgx/src/platform/test/platform.rs",
+        "crates/engine/runtime/crates/kgx/src/platform/test/window.rs",
+        "crates/engine/runtime/crates/kgx/src/platform/threaded_dispatcher.rs",
+        "crates/engine/runtime/crates/kgx/src/profiler.rs",
+        "crates/engine/runtime/crates/kgx/src/window.rs",
+        "scripts/check-bench.ts",
+        "package.json",
+        "crates/engine/runtime/crates/kgx/src/platform/test/prompts.rs"
+      ],
+      "tests": "PASS pnpm bench:check for kgx and kgx_platform, bench-support and bench. Mutation reintroducing test-support was rejected; original manifest restored and guard rerun PASS. PASS kgx --lib --features bench-support,kgx_platform/runtime_shaders -- --test-threads=1: 380 tests. Parallel run: 4 failures from shared global tracing state between existing bench/profiler tests; serial execution is required for this suite.",
+      "benchmarks": "Feature isolation only; no speedup claim. The K8.3 before/after measurements predate this isolation and used the same test-support graph on both sides.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 crates; new repository check script GPL-3.0-or-later.",
+      "ownerReview": "bench remains a compatibility alias for benchmark APIs, but no longer exposes test APIs implicitly. Consumers needing TestAppContext or fake services must explicitly enable test-support. Internal benchmark callers compile with the isolated feature."
+    },
+    {
+      "source": "gpui",
+      "commit": "883b5d1e328c2abddf81ebd8c546e8f1db4e8919",
+      "mirrors": {
+        "zed": "fecc3273ed32643c2ea1b04a74c8780e2c9ffaf8"
+      },
+      "pr": "https://github.com/zed-industries/zed/pull/63244",
+      "date": "2026-08-26T11:00:10Z",
+      "title": "gpui_platform: Expose headless renderer through bench support (#63244)",
+      "categories": ["TOOLING", "DEPENDENCY", "RENDERING"],
+      "subsystems": ["Metal headless renderer", "platform feature propagation"],
+      "decision": "ADAPTED",
+      "state": "done",
+      "summary": "Propagates bench-support through platform, macOS and Metal crates so real headless rendering is available without test-support.",
+      "applicability": "The KGX benchmark macro requests kgx_platform::current_headless_renderer; it must not force a test-support dependency graph.",
+      "overlap": "KGX has a customized Metal compositor and readback path; retain its signatures, pixel formats and cache behavior.",
+      "reason": "Expose only the existing headless renderer APIs and resources under bench-support. Retain KGX real font-kit shaping in the canonical platform feature as well as its bench alias. The Criterion target requires bench-support; lib bench=false excludes the irrelevant libtest benchmark harness while leaving unit tests and their test-support feature intact.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx_apple/Cargo.toml",
+        "crates/engine/runtime/crates/kgx_apple/src/metal_renderer.rs",
+        "crates/engine/runtime/crates/kgx_macos/Cargo.toml",
+        "crates/engine/runtime/crates/kgx_macos/src/kgx_macos.rs",
+        "crates/engine/runtime/crates/kgx_platform/Cargo.toml",
+        "crates/engine/runtime/crates/kgx_platform/src/kgx_platform.rs",
+        "crates/engine/runtime/crates/kgx_platform/benches/text.rs"
+      ],
+      "tests": "PASS kgx_platform check --lib --no-default-features --features bench-support,font-kit,runtime_shaders; PASS check --benches --no-default-features --features bench,runtime_shaders; PASS check --benches --no-default-features --features bench-support,runtime_shaders. PASS pnpm bench:check. PASS kgx_platform bench --no-default-features --features bench-support,runtime_shaders --bench text -- --test: both real Metal text scenes rendered with glyph-count guards.",
+      "benchmarks": "Correctness smoke only (--test), no timing or speedup claim. Mac Metal renderer exercised; Windows/Linux headless rendering NOT VERIFIED.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 crates."
+    },
+    {
+      "source": "gpui",
+      "state": "done",
+      "decision": "ADAPTED",
+      "benchmarks": "Not measured; correctness/API changes, no performance claim.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates.",
+      "commit": "45d6ca0e6183aba366e1e9656c28ded2b3f8b558",
+      "pr": "https://github.com/zed-industries/zed/pull/63264",
+      "date": "2026-08-26T17:57:23Z",
+      "title": "gpui: Text input configuration and web implementation (#63264)",
+      "mirrors": {
+        "zed": "8fc1a8a0c6f40b9bbf7d71997138866a78563486"
+      },
+      "categories": ["API", "TEXT SYSTEM", "PLATFORM"],
+      "subsystems": ["input contracts", "window text assistance", "web IME attributes"],
+      "summary": "Adds focused text-assistance preferences and maps them onto web IME attributes, forwarding only configuration changes.",
+      "applicability": "KGX browser inputs previously disabled assistance unconditionally; custom Rust handlers could not request autocorrect, capitalization or an action-key hint.",
+      "overlap": "Keep KGX synchronous request_text_input and touch tap/pan arbitration. Do not replace it with upstream pointerdown/viewport keyboard-visibility heuristics. Static review of the upstream viewport heuristic: the first sampled height becomes its own maximum, so height >= 0.85 * max does not establish that a keyboard is hidden; an initial visible-keyboard sample can be classified as dismissed. Physical keyboard reopening remains a K8.9 conformance gap, not a verified fix here.",
+      "reason": "Add defaulted methods to EntityInputHandler, InputHandler and PlatformWindow and export TextInputConfiguration, Autocapitalize and TextInputAction. The window re-queries the current handler each draw and resets defaults when it disappears. Unlike upstream, the platform setter returns Result: failed DOM changes are logged and not cached as applied. Attribute initialization errors propagate before attaching the IME element. Keep the original read-only hidden textarea and caret placement. A failed update invalidates the entire cache because a platform may already have applied some attributes; returning to the last successful value is also explicitly reapplied.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/src/input.rs",
+        "crates/engine/runtime/crates/kgx/src/input/configuration.rs",
+        "crates/engine/runtime/crates/kgx/src/input/tests.rs",
+        "crates/engine/runtime/crates/kgx/src/platform.rs",
+        "crates/engine/runtime/crates/kgx/src/platform/test/window.rs",
+        "crates/engine/runtime/crates/kgx/src/window.rs",
+        "crates/engine/runtime/crates/kgx_web/src/ime_mirror.rs",
+        "crates/engine/runtime/crates/kgx_web/src/ime_mirror/configuration.rs",
+        "crates/engine/runtime/crates/kgx_web/src/window.rs",
+        "docs/architecture/input.md"
+      ],
+      "tests": "PASS kgx test --lib --features kgx_platform/runtime_shaders: 323 passed, including 3 input contract cases. Tests cover initial/default/focused preferences, changes only, failure/retry, reverting after a failed update, editable-range forwarding and blur. PASS kgx_web check --target wasm32-unknown-unknown --no-default-features. Browser attribute behavior and physical keyboards NOT VERIFIED. PASS pnpm rust:check (macOS native integration). PASS pnpm check: 96 files, 397 passed, 5 skipped; git diff --check PASS.",
+      "ownerReview": "New Rust input contracts have defaults for existing implementers. Only web maps assistance preferences; native backends keep current policies. JavaScript host props do not yet expose these preferences. PlatformWindow::set_text_input_configuration is fallible in KGX."
+    },
+    {
+      "source": "gpui",
+      "state": "done",
+      "decision": "ADAPTED",
+      "benchmarks": "Not measured; correctness/API changes, no performance claim.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates.",
+      "commit": "b56b9e9ae584cc13a5a14f74aa131c1daf99966c",
+      "pr": "https://github.com/zed-industries/zed/pull/63271",
+      "date": "2026-08-26T21:36:59Z",
+      "title": "gpui: Fix stale pending input when a window is blurred (#63271)",
+      "mirrors": {
+        "zed": "f66ed399cdde86092af8af3dc7b418abf45f37f8"
+      },
+      "categories": ["BUGFIX", "TEXT SYSTEM"],
+      "subsystems": ["pending input", "focus", "app update effects"],
+      "summary": "Clears pending multi-stroke input and defers observer notification when a window is blurred, including when focus is disabled.",
+      "applicability": "KGX Window::blur left raw pending input and observer state behind; active_pending_input merely hid the old focus-bound chord.",
+      "overlap": "KGX already defers pending-input notifications on focus changes. It has public blur() and disable_focus() consumers across the engine and bindings.",
+      "reason": "Preserve both public signatures rather than adopting the upstream App parameter. clear_pending_keystrokes marks a per-window notification flag; App::update_window_id drains it into the existing deferred effect path after the update callback, before restoring the window. Focus/direct notifications consume the flag to avoid duplicate notifications. Removed windows are skipped. No per-update scan of all windows and no application-global queue are added.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/src/app.rs",
+        "crates/engine/runtime/crates/kgx/src/window.rs",
+        "crates/engine/runtime/crates/kgx/src/input/tests.rs",
+        "docs/architecture/input.md"
+      ],
+      "tests": "PASS blur_clears_pending_chords_and_defers_observers: raw pending state is removed, observers run after the update callback exactly once, global chords are also cleared with focus disabled. Full kgx lib 323 passed. Existing key-dispatch/focus tests remain enabled. PASS pnpm rust:check (macOS native integration)."
+    },
+    {
+      "source": "gpui",
+      "state": "done",
+      "decision": "ADAPTED",
+      "benchmarks": "Not measured; correctness/API changes, no performance claim.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates.",
+      "commit": "b9599ecd18aab5df49c9831002e94fff870bb249",
+      "pr": "https://github.com/zed-industries/zed/pull/63294",
+      "date": "2026-08-27T10:13:49Z",
+      "title": "gpui: Add text_edit_editable_range API (#63294)",
+      "mirrors": {
+        "zed": "d84e5d4992bd445b8af8eeaf1717f4cf9c5d5a54"
+      },
+      "categories": ["API", "TEXT SYSTEM", "PLATFORM"],
+      "subsystems": ["editable input regions", "IME mirror bounds", "selection import"],
+      "summary": "Adds an optional UTF-16 editable context range and imports browser IME selection previews into the app.",
+      "applicability": "A browser textarea can expose a whole mirrored context to multi-step IME edits. KGX previously had no bound for that context and no document selectionchange import.",
+      "overlap": "KGX already uses current app selection plus relative UTF-16 edit shapes, and verifies stale window hints against document text. Preserve these safeguards and gesture arbitration.",
+      "reason": "Default None preserves existing handlers. Clamp context to the current region, use empty context for crossing selections, reject reader adjustments crossing a bound, and enforce current bounds during edit/selection imports and direct insertions. Validate adjusted starts in reuse checks. Selection imports require equal endpoint alignments, checked offset arithmetic and app readback; legacy no-op/clamping setters trigger resync. Pure helpers are shared with a native test target, without adding dependencies or changing compiler flags.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/src/input.rs",
+        "crates/engine/runtime/crates/kgx/src/input/tests.rs",
+        "crates/engine/runtime/crates/kgx/src/platform.rs",
+        "crates/engine/runtime/crates/kgx_web/Cargo.toml",
+        "crates/engine/runtime/crates/kgx_web/src/events.rs",
+        "crates/engine/runtime/crates/kgx_web/src/events/selection.rs",
+        "crates/engine/runtime/crates/kgx_web/src/ime_mirror.rs",
+        "crates/engine/runtime/crates/kgx_web/src/ime_mirror/consistency.rs",
+        "crates/engine/runtime/crates/kgx_web/src/ime_mirror/ranges.rs",
+        "docs/architecture/input.md"
+      ],
+      "tests": "PASS kgx_web test --no-default-features --test ime: 4 pure-helper tests covering region edges, crossing selections, UTF-16 surrogate adjustment, overflow and stale alignment. PASS core contract forwarding test and WASM check. Native OS/browser gesture integration NOT VERIFIED. PASS pnpm rust:check (macOS native integration)."
+    },
+    {
+      "source": "gpui",
+      "state": "done",
+      "decision": "ADAPTED",
+      "benchmarks": "Not measured; correctness/API changes, no performance claim.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates.",
+      "commit": "f06abbbcd121c0e2fa49348bff49216bc2ca756b",
+      "pr": "https://github.com/zed-industries/zed/pull/63311",
+      "date": "2026-08-27T13:23:18Z",
+      "title": "gpui: IME race condition bug (#63311)",
+      "categories": ["BUGFIX", "TEXT SYSTEM"],
+      "subsystems": ["IME selection ownership", "deferred mirror sync"],
+      "summary": "Prevents a scheduled mirror sync from overwriting an IME selection move before asynchronous selectionchange imports it.",
+      "applicability": "Adding selection preview imports requires the sync path to yield to a pending preview and recover when it cannot be imported.",
+      "overlap": "KGX already coalesces mirror synchronization after browser gestures and suppresses it during composition. Keep that timing and current-app alignment model.",
+      "reason": "A focused, text-consistent mirror with a changed live selection waits for import. Successful imports adopt browser state only after verifying app readback. Rejected imports force a new sync, consuming a rejection flag once. Unlike upstream, an unfocused mirror never waits for a selectionchange import that will not arrive. New event listeners use the existing listener lifetime handles.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx_web/src/events/selection.rs",
+        "crates/engine/runtime/crates/kgx_web/src/ime_mirror.rs",
+        "crates/engine/runtime/crates/kgx_web/src/ime_mirror/ranges.rs",
+        "docs/architecture/input.md"
+      ],
+      "tests": "PASS a_pending_selection_import_owns_the_mirror_until_adopted_or_rejected and selection alignment/bounds tests (4 total). PASS WASM check. Browser event ordering and physical Gboard/iOS gestures NOT VERIFIED. PASS pnpm rust:check (macOS native integration)."
+    },
+    {
+      "source": "gpui",
+      "commit": "c9cdcc1926ec58f2c01a2c7a54078e3bda8cacb3",
+      "mirrors": {
+        "zed": "4c6c4750d3f87f0b93c937c9bda7b50639c0d07d"
+      },
+      "pr": "https://github.com/zed-industries/zed/pull/63339",
+      "date": "2026-08-28T03:21:39Z",
+      "title": "Improve Windows shell discovery (#63339)",
+      "categories": ["PLATFORM", "BUGFIX"],
+      "subsystems": ["kgx_util shell discovery", "Windows restart"],
+      "state": "done",
+      "decision": "ADAPTED",
+      "summary": "Finds PowerShell in more install locations (.NET global tool, Windows PowerShell in System32), checks for files rather than paths, separates get_powershell (Option) from the system shell, falls back to an absolute cmd.exe path, and makes restart fail cleanly when PowerShell is missing instead of running a cmd.exe with PowerShell arguments.",
+      "applicability": "KGX's kgx_util carried the same discovery code and kgx_windows restarts through it.",
+      "overlap": "KGX also looks in Scoop shims, which it already did.",
+      "reason": "Moved to kgx_util/src/shell.rs with the path logic split into functions that take their roots, so it is tested on every platform; Windows-only lookups stay behind cfg(windows).",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx_util/src/shell.rs",
+        "crates/engine/runtime/crates/kgx_util/src/lib.rs",
+        "crates/engine/runtime/crates/kgx_windows/src/platform.rs"
+      ],
+      "tests": "kgx_util shell tests (2: latest version per channel, MSIX/profile/system paths) pass on macOS. Checks 2026-12-10 (macOS arm64): kgx lib with kgx_platform/runtime_shaders 337 passed; with bench-support serial 397 passed; kgx_util 3 passed; kgx_web check for wasm32-unknown-unknown passes; pnpm rust:check passes. kgx_windows cannot be compiled here (no Windows target installed): the Windows build and restart are NOT VERIFIED.",
+      "benchmarks": "Not applicable.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
+    },
+    {
+      "source": "gpui",
+      "commit": "0f78f78c59eb971abee5007dbd351792e3370856",
+      "mirrors": {
+        "zed": "956a49e4ca8aa4b7c2c293e1414c91f009824ae3"
+      },
+      "pr": "https://github.com/zed-industries/zed/pull/63373",
+      "date": "2026-08-28T17:22:25Z",
+      "title": "gpui: Touch events (#63373)",
+      "categories": ["PLATFORM", "API"],
+      "subsystems": ["gestures", "window input dispatch"],
+      "state": "done",
+      "decision": "ADAPTED",
+      "summary": "A portable recognizer turns raw TouchEvents into taps (synthesized mouse down and up) or pans (scroll events), with release velocity estimation and post-release momentum driven from the frame loop. Upstream also makes the web platform emit raw touches.",
+      "applicability": "KGX's PlatformInput already had a Touch variant, but Window ignored it.",
+      "overlap": "kgx_web has its own pointer-event touch path (tap or pan with touch phases) that KGX's web IME and keyboard handshake rely on; it is kept and does not emit raw TouchEvents, so the two recognizers never see the same touch.",
+      "reason": "Adapted the window side only: kgx/src/gestures/{touch,velocity}.rs and kgx/src/window/touch.rs. Differences from upstream: time comes from the executor clock so tests are deterministic, momentum is dropped under reduce-motion, only one momentum tick is scheduled at a time, and touches cancel when the window deactivates. No KGX platform emits raw touches yet, so on today's platforms this is groundwork for native mobile and automation.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/src/gestures.rs",
+        "crates/engine/runtime/crates/kgx/src/gestures/touch.rs",
+        "crates/engine/runtime/crates/kgx/src/gestures/velocity.rs",
+        "crates/engine/runtime/crates/kgx/src/gestures/touch/tests.rs",
+        "crates/engine/runtime/crates/kgx/src/window/touch.rs",
+        "crates/engine/runtime/crates/kgx/src/window/touch/tests.rs",
+        "crates/engine/runtime/crates/kgx/src/window.rs",
+        "crates/engine/runtime/crates/kgx/src/interactive.rs"
+      ],
+      "tests": "gestures::touch tests (10) and window::touch tests (4) pass. Checks 2026-12-10 (macOS arm64): kgx lib with kgx_platform/runtime_shaders 337 passed; with bench-support serial 397 passed; kgx_util 3 passed; kgx_web check for wasm32-unknown-unknown passes; pnpm rust:check passes. Behaviour on touch hardware is NOT VERIFIED.",
+      "benchmarks": "Not measured.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
+    },
+    {
+      "source": "gpui",
+      "commit": "744fc8f8cf4f60ed8c4be0b24cb1de1451969a62",
+      "mirrors": {
+        "zed": "ef075910c99ce2c8fd07da4174e7c3bb71513f35"
+      },
+      "pr": "https://github.com/zed-industries/zed/pull/63493",
+      "date": "2026-08-31T13:07:22Z",
+      "title": "gpui_web: Let applications provide fonts (#63493)",
+      "categories": ["PLATFORM", "TEXT SYSTEM", "API"],
+      "subsystems": ["kgx_web platform", "fonts"],
+      "state": "done",
+      "decision": "ADAPTED",
+      "summary": "The web platform takes the application's text system instead of always bundling fonts; upstream moves its bundled fonts into the examples.",
+      "applicability": "KGX's WebPlatform constructors always built a CosmicTextSystem with IBM Plex Sans and Lilex.",
+      "overlap": "KGX's browser bundle and demos rely on the bundled fonts.",
+      "reason": "Added WebPlatform::new_with_text_system for applications with their own fonts; the existing constructors keep the bundled fonts (kgx_web/src/fonts.rs), so current users see no change.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx_web/src/fonts.rs",
+        "crates/engine/runtime/crates/kgx_web/src/platform.rs",
+        "crates/engine/runtime/crates/kgx_web/src/kgx_web.rs"
+      ],
+      "tests": "Checks 2026-12-10 (macOS arm64): kgx lib with kgx_platform/runtime_shaders 337 passed; with bench-support serial 397 passed; kgx_util 3 passed; kgx_web check for wasm32-unknown-unknown passes; pnpm rust:check passes. No browser run with application fonts: NOT VERIFIED in a browser.",
+      "benchmarks": "Not applicable.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
+    },
+    {
+      "source": "gpui",
+      "commit": "11259003464b43317cfe5355784db5fc10316a68",
+      "mirrors": {
+        "zed": "98c6c1403b14463d6274b791f5a5471cdb4345f3"
+      },
+      "pr": "https://github.com/zed-industries/zed/pull/63484",
+      "date": "2026-08-31T13:35:07Z",
+      "title": "gpui: Gate blocking executor APIs on WebAssembly (#63484)",
+      "categories": ["PLATFORM", "API"],
+      "subsystems": ["executor", "scheduler", "app quit"],
+      "state": "done",
+      "decision": "ADAPTED",
+      "summary": "Blocking executor APIs (block, block_with_timeout, scoped, and the test scheduler's blocking paths) no longer exist on WebAssembly, where they panicked at run time; quitting on WebAssembly runs quit handlers asynchronously instead of blocking.",
+      "applicability": "KGX shares GPUI's executor and scheduler crates and ships a WebAssembly build.",
+      "overlap": "None.",
+      "reason": "Turns a run-time panic into a compile error on the web target, as upstream does; KGX's own WASM code did not call the gated APIs (the wasm32 check passes).",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/src/executor.rs",
+        "crates/engine/runtime/crates/kgx/src/app.rs",
+        "crates/engine/runtime/crates/kgx/src/kgx.rs",
+        "crates/engine/runtime/crates/kgx/src/platform_scheduler.rs",
+        "crates/engine/runtime/crates/scheduler/src/executor.rs",
+        "crates/engine/runtime/crates/scheduler/src/scheduler.rs",
+        "crates/engine/runtime/crates/scheduler/src/test_scheduler.rs"
+      ],
+      "tests": "Checks 2026-12-10 (macOS arm64): kgx lib with kgx_platform/runtime_shaders 337 passed; with bench-support serial 397 passed; kgx_util 3 passed; kgx_web check for wasm32-unknown-unknown passes; pnpm rust:check passes.",
+      "benchmarks": "Not applicable.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
     }
   ]
 }

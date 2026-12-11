@@ -1,9 +1,11 @@
+mod cache;
 mod font_fallbacks;
 mod font_features;
 mod line;
 mod line_layout;
 mod line_wrapper;
 
+pub(crate) use cache::WindowGlyphCache;
 pub use font_fallbacks::*;
 pub use font_features::*;
 pub use line::*;
@@ -29,7 +31,10 @@ use std::{
     fmt::{Debug, Display, Formatter},
     hash::{Hash, Hasher},
     ops::{Deref, DerefMut, Range},
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 /// An opaque identifier for a specific font.
@@ -56,6 +61,9 @@ pub struct TextSystem {
     wrapper_pool: Mutex<FxHashMap<FontIdWithSize, Vec<LineWrapper>>>,
     font_runs_pool: Mutex<Vec<Vec<FontRun>>>,
     fallback_font_stack: SmallVec<[Font; 2]>,
+    /// Counts font registrations, after which a font may resolve differently; windows compare
+    /// it to drop the font ids they cached.
+    font_generation: AtomicUsize,
 }
 
 impl TextSystem {
@@ -68,6 +76,7 @@ impl TextSystem {
             font_ids_by_font: RwLock::default(),
             wrapper_pool: Mutex::default(),
             font_runs_pool: Mutex::default(),
+            font_generation: AtomicUsize::new(0),
             fallback_font_stack: smallvec![
                 // TODO: Remove this when Linux have implemented setting fallbacks.
                 font(".ZedMono"),
@@ -106,7 +115,13 @@ impl TextSystem {
         self.font_ids_by_font
             .write()
             .retain(|_, font_id| font_id.is_ok());
+        self.font_generation.fetch_add(1, Ordering::AcqRel);
         Ok(())
+    }
+
+    /// How many times fonts were registered; see [`WindowTextSystem::resolve_font`].
+    pub(crate) fn font_generation(&self) -> usize {
+        self.font_generation.load(Ordering::Acquire)
     }
 
     /// Get the FontId for the configure font family and style.
@@ -305,13 +320,16 @@ impl TextSystem {
         font_size: Pixels,
         line_height: Pixels,
     ) -> Pixels {
-        let ascent = self.ascent(font_id, font_size);
-        let descent = self.descent(font_id, font_size);
-        let padding_top = (line_height - ascent - descent) / 2.;
-        padding_top + ascent
+        self.read_metrics(font_id, |metrics| {
+            metrics.baseline_offset(font_size, line_height)
+        })
     }
 
     fn read_metrics<T>(&self, font_id: FontId, read: impl FnOnce(&FontMetrics) -> T) -> T {
+        // A shared read first: an upgradable read admits one reader at a time.
+        if let Some(metrics) = self.font_metrics.read().get(&font_id) {
+            return read(metrics);
+        }
         let lock = self.font_metrics.upgradable_read();
 
         if let Some(metrics) = lock.get(&font_id) {
@@ -344,6 +362,9 @@ impl TextSystem {
 
     /// Get the rasterized size and location of a specific, rendered glyph.
     pub(crate) fn raster_bounds(&self, params: &RenderGlyphParams) -> Result<Bounds<DevicePixels>> {
+        if let Some(bounds) = self.raster_bounds.read().get(params) {
+            return Ok(*bounds);
+        }
         let raster_bounds = self.raster_bounds.upgradable_read();
         if let Some(bounds) = raster_bounds.get(params) {
             Ok(*bounds)
@@ -355,11 +376,12 @@ impl TextSystem {
         }
     }
 
-    pub(crate) fn rasterize_glyph(
+    /// Rasterizes a glyph whose raster bounds the caller already looked up.
+    pub(crate) fn rasterize_glyph_with_bounds(
         &self,
         params: &RenderGlyphParams,
+        raster_bounds: Bounds<DevicePixels>,
     ) -> Result<(Size<DevicePixels>, Vec<u8>)> {
-        let raster_bounds = self.raster_bounds(params)?;
         self.platform_text_system
             .rasterize_glyph(params, raster_bounds)
     }
@@ -385,6 +407,9 @@ impl TextSystem {
 #[derive(Deref)]
 pub struct WindowTextSystem {
     line_layout_cache: LineLayoutCache,
+    /// Font ids and metrics this window looked up, so painting does not take the shared
+    /// locks; see `text_system/cache.rs`.
+    font_cache: Mutex<cache::WindowFontCache>,
     #[deref]
     text_system: Arc<TextSystem>,
 }
@@ -394,6 +419,7 @@ impl WindowTextSystem {
     pub fn new(text_system: Arc<TextSystem>) -> Self {
         Self {
             line_layout_cache: LineLayoutCache::new(text_system.platform_text_system.clone()),
+            font_cache: Mutex::new(cache::WindowFontCache::new(text_system.font_generation())),
             text_system,
         }
     }
@@ -1155,6 +1181,14 @@ pub struct FontMetrics {
 }
 
 impl FontMetrics {
+    /// The baseline offset that centers a line of this font in `line_height`.
+    pub fn baseline_offset(&self, font_size: Pixels, line_height: Pixels) -> Pixels {
+        let ascent = self.ascent(font_size);
+        let descent = self.descent(font_size);
+        let padding_top = (line_height - ascent - descent) / 2.;
+        padding_top + ascent
+    }
+
     /// Returns the vertical distance from the baseline of the font to the top of the glyph covers in pixels.
     pub fn ascent(&self, font_size: Pixels) -> Pixels {
         Pixels((self.ascent / self.units_per_em as f32) * font_size.0)

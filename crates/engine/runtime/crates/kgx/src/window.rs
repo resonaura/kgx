@@ -1,3 +1,5 @@
+mod touch;
+
 #[cfg(feature = "profiler")]
 use crate::DebugFrameOverlayMode;
 #[cfg(any(feature = "inspector", debug_assertions))]
@@ -12,18 +14,18 @@ use crate::{
     EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId,
     GpuSpecs, Hsla, InputHandler, IsZero, KeyBinding, KeyContext, KeyDownEvent, KeyEvent,
     KeyListener, Keystroke, KeystrokeEvent, LayerFilter, LayoutId, LineLayoutIndex, Modifiers,
-    ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent,
-    MouseUpEvent, Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput,
-    PlatformInputHandler, PlatformWindow, Point, PolychromeSprite, Priority, PromptButton,
-    PromptLevel, Quad, Render, RenderGlyphParams, RenderImage, RenderImageParams, RenderSvgParams,
-    Replay, ResizeEdge, SHADER_FLAG_CUSTOM_SHAPE_ALPHA, SHADER_FLAG_SAMPLES_BACKDROP,
-    SMOOTH_SVG_SCALE_FACTOR, SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shader,
-    ShaderInstance, ShaderQuad, Shadow, SharedString, Size, SpanId, StrikethroughStyle, Style,
-    SubpixelSprite, SubscriberSet, Subscription, SystemWindowTab, SystemWindowTabController,
-    TabStopMap, TaffyLayoutEngine, Task, TextRenderingMode, TextStyle, TextStyleRefinement,
-    ThermalState, TransformationMatrix, Underline, UnderlineStyle, WindowAppearance,
-    WindowBackgroundAppearance, WindowBounds, WindowControls, WindowDecorations, WindowInsets,
-    WindowOptions, WindowParams, WindowTextSystem, point, prelude::*, px, rems, size,
+    ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent, MouseUpEvent,
+    Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler,
+    PlatformWindow, Point, PolychromeSprite, Priority, PromptButton, PromptLevel, Quad, Render,
+    RenderGlyphParams, RenderImage, RenderImageParams, RenderSvgParams, Replay, ResizeEdge,
+    SHADER_FLAG_CUSTOM_SHAPE_ALPHA, SHADER_FLAG_SAMPLES_BACKDROP, SMOOTH_SVG_SCALE_FACTOR,
+    SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shader, ShaderInstance,
+    ShaderQuad, Shadow, SharedString, Size, SpanId, StrikethroughStyle, Style, SubpixelSprite,
+    SubscriberSet, Subscription, SystemWindowTab, SystemWindowTabController, TabStopMap,
+    TaffyLayoutEngine, Task, TextRenderingMode, TextStyle, TextStyleRefinement, ThermalState,
+    TransformationMatrix, Underline, UnderlineStyle, WindowAppearance, WindowBackgroundAppearance,
+    WindowBounds, WindowControls, WindowDecorations, WindowInsets, WindowOptions, WindowParams,
+    WindowTextSystem, point, prelude::*, px, rems, size, text_system::WindowGlyphCache,
     transparent_black,
 };
 
@@ -37,10 +39,10 @@ use core_video::pixel_buffer::CVPixelBuffer;
 use derive_more::{Deref, DerefMut};
 use futures::FutureExt;
 use futures::channel::oneshot;
-use kgx_util::post_inc;
-use kgx_util::{ResultExt, measure};
 use itertools::FoldWhile::{Continue, Done};
 use itertools::Itertools;
+use kgx_util::post_inc;
+use kgx_util::{ResultExt, measure};
 use parking_lot::RwLock;
 use raw_window_handle::{HandleError, HasDisplayHandle, HasWindowHandle};
 use refineable::Refineable;
@@ -1450,6 +1452,8 @@ pub struct Window {
     is_minimizable: bool,
     sprite_atlas: Arc<dyn PlatformAtlas>,
     text_system: Arc<WindowTextSystem>,
+    /// Glyph raster bounds and atlas tiles this window painted, checked at each paint pass.
+    glyph_cache: WindowGlyphCache,
     text_rendering_mode: Rc<Cell<TextRenderingMode>>,
     rem_size: Pixels,
     /// The stack of override values for the window's rem size.
@@ -1469,6 +1473,8 @@ pub struct Window {
     pub(crate) element_opacity: f32,
     pub(crate) content_mask_stack: Vec<ContentMask<Pixels>>,
     pub(crate) requested_autoscroll: Option<Bounds<Pixels>>,
+    /// Last assistance preferences sent to the platform's focused input session.
+    last_text_input_configuration: Option<crate::TextInputConfiguration>,
     pub(crate) image_cache_stack: Vec<AnyImageCache>,
     pub(crate) rendered_frame: Frame,
     pub(crate) next_frame: Frame,
@@ -1509,6 +1515,8 @@ pub struct Window {
     scroll_hover_suppressed: bool,
     active_paint_transform_depth: u32,
     last_input_modality: InputModality,
+    touch_gestures: crate::gestures::TouchGestureRecognizer,
+    touch_momentum_scheduled: bool,
     keyboard_modality_mouse_origin: Point<Pixels>,
     pub(crate) refreshing: bool,
     /// How many frames this window has finished drawing. What a frame records is read back
@@ -1524,6 +1532,7 @@ pub struct Window {
     /// pending keyboard activation state when focus changes.
     pub(crate) focus_generation: u64,
     pending_input: Option<PendingInput>,
+    pending_input_notification_pending: bool,
     pending_modifier: ModifierState,
     pub(crate) pending_input_observers: SubscriberSet<(), AnyObserver>,
     prompt: Option<RenderablePromptHandle>,
@@ -2195,6 +2204,7 @@ impl Window {
             is_minimizable,
             sprite_atlas,
             text_system,
+            glyph_cache: WindowGlyphCache::new(),
             text_rendering_mode: cx.text_rendering_mode.clone(),
             rem_size: px(16.),
             rem_size_override_stack: SmallVec::new(),
@@ -2210,6 +2220,7 @@ impl Window {
             content_mask_stack: Vec::new(),
             element_opacity: 1.0,
             requested_autoscroll: None,
+            last_text_input_configuration: None,
             rendered_frame: Frame::new(DispatchTree::new(cx.keymap.clone(), cx.actions.clone())),
             next_frame: Frame::new(DispatchTree::new(cx.keymap.clone(), cx.actions.clone())),
             next_frame_callbacks,
@@ -2244,6 +2255,12 @@ impl Window {
             scroll_hover_suppressed: false,
             active_paint_transform_depth: 0,
             last_input_modality: InputModality::Mouse,
+            touch_gestures: crate::gestures::TouchGestureRecognizer::new(
+                cx.platform
+                    .gestures()
+                    .map_or_else(crate::GestureTuning::default, |gestures| gestures.tuning()),
+            ),
+            touch_momentum_scheduled: false,
             keyboard_modality_mouse_origin: mouse_position,
             refreshing: false,
             drawn_frames: 0,
@@ -2253,6 +2270,7 @@ impl Window {
             focus_enabled: true,
             focus_generation: 0,
             pending_input: None,
+            pending_input_notification_pending: false,
             pending_modifier: ModifierState::default(),
             pending_input_observers: SubscriberSet::new(),
             prompt: None,
@@ -2634,16 +2652,7 @@ impl Window {
         self.focus_generation = self.focus_generation.wrapping_add(1);
         self.clear_pending_keystrokes();
 
-        // Avoid re-entrant entity updates by deferring observer notifications to the end of the
-        // current effect cycle, and only for this window.
-        let window_handle = self.handle;
-        cx.defer(move |cx| {
-            window_handle
-                .update(cx, |_, window, cx| {
-                    window.pending_input_changed(cx);
-                })
-                .ok();
-        });
+        self.defer_pending_input_changed(cx);
 
         self.refresh();
     }
@@ -2655,6 +2664,7 @@ impl Window {
 
     /// Remove focus from all elements within this context's window.
     pub fn blur(&mut self) {
+        self.clear_pending_keystrokes();
         if !self.focus_enabled {
             return;
         }
@@ -3553,6 +3563,7 @@ impl Window {
             self.platform_window.set_input_handler(input_handler);
         }
 
+        self.apply_text_input_configuration(cx);
         let finish_start = Instant::now();
         let layout_engine = self.layout_engine.as_mut().unwrap();
         self.last_draw_timings.taffy_writes = layout_engine.take_writes() as u64;
@@ -3642,6 +3653,31 @@ impl Window {
         arena_scope.exit(&cx.element_arena)
     }
 
+    fn apply_text_input_configuration(&mut self, cx: &mut App) {
+        let configuration = match self.platform_window.take_input_handler() {
+            Some(mut handler) => {
+                let configuration = handler.text_input_configuration(self, cx);
+                self.platform_window.set_input_handler(handler);
+                configuration
+            }
+            None => crate::TextInputConfiguration::default(),
+        };
+        if self.last_text_input_configuration.as_ref() != Some(&configuration) {
+            match self
+                .platform_window
+                .set_text_input_configuration(configuration.clone())
+            {
+                Ok(()) => self.last_text_input_configuration = Some(configuration),
+                Err(error) => {
+                    // A platform may have applied some attributes before failing.
+                    // Even reverting to the prior value must be forwarded again.
+                    self.last_text_input_configuration = None;
+                    log::warn!("failed to configure platform text input: {error:#}");
+                }
+            }
+        }
+    }
+
     fn record_entities_accessed(&mut self, cx: &mut App) {
         let mut entities_ref = cx.entities.accessed_entities.get_mut();
         let mut entities = mem::take(entities_ref.deref_mut());
@@ -3672,7 +3708,10 @@ impl Window {
         }
     }
 
-    #[expect(missing_docs)]
+    /// Presents the most recently drawn frame if it hasn't been presented yet.
+    ///
+    /// Hosts and benchmarks that drive drawing synchronously, rather than through a platform
+    /// frame-request loop, call this after an update to submit the frame as presentation would.
     pub fn present_if_needed(&mut self) {
         if self.needs_present.get() {
             self.present();
@@ -3683,8 +3722,10 @@ impl Window {
     pub fn flush_gpu(&mut self) {
         self.platform_window.flush_gpu();
         let (passes, hits) = crate::take_backdrop_stats();
-        self.last_draw_timings.backdrop_passes =
-            self.last_draw_timings.backdrop_passes.saturating_add(passes);
+        self.last_draw_timings.backdrop_passes = self
+            .last_draw_timings
+            .backdrop_passes
+            .saturating_add(passes);
         self.last_draw_timings.backdrop_cache_hits = self
             .last_draw_timings
             .backdrop_cache_hits
@@ -3742,18 +3783,6 @@ impl Window {
         self.present();
     }
 
-    /// Presents the most recently drawn frame if it hasn't been presented yet.
-    ///
-    /// Benchmarks drive drawing synchronously rather than through a platform
-    /// frame-request loop, so they call this after each measured update to
-    /// submit the frame like production presentation would.
-    #[cfg(any(feature = "bench", all(test, feature = "profiler")))]
-    pub fn present_if_needed(&mut self) {
-        if self.needs_present.get() {
-            self.present();
-        }
-    }
-
     /// Returns a snapshot of the current input-latency histograms.
     #[cfg(feature = "profiler")]
     pub fn input_latency_snapshot(&self) -> profiler::InputLatencySnapshot {
@@ -3800,7 +3829,16 @@ impl Window {
         self.debug_frame_overlay.stats()
     }
 
+    /// Drops glyph tiles the window kept if the atlas may have freed them; called before
+    /// every paint pass.
+    pub(crate) fn begin_glyph_frame(&mut self) {
+        let scale_factor = self.scale_factor();
+        self.glyph_cache
+            .begin_frame(scale_factor, &*self.sprite_atlas);
+    }
+
     fn draw_roots(&mut self, cx: &mut App) {
+        self.begin_glyph_frame();
         self.last_draw_timings.replayed_views = 0;
         self.invalidator.set_phase(DrawPhase::Prepaint);
         self.tooltip_bounds.take();
@@ -5176,6 +5214,14 @@ impl Window {
         self.rendered_frame.scene.span(id)
     }
 
+    /// Glyph sprites in the last frame drawn; benchmarks use it to prove text was painted.
+    #[cfg(feature = "bench-support")]
+    #[doc(hidden)]
+    pub fn rendered_glyph_sprites(&self) -> usize {
+        let scene = &self.rendered_frame.scene;
+        scene.monochrome_sprites.len() + scene.subpixel_sprites.len()
+    }
+
     /// Paints what the last frame painted in its span `id` again, under the same name, with
     /// the alpha of every colour scaled by `fade`. Only the pixels come back: nothing in the
     /// span answers the pointer or the keyboard. Returns whether the last frame held the span.
@@ -5538,7 +5584,8 @@ impl Window {
             dilation,
         };
 
-        let raster_bounds = self.text_system().raster_bounds(&params)?;
+        let glyph = self.glyph_cache.glyph(&params, &self.text_system)?;
+        let raster_bounds = glyph.raster_bounds;
         if !raster_bounds.is_zero() {
             let content_mask = self.snapped_content_mask();
             let estimated_bounds = Bounds {
@@ -5554,13 +5601,15 @@ impl Window {
             {
                 return Ok(());
             }
-            let tile = self
-                .sprite_atlas
-                .get_or_insert_with(&params.clone().into(), &mut || {
-                    let (size, bytes) = self.text_system().rasterize_glyph(&params)?;
-                    Ok(Some((size, Cow::Owned(bytes))))
-                })?
-                .expect("Callback above only errors or returns Some");
+            let tile = match glyph.tile {
+                Some(tile) => tile,
+                None => self.glyph_cache.tile(
+                    &params,
+                    raster_bounds,
+                    &self.text_system,
+                    &*self.sprite_atlas,
+                )?,
+            };
             let bounds = Bounds {
                 origin: integer_origin + raster_bounds.origin.map(Into::into),
                 size: tile.bounds.size.map(Into::into),
@@ -5645,7 +5694,8 @@ impl Window {
             dilation: 0,
         };
 
-        let raster_bounds = self.text_system().raster_bounds(&params)?;
+        let glyph = self.glyph_cache.glyph(&params, &self.text_system)?;
+        let raster_bounds = glyph.raster_bounds;
         if !raster_bounds.is_zero() {
             let content_mask = self.snapped_content_mask();
             let estimated_bounds = Bounds {
@@ -5661,13 +5711,15 @@ impl Window {
             {
                 return Ok(());
             }
-            let tile = self
-                .sprite_atlas
-                .get_or_insert_with(&params.clone().into(), &mut || {
-                    let (size, bytes) = self.text_system().rasterize_glyph(&params)?;
-                    Ok(Some((size, Cow::Owned(bytes))))
-                })?
-                .expect("Callback above only errors or returns Some");
+            let tile = match glyph.tile {
+                Some(tile) => tile,
+                None => self.glyph_cache.tile(
+                    &params,
+                    raster_bounds,
+                    &self.text_system,
+                    &*self.sprite_atlas,
+                )?,
+            };
 
             let bounds = Bounds {
                 origin: integer_origin + raster_bounds.origin.map(Into::into),
@@ -6098,12 +6150,21 @@ impl Window {
         self.request_measured(style, crate::taffy::Measured::new(measure))
     }
 
-    /// How many layout nodes have been made or written to. See [`TaffyLayoutEngine::writes`].
+    /// How many nodes the window's layout tree holds.
+    #[cfg(test)]
+    pub(crate) fn layout_node_count(&self) -> usize {
+        self.layout_engine
+            .as_ref()
+            .map_or(0, TaffyLayoutEngine::node_count)
+    }
+
+    /// How many times layout nodes have been made or written to since the window opened.
+    /// See [`TaffyLayoutEngine::writes`].
     #[cfg(test)]
     pub(crate) fn layout_writes(&self) -> usize {
         self.layout_engine
             .as_ref()
-            .map_or(0, |engine| engine.writes)
+            .map_or(0, TaffyLayoutEngine::total_writes)
     }
 
     /// What the element that measured the node at the place the next request names left with
@@ -6557,7 +6618,7 @@ impl Window {
             .unwrap_or_else(|| action.name().to_string())
     }
 
-    /// Dispatch a mouse or keyboard event on the window.
+    /// Dispatch a mouse, keyboard or raw touch event on the window.
     #[profiling::function]
     pub fn dispatch_event(&mut self, event: PlatformInput, cx: &mut App) -> DispatchEventResult {
         #[cfg(feature = "profiler")]
@@ -6724,6 +6785,8 @@ impl Window {
             self.dispatch_mouse_event(any_mouse_event, cx);
         } else if let Some(any_key_event) = event.keyboard_event() {
             self.dispatch_key_event(any_key_event, cx);
+        } else if let Some(touch_event) = event.touch_event() {
+            self.dispatch_touch_event(touch_event, cx);
         }
 
         // Must run after the move is dispatched: the platform owns the gesture afterwards, so this
@@ -7070,9 +7133,28 @@ impl Window {
     }
 
     pub(crate) fn pending_input_changed(&mut self, cx: &mut App) {
+        self.pending_input_notification_pending = false;
         self.pending_input_observers
             .clone()
             .retain(&(), |callback| callback(self, cx));
+    }
+
+    fn defer_pending_input_changed(&mut self, cx: &mut App) {
+        self.pending_input_notification_pending = false;
+        let handle = self.handle;
+        // Observers may update the entity that called blur, so run after this
+        // update cycle has restored the window and released entity borrows.
+        cx.defer(move |cx| {
+            handle
+                .update(cx, |_, window, cx| window.pending_input_changed(cx))
+                .ok();
+        });
+    }
+
+    pub(crate) fn flush_pending_input_notification(&mut self, cx: &mut App) {
+        if self.pending_input_notification_pending {
+            self.defer_pending_input_changed(cx);
+        }
     }
 
     fn dispatch_key_down_up_event(
@@ -7160,7 +7242,14 @@ impl Window {
     }
 
     pub(crate) fn clear_pending_keystrokes(&mut self) {
-        self.pending_input.take();
+        if self.pending_input.take().is_some() {
+            self.pending_input_notification_pending = true;
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pending_input_is_none(&self) -> bool {
+        self.pending_input.is_none()
     }
 
     /// Returns the currently pending input keystrokes that might result in a multi-stroke key binding.
@@ -7789,6 +7878,9 @@ impl Window {
 
     fn active_status_changed(&mut self, active: bool, cx: &mut App) {
         self.active.set(active);
+        if !active && let Some(gesture) = self.touch_gestures.cancel_all() {
+            self.dispatch_recognized_touch_gesture(gesture, cx);
+        }
         self.modifiers = self.platform_window.modifiers();
         self.capslock = self.platform_window.capslock();
         self.activation_observers
@@ -9419,10 +9511,18 @@ mod tests {
             }),
         );
         assert_eq!(
-            translated_frame.hit_test(point(px(170.), px(70.))).ids.as_slice(),
+            translated_frame
+                .hit_test(point(px(170.), px(70.)))
+                .ids
+                .as_slice(),
             &[HitboxId(1)]
         );
-        assert!(translated_frame.hit_test(point(px(50.), px(20.))).ids.is_empty());
+        assert!(
+            translated_frame
+                .hit_test(point(px(50.), px(20.)))
+                .ids
+                .is_empty()
+        );
 
         // 2. Rotated (45 deg) wide bar [100, 190..300, 210] centered at (200, 200).
         // Local (280, 200) rotates by 45 deg around (200, 200) to (256.568, 256.568),
@@ -9449,7 +9549,12 @@ mod tests {
             px(200. + 80. * FRAC_PI_4.sin()),
         );
         assert_eq!(rotated_frame.hit_test(tip).ids.as_slice(), &[HitboxId(1)]);
-        assert!(rotated_frame.hit_test(point(px(280.), px(200.))).ids.is_empty());
+        assert!(
+            rotated_frame
+                .hit_test(point(px(280.), px(200.)))
+                .ids
+                .is_empty()
+        );
 
         // 3. Nested transforms: parent scaled 0.5x around (0,0), child [100..200] translated (+40, 0).
         // Local center (150, 150) -> child (190, 150) -> parent (95, 75).
@@ -9481,7 +9586,10 @@ mod tests {
             }),
         );
         assert_eq!(
-            nested_frame.hit_test(point(px(95.), px(75.))).ids.as_slice(),
+            nested_frame
+                .hit_test(point(px(95.), px(75.)))
+                .ids
+                .as_slice(),
             &[HitboxId(1)]
         );
         assert!(
@@ -9520,7 +9628,10 @@ mod tests {
             }),
         );
         assert_eq!(
-            clipped_frame.hit_test(point(px(140.), px(70.))).ids.as_slice(),
+            clipped_frame
+                .hit_test(point(px(140.), px(70.)))
+                .ids
+                .as_slice(),
             &[HitboxId(1)]
         );
         assert!(
@@ -9545,10 +9656,7 @@ mod tests {
             }
         }
         assert_eq!(
-            shifted_rotated
-                .hit_test(tip + scroll_delta)
-                .ids
-                .as_slice(),
+            shifted_rotated.hit_test(tip + scroll_delta).ids.as_slice(),
             &[HitboxId(1)]
         );
         assert!(shifted_rotated.hit_test(tip).ids.is_empty());

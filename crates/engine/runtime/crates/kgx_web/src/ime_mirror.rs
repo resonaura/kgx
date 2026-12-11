@@ -14,6 +14,12 @@
 //! Keeping the element and its write path private to this module makes that
 //! discipline a compile-time guarantee rather than a convention.
 
+mod configuration;
+mod consistency;
+pub(crate) mod ranges;
+
+use consistency::{is_consistent, move_selection_within_window};
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -74,6 +80,8 @@ pub(crate) struct ImeMirror {
     /// between writes, and a mid-gesture barrage desynchronizes their word
     /// model.
     sync_scheduled: Cell<bool>,
+    /// A rejected selection import must yield to the app on the next sync.
+    selection_import_rejected: Cell<bool>,
 }
 
 impl ImeMirror {
@@ -121,23 +129,19 @@ impl ImeMirror {
                     anyhow::anyhow!("Failed to hide the IME element ({property}): {e:?}")
                 })?;
         }
-        // The element is an IME conduit, not a form field: browser-side text
-        // assistance would mutate it behind the app's back.
-        element.set_spellcheck(false);
-        element.set_attribute("autocomplete", "off").ok();
-        element.set_attribute("autocapitalize", "off").ok();
-        element.set_attribute("autocorrect", "off").ok();
         element.set_read_only(true);
-        body.append_child(&element)
-            .map_err(|e| anyhow::anyhow!("Failed to append input to body: {e:?}"))?;
-
-        Ok(Self {
+        let mirror = Self {
             element,
             text: RefCell::new(String::new()),
             selection: Cell::new((0, 0)),
             window_hint: Cell::new(0),
             sync_scheduled: Cell::new(false),
-        })
+            selection_import_rejected: Cell::new(false),
+        };
+        mirror.apply_configuration(&kgx::TextInputConfiguration::default())?;
+        body.append_child(&mirror.element)
+            .map_err(|e| anyhow::anyhow!("Failed to append input to body: {e:?}"))?;
+        Ok(mirror)
     }
 
     pub(crate) fn event_target(&self) -> &web_sys::EventTarget {
@@ -146,6 +150,14 @@ impl ImeMirror {
 
     pub(crate) fn focus(&self) {
         self.element.focus().ok();
+    }
+
+    pub(crate) fn is_focused(&self) -> bool {
+        let element: &web_sys::Element = self.element.as_ref();
+        web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.active_element())
+            .is_some_and(|active| &active == element)
     }
 
     pub(crate) fn blur(&self) {
@@ -187,6 +199,14 @@ impl ImeMirror {
 
     pub(crate) fn selection_start(&self) -> Option<u32> {
         self.element.selection_start().ok().flatten()
+    }
+
+    pub(crate) fn element_selection_end(&self) -> Option<u32> {
+        self.element.selection_end().ok().flatten()
+    }
+
+    pub(crate) fn reject_selection_import(&self) {
+        self.selection_import_rejected.set(true);
     }
 
     pub(crate) fn stored_text(&self) -> String {
@@ -274,6 +294,20 @@ impl ImeMirror {
                 return;
             }
             let mirror = &window.ime_mirror;
+            let rejected = mirror.selection_import_rejected.replace(false);
+            let live_start = mirror.selection_start().unwrap_or(0);
+            let live_end = mirror.element_selection_end().unwrap_or(live_start);
+            // selectionchange is asynchronous and may arrive after this sync.
+            // The live selection belongs to that import until adopted/rejected.
+            if ranges::defer_sync(
+                mirror.is_focused(),
+                rejected,
+                *mirror.text.borrow() == mirror.element.value(),
+                mirror.selection.get(),
+                (live_start, live_end),
+            ) {
+                return;
+            }
             let selection = window
                 .with_input_handler(|handler| handler.selected_text_range(false))
                 .flatten();
@@ -286,7 +320,15 @@ impl ImeMirror {
                 return;
             };
 
-            if is_consistent(window, &selection.range, MIN_EDGE_CHARS) {
+            let editable_range = window
+                .with_input_handler(|handler| handler.text_input_editable_range())
+                .flatten();
+            if is_consistent(
+                window,
+                &selection.range,
+                editable_range.as_ref(),
+                MIN_EDGE_CHARS,
+            ) {
                 return;
             }
 
@@ -295,20 +337,36 @@ impl ImeMirror {
             // tap in a plain textarea. Rewriting the value restarts the IME
             // connection, which desynchronizes the keyboard's word model
             // right when it is about to act on the tapped word.
-            if move_selection_within_window(window, &selection.range, MIN_EDGE_CHARS) {
+            if move_selection_within_window(
+                window,
+                &selection.range,
+                editable_range.as_ref(),
+                MIN_EDGE_CHARS,
+            ) {
                 return;
             }
 
-            let window_range = selection.range.start.saturating_sub(CONTEXT_CHARS)
-                ..selection.range.end + CONTEXT_CHARS;
+            let window_range =
+                ranges::context_window(&selection.range, editable_range.as_ref(), CONTEXT_CHARS);
             let mut adjusted = None;
-            let text = window
+            let mut text = window
                 .with_input_handler(|handler| {
                     handler.text_for_range(window_range.clone(), &mut adjusted)
                 })
                 .flatten()
                 .unwrap_or_default();
             let window_start = adjusted.unwrap_or(window_range).start;
+            // A handler may expand a request to a surrogate boundary. Never
+            // expose that expansion if it crosses the editable region.
+            if !ranges::contains(editable_range.as_ref(), &selection.range)
+                || !ranges::window_fits(
+                    window_start,
+                    text.encode_utf16().count(),
+                    editable_range.as_ref(),
+                )
+            {
+                text.clear();
+            }
 
             if *mirror.text.borrow() != text || mirror.element.value() != text {
                 mirror.element.set_value(&text);
@@ -338,153 +396,4 @@ impl ImeMirror {
             ));
         }
     }
-}
-
-/// Attempts to represent a changed app selection as a pure element
-/// selection move within the existing mirror window.
-///
-/// The stored window-start hint is re-verified textually against the
-/// document before use, so a stale hint (remote edit, any drift) fails
-/// verification and falls through to a full window rebuild rather than
-/// mispositioning the selection.
-fn move_selection_within_window(
-    window: &WebWindowInner,
-    app_selection: &std::ops::Range<usize>,
-    min_edge: usize,
-) -> bool {
-    let mirror = &window.ime_mirror;
-    let stored_text = mirror.text.borrow().clone();
-    let stored_length = stored_text.encode_utf16().count();
-    if stored_length == 0 || mirror.element.value() != stored_text {
-        return false;
-    }
-    let window_start = mirror.window_hint.get();
-
-    // The new selection must sit inside the window with enough context
-    // on both sides — except where the window is pinned to a document
-    // boundary, where less context is all the context there is. This is
-    // the common case: a chat thread's caret usually sits at the end of
-    // the document, where the window has no right margin at all.
-    let Some(selection_start) = app_selection.start.checked_sub(window_start) else {
-        return false;
-    };
-    let selection_end = selection_start + (app_selection.end - app_selection.start);
-    if selection_end > stored_length {
-        return false;
-    }
-    if selection_start < min_edge && window_start != 0 {
-        return false;
-    }
-
-    // Verify the hint: the stored window text must still equal the
-    // document at this alignment. Asking for one unit extra also
-    // determines whether the window reaches the document's end, which
-    // excuses a missing right margin.
-    let mut adjusted = None;
-    let document_text = window
-        .with_input_handler(|handler| {
-            handler.text_for_range(
-                window_start..window_start + stored_length + 1,
-                &mut adjusted,
-            )
-        })
-        .flatten()
-        .unwrap_or_default();
-    let document_text_length = document_text.encode_utf16().count();
-    let window_at_document_end = document_text_length == stored_length;
-    if selection_end + min_edge > stored_length && !window_at_document_end {
-        return false;
-    }
-    if !document_text.starts_with(stored_text.as_str()) || document_text_length > stored_length + 1
-    {
-        return false;
-    }
-
-    mirror
-        .element
-        .set_selection_range(selection_start as u32, selection_end as u32)
-        .ok();
-    let actual_start = mirror.element.selection_start().ok().flatten();
-    let actual_end = mirror.element.selection_end().ok().flatten();
-    if actual_start != Some(selection_start as u32) || actual_end != Some(selection_end as u32) {
-        return false;
-    }
-    mirror
-        .selection
-        .set((selection_start as u32, selection_end as u32));
-    true
-}
-
-/// Whether the hidden element, at its current window alignment, is still
-/// an accurate mirror of the document around the app selection with
-/// enough context on both sides. When this holds, a sync must not touch
-/// the element (see [`sync`] on why writes are harmful).
-fn is_consistent(
-    window: &WebWindowInner,
-    app_selection: &std::ops::Range<usize>,
-    min_edge: usize,
-) -> bool {
-    let mirror = &window.ime_mirror;
-    let (element_selection_start, element_selection_end) = mirror.selection.get();
-    let element_selection_start = element_selection_start as usize;
-    let element_selection_end = element_selection_end as usize;
-    let stored_text = mirror.text.borrow().clone();
-    let stored_length = stored_text.encode_utf16().count();
-
-    if stored_length == 0 {
-        return false;
-    }
-    // The element's real selection must match what we believe it is.
-    if mirror.element.selection_start().ok().flatten() != Some(element_selection_start as u32)
-        || mirror.element.selection_end().ok().flatten() != Some(element_selection_end as u32)
-    {
-        return false;
-    }
-    // Enough context on both sides of the selection, unless the window
-    // is pinned to a document boundary (start of window at document
-    // offset 0, or window end at document end — approximated by the
-    // stored window being shorter than requested on that side).
-    let app_window_start = match app_selection.start.checked_sub(element_selection_start) {
-        Some(start) => start,
-        None => return false,
-    };
-    let has_left_context = element_selection_start >= min_edge || app_window_start == 0;
-    let right_context = stored_length.saturating_sub(element_selection_end);
-    if !has_left_context || right_context < min_edge {
-        // A short right side is fine when the window genuinely reaches
-        // the end of the document; verify by asking for one unit past
-        // the stored window.
-        let mut adjusted = None;
-        let past_end = app_window_start + stored_length;
-        let more = window
-            .with_input_handler(|handler| {
-                handler.text_for_range(past_end..past_end + 1, &mut adjusted)
-            })
-            .flatten()
-            .unwrap_or_default();
-        if !has_left_context || !more.is_empty() {
-            return false;
-        }
-    }
-    // The stored window must still equal the document at this alignment
-    // (a remote edit inside the window invalidates it), and the element
-    // must still hold exactly the stored text.
-    let mut adjusted = None;
-    let document_text = window
-        .with_input_handler(|handler| {
-            handler.text_for_range(
-                app_window_start..app_window_start + stored_length,
-                &mut adjusted,
-            )
-        })
-        .flatten()
-        .unwrap_or_default();
-    if document_text != stored_text {
-        return false;
-    }
-    if mirror.element.value() != stored_text {
-        return false;
-    }
-    // The element selection corresponds to the app selection end too?
-    app_selection.end.checked_sub(app_window_start) == Some(element_selection_end)
 }

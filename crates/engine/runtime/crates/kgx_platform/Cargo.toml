@@ -10,13 +10,17 @@ workspace = true
 
 [lib]
 path = "src/kgx_platform.rs"
+# Criterion supplies the benchmark harness; do not build the unit-test harness for benches.
+bench = false
 
 [features]
 default = ["windows-modern"]
+bench-support = ["kgx/bench-support", "kgx_macos/bench-support", "font-kit"]
 font-kit = ["kgx_macos/font-kit"]
 test-support = ["kgx/test-support", "kgx_macos/test-support", "kgx_windows?/test-support"]
 screen-capture = ["kgx/screen-capture", "kgx_macos/screen-capture", "kgx_windows?/screen-capture", "kgx_linux/screen-capture"]
 runtime_shaders = ["kgx_macos/runtime_shaders"]
+bench = ["bench-support"]
 wayland = ["kgx_linux/wayland"]
 x11 = ["kgx_linux/x11"]
 windows-modern = ["dep:kgx_windows", "kgx/windows-manifest"]
@@ -41,3 +45,11 @@ kgx_linux.workspace = true
 [target.'cfg(target_family = "wasm")'.dependencies]
 kgx_web.workspace = true
 console_error_panic_hook.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "text"
+harness = false
+required-features = ["bench-support"]
