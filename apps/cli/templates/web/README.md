@@ -1,4 +1,4 @@
-# **KGX_NAME**
+# __KGX_TITLE__
 
 A KazumiGX app for the browser: React, Vite and the KGX DOM renderer, themed with Mizu.
 

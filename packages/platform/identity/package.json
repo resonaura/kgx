@@ -11,15 +11,29 @@
       "development": "./src/index.ts",
       "default": "./dist/index.js"
     },
-    "./schema.json": "./schema.json"
+    "./schema.json": "./schema.json",
+    "./vite": {
+      "types": "./src/bundle/vite.ts",
+      "development": "./src/bundle/vite.ts",
+      "default": "./dist/bundle/vite.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json"
   },
+  "peerDependencies": {
+    "vite": ">=7"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^26.6.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "8.4.2"
   },
   "files": [
     "dist",
@@ -34,7 +48,11 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
-      "./schema.json": "./schema.json"
+      "./schema.json": "./schema.json",
+      "./vite": {
+        "types": "./dist/bundle/vite.d.ts",
+        "default": "./dist/bundle/vite.js"
+      }
     }
   }
 }

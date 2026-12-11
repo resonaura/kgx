@@ -1,4 +1,4 @@
-# **KGX_NAME**
+# __KGX_TITLE__
 
 A KazumiGX desktop app: React drawn by the native KazumiGX engine in its own window, themed
 with Mizu. Needs [Bun](https://bun.sh) 1.4 or later.

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { create } from '../src/commands/create.js';
-import { TEMPLATES, planTemplate } from '../src/scaffold/template.js';
+import { TEMPLATES, appId, appTitle, planTemplate } from '../src/scaffold/template.js';
 
 let dir: string | undefined;
 afterEach(() => {
@@ -38,7 +38,11 @@ describe('kgx create', () => {
       '.gitignore',
       '.npmrc',
       'README.md',
+      'assets/icon.icns',
+      'assets/icon.ico',
+      'assets/icon.png',
       'index.html',
+      'kgx.json',
       'package.json',
       'pnpm-workspace.yaml',
       'src/app.tsx',
@@ -46,9 +50,13 @@ describe('kgx create', () => {
       'tsconfig.json',
       'vite.config.ts',
     ]);
+    // Any form of a placeholder, including one a formatter mangled (`**KGX_NAME**`).
     for (const { path } of files) {
-      expect(readFileSync(join(cwd, 'my-app', path), 'utf8')).not.toContain('__KGX_');
+      expect(readFileSync(join(cwd, 'my-app', path), 'utf8'), path).not.toMatch(
+        /(__|\*\*)KGX_[A-Z]+(__|\*\*)/,
+      );
     }
+    expect(readFileSync(join(cwd, 'my-app/README.md'), 'utf8')).toMatch(/^# My App\n/);
     const manifest = JSON.parse(readFileSync(join(cwd, 'my-app/package.json'), 'utf8')) as {
       name: string;
       dependencies: Record<string, string>;
@@ -64,12 +72,36 @@ describe('kgx create', () => {
     );
   });
 
+  it('names the app from the package and copies the KazumiGX icons byte for byte', () => {
+    expect(appTitle('@me/notes_and-sketches')).toBe('Notes And Sketches');
+    expect(appId('@me/Notes & Sketches')).toBe('com.example.notes-sketches');
+    const cwd = sandbox();
+    expect(kgx(['out', '--name', '@me/my-app', ...VERSION], cwd).status).toBe(0);
+    const identity = JSON.parse(readFileSync(join(cwd, 'out/kgx.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    expect(identity).toMatchObject({ name: 'My App', id: 'com.example.my-app' });
+    const brand = new URL('../../../assets/brand/', import.meta.url);
+    for (const ext of ['png', 'ico', 'icns']) {
+      expect(readFileSync(join(cwd, `out/assets/icon.${ext}`))).toEqual(
+        readFileSync(new URL(`kgx.${ext}`, brand)),
+      );
+    }
+  });
+
   it('gives every template a manifest, the shared app and its start script', () => {
     for (const template of Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[]) {
       const files = planTemplate(template, { name: 'x', kgxVersion: '1.0.0' });
+      for (const { path, contents } of files) {
+        if (typeof contents === 'string') {
+          expect(contents, `${template}/${path}`).not.toMatch(/(__|\*\*)KGX_[A-Z]+(__|\*\*)/);
+        }
+      }
       const manifest = files.find(({ path }) => path === 'package.json');
       expect(manifest, template).toBeDefined();
-      const scripts = (JSON.parse(manifest?.contents ?? '{}') as { scripts?: object }).scripts;
+      const text = typeof manifest?.contents === 'string' ? manifest.contents : '{}';
+      const scripts = (JSON.parse(text) as { scripts?: object }).scripts;
       expect(Object.keys(scripts ?? {}), template).toContain(TEMPLATES[template].start);
       expect(
         files.some(({ path }) => path === 'src/app.tsx'),

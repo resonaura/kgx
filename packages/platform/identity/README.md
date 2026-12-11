@@ -37,17 +37,25 @@ hand-made files, give an object: `{ "png": …, "ico": …, "icns": …, "linux"
 
 ## What each platform gets
 
-| Target  | Files                                                                |
-| ------- | -------------------------------------------------------------------- |
-| macOS   | `Info.plist`: identity, category, document types, exported UTIs      |
-| Windows | version resource and icons, through Bun or a resource script         |
-| Linux   | `.desktop`, shared-mime-info XML, AppStream metainfo                 |
-| Web     | `manifest.webmanifest` with file handlers, page head tags            |
-| Mobile  | Expo config: bundle id, build number, document types, intent filters |
+| Target  | Files                                                                                                                    |
+| ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| macOS   | `Info.plist`: identity, category, document types, exported UTIs; Finder folder icon                                      |
+| Windows | version resource, manifest and icons (`.res`, Bun, resource-only `icons.dll`, `.reg` & `HKCU` on request, `desktop.ini`) |
+| Linux   | `.desktop`, shared-mime-info XML, AppStream metainfo, `.directory` & GIO folder icon                                     |
+| Web     | `manifest.webmanifest` with file handlers, page head tags                                                                |
+| Mobile  | Expo config: bundle id, build number, document types, intent filters                                                     |
 
 `documents` lists file types (`extensions`, optional `mime`, `uti`, `icon`, `role`); `owned:
 false` opens a type without claiming it, and `package: true` makes a folder one document on
-macOS. `folders` names icons for folders the app creates.
+macOS. `folders` names icons for folders the app creates (`applyFolderIcon`).
 
-Generated files are checked with `plutil`, `xmllint`, `iconutil` and `llvm-rc` where installed.
-Running a built app on Windows and Linux is not verified yet.
+For the legacy Windows host, `prepareLegacyWindows()` builds a compiled `.res` (app icon with
+legacy BMP depths, `VERSIONINFO` and manifest) plus `resources/icons.dll` when document or
+folder icons exist; pass `KGX_LEGACY_RES=<path>` to `crates/engine/packages/host-legacy`.
+`registerWindowsUser()` and `unregisterWindowsUser()` write and remove `HKCU` associations via
+`reg.exe` only when explicitly invoked on user request; `windowsRegFile()` / `windowsUnregFile()`
+emit `.reg` scripts for installers.
+
+Generated files are checked with `plutil`, `xmllint`, `iconutil`, `llvm-rc`, `llvm-cvtres` and
+`llvm-readobj` where installed. Running a built app on Windows, Linux, iOS and Android is not
+verified yet.

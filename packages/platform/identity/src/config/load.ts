@@ -32,15 +32,18 @@ export async function readIdentity(dir: string): Promise<AppIdentity> {
   return parseIdentity(await readJson(path), defaults);
 }
 
-/** Reads the icon files `kgx.json` names; a missing file is an error, not a silent fallback. */
+/** Reads an icon file `kgx.json` names; a missing file is an error, not a silent fallback. */
+export async function readIconFile(dir: string, path: string): Promise<Uint8Array> {
+  try {
+    return new Uint8Array(await readFile(join(dir, path)));
+  } catch {
+    throw new IdentityError([`icon file ${path} is missing`]);
+  }
+}
+
+/** Reads the app icon files `kgx.json` names. */
 export async function readIconSources(dir: string, identity: AppIdentity): Promise<IconSources> {
-  const read = async (path: string) => {
-    try {
-      return new Uint8Array(await readFile(join(dir, path)));
-    } catch {
-      throw new IdentityError([`icon file ${path} is missing`]);
-    }
-  };
+  const read = (path: string) => readIconFile(dir, path);
   const { png, ico, icns, linux } = identity.icon;
   return {
     png: await read(png),

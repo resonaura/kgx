@@ -1,4 +1,4 @@
-# **KGX_NAME**
+# __KGX_TITLE__
 
 A KazumiGX app for iOS and Android: Expo and React Native, drawn by the KGX mobile renderer,
 themed with Mizu.

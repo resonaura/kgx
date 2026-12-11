@@ -19,7 +19,7 @@ export function App({ contentHost }: Pick<KgxUiProviderProps, 'contentHost'>) {
   return (
     <KgxUiProvider design={mizu} contentHost={contentHost}>
       <Stack gapPx={16} paddingPx={32} align="start" style={screen}>
-        <Heading level={1}>__KGX_NAME__</Heading>
+        <Heading level={1}>__KGX_TITLE__</Heading>
         <Text tone="secondary">Edit src/app.tsx. KazumiGX renders it on every target.</Text>
         <Button variant="filled" onPress={() => setCount((value) => value + 1)}>
           {count === 0 ? 'Press me' : `Pressed ${count} times`}

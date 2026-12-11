@@ -2,7 +2,8 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["index.ts", "src"]
+  "include": ["index.ts", "app.config.ts", "src"]
 }

@@ -422,9 +422,9 @@ The owner's brief, in short. It binds every agent working on this phase:
     NOT VERIFIED.
   - Publishing to PyPI, NuGet, crates.io or the Go proxy is public registration: it needs a
     separate yes from the owner.
-- [ ] K8.12 App identity (owner, 2026-12-10): one place in a project describes the app, and every
-      build target writes it where its platform looks, so a fresh build is complete. Design in an
-      ADR first; generators are unit-tested; each OS stays NOT VERIFIED until run there.
+- [+] K8.12 App identity (owner, 2026-12-10): one place in a project describes the app, and every
+  build target writes it where its platform looks, so a fresh build is complete. Design in an
+  ADR first; generators are unit-tested; each OS stays NOT VERIFIED until run there.
   - Metadata: display and short name, identifier (bundle id, AppUserModelID, desktop id),
     version and build, description, company or creator, copyright, homepage, category. Written
     to Info.plist, Windows VERSIONINFO (legacy too), Linux `.desktop` and AppStream, Expo
@@ -441,6 +441,18 @@ The owner's brief, in short. It binds every agent working on this phase:
     Info.plist document and exported types, Windows registration (installer and per user),
     shared-mime-info and `.desktop` MimeType on Linux, Android intent filters where possible.
   - Container folders: macOS packages (bundle documents) and Windows and Linux folder icons.
+  - [+] Slices done (2026-12-10, ADR 0003 proposed): `@kgx/identity` with `kgx.json`, the icon
+    pipeline (legacy BMP depths included) and every platform's writers; template wiring across
+    web (`@kgx/identity/vite`), desktop (`prepareDesktop()`), mobile (`app.config.ts`) and empty;
+    binary `.res` writer/reader matching `llvm-rc` resource-for-resource and accepted by
+    `llvm-cvtres`; resource-only PE32 `icons.dll` parsed cleanly by `llvm-readobj` and emitted by
+    `prepareDesktop()` / `prepareLegacyWindows()`; `host-legacy/build.rs` consuming
+    `KGX_LEGACY_RES`; folder icons (`windowsDesktopIni`, `linuxDirectoryEntry`,
+    `applyFolderIcon` verified on real macOS Finder); Windows file-association `.reg` scripts and
+    on-request `HKCU` registration (`registerWindowsUser` / `unregisterWindowsUser`).
+    `pnpm templates:check --workspace` passes for all four templates; the macOS bundle opens its
+    window and mounts (arm64). Windows (modern and legacy 95/2K/XP), Linux, iOS and Android
+    runtime runs NOT VERIFIED.
 - [ ] K8.13 Fonts (owner, 2026-12-10): an app ships its own fonts on every target and still
       reaches the system's fonts everywhere, Windows 95 included.
   - Fonts are declared once in the project. The native engine embeds and registers them at

@@ -12,3 +12,4 @@ tooling/upstream
 docs/migration/references/legacy.yml
 packages/*/*/test/fixtures
 packages/graphics/shaders/src/generated
+apps/cli/templates/*/README.md

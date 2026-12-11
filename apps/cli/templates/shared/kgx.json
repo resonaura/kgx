@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/@kgx/identity/schema.json",
+  "name": "__KGX_TITLE__",
+  "id": "__KGX_ID__",
+  "build": 1,
+  "description": "A KazumiGX app",
+  "icon": {
+    "png": "assets/icon.png",
+    "ico": "assets/icon.ico",
+    "icns": "assets/icon.icns"
+  }
+}

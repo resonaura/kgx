@@ -39,8 +39,8 @@ export function webManifest(identity: AppIdentity, theme = '#000000'): string {
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
-/** Tags for the page head: title, description, author, icons and the manifest. */
-export function webHead(identity: AppIdentity): string {
+/** Tags for the page head: title, description, author, icons and the manifest, under `base`. */
+export function webHead(identity: AppIdentity, base = ''): string {
   const meta = (name: string, content: string) =>
     content ? [`<meta name="${name}" content="${escapeXml(content)}" />`] : [];
   return [
@@ -48,9 +48,9 @@ export function webHead(identity: AppIdentity): string {
     ...meta('application-name', identity.name),
     ...meta('description', identity.description),
     ...meta('author', identity.creator),
-    '<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />',
-    `<link rel="icon" type="image/png" sizes="192x192" href="${webIconPath(192)}" />`,
-    `<link rel="apple-touch-icon" href="${webIconPath(180)}" />`,
-    '<link rel="manifest" href="manifest.webmanifest" />',
+    `<link rel="icon" href="${base}favicon.ico" sizes="16x16 32x32 48x48" />`,
+    `<link rel="icon" type="image/png" sizes="192x192" href="${base}${webIconPath(192)}" />`,
+    `<link rel="apple-touch-icon" href="${base}${webIconPath(180)}" />`,
+    `<link rel="manifest" href="${base}manifest.webmanifest" />`,
   ].join('\n');
 }

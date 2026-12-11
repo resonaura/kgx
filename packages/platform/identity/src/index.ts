@@ -36,6 +36,58 @@ export {
   bunWindowsOptions,
   resourceScript,
   versionStrings,
+  windowsManifest,
   windowsVersion,
 } from './platform/windows.js';
+export {
+  applyFolderIcon,
+  encodeDesktopIni,
+  linuxDirectoryEntry,
+  windowsDesktopIni,
+  type CommandRunner,
+  type DesktopIniOptions,
+  type FolderIconOptions,
+  type FolderIconResult,
+} from './platform/folder.js';
+export {
+  registerWindowsUser,
+  unregisterWindowsUser,
+  windowsProgId,
+  windowsRegFile,
+  windowsRegistration,
+  windowsUnregFile,
+  type RegistryEntry,
+  type RegistryRemoval,
+  type RegistryRoot,
+  type RegistryValueType,
+  type WindowsRegistrationOptions,
+  type WindowsRegistrationPlan,
+  type WindowsUserRegistrationOptions,
+} from './platform/register.js';
 export { plist, type PlistValue } from './platform/xml.js';
+
+export {
+  LANG_EN_US,
+  RT,
+  iconResources,
+  versionResource,
+  windowsResources,
+  type Resource,
+  type ResourceKey,
+  type WindowsResourceOptions,
+} from './resource/table.js';
+export { readRes, writeRes } from './resource/res.js';
+export { peChecksum, readPeResources, writeResourceDll, type DllOptions } from './resource/pe.js';
+
+export {
+  prepareDesktop,
+  type DesktopBuild,
+  type DesktopOptions,
+  type DesktopPlatform,
+  type IconLibrary,
+} from './bundle/desktop.js';
+export {
+  prepareLegacyWindows,
+  type LegacyWindowsBuild,
+  type LegacyWindowsOptions,
+} from './bundle/legacy.js';

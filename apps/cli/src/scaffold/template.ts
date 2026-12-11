@@ -60,7 +60,31 @@ export interface TemplateValues {
 export interface PlannedFile {
   /** Path relative to the project root, with `/` separators. */
   readonly path: string;
-  readonly contents: string;
+  /** Text with the values filled in, or the bytes of a binary file as they are. */
+  readonly contents: string | Uint8Array;
+}
+
+/** Files copied byte for byte, never filled. */
+const BINARY = /\.(png|ico|icns)$/i;
+
+/** The name people see, from a package name: `@me/my-app` gives `My App`. */
+export function appTitle(name: string): string {
+  return name
+    .replace(/^@[^/]+\//, '')
+    .split(/[-_.]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+/** A placeholder reverse-DNS id the owner replaces with their own domain. */
+export function appId(name: string): string {
+  const slug = name
+    .replace(/^@[^/]+\//, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `com.example.${slug || 'app'}`;
 }
 
 function walk(dir: string, root: string, out: Map<string, string>): void {
@@ -80,6 +104,8 @@ function walk(dir: string, root: string, out: Map<string, string>): void {
 function fill(text: string, values: TemplateValues): string {
   return text
     .replaceAll('__KGX_NAME__', values.name)
+    .replaceAll('__KGX_TITLE__', appTitle(values.name))
+    .replaceAll('__KGX_ID__', appId(values.name))
     .replaceAll('__KGX_VERSION__', values.kgxVersion);
 }
 
@@ -93,10 +119,15 @@ export function planTemplate(
   for (const layer of TEMPLATES[template].layers) {
     walk(join(root, layer), join(root, layer), sources);
   }
-  return [...sources.keys()].sort().map((path) => ({
-    path,
-    contents: fill(readFileSync(sources.get(path) ?? '', 'utf8'), values),
-  }));
+  return [...sources.keys()].sort().map((path) => {
+    const source = sources.get(path) ?? '';
+    return {
+      path,
+      contents: BINARY.test(path)
+        ? new Uint8Array(readFileSync(source))
+        : fill(readFileSync(source, 'utf8'), values),
+    };
+  });
 }
 
 /** Files of `plan` that already exist under `target`. */

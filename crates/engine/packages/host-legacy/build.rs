@@ -231,12 +231,69 @@ fn compile_win95_compat(manifest_dir: &Path) -> (Vec<PathBuf>, PathBuf) {
     (vec![thunks_obj, sync_obj, wide_obj, crt_obj, synch_obj, imp_obj], crtdll_lib)
 }
 
+fn embed_legacy_resources(target_arch: &str, target_env: &str) {
+    if let Ok(explicit) = env::var("KGX_LEGACY_RES") {
+        if !explicit.is_empty() {
+            let res_path = PathBuf::from(&explicit);
+            assert!(
+                res_path.is_file(),
+                "KGX_LEGACY_RES points to a missing resource file: {}",
+                res_path.display()
+            );
+            println!("cargo:rerun-if-changed={}", res_path.display());
+            if target_env == "msvc" {
+                // Both link.exe and lld-link link a compiled 32-bit `.res` directly.
+                println!("cargo:rustc-link-arg={}", res_path.display());
+            } else {
+                let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR missing"));
+                let obj_path = out_dir.join("kgx-legacy-resources.o");
+                let tool = env::var("HAUS_WINDRES")
+                    .ok()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| "llvm-cvtres".to_string());
+                let mut cmd = std::process::Command::new(&tool);
+                let is_cvtres = Path::new(&tool)
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.to_ascii_lowercase().contains("cvtres"));
+                if is_cvtres {
+                    let machine = if target_arch == "x86_64" { "X64" } else { "X86" };
+                    cmd.arg(format!("/MACHINE:{machine}"))
+                        .arg(format!("/OUT:{}", obj_path.display()))
+                        .arg(&res_path);
+                } else {
+                    let target = if target_arch == "x86_64" { "pe-x86-64" } else { "pe-i386" };
+                    cmd.args(["-F", target, "-O", "coff", "-i"])
+                        .arg(&res_path)
+                        .arg("-o")
+                        .arg(&obj_path);
+                }
+                let status = cmd.status().unwrap_or_else(|e| {
+                    panic!("Failed to run `{tool}` for {}: {e}", res_path.display())
+                });
+                assert!(
+                    status.success(),
+                    "`{tool}` failed converting {} to COFF",
+                    res_path.display()
+                );
+                println!("cargo:rustc-link-arg={}", obj_path.display());
+            }
+            return;
+        }
+    }
+    println!("cargo:rerun-if-changed=resources/haus-legacy.rc");
+    println!("cargo:rerun-if-changed=resources/haus-legacy.manifest.xml");
+    embed_resource::compile("resources/haus-legacy.rc", embed_resource::NONE)
+        .manifest_required()
+        .expect("Failed to embed haus-legacy.manifest.xml resource");
+}
+
 fn main() {
     println!("cargo:rerun-if-env-changed=HAUS_YY_THUNKS_DIR");
     println!("cargo:rerun-if-env-changed=HAUS_LEGACY_CONSOLE");
     println!("cargo:rerun-if-env-changed=HAUS_DLLTOOL");
-    println!("cargo:rerun-if-changed=resources/haus-legacy.rc");
-    println!("cargo:rerun-if-changed=resources/haus-legacy.manifest.xml");
+    println!("cargo:rerun-if-env-changed=HAUS_WINDRES");
+    println!("cargo:rerun-if-env-changed=KGX_LEGACY_RES");
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     stage_embedded_bundle(&manifest_dir);
@@ -281,9 +338,7 @@ fn main() {
                 println!("cargo:rustc-link-lib={lib}");
             }
         }
-        embed_resource::compile("resources/haus-legacy.rc", embed_resource::NONE)
-            .manifest_required()
-            .expect("Failed to embed haus-legacy.manifest.xml resource");
+        embed_legacy_resources(&target_arch, &target_env);
         return;
     }
 
@@ -332,7 +387,5 @@ fn main() {
         }
     }
 
-    embed_resource::compile("resources/haus-legacy.rc", embed_resource::NONE)
-        .manifest_required()
-        .expect("Failed to embed haus-legacy.manifest.xml resource");
+    embed_legacy_resources(&target_arch, &target_env);
 }

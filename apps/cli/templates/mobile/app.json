@@ -1,8 +1,5 @@
 {
   "expo": {
-    "name": "__KGX_NAME__",
-    "slug": "__KGX_NAME__",
-    "version": "0.1.0",
     "platforms": ["ios", "android"],
     "userInterfaceStyle": "automatic"
   }

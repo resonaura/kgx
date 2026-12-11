@@ -22,6 +22,7 @@
     "react-native-svg": "15.16.0"
   },
   "devDependencies": {
+    "@kgx/identity": "__KGX_VERSION__",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   }
