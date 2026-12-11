@@ -242,6 +242,24 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
       associations, power) with `supported` per OS and engine, adapters for native, Electron,
       web and mobile built from the existing platform packages. Done when the `desktop` template
       runs the same `app/` on the native engine and on Electron, and both pass the same tests.
+      Split into slices, each accepted on its own (K9.4 landed first and supplies `platform`):
+  - [ ] K9.2a The port and the native adapter: services for window (title, activate, minimize,
+        zoom, fullscreen, size, insets), clipboard text, notifications, open and save dialogs,
+        secure storage and appearance; each reports `supported` with a reason, and an
+        unsupported call throws `UnsupportedError` naming service, OS and engine. A
+        conformance suite in `@kgx/app/testing` that every adapter runs; `@kgx/app/native`
+        passes it against the engine's test renderer and `@kgx/platform-desktop`.
+  - [ ] K9.2b `@kgx/app/electron`: the same services in the main process and a preload bridge
+        on `@kgx/host-electron`'s sender-checked IPC, so renderer code calls the port unchanged;
+        passes the conformance suite, and on macOS in a real Electron window.
+  - [ ] K9.2c `@kgx/app/web` (Clipboard, Notification and file APIs, `supported: false` with a
+        reason elsewhere) and `@kgx/app/mobile` (Expo modules); both pass the suite.
+  - [ ] K9.2d Lifecycle and shell services: single instance, deep links, open-file, quit,
+        menus, tray, Touch Bar, haptics, materials, updater, file associations and power events,
+        wrapping `@kgx/platform-desktop`, `@kgx/touchbar`, `@kgx/haptics` and
+        `@kgx/platform-materials`.
+  - [ ] K9.2e The `desktop` template on the app shape: one `app/` run by the native engine and
+        by Electron, with one test file run against both (the acceptance above).
 - [ ] K9.3 Host modules (ADR 0007 §3): `*.host.ts` runs in-process on the native engine and in
       Electron's main process behind a generated, validated preload proxy. Done when the
       template's file and keyring access works on both engines with no IPC code in `app/`, and a
