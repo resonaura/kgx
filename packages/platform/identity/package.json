@@ -10,7 +10,8 @@
       "types": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./schema.json": "./schema.json"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -22,7 +23,8 @@
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "schema.json"
   ],
   "publishConfig": {
     "registry": "https://npm.rsnra.com/",
@@ -31,7 +33,8 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
-      }
+      },
+      "./schema.json": "./schema.json"
     }
   }
 }

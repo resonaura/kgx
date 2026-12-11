@@ -14,3 +14,28 @@ export {
   type IconSet,
   type IconSources,
 } from './icon/build.js';
+
+export { CATEGORIES, type AppCategory } from './config/category.js';
+export {
+  IdentityError,
+  parseIdentity,
+  slug,
+  type AppIdentity,
+  type DocumentType,
+  type FolderIcon,
+  type IconPaths,
+  type PackageDefaults,
+} from './config/identity.js';
+export { IDENTITY_FILE, readIconSources, readIdentity } from './config/load.js';
+
+export { infoPlist, type BundleFiles } from './platform/macos.js';
+export { appStream, desktopEntry, mimeIconName, mimeInfo } from './platform/linux.js';
+export { WEB_ICON_SIZES, webHead, webIconPath, webManifest } from './platform/web.js';
+export { androidPackage, expoConfig } from './platform/expo.js';
+export {
+  bunWindowsOptions,
+  resourceScript,
+  versionStrings,
+  windowsVersion,
+} from './platform/windows.js';
+export { plist, type PlistValue } from './platform/xml.js';

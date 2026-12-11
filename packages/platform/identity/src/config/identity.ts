@@ -1,0 +1,272 @@
+/* SPDX-License-Identifier: Apache-2.0. */
+import { isCategory, type AppCategory } from './category.js';
+
+/** A file type the app opens, and owns when it defines the type itself. */
+export interface DocumentType {
+  readonly name: string;
+  /** Lowercase, without the dot. */
+  readonly extensions: readonly string[];
+  readonly mime: string;
+  /** Uniform Type Identifier (macOS, iOS). */
+  readonly uti: string;
+  /** PNG for the document icon, relative to the project; the app icon when absent. */
+  readonly icon?: string;
+  readonly role: 'editor' | 'viewer';
+  /** A folder the system shows as one document (macOS package). */
+  readonly package: boolean;
+  /** The app defines the type (exports the UTI and MIME type) instead of only opening it. */
+  readonly owned: boolean;
+}
+
+/** An icon for folders the app creates, such as a library or workspace folder. */
+export interface FolderIcon {
+  readonly name: string;
+  readonly icon: string;
+}
+
+/** Icon files, relative to the project. Only `png` is required. */
+export interface IconPaths {
+  readonly png: string;
+  readonly ico?: string;
+  readonly icns?: string;
+  /** Hand-made Linux PNGs by pixel size. */
+  readonly linux?: Readonly<Record<number, string>>;
+}
+
+/** What a project's `kgx.json` describes, with defaults applied. */
+export interface AppIdentity {
+  readonly name: string;
+  readonly shortName: string;
+  /** Reverse DNS: bundle id, application id, AppUserModelID. */
+  readonly id: string;
+  readonly version: string;
+  /** Build number, increasing with every release (CFBundleVersion, versionCode). */
+  readonly build: number;
+  readonly description: string;
+  /** Company or person: publisher, CompanyName, developer. */
+  readonly creator: string;
+  readonly copyright: string;
+  readonly homepage?: string;
+  readonly category?: AppCategory;
+  readonly icon: IconPaths;
+  readonly documents: readonly DocumentType[];
+  readonly folders: readonly FolderIcon[];
+}
+
+/** What `package.json` offers when `kgx.json` leaves a field out. */
+export interface PackageDefaults {
+  readonly name?: string;
+  readonly version?: string;
+  readonly description?: string;
+  readonly author?: string | { readonly name?: string };
+  readonly homepage?: string;
+}
+
+export class IdentityError extends Error {
+  constructor(readonly problems: readonly string[]) {
+    super(`kgx.json is not valid:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    this.name = 'IdentityError';
+  }
+}
+
+const ID = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/i;
+const VERSION = /^\d+(\.\d+){0,2}(-[0-9a-z.-]+)?$/i;
+const EXTENSION = /^[a-z0-9][a-z0-9_+-]*$/;
+const MIME = /^[a-z]+\/[a-z0-9][a-z0-9.+_-]*$/i;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A lowercase, dash-separated form of a name for generated ids. */
+export function slug(name: string): string {
+  return name
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/^@[^/]+\//, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** Reads a parsed `kgx.json`, reporting every problem at once. */
+export function parseIdentity(json: unknown, defaults: PackageDefaults = {}): AppIdentity {
+  const problems: string[] = [];
+  if (!isRecord(json)) throw new IdentityError(['the file must hold a JSON object']);
+  const known = new Set([
+    '$schema',
+    'name',
+    'shortName',
+    'id',
+    'version',
+    'build',
+    'description',
+    'creator',
+    'copyright',
+    'homepage',
+    'category',
+    'icon',
+    'documents',
+    'folders',
+  ]);
+  for (const key of Object.keys(json)) if (!known.has(key)) problems.push(`unknown field "${key}"`);
+
+  const text = (
+    record: Record<string, unknown>,
+    key: string,
+    where: string,
+  ): string | undefined => {
+    const value = record[key];
+    if (value === undefined) return undefined;
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    problems.push(`${where}${key} must be a non-empty string`);
+    return undefined;
+  };
+
+  const author = typeof defaults.author === 'string' ? defaults.author : defaults.author?.name;
+  const name = text(json, 'name', '') ?? defaults.name;
+  if (!name) problems.push('name is required');
+  const id = text(json, 'id', '');
+  if (!id) problems.push('id is required, in reverse DNS such as com.example.app');
+  else if (!ID.test(id)) problems.push(`id "${id}" must be reverse DNS such as com.example.app`);
+  const version = text(json, 'version', '') ?? defaults.version ?? '0.1.0';
+  if (!VERSION.test(version)) problems.push(`version "${version}" must look like 1.2.3`);
+  else if (
+    version
+      .split('-')[0]
+      ?.split('.')
+      .some((part) => Number(part) > 65535)
+  ) {
+    problems.push(`version "${version}" has a part above 65535, which Windows cannot store`);
+  }
+  const build = json.build ?? 1;
+  if (typeof build !== 'number' || !Number.isInteger(build) || build < 1 || build > 2_100_000_000) {
+    problems.push('build must be a whole number from 1');
+  }
+  const creator = text(json, 'creator', '') ?? author?.replace(/\s*[<(].*$/, '') ?? '';
+  const homepage = text(json, 'homepage', '') ?? defaults.homepage;
+  if (homepage && !/^https?:\/\//.test(homepage)) problems.push('homepage must be an http(s) URL');
+  const category = text(json, 'category', '');
+  if (category && !isCategory(category)) problems.push(`category "${category}" is not known`);
+
+  const icon = parseIcon(json.icon, problems);
+  const documents = parseList(json.documents, 'documents', problems, (doc, where) =>
+    parseDocument(doc, where, id ?? 'com.example.app', problems, text),
+  );
+  const folders = parseList(json.folders, 'folders', problems, (folder, where) => {
+    const folderName = text(folder, 'name', where);
+    const folderIcon = text(folder, 'icon', where);
+    if (!folderName) problems.push(`${where}name is required`);
+    if (!folderIcon) problems.push(`${where}icon is required`);
+    return { name: folderName ?? '', icon: folderIcon ?? '' };
+  });
+
+  if (problems.length) throw new IdentityError(problems);
+  const appName = name ?? '';
+  return {
+    name: appName,
+    shortName: text(json, 'shortName', '') ?? appName,
+    id: id ?? '',
+    version,
+    build: typeof build === 'number' ? build : 1,
+    description: text(json, 'description', '') ?? defaults.description ?? '',
+    creator,
+    copyright:
+      text(json, 'copyright', '') ??
+      (creator ? `Copyright © ${new Date().getFullYear()} ${creator}` : ''),
+    ...(homepage ? { homepage } : {}),
+    ...(category && isCategory(category) ? { category } : {}),
+    icon,
+    documents,
+    folders,
+  };
+}
+
+function parseIcon(value: unknown, problems: string[]): IconPaths {
+  if (value === undefined) return { png: 'assets/icon.png' };
+  if (typeof value === 'string') return { png: value };
+  if (!isRecord(value) || typeof value.png !== 'string') {
+    problems.push('icon must be a PNG path or { png, ico?, icns?, linux? }');
+    return { png: 'assets/icon.png' };
+  }
+  const linux: Record<number, string> = {};
+  if (value.linux !== undefined) {
+    if (!isRecord(value.linux)) problems.push('icon.linux must map sizes to PNG paths');
+    else {
+      for (const [size, path] of Object.entries(value.linux)) {
+        if (!/^\d+$/.test(size) || typeof path !== 'string') {
+          problems.push(`icon.linux.${size} must be a PNG path under a pixel size`);
+        } else linux[Number(size)] = path;
+      }
+    }
+  }
+  for (const key of ['ico', 'icns'] as const) {
+    if (value[key] !== undefined && typeof value[key] !== 'string')
+      problems.push(`icon.${key} must be a path`);
+  }
+  return {
+    png: value.png,
+    ...(typeof value.ico === 'string' ? { ico: value.ico } : {}),
+    ...(typeof value.icns === 'string' ? { icns: value.icns } : {}),
+    ...(Object.keys(linux).length ? { linux } : {}),
+  };
+}
+
+function parseList<T>(
+  value: unknown,
+  key: string,
+  problems: string[],
+  parse: (item: Record<string, unknown>, where: string) => T,
+): T[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    problems.push(`${key} must be a list`);
+    return [];
+  }
+  return value.flatMap((item, i) => {
+    if (isRecord(item)) return [parse(item, `${key}[${i}].`)];
+    problems.push(`${key}[${i}] must be an object`);
+    return [];
+  });
+}
+
+function parseDocument(
+  doc: Record<string, unknown>,
+  where: string,
+  appId: string,
+  problems: string[],
+  text: (record: Record<string, unknown>, key: string, where: string) => string | undefined,
+): DocumentType {
+  const name = text(doc, 'name', where);
+  if (!name) problems.push(`${where}name is required`);
+  const raw = doc.extensions;
+  const extensions = Array.isArray(raw)
+    ? raw.map((ext) => (typeof ext === 'string' ? ext.replace(/^\./, '').toLowerCase() : ''))
+    : [];
+  if (!extensions.length || extensions.some((ext) => !EXTENSION.test(ext))) {
+    problems.push(`${where}extensions must list file extensions such as ["myapp"]`);
+  }
+  const owned = doc.owned ?? true;
+  const isPackage = doc.package ?? false;
+  if (typeof owned !== 'boolean') problems.push(`${where}owned must be true or false`);
+  if (typeof isPackage !== 'boolean') problems.push(`${where}package must be true or false`);
+  const role = doc.role ?? 'editor';
+  if (role !== 'editor' && role !== 'viewer')
+    problems.push(`${where}role must be editor or viewer`);
+  const first = extensions[0] ?? 'file';
+  const mime =
+    text(doc, 'mime', where) ?? `application/x-${slug(appId.split('.').at(-1) ?? first)}-${first}`;
+  if (!MIME.test(mime)) problems.push(`${where}mime "${mime}" is not a MIME type`);
+  const uti = text(doc, 'uti', where) ?? `${appId}.${first}`;
+  if (!ID.test(uti)) problems.push(`${where}uti "${uti}" must be reverse DNS`);
+  const icon = text(doc, 'icon', where);
+  return {
+    name: name ?? '',
+    extensions,
+    mime,
+    uti,
+    ...(icon ? { icon } : {}),
+    role: role === 'viewer' ? 'viewer' : 'editor',
+    package: isPackage === true,
+    owned: owned !== false,
+  };
+}

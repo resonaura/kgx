@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://npm.rsnra.com/@kgx/identity/schema.json",
+  "title": "KazumiGX app identity (kgx.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "id"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "minLength": 1, "description": "Name people see." },
+    "shortName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Shorter name for tight places."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9-]*)+$",
+      "description": "Reverse DNS, such as com.example.app: bundle id, application id."
+    },
+    "version": { "type": "string", "pattern": "^\\d+(\\.\\d+){0,2}(-[0-9A-Za-z.-]+)?$" },
+    "build": { "type": "integer", "minimum": 1, "description": "Increases with every release." },
+    "description": { "type": "string" },
+    "creator": { "type": "string", "description": "Company or person publishing the app." },
+    "copyright": { "type": "string" },
+    "homepage": { "type": "string", "pattern": "^https?://" },
+    "category": {
+      "enum": [
+        "business",
+        "developer-tools",
+        "education",
+        "entertainment",
+        "finance",
+        "games",
+        "graphics",
+        "health",
+        "lifestyle",
+        "music",
+        "news",
+        "photography",
+        "productivity",
+        "reference",
+        "science",
+        "social",
+        "utilities",
+        "video"
+      ]
+    },
+    "icon": {
+      "description": "A square PNG (1024 px), or the PNG with hand-made platform files.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["png"],
+          "properties": {
+            "png": { "type": "string" },
+            "ico": {
+              "type": "string",
+              "description": "Windows; missing sizes and depths are generated."
+            },
+            "icns": { "type": "string", "description": "macOS, used as given." },
+            "linux": {
+              "type": "object",
+              "propertyNames": { "pattern": "^\\d+$" },
+              "additionalProperties": { "type": "string" }
+            }
+          }
+        }
+      ]
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "extensions"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "extensions": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^\\.?[A-Za-z0-9][A-Za-z0-9_+-]*$" }
+          },
+          "mime": { "type": "string" },
+          "uti": { "type": "string" },
+          "icon": { "type": "string", "description": "PNG; the app icon when absent." },
+          "role": { "enum": ["editor", "viewer"] },
+          "package": { "type": "boolean", "description": "A folder shown as one document." },
+          "owned": { "type": "boolean", "description": "The app defines this type." }
+        }
+      }
+    },
+    "folders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "icon"],
+        "properties": { "name": { "type": "string" }, "icon": { "type": "string" } }
+      }
+    }
+  }
+}
