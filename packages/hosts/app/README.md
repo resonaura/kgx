@@ -13,15 +13,22 @@ Services never quietly do nothing.
 ```ts
 import { createNativeAppHost } from '@kgx/app/native';
 
-const app = createNativeAppHost({ renderer, appId: 'dev.example.notes', appName: 'Notes' });
+const app = createNativeAppHost({
+  renderer,
+  appId: 'dev.example.notes',
+  appName: 'Notes',
+  desktop: await import('@kgx/platform-desktop'), // the save panel and the OS keyring
+});
 if (app.clipboard.support.supported) await app.clipboard.writeText('Hello');
 await app.secureStorage.set('account', token); // the OS keyring, under the app id
 ```
 
-The native adapter builds on the KazumiGX renderer and, through the optional peers
-`@kgx/platform-desktop` and `@napi-rs/keyring`, the save panel and the OS keyring; without them
-those services report what to install. It registers what it supports with `platform.has()`.
-The engine does not report the system appearance yet, so `appearance` is unsupported there.
+The native adapter builds on the KazumiGX renderer and, for the save panel and the OS keyring,
+on `@kgx/platform-desktop` (with `@napi-rs/keyring` installed), which the app passes in: a module
+the app imports stays in `bun build --compile` executables, where nothing can be looked up at run
+time. Without it, dialogs and secure storage report what to pass. The adapter registers what it
+supports with `platform.has()`. The engine does not report the system appearance yet, so
+`appearance` is unsupported there.
 Electron, web and mobile adapters follow (K9.2b, K9.2c).
 
 `@kgx/app/testing` has the conformance suite every adapter passes:

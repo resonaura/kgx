@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { has, resetPlatform, UnsupportedError, type PlatformInfo } from '../src/index.js';
 import {
   createNativeAppHost,
+  type DesktopServices,
   type NativeAppRenderer,
   type SecretEntry,
 } from '../src/native/index.js';
@@ -128,32 +129,38 @@ describe('createNativeAppHost with every renderer method', () => {
   it('keeps secrets under the app id and opens paths through the renderer', async () => {
     const secrets = vi.fn(memorySecrets());
     const { renderer } = fullRenderer();
-    const host = createNativeAppHost({ renderer, appId: 'dev.kgx.test', platform: macos, secrets });
+    const host = createNativeAppHost({
+      renderer,
+      appId: 'dev.kgx.test',
+      platform: macos,
+      secrets,
+      savePath: async () => null,
+    });
     await host.secureStorage.set('hub', 'token');
     expect(secrets).toHaveBeenCalledWith('dev.kgx.test', 'hub');
     expect(await host.dialogs.openPaths({ multiple: true })).toEqual(['/tmp/a.txt']);
     expect(renderer.promptForPaths).toHaveBeenCalledWith({ multiple: true });
   });
 
-  it('says which optional packages its defaults need', () => {
-    const host = createNativeAppHost({
-      renderer: fullRenderer().renderer,
-      appId: 'dev.kgx.test',
-      platform: macos,
+  it('takes the save panel and the OS keyring from @kgx/platform-desktop', async () => {
+    const { renderer } = fullRenderer();
+    const bare = createNativeAppHost({ renderer, appId: 'dev.kgx.test', platform: macos });
+    expect(bare.dialogs.support).toEqual({
+      supported: false,
+      reason:
+        "pass desktop: await import('@kgx/platform-desktop') (or savePath) for the save panel",
     });
-    // @kgx/platform-desktop is a dev dependency here; the keyring binding may or may not be.
-    expect(host.dialogs.support).toEqual({ supported: true });
-    let keyring = true;
-    try {
-      import.meta.resolve('@napi-rs/keyring');
-    } catch {
-      keyring = false;
-    }
-    expect(host.secureStorage.support).toEqual(
-      keyring
-        ? { supported: true }
-        : { supported: false, reason: 'install @napi-rs/keyring to use the OS keyring' },
-    );
+    expect(bare.secureStorage.support).toMatchObject({
+      supported: false,
+      reason: expect.stringContaining('OS keyring'),
+    });
+    // The real module, typed against DesktopServices; nothing here opens a panel or the keychain.
+    const desktop: DesktopServices = await import('@kgx/platform-desktop');
+    const host = createNativeAppHost({ renderer, appId: 'dev.kgx.test', platform: macos, desktop });
+    expect([host.dialogs.support, host.secureStorage.support]).toEqual([
+      { supported: true },
+      { supported: true },
+    ]);
   });
 
   it('registers what it supports with platform.has()', () => {
@@ -213,6 +220,7 @@ describe('createNativeAppHost on the engine test renderer', () => {
         appId: 'dev.kgx.test',
         platform: macos,
         secrets: memorySecrets(),
+        savePath: async () => null,
       });
     for (const check of appHostConformance({ create })) await check.run();
     const host = create();

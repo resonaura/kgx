@@ -62,15 +62,33 @@ export interface SecretEntry {
   deleteCredential(): Promise<boolean>;
 }
 
+/**
+ * What this adapter uses from `@kgx/platform-desktop`; pass the module itself:
+ * `desktop: await import('@kgx/platform-desktop')`. Importing it in the app keeps it in
+ * compiled executables, where a package cannot be looked up at run time.
+ */
+export interface DesktopServices {
+  promptSaveFilePath(options: {
+    title: string;
+    defaultName: string;
+    defaultDirectory?: string;
+    filters?: Array<{ name: string; extensions: string[] }>;
+  }): Promise<string | null>;
+  /** Needs `@napi-rs/keyring` installed; a call fails naming it when it is not. */
+  createKeyringEntry(service: string, account: string): Promise<SecretEntry>;
+}
+
 export interface NativeAppOptions {
   readonly renderer: NativeAppRenderer;
   /** The app's reverse-DNS id from kgx.json: secrets are kept under it, notifications credited to it. */
   readonly appId: string;
   /** The app's display name, for notifications. Defaults to the id. */
   readonly appName?: string;
-  /** The secret store. Defaults to the OS keyring through `@kgx/platform-desktop`. */
+  /** The save panel and the OS keyring. Without it, `savePath` and `secrets` provide them. */
+  readonly desktop?: DesktopServices;
+  /** The secret store, instead of the OS keyring from `desktop`. */
   readonly secrets?: (service: string, account: string) => Promise<SecretEntry>;
-  /** The save panel. Defaults to `@kgx/platform-desktop`'s. */
+  /** The save panel, instead of the one from `desktop`. */
   readonly savePath?: (options: SaveDialogOptions) => Promise<string | null>;
   /** Defaults to the running platform on the native engine. */
   readonly platform?: PlatformInfo;
@@ -179,25 +197,26 @@ function notificationService(
   };
 }
 
+const NO_DESKTOP = "pass desktop: await import('@kgx/platform-desktop')";
+
 function dialogService(
   renderer: NativeAppRenderer,
   platform: PlatformInfo,
-  savePath: NativeAppOptions['savePath'],
+  options: NativeAppOptions,
 ): DialogService {
+  const save = options.savePath ?? options.desktop?.promptSaveFilePath.bind(options.desktop);
   const reason =
     missing(renderer, ['promptForPaths']) ??
-    (savePath || installed(DESKTOP) ? undefined : `install ${DESKTOP} for the save panel`);
-  if (reason) return unavailableDialogs(platform, reason);
+    (save ? undefined : `${NO_DESKTOP} (or savePath) for the save panel`);
+  if (reason || !save) return unavailableDialogs(platform, reason ?? 'no save panel');
   return {
     support: { supported: true },
     async openPaths(options = { files: true }) {
       const paths = await call(renderer, 'promptForPaths')({ ...options });
       return paths?.length ? paths : null;
     },
-    async savePath(options) {
-      if (savePath) return savePath(options);
-      const { promptSaveFilePath } = await import('@kgx/platform-desktop');
-      return promptSaveFilePath({
+    savePath: (options) =>
+      save({
         title: options.title,
         defaultName: options.defaultName,
         ...(options.defaultDirectory ? { defaultDirectory: options.defaultDirectory } : {}),
@@ -209,41 +228,20 @@ function dialogService(
               })),
             }
           : {}),
-      });
-    },
+      }),
   };
 }
-
-/** Whether an optional peer is installed; services that need a missing one say so. */
-function installed(name: string): boolean {
-  try {
-    import.meta.resolve(name);
-    return true;
-  } catch {
-    // Not installed: the caller reports the service as unsupported, naming the package.
-    return false;
-  }
-}
-
-const DESKTOP = '@kgx/platform-desktop';
 
 function secureStorageService(
   platform: PlatformInfo,
   appId: string,
-  secrets: NativeAppOptions['secrets'],
+  options: NativeAppOptions,
 ): SecureStorageService {
-  const absent = secrets ? [] : [DESKTOP, '@napi-rs/keyring'].filter((name) => !installed(name));
-  if (absent.length) {
-    return unavailableSecureStorage(
-      platform,
-      `install ${absent.join(' and ')} to use the OS keyring`,
-    );
+  const open = options.secrets ?? options.desktop?.createKeyringEntry.bind(options.desktop);
+  if (!open) {
+    return unavailableSecureStorage(platform, `${NO_DESKTOP} (or secrets) for the OS keyring`);
   }
-  const entry = async (account: string): Promise<SecretEntry> => {
-    if (secrets) return secrets(appId, account);
-    const { createKeyringEntry } = await import('@kgx/platform-desktop');
-    return createKeyringEntry(appId, account);
-  };
+  const entry = (account: string): Promise<SecretEntry> => open(appId, account);
   return {
     support: { supported: true },
     get: async (account) => (await entry(account)).getPassword(),
@@ -254,7 +252,8 @@ function secureStorageService(
 
 /**
  * The host port on the KazumiGX engine (`@kgx/app/native`). Each service is built from the
- * renderer and `@kgx/platform-desktop`, and registered with `platform.has()`.
+ * renderer and, for the save panel and the OS keyring, `@kgx/platform-desktop`; what it
+ * supports is registered with `platform.has()`.
  */
 export function createNativeAppHost(options: NativeAppOptions): AppHost {
   const platform = options.platform ?? currentPlatform();
@@ -267,8 +266,8 @@ export function createNativeAppHost(options: NativeAppOptions): AppHost {
       id: options.appId,
       name: options.appName ?? options.appId,
     }),
-    dialogs: dialogService(renderer, platform, options.savePath),
-    secureStorage: secureStorageService(platform, options.appId, options.secrets),
+    dialogs: dialogService(renderer, platform, options),
+    secureStorage: secureStorageService(platform, options.appId, options),
     appearance: unavailableAppearance(
       platform,
       'the KazumiGX engine does not report the system appearance yet',

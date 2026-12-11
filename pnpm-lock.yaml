@@ -517,10 +517,6 @@ importers:
         version: 7.0.2
 
   packages/hosts/app:
-    dependencies:
-      '@napi-rs/keyring':
-        specifier: 2.1.2
-        version: 2.1.2
     devDependencies:
       '@kgx/native':
         specifier: workspace:*

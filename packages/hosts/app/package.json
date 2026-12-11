@@ -52,17 +52,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "peerDependencies": {
-    "@kgx/platform-desktop": "*",
-    "@napi-rs/keyring": "2.1.2",
     "vite": ">=7"
   },
   "peerDependenciesMeta": {
-    "@kgx/platform-desktop": {
-      "optional": true
-    },
-    "@napi-rs/keyring": {
-      "optional": true
-    },
     "vite": {
       "optional": true
     }
