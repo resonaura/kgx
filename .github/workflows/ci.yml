@@ -1,6 +1,7 @@
-# KazumiGX CI: the browser WASM bundle, TS gate, Rust and legacy Windows checks, built engine JS
-# tests, and workspace templates. Every job builds the workspace, and Studio's build imports the
-# WASM bundle, so the bundle is built once and shared.
+# KazumiGX CI: the browser WASM bundle, TS gate, Rust and legacy Windows checks, unit tests on Linux
+# and macOS, built engine JS tests, and workspace templates. Every job builds the workspace, and
+# Studio's build imports the WASM bundle, so the bundle is built once and shared. Unit tests load the
+# native engine, so they run in the two jobs that build it.
 name: CI
 
 on:
@@ -57,7 +58,7 @@ jobs:
 
   ts-gate:
     needs: wasm
-    name: TypeScript check, lint, format, architecture, and unit tests
+    name: TypeScript check, lint, format, and architecture
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -72,14 +73,17 @@ jobs:
           name: wasm
           path: crates/engine/packages/native/wasm
       - run: pnpm build
-      - run: pnpm check
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm architecture:check
       - run: pnpm aliases
       - run: pnpm --filter @kgx/shaders compile:check
       - run: node tooling/themes/export.ts --check
 
   rust-and-legacy:
     needs: wasm
-    name: Rust check, bench isolation, legacy Windows, and native crates
+    name: Rust check, bench isolation, legacy Windows, native crates, and unit tests (Linux)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -88,6 +92,7 @@ jobs:
         with:
           node-version: '26'
           cache: pnpm
+      - uses: oven-sh/setup-bun@v2
       - name: Linux system dependencies
         run: |
           sudo apt-get update
@@ -122,10 +127,16 @@ jobs:
           node scripts/cargo.ts crates/engine/packages/charts test
           node scripts/cargo.ts crates/engine/packages/cabi test
           node scripts/cargo.ts crates/engine/packages/sdk test
+      - name: Build native engine test addon
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: pnpm --filter @kgx/native run build
+      - name: Unit tests
+        run: pnpm test
 
   engine-and-templates:
     needs: wasm
-    name: Built engine JS tests and workspace template checks
+    name: Unit and engine JS tests, and workspace templates (macOS)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -155,9 +166,13 @@ jobs:
           path: crates/engine/packages/native/wasm
       - run: pnpm build
       - name: Build native engine test addon
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
         run: |
           pnpm --filter @kgx/native run build
           node tooling/native/linkedit.ts crates/engine/packages/native/*.node
+      - name: Unit tests
+        run: pnpm test
       - name: Engine JS tests (@kgx/native)
         run: pnpm --filter @kgx/native run test
       - name: Engine JS tests (@kgx/react)
