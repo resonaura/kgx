@@ -76,7 +76,7 @@ function orderCargoLock(text: string): string {
 }
 
 const HAUS_BANNER = ' * Haus — A thoughtful home.';
-const KGX_BANNER = ' * KazumiGX — originally developed as part of Haus.';
+const KGX_BANNER = ' * KazumiGX.';
 
 function parseArgs(argv: readonly string[]): { haus: string; rev?: string; force: boolean } {
   let haus: string | undefined;

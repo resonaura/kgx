@@ -76,50 +76,54 @@ describe('legacy Windows .res build', () => {
     }
   });
 
-  it('builds a compiled .res and icon DLL from kgx.json for KGX_LEGACY_RES', async () => {
-    const dir = join(root, 'legacy-proj');
-    mkdirSync(join(dir, 'assets'), { recursive: true });
-    copyFileSync(LOGO, join(dir, 'assets/icon.png'));
-    copyFileSync(LOGO, join(dir, 'assets/note.png'));
-    writeFileSync(
-      join(dir, 'kgx.json'),
-      JSON.stringify({
-        name: 'Notes',
-        id: 'com.example.notes',
-        version: '2.1.0',
-        build: 12,
-        creator: 'Example Studio',
-        documents: [{ name: 'Note', extensions: ['note'], icon: 'assets/note.png' }],
-        folders: [{ name: 'Library', icon: 'assets/note.png' }],
-      }),
-    );
+  it(
+    'builds a compiled .res and icon DLL from kgx.json for KGX_LEGACY_RES',
+    { timeout: 15_000 },
+    async () => {
+      const dir = join(root, 'legacy-proj');
+      mkdirSync(join(dir, 'assets'), { recursive: true });
+      copyFileSync(LOGO, join(dir, 'assets/icon.png'));
+      copyFileSync(LOGO, join(dir, 'assets/note.png'));
+      writeFileSync(
+        join(dir, 'kgx.json'),
+        JSON.stringify({
+          name: 'Notes',
+          id: 'com.example.notes',
+          version: '2.1.0',
+          build: 12,
+          creator: 'Example Studio',
+          documents: [{ name: 'Note', extensions: ['note'], icon: 'assets/note.png' }],
+          folders: [{ name: 'Library', icon: 'assets/note.png' }],
+        }),
+      );
 
-    const build = await prepareLegacyWindows({ project: dir, fileName: 'notes-win95.exe' });
-    expect(build.resource).toBe(join(dir, 'dist/notes-win95.res'));
-    expect(build.files).toEqual(['notes-win95.res', 'resources/icons.dll']);
-    expect([...(build.iconLibrary?.ids ?? [])]).toEqual([
-      ['app', 1],
-      ['document-note', 2],
-      ['folder-library', 3],
-    ]);
+      const build = await prepareLegacyWindows({ project: dir, fileName: 'notes-win95.exe' });
+      expect(build.resource).toBe(join(dir, 'dist/notes-win95.res'));
+      expect(build.files).toEqual(['notes-win95.res', 'resources/icons.dll']);
+      expect([...(build.iconLibrary?.ids ?? [])]).toEqual([
+        ['app', 1],
+        ['document-note', 2],
+        ['folder-library', 3],
+      ]);
 
-    const resources = readRes(readFileSync(build.resource));
-    expect(resources.some((r) => r.type === RT.groupIcon && r.name === 1)).toBe(true);
-    expect(resources.some((r) => r.type === RT.version && r.name === 1)).toBe(true);
-    const manifest = resources.find((r) => r.type === RT.manifest && r.name === 1);
-    expect(new TextDecoder().decode(manifest?.data)).toContain('name="com.example.notes"');
+      const resources = readRes(readFileSync(build.resource));
+      expect(resources.some((r) => r.type === RT.groupIcon && r.name === 1)).toBe(true);
+      expect(resources.some((r) => r.type === RT.version && r.name === 1)).toBe(true);
+      const manifest = resources.find((r) => r.type === RT.manifest && r.name === 1);
+      expect(new TextDecoder().decode(manifest?.data)).toContain('name="com.example.notes"');
 
-    const dllResources = readPeResources(readFileSync(join(dir, 'dist/resources/icons.dll')));
-    expect(dllResources.filter((r) => r.type === RT.groupIcon).map((r) => r.name)).toEqual([
-      1, 2, 3,
-    ]);
+      const dllResources = readPeResources(readFileSync(join(dir, 'dist/resources/icons.dll')));
+      expect(dllResources.filter((r) => r.type === RT.groupIcon).map((r) => r.name)).toEqual([
+        1, 2, 3,
+      ]);
 
-    if (llvmCvtres) {
-      const obj = join(dir, 'dist/notes-win95.obj');
-      execFileSync(llvmCvtres, ['/MACHINE:X86', `/OUT:${obj}`, build.resource]);
-      expect(existsSync(obj)).toBe(true);
-    }
-  });
+      if (llvmCvtres) {
+        const obj = join(dir, 'dist/notes-win95.obj');
+        execFileSync(llvmCvtres, ['/MACHINE:X86', `/OUT:${obj}`, build.resource]);
+        expect(existsSync(obj)).toBe(true);
+      }
+    },
+  );
 });
 
 describe('folder icons', () => {

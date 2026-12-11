@@ -251,10 +251,10 @@ KGX `main` is pushed. 0.1.0-alpha.0 (from `bc6a06a`) and 0.1.0-alpha.1 (release 
   (`7530c8bd`, alpha.1). Owner rules: no re-exports, `Kgx*` names, platform features in KGX, Haus
   keeps its layouts. Checks and builds pass; not verified: the apps on devices and a full Haus
   `pnpm check` (needs OpenSSL 3). Evidence: `docs/migration/evidence.md`.
-- [ ] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
-      public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` and delete the `Haus*`
-      twins (Haus already uses `Kgx*`, K5.2), rename `--haus-*` CSS variables, the `haus`
-      palette, fixtures and docs. Dated `docs/history` keeps old names. Haus must stay green
+- [~] K5.3 KGX independent of Haus: drop "originally developed as part of Haus" headers, rename
+  public `Haus*` exports (`HausUiProvider`, `HausCard`, …) to `Kgx*` and delete the `Haus*`
+  twins (Haus already uses `Kgx*`, K5.2), rename `--haus-*` CSS variables, the `haus`
+  palette, fixtures and docs. Dated `docs/history` keeps old names. Haus must stay green
 - [+] K5.4 Generic features moved from Haus into KGX: desktop platform layer, Electron host,
   theme tokens, terminal theme, web components (`@kgx/ui/web`), duplicated tests, compositor
   doc. Not verified: `@kgx/ui/web` in a real browser. Evidence: `docs/migration/evidence.md`.
