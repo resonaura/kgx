@@ -3,9 +3,19 @@
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { afterEach } from 'vitest';
 import { DOM_HOST_ADAPTER, KgxUiProvider } from '../support/index.js';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+
+/**
+ * Roots still mounted when a test ends are unmounted after it, so no React work is left
+ * scheduled when the test file's DOM environment is torn down.
+ */
+const mounted = new Set<() => void>();
+afterEach(() => {
+  for (const unmount of mounted) unmount();
+});
 
 /** Mounts `node` under the DOM host in a happy-dom document. */
 export function mount(node: React.ReactElement) {
@@ -18,13 +28,16 @@ export function mount(node: React.ReactElement) {
     </KgxUiProvider>
   );
   act(() => root.render(wrap(node)));
+  const unmount = () => {
+    if (!mounted.delete(unmount)) return;
+    act(() => root.unmount());
+    container.remove();
+  };
+  mounted.add(unmount);
   return {
     container,
     rerender: (next: React.ReactElement) => act(() => root.render(wrap(next))),
-    unmount: () => {
-      act(() => root.unmount());
-      container.remove();
-    },
+    unmount,
   };
 }
 
