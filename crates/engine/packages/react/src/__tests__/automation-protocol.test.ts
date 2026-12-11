@@ -30,7 +30,7 @@ describe("automation protocol", () => {
   it("ignores logs that are not data: lines", () => {
     const chunk = [
       "Starting KazumiGX...\n",
-      "[KazumiGX] Initial render complete\n",
+      "[kgx] Initial render complete\n",
       encodeSse({
         id: 1,
         method: "initialize",
