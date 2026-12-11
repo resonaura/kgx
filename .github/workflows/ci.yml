@@ -1,4 +1,6 @@
-# KazumiGX CI: TS gate, Rust and legacy Windows checks, built engine JS tests, and workspace templates.
+# KazumiGX CI: the browser WASM bundle, TS gate, Rust and legacy Windows checks, built engine JS
+# tests, and workspace templates. Every job builds the workspace, and Studio's build imports the
+# WASM bundle, so the bundle is built once and shared.
 name: CI
 
 on:
@@ -14,7 +16,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  wasm:
+    name: Engine WASM bundle
+    runs-on: ubuntu-24.04
+    env:
+      # The toolchain release.yml builds the published bundle with.
+      KGX_WASM_TOOLCHAIN: '1.97.1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain and wasm-bindgen version
+        run: |
+          rustup toolchain install "$KGX_WASM_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+          version="$(sed -n 's/^wasm-bindgen = "=\(.*\)"$/\1/p' crates/engine/packages/native/Cargo.toml)"
+          echo "WASM_BINDGEN_VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ~/.cargo/bin/wasm-bindgen
+            crates/engine/packages/native/target
+          key: wasm-ci-${{ env.KGX_WASM_TOOLCHAIN }}-${{ env.WASM_BINDGEN_VERSION }}-${{ hashFiles('crates/engine/packages/native/Cargo.lock') }}
+          restore-keys: wasm-ci-${{ env.KGX_WASM_TOOLCHAIN }}-${{ env.WASM_BINDGEN_VERSION }}-
+      - name: wasm-bindgen CLI
+        run: |
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen $WASM_BINDGEN_VERSION" ]; then
+            cargo +"$KGX_WASM_TOOLCHAIN" install wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION" --locked --force
+          fi
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+      - run: node tooling/wasm/build.ts
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wasm
+          path: crates/engine/packages/native/wasm/
+          if-no-files-found: error
+          retention-days: 3
+
   ts-gate:
+    needs: wasm
     name: TypeScript check, lint, format, architecture, and unit tests
     runs-on: ubuntu-24.04
     steps:
@@ -25,6 +67,10 @@ jobs:
           node-version: '26'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: wasm
+          path: crates/engine/packages/native/wasm
       - run: pnpm build
       - run: pnpm check
       - run: pnpm aliases
@@ -32,6 +78,7 @@ jobs:
       - run: node tooling/themes/export.ts --check
 
   rust-and-legacy:
+    needs: wasm
     name: Rust check, bench isolation, legacy Windows, and native crates
     runs-on: ubuntu-24.04
     steps:
@@ -61,6 +108,10 @@ jobs:
           key: rust-ci-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'crates/**/Cargo.lock') }}
           restore-keys: rust-ci-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: wasm
+          path: crates/engine/packages/native/wasm
       - run: pnpm build
       - run: pnpm rust:check
       - run: pnpm bench:check
@@ -73,6 +124,7 @@ jobs:
           node scripts/cargo.ts crates/engine/packages/sdk test
 
   engine-and-templates:
+    needs: wasm
     name: Built engine JS tests and workspace template checks
     runs-on: macos-latest
     steps:
@@ -97,6 +149,10 @@ jobs:
           key: engine-ci-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'crates/**/Cargo.lock') }}
           restore-keys: engine-ci-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: wasm
+          path: crates/engine/packages/native/wasm
       - run: pnpm build
       - name: Build native engine test addon
         run: |
