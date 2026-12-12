@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0.
+{
+  "extends": "./tsconfig.json",
+  "include": ["test/files.test.ts", "test/electron/fake.ts"]
+}

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
+import { nodeFileDialogs } from './files.js';
 import { currentPlatform, registerCapabilities, type PlatformInfo } from '../platform.js';
 import {
   type AppHost,
@@ -204,31 +205,46 @@ function dialogService(
   platform: PlatformInfo,
   options: NativeAppOptions,
 ): DialogService {
-  const save = options.savePath ?? options.desktop?.promptSaveFilePath.bind(options.desktop);
+  const rawSave = options.savePath ?? options.desktop?.promptSaveFilePath.bind(options.desktop);
+  const save = rawSave
+    ? (options: SaveDialogOptions) =>
+        rawSave({
+          title: options.title,
+          defaultName: options.defaultName,
+          ...(options.defaultDirectory ? { defaultDirectory: options.defaultDirectory } : {}),
+          ...(options.filters
+            ? {
+                filters: options.filters.map((filter) => ({
+                  name: filter.name,
+                  extensions: [...filter.extensions],
+                })),
+              }
+            : {}),
+        })
+    : undefined;
   const reason =
     missing(renderer, ['promptForPaths']) ??
     (save ? undefined : `${NO_DESKTOP} (or savePath) for the save panel`);
-  if (reason || !save) return unavailableDialogs(platform, reason ?? 'no save panel');
+  const files = nodeFileDialogs(
+    {
+      open:
+        typeof renderer.promptForPaths === 'function'
+          ? (options) =>
+              call(renderer, 'promptForPaths')({ ...options, files: true, directories: false })
+          : undefined,
+      save,
+    },
+    platform,
+  );
+  if (reason || !save) return { ...unavailableDialogs(platform, reason ?? 'no save panel'), files };
   return {
+    files,
     support: { supported: true },
     async openPaths(options = { files: true }) {
       const paths = await call(renderer, 'promptForPaths')({ ...options });
       return paths?.length ? paths : null;
     },
-    savePath: (options) =>
-      save({
-        title: options.title,
-        defaultName: options.defaultName,
-        ...(options.defaultDirectory ? { defaultDirectory: options.defaultDirectory } : {}),
-        ...(options.filters
-          ? {
-              filters: options.filters.map((f) => ({
-                name: f.name,
-                extensions: [...f.extensions],
-              })),
-            }
-          : {}),
-      }),
+    savePath: save,
   };
 }
 
@@ -280,6 +296,8 @@ export function createNativeAppHost(options: NativeAppOptions): AppHost {
     dialogs: host.dialogs.support.supported,
     secureStorage: host.secureStorage.support.supported,
     appearance: host.appearance.support.supported,
+    'files.open': host.dialogs.files?.openSupport.supported ?? false,
+    'files.save': host.dialogs.files?.saveSupport.supported ?? false,
   });
   return host;
 }

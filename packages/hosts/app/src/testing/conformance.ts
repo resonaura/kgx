@@ -5,6 +5,7 @@ import {
   type AppHost,
   type ServiceName,
 } from '../port/services.js';
+import { fileDialogs } from '../port/files.js';
 
 /** One check of the shared suite; `run` throws when the host fails it. */
 export interface ConformanceCheck {
@@ -104,8 +105,7 @@ export function appHostConformance(options: ConformanceOptions): ConformanceChec
       const text = `${unique('clipboard')} ✓ 日本語`;
       await host.clipboard.writeText(text);
       const read = await host.clipboard.readText();
-      if (read !== text)
-        fail(`clipboard read ${JSON.stringify(read)} after writing ${JSON.stringify(text)}`);
+      if (read !== text) fail('clipboard contents differ from the text written by the check');
     }),
     check('stores, reads and deletes a secret', async (host) => {
       if (!host.secureStorage.support.supported) return;
@@ -144,6 +144,24 @@ export function appHostConformance(options: ConformanceOptions): ConformanceChec
       if (!host.appearance.support.supported) return;
       const scheme = await host.appearance.colorScheme();
       if (scheme !== 'light' && scheme !== 'dark') fail(`colorScheme() returned ${String(scheme)}`);
+    }),
+    check('reports portable file support and rejects unsupported file calls', async (host) => {
+      const files = fileDialogs(host);
+      for (const [method, support, args] of [
+        ['open', files.openSupport, []],
+        ['save', files.saveSupport, [{ title: 'Save', defaultName: 'kgx.bin' }, new Uint8Array()]],
+      ] as const) {
+        if (support.supported) continue;
+        if (!support.reason.trim()) fail(`files.${method} is unsupported without a reason`);
+        const error = await errorOf(files, method, args);
+        if (
+          !(error instanceof UnsupportedError) ||
+          error.service !== 'dialogs' ||
+          error.os !== host.platform.os ||
+          error.engine !== host.platform.engine
+        )
+          fail(`files.${method} did not reject with UnsupportedError naming this platform`);
+      }
     }),
   ];
 }

@@ -45,24 +45,75 @@
       "types": "./src/testing/index.ts",
       "development": "./src/testing/index.ts",
       "default": "./dist/testing/index.js"
+    },
+    "./electron": {
+      "types": "./src/electron/index.ts",
+      "development": "./src/electron/index.ts",
+      "default": "./dist/electron/index.js"
+    },
+    "./electron/main": {
+      "types": "./src/electron/main.ts",
+      "development": "./src/electron/main.ts",
+      "default": "./dist/electron/main.js"
+    },
+    "./electron/preload": {
+      "types": "./src/electron/preload.ts",
+      "development": "./src/electron/preload.ts",
+      "default": "./dist/electron/preload.js"
+    },
+    "./web": {
+      "types": "./src/web/index.ts",
+      "development": "./src/web/index.ts",
+      "default": "./dist/web/index.js"
+    },
+    "./web/worker": {
+      "types": "./src/web/worker.ts",
+      "development": "./src/web/worker.ts",
+      "default": "./dist/web/worker.js"
+    },
+    "./mobile": {
+      "types": "./src/mobile/index.ts",
+      "development": "./src/mobile/index.ts",
+      "default": "./dist/mobile/index.js"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json && pnpm typecheck:files && pnpm typecheck:web && pnpm typecheck:mobile",
+    "typecheck:files": "tsc -p tsconfig.files.json",
+    "typecheck:web": "tsc -p tsconfig.web.json && tsc -p verify/tsconfig.worker.json",
+    "check:electron": "node verify/run.ts",
+    "check:web": "pnpm build && node verify/run.ts web",
+    "check:mobile": "pnpm build && node verify/bundle.ts",
+    "typecheck:mobile": "tsc -p tsconfig.mobile.json"
   },
   "peerDependencies": {
+    "electron": ">=44.0.0",
     "vite": ">=7"
   },
   "peerDependenciesMeta": {
     "vite": {
       "optional": true
+    },
+    "electron": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@kgx/host-electron": "workspace:*",
     "@kgx/native": "workspace:*",
     "@kgx/platform-desktop": "workspace:*",
     "@types/node": "^26.6.5",
+    "@types/react": "~19.3.3",
+    "electron": "~44.11.5",
+    "expo": "58.0.26",
+    "expo-clipboard": "~58.0.4",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "58.0.17",
+    "expo-notifications": "~58.1.11",
+    "expo-secure-store": "~58.0.4",
+    "react": "19.3.1",
+    "react-native": "0.88.1",
     "typescript": "^7.0.2",
     "vite": "8.4.2"
   },
@@ -105,6 +156,30 @@
       "./testing": {
         "types": "./dist/testing/index.d.ts",
         "default": "./dist/testing/index.js"
+      },
+      "./electron": {
+        "types": "./dist/electron/index.d.ts",
+        "default": "./dist/electron/index.js"
+      },
+      "./electron/main": {
+        "types": "./dist/electron/main.d.ts",
+        "default": "./dist/electron/main.js"
+      },
+      "./electron/preload": {
+        "types": "./dist/electron/preload.d.ts",
+        "default": "./dist/electron/preload.js"
+      },
+      "./web": {
+        "types": "./dist/web/index.d.ts",
+        "default": "./dist/web/index.js"
+      },
+      "./web/worker": {
+        "types": "./dist/web/worker.d.ts",
+        "default": "./dist/web/worker.js"
+      },
+      "./mobile": {
+        "types": "./dist/mobile/index.d.ts",
+        "default": "./dist/mobile/index.js"
       }
     }
   }

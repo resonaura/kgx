@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 // Browser-safe entry: no Node imports. Build plugins live in `@kgx/app/bun`, `/vite` and `/metro`;
-// engine adapters in `@kgx/app/native` (and later `/electron`, `/web`, `/mobile`).
+// engine adapters in `@kgx/app/native`, `/electron`, `/web` and `/mobile`.
 export {
   ENGINES,
   OPERATING_SYSTEMS,
@@ -54,3 +54,11 @@ export {
   unavailableSecureStorage,
   unavailableWindow,
 } from './port/unavailable.js';
+export {
+  fileDialogs,
+  unavailableFileDialogs,
+  type FileDialogService,
+  type OpenFilesOptions,
+  type PickedFile,
+  type SavedFile,
+} from './port/files.js';

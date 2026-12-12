@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import type { PlatformInfo } from '../platform.js';
+import type { FileDialogService } from './files.js';
 
 /** Whether a service works on the running OS and engine, and why not when it does not. */
 export type Support =
@@ -101,7 +102,10 @@ export interface SaveDialogOptions {
 }
 
 export interface DialogService {
+  /** Support for the OS-path methods; portable files have independent support below. */
   readonly support: Support;
+  /** Portable names/bytes API; optional for compatibility with existing custom adapters. */
+  readonly files?: FileDialogService;
   /** Paths the reader picked, or null when they cancelled. */
   openPaths(options?: OpenDialogOptions): Promise<readonly string[] | null>;
   /** The path to save to, or null when they cancelled. */
