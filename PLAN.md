@@ -416,9 +416,14 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
             read `Version` and introspected, and the menu followed registrars leaving and
             arriving. Found on the way: items in a disabled submenu could be chosen. NOT
             VERIFIED: a real global menu bar (YuzuOS, Plasma) showing it.
-          - [ ] K9.2d2b3b Electron: export on Linux where Electron registers no menu of its own
-                (native Wayland; read Electron's X11 global menu first so one window is never
-                registered twice), and hide the in-window bar while the menu is shown.
+          - [+] K9.2d2b3b Electron: on Linux the menu Electron built is served over DBusMenu,
+            registered for the process (Electron's own export, X11 with libdbusmenu-glib only,
+            keeps the X11 window's registration); items run through `MenuItem.click`, so roles
+            act on the host window; shortcuts as Electron binds them on Linux. Opened from
+            `desktop.openSystemMenuBar`; without a session bus the window keeps its menu and the
+            adapter warns once. Checks 2026-12-11: unit tests on a fake Electron Menu. NOT
+            VERIFIED: Electron on Linux (X11 or Wayland) with a real global menu bar; the
+            in-window bar stays shown until K9.2d2b3d settles when to hide it.
           - [ ] K9.2d2b3c Native engine on Linux: the window's X11 id through napi, roles run by
                 the engine, the menu exported as in Electron.
           - [ ] K9.2d2b3d On the owner's GNOME laptop with YuzuOS, only with their go-ahead;
