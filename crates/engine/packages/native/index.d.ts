@@ -265,6 +265,17 @@ export declare class KazumiGXRenderer {
   clockFastForward(deltaMs: number): number
   clockResume(): number
   captureScreenshot(path: string): void
+  /**
+   * Replace the macOS menu bar with menus that `@kgx/app` validated and
+   * sent as JSON, and their accelerators. Other systems have no menu bar
+   * for the engine to fill, so this throws there; `@kgx/ui` draws it.
+   */
+  setApplicationMenu(json: string): void
+  /**
+   * Call `callback` with the id of each application menu item chosen.
+   * A later call replaces the handler.
+   */
+  onApplicationMenu(callback: (id: string) => void): void
 }
 
 /**

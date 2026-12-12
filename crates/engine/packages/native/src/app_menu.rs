@@ -57,6 +57,8 @@ pub(crate) fn init(app_name: &str, cx: &mut App) {
     cx.on_action(|_: &HideOthers, cx: &mut App| cx.hide_other_apps());
     cx.on_action(|_: &ShowAll, cx: &mut App| cx.unhide_other_apps());
 
+    crate::menu_bar::init(app_name, cx);
+
     cx.set_menus(default_menus(app_name));
 }
 
