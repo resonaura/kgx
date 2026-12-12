@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, createServer } from 'vite';
@@ -12,11 +12,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 function project(name: string): string {
   const dir = join(root, name);
-  mkdirSync(join(dir, 'assets'), { recursive: true });
-  copyFileSync(
-    new URL('../../../../assets/brand/kgx.png', import.meta.url),
-    join(dir, 'assets/icon.png'),
-  );
+  mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, 'kgx.json'),
     JSON.stringify({

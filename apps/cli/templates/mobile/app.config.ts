@@ -6,7 +6,7 @@ import identity from './kgx.json';
 import pkg from './package.json';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const own = expoConfig(parseIdentity(identity, pkg), './assets/icon.png');
+  const own = expoConfig(parseIdentity(identity, pkg));
   return {
     ...config,
     ...own,

@@ -29,7 +29,11 @@ describe('parseIdentity', () => {
       description: 'Plain notes',
       creator: 'Ada Lovelace',
       copyright: `Copyright © ${new Date().getFullYear()} Ada Lovelace`,
-      icon: { png: 'assets/icon.png' },
+      icon: {
+        png: expect.stringMatching(/[\\/]assets[\\/]brand[\\/]kgx\.png$/),
+        ico: expect.stringMatching(/[\\/]assets[\\/]brand[\\/]kgx\.ico$/),
+        icns: expect.stringMatching(/[\\/]assets[\\/]brand[\\/]kgx\.icns$/),
+      },
       documents: [],
       folders: [],
     });

@@ -47,7 +47,7 @@
       ]
     },
     "icon": {
-      "description": "A square PNG (1024 px), or the PNG with hand-made platform files.",
+      "description": "A square PNG (1024 px), or the PNG with hand-made platform files. Omit to use the bundled KazumiGX brand icon.",
       "oneOf": [
         { "type": "string" },
         {

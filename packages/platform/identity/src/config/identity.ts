@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { isCategory, type AppCategory } from './category.js';
+import { fileURLToPath } from 'node:url';
 
 /** A file type the app opens, and owns when it defines the type itself. */
 export interface DocumentType {
@@ -40,7 +41,7 @@ export interface FontFaceSpec {
   readonly display: FontDisplay;
 }
 
-/** Icon files, relative to the project. Only `png` is required. */
+/** Explicit files are project-relative; the default points to the package's brand assets. */
 export interface IconPaths {
   readonly png: string;
   readonly ico?: string;
@@ -48,6 +49,12 @@ export interface IconPaths {
   /** Hand-made Linux PNGs by pixel size. */
   readonly linux?: Readonly<Record<number, string>>;
 }
+
+const DEFAULT_ICON_PATHS: IconPaths = Object.freeze({
+  png: fileURLToPath(new URL('../../assets/brand/kgx.png', import.meta.url)),
+  ico: fileURLToPath(new URL('../../assets/brand/kgx.ico', import.meta.url)),
+  icns: fileURLToPath(new URL('../../assets/brand/kgx.icns', import.meta.url)),
+});
 
 /** What a project's `kgx.json` describes, with defaults applied. */
 export interface AppIdentity {
@@ -204,11 +211,11 @@ export function parseIdentity(json: unknown, defaults: PackageDefaults = {}): Ap
 }
 
 function parseIcon(value: unknown, problems: string[]): IconPaths {
-  if (value === undefined) return { png: 'assets/icon.png' };
+  if (value === undefined) return { ...DEFAULT_ICON_PATHS };
   if (typeof value === 'string') return { png: value };
   if (!isRecord(value) || typeof value.png !== 'string') {
     problems.push('icon must be a PNG path or { png, ico?, icns?, linux? }');
-    return { png: 'assets/icon.png' };
+    return { ...DEFAULT_ICON_PATHS };
   }
   const linux: Record<number, string> = {};
   if (value.linux !== undefined) {

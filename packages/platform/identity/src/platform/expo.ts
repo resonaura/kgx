@@ -26,7 +26,7 @@ export function androidPackage(id: string): string {
 }
 
 /** The identity part of an Expo config (`expo` in app.json), to merge over the project's own. */
-export function expoConfig(identity: AppIdentity, icon: string) {
+export function expoConfig(identity: AppIdentity, icon = identity.icon.png) {
   const files = identity.documents.filter((doc) => !doc.package);
   const owned = identity.documents.filter((doc) => doc.owned);
   const nativeFonts = identity.fonts

@@ -41,7 +41,7 @@ export function kgxIdentity(options: { readonly project?: string } = {}): Plugin
       const identity = await readIdentity(dir);
       const { png, ico, icns, linux } = identity.icon;
       for (const file of [png, ico, icns, ...Object.values(linux ?? {})]) {
-        if (file) watched.add(join(dir, file));
+        if (file) watched.add(resolve(dir, file));
       }
       for (const font of identity.fonts) watched.add(join(dir, font.file));
       const icons = buildIcons(await readIconSources(dir, identity));

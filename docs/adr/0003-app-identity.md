@@ -22,9 +22,11 @@ templates set only a window title, and the legacy host embeds only a manifest.
    platform file and processes the images. Plain TypeScript on Node built-ins (`zlib`), so it runs
    under Node and Bun on any OS, and Windows icons can be built on a Mac: no ImageMagick,
    `iconutil` or resource compiler.
-3. **Icons.** `icon.png` (square, 1024 px recommended) is required. `icon.icns`, `icon.ico` and
-   `icon.linux` (size → PNG) are optional and used as given; anything missing is generated from
-   the PNG. Outputs: the macOS bundle (`.icns`), the Windows executable and DLL (`.ico`), Linux
+3. **Icons.** Omitting `icon` uses the owner's KazumiGX assets from `assets/brand`; exact copies
+   ship with `@kgx/identity` for builds outside this checkout (owner, 2026-12-12). A custom icon
+   requires a square PNG (1024 px recommended); its optional `.icns`, `.ico` and `icon.linux`
+   (size → PNG) are used as given, and missing formats are generated from its PNG. Explicit
+   missing files are errors. Outputs: the macOS bundle (`.icns`), the Windows exe and DLL, Linux
    hicolor sizes, Expo (iOS, Android), web favicons and manifest icons.
 4. **Legacy Windows icons.** Windows 95 to XP read only BMP entries. For 16, 32 and 48 px the
    `.ico` gets BMP entries at 4 bits (the 16-colour VGA palette), 8 bits (a palette chosen for

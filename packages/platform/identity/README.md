@@ -23,8 +23,14 @@ defaults to the creator and this year. Problems are reported together, by field.
 
 ## Icons
 
+When `icon` is omitted, builds use the owner's KazumiGX PNG, ICO and ICNS from `assets/brand`.
+Exact copies ship inside `@kgx/identity`, so no project icon file or repository checkout is
+required. Explicit custom files take precedence; a missing custom file remains an error.
+
 `icon` is a square PNG, 1024 px recommended, and everything else is generated from it. To use
 hand-made files, give an object: `{ "png": …, "ico": …, "icns": …, "linux": { "16": … } }`.
+`expoConfig(identity)` selects that identity's PNG by default; its second argument can override
+the path for a platform build.
 
 - **macOS**: the `.icns` is used as given, or built with every size from 16 to 1024 px.
 - **Windows**: entries of a supplied `.ico` are kept. Windows 95 to XP read only BMP entries,

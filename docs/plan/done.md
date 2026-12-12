@@ -327,3 +327,9 @@ verified. Open and in-progress items, the order of work and the gates stay in `P
     `render.test.tsx` + `automation-protocol.test.ts` (27 passed), `kgx-native` `logging::tests`
     (2 passed), `kgx_web` `wasm32-unknown-unknown` check, and live macOS `Desktop.app` output.
     Browser WASM runtime and Windows/Linux native engine logs NOT VERIFIED on those targets.
+- [+] K8.12a The KazumiGX icon by default (owner, 2026-12-12): a `kgx.json` without `icon` uses
+  exact copies of `assets/brand` (PNG, ICO, ICNS) that ship in `@kgx/identity`; an explicit icon
+  wins, and a missing explicit file stays an error. `expoConfig` defaults to the identity's PNG;
+  the mobile template and the launch and Android probes rely on it. Checks 2026-12-12:
+  `test/defaults.test.ts` (the brand bytes through `readIconSources`, Expo and a macOS bundle;
+  custom icons and the missing-file error) and `pnpm check` PASS (141 files, 749 tests, 6 skipped).
