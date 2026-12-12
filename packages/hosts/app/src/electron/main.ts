@@ -40,8 +40,11 @@ export interface ElectronMainApis extends ElectronShellApis {
 export interface ElectronAppOptions {
   readonly window: BrowserWindow;
   readonly appId: string;
-  /** OS keyring, passed explicitly as in the native adapter. No ciphertext file store. */
-  readonly desktop?: Pick<DesktopServices, 'createKeyringEntry'>;
+  /**
+   * The OS keyring, passed explicitly as in the native adapter (no ciphertext file store), and on
+   * Linux the global menu bar: `desktop: await import('@kgx/platform-desktop')`.
+   */
+  readonly desktop?: Pick<DesktopServices, 'createKeyringEntry' | 'openSystemMenuBar'>;
   readonly secrets?: (service: string, account: string) => Promise<SecretEntry>;
   readonly platform?: PlatformInfo;
   /** Defaults to Electron's main-process APIs; injectable for conformance testing. */
@@ -71,7 +74,10 @@ export async function createElectronMainHost(
   };
   live();
   const notifications = electronNotifications(api.Notification, platform, options.appId);
-  const shell = electronShell(api, platform, live);
+  const shell = electronShell(api, platform, live, {
+    window,
+    openSystemMenuBar: options.desktop?.openSystemMenuBar,
+  });
   const changes = new Set<(scheme: ColorScheme) => void>();
   const scheme = (): ColorScheme => (api.nativeTheme.shouldUseDarkColors ? 'dark' : 'light');
   const updated = () => {

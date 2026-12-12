@@ -70,7 +70,8 @@ items a level and four levels. Context menus are not a host service: `@kgx/ui` d
 `ContextMenu` on every engine. Electron supports all three, given `Menu`, `Tray`, `nativeImage`
 and `powerMonitor` in `createElectronMainHost({ electron })`. The native engine fills the macOS
 menu bar (`pnpm check:native` opens a real window); it has no menu on Windows and Linux, tray or
-power events yet, and neither has the web. Design: `docs/architecture/shell.md`.
+power events yet, and neither has the web. On Linux, Electron also serves the menu to global menu
+bars over D-Bus when given `desktop: await import('@kgx/platform-desktop')`. Design: `docs/architecture/shell.md`.
 
 ### Portable file dialogs
 

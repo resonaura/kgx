@@ -81,6 +81,14 @@ process share it (wiring: K9.2d2b3b, K9.2d2b3c):
 - ids are never reused across menus, so a click on an item of an older menu reaches nothing, and
   items inside a disabled submenu cannot be chosen.
 
+Electron (`desktop: await import('@kgx/platform-desktop')` in `createElectronMainHost`) serves the
+menu Electron built: an item chosen in the global menu bar runs through `MenuItem.click`, so roles
+act on the host window as they do in Electron's own bar, with the shortcuts Electron binds on
+Linux. Electron exports its menu itself only for X11 windows with libdbusmenu-glib installed;
+registering for the process leaves that X11 registration to it. Without a session bus the window
+keeps its menu and the adapter warns once. The window still draws its own menu bar: hiding it
+while a global menu bar shows the menu waits for a check with YuzuOS (K9.2d2b3d).
+
 ## Evidence (2026-12-11)
 
 - Unit tests: validation, every Electron service on fakes through the bridge; four mutations

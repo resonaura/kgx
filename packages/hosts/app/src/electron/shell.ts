@@ -1,5 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. */
-import type { Menu, MenuItemConstructorOptions, PowerMonitor, Tray, nativeImage } from 'electron';
+import type {
+  BaseWindow,
+  Menu,
+  MenuItem,
+  MenuItemConstructorOptions,
+  PowerMonitor,
+  Tray,
+  WebContents,
+  nativeImage,
+} from 'electron';
 import type { PlatformInfo } from '../platform.js';
 import {
   parseAppMenu,
@@ -16,6 +25,8 @@ import {
   unavailablePower,
   unavailableTray,
 } from '../port/unavailable.js';
+import type { OpenSystemMenuBar } from '../linux/menubar.js';
+import { ElectronSystemMenu } from './menubar.js';
 
 /** Electron's menu, tray, image and power APIs; `electron` itself by default. */
 export interface ElectronShellApis {
@@ -26,6 +37,13 @@ export interface ElectronShellApis {
     PowerMonitor,
     'on' | 'removeListener' | 'isOnBatteryPower' | 'getSystemIdleTime'
   >;
+}
+
+export interface ElectronShellOptions {
+  /** Linux: `openSystemMenuBar` from `@kgx/platform-desktop`, to show the menu in global menu bars. */
+  readonly openSystemMenuBar?: OpenSystemMenuBar;
+  /** The window that roles chosen from a global menu bar act on. */
+  readonly window?: BaseWindow & { readonly webContents: WebContents };
 }
 
 export interface ElectronShell {
@@ -90,8 +108,17 @@ export function electronShell(
   api: ElectronShellApis,
   platform: PlatformInfo,
   live: () => void,
+  options: ElectronShellOptions = {},
 ): ElectronShell {
   const { Menu: menus, Tray: TrayIcon, nativeImage: images, powerMonitor } = api;
+  const { window, openSystemMenuBar } = options;
+  // Items run as Electron's own menu runs them: roles act on the window, items call `choose`.
+  const systemMenu =
+    platform.os === 'linux' && openSystemMenuBar
+      ? new ElectronSystemMenu<MenuItem>(openSystemMenuBar, (item) =>
+          item.click({}, window, window?.webContents),
+        )
+      : undefined;
   const missing = (name: string) => `this Electron API set has no ${name}`;
   const selections = fanOut<string>();
   const traySelections = fanOut<string>();
@@ -105,9 +132,9 @@ export function electronShell(
         support: { supported: true },
         async set(entries) {
           live();
-          menus.setApplicationMenu(
-            menus.buildFromTemplate(template(parseAppMenu(entries), selections.emit)),
-          );
+          const menu = menus.buildFromTemplate(template(parseAppMenu(entries), selections.emit));
+          menus.setApplicationMenu(menu);
+          await systemMenu?.set(menu.items);
         },
         onSelect: (listener) => selections.add(listener),
       }
@@ -177,6 +204,7 @@ export function electronShell(
     tray: trayService,
     power,
     dispose() {
+      systemMenu?.close();
       tray?.destroy();
       tray = undefined;
       for (const stop of powerStops.splice(0)) stop();

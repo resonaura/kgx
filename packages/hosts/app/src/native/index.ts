@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
+import type { OpenSystemMenuBar } from '../linux/menubar.js';
 import { nodeFileDialogs } from './files.js';
 import type { TryAcquireLock } from './instance.js';
 import { nativeLifecycle } from './lifecycle.js';
@@ -86,6 +87,8 @@ export interface DesktopServices {
   tryAcquireProcessOwner?: TryAcquireLock;
   /** macOS: run `onQuit` instead of letting AppKit end the process; false elsewhere. */
   installQuitHook?(onQuit: () => void, title?: string): boolean;
+  /** Linux: the application menu in global menu bars, over D-Bus. */
+  openSystemMenuBar?: OpenSystemMenuBar;
 }
 
 export interface NativeAppOptions {
