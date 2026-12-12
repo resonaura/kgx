@@ -12,10 +12,20 @@ import {
   unavailableAppearance,
   unavailableClipboard,
   unavailableDialogs,
+  unavailableInstance,
+  unavailableLaunch,
+  unavailableLifecycle,
   unavailableNotifications,
   unavailableSecureStorage,
   unavailableWindow,
 } from '../port/unavailable.js';
+import {
+  LaunchQueue,
+  QuitListeners,
+  parseSecondLaunch,
+  type LaunchRequest,
+  type SecondLaunch,
+} from '../port/lifecycle.js';
 import type { AppRequest, ElectronAppBridge } from './protocol.js';
 import { rendererFileDialogs } from './files.js';
 export type { ElectronAppBridge } from './protocol.js';
@@ -53,6 +63,18 @@ function state(value: unknown): WindowState {
   };
 }
 
+function launchRequest(value: unknown): LaunchRequest | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const kind: unknown = Reflect.get(value, 'kind');
+  const text: unknown = Reflect.get(value, kind === 'url' ? 'url' : 'path');
+  if (typeof text !== 'string') return undefined;
+  if (kind === 'url') return { kind, url: text };
+  return kind === 'file' ? { kind, path: text } : undefined;
+}
+
+// Main bounds every quit; this only keeps a hung renderer listener from waiting forever.
+const RENDERER_QUIT_TIMEOUT_MS = 60_000;
+
 function nullableText(value: unknown): string | null {
   if (value !== null && typeof value !== 'string') throw new Error('Invalid app host text result.');
   return value;
@@ -77,6 +99,13 @@ export async function createElectronAppHost(
   };
   const responses = new Set<(value: NotificationResponse) => void>();
   const changes = new Set<(value: ColorScheme) => void>();
+  const secondLaunches = new Set<(value: SecondLaunch) => void>();
+  const quitListeners = new QuitListeners(RENDERER_QUIT_TIMEOUT_MS);
+  const launches = new LaunchQueue();
+  const report = (error: unknown) =>
+    queueMicrotask(() => {
+      throw error;
+    });
   const subscribe = <T>(listeners: Set<(value: T) => void>, listener: (value: T) => void) => {
     if (disposed) throw new Error('Electron app host is disposed.');
     listeners.add(listener);
@@ -88,6 +117,19 @@ export async function createElectronAppHost(
     if (disposed) return;
     if (event.type === 'notification') for (const each of responses) each(event.value);
     if (event.type === 'appearance') for (const each of changes) each(event.value);
+    if (event.type === 'before-quit')
+      void quitListeners
+        .run()
+        .then(() => run({ op: 'lifecycle.quitReady', args: [event.id] }))
+        .catch(report);
+    if (event.type === 'second-launch') {
+      const value = parseSecondLaunch(event.value);
+      for (const each of secondLaunches) each(value);
+    }
+    if (event.type === 'launch') {
+      const value = launchRequest(event.value);
+      if (value) launches.push(value);
+    }
   });
   const host: ElectronRendererAppHost = {
     platform,
@@ -158,14 +200,49 @@ export async function createElectronAppHost(
           onChange: (listener) => subscribe(changes, listener),
         }
       : unavailableAppearance(platform, support.appearance.reason),
+    lifecycle: support.lifecycle.supported
+      ? {
+          support: support.lifecycle,
+          quit: () => run({ op: 'lifecycle.quit', args: [] }),
+          onBeforeQuit(listener) {
+            if (disposed) throw new Error('Electron app host is disposed.');
+            return quitListeners.add(listener);
+          },
+        }
+      : unavailableLifecycle(platform, support.lifecycle.reason),
+    instance: support.instance.supported
+      ? {
+          support: support.instance,
+          async requestLock() {
+            const value = await invoke({ op: 'instance.requestLock', args: [] });
+            if (typeof value !== 'boolean') throw new Error('Invalid instance lock result.');
+            return value;
+          },
+          onSecondLaunch: (listener) => subscribe(secondLaunches, listener),
+        }
+      : unavailableInstance(platform, support.instance.reason),
+    launch: support.launch.supported
+      ? {
+          support: support.launch,
+          onOpen(listener) {
+            if (disposed) throw new Error('Electron app host is disposed.');
+            return launches.subscribe(listener);
+          },
+        }
+      : unavailableLaunch(platform, support.launch.reason),
     dispose() {
       if (disposed) return;
       disposed = true;
       stop();
       changes.clear();
       responses.clear();
+      secondLaunches.clear();
     },
   };
+  // Quits wait for this renderer's listeners, and launch requests flow here from now on; the
+  // ones that came before the app subscribes wait in `launches`.
+  if (support.lifecycle.supported) await run({ op: 'lifecycle.watchQuit', args: [] });
+  if (support.launch.supported) await run({ op: 'launch.watch', args: [] });
   configurePlatform(platform);
   registerCapabilities({
     ...Object.fromEntries(SERVICE_NAMES.map((name) => [name, host[name].support.supported])),

@@ -52,8 +52,22 @@ export {
   unavailableDialogs,
   unavailableNotifications,
   unavailableSecureStorage,
+  unavailableInstance,
+  unavailableLaunch,
+  unavailableLifecycle,
   unavailableWindow,
 } from './port/unavailable.js';
+export {
+  LaunchQueue,
+  MAX_PENDING_LAUNCHES,
+  QuitListeners,
+  parseSecondLaunch,
+  type InstanceService,
+  type LaunchRequest,
+  type LaunchService,
+  type LifecycleService,
+  type SecondLaunch,
+} from './port/lifecycle.js';
 export {
   fileDialogs,
   unavailableFileDialogs,

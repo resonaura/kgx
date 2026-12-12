@@ -37,6 +37,9 @@ const SAMPLE_CALLS: Readonly<Record<ServiceName, Readonly<Record<string, readonl
   dialogs: { openPaths: [], savePath: [{ title: 'Save', defaultName: 'kgx.txt' }] },
   secureStorage: { get: ['kgx'], set: ['kgx', 'secret'], delete: ['kgx'] },
   appearance: { colorScheme: [], onChange: [() => {}] },
+  lifecycle: { quit: [], onBeforeQuit: [() => {}] },
+  instance: { requestLock: [], onSecondLaunch: [() => {}] },
+  launch: { onOpen: [() => {}] },
 };
 
 function fail(message: string): never {

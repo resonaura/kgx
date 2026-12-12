@@ -16,7 +16,14 @@ export interface AppIpcRouter {
   send(channel: string, payload: unknown): void;
 }
 
-function dispatch(host: AppHost, request: AppRequest): Promise<unknown> {
+/** Per-binding state the lifecycle operations change; not host methods. */
+interface Controls {
+  watchQuit(): void;
+  quitReady(id: number): void;
+  watchLaunch(): void;
+}
+
+async function dispatch(host: AppHost, request: AppRequest, controls: Controls): Promise<unknown> {
   // Keep the discriminant with its tuple; no renderer-supplied property access.
   switch (request.op) {
     case 'window.setTitle':
@@ -55,6 +62,16 @@ function dispatch(host: AppHost, request: AppRequest): Promise<unknown> {
       return host.secureStorage.delete(...request.args);
     case 'appearance.colorScheme':
       return host.appearance.colorScheme();
+    case 'lifecycle.quit':
+      return host.lifecycle.quit();
+    case 'lifecycle.watchQuit':
+      return controls.watchQuit();
+    case 'lifecycle.quitReady':
+      return controls.quitReady(...request.args);
+    case 'instance.requestLock':
+      return host.instance.requestLock();
+    case 'launch.watch':
+      return controls.watchLaunch();
   }
 }
 
@@ -72,6 +89,9 @@ export function describeAppHost(host: AppHost): AppDescription {
       dialogs: host.dialogs.support,
       secureStorage: host.secureStorage.support,
       appearance: host.appearance.support,
+      lifecycle: host.lifecycle.support,
+      instance: host.instance.support,
+      launch: host.launch.support,
     },
   };
 }
@@ -83,13 +103,50 @@ export function bindElectronAppHost(
   channels: ElectronAppChannels = electronAppChannels(),
 ): () => void {
   const stops: Array<() => void> = [];
+  // Quits wait for the renderer's listeners: each before-quit event resolves when it answers.
+  const waiting = new Map<number, () => void>();
+  let lastQuit = 0;
+  let watchingQuit = false;
+  let watchingLaunch = false;
+  const controls: Controls = {
+    watchQuit() {
+      if (watchingQuit) return;
+      stops.push(
+        host.lifecycle.onBeforeQuit(
+          () =>
+            new Promise<void>((resolve) => {
+              const id = ++lastQuit;
+              waiting.set(id, resolve);
+              router.send(channels.event, { type: 'before-quit', id });
+            }),
+        ),
+      );
+      watchingQuit = true;
+    },
+    quitReady(id) {
+      waiting.get(id)?.();
+      waiting.delete(id);
+    },
+    watchLaunch() {
+      if (watchingLaunch) return;
+      stops.push(
+        host.launch.onOpen((value) => router.send(channels.event, { type: 'launch', value })),
+      );
+      watchingLaunch = true;
+    },
+  };
+  stops.push(() => {
+    // An unbound renderer can no longer answer; let a pending quit go on.
+    for (const resolve of waiting.values()) resolve();
+    waiting.clear();
+  });
   try {
     stops.push(router.handle(channels.describe, () => describeAppHost(host)));
     stops.push(
       router.handle(channels.invoke, async (...args): Promise<AppReply> => {
         try {
           if (args.length !== 1) throw new TypeError('Invalid app host request.');
-          return { ok: true, value: await dispatch(host, parseAppRequest(args[0])) };
+          return { ok: true, value: await dispatch(host, parseAppRequest(args[0]), controls) };
         } catch (error) {
           const message = error instanceof Error ? error.message : 'App host call failed.';
           return {
@@ -113,6 +170,12 @@ export function bindElectronAppHost(
       stops.push(
         host.notifications.onResponse((value) =>
           router.send(channels.event, { type: 'notification', value }),
+        ),
+      );
+    if (host.instance.support.supported)
+      stops.push(
+        host.instance.onSecondLaunch((value) =>
+          router.send(channels.event, { type: 'second-launch', value }),
         ),
       );
     if (host.appearance.support.supported)

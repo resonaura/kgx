@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import type { PlatformInfo } from '../platform.js';
 import type { FileDialogService } from './files.js';
+import type { InstanceService, LaunchService, LifecycleService } from './lifecycle.js';
 
 /** Whether a service works on the running OS and engine, and why not when it does not. */
 export type Support =
@@ -139,6 +140,9 @@ export interface AppHost {
   readonly dialogs: DialogService;
   readonly secureStorage: SecureStorageService;
   readonly appearance: AppearanceService;
+  readonly lifecycle: LifecycleService;
+  readonly instance: InstanceService;
+  readonly launch: LaunchService;
 }
 
 export type ServiceName = Exclude<keyof AppHost, 'platform'>;
@@ -150,4 +154,7 @@ export const SERVICE_NAMES: readonly ServiceName[] = [
   'dialogs',
   'secureStorage',
   'appearance',
+  'lifecycle',
+  'instance',
+  'launch',
 ];

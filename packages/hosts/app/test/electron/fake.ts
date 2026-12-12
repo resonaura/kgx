@@ -7,6 +7,7 @@ import { ElectronIpcRouter } from '../../../electron/src/ipc.js';
 import {
   createElectronMainHost,
   bindElectronAppHost,
+  type ElectronLaunch,
   type ElectronMainApis,
 } from '../../src/electron/main.js';
 import { createElectronAppBridge } from '../../src/electron/preload.js';
@@ -26,7 +27,12 @@ class AppWindow extends FakeWindow {
 }
 
 export async function fixture(
-  options: { keyring?: boolean; notifications?: boolean; pendingNotification?: boolean } = {},
+  options: {
+    keyring?: boolean;
+    notifications?: boolean;
+    pendingNotification?: boolean;
+    launch?: ElectronLaunch;
+  } = {},
 ) {
   const notices: FakeNotice[] = [];
   class FakeNotice extends EventEmitter {
@@ -81,6 +87,7 @@ export async function fixture(
     electron: api,
     platform: { os: 'macos', engine: 'electron' },
     ...(options.keyring === false ? {} : { secrets: openSecret }),
+    ...(options.launch ? { launch: options.launch } : {}),
   });
   const ipcMain = new FakeIpcMain();
   const router = new ElectronIpcRouter(ipcMain as never);

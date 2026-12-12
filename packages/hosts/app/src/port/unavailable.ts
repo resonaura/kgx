@@ -10,6 +10,7 @@ import {
   type ServiceName,
   type WindowService,
 } from './services.js';
+import type { InstanceService, LaunchService, LifecycleService } from './lifecycle.js';
 
 // Services an engine cannot provide. Every call fails with UnsupportedError naming the service,
 // the OS, the engine and the reason; adapters use these instead of methods that do nothing.
@@ -67,4 +68,19 @@ export function unavailableSecureStorage(
 export function unavailableAppearance(platform: PlatformInfo, reason: string): AppearanceService {
   const { support, reject, throws } = failures('appearance', platform, reason);
   return { support, colorScheme: reject, onChange: throws };
+}
+
+export function unavailableLifecycle(platform: PlatformInfo, reason: string): LifecycleService {
+  const { support, reject, throws } = failures('lifecycle', platform, reason);
+  return { support, quit: reject, onBeforeQuit: throws };
+}
+
+export function unavailableInstance(platform: PlatformInfo, reason: string): InstanceService {
+  const { support, reject, throws } = failures('instance', platform, reason);
+  return { support, requestLock: reject, onSecondLaunch: throws };
+}
+
+export function unavailableLaunch(platform: PlatformInfo, reason: string): LaunchService {
+  const { support, throws } = failures('launch', platform, reason);
+  return { support, onOpen: throws };
 }

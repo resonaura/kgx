@@ -1,7 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { configurePlatform, registerCapabilities, type PlatformInfo } from '../platform.js';
 import { SERVICE_NAMES, type AppHost } from '../port/services.js';
-import { unavailableDialogs, unavailableWindow } from '../port/unavailable.js';
+import {
+  unavailableDialogs,
+  unavailableLifecycle,
+  unavailableWindow,
+} from '../port/unavailable.js';
+import { mobileLaunch } from './launch.js';
 import type { MobileAppOptions } from './modules.js';
 import { mobileAppearance, mobileClipboard, mobileSecureStorage } from './services.js';
 import { mobileFiles } from './files.js';
@@ -18,6 +23,7 @@ export type {
   MobileDocumentPicker,
 } from './modules.js';
 export type { MobileNotifications, MobileNoticeResponse, MobilePermission } from './notice.js';
+export type { MobileLinking } from './launch.js';
 export interface MobileAppHost extends AppHost {
   dispose(): void;
 }
@@ -50,6 +56,7 @@ export async function createMobileAppHost(options: MobileAppOptions): Promise<Mo
   const appearance = mobileAppearance(modules.Appearance, platform, live);
   const notifications = mobileNotifications(modules.Notifications, appId, appName, platform, live);
   const files = mobileFiles(modules, platform, live);
+  const launch = mobileLaunch(modules.Linking, platform);
   const host: MobileAppHost = {
     platform,
     window: unavailableWindow(
@@ -67,11 +74,26 @@ export async function createMobileAppHost(options: MobileAppOptions): Promise<Mo
     secureStorage,
     appearance: appearance.service,
     notifications: notifications.service,
+    lifecycle: unavailableLifecycle(
+      platform,
+      'iOS and Android end apps themselves; save state when AppState turns background',
+    ),
+    // The OS runs one instance of an app; a link opened while it runs arrives through `launch`.
+    instance: {
+      support: { supported: true },
+      requestLock: async () => {
+        live();
+        return true;
+      },
+      onSecondLaunch: () => () => {},
+    },
+    launch: launch.service,
     dispose() {
       if (disposed) return;
       disposed = true;
       appearance.dispose();
       notifications.dispose();
+      launch.dispose();
     },
   };
   configurePlatform(platform);

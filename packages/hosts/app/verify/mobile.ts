@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
-import { Appearance, Platform } from 'react-native';
+import { Appearance, Linking, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system';
@@ -21,6 +21,7 @@ export function createExpoHost() {
       FileSystem,
       DocumentPicker,
       Notifications,
+      Linking,
     },
   });
 }

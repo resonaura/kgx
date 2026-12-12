@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
+import { spawn } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -12,14 +13,22 @@ import {
   ipcMain,
 } from 'electron';
 import { ElectronIpcRouter } from '../../electron/src/ipc.js';
-import { bindElectronAppHost, createElectronMainHost } from '../src/electron/main.js';
+import {
+  bindElectronAppHost,
+  captureElectronLaunch,
+  createElectronMainHost,
+} from '../src/electron/main.js';
 import type { SecretEntry } from '../src/native/index.js';
 
 // Run by verify/run.ts in an actual window, never by the unit-test runner.
 const directory = process.argv[2];
 if (!directory) throw new Error('Pass the verification artifact directory.');
 app.setName('KazumiGX app conformance');
-let finish: ((code: number) => Promise<void>) | undefined;
+// The task's own profile, so the single-instance lock is shared only with the check's own launch.
+app.setPath('userData', join(directory, 'profile'));
+// Before ready: the URL this process was started with (from verify/run.ts) must not be lost.
+const launch = captureElectronLaunch(app, { schemes: ['kgx-conformance'] });
+let finish: ((code: number, viaPort?: boolean) => Promise<void>) | undefined;
 const timer = setTimeout(() => {
   console.error('Electron app conformance timed out.');
   if (finish) void finish(1);
@@ -27,6 +36,13 @@ const timer = setTimeout(() => {
 }, 30_000);
 
 async function run() {
+  // A second launch hands its URL to the first instance and quits without opening anything.
+  if (!(await launch.instance.requestLock())) {
+    clearTimeout(timer);
+    console.log('Second launch forwarded to the running instance.');
+    app.quit();
+    return;
+  }
   await app.whenReady();
   // Materialize every format before changing the clipboard, including images and bookmarks.
   const previous = await Promise.all(
@@ -60,6 +76,7 @@ async function run() {
     window,
     appId: 'dev.kgx.conformance',
     // Pick only task-owned files. Real filesystem + IPC; native dialog panels are manual checks.
+    launch,
     electron: {
       clipboard,
       nativeTheme,
@@ -84,13 +101,10 @@ async function run() {
   });
   const stop = bindElectronAppHost(router, host);
   let finishing = false;
-  finish = async (code) => {
+  // viaPort: the renderer finished its checks, so quit through the port whatever they found.
+  finish = async (code, viaPort = false) => {
     if (finishing) return;
     finishing = true;
-    clearTimeout(timer);
-    stop();
-    host.dispose();
-    router.dispose();
     try {
       if (previous.length) await clipboard.write(previous);
       else clipboard.clear();
@@ -98,6 +112,28 @@ async function run() {
       console.error('Clipboard restoration failed:', error);
       code = 1;
     }
+    if (viaPort) {
+      // Quit through the port: the renderer's before-quit listener retitles the window first.
+      let title = '';
+      window.once('close', () => {
+        title = window.getTitle();
+      });
+      app.once('will-quit', (event) => {
+        clearTimeout(timer);
+        const waited = title === 'KazumiGX quitting';
+        if (waited) console.log('Quit waited for the renderer before-quit listener: PASS');
+        else console.error(`Quit did not wait for the renderer listener (title: ${title}).`);
+        if (waited && code === 0) return;
+        event.preventDefault();
+        app.exit(1);
+      });
+      await launch.lifecycle.quit();
+      return;
+    }
+    clearTimeout(timer);
+    stop();
+    host.dispose();
+    router.dispose();
     window.destroy();
     app.exit(code);
   };
@@ -142,9 +178,20 @@ async function run() {
     console.log(
       `Real window, binary file round trip and sender isolation PASS; screenshot: ${join(directory, 'window.png')}`,
     );
-    await finish?.(ok ? 0 : 1);
+    await finish?.(ok ? 0 : 1, true);
   }
   await window.loadFile(join(directory, 'index.html'));
+  // A real second launch of this app, with its own deep link; it must reach this renderer.
+  const second = spawn(
+    process.execPath,
+    [process.argv[1] ?? '', directory, 'kgx-conformance://second'],
+    {
+      stdio: 'inherit',
+    },
+  );
+  second.once('exit', (code) => {
+    if (code !== 0) console.error(`The second launch exited with ${code}.`);
+  });
 }
 
 run().catch(async (error: unknown) => {

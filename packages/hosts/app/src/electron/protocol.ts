@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import type { PlatformInfo } from '../platform.js';
 import type { OpenFilesOptions } from '../port/files.js';
+import type { LaunchRequest, SecondLaunch } from '../port/lifecycle.js';
 import type {
   AppNotification,
   ColorScheme,
@@ -30,6 +31,14 @@ export interface AppArguments {
   'secureStorage.set': [string, string];
   'secureStorage.delete': [string];
   'appearance.colorScheme': [];
+  'lifecycle.quit': [];
+  /** The renderer's before-quit listeners take part in every quit from now on. */
+  'lifecycle.watchQuit': [];
+  /** The renderer's listeners for the before-quit event with this id have settled. */
+  'lifecycle.quitReady': [number];
+  'instance.requestLock': [];
+  /** Launch requests flow to the renderer from now on, starting with the queued ones. */
+  'launch.watch': [];
 }
 
 export type AppRequest = {
@@ -58,7 +67,10 @@ export type AppReply =
 
 export type AppEvent =
   | { readonly type: 'notification'; readonly value: NotificationResponse }
-  | { readonly type: 'appearance'; readonly value: ColorScheme };
+  | { readonly type: 'appearance'; readonly value: ColorScheme }
+  | { readonly type: 'before-quit'; readonly id: number }
+  | { readonly type: 'second-launch'; readonly value: SecondLaunch }
+  | { readonly type: 'launch'; readonly value: LaunchRequest };
 
 /** Only fixed operations cross the preload; IPC itself is never exposed. */
 export interface ElectronAppBridge {

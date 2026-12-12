@@ -44,7 +44,10 @@ const require = createRequire(import.meta.url);
 const electron: unknown = require('electron');
 if (typeof electron !== 'string') throw new Error('Run the check under Node, not Electron.');
 console.log(`Artifacts: ${directory}`);
-const child = spawn(electron, [join(directory, 'main.cjs'), directory], { stdio: 'inherit' });
+// The deep link the app is launched with: the renderer must receive it (cold start).
+const child = spawn(electron, [join(directory, 'main.cjs'), directory, 'kgx-conformance://probe'], {
+  stdio: 'inherit',
+});
 const code = await new Promise<number>((resolve, reject) => {
   child.once('error', reject);
   child.once('exit', (code) => resolve(code ?? 1));

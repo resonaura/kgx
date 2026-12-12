@@ -89,6 +89,10 @@ export function parseAppRequest(value: unknown): AppRequest {
     case 'window.state':
     case 'clipboard.readText':
     case 'appearance.colorScheme':
+    case 'lifecycle.quit':
+    case 'lifecycle.watchQuit':
+    case 'instance.requestLock':
+    case 'launch.watch':
       if (args.length !== 0) invalid();
       return { op: raw.op, args: [] };
     case 'window.setTitle':
@@ -113,6 +117,9 @@ export function parseAppRequest(value: unknown): AppRequest {
     case 'files.open':
       if (args.length > 1) invalid();
       return { op: raw.op, args: [fileOptions(args[0])] };
+    case 'lifecycle.quitReady':
+      if (args.length !== 1 || !Number.isSafeInteger(args[0]) || Number(args[0]) < 1) invalid();
+      return { op: raw.op, args: [Number(args[0])] };
     case 'files.save':
       if (args.length !== 2 || !(args[1] instanceof Uint8Array)) invalid();
       return { op: raw.op, args: [saveOptions(args[0]), args[1]] };

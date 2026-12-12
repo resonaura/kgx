@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import type { MobileNotifications } from './notice.js';
+import type { MobileLinking } from './launch.js';
 
 export interface MobileClipboard {
   hasStringAsync(): Promise<boolean>;
@@ -56,6 +57,8 @@ export interface MobileModules {
   readonly FileSystem?: MobileFileSystem;
   readonly DocumentPicker?: MobileDocumentPicker;
   readonly Notifications?: MobileNotifications;
+  /** React Native's Linking, for deep links and shared files. */
+  readonly Linking?: MobileLinking;
 }
 
 export interface MobileAppOptions {

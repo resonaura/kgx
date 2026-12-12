@@ -6,7 +6,7 @@ platform info, and platform-specific files.
 ## Host port
 
 `AppHost` has the same services on every engine: `window`, `clipboard`, `notifications`,
-`dialogs`, `secureStorage` and `appearance`. Each reports `support`; when a service is unsupported,
+`dialogs`, `secureStorage`, `appearance`, `lifecycle`, `instance` and `launch`. Each reports `support`; when a service is unsupported,
 its `reason` says why and every call throws `UnsupportedError` naming the service, OS and engine.
 Services never quietly do nothing.
 Dialog `support` describes its OS-path methods; portable file operations have their own support.
@@ -31,6 +31,22 @@ time. Without it, dialogs and secure storage report what to pass. The adapter re
 supports with `platform.has()`. The engine does not report the system appearance yet, so
 `appearance` is unsupported there.
 The Electron, web and Expo adapters are described below.
+
+### Quitting, single instance and launch requests
+
+```ts
+const app = createNativeAppHost({ renderer, appId, desktop, schemes: ['notes'], title: 'Notes' });
+if (!(await app.instance.requestLock())) await app.lifecycle.quit(); // the first one has the args
+app.launch.onOpen((request) => open(request)); // { kind: 'url', url } or { kind: 'file', path }
+app.lifecycle.onBeforeQuit(() => saveDrafts()); // awaited, for 5 seconds at most
+startFrameLoop(renderer, { onTerminated: () => void app.terminated() });
+```
+
+Requests the app was started with wait for the first `onOpen` listener. On Electron, call
+`captureElectronLaunch(app, { schemes })` before `app.whenReady()` and pass it to
+`createElectronMainHost({ launch })`; renderer code then uses the same three services. On the
+native engine, macOS open events are not delivered yet, so `launch` is unsupported there. Design
+and limits: `docs/architecture/lifecycle.md`.
 
 ### Portable file dialogs
 

@@ -4,13 +4,25 @@ import type { BrowserWindow, Clipboard, Dialog } from 'electron';
 import { registerCapabilities, type PlatformInfo } from '../platform.js';
 import { operatingSystemOf } from '../target.js';
 import { SERVICE_NAMES, type AppHost, type ColorScheme } from '../port/services.js';
-import { unavailableSecureStorage } from '../port/unavailable.js';
+import {
+  unavailableInstance,
+  unavailableLaunch,
+  unavailableLifecycle,
+  unavailableSecureStorage,
+} from '../port/unavailable.js';
+import type { ElectronLaunch } from './lifecycle.js';
 import type { DesktopServices, SecretEntry } from '../native/index.js';
 import { electronNotifications, type NotificationApi } from './notifications.js';
 import { electronDialogs } from './dialogs.js';
 
 export { bindElectronAppHost, describeAppHost, type AppIpcRouter } from './binding.js';
 export { electronAppChannels, type ElectronAppChannels } from './protocol.js';
+export {
+  captureElectronLaunch,
+  type ElectronAppApi,
+  type ElectronLaunch,
+  type ElectronLaunchOptions,
+} from './lifecycle.js';
 
 export interface ElectronMainApis {
   readonly clipboard: Pick<Clipboard, 'readText' | 'writeText' | 'has'>;
@@ -32,11 +44,15 @@ export interface ElectronAppOptions {
   readonly platform?: PlatformInfo;
   /** Defaults to Electron's main-process APIs; injectable for conformance testing. */
   readonly electron?: ElectronMainApis;
+  /** Quit, single instance and launch requests: `captureElectronLaunch(app)`, before ready. */
+  readonly launch?: ElectronLaunch;
 }
 
 export interface ElectronMainAppHost extends AppHost {
   dispose(): void;
 }
+
+const NO_LAUNCH = 'call captureElectronLaunch(app) before app.whenReady() and pass it as launch';
 
 /** Creates the privileged port in main. Bind it to an attached ElectronIpcRouter for a renderer. */
 export async function createElectronMainHost(
@@ -142,6 +158,9 @@ export async function createElectronMainHost(
         };
       },
     },
+    lifecycle: options.launch?.lifecycle ?? unavailableLifecycle(platform, NO_LAUNCH),
+    instance: options.launch?.instance ?? unavailableInstance(platform, NO_LAUNCH),
+    launch: options.launch?.launch ?? unavailableLaunch(platform, NO_LAUNCH),
     dispose() {
       if (disposed) return;
       disposed = true;

@@ -3,6 +3,9 @@ import { configurePlatform, registerCapabilities } from '../platform.js';
 import { SERVICE_NAMES, type AppHost } from '../port/services.js';
 import {
   unavailableDialogs,
+  unavailableInstance,
+  unavailableLaunch,
+  unavailableLifecycle,
   unavailableSecureStorage,
   unavailableWindow,
 } from '../port/unavailable.js';
@@ -55,6 +58,15 @@ export function createWebAppHost(options: WebAppOptions): WebAppHost {
     },
     secureStorage: unavailableSecureStorage(platform, 'browsers do not expose the OS keyring'),
     appearance: appearance.service,
+    lifecycle: unavailableLifecycle(
+      platform,
+      'a page cannot quit the browser or hold its tab open; use pagehide for cleanup',
+    ),
+    instance: unavailableInstance(platform, 'every tab is its own instance of a web app'),
+    launch: unavailableLaunch(
+      platform,
+      'a web app is opened by its URL; read location, or a PWA launchQueue, at startup',
+    ),
     dispose() {
       if (disposed) return;
       disposed = true;

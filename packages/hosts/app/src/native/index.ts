@@ -1,7 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { nodeFileDialogs } from './files.js';
+import type { TryAcquireLock } from './instance.js';
+import { nativeLifecycle } from './lifecycle.js';
+import type { SecondLaunch } from '../port/lifecycle.js';
 import { currentPlatform, registerCapabilities, type PlatformInfo } from '../platform.js';
 import {
+  SERVICE_NAMES,
   type AppHost,
   type ClipboardService,
   type DialogService,
@@ -77,6 +81,10 @@ export interface DesktopServices {
   }): Promise<string | null>;
   /** Needs `@napi-rs/keyring` installed; a call fails naming it when it is not. */
   createKeyringEntry(service: string, account: string): Promise<SecretEntry>;
+  /** The single-instance lock: null when another process holds it. */
+  tryAcquireProcessOwner?: TryAcquireLock;
+  /** macOS: run `onQuit` instead of letting AppKit end the process; false elsewhere. */
+  installQuitHook?(onQuit: () => void, title?: string): boolean;
 }
 
 export interface NativeAppOptions {
@@ -93,6 +101,26 @@ export interface NativeAppOptions {
   readonly savePath?: (options: SaveDialogOptions) => Promise<string | null>;
   /** Defaults to the running platform on the native engine. */
   readonly platform?: PlatformInfo;
+  /** URL schemes the app handles (`['notes']` for `notes://…`), for deep links in arguments. */
+  readonly schemes?: readonly string[];
+  /** The window's title, so closing it on macOS also waits for before-quit listeners. */
+  readonly title?: string;
+  /** The single-instance lock's directory; the app's per-user state directory by default. */
+  readonly instanceDirectory?: string;
+  /** How long quitting waits for each before-quit listener; 5 seconds by default. */
+  readonly quitTimeoutMs?: number;
+  /** Ends the process after the before-quit listeners; `process.exit` by default. */
+  readonly exit?: (code: number) => void;
+  /** This launch's arguments and directory; `process.argv.slice(2)` and `process.cwd()`. */
+  readonly launch?: SecondLaunch;
+}
+
+/** The native host, plus what the app's entry wires into the engine's frame loop. */
+export interface NativeAppHost extends AppHost {
+  /** Pass to the frame loop's `onTerminated`: runs before-quit listeners, then exits. */
+  terminated(): Promise<void>;
+  /** Releases the single-instance lock and its socket. */
+  dispose(): Promise<void>;
 }
 
 type Method = keyof NativeAppRenderer;
@@ -271,10 +299,21 @@ function secureStorageService(
  * renderer and, for the save panel and the OS keyring, `@kgx/platform-desktop`; what it
  * supports is registered with `platform.has()`.
  */
-export function createNativeAppHost(options: NativeAppOptions): AppHost {
+export function createNativeAppHost(options: NativeAppOptions): NativeAppHost {
   const platform = options.platform ?? currentPlatform();
-  const { renderer } = options;
-  const host: AppHost = {
+  const { renderer, desktop } = options;
+  const shell = nativeLifecycle(platform, {
+    appId: options.appId,
+    schemes: options.schemes ?? [],
+    launch: options.launch ?? { argv: process.argv.slice(2), cwd: process.cwd() },
+    instanceDirectory: options.instanceDirectory,
+    tryAcquire: desktop?.tryAcquireProcessOwner?.bind(desktop),
+    installQuitHook: desktop?.installQuitHook?.bind(desktop),
+    title: options.title,
+    exit: options.exit ?? ((code) => process.exit(code)),
+    quitTimeoutMs: options.quitTimeoutMs ?? 5_000,
+  });
+  const host: NativeAppHost = {
     platform,
     window: windowService(renderer, platform),
     clipboard: clipboardService(renderer, platform),
@@ -288,14 +327,14 @@ export function createNativeAppHost(options: NativeAppOptions): AppHost {
       platform,
       'the KazumiGX engine does not report the system appearance yet',
     ),
+    lifecycle: shell.lifecycle,
+    instance: shell.instance,
+    launch: shell.launch,
+    terminated: shell.terminated,
+    dispose: shell.dispose,
   };
   registerCapabilities({
-    window: host.window.support.supported,
-    clipboard: host.clipboard.support.supported,
-    notifications: host.notifications.support.supported,
-    dialogs: host.dialogs.support.supported,
-    secureStorage: host.secureStorage.support.supported,
-    appearance: host.appearance.support.supported,
+    ...Object.fromEntries(SERVICE_NAMES.map((name) => [name, host[name].support.supported])),
     'files.open': host.dialogs.files?.openSupport.supported ?? false,
     'files.save': host.dialogs.files?.saveSupport.supported ?? false,
   });

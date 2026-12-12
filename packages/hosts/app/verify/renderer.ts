@@ -35,11 +35,34 @@ async function run() {
     const saved = await files.save({ title: 'Save', defaultName: 'saved.bin' }, bytes);
     if (saved?.name !== 'saved.bin') throw new Error('File save did not complete.');
     passed.push('portable file bytes cross the isolated preload in both directions');
+    const requests: unknown[] = [];
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(
+        () => reject(new Error(`Launch requests: ${JSON.stringify(requests)}`)),
+        15_000,
+      );
+      host.launch.onOpen((request) => {
+        requests.push(request);
+        if (requests.length < 2) return;
+        clearTimeout(timeout);
+        resolve();
+      });
+    });
+    const expected = [
+      { kind: 'url', url: 'kgx-conformance://probe' },
+      { kind: 'url', url: 'kgx-conformance://second' },
+    ];
+    if (JSON.stringify(requests) !== JSON.stringify(expected))
+      throw new Error(`Launch requests: ${JSON.stringify(requests)}`);
+    passed.push('the launch deep link and a second launch reach the renderer, in order');
+    host.lifecycle.onBeforeQuit(() => host.window.setTitle('KazumiGX quitting'));
     const scheme = await host.appearance.colorScheme();
     document.body.textContent = `KazumiGX · Electron · ${host.platform.os} · ${scheme}\n${passed.join('\n')}\n${failed.map((check) => `FAIL: ${check.name}: ${check.message}`).join('\n')}`;
     console.log(`KGX_APP_CHECK ${JSON.stringify({ ok: failed.length === 0, passed, failed })}`);
-  } finally {
+  } catch (error) {
+    // On success the host stays up: main quits through it and waits for the listener above.
     host.dispose();
+    throw error;
   }
 }
 
