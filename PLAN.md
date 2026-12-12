@@ -489,15 +489,20 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
       backend; a temporary electron-builder backend until each format has its own. Golden tests
       for every backend; a format counts only after it installs, launches and uninstalls on its OS.
 - [ ] K9.1 Every component in every language (ADR 0006): the runtime with the catalogue bundled.
+      Owner, 2026-12-12: next after the open K9.2 slices; the fastest option with every feature and
+      legacy targets, TypeScript the only source. ADR 0006 revised: bytecode bundles, in process
+      first, QuickJS-ng then Hermes.
   - [ ] K9.1a `kgx catalogue`: components, services, props, events, ref methods and slots from
         the TypeScript sources; a coverage report of TypeScript-only props; a CI drift check.
-  - [ ] K9.1b UI protocol v1 and the sidecar runtime (a Bun-compiled `kgx-runtime`): mount,
-        patch, events, ref calls, services, windows; conformance tests driven by a fake host.
+  - [ ] K9.1b UI protocol v1 and the in-process runtime: `host-legacy`'s QuickJS-ng runtime as a
+        library behind `kgx_c` with a bytecode bundle; mount, patch, events, ref calls,
+        services, windows; conformance tests driven by a fake host.
   - [ ] K9.1c Python first: generated builders, a state layer, the sidecar launcher, examples
         (counter, form, table, live chart); pytest plus a real window on macOS.
   - [ ] K9.1d C#, Go, C++ and Rust from the same catalogue, one example each.
-  - [ ] K9.1e In-process runtime spike: Hermes, V8 (`deno_core`) and QuickJS-ng behind `kgx_c`,
-        measured on startup, memory and reconcile throughput; the choice recorded in ADR 0006.
+  - [ ] K9.1e Hermes behind the same entry points, measured against QuickJS-ng per platform
+        (startup, memory, reconcile throughput, size); the sidecar transport; a Static Hermes
+        and Porffor spike for hot modules. Results recorded in ADR 0006.
   - [ ] K9.1f Retire `kgx_charts` and its bindings once charts render and export (SVG, PNG,
         PDF) through the runtime; `kgx create --lang` templates.
 

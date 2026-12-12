@@ -33,21 +33,55 @@ third-party packages. They need a JavaScript engine and React to run.
 
 ### Runtime
 
-`kgx-runtime` is one artifact per platform: a JavaScript engine, React, the KGX reconciler and
-native renderer (`kgx-native`), and a bundle of the catalogue (`@kgx/ui`, `@kgx/charts`,
-`@kgx/terminal`, themes, platform services), plus any TypeScript components the app adds.
-Rendering stays native; only tree descriptions, events and service calls cross the boundary.
+Revised 2026-12-12. The owner asked for the fastest option with every feature, legacy targets
+included, and whether TypeScript can really be compiled.
+
+TypeScript stays the only source. A release bundles the catalogue and the app's own TypeScript
+per platform (file suffixes, K9.4) and compiles that bundle ahead of time to the engine's
+bytecode, so nothing is parsed at start. Rendering, layout, text and compositing are already
+Rust (`kgx-native`); the engine runs React, the reconciler, state and services, and only tree
+descriptions, events and service calls cross the language boundary.
+
+| Target                                                     | Engine                     |
+| ---------------------------------------------------------- | -------------------------- |
+| Other languages on modern desktops (and mobile, later)     | Hermes, `hermesc` bytecode |
+| Legacy Windows (95 to XP), and where Hermes does not build | QuickJS-ng, bytecode       |
+| TypeScript apps on modern desktops                         | Bun or Node (unchanged)    |
+
+- **Hermes** is React Native's engine and already the mobile host's: a register VM whose bytecode
+  loads without parsing, with low memory. One published measurement (soundor, 2026, a JUCE UI
+  moved from QuickJS-ng to Hermes bytecode): 16.5 → 10.1 ms per frame on 1,000 React nodes and
+  42% less heap. KGX measures its own scenes before relying on that.
+- **QuickJS-ng** is pure C11. `host-legacy` already runs whole KGX apps in it, in process, and
+  builds for Windows 95, 2000 and XP, with `@kgx/native` bridged to `EmbeddedKazumiGXRenderer`
+  and shims for what old systems lack. Legacy parity holds because both engines run the same
+  bundle.
+- **V8** (`deno_core`) is not planned: a large binary, a slower start, no JIT allowed on iOS and
+  no legacy build. It returns only if measurements show sustained computation Hermes cannot carry.
 
 One protocol, two transports:
 
-- **Sidecar, first.** The runtime is a Bun-compiled executable. The host language starts it and
-  connects over a local socket from `@kgx/ipc` (ADR 0007), with a per-launch token. Nothing new is
-  needed in the engine, it works from any language that has sockets, and a crash stays out of the
-  host process. Notebooks (Jupyter) start it from the kernel.
-- **In-process, second.** The runtime as a shared library behind the C ABI, embedding a
-  JavaScript engine. Candidates: Hermes (React Native's engine, precompiled bytecode, fast start),
-  V8 through `deno_core` (Rust-native, JIT), QuickJS-ng (small). A spike chooses by measurement:
-  startup, memory, and reconcile throughput on KGX's benchmark scenes. Not decided here.
+- **In process, first.** The runtime is a library behind `kgx_c`; the host language links it and
+  frames move as byte buffers through calls, with no extra process and no socket per event.
+  QuickJS-ng comes first because `host-legacy`'s integration exists and builds for every target;
+  Hermes follows behind the same entry points, and each platform ships the engine that measures
+  faster there.
+- **Sidecar, second.** The same runtime as an executable over `@kgx/ipc` (ADR 0007) with a
+  per-launch token, for crash isolation, notebooks (Jupyter starts it from the kernel) and
+  remote hosts.
+
+Compiling TypeScript to machine code was considered:
+
+- Static Hermes compiles typed JavaScript to C and then to native code. TypeScript reaches it
+  through a conversion to Flow; the project calls this experimental and not ready for production.
+- Porffor compiles JavaScript ahead of time to Wasm or C: 95.5% of Test262 on 2026-11-28
+  (test262.fyi), no `eval` or `Function`, limited async; experimental.
+- AssemblyScript and other TypeScript-subset compilers reject React and closures over objects,
+  so the library would split in two.
+
+Bytecode is the compilation that ships. Static Hermes and Porffor are tracked as accelerators for
+hot, typed modules (reconciler diffing, chart maths), adopted only when a spike shows a measured
+gain and the conformance suite passes unchanged.
 
 ### UI protocol v1
 
@@ -116,13 +150,15 @@ Publishing anywhere stays behind the plan's publication gates.
 ## Consequences
 
 - One implementation of every component; a change reaches every language with the next release.
-- Each app carries a JavaScript engine and the bundle; the sidecar costs a process, and every
-  event crosses a local socket. Both are measured before 1.0, not assumed.
+- Each app carries a JavaScript engine and the bytecode bundle. In process, an event costs a call;
+  the sidecar costs a process and a local socket. Both are measured before 1.0, not assumed.
 - Mobile apps in other languages are out of scope for v1.
 
 ## Open questions, for spikes
 
-- The in-process JavaScript engine (measure the three candidates).
+- Hermes against QuickJS-ng on KGX's benchmark scenes, per platform: startup, memory, reconcile
+  throughput and binary size; Hermes builds for Windows and Linux.
+- Static Hermes and Porffor for hot modules, once either is stable.
 - MessagePack versus FlatBuffers for big patches (measure on tables and live charts).
 - How a host language subscribes to high-rate streams (telemetry into a chart) without a patch
   per sample: likely a stream service the chart consumes inside the runtime.
