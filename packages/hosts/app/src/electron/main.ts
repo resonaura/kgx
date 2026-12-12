@@ -11,12 +11,14 @@ import {
   unavailableSecureStorage,
 } from '../port/unavailable.js';
 import type { ElectronLaunch } from './lifecycle.js';
+import { electronShell, type ElectronShellApis } from './shell.js';
 import type { DesktopServices, SecretEntry } from '../native/index.js';
 import { electronNotifications, type NotificationApi } from './notifications.js';
 import { electronDialogs } from './dialogs.js';
 
 export { bindElectronAppHost, describeAppHost, type AppIpcRouter } from './binding.js';
 export { electronAppChannels, type ElectronAppChannels } from './protocol.js';
+export type { ElectronShellApis } from './shell.js';
 export {
   captureElectronLaunch,
   type ElectronAppApi,
@@ -24,7 +26,7 @@ export {
   type ElectronLaunchOptions,
 } from './lifecycle.js';
 
-export interface ElectronMainApis {
+export interface ElectronMainApis extends ElectronShellApis {
   readonly clipboard: Pick<Clipboard, 'readText' | 'writeText' | 'has'>;
   readonly dialog: Pick<Dialog, 'showOpenDialog' | 'showSaveDialog'>;
   readonly nativeTheme: {
@@ -69,6 +71,7 @@ export async function createElectronMainHost(
   };
   live();
   const notifications = electronNotifications(api.Notification, platform, options.appId);
+  const shell = electronShell(api, platform, live);
   const changes = new Set<(scheme: ColorScheme) => void>();
   const scheme = (): ColorScheme => (api.nativeTheme.shouldUseDarkColors ? 'dark' : 'light');
   const updated = () => {
@@ -161,6 +164,9 @@ export async function createElectronMainHost(
     lifecycle: options.launch?.lifecycle ?? unavailableLifecycle(platform, NO_LAUNCH),
     instance: options.launch?.instance ?? unavailableInstance(platform, NO_LAUNCH),
     launch: options.launch?.launch ?? unavailableLaunch(platform, NO_LAUNCH),
+    applicationMenu: shell.applicationMenu,
+    tray: shell.tray,
+    power: shell.power,
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -168,6 +174,7 @@ export async function createElectronMainHost(
       api.nativeTheme.removeListener('updated', updated);
       changes.clear();
       notifications.dispose();
+      shell.dispose();
     },
   };
   window.once('closed', host.dispose);

@@ -40,6 +40,17 @@ const SAMPLE_CALLS: Readonly<Record<ServiceName, Readonly<Record<string, readonl
   lifecycle: { quit: [], onBeforeQuit: [() => {}] },
   instance: { requestLock: [], onSecondLaunch: [() => {}] },
   launch: { onOpen: [() => {}] },
+  applicationMenu: {
+    set: [[{ type: 'submenu', label: 'File', items: [{ id: 'kgx', label: 'KazumiGX' }] }]],
+    onSelect: [() => {}],
+  },
+  tray: {
+    set: [{ icon: new Uint8Array([137, 80, 78, 71]) }],
+    remove: [],
+    onSelect: [() => {}],
+    onClick: [() => {}],
+  },
+  power: { onBattery: [], idleSeconds: [], onChange: [() => {}] },
 };
 
 function fail(message: string): never {
@@ -165,6 +176,27 @@ export function appHostConformance(options: ConformanceOptions): ConformanceChec
         )
           fail(`files.${method} did not reject with UnsupportedError naming this platform`);
       }
+    }),
+    check('refuses malformed menus and tray options before showing them', async (host) => {
+      const refused = (error: unknown) =>
+        error instanceof Error && /Invalid (menu|tray)/.test(error.message);
+      const cases: Array<readonly [string, unknown, string, readonly unknown[]]> = [
+        ['applicationMenu', host.applicationMenu, 'set', [[{ type: 'role', role: 'format' }]]],
+        ['tray', host.tray, 'set', [{ icon: 'kgx.png' }]],
+      ];
+      for (const [name, service, method, args] of cases) {
+        if (!isRecord(service) || !isRecord(service.support) || !service.support.supported)
+          continue;
+        if (!refused(await errorOf(service, method, args)))
+          fail(`${name}.${method}() accepted a malformed argument`);
+      }
+    }),
+    check('reports the power source and idle time', async (host) => {
+      if (!host.power.support.supported) return;
+      if (typeof (await host.power.onBattery()) !== 'boolean')
+        fail('onBattery() did not return a boolean');
+      const idle = await host.power.idleSeconds();
+      if (!Number.isFinite(idle) || idle < 0) fail(`idleSeconds() returned ${idle}`);
     }),
   ];
 }

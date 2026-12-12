@@ -11,6 +11,7 @@ import {
   type WindowService,
 } from './services.js';
 import type { InstanceService, LaunchService, LifecycleService } from './lifecycle.js';
+import type { ApplicationMenuService, PowerService, TrayService } from './shell.js';
 
 // Services an engine cannot provide. Every call fails with UnsupportedError naming the service,
 // the OS, the engine and the reason; adapters use these instead of methods that do nothing.
@@ -83,4 +84,22 @@ export function unavailableInstance(platform: PlatformInfo, reason: string): Ins
 export function unavailableLaunch(platform: PlatformInfo, reason: string): LaunchService {
   const { support, throws } = failures('launch', platform, reason);
   return { support, onOpen: throws };
+}
+
+export function unavailableApplicationMenu(
+  platform: PlatformInfo,
+  reason: string,
+): ApplicationMenuService {
+  const { support, reject, throws } = failures('applicationMenu', platform, reason);
+  return { support, set: reject, onSelect: throws };
+}
+
+export function unavailableTray(platform: PlatformInfo, reason: string): TrayService {
+  const { support, reject, throws } = failures('tray', platform, reason);
+  return { support, set: reject, remove: reject, onSelect: throws, onClick: throws };
+}
+
+export function unavailablePower(platform: PlatformInfo, reason: string): PowerService {
+  const { support, reject, throws } = failures('power', platform, reason);
+  return { support, onBattery: reject, idleSeconds: reject, onChange: throws };
 }

@@ -9,6 +9,7 @@ import {
   bindElectronAppHost,
   type ElectronLaunch,
   type ElectronMainApis,
+  type ElectronShellApis,
 } from '../../src/electron/main.js';
 import { createElectronAppBridge } from '../../src/electron/preload.js';
 import { createElectronAppHost } from '../../src/electron/index.js';
@@ -32,6 +33,8 @@ export async function fixture(
     notifications?: boolean;
     pendingNotification?: boolean;
     launch?: ElectronLaunch;
+    /** Electron's menu, tray and power APIs; left out, those services are unsupported. */
+    shell?: ElectronShellApis;
   } = {},
 ) {
   const notices: FakeNotice[] = [];
@@ -84,7 +87,7 @@ export async function fixture(
   const main = await createElectronMainHost({
     window: window as never,
     appId: 'dev.kgx.test',
-    electron: api,
+    electron: { ...api, ...options.shell },
     platform: { os: 'macos', engine: 'electron' },
     ...(options.keyring === false ? {} : { secrets: openSecret }),
     ...(options.launch ? { launch: options.launch } : {}),

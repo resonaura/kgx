@@ -19,6 +19,7 @@ import {
   createElectronMainHost,
 } from '../src/electron/main.js';
 import type { SecretEntry } from '../src/native/index.js';
+import { drivenShell } from './drive.js';
 
 // Run by verify/run.ts in an actual window, never by the unit-test runner.
 const directory = process.argv[2];
@@ -78,6 +79,7 @@ async function run() {
     // Pick only task-owned files. Real filesystem + IPC; native dialog panels are manual checks.
     launch,
     electron: {
+      ...drivenShell((line) => console.log(line)),
       clipboard,
       nativeTheme,
       Notification,

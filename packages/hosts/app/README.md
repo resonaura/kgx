@@ -6,7 +6,7 @@ platform info, and platform-specific files.
 ## Host port
 
 `AppHost` has the same services on every engine: `window`, `clipboard`, `notifications`,
-`dialogs`, `secureStorage`, `appearance`, `lifecycle`, `instance` and `launch`. Each reports `support`; when a service is unsupported,
+`dialogs`, `secureStorage`, `appearance`, `lifecycle`, `instance`, `launch`, `applicationMenu`, `tray` and `power`. Each reports `support`; when a service is unsupported,
 its `reason` says why and every call throws `UnsupportedError` naming the service, OS and engine.
 Services never quietly do nothing.
 Dialog `support` describes its OS-path methods; portable file operations have their own support.
@@ -47,6 +47,29 @@ Requests the app was started with wait for the first `onOpen` listener. On Elect
 `createElectronMainHost({ launch })`; renderer code then uses the same three services. On the
 native engine, macOS open events are not delivered yet, so `launch` is unsupported there. Design
 and limits: `docs/architecture/lifecycle.md`.
+
+### Application menu, tray and power
+
+```ts
+app.applicationMenu.onSelect((id) => run(id));
+await app.applicationMenu.set([
+  { type: 'role', role: 'appMenu' },
+  { type: 'role', role: 'editMenu' },
+  {
+    type: 'submenu',
+    label: 'File',
+    items: [{ id: 'new', label: 'New', accelerator: 'CmdOrCtrl+N' }],
+  },
+]);
+await app.tray.set({ icon: pngBytes, template: true, items: [{ id: 'open', label: 'Open' }] });
+app.power.onChange((event) => event === 'suspend' && pauseSync()); // also resume, lock, ac…
+```
+
+Menus are validated before anything is built: known roles only, plain accelerators, at most 64
+items a level and four levels. Context menus are not a host service: `@kgx/ui` draws its own
+`ContextMenu` on every engine. Electron supports all three, given `Menu`, `Tray`, `nativeImage`
+and `powerMonitor` in `createElectronMainHost({ electron })`; the native engine and the web do
+not yet. Design: `docs/architecture/shell.md`.
 
 ### Portable file dialogs
 

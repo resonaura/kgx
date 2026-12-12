@@ -2,6 +2,7 @@
 import type { AppNotification, OpenDialogOptions, SaveDialogOptions } from '../port/services.js';
 import type { AppRequest } from './protocol.js';
 import type { OpenFilesOptions } from '../port/files.js';
+import { parseAppMenu, parseTrayOptions } from '../port/shell.js';
 
 function invalid(): never {
   throw new TypeError('Invalid app host request.');
@@ -93,6 +94,9 @@ export function parseAppRequest(value: unknown): AppRequest {
     case 'lifecycle.watchQuit':
     case 'instance.requestLock':
     case 'launch.watch':
+    case 'tray.remove':
+    case 'power.onBattery':
+    case 'power.idleSeconds':
       if (args.length !== 0) invalid();
       return { op: raw.op, args: [] };
     case 'window.setTitle':
@@ -117,6 +121,12 @@ export function parseAppRequest(value: unknown): AppRequest {
     case 'files.open':
       if (args.length > 1) invalid();
       return { op: raw.op, args: [fileOptions(args[0])] };
+    case 'applicationMenu.set':
+      if (args.length !== 1) invalid();
+      return { op: raw.op, args: [parseAppMenu(args[0])] };
+    case 'tray.set':
+      if (args.length !== 1) invalid();
+      return { op: raw.op, args: [parseTrayOptions(args[0])] };
     case 'lifecycle.quitReady':
       if (args.length !== 1 || !Number.isSafeInteger(args[0]) || Number(args[0]) < 1) invalid();
       return { op: raw.op, args: [Number(args[0])] };

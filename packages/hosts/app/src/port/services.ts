@@ -2,6 +2,7 @@
 import type { PlatformInfo } from '../platform.js';
 import type { FileDialogService } from './files.js';
 import type { InstanceService, LaunchService, LifecycleService } from './lifecycle.js';
+import type { ApplicationMenuService, PowerService, TrayService } from './shell.js';
 
 /** Whether a service works on the running OS and engine, and why not when it does not. */
 export type Support =
@@ -143,6 +144,9 @@ export interface AppHost {
   readonly lifecycle: LifecycleService;
   readonly instance: InstanceService;
   readonly launch: LaunchService;
+  readonly applicationMenu: ApplicationMenuService;
+  readonly tray: TrayService;
+  readonly power: PowerService;
 }
 
 export type ServiceName = Exclude<keyof AppHost, 'platform'>;
@@ -157,4 +161,7 @@ export const SERVICE_NAMES: readonly ServiceName[] = [
   'lifecycle',
   'instance',
   'launch',
+  'applicationMenu',
+  'tray',
+  'power',
 ];

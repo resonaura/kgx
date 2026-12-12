@@ -2,8 +2,11 @@
 import { configurePlatform, registerCapabilities, type PlatformInfo } from '../platform.js';
 import { SERVICE_NAMES, type AppHost } from '../port/services.js';
 import {
+  unavailableApplicationMenu,
   unavailableDialogs,
   unavailableLifecycle,
+  unavailablePower,
+  unavailableTray,
   unavailableWindow,
 } from '../port/unavailable.js';
 import { mobileLaunch } from './launch.js';
@@ -88,6 +91,9 @@ export async function createMobileAppHost(options: MobileAppOptions): Promise<Mo
       onSecondLaunch: () => () => {},
     },
     launch: launch.service,
+    applicationMenu: unavailableApplicationMenu(platform, 'mobile apps have no menu bar'),
+    tray: unavailableTray(platform, 'mobile OSes have no tray'),
+    power: unavailablePower(platform, 'not wired to the mobile adapter yet'),
     dispose() {
       if (disposed) return;
       disposed = true;

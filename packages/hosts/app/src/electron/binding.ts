@@ -4,6 +4,7 @@ import { fileDialogs } from '../port/files.js';
 import {
   electronAppChannels,
   type AppDescription,
+  type AppEvent,
   type AppReply,
   type AppRequest,
   type ElectronAppChannels,
@@ -72,6 +73,16 @@ async function dispatch(host: AppHost, request: AppRequest, controls: Controls):
       return host.instance.requestLock();
     case 'launch.watch':
       return controls.watchLaunch();
+    case 'applicationMenu.set':
+      return host.applicationMenu.set(...request.args);
+    case 'tray.set':
+      return host.tray.set(...request.args);
+    case 'tray.remove':
+      return host.tray.remove();
+    case 'power.onBattery':
+      return host.power.onBattery();
+    case 'power.idleSeconds':
+      return host.power.idleSeconds();
   }
 }
 
@@ -92,6 +103,9 @@ export function describeAppHost(host: AppHost): AppDescription {
       lifecycle: host.lifecycle.support,
       instance: host.instance.support,
       launch: host.launch.support,
+      applicationMenu: host.applicationMenu.support,
+      tray: host.tray.support,
+      power: host.power.support,
     },
   };
 }
@@ -172,6 +186,17 @@ export function bindElectronAppHost(
           router.send(channels.event, { type: 'notification', value }),
         ),
       );
+    const send = (event: AppEvent) => router.send(channels.event, event);
+    if (host.applicationMenu.support.supported)
+      stops.push(
+        host.applicationMenu.onSelect((id) => send({ type: 'menu', source: 'application', id })),
+      );
+    if (host.tray.support.supported) {
+      stops.push(host.tray.onSelect((id) => send({ type: 'menu', source: 'tray', id })));
+      stops.push(host.tray.onClick(() => send({ type: 'tray-click' })));
+    }
+    if (host.power.support.supported)
+      stops.push(host.power.onChange((value) => send({ type: 'power', value })));
     if (host.instance.support.supported)
       stops.push(
         host.instance.onSecondLaunch((value) =>

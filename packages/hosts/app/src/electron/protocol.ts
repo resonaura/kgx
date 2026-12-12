@@ -2,6 +2,7 @@
 import type { PlatformInfo } from '../platform.js';
 import type { OpenFilesOptions } from '../port/files.js';
 import type { LaunchRequest, SecondLaunch } from '../port/lifecycle.js';
+import type { AppMenuEntry, PowerEvent, TrayOptions } from '../port/shell.js';
 import type {
   AppNotification,
   ColorScheme,
@@ -39,6 +40,11 @@ export interface AppArguments {
   'instance.requestLock': [];
   /** Launch requests flow to the renderer from now on, starting with the queued ones. */
   'launch.watch': [];
+  'applicationMenu.set': [readonly AppMenuEntry[]];
+  'tray.set': [TrayOptions];
+  'tray.remove': [];
+  'power.onBattery': [];
+  'power.idleSeconds': [];
 }
 
 export type AppRequest = {
@@ -70,7 +76,10 @@ export type AppEvent =
   | { readonly type: 'appearance'; readonly value: ColorScheme }
   | { readonly type: 'before-quit'; readonly id: number }
   | { readonly type: 'second-launch'; readonly value: SecondLaunch }
-  | { readonly type: 'launch'; readonly value: LaunchRequest };
+  | { readonly type: 'launch'; readonly value: LaunchRequest }
+  | { readonly type: 'menu'; readonly source: 'application' | 'tray'; readonly id: string }
+  | { readonly type: 'tray-click' }
+  | { readonly type: 'power'; readonly value: PowerEvent };
 
 /** Only fixed operations cross the preload; IPC itself is never exposed. */
 export interface ElectronAppBridge {

@@ -2,6 +2,7 @@
 import { nodeFileDialogs } from './files.js';
 import type { TryAcquireLock } from './instance.js';
 import { nativeLifecycle } from './lifecycle.js';
+import { nativeShell } from './shell.js';
 import type { SecondLaunch } from '../port/lifecycle.js';
 import { currentPlatform, registerCapabilities, type PlatformInfo } from '../platform.js';
 import {
@@ -313,6 +314,7 @@ export function createNativeAppHost(options: NativeAppOptions): NativeAppHost {
     exit: options.exit ?? ((code) => process.exit(code)),
     quitTimeoutMs: options.quitTimeoutMs ?? 5_000,
   });
+  const shellServices = nativeShell(platform);
   const host: NativeAppHost = {
     platform,
     window: windowService(renderer, platform),
@@ -330,6 +332,9 @@ export function createNativeAppHost(options: NativeAppOptions): NativeAppHost {
     lifecycle: shell.lifecycle,
     instance: shell.instance,
     launch: shell.launch,
+    applicationMenu: shellServices.applicationMenu,
+    tray: shellServices.tray,
+    power: shellServices.power,
     terminated: shell.terminated,
     dispose: shell.dispose,
   };

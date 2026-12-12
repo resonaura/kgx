@@ -55,8 +55,26 @@ export {
   unavailableInstance,
   unavailableLaunch,
   unavailableLifecycle,
+  unavailableApplicationMenu,
+  unavailablePower,
+  unavailableTray,
   unavailableWindow,
 } from './port/unavailable.js';
+export {
+  MENU_LIMITS,
+  MENU_ROLES,
+  parseAppMenu,
+  parseMenu,
+  parseTrayOptions,
+  type AppMenuEntry,
+  type ApplicationMenuService,
+  type MenuEntry,
+  type MenuRole,
+  type PowerEvent,
+  type PowerService,
+  type TrayOptions,
+  type TrayService,
+} from './port/shell.js';
 export {
   LaunchQueue,
   MAX_PENDING_LAUNCHES,

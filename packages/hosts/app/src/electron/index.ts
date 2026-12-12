@@ -10,7 +10,10 @@ import {
 } from '../port/services.js';
 import {
   unavailableAppearance,
+  unavailableApplicationMenu,
   unavailableClipboard,
+  unavailablePower,
+  unavailableTray,
   unavailableDialogs,
   unavailableInstance,
   unavailableLaunch,
@@ -26,6 +29,7 @@ import {
   type LaunchRequest,
   type SecondLaunch,
 } from '../port/lifecycle.js';
+import type { PowerEvent } from '../port/shell.js';
 import type { AppRequest, ElectronAppBridge } from './protocol.js';
 import { rendererFileDialogs } from './files.js';
 export type { ElectronAppBridge } from './protocol.js';
@@ -100,6 +104,10 @@ export async function createElectronAppHost(
   const responses = new Set<(value: NotificationResponse) => void>();
   const changes = new Set<(value: ColorScheme) => void>();
   const secondLaunches = new Set<(value: SecondLaunch) => void>();
+  const appMenuSelections = new Set<(id: string) => void>();
+  const traySelections = new Set<(id: string) => void>();
+  const trayClicks = new Set<(value: void) => void>();
+  const powerChanges = new Set<(value: PowerEvent) => void>();
   const quitListeners = new QuitListeners(RENDERER_QUIT_TIMEOUT_MS);
   const launches = new LaunchQueue();
   const report = (error: unknown) =>
@@ -126,6 +134,11 @@ export async function createElectronAppHost(
       const value = parseSecondLaunch(event.value);
       for (const each of secondLaunches) each(value);
     }
+    if (event.type === 'menu')
+      for (const each of event.source === 'tray' ? traySelections : appMenuSelections)
+        each(event.id);
+    if (event.type === 'tray-click') for (const each of trayClicks) each();
+    if (event.type === 'power') for (const each of powerChanges) each(event.value);
     if (event.type === 'launch') {
       const value = launchRequest(event.value);
       if (value) launches.push(value);
@@ -230,6 +243,39 @@ export async function createElectronAppHost(
           },
         }
       : unavailableLaunch(platform, support.launch.reason),
+    applicationMenu: support.applicationMenu.supported
+      ? {
+          support: support.applicationMenu,
+          set: (menus) => run({ op: 'applicationMenu.set', args: [menus] }),
+          onSelect: (listener) => subscribe(appMenuSelections, listener),
+        }
+      : unavailableApplicationMenu(platform, support.applicationMenu.reason),
+    tray: support.tray.supported
+      ? {
+          support: support.tray,
+          set: (options) => run({ op: 'tray.set', args: [options] }),
+          remove: () => run({ op: 'tray.remove', args: [] }),
+          onSelect: (listener) => subscribe(traySelections, listener),
+          onClick: (listener) => subscribe(trayClicks, listener),
+        }
+      : unavailableTray(platform, support.tray.reason),
+    power: support.power.supported
+      ? {
+          support: support.power,
+          async onBattery() {
+            const value = await invoke({ op: 'power.onBattery', args: [] });
+            if (typeof value !== 'boolean') throw new Error('Invalid power result.');
+            return value;
+          },
+          async idleSeconds() {
+            const value = await invoke({ op: 'power.idleSeconds', args: [] });
+            if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+              throw new Error('Invalid power result.');
+            return value;
+          },
+          onChange: (listener) => subscribe(powerChanges, listener),
+        }
+      : unavailablePower(platform, support.power.reason),
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -237,6 +283,10 @@ export async function createElectronAppHost(
       changes.clear();
       responses.clear();
       secondLaunches.clear();
+      appMenuSelections.clear();
+      traySelections.clear();
+      trayClicks.clear();
+      powerChanges.clear();
     },
   };
   // Quits wait for this renderer's listeners, and launch requests flow here from now on; the

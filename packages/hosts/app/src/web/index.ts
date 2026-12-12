@@ -2,8 +2,11 @@
 import { configurePlatform, registerCapabilities } from '../platform.js';
 import { SERVICE_NAMES, type AppHost } from '../port/services.js';
 import {
+  unavailableApplicationMenu,
   unavailableDialogs,
   unavailableInstance,
+  unavailablePower,
+  unavailableTray,
   unavailableLaunch,
   unavailableLifecycle,
   unavailableSecureStorage,
@@ -66,6 +69,12 @@ export function createWebAppHost(options: WebAppOptions): WebAppHost {
     launch: unavailableLaunch(
       platform,
       'a web app is opened by its URL; read location, or a PWA launchQueue, at startup',
+    ),
+    applicationMenu: unavailableApplicationMenu(platform, 'a page has no application menu'),
+    tray: unavailableTray(platform, 'a page cannot add a tray or menu-bar icon'),
+    power: unavailablePower(
+      platform,
+      'browsers do not report sleep, lock or power source to pages; use visibilitychange',
     ),
     dispose() {
       if (disposed) return;
