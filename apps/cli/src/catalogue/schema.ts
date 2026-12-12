@@ -84,6 +84,31 @@ export interface ComponentSpec {
   readonly available: boolean;
 }
 
+/** `onChange(listener) → unsubscribe`: the host subscribes, and is told each time. */
+export interface SubscriptionSpec {
+  readonly name: string;
+  readonly payload: readonly Field[];
+  readonly omitted?: readonly string[];
+  /** The listener may return a promise the service waits for (`onBeforeQuit`). */
+  readonly awaited: boolean;
+  readonly doc?: string;
+}
+
+/** A platform service (`clipboard`, `dialogs.files`): calls, subscriptions and values. */
+export interface ServiceSpec {
+  /** Its path from the package's service root, dotted for nested services. */
+  readonly name: string;
+  readonly package: string;
+  /** The TypeScript interface, as bindings name their types after it. */
+  readonly interface: string;
+  readonly optional: boolean;
+  readonly doc?: string;
+  readonly properties: readonly Field[];
+  readonly methods: readonly MethodSpec[];
+  readonly subscriptions: readonly SubscriptionSpec[];
+  readonly typescriptOnly: readonly TypeScriptOnly[];
+}
+
 export interface CataloguePackage {
   readonly name: string;
   readonly version: string;
@@ -93,6 +118,8 @@ export interface Catalogue {
   readonly format: typeof CATALOGUE_FORMAT;
   readonly packages: readonly CataloguePackage[];
   readonly components: readonly ComponentSpec[];
+  /** From packages that name a service root (`"kgx": { "services": "AppHost" }`). */
+  readonly services: readonly ServiceSpec[];
   /** Named records, enums and unions that props refer to with `{ kind: 'ref' }`. */
   readonly types: Readonly<Record<string, IdlType>>;
 }

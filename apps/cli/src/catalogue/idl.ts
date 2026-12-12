@@ -286,16 +286,23 @@ export class TypeMapper {
   /** `void`, or `Promise<void>` from an async handler, is no result. */
   returns(signature: Signature, depth = 0): Returns | Unsupported {
     const { TypeFlags } = this.#ts;
-    let type = this.#checker.getReturnTypeOfSignature(signature);
+    const type = this.#checker.getReturnTypeOfSignature(signature);
+    if (!type || type.flags & (TypeFlags.Any | TypeFlags.Unknown))
+      return { type: null, async: false };
+    // `Promise<T>`, and `void | Promise<void>` from a listener that may be async.
     let async = false;
-    const symbol = type?.getSymbol();
-    if (type?.isTypeReference() && symbol?.name === 'Promise' && isPlatformDeclaration(symbol)) {
-      async = true;
-      type = this.#checker.getTypeArguments(type)[0];
+    const results: Type[] = [];
+    for (const member of this.withoutUndefined(type)) {
+      const symbol = member.getSymbol();
+      if (member.isTypeReference() && symbol?.name === 'Promise' && isPlatformDeclaration(symbol)) {
+        async = true;
+        const [inner] = this.#checker.getTypeArguments(member);
+        if (inner) results.push(...this.withoutUndefined(inner));
+      } else results.push(member);
     }
-    const none = TypeFlags.Void | TypeFlags.Undefined | TypeFlags.Any | TypeFlags.Unknown;
-    if (!type || type.flags & none) return { type: null, async };
-    const mapped = this.map(type, depth);
+    if (results.length === 0) return { type: null, async };
+    const mapped =
+      results.length === 1 && results[0] ? this.map(results[0], depth) : this.union(results, depth);
     if (!('type' in mapped)) return { unsupported: `a result that is ${mapped.unsupported}` };
     return { type: mapped.type, async };
   }

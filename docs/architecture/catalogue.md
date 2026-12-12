@@ -3,7 +3,7 @@
 `kgx catalogue` (K9.1a, ADR 0006) describes every component a package exports so bindings for
 other languages can be generated instead of written. TypeScript stays the source:
 `bindings/catalogue.json` is regenerated with `pnpm catalogue`, and a test fails when it no
-longer matches the sources of `@kgx/ui`, `@kgx/charts` and `@kgx/terminal`.
+longer matches the sources of `@kgx/ui`, `@kgx/charts`, `@kgx/terminal` and `@kgx/app`.
 `bindings/coverage.md` lists what only TypeScript can set.
 
 ## How it reads the sources
@@ -37,8 +37,16 @@ TypeScript-only, with the reason: functions that return values (render props, fo
 class instances, React refs, platform types (`File`, `AsyncIterable`), and bigints. A component
 with a required TypeScript-only prop is marked unavailable.
 
+## Services
+
+A package names its service root in `package.json`: `"kgx": { "services": "AppHost" }`. Each
+property of the root is a service; one holding other services nests them with a dotted name
+(`dialogs.files`), and one holding only values (`platform`) lists its fields as properties. Members
+are told apart by shape: a call (async when it returns a promise), a subscription when it takes
+one listener and returns an unsubscribe function (`awaited` when the listener may return a
+promise, as `onBeforeQuit`), or a value. All 14 services of `@kgx/app` cross.
+
 ## Limits
 
-Services (`@kgx/app`'s host port) are not in the catalogue yet (K9.1a2). Generic components are
-read with their type parameters' constraints. Recursive types stay finite through named
+Generic components are read with their type parameters' constraints. Recursive types stay finite through named
 references; an anonymous recursive type is cut at depth 12 and reported.

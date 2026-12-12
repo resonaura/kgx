@@ -123,16 +123,75 @@ describe('kgx catalogue', () => {
   });
 });
 
+describe('services in the catalogue', () => {
+  const service = (name: string) => catalogue.services.find((entry) => entry.name === name);
+
+  it("lists the service root's members, nested services dotted, and values as properties", () => {
+    expect(
+      catalogue.services.map((entry) => [entry.name, entry.interface, entry.optional]),
+    ).toEqual([
+      ['platform', 'PlatformInfo', false],
+      ['store', 'StoreService', false],
+      ['store.files', 'FileService', true],
+    ]);
+    expect(service('platform')?.properties).toEqual([
+      { name: 'os', type: { kind: 'enum', values: ['linux', 'macos'] }, optional: false },
+      { name: 'version', type: { kind: 'string' }, optional: true },
+    ]);
+    expect(service('store')?.properties).toEqual([
+      { name: 'support', type: { kind: 'ref', name: 'Support' }, optional: false },
+    ]);
+    expect(service('store.files')?.methods).toEqual([
+      {
+        name: 'open',
+        params: [],
+        returns: { kind: 'union', members: [{ kind: 'null' }, { kind: 'bytes' }] },
+        async: true,
+      },
+    ]);
+  });
+
+  it('tells calls from subscriptions by shape, and keeps callbacks with results in TypeScript', () => {
+    const store = service('store');
+    expect(store?.methods.map((method) => [method.name, method.async])).toEqual([
+      ['get', true],
+      ['size', false],
+      ['onBattery', true],
+    ]);
+    expect(store?.methods[0]).toMatchObject({
+      params: [{ name: 'key', type: { kind: 'string' }, optional: false }],
+      doc: 'Reads a value.',
+    });
+    expect(store?.subscriptions).toEqual([
+      {
+        name: 'onChange',
+        payload: [{ name: 'key', type: { kind: 'string' }, optional: false }],
+        awaited: false,
+      },
+      { name: 'onBeforeClose', payload: [], awaited: true },
+    ]);
+    expect(store?.typescriptOnly).toEqual([
+      {
+        name: 'transform',
+        reason: 'the argument fn is a function that returns a value',
+        optional: false,
+      },
+    ]);
+    expect(coverageReport(catalogue)).toContain(
+      '| store | StoreService | `get`, `size`, `onBattery` | `onChange`, `onBeforeClose` |',
+    );
+  });
+});
+
 describe('the KazumiGX catalogue', () => {
   it('matches the component sources (pnpm catalogue regenerates it)', async () => {
     let output = '';
     const status = await run(
       [
         'catalogue',
-        ...['ui', 'charts', 'terminal'].flatMap((name) => [
-          '--package',
-          `packages/components/${name}`,
-        ]),
+        ...['components/ui', 'components/charts', 'components/terminal', 'hosts/app'].flatMap(
+          (name) => ['--package', `packages/${name}`],
+        ),
         '--out',
         'bindings/catalogue.json',
         '--coverage',

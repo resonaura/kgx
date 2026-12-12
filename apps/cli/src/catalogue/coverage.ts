@@ -15,6 +15,13 @@ export function coverageReport(catalogue: Catalogue): string {
     crossing += component.props.length + component.events.length + component.slots.length;
     typescriptOnly += component.typescriptOnly.length;
   }
+  const services = catalogue.services;
+  const members = services.reduce(
+    (sum, service) =>
+      sum + service.properties.length + service.methods.length + service.subscriptions.length,
+    0,
+  );
+  const serviceOnly = services.reduce((sum, service) => sum + service.typescriptOnly.length, 0);
   const packages = catalogue.packages.map(({ name, version }) => `${name} ${version}`).join(', ');
   const lines = [
     '# Catalogue coverage',
@@ -25,6 +32,7 @@ export function coverageReport(catalogue: Catalogue): string {
     `- Packages: ${packages}.`,
     `- Components: ${components.length}; usable from other languages: ${usable.length}.`,
     `- Props, events and slots: ${crossing} cross; ${typescriptOnly} are TypeScript-only.`,
+    `- Services: ${services.length}; ${members} values, calls and subscriptions cross; ${serviceOnly} are TypeScript-only.`,
     `- Named types: ${Object.keys(catalogue.types).length}.`,
     '',
     '## TypeScript-only components',
@@ -51,6 +59,21 @@ export function coverageReport(catalogue: Catalogue): string {
   for (const component of components) {
     for (const prop of component.typescriptOnly)
       lines.push(`| ${component.name} | \`${prop.name}\` | ${cell(prop.reason)} |`);
+  }
+  lines.push(
+    '',
+    '## Services',
+    '',
+    '| Service | Interface | Calls | Subscriptions | TypeScript-only |',
+    '| --- | --- | --- | --- | --- |',
+  );
+  for (const service of services) {
+    const names = (list: readonly { readonly name: string }[]) =>
+      list.map((entry) => `\`${entry.name}\``).join(', ');
+    const only = service.typescriptOnly.map((entry) => `\`${entry.name}\`: ${entry.reason}`);
+    lines.push(
+      `| ${service.name} | ${service.interface} | ${names(service.methods)} | ${names(service.subscriptions)} | ${cell(only.join('; '))} |`,
+    );
   }
   return `${lines.join('\n')}\n`;
 }

@@ -64,6 +64,38 @@ export function EngineView({ engine }: EngineViewProps) {
   return <div>{String(engine)}</div>;
 }
 
+export interface Support {
+  readonly supported: boolean;
+  readonly reason?: string;
+}
+
+export interface FileService {
+  open(): Promise<Uint8Array | null>;
+}
+
+export interface StoreService {
+  readonly support: Support;
+  /** Reads a value. */
+  get(key: string): Promise<string | null>;
+  size(): number;
+  /** A call, though its name starts with "on". */
+  onBattery(): Promise<boolean>;
+  onChange(listener: (key: string) => void): () => void;
+  onBeforeClose(listener: () => void | Promise<void>): () => void;
+  transform(fn: (value: string) => string): Promise<void>;
+  readonly files?: FileService;
+}
+
+export interface PlatformInfo {
+  readonly os: 'linux' | 'macos';
+  readonly version?: string;
+}
+
+export interface FixtureHost {
+  readonly platform: PlatformInfo;
+  readonly store: StoreService;
+}
+
 export { Card as KgxCard };
 export const helper = 3;
 export function Format(value: number): string {

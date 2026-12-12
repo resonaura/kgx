@@ -12,6 +12,10 @@
     {
       "name": "@kgx/terminal",
       "version": "0.1.0-alpha.0"
+    },
+    {
+      "name": "@kgx/app",
+      "version": "0.1.0-alpha.0"
     }
   ],
   "components": [
@@ -20512,7 +20516,1024 @@
       "available": true
     }
   ],
+  "services": [
+    {
+      "name": "platform",
+      "package": "@kgx/app",
+      "interface": "PlatformInfo",
+      "optional": false,
+      "properties": [
+        {
+          "name": "os",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "android",
+              "ios",
+              "linux",
+              "macos",
+              "web",
+              "windows"
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "engine",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "electron",
+              "legacy",
+              "mobile",
+              "native",
+              "web"
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "version",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "The OS version when the engine reports one; undefined when it is unknown, never guessed."
+        }
+      ],
+      "methods": [],
+      "subscriptions": [],
+      "typescriptOnly": []
+    },
+    {
+      "name": "window",
+      "package": "@kgx/app",
+      "interface": "WindowService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "setTitle",
+          "params": [
+            {
+              "name": "title",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "returns": null,
+          "async": true
+        },
+        {
+          "name": "activate",
+          "params": [],
+          "returns": null,
+          "async": true,
+          "doc": "Bring the window forward and focus it."
+        },
+        {
+          "name": "minimize",
+          "params": [],
+          "returns": null,
+          "async": true
+        },
+        {
+          "name": "zoom",
+          "params": [],
+          "returns": null,
+          "async": true,
+          "doc": "The platform's zoom or maximize."
+        },
+        {
+          "name": "toggleFullscreen",
+          "params": [],
+          "returns": null,
+          "async": true
+        },
+        {
+          "name": "state",
+          "params": [],
+          "returns": {
+            "kind": "ref",
+            "name": "WindowState"
+          },
+          "async": true
+        }
+      ],
+      "subscriptions": [],
+      "typescriptOnly": []
+    },
+    {
+      "name": "clipboard",
+      "package": "@kgx/app",
+      "interface": "ClipboardService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "readText",
+          "params": [],
+          "returns": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "string"
+              }
+            ]
+          },
+          "async": true,
+          "doc": "The clipboard's text, or null when it holds none (empty, or an image or files)."
+        },
+        {
+          "name": "writeText",
+          "params": [
+            {
+              "name": "text",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "returns": null,
+          "async": true
+        }
+      ],
+      "subscriptions": [],
+      "typescriptOnly": []
+    },
+    {
+      "name": "notifications",
+      "package": "@kgx/app",
+      "interface": "NotificationService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "notify",
+          "params": [
+            {
+              "name": "notification",
+              "type": {
+                "kind": "ref",
+                "name": "AppNotification"
+              },
+              "optional": false
+            }
+          ],
+          "returns": null,
+          "async": true
+        },
+        {
+          "name": "dismiss",
+          "params": [
+            {
+              "name": "tag",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "returns": null,
+          "async": true
+        }
+      ],
+      "subscriptions": [
+        {
+          "name": "onResponse",
+          "payload": [
+            {
+              "name": "response",
+              "type": {
+                "kind": "ref",
+                "name": "NotificationResponse"
+              },
+              "optional": false
+            }
+          ],
+          "awaited": false,
+          "doc": "Calls `listener` when the reader clicks a notification or an action; returns unsubscribe."
+        }
+      ],
+      "typescriptOnly": []
+    },
+    {
+      "name": "dialogs",
+      "package": "@kgx/app",
+      "interface": "DialogService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false,
+          "doc": "Support for the OS-path methods; portable files have independent support below."
+        }
+      ],
+      "methods": [
+        {
+          "name": "openPaths",
+          "params": [
+            {
+              "name": "options",
+              "type": {
+                "kind": "ref",
+                "name": "OpenDialogOptions"
+              },
+              "optional": false
+            }
+          ],
+          "returns": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              }
+            ]
+          },
+          "async": true,
+          "doc": "Paths the reader picked, or null when they cancelled."
+        },
+        {
+          "name": "savePath",
+          "params": [
+            {
+              "name": "options",
+              "type": {
+                "kind": "ref",
+                "name": "SaveDialogOptions"
+              },
+              "optional": false
+            }
+          ],
+          "returns": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "string"
+              }
+            ]
+          },
+          "async": true,
+          "doc": "The path to save to, or null when they cancelled."
+        }
+      ],
+      "subscriptions": [],
+      "typescriptOnly": []
+    },
+    {
+      "name": "dialogs.files",
+      "package": "@kgx/app",
+      "interface": "FileDialogService",
+      "optional": true,
+      "doc": "Portable names/bytes API; optional for compatibility with existing custom adapters.",
+      "properties": [
+        {
+          "name": "openSupport",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        },
+        {
+          "name": "saveSupport",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "open",
+          "params": [
+            {
+              "name": "options",
+              "type": {
+                "kind": "ref",
+                "name": "OpenFilesOptions"
+              },
+              "optional": false
+            }
+          ],
+          "returns": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "list",
+                "item": {
+                  "kind": "ref",
+                  "name": "PickedFile"
+                }
+              }
+            ]
+          },
+          "async": true,
+          "doc": "Reads selected files completely into memory. Null when the picker is cancelled."
+        },
+        {
+          "name": "save",
+          "params": [
+            {
+              "name": "options",
+              "type": {
+                "kind": "ref",
+                "name": "SaveDialogOptions"
+              },
+              "optional": false
+            },
+            {
+              "name": "bytes",
+              "type": {
+                "kind": "bytes"
+              },
+              "optional": false
+            }
+          ],
+          "returns": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "ref",
+                "name": "SavedFile"
+              }
+            ]
+          },
+          "async": true,
+          "doc": "Snapshots bytes at the call, selects a destination, and resolves after writing completes."
+        }
+      ],
+      "subscriptions": [],
+      "typescriptOnly": []
+    },
+    {
+      "name": "secureStorage",
+      "package": "@kgx/app",
+      "interface": "SecureStorageService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "get",
+          "params": [
+            {
+              "name": "account",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "returns": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "string"
+              }
+            ]
+          },
+          "async": true
+        },
+        {
+          "name": "set",
+          "params": [
+            {
+              "name": "account",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "secret",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "returns": null,
+          "async": true
+        },
+        {
+          "name": "delete",
+          "params": [
+            {
+              "name": "account",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "returns": {
+            "kind": "boolean"
+          },
+          "async": true,
+          "doc": "Whether there was a secret to delete."
+        }
+      ],
+      "subscriptions": [],
+      "typescriptOnly": []
+    },
+    {
+      "name": "appearance",
+      "package": "@kgx/app",
+      "interface": "AppearanceService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "colorScheme",
+          "params": [],
+          "returns": {
+            "kind": "enum",
+            "values": [
+              "dark",
+              "light"
+            ]
+          },
+          "async": true
+        }
+      ],
+      "subscriptions": [
+        {
+          "name": "onChange",
+          "payload": [
+            {
+              "name": "scheme",
+              "type": {
+                "kind": "ref",
+                "name": "ColorScheme"
+              },
+              "optional": false
+            }
+          ],
+          "awaited": false,
+          "doc": "Calls `listener` when the system appearance changes; returns unsubscribe."
+        }
+      ],
+      "typescriptOnly": []
+    },
+    {
+      "name": "lifecycle",
+      "package": "@kgx/app",
+      "interface": "LifecycleService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "quit",
+          "params": [],
+          "returns": null,
+          "async": true,
+          "doc": "Runs the before-quit listeners, then quits. Calling it again returns the same promise."
+        }
+      ],
+      "subscriptions": [
+        {
+          "name": "onBeforeQuit",
+          "payload": [],
+          "awaited": true,
+          "doc": "Runs once before the app quits, whether from `quit()` or from the OS (the quit command, the\nlast window closing). A returned promise is awaited, for at most the host's quit timeout;\na failing listener does not stop the others or the quit. Returns unsubscribe."
+        }
+      ],
+      "typescriptOnly": []
+    },
+    {
+      "name": "instance",
+      "package": "@kgx/app",
+      "interface": "InstanceService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "requestLock",
+          "params": [],
+          "returns": {
+            "kind": "boolean"
+          },
+          "async": true,
+          "doc": "Claims the app's single-instance lock. True for the first instance. False when another\ninstance holds it: that instance has received this launch's arguments, and this one should\nquit."
+        }
+      ],
+      "subscriptions": [
+        {
+          "name": "onSecondLaunch",
+          "payload": [
+            {
+              "name": "launch",
+              "type": {
+                "kind": "ref",
+                "name": "SecondLaunch"
+              },
+              "optional": false
+            }
+          ],
+          "awaited": false,
+          "doc": "In the instance holding the lock: the arguments and directory of a later launch."
+        }
+      ],
+      "typescriptOnly": []
+    },
+    {
+      "name": "launch",
+      "package": "@kgx/app",
+      "interface": "LaunchService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [],
+      "subscriptions": [
+        {
+          "name": "onOpen",
+          "payload": [
+            {
+              "name": "request",
+              "type": {
+                "kind": "ref",
+                "name": "LaunchRequest"
+              },
+              "optional": false
+            }
+          ],
+          "awaited": false,
+          "doc": "Deep links and files the OS asked the app to open: those it started with, later ones, and\nthose a second launch forwarded. Requests that arrive before any listener are kept, in order,\nfor the first one. Returns unsubscribe."
+        }
+      ],
+      "typescriptOnly": []
+    },
+    {
+      "name": "applicationMenu",
+      "package": "@kgx/app",
+      "interface": "ApplicationMenuService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "set",
+          "params": [
+            {
+              "name": "menus",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "ref",
+                  "name": "AppMenuEntry"
+                }
+              },
+              "optional": false
+            }
+          ],
+          "returns": null,
+          "async": true,
+          "doc": "Replaces the menu bar (macOS) or the window's menu. The top level holds submenus and the\n`appMenu`, `editMenu` and `windowMenu` roles only."
+        }
+      ],
+      "subscriptions": [
+        {
+          "name": "onSelect",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "awaited": false,
+          "doc": "The id of each item the reader chooses; returns unsubscribe."
+        }
+      ],
+      "typescriptOnly": []
+    },
+    {
+      "name": "tray",
+      "package": "@kgx/app",
+      "interface": "TrayService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "set",
+          "params": [
+            {
+              "name": "options",
+              "type": {
+                "kind": "ref",
+                "name": "TrayOptions"
+              },
+              "optional": false
+            }
+          ],
+          "returns": null,
+          "async": true,
+          "doc": "Shows the icon, or updates it in place."
+        },
+        {
+          "name": "remove",
+          "params": [],
+          "returns": null,
+          "async": true
+        }
+      ],
+      "subscriptions": [
+        {
+          "name": "onSelect",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "awaited": false
+        },
+        {
+          "name": "onClick",
+          "payload": [],
+          "awaited": false,
+          "doc": "A click on the icon itself (where the OS reports one)."
+        }
+      ],
+      "typescriptOnly": []
+    },
+    {
+      "name": "power",
+      "package": "@kgx/app",
+      "interface": "PowerService",
+      "optional": false,
+      "properties": [
+        {
+          "name": "support",
+          "type": {
+            "kind": "ref",
+            "name": "Support"
+          },
+          "optional": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "onBattery",
+          "params": [],
+          "returns": {
+            "kind": "boolean"
+          },
+          "async": true
+        },
+        {
+          "name": "idleSeconds",
+          "params": [],
+          "returns": {
+            "kind": "number"
+          },
+          "async": true,
+          "doc": "Seconds since the last keyboard or pointer input anywhere on the system."
+        }
+      ],
+      "subscriptions": [
+        {
+          "name": "onChange",
+          "payload": [
+            {
+              "name": "event",
+              "type": {
+                "kind": "ref",
+                "name": "PowerEvent"
+              },
+              "optional": false
+            }
+          ],
+          "awaited": false
+        }
+      ],
+      "typescriptOnly": []
+    }
+  ],
   "types": {
+    "AppMenuEntry": {
+      "kind": "union",
+      "members": [
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "item"
+              },
+              "optional": true
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "label",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "enabled",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": true
+            },
+            {
+              "name": "accelerator",
+              "type": {
+                "kind": "string"
+              },
+              "optional": true,
+              "doc": "Electron's accelerator syntax: `CmdOrCtrl+Shift+N`."
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "separator"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "submenu"
+              },
+              "optional": false
+            },
+            {
+              "name": "label",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "enabled",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": true
+            },
+            {
+              "name": "items",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "ref",
+                  "name": "AppMenuEntry"
+                }
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "role"
+              },
+              "optional": false
+            },
+            {
+              "name": "role",
+              "type": {
+                "kind": "enum",
+                "values": [
+                  "about",
+                  "appMenu",
+                  "close",
+                  "copy",
+                  "cut",
+                  "editMenu",
+                  "front",
+                  "hide",
+                  "hideOthers",
+                  "minimize",
+                  "paste",
+                  "quit",
+                  "redo",
+                  "selectAll",
+                  "services",
+                  "togglefullscreen",
+                  "undo",
+                  "unhide",
+                  "windowMenu",
+                  "zoom"
+                ]
+              },
+              "optional": false
+            },
+            {
+              "name": "label",
+              "type": {
+                "kind": "string"
+              },
+              "optional": true
+            }
+          ]
+        }
+      ]
+    },
+    "AppNotification": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false,
+          "doc": "Posting the same tag again replaces the earlier notification where the OS allows it."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "body",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "actions",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                }
+              ]
+            }
+          },
+          "optional": true,
+          "doc": "Buttons; OSes that cannot show them drop them."
+        }
+      ]
+    },
     "BackdropEffect": {
       "kind": "record",
       "fields": [
@@ -21561,6 +22582,13 @@
           },
           "optional": true
         }
+      ]
+    },
+    "ColorScheme": {
+      "kind": "enum",
+      "values": [
+        "dark",
+        "light"
       ]
     },
     "ColorValue": {
@@ -23627,6 +24655,51 @@
         }
       ]
     },
+    "LaunchRequest": {
+      "kind": "union",
+      "members": [
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "url"
+              },
+              "optional": false
+            },
+            {
+              "name": "url",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "file"
+              },
+              "optional": false
+            },
+            {
+              "name": "path",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        }
+      ]
+    },
     "LayoutStyle": {
       "kind": "record",
       "fields": [
@@ -24721,6 +25794,79 @@
         "y"
       ]
     },
+    "NotificationResponse": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "actionId",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        }
+      ]
+    },
+    "OpenDialogOptions": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "files",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Defaults to true unless `directories` is true."
+        },
+        {
+          "name": "directories",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "multiple",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "prompt",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "The confirm button's label."
+        }
+      ]
+    },
+    "OpenFilesOptions": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "multiple",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "prompt",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        }
+      ]
+    },
     "OverscrollBehavior": {
       "kind": "enum",
       "values": [
@@ -24817,6 +25963,79 @@
           },
           "optional": true
         }
+      ]
+    },
+    "PickedFile": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "bytes",
+          "type": {
+            "kind": "bytes"
+          },
+          "optional": false
+        }
+      ]
+    },
+    "PlatformInfo": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "os",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "android",
+              "ios",
+              "linux",
+              "macos",
+              "web",
+              "windows"
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "engine",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "electron",
+              "legacy",
+              "mobile",
+              "native",
+              "web"
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "version",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "The OS version when the engine reports one; undefined when it is unknown, never guessed."
+        }
+      ]
+    },
+    "PowerEvent": {
+      "kind": "enum",
+      "values": [
+        "ac",
+        "battery",
+        "lock",
+        "resume",
+        "shutdown",
+        "suspend",
+        "unlock"
       ]
     },
     "QrGraphicData": {
@@ -25030,6 +26249,73 @@
         "pill"
       ]
     },
+    "SavedFile": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        }
+      ]
+    },
+    "SaveDialogOptions": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "defaultName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "defaultDirectory",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "filters",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "name",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "extensions",
+                  "type": {
+                    "kind": "list",
+                    "item": {
+                      "kind": "string"
+                    }
+                  },
+                  "optional": false
+                }
+              ]
+            }
+          },
+          "optional": true
+        }
+      ]
+    },
     "ScrollBindDesc": {
       "kind": "record",
       "fields": [
@@ -25197,6 +26483,28 @@
         "left",
         "right",
         "top"
+      ]
+    },
+    "SecondLaunch": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "argv",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "cwd",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        }
       ]
     },
     "SemanticColorToken": {
@@ -27673,6 +28981,44 @@
         }
       ]
     },
+    "Support": {
+      "kind": "union",
+      "members": [
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "supported",
+              "type": {
+                "kind": "literal",
+                "value": true
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "supported",
+              "type": {
+                "kind": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            {
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        }
+      ]
+    },
     "SvgRefractionFallback": {
       "kind": "record",
       "fields": [
@@ -28007,6 +29353,273 @@
           "name": "originY",
           "type": {
             "kind": "number"
+          },
+          "optional": true
+        }
+      ]
+    },
+    "TrayOptions": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "icon",
+          "type": {
+            "kind": "bytes"
+          },
+          "optional": false,
+          "doc": "A PNG, 16 to 32 pixels square (and @2x where the OS scales)."
+        },
+        {
+          "name": "template",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "macOS: a black-and-clear icon the menu bar recolors for light and dark."
+        },
+        {
+          "name": "tooltip",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Text beside the icon in the macOS menu bar."
+        },
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "type",
+                      "type": {
+                        "kind": "literal",
+                        "value": "item"
+                      },
+                      "optional": true
+                    },
+                    {
+                      "name": "id",
+                      "type": {
+                        "kind": "string"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "label",
+                      "type": {
+                        "kind": "string"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "enabled",
+                      "type": {
+                        "kind": "boolean"
+                      },
+                      "optional": true
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "type",
+                      "type": {
+                        "kind": "literal",
+                        "value": "separator"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "type",
+                      "type": {
+                        "kind": "literal",
+                        "value": "submenu"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "label",
+                      "type": {
+                        "kind": "string"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "enabled",
+                      "type": {
+                        "kind": "boolean"
+                      },
+                      "optional": true
+                    },
+                    {
+                      "name": "items",
+                      "type": {
+                        "kind": "list",
+                        "item": {
+                          "kind": "union",
+                          "members": [
+                            {
+                              "kind": "record",
+                              "fields": [
+                                {
+                                  "name": "type",
+                                  "type": {
+                                    "kind": "literal",
+                                    "value": "item"
+                                  },
+                                  "optional": true
+                                },
+                                {
+                                  "name": "id",
+                                  "type": {
+                                    "kind": "string"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "label",
+                                  "type": {
+                                    "kind": "string"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "enabled",
+                                  "type": {
+                                    "kind": "boolean"
+                                  },
+                                  "optional": true
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "record",
+                              "fields": [
+                                {
+                                  "name": "type",
+                                  "type": {
+                                    "kind": "literal",
+                                    "value": "separator"
+                                  },
+                                  "optional": false
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "record",
+                              "fields": [
+                                {
+                                  "name": "type",
+                                  "type": {
+                                    "kind": "literal",
+                                    "value": "submenu"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "label",
+                                  "type": {
+                                    "kind": "string"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "enabled",
+                                  "type": {
+                                    "kind": "boolean"
+                                  },
+                                  "optional": true
+                                },
+                                {
+                                  "name": "items",
+                                  "type": {
+                                    "kind": "list",
+                                    "item": {
+                                      "kind": "union",
+                                      "members": [
+                                        {
+                                          "kind": "record",
+                                          "fields": [
+                                            {
+                                              "name": "type",
+                                              "type": {
+                                                "kind": "literal",
+                                                "value": "item"
+                                              },
+                                              "optional": true
+                                            },
+                                            {
+                                              "name": "id",
+                                              "type": {
+                                                "kind": "string"
+                                              },
+                                              "optional": false
+                                            },
+                                            {
+                                              "name": "label",
+                                              "type": {
+                                                "kind": "string"
+                                              },
+                                              "optional": false
+                                            },
+                                            {
+                                              "name": "enabled",
+                                              "type": {
+                                                "kind": "boolean"
+                                              },
+                                              "optional": true
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "record",
+                                          "fields": [
+                                            {
+                                              "name": "type",
+                                              "type": {
+                                                "kind": "literal",
+                                                "value": "separator"
+                                              },
+                                              "optional": false
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "optional": false
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "optional": false
+                    }
+                  ]
+                }
+              ]
+            }
           },
           "optional": true
         }
@@ -30338,6 +31951,85 @@
         "thick",
         "thin",
         "ultra-thin"
+      ]
+    },
+    "WindowState": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "The content size in logical pixels, without the platform title bar."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "active",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "fullscreen",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "maximized",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "insets",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "top",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": false
+              },
+              {
+                "name": "right",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": false
+              },
+              {
+                "name": "bottom",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": false
+              },
+              {
+                "name": "left",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": false
+              }
+            ]
+          },
+          "optional": false,
+          "doc": "Safe area and on-screen keyboard combined."
+        }
       ]
     }
   }

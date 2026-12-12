@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Symbol as TsSymbol } from 'typescript/unstable/sync';
 import { ComponentReader } from './component.js';
+import { ServiceReader } from './service.js';
 import type { AstApi } from './defaults.js';
 import { TypeMapper, TypeRegistry, type TypeScriptApi } from './idl.js';
 import {
@@ -14,6 +15,7 @@ import {
   type Catalogue,
   type CataloguePackage,
   type ComponentSpec,
+  type ServiceSpec,
 } from './schema.js';
 
 export interface CatalogueOptions {
@@ -27,13 +29,15 @@ interface PackageInfo extends CataloguePackage {
   readonly dir: string;
   readonly entry: string;
   readonly tsconfig: string;
+  /** The exported interface whose properties are the package's services. */
+  readonly services?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** The package's TypeScript entry: `exports['.'].types`, then `types`. */
+/** The package's TypeScript entry (`exports['.'].types`, then `types`) and service root. */
 export function readPackage(dir: string): PackageInfo {
   const root = resolve(dir);
   const manifest: unknown = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -49,6 +53,9 @@ export function readPackage(dir: string): PackageInfo {
     version: typeof manifest.version === 'string' ? manifest.version : '0.0.0',
     entry: resolve(root, types),
     tsconfig: join(root, 'tsconfig.json'),
+    ...(isRecord(manifest.kgx) && typeof manifest.kgx.services === 'string'
+      ? { services: manifest.kgx.services }
+      : {}),
   };
 }
 
@@ -112,6 +119,7 @@ export async function extractCatalogue(options: CatalogueOptions): Promise<Catal
   const api = new ts.API({ cwd: options.projectDir ?? first.dir });
   const registry = new TypeRegistry();
   const components = new Map<string, ComponentSpec>();
+  const services: ServiceSpec[] = [];
   try {
     for (const info of packages) {
       const snapshot = api.updateSnapshot({ openProject: info.tsconfig });
@@ -122,12 +130,18 @@ export async function extractCatalogue(options: CatalogueOptions): Promise<Catal
         const checker = project.checker;
         const moduleSymbol = checker.getSymbolAtLocation(file);
         if (!moduleSymbol) throw new Error(`${info.entry} is not a module.`);
-        const reader = new ComponentReader(
-          ts,
-          ast,
-          project,
-          new TypeMapper(ts, ast, project, registry),
-        );
+        const mapper = new TypeMapper(ts, ast, project, registry);
+        const reader = new ComponentReader(ts, ast, project, mapper);
+        if (info.services) {
+          const root = checker
+            .getExportsOfModule(moduleSymbol)
+            .find((symbol) => symbol.name === info.services);
+          if (!root)
+            throw new Error(`${info.name} does not export its service root ${info.services}.`);
+          services.push(
+            ...new ServiceReader(ts, project, mapper).read(info.name, target(ts, checker, root)),
+          );
+        }
         const names = new Map<string, { symbol: TsSymbol; names: string[] }>();
         for (const exported of checker.getExportsOfModule(moduleSymbol)) {
           if (!/^[A-Z]/.test(exported.name)) continue;
@@ -160,6 +174,7 @@ export async function extractCatalogue(options: CatalogueOptions): Promise<Catal
     format: CATALOGUE_FORMAT,
     packages: packages.map(({ name, version }) => ({ name, version })),
     components: [...components.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    services,
     types: registry.sorted(),
   };
 }

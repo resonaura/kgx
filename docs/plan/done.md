@@ -352,3 +352,9 @@ verified. Open and in-progress items, the order of work and the gates stay in `P
   slots crossing and 55 TypeScript-only. Design: `docs/architecture/catalogue.md`. Checks
   2026-12-12: `apps/cli/test/catalogue.test.ts` (a fixture with every case, and the drift check
   against the committed catalogue through `kgx catalogue --check`).
+- [+] K9.1a2 Services in the catalogue: a package names its service root in `package.json`
+  (`"kgx": { "services": "AppHost" }`); each service lists its values, calls (async or not) and
+  subscriptions, told apart by shape, nested services dotted. `@kgx/app`: 14 services, 51
+  members, none TypeScript-only. Checks 2026-12-12: the fixture's service root (calls, an `on…`
+  call, subscriptions with and without awaited listeners, a nested optional service, a callback
+  that stays in TypeScript) and the drift check with `@kgx/app` included.

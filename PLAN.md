@@ -492,8 +492,6 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
   Owner, 2026-12-12: taken up next; the fastest option with every feature and legacy targets,
   TypeScript the only source. ADR 0006 revised: bytecode bundles, in process
   first, QuickJS-ng then Hermes.
-  - [ ] K9.1a2 Services in the catalogue: `@kgx/app`'s host port (methods, streams, events,
-        `supported`) read the same way, with the coverage report counting them.
   - [ ] K9.1b UI protocol v1 and the in-process runtime: `host-legacy`'s QuickJS-ng runtime as a
         library behind `kgx_c` with a bytecode bundle; mount, patch, events, ref calls,
         services, windows; conformance tests driven by a fake host.

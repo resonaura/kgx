@@ -5,6 +5,9 @@
   "license": "Apache-2.0",
   "description": "One app source for every KazumiGX engine: the host port and its adapters, platform info and capabilities, and platform-specific files.",
   "sideEffects": false,
+  "kgx": {
+    "services": "AppHost"
+  },
   "exports": {
     ".": {
       "types": "./src/index.ts",
