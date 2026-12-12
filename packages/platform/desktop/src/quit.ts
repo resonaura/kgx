@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as koffi from 'koffi';
-import { findAppKitWindow, type appKitBridge, type Pointer } from '@kgx/platform-materials';
+import { appKitBridge, findAppKitWindow, type Pointer } from '@kgx/platform-materials';
 
 /** Let the window owner finish asynchronous cleanup before AppKit terminates the embedded process. */
 export function installMacQuit(
@@ -66,4 +66,15 @@ export function installMacQuit(
     return false;
   }, koffi.pointer(closeSignature));
   replace(windowClass, shouldClose, closeCallback, types);
+}
+
+/**
+ * macOS: the quit command, and closing the window titled `title`, call `onQuit` instead of
+ * ending the process, so the app can finish its cleanup and exit itself. Returns false on other
+ * OSes, where the engine's frame loop reports the closed window instead.
+ */
+export function installQuitHook(onQuit: () => void, title?: string): boolean {
+  if (process.platform !== 'darwin') return false;
+  installMacQuit(appKitBridge(koffi), title, onQuit);
+  return true;
 }

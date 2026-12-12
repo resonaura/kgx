@@ -63,10 +63,11 @@ async function lockWindowsFd(fd: number): Promise<boolean> {
   }
 }
 
-export async function acquireProcessOwner(
+/** The directory's lock file, held until the handle closes; null when another process holds it. */
+export async function tryAcquireProcessOwner(
   directory: string,
   options: ProcessOwnerOptions = {},
-): Promise<FileHandle> {
+): Promise<FileHandle | null> {
   const platform = options.platform ?? process.platform;
   if (platform !== 'darwin' && platform !== 'linux' && platform !== 'win32') {
     throw new Error('Process ownership is only supported on macOS, Windows, and Linux.');
@@ -86,5 +87,14 @@ export async function acquireProcessOwner(
     throw error;
   }
   await owner.close();
-  throw new Error('Another process already owns this state directory.');
+  return null;
+}
+
+export async function acquireProcessOwner(
+  directory: string,
+  options: ProcessOwnerOptions = {},
+): Promise<FileHandle> {
+  const owner = await tryAcquireProcessOwner(directory, options);
+  if (!owner) throw new Error('Another process already owns this state directory.');
+  return owner;
 }

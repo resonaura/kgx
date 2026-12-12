@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { acquireProcessOwner } from '../src/owner.js';
+import { acquireProcessOwner, tryAcquireProcessOwner } from '../src/owner.js';
 
 it.skipIf(process.platform !== 'darwin' && process.platform !== 'linux')(
   'fences a second KazumiGX session owner until the first descriptor is released',
@@ -21,6 +21,24 @@ it.skipIf(process.platform !== 'darwin' && process.platform !== 'linux')(
       }
       const next = await acquireProcessOwner(directory);
       await next.close();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  },
+);
+
+it.skipIf(process.platform !== 'darwin' && process.platform !== 'linux')(
+  'reports a held lock as null instead of throwing',
+  async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'kgx-owner-try-'));
+    try {
+      const owner = await tryAcquireProcessOwner(directory, { lockName: 'instance.lock' });
+      expect(owner).not.toBeNull();
+      expect(await tryAcquireProcessOwner(directory, { lockName: 'instance.lock' })).toBeNull();
+      await owner?.close();
+      const next = await tryAcquireProcessOwner(directory, { lockName: 'instance.lock' });
+      expect(next).not.toBeNull();
+      await next?.close();
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
