@@ -391,10 +391,29 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
         menu item at the renderer, a `powerMonitor` lock event at the renderer (clicks through
         Electron's `MenuItem.click`); exit 1 only from the notification permission (K9.2b2).
         NOT VERIFIED: Electron on Windows and Linux, real sleep/lock/power-source changes.
-      - [ ] K9.2d2b Native engine application menu: app items through the engine's
-            `set_menus` with choices back to JavaScript (an engine rebuild, with K9.2d1c); AppKit
-            on macOS; on Linux the global menu over DBusMenu where the desktop has a registrar,
-            otherwise drawn at the top of the window with `@kgx/ui`; drawn at the top on Windows.
+      - K9.2d2b Native engine application menu.
+        - [+] K9.2d2b1 macOS menu bar: `KazumiGXRenderer.setApplicationMenu(json)` and
+          `onApplicationMenu` (`src/menu_bar/`; roles, accelerators as key bindings replaced
+          with each menu, disabled items AppKit cannot re-enable, Edit roles typing their
+          shortcut), the native adapter, and `pnpm check:native`. Checks 2026-12-11: Rust unit
+          tests (3) PASS; `check:native` in a real engine window PASS (menu bar read back from
+          AppKit, a choice through `performActionForItemAtIndex:` reaches JavaScript, replacement
+          drops the old menu). Found and fixed on the way: a disabled item showed enabled, and a
+          split napi impl block renamed the class. Built locally with
+          `kgx_platform/runtime_shaders`. NOT VERIFIED: a pointer or shortcut choosing an item;
+          the Linux and Windows builds of the crate (CI compiles them).
+        - [ ] K9.2d2b2 Windows and Linux: the menu drawn at the top of the window with `@kgx/ui`
+              (owner, 2026-12-11), roles run through the engine.
+        - [ ] K9.2d2b3 Linux system menu bars for Electron and the native engine alike (owner,
+              2026-12-11): one DBusMenu exporter in TypeScript (`@kgx/platform-desktop`), run by
+              Electron's main process and by the native engine's process, publishes
+              `com.canonical.dbusmenu` and registers with `com.canonical.AppMenu.Registrar`: the XID
+              on X11 and Xwayland (Electron's `getNativeWindowHandle()`, the engine's X11 window
+              through napi), the sender's PID on native Wayland, which YuzuOS (the owner's GNOME
+              Shell extension, `~/gnome`) matches. Read Electron's own X11 global menu first so one
+              window is never registered twice; hide the in-window bar while the system shows the
+              menu. KWin's `org_kde_kwin_appmenu` later. Verify in CI with a private bus and a
+              DBusMenu client; on the owner's GNOME laptop with YuzuOS only with their go-ahead.
       - [ ] K9.2d2c Native engine tray (macOS status item, Windows notification area, Linux
             StatusNotifierItem) and power events.
     - [ ] K9.2d3 Touch Bar, haptics and materials over the existing platform packages.
