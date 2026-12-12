@@ -426,8 +426,13 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
             in-window bar stays shown until K9.2d2b3d settles when to hide it.
           - [ ] K9.2d2b3c Native engine on Linux: the window's X11 id through napi, roles run by
                 the engine, the menu exported as in Electron.
-          - [ ] K9.2d2b3d On the owner's GNOME laptop with YuzuOS, only with their go-ahead;
-                KWin's `org_kde_kwin_appmenu` later.
+          - [+] K9.2d2b3d YuzuOS on the owner's GNOME 51.1 laptop (192.168.5.115, owner's
+            go-ahead 2026-12-11), in a private headless GNOME Shell and profile as YuzuOS's own
+            smoke test does: a Node process with a GTK window on Wayland and the exporter; YuzuOS
+            matched it by process id, showed headings, shortcut, disabled items and separator,
+            and a choice reached the exporter. The scratch folder was removed afterwards.
+          - [ ] K9.2d2b3e An Electron app itself in YuzuOS, and hiding the in-window bar while
+                the global one shows the menu; KWin's `org_kde_kwin_appmenu` later.
       - [ ] K9.2d2c Native engine tray (macOS status item, Windows notification area, Linux
             StatusNotifierItem) and power events.
     - [ ] K9.2d3 Touch Bar, haptics and materials over the existing platform packages.

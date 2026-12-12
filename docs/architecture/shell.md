@@ -110,6 +110,14 @@ while a global menu bar shows the menu waits for a check with YuzuOS (K9.2d2b3d)
   on a Unix socket. CI's Linux job runs `test/dbus/session.test.ts` under `dbus-run-session`:
   GLib's `gdbus` reads the layout, clicks items and introspects; registrars come and go.
 
-NOT VERIFIED: a pointer or a shortcut choosing a native item; a real global menu bar (YuzuOS,
-Plasma) showing the exported menu; Electron on Windows and Linux (window menu bar, Linux global menu, tray hosts),
+- YuzuOS, on the owner's GNOME 51.1 laptop, in a private headless GNOME Shell with its own HOME,
+  XDG directories and bus (as YuzuOS's `smoke-global-menu.py` does), never the desktop: a Node
+  process with a real GTK window on Wayland and this exporter. YuzuOS matched the menu to the
+  window by process id, showed File and a greyed Closed heading, New Window with its shortcut,
+  `Save_As` with its underscore, a separator and a greyed item; choosing New Window there reached
+  the exporter. The shell's own St/Gjs warnings in that headless profile appeared before the
+  process started.
+
+NOT VERIFIED: a pointer or a shortcut choosing a native item; Plasma or vala-panel showing the
+exported menu; an Electron app itself in YuzuOS (the laptop has no Electron); Electron on Windows and Linux (window menu bar, Linux global menu, tray hosts),
 real sleep, lock and power-source changes, a pointer opening the tray menu.
