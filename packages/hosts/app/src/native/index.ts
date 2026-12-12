@@ -52,6 +52,8 @@ export interface NativeAppRenderer extends NativeMenuRenderer {
   dismissNotification?(tag: string): void;
   onNotificationResponse?(callback: (response: NotificationResponse) => void): void;
   setAppIdentity?(identifier: string, name: string): void;
+  /** macOS URL/file events, buffered since app initialization. Null detaches the callback. */
+  onOpenUrls?(callback: ((urls: string[]) => void) | null): void;
   writeToClipboard?(text: string): void;
   readFromClipboard?(): string | null;
   promptForPaths?(options?: {
@@ -313,6 +315,7 @@ export function createNativeAppHost(options: NativeAppOptions): NativeAppHost {
     instanceDirectory: options.instanceDirectory,
     tryAcquire: desktop?.tryAcquireProcessOwner?.bind(desktop),
     installQuitHook: desktop?.installQuitHook?.bind(desktop),
+    onOpenUrls: renderer.onOpenUrls?.bind(renderer),
     title: options.title,
     exit: options.exit ?? ((code) => process.exit(code)),
     quitTimeoutMs: options.quitTimeoutMs ?? 5_000,

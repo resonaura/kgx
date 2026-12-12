@@ -333,3 +333,12 @@ verified. Open and in-progress items, the order of work and the gates stay in `P
   the mobile template and the launch and Android probes rely on it. Checks 2026-12-12:
   `test/defaults.test.ts` (the brand bytes through `readIconSources`, Expo and a macOS bundle;
   custom icons and the missing-file error) and `pnpm check` PASS (141 files, 749 tests, 6 skipped).
+
+## Phase 9 — One app source, system APIs, packaging, every language
+
+- [+] K9.2d1c macOS open-URL/open-file: native `src/launch` buffers before AppKit starts;
+  `onOpenUrls` detaches on disposal; app adapter parses/queues. Fixed Bun workspace embedding.
+  Checks 2026-12-12: Rust (2), native JS (24), `check:native`, `check:native:launch` PASS:
+  cold/warm URLs and files through LaunchServices, ordered delivery, one process and teardown.
+  Temporary app/scheme removed. Rerun 2026-12-12 with the other slices: Rust `launch` (2),
+  `check:native` (6 of 6) and `pnpm check` PASS (141 files, 749 tests, 6 skipped).

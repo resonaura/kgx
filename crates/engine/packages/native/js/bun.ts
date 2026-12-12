@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
 
 /** The part of Bun's plugin builder this plugin uses; keeps Bun's types out of the package. */
 export interface BunPluginBuilder {
@@ -13,9 +14,14 @@ export interface BunPlugin {
   setup(builder: BunPluginBuilder): void
 }
 
-/** Loaders whose `require()` calls name a native addon: KazumiGX's own and Koffi's (haptics, Touch Bar). */
-export const NATIVE_ADDON_LOADERS =
-  /[\\/]node_modules[\\/]@kgx[\\/]native[\\/]index\.js$|[\\/]node_modules[\\/]koffi[\\/]src[\\/]koffi[\\/]src[\\/]static\.js$/
+const ownLoader = fileURLToPath(new URL("../index.js", import.meta.url))
+const ownPattern = ownLoader.split(/[\\/]/)
+  .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  .join("[\\\\/]")
+/** Native loaders in installed packages and this package's resolved workspace location. */
+export const NATIVE_ADDON_LOADERS = new RegExp(
+  String.raw`[\\/]node_modules[\\/]@kgx[\\/]native[\\/]index\.js$|[\\/]node_modules[\\/]koffi[\\/]src[\\/]koffi[\\/]src[\\/]static\.js$|^${ownPattern}$`,
+)
 
 const LOCAL_REQUIRE =
   /^import \{ createRequire \} from [^\n]+\nconst require = createRequire\(import\.meta\.url\);?\r?\n/m

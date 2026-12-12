@@ -29,6 +29,7 @@ export interface NativeLifecycleOptions {
   readonly tryAcquire?: TryAcquireLock;
   /** macOS: run `onQuit` instead of letting AppKit end the process. From platform-desktop. */
   readonly installQuitHook?: (onQuit: () => void, title?: string) => boolean;
+  readonly onOpenUrls?: (callback: ((urls: string[]) => void) | null) => void;
   readonly title?: string;
   readonly exit: (code: number) => void;
   readonly quitTimeoutMs: number;
@@ -62,6 +63,8 @@ export function nativeLifecycle(
   const secondLaunches = new Set<(launch: SecondLaunch) => void>();
   let quitting: Promise<void> | undefined;
   let hooked = false;
+  let disposed = false;
+  let disposal: Promise<void> | undefined;
 
   const quit = (): Promise<void> => {
     quitting ??= listeners.run().then(() => options.exit(0));
@@ -93,15 +96,26 @@ export function nativeLifecycle(
     for (const request of parseLaunchArguments(launch.argv, { schemes, cwd: launch.cwd }))
       queue.push(request);
   };
-  // The engine does not hand macOS's open-URL and open-file events to JavaScript yet.
   const launch: LaunchService =
-    platform.os === 'macos'
+    platform.os === 'macos' && !options.onOpenUrls
       ? unavailableLaunch(
           platform,
-          'the KazumiGX engine does not deliver macOS open-URL and open-file events yet',
+          'this renderer has no onOpenUrls; rebuild the KazumiGX native engine',
         )
-      : { support: { supported: true }, onOpen: (listener) => queue.subscribe(listener) };
+      : {
+          support: { supported: true },
+          onOpen(listener) {
+            if (disposed) throw new Error('Native app host is disposed.');
+            return queue.subscribe((request) => {
+              if (!disposed) listener(request);
+            });
+          },
+        };
   if (launch.support.supported) open(options.launch);
+  if (platform.os === 'macos')
+    options.onOpenUrls?.((urls) => {
+      if (!disposed) open({ argv: urls, cwd: options.launch.cwd });
+    });
 
   const single = options.tryAcquire
     ? new SingleInstance({
@@ -132,8 +146,16 @@ export function nativeLifecycle(
     instance,
     launch,
     terminated: quit,
-    dispose: async () => {
-      await single?.dispose();
+    dispose() {
+      disposal ??= (async () => {
+        disposed = true;
+        try {
+          if (platform.os === 'macos') options.onOpenUrls?.(null);
+        } finally {
+          await single?.dispose();
+        }
+      })();
+      return disposal;
     },
   };
 }

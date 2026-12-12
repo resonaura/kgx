@@ -1504,7 +1504,6 @@ impl KazumiGXRenderer {
 
         let tree = self.tree.clone();
         let callback = self.event_callback_for_view();
-
         let selection = self.selection.clone();
         let opened_window = Rc::new(RefCell::new(None));
         let startup_error = Rc::new(RefCell::new(None));
@@ -1514,6 +1513,7 @@ impl KazumiGXRenderer {
         // Last window close quits AppKit; tick() returns false and JS exits.
         let app = kgx::Application::with_platform(platform.platform())
             .with_quit_mode(kgx::QuitMode::LastWindowClosed);
+        crate::launch::install(&app);
         let app_handle = app.run_embedded(move |cx: &mut kgx::App| {
             crate::custom_elements::input::init(cx);
             crate::custom_elements::img::init(cx);

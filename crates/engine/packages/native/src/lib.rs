@@ -34,7 +34,9 @@ mod motion_values;
 pub mod notifications;
 pub mod perf;
 mod renderer;
-// After `renderer`: it adds methods to `KazumiGXRenderer` (see the module).
+// These modules add methods to `KazumiGXRenderer`, after napi expands its class name.
+#[cfg(feature = "napi-binding")]
+mod launch;
 #[cfg(any(target_os = "macos", feature = "napi-binding", test))]
 #[cfg_attr(not(feature = "napi-binding"), allow(dead_code))]
 mod menu_bar;

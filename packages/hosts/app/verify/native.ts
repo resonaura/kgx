@@ -1,10 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0. */
-// The application menu in a real KazumiGX engine window on macOS: `pnpm check:native`.
+// The application menu and launch events in a real macOS engine window: `pnpm check:native`.
 // The menu bar is read back from AppKit, and an item is chosen with AppKit's own
 // performActionForItemAtIndex:, the path a click takes.
 import { createRequire } from 'node:module';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { KazumiGXRenderer } from '@kgx/native';
 import { createNativeAppHost } from '@kgx/app/native';
+import type { LaunchRequest } from '@kgx/app';
 
 if (process.platform !== 'darwin') {
   console.log('check:native runs on macOS only; NOT VERIFIED on this system.');
@@ -29,9 +34,33 @@ const send = {
   text: objc.func('objc_msgSend', 'str', ['void *', 'void *']),
   plain: objc.func('objc_msgSend', 'void', ['void *', 'void *']),
   at: objc.func('objc_msgSend', 'void', ['void *', 'void *', 'long']),
+  string: objc.func('objc_msgSend', 'void *', ['void *', 'void *', 'str']),
+  objectWith: objc.func('objc_msgSend', 'void *', ['void *', 'void *', 'void *']),
+  add: objc.func('objc_msgSend', 'void', ['void *', 'void *', 'void *']),
+  open: objc.func('objc_msgSend', 'void', ['void *', 'void *', 'void *', 'void *']),
 };
 const message = (target: unknown, name: string) => send.object(target, selector(name));
 const title = (item: unknown) => String(send.text(message(item, 'title'), selector('UTF8String')));
+
+// The actual AppKit delegate path. This does not establish LaunchServices registration.
+function openUrls(urls: string[]): void {
+  const array = message(getClass('NSMutableArray'), 'array');
+  for (const url of urls) {
+    const text = send.string(getClass('NSString'), selector('stringWithUTF8String:'), url);
+    send.add(
+      array,
+      selector('addObject:'),
+      send.objectWith(getClass('NSURL'), selector('URLWithString:'), text),
+    );
+  }
+  const application = message(getClass('NSApplication'), 'sharedApplication');
+  send.open(
+    message(application, 'delegate'),
+    selector('application:openURLs:'),
+    application,
+    array,
+  );
+}
 
 interface MenuItem {
   readonly title: string;
@@ -92,14 +121,23 @@ const check = async (name: string, run: () => void | Promise<void>) => {
 };
 
 const renderer = new KazumiGXRenderer(() => {});
-renderer.init({ title: 'KazumiGX menu check', width: 480, height: 240 });
+renderer.init({ title: 'KazumiGX menu check', width: 480, height: 240, focus: false });
 const frames = setInterval(() => renderer.tick(), 8);
+const directory = await mkdtemp(join(tmpdir(), 'kgx-launch-native-'));
+const file = join(directory, 'picked file.txt');
+await writeFile(file, 'native launch probe');
+openUrls(['kgx-probe://early', pathToFileURL(file).href]);
 const app = createNativeAppHost({
   renderer,
   appId: 'dev.kgx.menucheck',
   exit: (code) => process.exit(code),
   launch: { argv: [], cwd: process.cwd() },
+  schemes: ['kgx-probe'],
 });
+const opened: LaunchRequest[] = [];
+const stopOpen = app.launch.support.supported
+  ? app.launch.onOpen((request) => opened.push(request))
+  : undefined;
 const chosen: string[] = [];
 app.applicationMenu.onSelect((id) => chosen.push(id));
 const wait = async (until: () => boolean, label: string) => {
@@ -107,6 +145,27 @@ const wait = async (until: () => boolean, label: string) => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   if (!until()) throw new Error(`${label} did not happen.`);
 };
+
+await check('AppKit launch URLs and files wait for the first JavaScript listener', async () => {
+  if (!app.launch.support.supported) throw new Error(app.launch.support.reason);
+  await wait(() => opened.length >= 2, 'Buffered open requests');
+  if (
+    JSON.stringify(opened) !==
+    JSON.stringify([
+      { kind: 'url', url: 'kgx-probe://early' },
+      { kind: 'file', path: file },
+    ])
+  )
+    throw new Error('Buffered open requests changed order or file decoding.');
+  openUrls([
+    'kgx-probe://later',
+    'other://ignored',
+    pathToFileURL(join(directory, 'missing')).href,
+  ]);
+  await wait(() => opened.length >= 3, 'A later open request');
+  if (opened.length !== 3 || opened[2]?.kind !== 'url' || opened[2].url !== 'kgx-probe://later')
+    throw new Error('Later open requests were not filtered.');
+});
 
 await check('the native application menu is supported on macOS', () => {
   if (!app.applicationMenu.support.supported) throw new Error(app.applicationMenu.support.reason);
@@ -173,10 +232,25 @@ await check('a replaced menu drops the old items and their shortcut', async () =
   if (chosen[1] !== 'other') throw new Error(chosen.join());
 });
 
+await check('native launch unsubscribe and disposal stop later AppKit events', async () => {
+  stopOpen?.();
+  openUrls(['kgx-probe://pending']);
+  let after = 0;
+  if (app.launch.support.supported)
+    app.launch.onOpen(() => {
+      after += 1;
+    });
+  await app.dispose();
+  openUrls(['kgx-probe://disposed']);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  if (after !== 0 || opened.length !== 3)
+    throw new Error('Launch listeners leaked after disposal.');
+});
 clearInterval(frames);
 for (const result of results)
   console.log(
     `${result.ok ? 'PASS' : 'FAIL'} ${result.name}${result.detail ? `: ${result.detail}` : ''}`,
   );
-app.dispose();
+await app.dispose();
+await rm(directory, { recursive: true, force: true });
 process.exit(results.every((result) => result.ok) ? 0 : 1);

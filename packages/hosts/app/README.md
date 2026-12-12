@@ -45,8 +45,10 @@ startFrameLoop(renderer, { onTerminated: () => void app.terminated() });
 Requests the app was started with wait for the first `onOpen` listener. On Electron, call
 `captureElectronLaunch(app, { schemes })` before `app.whenReady()` and pass it to
 `createElectronMainHost({ launch })`; renderer code then uses the same three services. On the
-native engine, macOS open events are not delivered yet, so `launch` is unsupported there. Design
-and limits: `docs/architecture/lifecycle.md`.
+native engine, initialize the renderer before creating the host. Its macOS open-URL/file events
+are buffered from app initialization and use the same `launch` service; an older renderer without
+`onOpenUrls` reports what to rebuild. Declare the URL schemes in the packaged app's
+`CFBundleURLTypes` too. Design and limits: `docs/architecture/lifecycle.md`.
 
 ### Application menu, tray and power
 

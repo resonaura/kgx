@@ -373,9 +373,6 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
         whose `getInitialURL` may resolve undefined).
         NOT VERIFIED: Windows and Linux by hand (named pipes, `LockFileEx`), the macOS quit hook
         in a real native window, Electron open events in a packaged app, mobile devices.
-      - [ ] K9.2d1c macOS open-URL and open-file on the native engine: expose
-            `App::on_open_urls` through the napi renderer (buffered from app start), an engine
-            rebuild, and a packaged app with `CFBundleURLTypes` to verify (with K9.8).
     - [~] K9.2d2 Power events, the application menu and the tray. Owner, 2026-12-11: context
       menus are drawn by `@kgx/ui` (`ContextMenu`) on every engine, so `AppHost` has no
       context-menu service; the application menu is native where the OS has one, and on Windows

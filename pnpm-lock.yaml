@@ -521,6 +521,9 @@ importers:
       '@kgx/host-electron':
         specifier: workspace:*
         version: link:../electron
+      '@kgx/identity':
+        specifier: workspace:*
+        version: link:../../platform/identity
       '@kgx/native':
         specifier: workspace:*
         version: link:../../../crates/engine/packages/native

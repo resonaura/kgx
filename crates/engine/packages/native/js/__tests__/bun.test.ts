@@ -6,6 +6,9 @@ import { NATIVE_ADDON_LOADERS, embeddableLoader, kgxNativeBunPlugin, type BunPlu
 const loader = fileURLToPath(new URL("../../index.js", import.meta.url))
 
 describe("kgxNativeBunPlugin", () => {
+  it("matches this package's resolved loader when a workspace symlink is followed", () => {
+    expect(NATIVE_ADDON_LOADERS.test(loader)).toBe(true)
+  })
   it("matches the addon loaders in npm, pnpm and Windows layouts only", () => {
     for (const path of [
       "/app/node_modules/@kgx/native/index.js",

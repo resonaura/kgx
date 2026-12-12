@@ -86,6 +86,7 @@
     "check:web": "pnpm build && node verify/run.ts web",
     "check:mobile": "pnpm build && node verify/bundle.ts",
     "check:native": "pnpm build && node verify/native.ts",
+    "check:native:launch": "pnpm --filter @kgx/identity build && pnpm build && node verify/launch/run.ts",
     "typecheck:mobile": "tsc -p tsconfig.mobile.json"
   },
   "peerDependencies": {
@@ -102,6 +103,7 @@
   },
   "devDependencies": {
     "@kgx/host-electron": "workspace:*",
+    "@kgx/identity": "workspace:*",
     "@kgx/native": "workspace:*",
     "@kgx/platform-desktop": "workspace:*",
     "@types/node": "^26.6.5",

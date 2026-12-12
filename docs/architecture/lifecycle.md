@@ -39,9 +39,14 @@ arguments go to the first instance and are parsed there against the later launch
   directory, or in `$XDG_RUNTIME_DIR` or the per-user temporary directory when the path would be
   too long, and are mode 0600. A random pipe name keeps other users on Windows from answering in
   the holder's place, since they cannot read the directory that names it.
-- Launch: argument parsing on Windows and Linux. The engine does not hand macOS's open-URL and
-  open-file Apple Events (`App::on_open_urls`) to JavaScript yet, so `launch` is unsupported on
-  macOS; exposing it needs an engine rebuild and a packaged app to verify (K9.2d1c).
+- Launch: argument parsing on Windows and Linux. On macOS, the engine installs
+  `Application::on_open_urls` before starting AppKit. `KazumiGXRenderer.onOpenUrls(callback)`
+  buffers up to 256 URLs (32 KiB each) until the host subscribes; null detaches the handler.
+  Initialize the renderer before constructing the host. The host parses file URLs and declared
+  schemes through the same argument parser, queues early requests for the first app listener,
+  and detaches on disposal. Callbacks already enqueued by napi cannot deliver after disposal.
+  An older renderer without the method retains a typed unsupported reason. URL-scheme
+  registration (`CFBundleURLTypes`) and document declarations belong to the app bundle.
 
 ## Electron
 
@@ -71,5 +76,14 @@ through React Native's `Linking` (`modules.Linking`): the launch URL first, then
 Unit tests use real temporary files, real sockets and the real file lock. `check:electron` runs
 Electron 44 with a deep link in its arguments and starts a real second launch: both links reach
 the renderer in order, and quitting through the port waits for the renderer's listener.
+`pnpm --filter @kgx/app check:native` exercises the real AppKit delegate, buffered URLs/files,
+scheme filtering and disposal, alongside the menu checks. `check:native:launch` compiles a
+temporary `.app` with `@kgx/native/bun`, registers a unique URL scheme and document extension,
+then uses LaunchServices to open it. It verifies cold/warm URLs and files, ordered delivery to
+one running process and teardown. Its app directory is visible because this machine did not
+resolve handlers in `/private/var/folders`; the test unregisters and removes that one bundle,
+keeping results in the printed artifact directory. No existing file association is replaced.
+The Bun plugin recognizes its own resolved loader as well as npm/pnpm paths, so workspace
+symlinks still embed the native addon in that executable.
 NOT VERIFIED: Windows (named pipes, `LockFileEx`) and Linux desktops by hand, the macOS quit hook
 in a real native window, Electron's `open-url`/`open-file` in a packaged app, and mobile devices.

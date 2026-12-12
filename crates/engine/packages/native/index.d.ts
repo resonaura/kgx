@@ -266,6 +266,11 @@ export declare class KazumiGXRenderer {
   clockResume(): number
   captureScreenshot(path: string): void
   /**
+   * macOS URL/file events, buffered since initialization (256 URLs, 32 KiB each).
+   * Replaces the one application handler; null detaches it. Initialize the renderer first.
+   */
+  onOpenUrls(callback: ((urls: string[]) => void) | null): void
+  /**
    * Replace the macOS menu bar with menus that `@kgx/app` validated and
    * sent as JSON, and their accelerators. Other systems have no menu bar
    * for the engine to fill, so this throws there; `@kgx/ui` draws it.
