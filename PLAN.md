@@ -408,9 +408,14 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
           2026-12-11): one DBusMenu exporter in a Node process, registered with
           `com.canonical.AppMenu.Registrar` by X11 id, or by process on native Wayland, which
           YuzuOS (the owner's GNOME Shell extension, `~/gnome`) matches.
-          - [~] K9.2d2b3a `@kgx/platform-desktop`: a D-Bus client (`src/dbus/`) and
-            `openSystemMenuBar` (DBusMenu v3, registrar handover, `processMenuWindowId`). Unit
-            tests on a stand-in bus; CI's Linux job reads the menu with `gdbus` on a real bus.
+          - [+] K9.2d2b3a `@kgx/platform-desktop`: a D-Bus client (`src/dbus/`) and
+            `openSystemMenuBar` (DBusMenu v3, registrar handover, `processMenuWindowId`). Checks
+            2026-12-11: 20 unit tests (the Hello call against bytes laid out from the
+            specification, a big-endian message, a stand-in bus on a Unix socket); CI run
+            48931781049 on a real session bus: GLib's `gdbus` read the layout, clicked items,
+            read `Version` and introspected, and the menu followed registrars leaving and
+            arriving. Found on the way: items in a disabled submenu could be chosen. NOT
+            VERIFIED: a real global menu bar (YuzuOS, Plasma) showing it.
           - [ ] K9.2d2b3b Electron: export on Linux where Electron registers no menu of its own
                 (native Wayland; read Electron's X11 global menu first so one window is never
                 registered twice), and hide the in-window bar while the menu is shown.

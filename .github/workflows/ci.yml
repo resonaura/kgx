@@ -138,7 +138,7 @@ jobs:
         run: |
           dbus-run-session -- env KGX_DBUS_TEST=1 \
             pnpm exec vitest run packages/platform/desktop/test/dbus/session.test.ts | tee dbus-test.log
-          grep -Eq 'Tests +1 passed' dbus-test.log
+          sed 's/\x1b\[[0-9;]*m//g' dbus-test.log | grep -Eq 'Tests +1 passed'
 
   engine-and-templates:
     needs: wasm
