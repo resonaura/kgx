@@ -350,7 +350,9 @@ export class DBusConnection {
   #shutdown(error?: Error): void {
     if (this.#closed) return;
     this.#closed = true;
-    const reason = error ?? new Error('The bus connection closed.');
+    const reason = error
+      ? new Error(`The bus connection closed: ${error.message}`, { cause: error })
+      : new Error('The bus connection closed.');
     for (const pending of this.#pending.values()) {
       clearTimeout(pending.timer);
       pending.reject(reason);
