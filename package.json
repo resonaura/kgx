@@ -19,6 +19,7 @@
     "rust:check": "node scripts/cargo.ts crates/engine/packages/native check --release --lib --features kgx_platform/runtime_shaders",
     "bench:check": "node scripts/check-bench.ts",
     "templates:check": "node tooling/templates/check.ts",
+    "catalogue": "pnpm --filter @kgx/cli build && node apps/cli/dist/bin.js catalogue --package packages/components/ui --package packages/components/charts --package packages/components/terminal --out bindings/catalogue.json --coverage bindings/coverage.md",
     "engine:test": "pnpm --filter @kgx/native --filter @kgx/react --sequential test",
     "legacy:verify:win95": "node packages/hosts/legacy/verify/verify-pe-win95.mjs",
     "legacy:verify:xp": "node packages/hosts/legacy/verify/verify-pe-xp.mjs",

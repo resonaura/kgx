@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { add, addUsage } from './commands/add.js';
+import { catalogue, catalogueUsage } from './commands/catalogue.js';
 import { check, checkUsage } from './commands/check.js';
 import { compile, compileUsage, type CompileIO } from './commands/compile.js';
 import { cliVersion, create, createUsage, type CreateIO } from './commands/create.js';
@@ -7,7 +8,7 @@ import { init, initUsage } from './commands/init.js';
 import { platform, platformUsage } from './commands/platform.js';
 
 const usage = `Usage:
-${createUsage}${platformUsage}${initUsage}${addUsage}${checkUsage}${compileUsage}  kgx --version
+${createUsage}${platformUsage}${initUsage}${addUsage}${checkUsage}${compileUsage}${catalogueUsage}  kgx --version
   kgx --help
 `;
 
@@ -24,6 +25,7 @@ export async function run(args: readonly string[], io: CommandIO): Promise<numbe
     return 0;
   }
   if (command === 'check') return check(rest, io);
+  if (command === 'catalogue') return catalogue(rest, io);
   if (command === 'compile') return compile(rest, io);
   if (command === 'create') return create(rest, io);
   if (command === 'platform') return platform(rest, io);

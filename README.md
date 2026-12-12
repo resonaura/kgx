@@ -65,6 +65,10 @@ stylesheets. From the workspace, build it with `pnpm build` and run `node apps/c
 - `kgx compile theme.scss` prints JSON style IR. It infers CSS or SCSS from the extension; use
   `--format css|scss` with stdin (`-`). Diagnostics go to stderr; syntax errors and `--strict`
   diagnostics exit with status 1 before emitting JSON.
+- `kgx catalogue --package <dir> --out catalogue.json --coverage coverage.md` describes every
+  component a package exports, from its TypeScript sources, for bindings in other languages
+  (ADR 0006); `--check` fails when the files are out of date. `pnpm catalogue` writes KGX's own
+  to `bindings/`.
 
 ## Themes in one minute
 

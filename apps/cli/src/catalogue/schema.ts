@@ -1,0 +1,98 @@
+/* SPDX-License-Identifier: Apache-2.0. */
+// The catalogue: KazumiGX components described for other languages (ADR 0006). Bindings are
+// generated from it, so its shape is a contract; a breaking change raises CATALOGUE_FORMAT.
+
+export const CATALOGUE_FORMAT = 1;
+
+export type JsonValue =
+  string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
+
+/** A value that can cross the UI protocol, in terms every target language has. */
+export type IdlType =
+  | { readonly kind: 'string' | 'number' | 'boolean' | 'null' | 'json' | 'bytes' }
+  | { readonly kind: 'literal'; readonly value: string | number | boolean }
+  | { readonly kind: 'enum'; readonly values: readonly (string | number)[] }
+  | { readonly kind: 'list'; readonly item: IdlType }
+  | { readonly kind: 'tuple'; readonly items: readonly IdlType[] }
+  | { readonly kind: 'map'; readonly value: IdlType }
+  | { readonly kind: 'record'; readonly fields: readonly Field[] }
+  | { readonly kind: 'union'; readonly members: readonly IdlType[] }
+  | { readonly kind: 'ref'; readonly name: string }
+  /** A subtree the host describes, as in a slot, inside a value (a menu item's icon). */
+  | { readonly kind: 'node' }
+  /** A callback inside a value (a menu item's `onSelect`): the host is told when it fires. */
+  | {
+      readonly kind: 'event';
+      readonly payload: readonly Field[];
+      readonly omitted?: readonly string[];
+    };
+
+export interface Field {
+  readonly name: string;
+  readonly type: IdlType;
+  readonly optional: boolean;
+  readonly doc?: string;
+  /** A literal default from the component's own parameter destructuring. */
+  readonly default?: JsonValue;
+}
+
+/** A callback prop whose arguments serialize; the host is told when it fires. */
+export interface EventSpec {
+  readonly name: string;
+  readonly payload: readonly Field[];
+  /** React or DOM event objects among the arguments: they stay in the runtime. */
+  readonly omitted?: readonly string[];
+  readonly optional: boolean;
+  readonly doc?: string;
+}
+
+/** A `ReactNode` prop, or `children`: the host passes a subtree. */
+export interface SlotSpec {
+  readonly name: string;
+  readonly optional: boolean;
+  readonly doc?: string;
+}
+
+/** A method on the handle a `ref` prop receives. */
+export interface MethodSpec {
+  readonly name: string;
+  readonly params: readonly Field[];
+  readonly returns: IdlType | null;
+  readonly async: boolean;
+  readonly doc?: string;
+}
+
+/** A prop other languages cannot set, and why: render functions, class instances, … */
+export interface TypeScriptOnly {
+  readonly name: string;
+  readonly reason: string;
+  readonly optional: boolean;
+}
+
+export interface ComponentSpec {
+  readonly name: string;
+  readonly package: string;
+  /** Other exported names for the same component. */
+  readonly aliases: readonly string[];
+  readonly doc?: string;
+  readonly props: readonly Field[];
+  readonly events: readonly EventSpec[];
+  readonly slots: readonly SlotSpec[];
+  readonly methods: readonly MethodSpec[];
+  readonly typescriptOnly: readonly TypeScriptOnly[];
+  /** False when a required prop is TypeScript-only: the component cannot be used elsewhere. */
+  readonly available: boolean;
+}
+
+export interface CataloguePackage {
+  readonly name: string;
+  readonly version: string;
+}
+
+export interface Catalogue {
+  readonly format: typeof CATALOGUE_FORMAT;
+  readonly packages: readonly CataloguePackage[];
+  readonly components: readonly ComponentSpec[];
+  /** Named records, enums and unions that props refer to with `{ kind: 'ref' }`. */
+  readonly types: Readonly<Record<string, IdlType>>;
+}

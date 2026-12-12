@@ -342,3 +342,13 @@ verified. Open and in-progress items, the order of work and the gates stay in `P
   cold/warm URLs and files through LaunchServices, ordered delivery, one process and teardown.
   Temporary app/scheme removed. Rerun 2026-12-12 with the other slices: Rust `launch` (2),
   `check:native` (6 of 6) and `pnpm check` PASS (141 files, 749 tests, 6 skipped).
+- [+] K9.1a1 `kgx catalogue` for components (owner, 2026-12-12: every popular language, no
+  duplicated code, TypeScript the only source). `apps/cli/src/catalogue` reads packages with the
+  project's TypeScript 7 API: components, aliases, props as language-neutral types (named types
+  once, recursive ones by reference), literal defaults, events, slots, subtrees and callbacks
+  inside values, ref methods, and TypeScript-only props with reasons. `pnpm catalogue` writes
+  `bindings/catalogue.json` and `bindings/coverage.md`: 142 components from `@kgx/ui`,
+  `@kgx/charts` and `@kgx/terminal`, 135 usable from other languages, 1906 props, events and
+  slots crossing and 55 TypeScript-only. Design: `docs/architecture/catalogue.md`. Checks
+  2026-12-12: `apps/cli/test/catalogue.test.ts` (a fixture with every case, and the drift check
+  against the committed catalogue through `kgx catalogue --check`).
