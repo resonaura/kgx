@@ -264,11 +264,86 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
       `@kgx/platform-desktop`; it still gets koffi through `@kgx/ui` → `@kgx/haptics`, as before.
     - NOT VERIFIED: the real save panel and OS keyring through `desktop` (tests inject both so they
       never open a panel or touch the keychain; to verify by hand in K9.2e), a real window.
-  - [ ] K9.2b `@kgx/app/electron`: the same services in the main process and a preload bridge
-        on `@kgx/host-electron`'s sender-checked IPC, so renderer code calls the port unchanged;
-        passes the conformance suite, and on macOS in a real Electron window.
-  - [ ] K9.2c `@kgx/app/web` (Clipboard, Notification and file APIs, `supported: false` with a
-        reason elsewhere) and `@kgx/app/mobile` (Expo modules); both pass the suite.
+  - [~] K9.2b `@kgx/app/electron`: the same services in the main process and a preload bridge
+    on `@kgx/host-electron`'s sender-checked IPC, so renderer code calls the port unchanged;
+    passes the conformance suite, and on macOS in a real Electron window.
+    - [+] K9.2b1 Local adapter and IPC: `packages/hosts/app/src/electron` (main, preload,
+      renderer, fixed/validated protocol, errors and cleanup), optional Electron peer; the root
+      entry stays browser-safe. `ElectronIpcRouter` also rejects subframes and returns an
+      idempotent per-handler disposer. Tests exercise the shared suite through serialized IPC,
+      unsupported services, malformed requests, asynchronous errors and notification cleanup.
+      Checks 2026-12-11: `pnpm check` PASS (118 files, 552 passed, 5 skipped); focused app/host
+      suites 108 passed. `pnpm --filter @kgx/app --filter @kgx/host-electron build` and
+      `pnpm templates:check --workspace --template web --keep` PASS. The installed web app has
+      no Electron, `@kgx/native` or `@kgx/platform-desktop`, including transitive dependencies.
+    - [~] K9.2b2 Real-window conformance: `pnpm --filter @kgx/app check:electron` runs
+      `packages/hosts/app/verify` on Electron 44.11.6. Observed 2026-12-11: 7/8 suite checks,
+      renderer isolation, title change, the binary-file round trip and another window's rejection
+      pass; notification
+      delivery FAILS with `UNErrorDomain error 1`. The check retains the failure and a screenshot;
+      no assertion is disabled. Real dialogs/keyring (the check injects a memory store) stay
+      NOT VERIFIED for K9.2e; Windows/Linux runs NOT VERIFIED. Overall K9.2b remains `[~]`.
+      Rerun 2026-12-11 by a second agent: the same 8/9 checks pass and notifications fail
+      with `UNErrorDomain error 1` (`UNErrorCodeNotificationsNotAllowed`: macOS has not allowed
+      the unbundled dev `Electron.app` to notify). That is a System Settings permission on the
+      owner's Mac, not an adapter fault; rerun after the owner allows Electron, or in K9.2e's
+      packaged app.
+  - [~] K9.2c `@kgx/app/web` (Clipboard, Notification and file APIs, `supported: false` with a
+    reason elsewhere) and `@kgx/app/mobile` (Expo modules); both pass the suite.
+    - [+] K9.2c1 Portable file dialogs: `app/src/port/files.ts`, `native/files.ts` and the
+      Electron adapters implement opening names/bytes and saving bytes, with independent
+      support. `dialogs.files` is optional; `fileDialogs(host)` handles older adapters and bridge
+      descriptions. Existing OS-path methods and wire operations keep their contracts.
+      Save snapshots bytes before a picker or queued bridge can observe caller mutations.
+      Tests: 7 file cases pass (real temporary files, 2 MiB binary IPC, empty files, cancellation,
+      errors, partial support, old adapters and both mutation regressions). A disposable
+      `bun build --compile` probe reads/writes real files with injected pickers. Electron's actual
+      isolated preload also moves binary bytes both ways; OS panels and keyring NOT VERIFIED.
+      Checks 2026-12-11: `pnpm check` PASS (119 files, 563 passed, 5 skipped), including the
+      new strict `pnpm --filter @kgx/app typecheck:files`; `pnpm --filter @kgx/app build`,
+      `pnpm templates:check --workspace --template web`, and `git diff --check` PASS.
+      Design/limits: `docs/architecture/files.md`. Web/Expo implementations remain c2/c3 below.
+    - [+] K9.2c2 Web adapter: `app/src/web` and `/web/worker` implement Clipboard,
+      notifications (window or app-owned service worker), appearance and portable files.
+      Unsupported desktop controls, OS paths and keyring retain typed reasons. Permission
+      denial, failed delivery/I/O, picker cancellation, mutation races and teardown are tested;
+      the shared clipboard check no longer prints unexpected clipboard contents in failures.
+      Checks 2026-12-11: `pnpm check` PASS (124 files, 613 passed, 5 skipped), including 48 web
+      tests and all eight shared checks in constructor/worker/insecure environments; strict
+      DOM and service-worker typechecks pass. `pnpm --filter @kgx/app build`,
+      `pnpm templates:check --workspace --template web` and `git diff --check` PASS.
+      `pnpm --filter @kgx/app check:web` PASS in Chromium without Node/preload: actual HTML
+      input/FileList binary import, committed OPFS write/read, Clipboard round trip, matchMedia
+      changes, session-denied permission and real worker transport with a simulated click.
+      The rerun failed at the clipboard step whenever another app held the OS focus (the async
+      Clipboard API needs a focused document); `verify/web.ts` now turns on CDP focus
+      emulation, and `check:web` passes all 10 steps with the real OS clipboard.
+      Design/limits: `docs/architecture/web.md`. OS picker interaction, successful OS notification
+      delivery/clicks, Firefox/Safari and mobile devices NOT VERIFIED; cold starts belong to K9.2d.
+    - [~] K9.2c3 Mobile adapter over Expo modules and conformance; device runs stay explicit.
+      - [+] K9.2c3a Local adapter: `packages/hosts/app/src/mobile`, `/mobile` export and
+        `docs/architecture/mobile.md`. Expo Clipboard, SecureStore, DocumentPicker/FileSystem
+        and Notifications plus React Native Appearance/Platform bind without wrappers.
+        Missing APIs retain typed unsupported reasons; native errors, binary snapshots,
+        app/account namespaces, notification permission/order races and teardown are tested.
+        Import avoids SDK 58.0.17's catch-all `File.pickFileAsync` cancellation path. Directory
+        export rejects existing names; native overwrite UI and crash-atomic writes are not promised.
+        Checks 2026-12-11: `pnpm check` PASS (127 files, 656 passed, 5 skipped), including
+        42 mobile tests and strict actual SDK interface compatibility; eight shared checks
+        run for iOS, Android and missing modules. `pnpm --filter @kgx/app check:mobile` PASS:
+        package build and four real Metro bundles (iOS/Android, development/production)
+        through public root, `/mobile` and `/testing` exports.
+        `pnpm templates:check --workspace --template web --keep` and `git diff --check` PASS;
+        the installed web graph contains no Expo SDK, React Native, Electron, native engine or
+        platform-desktop packages. Native execution remains c3b.
+      - [~] K9.2c3b Native execution: actual clipboard/keystore, file-provider UI, notification
+        delivery/actions and teardown in an isolated native app. Observed 2026-12-11:
+        `xcrun simctl list devices available -j` cannot find simctl; `adb devices -l` has no
+        connected device. An Android emulator and AVD are installed; try a disposable run next.
+        `verify/android` (a control server, a probe app and a client) is unfinished and
+        uncommitted. A run needs Expo Go on the emulator (Expo CLI downloads it; no APK is cached)
+        and boots the owner's only AVD, so it waits for the owner's go-ahead. Rerun 2026-12-11:
+        `pnpm --filter @kgx/app check:mobile` PASS (four Metro bundles).
   - [ ] K9.2d Lifecycle and shell services: single instance, deep links, open-file, quit,
         menus, tray, Touch Bar, haptics, materials, updater, file associations and power events,
         wrapping `@kgx/platform-desktop`, `@kgx/touchbar`, `@kgx/haptics` and
