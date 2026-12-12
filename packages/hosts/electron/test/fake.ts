@@ -12,6 +12,7 @@ import { vi } from 'vitest';
 type Fn = (...args: never[]) => unknown;
 interface FakeEvent {
   readonly sender: unknown;
+  readonly senderFrame?: unknown;
 }
 
 export class FakeIpcMain {
@@ -39,10 +40,12 @@ export class FakeIpcMain {
   async invoke(sender: unknown, channel: string, ...args: unknown[]): Promise<unknown> {
     const handler = this.handlers.get(channel);
     if (!handler) throw new Error(`No handler registered for '${channel}'`);
-    return handler({ sender }, ...args);
+    const senderFrame = sender instanceof FakeWebContents ? sender.mainFrame : undefined;
+    return handler({ sender, senderFrame }, ...args);
   }
   emit(sender: unknown, channel: string, ...args: unknown[]): void {
-    for (const fn of this.listeners.get(channel) ?? []) fn({ sender }, ...args);
+    const senderFrame = sender instanceof FakeWebContents ? sender.mainFrame : undefined;
+    for (const fn of this.listeners.get(channel) ?? []) fn({ sender, senderFrame }, ...args);
   }
   reset(): void {
     this.handlers.clear();
@@ -51,6 +54,7 @@ export class FakeIpcMain {
 }
 
 export class FakeWebContents extends EventEmitter {
+  readonly mainFrame = {};
   readonly send = vi.fn();
   readonly setWindowOpenHandler = vi.fn<(handler: (details: { url: string }) => unknown) => void>();
   destroyed = false;

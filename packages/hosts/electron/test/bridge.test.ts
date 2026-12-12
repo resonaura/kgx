@@ -33,6 +33,7 @@ let recovery: { [K in keyof RecoveryHandlers]: ReturnType<typeof vi.fn> } & Reco
 const rendererListeners = new Map<string, (event: unknown, payload: unknown) => void>();
 
 function connect(prefix?: string) {
+  window?.emit('closed');
   const channels = hostChannels(prefix);
   window = new FakeWindow();
   router = new ElectronIpcRouter(ipcMain as never);
@@ -59,6 +60,7 @@ function connect(prefix?: string) {
 
 beforeEach(() => connect());
 afterEach(() => {
+  window.emit('closed');
   router.dispose();
   ipcMain.reset();
   rendererListeners.clear();
@@ -121,6 +123,26 @@ describe('host bridge', () => {
       ipcMain.invoke(intruder.webContents, hostChannels().windowAction, 'close'),
     ).rejects.toThrow('Unauthorized IPC sender.');
     expect(window.close).not.toHaveBeenCalled();
+  });
+
+  it('refuses subframes and missing frames in the attached webContents', async () => {
+    const invoke = ipcMain.handlers.get(hostChannels().windowAction);
+    expect(invoke).toBeTypeOf('function');
+    for (const senderFrame of [null, undefined, {}]) {
+      expect(() => invoke?.({ sender: window.webContents, senderFrame }, 'close')).toThrow(
+        'Unauthorized IPC sender.',
+      );
+    }
+    expect(window.close).not.toHaveBeenCalled();
+  });
+
+  it('disposes a single handler idempotently without removing later registrations', async () => {
+    const stop = router.handle('test:one', () => 1);
+    expect(await ipcMain.invoke(window.webContents, 'test:one')).toBe(1);
+    stop();
+    router.handle('test:one', () => 2);
+    stop();
+    expect(await ipcMain.invoke(window.webContents, 'test:one')).toBe(2);
   });
 
   it('removes every handler on dispose', () => {

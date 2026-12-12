@@ -11,12 +11,12 @@ type IpcRegistry = Pick<IpcMain, 'handle' | 'removeHandler' | 'on' | 'removeList
 
 /**
  * IPC for one window. Handlers run only for messages whose sender is that window's
- * `webContents`; anything else is refused (invoke) or dropped (send). From Haus's
+ * main frame in its `webContents`; anything else is refused (invoke) or dropped (send). From Haus's
  * `ElectronHostController`.
  */
 export class ElectronIpcRouter {
   private window?: BrowserWindow;
-  private readonly handled: string[] = [];
+  private readonly handled = new Set<() => void>();
   private readonly disposers: (() => void)[] = [];
 
   constructor(private readonly ipc: IpcRegistry) {}
@@ -27,16 +27,26 @@ export class ElectronIpcRouter {
 
   isAuthorized(event: IpcEvent): boolean {
     const win = this.window;
-    return Boolean(win && !win.isDestroyed() && event.sender === win.webContents);
+    return Boolean(
+      win &&
+      !win.isDestroyed() &&
+      event.sender === win.webContents &&
+      event.senderFrame === win.webContents.mainFrame,
+    );
   }
 
   /** Answers `ipcRenderer.invoke(channel, …args)`; arguments are untrusted and must be validated. */
-  handle(channel: string, fn: (...args: unknown[]) => unknown): void {
+  handle(channel: string, fn: (...args: unknown[]) => unknown): () => void {
     this.ipc.handle(channel, (event, ...args: unknown[]) => {
       if (!this.isAuthorized(event)) throw new Error('Unauthorized IPC sender.');
       return fn(...args);
     });
-    this.handled.push(channel);
+    const stop = () => {
+      if (!this.handled.delete(stop)) return;
+      this.ipc.removeHandler(channel);
+    };
+    this.handled.add(stop);
+    return stop;
   }
 
   /** Receives `ipcRenderer.send(channel, …args)`; unauthorized messages are dropped. */
@@ -56,7 +66,7 @@ export class ElectronIpcRouter {
 
   dispose(): void {
     for (const stop of this.disposers.splice(0)) stop();
-    for (const channel of this.handled.splice(0)) this.ipc.removeHandler(channel);
+    for (const stop of this.handled) stop();
     this.window = undefined;
   }
 }
