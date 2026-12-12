@@ -404,16 +404,20 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
           the Linux and Windows builds of the crate (CI compiles them).
         - [ ] K9.2d2b2 Windows and Linux: the menu drawn at the top of the window with `@kgx/ui`
               (owner, 2026-12-11), roles run through the engine.
-        - [ ] K9.2d2b3 Linux system menu bars for Electron and the native engine alike (owner,
-              2026-12-11): one DBusMenu exporter in TypeScript (`@kgx/platform-desktop`), run by
-              Electron's main process and by the native engine's process, publishes
-              `com.canonical.dbusmenu` and registers with `com.canonical.AppMenu.Registrar`: the XID
-              on X11 and Xwayland (Electron's `getNativeWindowHandle()`, the engine's X11 window
-              through napi), the sender's PID on native Wayland, which YuzuOS (the owner's GNOME
-              Shell extension, `~/gnome`) matches. Read Electron's own X11 global menu first so one
-              window is never registered twice; hide the in-window bar while the system shows the
-              menu. KWin's `org_kde_kwin_appmenu` later. Verify in CI with a private bus and a
-              DBusMenu client; on the owner's GNOME laptop with YuzuOS only with their go-ahead.
+        - K9.2d2b3 Linux system menu bars for Electron and the native engine alike (owner,
+          2026-12-11): one DBusMenu exporter in a Node process, registered with
+          `com.canonical.AppMenu.Registrar` by X11 id, or by process on native Wayland, which
+          YuzuOS (the owner's GNOME Shell extension, `~/gnome`) matches.
+          - [~] K9.2d2b3a `@kgx/platform-desktop`: a D-Bus client (`src/dbus/`) and
+            `openSystemMenuBar` (DBusMenu v3, registrar handover, `processMenuWindowId`). Unit
+            tests on a stand-in bus; CI's Linux job reads the menu with `gdbus` on a real bus.
+          - [ ] K9.2d2b3b Electron: export on Linux where Electron registers no menu of its own
+                (native Wayland; read Electron's X11 global menu first so one window is never
+                registered twice), and hide the in-window bar while the menu is shown.
+          - [ ] K9.2d2b3c Native engine on Linux: the window's X11 id through napi, roles run by
+                the engine, the menu exported as in Electron.
+          - [ ] K9.2d2b3d On the owner's GNOME laptop with YuzuOS, only with their go-ahead;
+                KWin's `org_kde_kwin_appmenu` later.
       - [ ] K9.2d2c Native engine tray (macOS status item, Windows notification area, Linux
             StatusNotifierItem) and power events.
     - [ ] K9.2d3 Touch Bar, haptics and materials over the existing platform packages.
