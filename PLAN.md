@@ -376,7 +376,27 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
       - [ ] K9.2d1c macOS open-URL and open-file on the native engine: expose
             `App::on_open_urls` through the napi renderer (buffered from app start), an engine
             rebuild, and a packaged app with `CFBundleURLTypes` to verify (with K9.8).
-    - [ ] K9.2d2 Power events, the application menu, context menus and the tray.
+    - [~] K9.2d2 Power events, the application menu and the tray. Owner, 2026-12-11: context
+      menus are drawn by `@kgx/ui` (`ContextMenu`) on every engine, so `AppHost` has no
+      context-menu service; the application menu is native where the OS has one, and on Windows
+      (and Linux without a global menu) shown at the top of the window.
+      - [+] K9.2d2a The port (`applicationMenu`, `tray`, `power`; `parseAppMenu`, `parseMenu`,
+        `parseTrayOptions`) and Electron (`Menu`, `Tray`, `nativeImage`, `powerMonitor`, choices
+        and events over the bridge); web and mobile unsupported with reasons. Design:
+        `docs/architecture/shell.md`. Also fixed: before-quit listeners started a microtask
+        late, which made a K9.2d1 test wait out its 5-second bound and fail under load.
+        Checks 2026-12-11: `pnpm check` PASS; four mutations each fail a test;
+        `check:electron` on Electron 44: application menu read back from Electron with its
+        accelerator and its item at the renderer, a tray icon from canvas PNG bytes and its
+        menu item at the renderer, a `powerMonitor` lock event at the renderer (clicks through
+        Electron's `MenuItem.click`); exit 1 only from the notification permission (K9.2b2).
+        NOT VERIFIED: Electron on Windows and Linux, real sleep/lock/power-source changes.
+      - [ ] K9.2d2b Native engine application menu: app items through the engine's
+            `set_menus` with choices back to JavaScript (an engine rebuild, with K9.2d1c); AppKit
+            on macOS; on Linux the global menu over DBusMenu where the desktop has a registrar,
+            otherwise drawn at the top of the window with `@kgx/ui`; drawn at the top on Windows.
+      - [ ] K9.2d2c Native engine tray (macOS status item, Windows notification area, Linux
+            StatusNotifierItem) and power events.
     - [ ] K9.2d3 Touch Bar, haptics and materials over the existing platform packages.
     - [ ] K9.2d4 Updater (the engine's signed-bundle feed; Electron's) and file associations
           at run time (registration itself is packaging, K9.8).
