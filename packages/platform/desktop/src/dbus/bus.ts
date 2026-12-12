@@ -122,7 +122,11 @@ export class DBusConnection {
   readonly #objects = new ObjectTree();
   readonly #pending = new Map<
     number,
-    { resolve(body: unknown[]): void; reject(error: Error): void; timer: NodeJS.Timeout }
+    {
+      resolve(body: unknown[]): void;
+      reject(error: Error): void;
+      timer: ReturnType<typeof setTimeout>;
+    }
   >();
   readonly #signals = new Set<{ match: SignalMatch; listener: SignalListener }>();
   readonly #closeListeners = new Set<(error?: Error) => void>();

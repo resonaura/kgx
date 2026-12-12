@@ -125,8 +125,8 @@ export class MenuRegistration {
 }
 
 export interface SystemMenuBarOptions {
-  /** The window's X11 id, or `processMenuWindowId()` without one. */
-  readonly window: number;
+  /** The window's X11 id; defaults to `processMenuWindowId()`, for a process without one. */
+  readonly window?: number;
   /** Called with an item's id when the menu bar chooses it. */
   readonly activate: (id: string) => void;
   /** Defaults to a new session-bus connection, closed with the menu bar. */
@@ -148,9 +148,10 @@ export interface SystemMenuBar {
 export async function openSystemMenuBar(options: SystemMenuBarOptions): Promise<SystemMenuBar> {
   const own = options.bus === undefined;
   const bus = options.bus ?? (await DBusConnection.session());
-  const path = options.path ?? `/com/canonical/menu/${options.window.toString(16).toUpperCase()}`;
+  const window = options.window ?? processMenuWindowId();
+  const path = options.path ?? `/com/canonical/menu/${window.toString(16).toUpperCase()}`;
   const menu = new SystemMenu(bus, path, options.activate);
-  const registration = new MenuRegistration(bus, options.window, path);
+  const registration = new MenuRegistration(bus, window, path);
   try {
     await registration.start();
   } catch (error) {

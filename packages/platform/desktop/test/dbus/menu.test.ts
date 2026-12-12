@@ -228,7 +228,8 @@ describe('AppMenu registration', () => {
         : message.member === 'RegisterWindow'
           ? { error: 'com.canonical.AppMenu.Registrar.WindowAlreadyRegistered' }
           : { signature: '', body: [] };
-    const bar = await openSystemMenuBar({ window: 7, bus: connection, activate: () => {} });
+    const bar = await openSystemMenuBar({ bus: connection, activate: () => {} });
+    expect(registrations(daemon)[0]?.body?.[0]).toBe(processMenuWindowId());
     expect(bar.shown).toBe(false);
     expect(bar.failure).toMatchObject({
       type: 'com.canonical.AppMenu.Registrar.WindowAlreadyRegistered',
