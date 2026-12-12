@@ -67,6 +67,13 @@ port. Responses must match both app data and the request identifier; default cli
 and dismissal even while an earlier schedule is pending. Cancellation and dismissal both run;
 their failures are preserved. Unsubscribing the last listener removes the native subscription.
 
+Expo's scheduling promise can settle before the app-owned foreground handler presents the
+notification. An immediate `dismiss()` can therefore dispatch both cancellation requests before
+the notice enters the tray. The standalone Android probe observed this race; API-call ordering
+alone does not prove it absent. Dismissing an already presented notice passed. Resolving the
+in-flight presentation boundary remains tracked by K9.2c3b, without replacing the app's handler
+or hiding native errors.
+
 Disposal removes listeners and prevents queued calls from posting. Accepted notifications,
 channels and categories persist so existing OS actions retain their definitions. Applications
 with unbounded tags should manage category retention through Expo. Cold-start response routing
@@ -74,7 +81,7 @@ and app lifecycle belong to K9.2d.
 
 ## Evidence and native gate
 
-Tests run all eight common checks for iOS, Android and missing modules, plus permission,
+Tests run all ten common checks for iOS, Android and missing modules, plus permission,
 namespacing, binary, cancellation, mutation, ordering and cleanup cases. `verify/mobile.ts`
 compiles actual SDK module objects against these ports and exports an explicit native suite
 entry; it performs no checks at module load.
@@ -88,3 +95,10 @@ The native execution gate must exercise device/emulator file dialogs, empty clip
 SecureStore persistence, notification delivery/actions and native lifecycle. Use a disposable
 Android emulator or an isolated iOS test app; the explicit suite changes clipboard text and
 creates task-owned secrets/notifications. A bundle alone does not satisfy this gate.
+
+[Android probe instructions](../../packages/hosts/app/verify/android/README.md) reproduce a
+private native APK build and real system UI checks. The API 30 arm64/Hermes run passed the ten
+shared API checks, empty text, secret persistence across process restart, binary import/export,
+appearance events, a notification action and teardown during a pending picker. The fast-dismiss
+race above remains open. Expo Go's channel/cache-read failures did not recur in that APK.
+iOS and physical-device permission behavior remain unverified.

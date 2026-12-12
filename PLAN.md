@@ -337,13 +337,11 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
         the installed web graph contains no Expo SDK, React Native, Electron, native engine or
         platform-desktop packages. Native execution remains c3b.
       - [~] K9.2c3b Native execution: actual clipboard/keystore, file-provider UI, notification
-        delivery/actions and teardown in an isolated native app. Observed 2026-12-11:
-        `xcrun simctl list devices available -j` cannot find simctl; `adb devices -l` has no
-        connected device. An Android emulator and AVD are installed; try a disposable run next.
-        `verify/android` (a control server, a probe app and a client) is unfinished and
-        uncommitted. A run needs Expo Go on the emulator (Expo CLI downloads it; no APK is cached)
-        and boots the owner's only AVD, so it waits for the owner's go-ahead. Rerun 2026-12-11:
-        `pnpm --filter @kgx/app check:mobile` PASS (four Metro bundles).
+        delivery/actions and teardown. Probe/build/AVD helpers: `verify/android/README.md`.
+        Isolated API 30 arm64/Hermes APK: ten shared checks, empty text, persistent secrets,
+        binary provider I/O, appearance, notification action and pending-picker disposal PASS.
+        Open: immediate dismiss can precede foreground presentation; fix/retest the tray effect.
+        iOS (no simctl/Xcode) and physical-device permission prompts remain NOT VERIFIED.
   - [~] K9.2d Lifecycle and shell services: single instance, deep links, open-file, quit,
     menus, tray, Touch Bar, haptics, materials, updater, file associations and power events,
     wrapping `@kgx/platform-desktop`, `@kgx/touchbar`, `@kgx/haptics` and
