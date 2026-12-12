@@ -67,8 +67,9 @@ export class QuitListeners {
       [...this.listeners].map(async (listener) => {
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
+          // Started now, not a microtask later: a listener may need to act before quitting goes on.
           await Promise.race([
-            Promise.resolve().then(listener),
+            listener(),
             new Promise<void>((resolve) => {
               timer = setTimeout(resolve, this.timeoutMs);
             }),
