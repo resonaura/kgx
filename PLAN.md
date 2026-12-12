@@ -344,10 +344,42 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
         uncommitted. A run needs Expo Go on the emulator (Expo CLI downloads it; no APK is cached)
         and boots the owner's only AVD, so it waits for the owner's go-ahead. Rerun 2026-12-11:
         `pnpm --filter @kgx/app check:mobile` PASS (four Metro bundles).
-  - [ ] K9.2d Lifecycle and shell services: single instance, deep links, open-file, quit,
-        menus, tray, Touch Bar, haptics, materials, updater, file associations and power events,
-        wrapping `@kgx/platform-desktop`, `@kgx/touchbar`, `@kgx/haptics` and
-        `@kgx/platform-materials`.
+  - [~] K9.2d Lifecycle and shell services: single instance, deep links, open-file, quit,
+    menus, tray, Touch Bar, haptics, materials, updater, file associations and power events,
+    wrapping `@kgx/platform-desktop`, `@kgx/touchbar`, `@kgx/haptics` and
+    `@kgx/platform-materials`. Split into slices, each accepted on its own:
+    - [~] K9.2d1 Lifecycle and launch: `lifecycle` (quit, before-quit listeners awaited with a
+      bound), `instance` (single-instance lock; a second launch's arguments reach the first)
+      and `launch` (deep links and files, including the cold-start ones, queued for the first
+      listener).
+      - [+] K9.2d1a/b The port and every adapter. `AppHost` gains the three services (required;
+        `@kgx/app` is unreleased), `LaunchQueue`, `QuitListeners` and `parseLaunchArguments`
+        (declared schemes only, existing files only, no flags, no single-letter schemes).
+        Native: `tryAcquireProcessOwner` (new in platform-desktop, null when held) plus a local
+        socket or named pipe whose random address sits in the private state directory;
+        `installQuitHook` (new) takes macOS's quit over; `terminated()` for the frame loop.
+        Electron: `captureElectronLaunch(app)` before ready (open-url/open-file, argv,
+        second-instance without the app path and Chromium flags, every before-quit held once);
+        the bridge forwards launches and second launches and waits for the renderer's
+        before-quit listeners. Mobile: React Native `Linking`; web: unsupported with reasons.
+        Design: `docs/architecture/lifecycle.md`.
+        Checks 2026-12-11: `pnpm check` PASS (132 files, 689 passed, 5 skipped); mutation of the
+        instance reply fails 4 of 5 instance tests. `pnpm --filter @kgx/app check:electron` on
+        Electron 44: the argv deep link and a real second launch's link reach the renderer in
+        order, and quitting through the port waits for the renderer listener (PASS); exit 1
+        only from the known notification permission (K9.2b2). The first run found a real bug
+        (Chromium flags before the app path in a second instance's argv), fixed with a test.
+        `check:mobile` PASS (four Metro bundles, `Linking` typed against React Native 0.88,
+        whose `getInitialURL` may resolve undefined).
+        NOT VERIFIED: Windows and Linux by hand (named pipes, `LockFileEx`), the macOS quit hook
+        in a real native window, Electron open events in a packaged app, mobile devices.
+      - [ ] K9.2d1c macOS open-URL and open-file on the native engine: expose
+            `App::on_open_urls` through the napi renderer (buffered from app start), an engine
+            rebuild, and a packaged app with `CFBundleURLTypes` to verify (with K9.8).
+    - [ ] K9.2d2 Power events, the application menu, context menus and the tray.
+    - [ ] K9.2d3 Touch Bar, haptics and materials over the existing platform packages.
+    - [ ] K9.2d4 Updater (the engine's signed-bundle feed; Electron's) and file associations
+          at run time (registration itself is packaging, K9.8).
   - [ ] K9.2e The `desktop` template on the app shape: one `app/` run by the native engine and
         by Electron, with one test file run against both (the acceptance above).
 - [ ] K9.3 Host modules (ADR 0007 §3): `*.host.ts` runs in-process on the native engine and in
