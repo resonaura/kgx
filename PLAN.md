@@ -426,7 +426,7 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
             in-window bar stays shown until K9.2d2b3d settles when to hide it.
           - [ ] K9.2d2b3c Native engine on Linux: the window's X11 id through napi, roles run by
                 the engine, the menu exported as in Electron.
-          - [+] K9.2d2b3d YuzuOS on the owner's GNOME 51.1 laptop (192.168.5.115, owner's
+          - [+] K9.2d2b3d YuzuOS on the owner's GNOME 51.1 laptop (owner's
             go-ahead 2026-12-11), in a private headless GNOME Shell and profile as YuzuOS's own
             smoke test does: a Node process with a GTK window on Wayland and the exporter; YuzuOS
             matched it by process id, showed headings, shortcut, disabled items and separator,
