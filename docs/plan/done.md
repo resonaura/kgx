@@ -358,3 +358,9 @@ verified. Open and in-progress items, the order of work and the gates stay in `P
   members, none TypeScript-only. Checks 2026-12-12: the fixture's service root (calls, an `on…`
   call, subscriptions with and without awaited listeners, a nested optional service, a callback
   that stays in TypeScript) and the drift check with `@kgx/app` included.
+- [+] K9.1b1 UI protocol v1 in `@kgx/runtime`: the message set, transactional patches over
+  host-chosen ids (the failing op named, the tree unchanged), callbacks as events with the last
+  patch's sequence, ref calls, catalogue-gated services with subscriptions and awaited replies,
+  render errors reported, and MessagePack and JSON codecs that need no `TextEncoder`. Checks
+  2026-12-12: 28 conformance tests through a fake host, including real `KgxButton` and
+  `KgxSwitch` and the real catalogue's services against an `AppHost`.

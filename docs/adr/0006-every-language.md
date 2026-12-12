@@ -88,19 +88,19 @@ gain and the conformance suite passes unchanged.
 Frames are length-prefixed; MessagePack by default, JSON for debugging. Every message carries a
 protocol version; `hello` negotiates capabilities and checks the catalogue digest.
 
-| Message                                                      | Direction      | Meaning                                                       |
-| ------------------------------------------------------------ | -------------- | ------------------------------------------------------------- |
-| `hello`                                                      | both           | protocol and runtime versions, catalogue digest, capabilities |
-| `mount {root, tree}`                                         | host → runtime | a tree of `{id, type, props, children, slots}` nodes          |
-| `patch {root, seq, ops}`                                     | host → runtime | set/remove prop, insert/move/remove/replace child             |
-| `ack {root, seq}`                                            | runtime → host | patch applied, or `error` with the failing op                 |
-| `event {node, name, payload, seq}`                           | runtime → host | a callback prop fired; `seq` is the last patch seen           |
-| `call {node, method, args}` / `result`                       | host → runtime | ref methods: focus, scrollTo, …                               |
-| `service {name, method, args}` / `result`, `stream`, `error` | host → runtime | platform services                                             |
-| `window {open, update, close}`                               | host → runtime | windows and their options                                     |
-| `unmount {root}`                                             | host → runtime | tear a root down                                              |
+| Message                                              | Direction      | Meaning                                                       |
+| ---------------------------------------------------- | -------------- | ------------------------------------------------------------- |
+| `hello`                                              | both           | protocol and runtime versions, catalogue digest, capabilities |
+| `mount {root, tree, window?}`                        | host → runtime | a tree of `{id, type, props, events, children, slots}` nodes  |
+| `patch {root, seq, ops}`                             | host → runtime | set/remove prop, insert/move/remove/replace child             |
+| `ack {root, seq}`                                    | runtime → host | patch applied, or `error` with the failing op                 |
+| `event {node, name, args, seq}`                      | runtime → host | a callback prop fired; `seq` is the last patch seen           |
+| `call {node, method, args}` / `result`               | host → runtime | ref methods: focus, scrollTo, …                               |
+| `service`, `subscribe` / `result`, `stream`, `error` | host → runtime | platform services, calls and subscriptions                    |
+| `window {root, options}`                             | host → runtime | the root's window options                                     |
+| `unmount {root}`                                     | host → runtime | tear a root down with its window                              |
 
-Node ids come from the host. One ordered stream per root. Controlled values flow back as
+Implemented in `@kgx/runtime` (K9.1b1); the details are in `docs/architecture/protocol.md`. Node ids come from the host. One ordered stream per root. Controlled values flow back as
 patches; an event older than the latest patch is marked stale, so the host can drop it. Large
 payloads (chart series, images, tables) travel as binary attachments beside the frame, and as
 shared memory for the in-process transport.

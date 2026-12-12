@@ -492,9 +492,12 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
   Owner, 2026-12-12: taken up next; the fastest option with every feature and legacy targets,
   TypeScript the only source. ADR 0006 revised: bytecode bundles, in process
   first, QuickJS-ng then Hermes.
-  - [ ] K9.1b UI protocol v1 and the in-process runtime: `host-legacy`'s QuickJS-ng runtime as a
-        library behind `kgx_c` with a bytecode bundle; mount, patch, events, ref calls,
-        services, windows; conformance tests driven by a fake host.
+  - [ ] K9.1b2 The in-process runtime: `host-legacy`'s QuickJS-ng integration as a library
+        behind `kgx_c` (`kgx_runtime_*`: create, send a frame, poll frames, destroy), the
+        catalogue components and `@kgx/app` services bundled and compiled to bytecode, and the
+        protocol conformance cases rerun through the C ABI from a C or Rust host.
+  - [ ] K9.1b3 Windows on the native engine: a root's `window` opens a KGX window through
+        `EmbeddedKazumiGXRenderer` in the same process; a real window on macOS.
   - [ ] K9.1c Python first: generated builders, a state layer, the sidecar launcher, examples
         (counter, form, table, live chart); pytest plus a real window on macOS.
   - [ ] K9.1d C#, Go, C++ and Rust from the same catalogue, one example each.
