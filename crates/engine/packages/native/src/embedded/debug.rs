@@ -7,7 +7,9 @@ use crate::perf::PerfMetrics;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use crate::renderer::{recv_ui_response_raw, UiCommand};
 #[cfg(target_os = "macos")]
-use crate::renderer::{debug_frame_overlay_stats_js, update_window_raw};
+use crate::renderer::debug_frame_overlay_stats_js;
+#[cfg(target_os = "macos")]
+use crate::windowing::update_window_raw;
 use crate::renderer::{
     debug_frame_overlay_mode_name, parse_debug_frame_overlay_mode_str, DebugFrameOverlayStats,
 };
@@ -23,7 +25,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(name);
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |_v, w, _cx| {
+        return update_window_raw(&self.window, move |_v, w, _cx| {
             w.set_debug_frame_overlay_mode(parsed);
             debug_frame_overlay_mode_name(w.debug_frame_overlay_mode()).to_string()
         });
@@ -41,7 +43,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(h.lock().unwrap().overlay_mode.clone());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, _cx| {
+        return update_window_raw(&self.window, |_v, w, _cx| {
             debug_frame_overlay_mode_name(w.debug_frame_overlay_mode()).to_string()
         });
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -66,7 +68,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(s.overlay_mode.clone());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, _cx| {
+        return update_window_raw(&self.window, |_v, w, _cx| {
             w.cycle_debug_frame_overlay_mode();
             debug_frame_overlay_mode_name(w.debug_frame_overlay_mode()).to_string()
         });
@@ -85,7 +87,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, _cx| w.reset_debug_frame_overlay_stats());
+        return update_window_raw(&self.window, |_v, w, _cx| w.reset_debug_frame_overlay_stats());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ResetDebugFrameOverlayStats);
         #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
@@ -104,7 +106,7 @@ impl EmbeddedKazumiGXRenderer {
             });
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, _cx| {
+        return update_window_raw(&self.window, |_v, w, _cx| {
             debug_frame_overlay_stats_js(w.debug_frame_overlay_stats())
         });
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -126,7 +128,7 @@ impl EmbeddedKazumiGXRenderer {
             });
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |_v, w, _cx| crate::perf::snapshot_perf_metrics(w, retained));
+        return update_window_raw(&self.window, move |_v, w, _cx| crate::perf::snapshot_perf_metrics(w, retained));
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let _ = retained;
@@ -143,7 +145,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, _cx| crate::perf::reset_perf_metrics(w));
+        return update_window_raw(&self.window, |_v, w, _cx| crate::perf::reset_perf_metrics(w));
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);

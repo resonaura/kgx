@@ -8,7 +8,7 @@ use crate::element_tree::HighlightMatch;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use crate::renderer::{recv_ui_response_raw, ClockControl, KeyInput, MouseInput, UiCommand};
 #[cfg(target_os = "macos")]
-use crate::renderer::{update_window_raw, update_window_without_view_raw};
+use crate::windowing::{update_window_raw, update_window_without_view_raw};
 use crate::renderer::{collect_text, raw_element_id, ElementBounds};
 
 use super::EmbeddedKazumiGXRenderer;
@@ -123,7 +123,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_without_view_raw(move |w, cx| {
+        return update_window_without_view_raw(&self.window, move |w, cx| {
             crate::automation::dispatch_keystrokes(w, cx, &keystrokes)
         })?;
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -138,7 +138,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_without_view_raw(move |w, cx| {
+        return update_window_without_view_raw(&self.window, move |w, cx| {
             crate::automation::dispatch_key_down(w, cx, &keystroke, is_held)
         })?;
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -152,7 +152,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_without_view_raw(move |w, cx| {
+        return update_window_without_view_raw(&self.window, move |w, cx| {
             crate::automation::dispatch_key_up(w, cx, &keystroke)
         })?;
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -174,7 +174,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_without_view_raw(move |w, cx| {
+        return update_window_without_view_raw(&self.window, move |w, cx| {
             crate::automation::dispatch_click(w, cx, x, y, button, modifiers);
         });
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -196,7 +196,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_without_view_raw(move |w, cx| {
+        return update_window_without_view_raw(&self.window, move |w, cx| {
             crate::automation::dispatch_mouse_down(w, cx, x, y, button, modifiers);
         });
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -218,7 +218,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_without_view_raw(move |w, cx| {
+        return update_window_without_view_raw(&self.window, move |w, cx| {
             crate::automation::dispatch_mouse_up(w, cx, x, y, button, modifiers);
         });
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -239,7 +239,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_without_view_raw(move |w, cx| {
+        return update_window_without_view_raw(&self.window, move |w, cx| {
             crate::automation::dispatch_mouse_move(w, cx, x, y, pressed_button, modifiers);
         });
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -263,7 +263,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_without_view_raw(move |w, cx| {
+        return update_window_without_view_raw(&self.window, move |w, cx| {
             crate::automation::dispatch_scroll_wheel_with_phase(
                 w, cx, x, y, delta_x, delta_y, modifiers, phase,
             );
@@ -286,7 +286,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(0.0);
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|v, _w, cx| {
+        return update_window_raw(&self.window, |v, _w, cx| {
             let now = v.clock.pause();
             cx.notify();
             now
@@ -309,7 +309,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(now_ms);
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |v, _w, cx| {
+        return update_window_raw(&self.window, move |v, _w, cx| {
             let now = v.clock.set_ms(now_ms);
             cx.notify();
             now
@@ -332,7 +332,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(delta_ms);
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |v, _w, cx| {
+        return update_window_raw(&self.window, move |v, _w, cx| {
             let now = v.clock.fast_forward_ms(delta_ms);
             cx.notify();
             now
@@ -355,7 +355,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(0.0);
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|v, _w, cx| {
+        return update_window_raw(&self.window, |v, _w, cx| {
             let now = v.clock.resume();
             cx.notify();
             now

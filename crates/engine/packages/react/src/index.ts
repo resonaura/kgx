@@ -8,6 +8,8 @@ export {
   resetRender,
   startFrameLoop,
 } from "./reconciler/renderer.js"
+export { openWindow, openWindows } from "./reconciler/windows.js"
+export type { KgxWindow, OpenWindowOptions } from "./reconciler/windows.js"
 export { KazumiGXContext, useKazumiGX, useKazumiGXRequired } from "./hooks/use-kazumigx.js"
 export {
   MotionValue,

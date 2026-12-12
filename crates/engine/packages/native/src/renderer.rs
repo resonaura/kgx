@@ -13,7 +13,10 @@
 use futures::channel::oneshot;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use futures::{channel::mpsc, StreamExt as _};
-#[cfg(any(feature = "napi-binding", all(target_arch = "wasm32", target_os = "unknown")))]
+#[cfg(any(
+    all(feature = "napi-binding", not(target_os = "macos")),
+    all(target_arch = "wasm32", target_os = "unknown")
+))]
 use kgx::AppContext as _;
 #[cfg(feature = "napi-binding")]
 use napi::bindgen_prelude::*;
@@ -181,8 +184,6 @@ thread_local! {
     pub(crate) static EMBEDDED_PLATFORM: RefCell<Option<EmbeddedPlatform>> = const { RefCell::new(None) };
     #[cfg(target_os = "macos")]
     pub(crate) static KGX_APP: RefCell<Option<kgx::ApplicationHandle>> = const { RefCell::new(None) };
-    #[cfg(target_os = "macos")]
-    pub(crate) static KGX_WINDOW: RefCell<Option<kgx::WindowHandle<KazumiGXView>>> = const { RefCell::new(None) };
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     static WEB_APP: RefCell<Option<kgx::ApplicationHandle>> = const { RefCell::new(None) };
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
@@ -390,71 +391,6 @@ fn with_app<R>(update: impl FnOnce(&mut kgx::App) -> R) -> Result<R> {
     with_app_raw(update).map_err(Error::from_reason)
 }
 
-#[cfg(target_os = "macos")]
-pub(crate) fn update_window_raw<R>(
-    update: impl FnOnce(&mut KazumiGXView, &mut kgx::Window, &mut kgx::Context<KazumiGXView>) -> R,
-) -> std::result::Result<R, String> {
-    let window = KGX_WINDOW
-        .with(|window| *window.borrow())
-        .ok_or_else(|| "KGX window is not initialized".to_string())?;
-
-    with_app_raw(|cx| {
-        window
-            .update(cx, update)
-            .map_err(|error| error.to_string())
-    })?
-}
-
-#[cfg(all(feature = "napi-binding", target_os = "macos"))]
-fn update_window<R>(
-    update: impl FnOnce(&mut KazumiGXView, &mut kgx::Window, &mut kgx::Context<KazumiGXView>) -> R,
-) -> Result<R> {
-    update_window_raw(update).map_err(Error::from_reason)
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn update_window_without_view_raw<R>(
-    update: impl FnOnce(&mut kgx::Window, &mut kgx::App) -> R,
-) -> std::result::Result<R, String> {
-    let window = KGX_WINDOW
-        .with(|window| *window.borrow())
-        .ok_or_else(|| "KGX window is not initialized".to_string())?;
-
-    KGX_APP.with(|app| {
-        let app = app.borrow();
-        let app = app
-            .as_ref()
-            .ok_or_else(|| "KGX application is not initialized".to_string())?;
-        app.update(|cx| {
-            kgx::AnyWindowHandle::from(window)
-                .update(cx, move |_view, window, cx| update(window, cx))
-                .map_err(|error| error.to_string())
-        })
-    })
-}
-
-#[cfg(all(feature = "napi-binding", target_os = "macos"))]
-// Input handlers can update KazumiGXView, so dispatch without leasing the root view.
-fn update_window_without_view<R>(
-    update: impl FnOnce(&mut kgx::Window, &mut kgx::App) -> R,
-) -> Result<R> {
-    update_window_without_view_raw(update).map_err(Error::from_reason)
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn invalidate_window_raw() -> std::result::Result<(), String> {
-    update_window_raw(|_view, window, cx| {
-        cx.notify();
-        if window.drawn_frames() == 0 {
-            window.refresh();
-        }
-    })
-}
-
-#[cfg(all(feature = "napi-binding", target_os = "macos"))]
-fn invalidate_window() -> Result<()> {
-    invalidate_window_raw().map_err(Error::from_reason)
-}
 
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 pub(crate) enum MouseInput {
@@ -1178,6 +1114,9 @@ pub struct KazumiGXRenderer {
     /// Shared with KazumiGXView so napi methods can read the live selection
     /// without an App context. Paint and napi calls can use different threads.
     selection: SharedSelection,
+    /// This renderer's window; any number of renderers share the one macOS application.
+    #[cfg(target_os = "macos")]
+    pub(crate) window: crate::windowing::WindowSlot,
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
     ui_commands: Mutex<Option<mpsc::UnboundedSender<UiCommand>>>,
     /// Last painted bounds and viewport, published by the UI thread after each
@@ -1189,7 +1128,7 @@ pub struct KazumiGXRenderer {
     /// the last-window-closed signal. The UI thread owns the Win32/Linux loop,
     /// so `tick()` cannot pump it; it only observes this flag.
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
-    ui_running: Arc<AtomicBool>,
+    pub(crate) ui_running: Arc<AtomicBool>,
 }
 
 #[cfg(feature = "napi-binding")]
@@ -1204,7 +1143,7 @@ impl KazumiGXRenderer {
     }
 
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
-    fn send_ui_command(&self, command: UiCommand) -> Result<()> {
+    pub(crate) fn send_ui_command(&self, command: UiCommand) -> Result<()> {
         self.ui_commands
             .lock()
             .unwrap()
@@ -1237,11 +1176,7 @@ impl KazumiGXRenderer {
     fn render_now(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
         {
-            let window = KGX_WINDOW
-                .with(|window| *window.borrow())
-                .ok_or_else(|| Error::from_reason("KGX window is not initialized"))?;
-            return with_app(|cx| render_window_now(window.into(), cx))?
-                .map_err(|error| Error::from_reason(format!("{error:#}")));
+            return crate::windowing::render_now_raw(&self.window).map_err(Error::from_reason);
         }
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -1411,7 +1346,7 @@ impl KazumiGXRenderer {
 
     fn request_invalidate(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return invalidate_window();
+        return self.invalidate_window();
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::Invalidate);
@@ -1435,6 +1370,8 @@ impl KazumiGXRenderer {
             tree: Arc::new(Mutex::new(RetainedTree::new())),
             initialized: Arc::new(Mutex::new(false)),
             selection: SharedSelection::default(),
+            #[cfg(target_os = "macos")]
+            window: crate::windowing::WindowSlot::default(),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
             ui_commands: Mutex::new(None),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -1469,121 +1406,21 @@ impl KazumiGXRenderer {
 
     #[cfg(target_os = "macos")]
     fn init_macos(&self, options: Option<WindowOptions>) -> Result<()> {
-        let options = options.unwrap_or_default();
-
-        {
-            let initialized = self.initialized.lock().unwrap();
-            if *initialized {
-                return Err(Error::from_reason("Renderer is already initialized"));
-            }
+        if *self.initialized.lock().unwrap() {
+            return Err(Error::from_reason("Renderer is already initialized"));
         }
-        if EMBEDDED_PLATFORM.with(|platform| platform.borrow().is_some()) {
-            return Err(Error::from_reason(
-                "A KGX application already exists on this thread",
-            ));
-        }
-
-        let width = options.width.unwrap_or(800.0);
-        let height = options.height.unwrap_or(600.0);
-        let title = options.title.clone().unwrap_or_else(|| "KazumiGX".to_string());
-        let app_name = options.app_name.clone().unwrap_or_else(|| title.clone());
-        // `focus: false` must also skip `cx.activate`: the window flag only
-        // decides key status inside the app, activation is what steals focus.
-        let activate = options.focus.unwrap_or(true);
-        let window_options = options.clone();
-
-        let terminal = terminal_requested(&options);
-        let platform = if terminal {
-            EmbeddedPlatform::Terminal(Rc::new(
-                kgx_terminal::TerminalPlatform::new_embedded()
-                    .map_err(|error| Error::from_reason(format!("{error:#}")))?,
-            ))
-        } else {
-            EmbeddedPlatform::Mac(Rc::new(kgx_macos::MacPlatform::new_embedded()))
-        };
-
-        let tree = self.tree.clone();
-        let callback = self.event_callback_for_view();
-        let selection = self.selection.clone();
-        let opened_window = Rc::new(RefCell::new(None));
-        let startup_error = Rc::new(RefCell::new(None));
-        let opened_window_for_app = opened_window.clone();
-        let startup_error_for_app = startup_error.clone();
-        // bun/node is not a .app. A Dock icon with no window cannot relaunch.
-        // Last window close quits AppKit; tick() returns false and JS exits.
-        let app = kgx::Application::with_platform(platform.platform())
-            .with_quit_mode(kgx::QuitMode::LastWindowClosed);
-        crate::launch::install(&app);
-        let app_handle = app.run_embedded(move |cx: &mut kgx::App| {
-            crate::custom_elements::input::init(cx);
-            crate::custom_elements::img::init(cx);
-            // After the other bindings: `set_menus` reads key equivalents out of
-            // the keymap, so every binding must exist before it runs.
-            // A terminal has no menu bar.
-            if terminal {
-                crate::custom_elements::input::init_terminal(cx);
-            } else {
-                crate::app_menu::init(&app_name, cx);
-            }
-            let bounds = kgx::Bounds::centered(
-                None,
-                kgx::size(kgx::px(width as f32), kgx::px(height as f32)),
-                cx,
-            );
-
-            match cx.open_window(
-                to_kgx_window_options(&window_options, bounds),
-                |_window, cx| {
-                    cx.new(|_| {
-                        KazumiGXView::new(tree.clone(), callback.clone(), title, selection.clone())
-                    })
-                },
-            ) {
-                Ok(window_handle) => {
-                    *opened_window_for_app.borrow_mut() = Some(window_handle);
-                    if activate {
-                        cx.activate(true);
-                    }
-                }
-                Err(error) => {
-                    *startup_error_for_app.borrow_mut() = Some(error.to_string());
-                }
-            }
-        });
-
-        let startup_result = match startup_error.borrow_mut().take() {
-            Some(error) => Err(Error::from_reason(format!(
-                "Failed to open the KGX window: {error}"
-            ))),
-            None => opened_window
-                .borrow_mut()
-                .take()
-                .ok_or_else(|| Error::from_reason("KGX did not open the application window")),
-        };
-        let window_handle = match startup_result {
-            Ok(window_handle) => window_handle,
-            Err(error) => {
-                app_handle.update(|cx| cx.quit());
-                if platform.pump_events() {
-                    EMBEDDED_PLATFORM.with(|stored| {
-                        *stored.borrow_mut() = Some(platform);
-                    });
-                }
-                return Err(error);
-            }
-        };
-
-        EMBEDDED_PLATFORM.with(|stored| {
-            *stored.borrow_mut() = Some(platform);
-        });
-        KGX_APP.with(|a| {
-            *a.borrow_mut() = Some(app_handle);
-        });
-        KGX_WINDOW.with(|w| {
-            *w.borrow_mut() = Some(window_handle);
-        });
-
-        TERMINAL_MODE.store(terminal, std::sync::atomic::Ordering::Release);
+        crate::windowing::open_window(
+            &self.window,
+            crate::windowing::WindowRequest {
+                options: options.unwrap_or_default(),
+                tree: self.tree.clone(),
+                callback: self.event_callback_for_view(),
+                selection: self.selection.clone(),
+                default_title: "KazumiGX",
+                install_launch: true,
+            },
+        )
+        .map_err(Error::from_reason)?;
         *self.initialized.lock().unwrap() = true;
         self.event_callback.lock().unwrap().take();
         Ok(())
@@ -1921,7 +1758,7 @@ impl KazumiGXRenderer {
             self.render_now()?;
         }
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| {
+        return self.update_window(|_view, window, _cx| {
             let size = window.viewport_size();
             WindowSize {
                 width: f32::from(size.width) as f64,
@@ -1954,7 +1791,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn is_window_active(&self) -> Result<bool> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| window.is_window_active());
+        return self.update_window(|_view, window, _cx| window.is_window_active());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -1973,7 +1810,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn is_window_fullscreen(&self) -> Result<bool> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| window.is_fullscreen());
+        return self.update_window(|_view, window, _cx| window.is_fullscreen());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -1992,7 +1829,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn is_window_maximized(&self) -> Result<bool> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| window.is_maximized());
+        return self.update_window(|_view, window, _cx| window.is_maximized());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -2011,7 +1848,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn get_window_insets(&self) -> Result<WindowInsets> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| WindowInsets::from_kgx(window.insets()));
+        return self.update_window(|_view, window, _cx| WindowInsets::from_kgx(window.insets()));
 
         #[cfg(not(target_os = "macos"))]
         Ok(WindowInsets::default())
@@ -2022,7 +1859,7 @@ impl KazumiGXRenderer {
     pub fn set_debug_frame_overlay(&self, mode: String) -> Result<String> {
         let mode = parse_debug_frame_overlay_mode(&mode)?;
         #[cfg(target_os = "macos")]
-        return update_window(move |_view, window, _cx| {
+        return self.update_window(move |_view, window, _cx| {
             window.set_debug_frame_overlay_mode(mode);
             debug_frame_overlay_mode_name(window.debug_frame_overlay_mode()).to_string()
         });
@@ -2046,7 +1883,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn cycle_debug_frame_overlay(&self) -> Result<String> {
         #[cfg(target_os = "macos")]
-        return update_window(move |_view, window, _cx| {
+        return self.update_window(move |_view, window, _cx| {
             window.cycle_debug_frame_overlay_mode();
             debug_frame_overlay_mode_name(window.debug_frame_overlay_mode()).to_string()
         });
@@ -2074,7 +1911,7 @@ impl KazumiGXRenderer {
 
     fn debug_frame_overlay_mode(&self) -> Result<String> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| {
+        return self.update_window(|_view, window, _cx| {
             debug_frame_overlay_mode_name(window.debug_frame_overlay_mode()).to_string()
         });
 
@@ -2098,7 +1935,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn reset_debug_frame_overlay_stats(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| {
+        return self.update_window(|_view, window, _cx| {
             window.reset_debug_frame_overlay_stats();
         });
 
@@ -2118,7 +1955,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn get_debug_frame_overlay_stats(&self) -> Result<DebugFrameOverlayStats> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| {
+        return self.update_window(|_view, window, _cx| {
             debug_frame_overlay_stats_js(window.debug_frame_overlay_stats())
         });
 
@@ -2143,7 +1980,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn activate_window(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, cx| {
+        return self.update_window(|_view, window, cx| {
             cx.activate(true);
             window.activate_window();
         });
@@ -2166,7 +2003,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn minimize_window(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| window.minimize_window());
+        return self.update_window(|_view, window, _cx| window.minimize_window());
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::MinimizeWindow);
@@ -2186,7 +2023,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn zoom_window(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| window.zoom_window());
+        return self.update_window(|_view, window, _cx| window.zoom_window());
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ZoomWindow);
@@ -2206,7 +2043,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn toggle_fullscreen(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| window.toggle_fullscreen());
+        return self.update_window(|_view, window, _cx| window.toggle_fullscreen());
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ToggleFullscreen);
@@ -2225,7 +2062,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn set_window_title(&self, title: String) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(move |view, window, cx| {
+        return self.update_window(move |view, window, cx| {
             view.window_title = title;
             cx.notify();
             window.refresh();
@@ -2345,7 +2182,7 @@ impl KazumiGXRenderer {
     pub fn focus_element(&self, element_id: f64) -> Result<()> {
         let id = to_element_id(element_id)?;
         #[cfg(target_os = "macos")]
-        return update_window(move |view, window, cx| {
+        return self.update_window(move |view, window, cx| {
             view.request_focus(id, window, cx);
             window.refresh();
         });
@@ -2366,7 +2203,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn focus_next(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, cx| window.focus_next(cx));
+        return self.update_window(|_view, window, cx| window.focus_next(cx));
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::FocusNext);
@@ -2384,7 +2221,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn focus_previous(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, cx| window.focus_prev(cx));
+        return self.update_window(|_view, window, cx| window.focus_prev(cx));
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::FocusPrevious);
@@ -2402,7 +2239,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn get_focused_element_id(&self) -> Result<Option<f64>> {
         #[cfg(target_os = "macos")]
-        return update_window(|view, window, _cx| {
+        return self.update_window(|view, window, _cx| {
             view.focused_element_id(window).map(|id| id as f64)
         });
 
@@ -2428,7 +2265,7 @@ impl KazumiGXRenderer {
     pub fn focus_next_within(&self, element_id: f64) -> Result<()> {
         let id = to_element_id(element_id)?;
         #[cfg(target_os = "macos")]
-        return update_window(move |view, window, cx| {
+        return self.update_window(move |view, window, cx| {
             view.focus_next_within(id, window, cx);
             cx.notify();
             window.refresh();
@@ -2451,7 +2288,7 @@ impl KazumiGXRenderer {
     pub fn focus_previous_within(&self, element_id: f64) -> Result<()> {
         let id = to_element_id(element_id)?;
         #[cfg(target_os = "macos")]
-        return update_window(move |view, window, cx| {
+        return self.update_window(move |view, window, cx| {
             view.focus_previous_within(id, window, cx);
             cx.notify();
             window.refresh();
@@ -2474,7 +2311,7 @@ impl KazumiGXRenderer {
     pub fn set_window_key_events(&self, key_down: bool, key_up: bool, event_id: f64) -> Result<()> {
         let event_id = to_element_id(event_id)?;
         #[cfg(target_os = "macos")]
-        return update_window(move |view, window, cx| {
+        return self.update_window(move |view, window, cx| {
             view.window_key_down = key_down;
             view.window_key_up = key_up;
             view.window_key_event_id = event_id;
@@ -2501,7 +2338,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn blur(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(move |_view, window, _cx| window.blur());
+        return self.update_window(move |_view, window, _cx| window.blur());
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::Blur);
@@ -2520,7 +2357,7 @@ impl KazumiGXRenderer {
     pub fn set_window_selection_change(&self, enabled: bool, event_id: f64) -> Result<()> {
         let event_id = to_element_id(event_id)?;
         #[cfg(target_os = "macos")]
-        return update_window(move |view, window, cx| {
+        return self.update_window(move |view, window, cx| {
             view.set_selection_change_listener(enabled, event_id);
             cx.notify();
             window.refresh();
@@ -2578,7 +2415,7 @@ impl KazumiGXRenderer {
             });
         }
         #[cfg(target_os = "macos")]
-        return invalidate_window();
+        return self.invalidate_window();
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ScrollTo {
@@ -2629,7 +2466,7 @@ impl KazumiGXRenderer {
             });
         }
         #[cfg(target_os = "macos")]
-        return invalidate_window();
+        return self.invalidate_window();
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ScrollToItem { id, index, offset });
@@ -2768,7 +2605,7 @@ impl KazumiGXRenderer {
         {
             let moved = crate::scroll_state::scroll_to_by_id(&scroll_id, x, y);
             if moved {
-                invalidate_window()?;
+                self.invalidate_window()?;
             }
             return Ok(moved);
         }
@@ -2801,7 +2638,7 @@ impl KazumiGXRenderer {
     pub fn get_perf_metrics(&self) -> Result<crate::perf::PerfMetrics> {
         let retained = self.tree.lock().map(|t| t.elements.len()).unwrap_or(0);
         #[cfg(target_os = "macos")]
-        return update_window(move |_view, window, _cx| {
+        return self.update_window(move |_view, window, _cx| {
             crate::perf::snapshot_perf_metrics(window, retained)
         });
 
@@ -2828,7 +2665,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn reset_perf_metrics(&self) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(|_view, window, _cx| {
+        return self.update_window(|_view, window, _cx| {
             crate::perf::reset_perf_metrics(window);
         });
 
@@ -2862,7 +2699,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn set_motion_value(&self, id: String, value: f64) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(move |view, window, cx| {
+        return self.update_window(move |view, window, cx| {
             let now = view.clock.now();
             if crate::motion_values::set_motion_value(&id, value, now) {
                 cx.notify();
@@ -2903,7 +2740,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn animate_motion_value(&self, id: String, spec_json: String) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(move |view, window, cx| {
+        return self.update_window(move |view, window, cx| {
             let now = view.clock.now();
             let res = crate::motion_values::animate_motion_value(&id, &spec_json, now);
             if res.is_ok() {
@@ -2942,7 +2779,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn configure_motion_value(&self, id: String, config_json: String) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window(move |view, window, cx| {
+        return self.update_window(move |view, window, cx| {
             let now = view.clock.now();
             let res = crate::motion_values::configure_motion_value(&id, &config_json, now);
             if matches!(res, Ok(true)) {
@@ -2985,7 +2822,7 @@ impl KazumiGXRenderer {
         let id = to_element_id(element_id)?;
         #[cfg(target_os = "macos")]
         {
-            update_window(move |view, window, cx| {
+            self.update_window(move |view, window, cx| {
                 if view.scroll_element_into_view(id) {
                     cx.notify();
                     window.refresh();
@@ -3032,7 +2869,7 @@ impl KazumiGXRenderer {
         let format = crate::custom_elements::img::PixelFormat::Bgra;
         #[cfg(target_os = "macos")]
         {
-            return update_window(move |view, window, cx| {
+            return self.update_window(move |view, window, cx| {
                 view.set_image_pixels(id, width, height, bytes, format, window, cx)
             })?
             .map_err(Error::from_reason);
@@ -3070,7 +2907,7 @@ impl KazumiGXRenderer {
         let bytes = bytes.to_vec();
         #[cfg(target_os = "macos")]
         {
-            return update_window(move |view, window, cx| {
+            return self.update_window(move |view, window, cx| {
                 view.set_encoded_image(id, bytes, window, cx)
             })?
             .map_err(Error::from_reason);
@@ -3106,7 +2943,7 @@ impl KazumiGXRenderer {
         let bytes = data.to_vec();
         #[cfg(target_os = "macos")]
         {
-            return update_window(move |view, window, cx| view.register_font(bytes, window, cx))?
+            return self.update_window(move |view, window, cx| view.register_font(bytes, window, cx))?
                 .map_err(Error::from_reason);
         }
 
@@ -3133,7 +2970,7 @@ impl KazumiGXRenderer {
     pub fn list_fonts(&self) -> Result<Vec<String>> {
         #[cfg(target_os = "macos")]
         {
-            return update_window(move |view, window, _cx| view.list_fonts(window));
+            return self.update_window(move |view, window, _cx| view.list_fonts(window));
         }
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -3229,7 +3066,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn simulate_keystrokes(&self, keystrokes: String) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window_without_view(move |window, cx| {
+        return self.update_window_without_view(move |window, cx| {
             crate::automation::dispatch_keystrokes(window, cx, &keystrokes)
         })?
         .map_err(Error::from_reason);
@@ -3254,7 +3091,7 @@ impl KazumiGXRenderer {
         let is_held = is_held.unwrap_or(false);
 
         #[cfg(target_os = "macos")]
-        return update_window_without_view(move |window, cx| {
+        return self.update_window_without_view(move |window, cx| {
             crate::automation::dispatch_key_down(window, cx, &keystroke, is_held)
         })?
         .map_err(Error::from_reason);
@@ -3277,7 +3114,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn simulate_key_up(&self, keystroke: String) -> Result<()> {
         #[cfg(target_os = "macos")]
-        return update_window_without_view(move |window, cx| {
+        return self.update_window_without_view(move |window, cx| {
             crate::automation::dispatch_key_up(window, cx, &keystroke)
         })?
         .map_err(Error::from_reason);
@@ -3310,7 +3147,7 @@ impl KazumiGXRenderer {
         let modifiers = crate::automation::parse_modifiers(modifiers.as_deref());
 
         #[cfg(target_os = "macos")]
-        return update_window_without_view(move |window, cx| {
+        return self.update_window_without_view(move |window, cx| {
             crate::automation::dispatch_click(window, cx, x, y, button, modifiers);
         });
 
@@ -3348,7 +3185,7 @@ impl KazumiGXRenderer {
         let modifiers = crate::automation::parse_modifiers(modifiers.as_deref());
 
         #[cfg(target_os = "macos")]
-        return update_window_without_view(move |window, cx| {
+        return self.update_window_without_view(move |window, cx| {
             crate::automation::dispatch_mouse_down(window, cx, x, y, button, modifiers);
         });
 
@@ -3386,7 +3223,7 @@ impl KazumiGXRenderer {
         let modifiers = crate::automation::parse_modifiers(modifiers.as_deref());
 
         #[cfg(target_os = "macos")]
-        return update_window_without_view(move |window, cx| {
+        return self.update_window_without_view(move |window, cx| {
             crate::automation::dispatch_mouse_up(window, cx, x, y, button, modifiers);
         });
 
@@ -3423,7 +3260,7 @@ impl KazumiGXRenderer {
         let modifiers = crate::automation::parse_modifiers(modifiers.as_deref());
 
         #[cfg(target_os = "macos")]
-        return update_window_without_view(move |window, cx| {
+        return self.update_window_without_view(move |window, cx| {
             crate::automation::dispatch_mouse_move(window, cx, x, y, pressed_button, modifiers);
         });
 
@@ -3466,7 +3303,7 @@ impl KazumiGXRenderer {
         let phase = crate::automation::parse_touch_phase(touch_phase.as_deref());
 
         #[cfg(target_os = "macos")]
-        return update_window_without_view(move |window, cx| {
+        return self.update_window_without_view(move |window, cx| {
             crate::automation::dispatch_scroll_wheel_with_phase(
                 window, cx, x, y, delta_x, delta_y, modifiers, phase,
             );
@@ -3499,7 +3336,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn clock_pause(&self) -> Result<f64> {
         #[cfg(target_os = "macos")]
-        return update_window(move |view, _window, cx| {
+        return self.update_window(move |view, _window, cx| {
             let now_ms = view.clock.pause();
             cx.notify();
             now_ms
@@ -3520,7 +3357,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn clock_set(&self, now_ms: f64) -> Result<f64> {
         #[cfg(target_os = "macos")]
-        return update_window(move |view, _window, cx| {
+        return self.update_window(move |view, _window, cx| {
             let now_ms = view.clock.set_ms(now_ms);
             cx.notify();
             now_ms
@@ -3544,7 +3381,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn clock_fast_forward(&self, delta_ms: f64) -> Result<f64> {
         #[cfg(target_os = "macos")]
-        return update_window(move |view, _window, cx| {
+        return self.update_window(move |view, _window, cx| {
             let now_ms = view.clock.fast_forward_ms(delta_ms);
             cx.notify();
             now_ms
@@ -3568,7 +3405,7 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn clock_resume(&self) -> Result<f64> {
         #[cfg(target_os = "macos")]
-        return update_window(move |view, _window, cx| {
+        return self.update_window(move |view, _window, cx| {
             let now_ms = view.clock.resume();
             cx.notify();
             now_ms
@@ -3590,7 +3427,7 @@ impl KazumiGXRenderer {
     pub fn capture_screenshot(&self, path: String) -> Result<()> {
         #[cfg(all(target_os = "macos", feature = "test-support"))]
         {
-            let image = update_window(move |_view, window, cx| {
+            let image = self.update_window(move |_view, window, cx| {
                 cx.notify();
                 window.refresh();
                 window.render_to_image()
@@ -4354,8 +4191,9 @@ impl WebKazumiGXRenderer {
 #[cfg(feature = "napi-binding")]
 impl Drop for KazumiGXRenderer {
     fn drop(&mut self) {
+        // The frame wake hook is shared by every window; the last renderer clears it.
         #[cfg(target_os = "macos")]
-        if *self.initialized.lock().unwrap() {
+        if *self.initialized.lock().unwrap() && crate::windowing::release_renderer() {
             EMBEDDED_PLATFORM
                 .try_with(|platform| {
                     if let Some(platform) = platform.borrow().as_ref() {

@@ -11,7 +11,9 @@ use crate::notifications::{NotificationOptions, NotificationResponse};
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use crate::renderer::{recv_ui_response_raw, UiCommand};
 #[cfg(target_os = "macos")]
-use crate::renderer::{settle_path_prompt_callback, update_window_raw, with_app_raw};
+use crate::renderer::{settle_path_prompt_callback, with_app_raw};
+#[cfg(target_os = "macos")]
+use crate::windowing::update_window_raw;
 use crate::renderer::{
     raw_dimension_u32, raw_element_id, PathPromptCallback, PathPromptOptions, WindowInsets,
     WindowSize,
@@ -20,6 +22,61 @@ use crate::renderer::{
 use super::EmbeddedKazumiGXRenderer;
 
 impl EmbeddedKazumiGXRenderer {
+    /// Close this renderer's window; other windows stay open. False when it was not open. The
+    /// app quits with its last window unless `set_keep_running(true)` was called.
+    pub fn close_window(&self) -> Result<bool, String> {
+        if let Some(ref headless) = self.headless {
+            let mut state = headless.lock().unwrap();
+            let was_open = state.running;
+            state.running = false;
+            return Ok(was_open);
+        }
+        #[cfg(target_os = "macos")]
+        return crate::windowing::close_window_raw(&self.window);
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        {
+            if !self.is_window_open() {
+                return Ok(false);
+            }
+            self.send_ui_command(UiCommand::UpdateApp(Box::new(|cx| {
+                for window in cx.windows() {
+                    window.update(cx, |_, window, _| window.remove_window()).ok();
+                }
+            })))?;
+            return Ok(true);
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
+        Err("Unsupported operating system".to_string())
+    }
+
+    /// Whether this renderer's window is open: false before `init` and after it closed.
+    pub fn is_window_open(&self) -> bool {
+        if let Some(ref headless) = self.headless {
+            return headless.lock().unwrap().running;
+        }
+        #[cfg(target_os = "macos")]
+        return crate::windowing::is_window_open(&self.window);
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        return self.ui_running.load(Ordering::Acquire);
+        #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
+        false
+    }
+
+    /// Keep the app running after its last window closes (macOS; each window has its own UI
+    /// thread elsewhere, so the process runs on regardless).
+    pub fn set_keep_running(&self, keep: bool) -> Result<(), String> {
+        if self.headless.is_some() {
+            return Ok(());
+        }
+        #[cfg(target_os = "macos")]
+        return crate::windowing::set_keep_running(keep);
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = keep;
+            Ok(())
+        }
+    }
+
     pub fn get_window_size(&self, force_render: Option<bool>) -> Result<WindowSize, String> {
         if let Some(ref headless) = self.headless {
             let state = headless.lock().unwrap();
@@ -32,7 +89,7 @@ impl EmbeddedKazumiGXRenderer {
             self.render_now()?;
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_view, window, _cx| {
+        return update_window_raw(&self.window, |_view, window, _cx| {
             let size = window.viewport_size();
             WindowSize {
                 width: f32::from(size.width) as f64,
@@ -62,7 +119,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(h.lock().unwrap().active);
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_view, window, _cx| window.is_window_active());
+        return update_window_raw(&self.window, |_view, window, _cx| window.is_window_active());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -83,7 +140,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(h.lock().unwrap().fullscreen);
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_view, window, _cx| window.is_fullscreen());
+        return update_window_raw(&self.window, |_view, window, _cx| window.is_fullscreen());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -104,7 +161,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(h.lock().unwrap().maximized);
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_view, window, _cx| window.is_maximized());
+        return update_window_raw(&self.window, |_view, window, _cx| window.is_maximized());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -125,7 +182,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(WindowInsets::default());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_view, window, _cx| WindowInsets::from_kgx(window.insets()));
+        return update_window_raw(&self.window, |_view, window, _cx| WindowInsets::from_kgx(window.insets()));
         #[cfg(not(target_os = "macos"))]
         Ok(WindowInsets::default())
     }
@@ -136,7 +193,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, cx| {
+        return update_window_raw(&self.window, |_v, w, cx| {
             cx.activate(true);
             w.activate_window();
         });
@@ -156,7 +213,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, _cx| w.minimize_window());
+        return update_window_raw(&self.window, |_v, w, _cx| w.minimize_window());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::MinimizeWindow);
         #[cfg(not(any(
@@ -175,7 +232,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, _cx| w.zoom_window());
+        return update_window_raw(&self.window, |_v, w, _cx| w.zoom_window());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ZoomWindow);
         #[cfg(not(any(
@@ -194,7 +251,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, _cx| w.toggle_fullscreen());
+        return update_window_raw(&self.window, |_v, w, _cx| w.toggle_fullscreen());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ToggleFullscreen);
         #[cfg(not(any(
@@ -212,7 +269,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             view.window_title = title;
             cx.notify();
             window.refresh();
@@ -348,7 +405,7 @@ impl EmbeddedKazumiGXRenderer {
         }
         let format = crate::custom_elements::img::PixelFormat::Bgra;
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             view.set_image_pixels(id, width, height, bytes, format, window, cx)
         })?;
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -380,7 +437,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             view.set_encoded_image(id, bytes, window, cx)
         })?;
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -404,7 +461,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| view.register_font(bytes, window, cx))?;
+        return update_window_raw(&self.window, move |view, window, cx| view.register_font(bytes, window, cx))?;
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -425,7 +482,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(Vec::new());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|view, window, _cx| view.list_fonts(window));
+        return update_window_raw(&self.window, |view, window, _cx| view.list_fonts(window));
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);

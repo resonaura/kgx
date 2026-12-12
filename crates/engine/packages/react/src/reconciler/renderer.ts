@@ -77,7 +77,8 @@ export const enableAutomation: (renderer: LiveAutomationRenderer) => void =
   enableNativeAutomation
 
 /**
- * Drive KGX until the last window closes, then run `onTerminated`.
+ * Drive a renderer's window: `onClosed` runs when it closes, `onTerminated` when the
+ * application ends. Every window in the process shares one pump.
  *
  * macOS pumps AppKit on display-link wakes, with a 100 ms fallback while occluded.
  * Explicit `frameMs` uses timer polling instead, as Windows and Linux do.
@@ -85,7 +86,7 @@ export const enableAutomation: (renderer: LiveAutomationRenderer) => void =
  */
 export function startFrameLoop(
   renderer: Parameters<typeof startNativeFrameLoop>[0],
-  options: { frameMs?: number; onTerminated?: () => void } = {}
+  options: { frameMs?: number; onClosed?: () => void; onTerminated?: () => void } = {}
 ): FrameLoop {
   return startNativeFrameLoop(renderer, {
     ...options,

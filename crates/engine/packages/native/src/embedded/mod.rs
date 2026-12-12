@@ -11,11 +11,8 @@ mod window;
 
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use futures::channel::mpsc;
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use kgx::AppContext as _;
-#[cfg(target_os = "macos")]
-use std::cell::RefCell;
-#[cfg(target_os = "macos")]
-use std::rc::Rc;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -26,14 +23,12 @@ use crate::element_tree::EventPayload;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use crate::renderer::{panic_message, recv_ui_response_raw, run_ui_commands, UiCommand};
 #[cfg(target_os = "macos")]
-use crate::renderer::{
-    invalidate_window_raw, render_window_now, with_app_raw, EmbeddedPlatform, EMBEDDED_PLATFORM,
-    KGX_APP, KGX_WINDOW,
-};
-use crate::renderer::{
-    apply_batch_to_tree, terminal_requested, to_kgx_window_options, EventCallback, KazumiGXView,
-    WindowOptions, TERMINAL_MODE,
-};
+use crate::renderer::{with_app_raw, EMBEDDED_PLATFORM};
+#[cfg(target_os = "macos")]
+use crate::windowing::{invalidate_window_raw, WindowRequest, WindowSlot};
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+use crate::renderer::{terminal_requested, to_kgx_window_options, KazumiGXView};
+use crate::renderer::{apply_batch_to_tree, EventCallback, WindowOptions, TERMINAL_MODE};
 use crate::retained_tree::RetainedTree;
 use crate::text::SharedSelection;
 
@@ -84,6 +79,9 @@ pub struct EmbeddedKazumiGXRenderer {
     pub(crate) initialized: Arc<Mutex<bool>>,
     pub(crate) selection: SharedSelection,
     pub(crate) headless: Option<Arc<Mutex<HeadlessState>>>,
+    /// This renderer's window; any number of renderers share the one macOS application.
+    #[cfg(target_os = "macos")]
+    pub(crate) window: WindowSlot,
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
     pub(crate) ui_commands: Mutex<Option<mpsc::UnboundedSender<UiCommand>>>,
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -101,6 +99,8 @@ impl EmbeddedKazumiGXRenderer {
             initialized: Arc::new(Mutex::new(false)),
             selection: SharedSelection::default(),
             headless: None,
+            #[cfg(target_os = "macos")]
+            window: WindowSlot::default(),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
             ui_commands: Mutex::new(None),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -180,7 +180,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return invalidate_window_raw();
+        return invalidate_window_raw(&self.window);
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::Invalidate);
         #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
@@ -193,11 +193,7 @@ impl EmbeddedKazumiGXRenderer {
         }
         #[cfg(target_os = "macos")]
         {
-            let window = KGX_WINDOW
-                .with(|window| *window.borrow())
-                .ok_or_else(|| "KGX window is not initialized".to_string())?;
-            return with_app_raw(|cx| render_window_now(window.into(), cx))?
-                .map_err(|error| format!("{error:#}"));
+            return crate::windowing::render_now_raw(&self.window);
         }
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
@@ -243,71 +239,20 @@ impl EmbeddedKazumiGXRenderer {
 
     #[cfg(target_os = "macos")]
     fn init_macos(&self, options: Option<WindowOptions>) -> Result<(), String> {
-        let options = options.unwrap_or_default();
         if *self.initialized.lock().unwrap() {
             return Err("Renderer is already initialized".to_string());
         }
-        if EMBEDDED_PLATFORM.with(|platform| platform.borrow().is_some()) {
-            return Err("A KGX application already exists on this thread".to_string());
-        }
-        let width = options.width.unwrap_or(800.0);
-        let height = options.height.unwrap_or(600.0);
-        let title = options.title.clone().unwrap_or_else(|| "Haus".to_string());
-        let app_name = options.app_name.clone().unwrap_or_else(|| title.clone());
-        let activate = options.focus.unwrap_or(true);
-        let terminal = terminal_requested(&options);
-        let platform = if terminal {
-            EmbeddedPlatform::Terminal(Rc::new(
-                kgx_terminal::TerminalPlatform::new_embedded().map_err(|e| format!("{e:#}"))?,
-            ))
-        } else {
-            EmbeddedPlatform::Mac(Rc::new(kgx_macos::MacPlatform::new_embedded()))
-        };
-        let tree = self.tree.clone();
-        let callback = self.event_callback.lock().unwrap().clone();
-        let selection = self.selection.clone();
-        let opened_window = Rc::new(RefCell::new(None));
-        let startup_error = Rc::new(RefCell::new(None));
-        let opened_window_for_app = opened_window.clone();
-        let startup_error_for_app = startup_error.clone();
-        let app = kgx::Application::with_platform(platform.platform())
-            .with_quit_mode(kgx::QuitMode::LastWindowClosed);
-        let app_handle = app.run_embedded(move |cx: &mut kgx::App| {
-            crate::custom_elements::input::init(cx);
-            crate::custom_elements::img::init(cx);
-            if terminal {
-                crate::custom_elements::input::init_terminal(cx);
-            } else {
-                crate::app_menu::init(&app_name, cx);
-            }
-            let bounds = kgx::Bounds::centered(
-                None,
-                kgx::size(kgx::px(width as f32), kgx::px(height as f32)),
-                cx,
-            );
-            match cx.open_window(to_kgx_window_options(&options, bounds), |_window, cx| {
-                cx.new(|_| KazumiGXView::new(tree.clone(), callback.clone(), title, selection.clone()))
-            }) {
-                Ok(window_handle) => {
-                    *opened_window_for_app.borrow_mut() = Some(window_handle);
-                    if activate {
-                        cx.activate(true);
-                    }
-                }
-                Err(error) => *startup_error_for_app.borrow_mut() = Some(error.to_string()),
-            }
-        });
-        let window_handle = match startup_error.borrow_mut().take() {
-            Some(error) => return Err(format!("Failed to open the KGX window: {error}")),
-            None => opened_window
-                .borrow_mut()
-                .take()
-                .ok_or_else(|| "KGX did not open the application window".to_string())?,
-        };
-        EMBEDDED_PLATFORM.with(|stored| *stored.borrow_mut() = Some(platform));
-        KGX_APP.with(|a| *a.borrow_mut() = Some(app_handle));
-        KGX_WINDOW.with(|w| *w.borrow_mut() = Some(window_handle));
-        TERMINAL_MODE.store(terminal, std::sync::atomic::Ordering::Release);
+        crate::windowing::open_window(
+            &self.window,
+            WindowRequest {
+                options: options.unwrap_or_default(),
+                tree: self.tree.clone(),
+                callback: self.event_callback.lock().unwrap().clone(),
+                selection: self.selection.clone(),
+                default_title: "Haus",
+                install_launch: false,
+            },
+        )?;
         *self.initialized.lock().unwrap() = true;
         Ok(())
     }
@@ -485,8 +430,9 @@ impl Drop for EmbeddedKazumiGXRenderer {
         if self.headless.is_some() {
             return;
         }
+        // The frame wake hook is shared by every window; the last renderer clears it.
         #[cfg(target_os = "macos")]
-        if *self.initialized.lock().unwrap() {
+        if *self.initialized.lock().unwrap() && crate::windowing::release_renderer() {
             let _ = EMBEDDED_PLATFORM.try_with(|p| {
                 if let Some(platform) = p.borrow().as_ref() {
                     platform.set_wake_hook(None);

@@ -7,10 +7,9 @@ use std::sync::mpsc::sync_channel;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use crate::renderer::{recv_ui_response_raw, UiCommand};
 #[cfg(target_os = "macos")]
-use crate::renderer::{
-    invalidate_window_raw, queue_virtual_list_scroll, update_window_raw, SCROLL_HANDLES,
-    VIRTUAL_LIST_STATES,
-};
+use crate::renderer::{queue_virtual_list_scroll, SCROLL_HANDLES, VIRTUAL_LIST_STATES};
+#[cfg(target_os = "macos")]
+use crate::windowing::{invalidate_window_raw, update_window_raw};
 use crate::renderer::raw_element_id;
 use crate::scroll_state::NativeScrollState;
 
@@ -23,7 +22,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             view.request_focus(id, window, cx);
             window.refresh();
         });
@@ -38,7 +37,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, cx| w.focus_next(cx));
+        return update_window_raw(&self.window, |_v, w, cx| w.focus_next(cx));
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::FocusNext);
         #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
@@ -50,7 +49,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, cx| w.focus_prev(cx));
+        return update_window_raw(&self.window, |_v, w, cx| w.focus_prev(cx));
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::FocusPrevious);
         #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
@@ -62,7 +61,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(None);
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|view, window, _cx| {
+        return update_window_raw(&self.window, |view, window, _cx| {
             view.focused_element_id(window).map(|id| id as f64)
         });
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -82,7 +81,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             view.focus_next_within(id, window, cx);
             cx.notify();
             window.refresh();
@@ -99,7 +98,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             view.focus_previous_within(id, window, cx);
             cx.notify();
             window.refresh();
@@ -121,7 +120,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             view.window_key_down = key_down;
             view.window_key_up = key_up;
             view.window_key_event_id = event_id;
@@ -143,7 +142,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(|_v, w, _cx| w.blur());
+        return update_window_raw(&self.window, |_v, w, _cx| w.blur());
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::Blur);
         #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
@@ -156,7 +155,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             view.set_selection_change_listener(enabled, event_id);
             cx.notify();
             window.refresh();
@@ -197,7 +196,7 @@ impl EmbeddedKazumiGXRenderer {
                     }
                 });
             }
-            return invalidate_window_raw();
+            return invalidate_window_raw(&self.window);
         }
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ScrollTo {
@@ -236,7 +235,7 @@ impl EmbeddedKazumiGXRenderer {
                     }
                 });
             }
-            return invalidate_window_raw();
+            return invalidate_window_raw(&self.window);
         }
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ScrollToItem { id, index, offset });
@@ -250,7 +249,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             if view.scroll_element_into_view(id) {
                 cx.notify();
                 window.refresh();
@@ -343,7 +342,7 @@ impl EmbeddedKazumiGXRenderer {
         {
             let moved = crate::scroll_state::scroll_to_by_id(&scroll_id, x, y);
             if moved {
-                invalidate_window_raw()?;
+                invalidate_window_raw(&self.window)?;
             }
             return Ok(moved);
         }
@@ -363,7 +362,7 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             let now = view.clock.now();
             if crate::motion_values::set_motion_value(&id, value, now) {
                 cx.notify();
@@ -395,7 +394,7 @@ impl EmbeddedKazumiGXRenderer {
             );
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             let now = view.clock.now();
             let res = crate::motion_values::animate_motion_value(&id, &spec_json, now);
             if res.is_ok() {
@@ -426,7 +425,7 @@ impl EmbeddedKazumiGXRenderer {
             .map(|_| ());
         }
         #[cfg(target_os = "macos")]
-        return update_window_raw(move |view, window, cx| {
+        return update_window_raw(&self.window, move |view, window, cx| {
             let now = view.clock.now();
             let res = crate::motion_values::configure_motion_value(&id, &config_json, now);
             if matches!(res, Ok(true)) {

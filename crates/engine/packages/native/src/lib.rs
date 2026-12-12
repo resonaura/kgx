@@ -37,6 +37,9 @@ mod renderer;
 // These modules add methods to `KazumiGXRenderer`, after napi expands its class name.
 #[cfg(feature = "napi-binding")]
 mod launch;
+// Any number of windows per process (K9.10a); adds window control to `KazumiGXRenderer`.
+#[cfg(any(target_os = "macos", feature = "napi-binding"))]
+mod windowing;
 #[cfg(any(target_os = "macos", feature = "napi-binding", test))]
 #[cfg_attr(not(feature = "napi-binding"), allow(dead_code))]
 mod menu_bar;

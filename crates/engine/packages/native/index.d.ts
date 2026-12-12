@@ -271,6 +271,22 @@ export declare class KazumiGXRenderer {
    */
   onOpenUrls(callback: ((urls: string[]) => void) | null): void
   /**
+   * Close this renderer's window; other windows stay open. Returns false when it was not
+   * open. The app quits with its last window unless `setKeepRunning(true)` was called.
+   */
+  closeWindow(): boolean
+  /**
+   * Whether this renderer's window is open: false before `init` and after it closed, by the
+   * user or by `closeWindow`.
+   */
+  isWindowOpen(): boolean
+  /**
+   * Keep the app running after its last window closes (true), or quit with it (false, the
+   * default). On Windows and Linux every window has its own UI thread and the process runs
+   * on regardless, so this changes nothing there.
+   */
+  setKeepRunning(keep: boolean): void
+  /**
    * Replace the macOS menu bar with menus that `@kgx/app` validated and
    * sent as JSON, and their accelerators. Other systems have no menu bar
    * for the engine to fill, so this throws there; `@kgx/ui` draws it.

@@ -469,6 +469,19 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
       bundling for both engines; Expo modules for iOS and Android. Done when one example module
       per language loads on the native engine and Electron on macOS; other OSes NOT VERIFIED
       until run there.
+      Owner, 2026-12-12: ResoStage (a C++/JUCE core, Objective-C helpers, plug-in editors, UDP
+      telemetry) must feel at home. So, on top of loading:
+  - [ ] K9.5a One interface, every side: a module declares its API once (TypeScript types read by
+        the catalogue IDL), and KGX generates the TypeScript facade and the native stubs (C++
+        header, Rust trait, Swift protocol, C# interface); no hand-written glue on either side.
+  - [ ] K9.5b The hot path: zero-copy buffers (audio blocks, meters, frames) shared with
+        JavaScript, calls from native threads queued onto the JS thread, streams with
+        backpressure, and cancellation; measured against koffi and napi.
+  - [ ] K9.5c Native views in KGX windows: a module's `NSView`/`HWND`/X11 or Wayland surface
+        (a JUCE or VST/AU plug-in editor) hosted inside a KGX layout node that sizes, clips and
+        focuses it.
+  - [ ] K9.5d The same module from both engines, from the runtime's languages (K9.1) and as a
+        sidecar (K9.7) without changing it; rebuild-and-reload in `kgx dev`.
 - [ ] K9.6 `@kgx/ipc` (ADR 0007 §6): Unix sockets, named pipes, TCP, WebSocket; framing,
       request/response, events, streams, cancellation, backpressure; UDP unicast, broadcast and
       multicast with telemetry and discovery helpers; owner-only sockets and per-launch tokens;
@@ -488,6 +501,27 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
       official tools for dmg, pkg, rpm, NSIS, MSI, MSIX and signing; the legacy packager as a
       backend; a temporary electron-builder backend until each format has its own. Golden tests
       for every backend; a format counts only after it installs, launches and uninstalls on its OS.
+- [~] K9.10 Windows from the main process (owner, 2026-12-12): any number of windows, created in a
+  line and driven from the main process, on every engine and from every language.
+  - [~] K9.10a The native engine opens any number of windows in one process and closes any of
+    them on request; a window the user closes is reported to its owner, and the app quits
+    with its last window unless told to keep running. Today `EmbeddedKazumiGXRenderer` and
+    the napi renderer hold one window per process on macOS (one thread-local window) and
+    cannot close it.
+  - [ ] K9.10b `openWindow(<View/>, options)` in `@kgx/react` returns a handle (render, title,
+        focus, minimize, close, `closed`), and a declarative `<Window>` renders its children in
+        another window while sharing the main tree's state and context; a window list, focus
+        order and remembered position and size.
+  - [ ] K9.10c `@kgx/app`'s window service for many windows (`windows.open`, `list`, `current`),
+        with the Electron adapter at parity (a `BrowserWindow` per KGX window, the same calls).
+  - [ ] K9.10d Parent and child windows, modal sheets, per-window menus, always-on-top and
+        utility panels (a virtual keyboard, a plug-in editor beside the main window).
+- [ ] K9.11 Any number of instances at once (owner, 2026-12-12): several processes of one app side
+      by side (single instance stays opt-in), each with its own data directory, sockets, ports
+      and locks keyed by an instance id, never a fixed port or a shared lock file; several
+      runtimes in one process (`kgx_runtime_create` again and again, isolated); native-engine
+      and Electron instances together. Done when a test starts three instances at once and each
+      runs, saves and quits on its own.
 - [~] K9.1 Every component in every language (ADR 0006): the runtime with the catalogue bundled.
   Owner, 2026-12-12: taken up next; the fastest option with every feature and legacy targets,
   TypeScript the only source. ADR 0006 revised: bytecode bundles, in process
@@ -500,10 +534,8 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
         poll frames, destroy); `host-legacy`'s `@kgx/native` bridge (`kazumigx_bridge.rs`,
         `kazumigx_shim.js`) moved into a crate both use instead of copied; the bundle compiled to
         bytecode; the conformance cases rerun from a C host.
-  - [ ] K9.1b4 Windows: the native engine opens several windows in one process and closes one
-        on request. Found 2026-12-12: `EmbeddedKazumiGXRenderer` holds one window per process
-        (a TODO for multi-window in `embedded/mod.rs`) and a window closes only by the user. A
-        root's `window` then maps to one window; a real window on macOS.
+  - [ ] K9.1b4 Roots in windows: each mounted root opens its own window through K9.10, any
+        number at once; `unmount` closes it and a window the user closes reports `closed`.
   - [ ] K9.1c Python first: generated builders, a state layer, the sidecar launcher, examples
         (counter, form, table, live chart); pytest plus a real window on macOS.
   - [ ] K9.1d C#, Go, C++ and Rust from the same catalogue, one example each.
