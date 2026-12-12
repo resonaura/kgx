@@ -492,12 +492,18 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
   Owner, 2026-12-12: taken up next; the fastest option with every feature and legacy targets,
   TypeScript the only source. ADR 0006 revised: bytecode bundles, in process
   first, QuickJS-ng then Hermes.
-  - [ ] K9.1b2 The in-process runtime: `host-legacy`'s QuickJS-ng integration as a library
-        behind `kgx_c` (`kgx_runtime_*`: create, send a frame, poll frames, destroy), the
-        catalogue components and `@kgx/app` services bundled and compiled to bytecode, and the
-        protocol conformance cases rerun through the C ABI from a C or Rust host.
-  - [ ] K9.1b3 Windows on the native engine: a root's `window` opens a KGX window through
-        `EmbeddedKazumiGXRenderer` in the same process; a real window on macOS.
+  - [ ] K9.1b2 The runtime bundle: `@kgx/runtime`, the catalogue components, `@kgx/app`
+        services and `@kgx/react` surfaces in one script (Bun build, no Node APIs), a frame
+        transport (length-prefixed MessagePack over stdio) so the conformance cases run through
+        bytes, and headless surfaces on the native test renderer.
+  - [ ] K9.1b3 In process: QuickJS-ng behind `kgx_c` (`kgx_runtime_*`: create, send a frame,
+        poll frames, destroy); `host-legacy`'s `@kgx/native` bridge (`kazumigx_bridge.rs`,
+        `kazumigx_shim.js`) moved into a crate both use instead of copied; the bundle compiled to
+        bytecode; the conformance cases rerun from a C host.
+  - [ ] K9.1b4 Windows: the native engine opens several windows in one process and closes one
+        on request. Found 2026-12-12: `EmbeddedKazumiGXRenderer` holds one window per process
+        (a TODO for multi-window in `embedded/mod.rs`) and a window closes only by the user. A
+        root's `window` then maps to one window; a real window on macOS.
   - [ ] K9.1c Python first: generated builders, a state layer, the sidecar launcher, examples
         (counter, form, table, live chart); pytest plus a real window on macOS.
   - [ ] K9.1d C#, Go, C++ and Rust from the same catalogue, one example each.

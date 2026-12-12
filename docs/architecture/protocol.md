@@ -74,6 +74,7 @@ every problem comes back as an `error` carrying the root, sequence or id it coul
 
 ## Not yet
 
-The bytecode bundle and the QuickJS-ng runtime behind `kgx_c` (K9.1b2), windows on the native
-engine (K9.1b3), binary attachments and shared memory for large payloads, and the sidecar
-transport (K9.1e).
+The runtime bundle and a byte transport (K9.1b2), QuickJS-ng behind `kgx_c` (K9.1b3), and
+windows on the native engine (K9.1b4: the engine opens one window per process today, and only
+the user closes it). Binary attachments and shared memory for large payloads come with the
+measurements in K9.1e.
