@@ -45,17 +45,42 @@ describe('menu and tray validation', () => {
     expect(
       parseAppMenu([
         { type: 'role', role: 'editMenu' },
-        { id: 'n', label: 'New', accelerator: 'CmdOrCtrl+Shift+N' },
+        {
+          type: 'submenu',
+          label: 'File',
+          items: [
+            { id: 'n', label: 'New', accelerator: 'CmdOrCtrl+Shift+N' },
+            { type: 'role', role: 'quit' },
+          ],
+        },
       ]),
     ).toEqual([
       { type: 'role', role: 'editMenu', label: undefined },
-      { type: 'item', id: 'n', label: 'New', enabled: undefined, accelerator: 'CmdOrCtrl+Shift+N' },
+      {
+        type: 'submenu',
+        label: 'File',
+        enabled: undefined,
+        items: [
+          {
+            type: 'item',
+            id: 'n',
+            label: 'New',
+            enabled: undefined,
+            accelerator: 'CmdOrCtrl+Shift+N',
+          },
+          { type: 'role', role: 'quit', label: undefined },
+        ],
+      },
     ]);
+    const file = (item: unknown) => [{ type: 'submenu', label: 'File', items: [item] }];
     for (const menu of [
-      [{ type: 'role', role: 'toggleDevTools' }],
-      [{ type: 'role', role: 'quit', id: 'q' }],
-      [{ id: 'n', label: 'New', accelerator: 'Cmd N' }],
-      [{ id: 'n', label: 'New', accelerator: 'x'.repeat(MENU_LIMITS.accelerator + 1) }],
+      [{ id: 'n', label: 'New' }],
+      [{ type: 'separator' }],
+      [{ type: 'role', role: 'quit' }],
+      file({ type: 'role', role: 'toggleDevTools' }),
+      file({ type: 'role', role: 'quit', id: 'q' }),
+      file({ id: 'n', label: 'New', accelerator: 'Cmd N' }),
+      file({ id: 'n', label: 'New', accelerator: 'x'.repeat(MENU_LIMITS.accelerator + 1) }),
     ])
       expect(() => parseAppMenu(menu)).toThrow('Invalid menu.');
   });

@@ -2,7 +2,7 @@
 import { nodeFileDialogs } from './files.js';
 import type { TryAcquireLock } from './instance.js';
 import { nativeLifecycle } from './lifecycle.js';
-import { nativeShell } from './shell.js';
+import { nativeShell, type NativeMenuRenderer } from './shell.js';
 import type { SecondLaunch } from '../port/lifecycle.js';
 import { currentPlatform, registerCapabilities, type PlatformInfo } from '../platform.js';
 import {
@@ -31,7 +31,7 @@ import {
  * depend on `@kgx/native`. A renderer without some of them (the engine's test renderer has no
  * window chrome or notifications) gets those services reported as unsupported.
  */
-export interface NativeAppRenderer {
+export interface NativeAppRenderer extends NativeMenuRenderer {
   setWindowTitle?(title: string): void;
   activateWindow?(): void;
   minimizeWindow?(): void;
@@ -314,7 +314,7 @@ export function createNativeAppHost(options: NativeAppOptions): NativeAppHost {
     exit: options.exit ?? ((code) => process.exit(code)),
     quitTimeoutMs: options.quitTimeoutMs ?? 5_000,
   });
-  const shellServices = nativeShell(platform);
+  const shellServices = nativeShell(renderer, platform);
   const host: NativeAppHost = {
     platform,
     window: windowService(renderer, platform),

@@ -85,6 +85,7 @@
     "check:electron": "node verify/run.ts",
     "check:web": "pnpm build && node verify/run.ts web",
     "check:mobile": "pnpm build && node verify/bundle.ts",
+    "check:native": "pnpm build && node verify/native.ts",
     "typecheck:mobile": "tsc -p tsconfig.mobile.json"
   },
   "peerDependencies": {

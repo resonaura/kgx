@@ -63,7 +63,10 @@ export type AppMenuEntry =
 
 export interface ApplicationMenuService {
   readonly support: Support;
-  /** Replaces the menu bar (macOS) or the window menu; top-level entries are submenus. */
+  /**
+   * Replaces the menu bar (macOS) or the window's menu. The top level holds submenus and the
+   * `appMenu`, `editMenu` and `windowMenu` roles only.
+   */
   set(menus: readonly AppMenuEntry[]): Promise<void>;
   /** The id of each item the reader chooses; returns unsubscribe. */
   onSelect(listener: (id: string) => void): () => void;
@@ -161,8 +164,22 @@ export function parseMenu(value: unknown, depth = 1): MenuEntry[] {
   });
 }
 
+const MENU_BAR_ROLES: readonly MenuRole[] = ['appMenu', 'editMenu', 'windowMenu'];
+
 /** Validates an application menu: roles and accelerators besides what `parseMenu` takes. */
 export function parseAppMenu(value: unknown, depth = 1): AppMenuEntry[] {
+  const entries = parseAppMenuLevel(value, depth);
+  if (depth === 1)
+    for (const entry of entries)
+      if (
+        entry.type !== 'submenu' &&
+        !(entry.type === 'role' && MENU_BAR_ROLES.includes(entry.role))
+      )
+        invalidMenu();
+  return entries;
+}
+
+function parseAppMenuLevel(value: unknown, depth: number): AppMenuEntry[] {
   return list(value, depth).map((raw): AppMenuEntry => {
     const kind: unknown = raw && typeof raw === 'object' ? Reflect.get(raw, 'type') : undefined;
     if (kind === 'role') {

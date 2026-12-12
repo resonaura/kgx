@@ -68,8 +68,9 @@ app.power.onChange((event) => event === 'suspend' && pauseSync()); // also resum
 Menus are validated before anything is built: known roles only, plain accelerators, at most 64
 items a level and four levels. Context menus are not a host service: `@kgx/ui` draws its own
 `ContextMenu` on every engine. Electron supports all three, given `Menu`, `Tray`, `nativeImage`
-and `powerMonitor` in `createElectronMainHost({ electron })`; the native engine and the web do
-not yet. Design: `docs/architecture/shell.md`.
+and `powerMonitor` in `createElectronMainHost({ electron })`. The native engine fills the macOS
+menu bar (`pnpm check:native` opens a real window); it has no menu on Windows and Linux, tray or
+power events yet, and neither has the web. Design: `docs/architecture/shell.md`.
 
 ### Portable file dialogs
 

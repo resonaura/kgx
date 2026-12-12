@@ -10,8 +10,9 @@ Like every service they report `support` and throw `UnsupportedError` when unsup
   popup for existing callers only (owner, 2026-12-11).
 - **The application menu is native where the OS has one.** macOS shows it in the menu bar;
   Electron on Windows and Linux shows it at the top of the window, and in the global menu on
-  Linux desktops that export one. The native engine will do the same (K9.2d2b): AppKit on macOS,
-  the global menu where a Linux desktop has a registrar, otherwise drawn at the top of the window.
+  Linux desktops that export one. The native engine fills the macOS menu bar; on Windows and Linux
+  it will draw the menu at the top of the window, and use the global menu where a Linux desktop
+  has a registrar (K9.2d2b2, K9.2d2b3).
 - **Menus are data.** An entry is an item (`id`, `label`, `enabled`, and in the application menu
   an `accelerator`), a separator, a submenu or, in the application menu only, a standard role
   (`appMenu`, `editMenu`, `quit`, `copy`…). Choices come back as ids through `onSelect`; no
@@ -37,12 +38,31 @@ forwards menu choices, tray clicks and power events to the renderer.
 
 ## Other engines
 
-| Engine        | applicationMenu        | tray      | power                |
-| ------------- | ---------------------- | --------- | -------------------- |
-| Electron      | supported              | supported | supported            |
-| Native engine | standard menu only yet | not yet   | not yet              |
-| Web           | none in a page         | none      | not exposed to pages |
-| Mobile        | no menu bar            | no tray   | not wired yet        |
+| Engine        | applicationMenu | tray      | power                |
+| ------------- | --------------- | --------- | -------------------- |
+| Electron      | supported       | supported | supported            |
+| Native engine | macOS menu bar  | not yet   | not yet              |
+| Web           | none in a page  | none      | not exposed to pages |
+| Mobile        | no menu bar     | no tray   | not wired yet        |
+
+## Native engine (macOS)
+
+`@kgx/app` sends the validated menu as JSON to `KazumiGXRenderer.setApplicationMenu`
+(`crates/engine/packages/native/src/menu_bar/`), which checks it again and builds `kgx` menus:
+
+- an item becomes a `MenuChoice { id }` action; its accelerator becomes a key binding, which is
+  where the engine reads the key equivalent from. Replacing the menu removes the old bindings;
+- a disabled item gets an action nothing handles: AppKit validates every item, and the engine
+  enables any action that has a handler, whatever the item's `disabled` flag says;
+- roles map to the engine's own actions (Quit, Hide, Minimize…), About and Bring All to Front to
+  AppKit. Edit roles carry no key equivalent, which would take cmd-c from the window before text
+  selection and inputs see it; chosen from the menu, they type the shortcut into the active
+  window. So the Edit menu shows no shortcuts;
+- macOS appends AutoFill, Start Dictation and Emoji & Symbols (with hidden alternates) to a menu
+  named Edit, and the window list to the one named Window: a relabelled Window menu loses it.
+
+`onApplicationMenu` delivers the ids. A `@kgx/native` build without these methods reports the
+service unsupported.
 
 ## Evidence (2026-12-11)
 
@@ -54,5 +74,11 @@ forwards menu choices, tray clicks and power events to the renderer.
   lock event emitted on Electron's `powerMonitor` reaches the renderer. Menu clicks go through
   Electron's own `MenuItem.click`, not a pointer.
 
-NOT VERIFIED: Electron on Windows and Linux (window menu bar, Linux global menu, tray hosts),
+- `pnpm --filter @kgx/app check:native`, a real engine window on macOS: the menu bar read back
+  from AppKit holds the roles and items given, the accelerator as key equivalent, a greyed item
+  without its shortcut and a greyed submenu; an item chosen with AppKit's
+  `performActionForItemAtIndex:` reaches JavaScript by its id; a replaced menu drops the old one.
+  The engine was built locally with `kgx_platform/runtime_shaders` (no Metal compiler here).
+
+NOT VERIFIED: a pointer or a shortcut choosing a native item; Electron on Windows and Linux (window menu bar, Linux global menu, tray hosts),
 real sleep, lock and power-source changes, a pointer opening the tray menu.

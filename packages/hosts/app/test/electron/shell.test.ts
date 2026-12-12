@@ -117,10 +117,12 @@ describe('Electron application menu, tray and power', () => {
   it('refuses unknown roles, keys and accelerators before building a menu', async () => {
     const shell = shellApis();
     const app = await fixture({ shell: shell.apis });
+    const file = (item: unknown) => [{ type: 'submenu', label: 'File', items: [item] }];
     for (const menu of [
-      [{ type: 'role', role: 'toggleDevTools' }],
-      [{ id: 'a', label: 'A', accelerator: 'Cmd+<script>' }],
-      [{ id: 'a', label: 'A', click: 'x' }],
+      file({ type: 'role', role: 'toggleDevTools' }),
+      file({ id: 'a', label: 'A', accelerator: 'Cmd+<script>' }),
+      file({ id: 'a', label: 'A', click: 'x' }),
+      [{ id: 'a', label: 'A' }],
     ])
       await expect(app.host.applicationMenu.set(menu as never)).rejects.toThrow('Invalid menu');
     expect(shell.built).toEqual([]);
