@@ -64,6 +64,23 @@ forwards menu choices, tray clicks and power events to the renderer.
 `onApplicationMenu` delivers the ids. A `@kgx/native` build without these methods reports the
 service unsupported.
 
+## Linux global menu bars
+
+`@kgx/platform-desktop` carries a small D-Bus client (`src/dbus/`: EXTERNAL login, the wire
+format, calls, signals, exported objects) and `openSystemMenuBar`. That serves the menu as
+Canonical DBusMenu (`com.canonical.dbusmenu`, version 3) and registers it with
+`com.canonical.AppMenu.Registrar`, which GNOME Shell extensions such as YuzuOS, KDE Plasma and
+vala-panel read. It runs in a Node process, so Electron's main process and the native engine's
+process share it (wiring: K9.2d2b3b, K9.2d2b3c):
+
+- the window id is the X11 id where there is one; on native Wayland it is
+  `processMenuWindowId()`, above every X11 id and one per process, which registrars match to the
+  window by the registering connection's process (YuzuOS does);
+- a registrar that leaves takes the registration along: the menu bar reports `shown` false and
+  registers again with the next one. While `shown`, the window need not draw its own menu bar;
+- ids are never reused across menus, so a click on an item of an older menu reaches nothing, and
+  items inside a disabled submenu cannot be chosen.
+
 ## Evidence (2026-12-11)
 
 - Unit tests: validation, every Electron service on fakes through the bridge; four mutations
@@ -80,5 +97,11 @@ service unsupported.
   `performActionForItemAtIndex:` reaches JavaScript by its id; a replaced menu drops the old one.
   The engine was built locally with `kgx_platform/runtime_shaders` (no Metal compiler here).
 
-NOT VERIFIED: a pointer or a shortcut choosing a native item; Electron on Windows and Linux (window menu bar, Linux global menu, tray hosts),
+- D-Bus: the Hello call matches bytes laid out by hand from the specification; a big-endian
+  message decodes; the connection, the exporter and registrar handover run against a stand-in bus
+  on a Unix socket. CI's Linux job runs `test/dbus/session.test.ts` under `dbus-run-session`:
+  GLib's `gdbus` reads the layout, clicks items and introspects; registrars come and go.
+
+NOT VERIFIED: a pointer or a shortcut choosing a native item; a real global menu bar (YuzuOS,
+Plasma) showing the exported menu; Electron on Windows and Linux (window menu bar, Linux global menu, tray hosts),
 real sleep, lock and power-source changes, a pointer opening the tray menu.

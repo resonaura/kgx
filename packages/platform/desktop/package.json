@@ -4,7 +4,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "sideEffects": false,
-  "description": "Desktop OS services for KazumiGX hosts: clipboard, open/save dialogs, native context menus, single-instance ownership, AppKit quit hooks, OS keyring.",
+  "description": "Desktop OS services for KazumiGX hosts: clipboard, open/save dialogs, native context menus, single-instance ownership, AppKit quit hooks, OS keyring, a D-Bus client and the Linux global application menu.",
   "exports": {
     ".": {
       "types": "./src/index.ts",

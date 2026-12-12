@@ -98,7 +98,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             pkg-config libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
-            libxcb1-dev libasound2-dev libfontconfig1-dev libssl-dev libvulkan-dev
+            libxcb1-dev libasound2-dev libfontconfig1-dev libssl-dev libvulkan-dev \
+            dbus libglib2.0-bin
       - name: Rust toolchain
         run: |
           channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
@@ -133,6 +134,11 @@ jobs:
         run: pnpm --filter @kgx/native run build
       - name: Unit tests
         run: pnpm test
+      - name: Application menu on a real D-Bus session bus, read with gdbus
+        run: |
+          dbus-run-session -- env KGX_DBUS_TEST=1 \
+            pnpm exec vitest run packages/platform/desktop/test/dbus/session.test.ts | tee dbus-test.log
+          grep -Eq 'Tests +1 passed' dbus-test.log
 
   engine-and-templates:
     needs: wasm
