@@ -141,6 +141,41 @@ fn single_line_text(text: &str) -> String {
     text.replace("\r\n", " ").replace(['\r', '\n'], " ")
 }
 
+fn parse_text_input_type(raw: &str) -> kgx::TextInputType {
+    match raw {
+        "password" => kgx::TextInputType::Password,
+        "email" => kgx::TextInputType::Email,
+        "url" => kgx::TextInputType::Url,
+        "tel" => kgx::TextInputType::Tel,
+        "search" => kgx::TextInputType::Search,
+        "number" => kgx::TextInputType::Number,
+        "date" => kgx::TextInputType::Date,
+        "time" => kgx::TextInputType::Time,
+        "datetime-local" => kgx::TextInputType::DateTimeLocal,
+        _ => kgx::TextInputType::Text,
+    }
+}
+
+/// Maps a UTF-8 byte offset in `content` to the byte/char index in an
+/// ASCII single-byte-per-char mask string (`"o".repeat(chars)`).
+fn content_offset_to_mask_offset(content: &str, byte_offset: usize) -> usize {
+    let clamped = byte_offset.min(content.len());
+    content
+        .char_indices()
+        .take_while(|(idx, _)| *idx < clamped)
+        .count()
+}
+
+/// Maps an index in the mask string back to the corresponding UTF-8 byte
+/// offset in `content`.
+fn mask_offset_to_content_offset(content: &str, mask_index: usize) -> usize {
+    content
+        .char_indices()
+        .nth(mask_index)
+        .map(|(idx, _)| idx)
+        .unwrap_or(content.len())
+}
+
 pub fn init(cx: &mut App) {
     let word_navigation_uses_alt = word_navigation_uses_alt();
     let bind_paste_shortcut = !cfg!(all(target_arch = "wasm32", target_os = "unknown"));
@@ -309,6 +344,12 @@ struct TextEditorElement {
     value: String,
     placeholder: String,
     read_only: bool,
+    input_type: String,
+    auto_complete: Option<String>,
+    input_mode: Option<String>,
+    field_name: Option<String>,
+    spell_check: Option<bool>,
+    auto_capitalize: Option<String>,
     min_rows: usize,
     max_rows: usize,
     last_prop_value: Option<String>,
@@ -323,6 +364,12 @@ impl TextEditorElement {
             value: String::new(),
             placeholder: String::new(),
             read_only: false,
+            input_type: String::new(),
+            auto_complete: None,
+            input_mode: None,
+            field_name: None,
+            spell_check: None,
+            auto_capitalize: None,
             min_rows: 1,
             max_rows: if multiline { 10 } else { 1 },
             last_prop_value: None,
@@ -349,6 +396,13 @@ impl CustomElement for TextEditorElement {
         let emits_key_up = ctx.events.contains("keyUp");
         let callback = ctx.event_callback.clone();
 
+        let aria_label = ctx
+            .props
+            .get("aria-label")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+
         let state = self
             .state
             .get_or_insert_with(|| {
@@ -356,6 +410,13 @@ impl CustomElement for TextEditorElement {
                 let placeholder = self.placeholder.clone();
                 let multiline = self.multiline;
                 let read_only = self.read_only;
+                let input_type = self.input_type.clone();
+                let auto_complete = self.auto_complete.clone();
+                let input_mode = self.input_mode.clone();
+                let field_name = self.field_name.clone();
+                let spell_check = self.spell_check;
+                let auto_capitalize = self.auto_capitalize.clone();
+                let aria_label_init = aria_label.clone();
                 let min_rows = self.min_rows;
                 let max_rows = self.max_rows;
                 let caret_color = self.theme.caret;
@@ -375,6 +436,13 @@ impl CustomElement for TextEditorElement {
                     placeholder: placeholder.into(),
                     multiline,
                     read_only,
+                    input_type,
+                    auto_complete,
+                    input_mode,
+                    field_name,
+                    spell_check,
+                    auto_capitalize,
+                    aria_label: aria_label_init,
                     min_rows,
                     max_rows,
                     selected_range: cursor..cursor,
@@ -390,11 +458,13 @@ impl CustomElement for TextEditorElement {
                     last_lines: Vec::new(),
                     line_starts: vec![0],
                     last_bounds: None,
+                    last_ime_sync: None,
                     line_height: px(20.0),
                     font_size: px(16.0),
                     content_height: 20.0,
                     content_width: 0.0,
                     display_is_placeholder: false,
+                    text_color: kgx::rgba(0xffffffff).into(),
                     caret_color,
                     blink_anchor: cx.background_executor().now(),
                     blink_task: None,
@@ -418,6 +488,16 @@ impl CustomElement for TextEditorElement {
             state.emits_key_up = emits_key_up;
             state.placeholder = self.placeholder.clone().into();
             state.read_only = self.read_only;
+            if state.input_type != self.input_type {
+                state.input_type = self.input_type.clone();
+                cx.notify();
+            }
+            state.auto_complete = self.auto_complete.clone();
+            state.input_mode = self.input_mode.clone();
+            state.field_name = self.field_name.clone();
+            state.spell_check = self.spell_check;
+            state.auto_capitalize = self.auto_capitalize.clone();
+            state.aria_label = aria_label;
             state.min_rows = self.min_rows.max(1);
             state.max_rows = self.max_rows.max(state.min_rows);
             if state.caret_color != self.theme.caret {
@@ -469,7 +549,8 @@ impl CustomElement for TextEditorElement {
             kgx::Role::TextInput
         };
         editor = crate::accessibility::apply_accessibility(editor, ctx.props, Some(default_role));
-        if ctx.props.get("aria-valuetext").is_none() && !self.value.is_empty() {
+        let is_password = !self.multiline && self.input_type == "password";
+        if ctx.props.get("aria-valuetext").is_none() && !self.value.is_empty() && !is_password {
             editor = editor.aria_value(self.value.clone());
         }
         if !self.placeholder.is_empty() {
@@ -511,6 +592,38 @@ impl CustomElement for TextEditorElement {
             "value" => self.value = value.as_str().unwrap_or_default().to_string(),
             "placeholder" => self.placeholder = value.as_str().unwrap_or_default().to_string(),
             "readOnly" => self.read_only = value.as_bool().unwrap_or(false),
+            "inputType" => {
+                self.input_type = value
+                    .as_str()
+                    .unwrap_or_default()
+                    .trim()
+                    .to_ascii_lowercase()
+            }
+            "autoComplete" => {
+                self.auto_complete = value
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+            }
+            "inputMode" => {
+                self.input_mode = value
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+            }
+            "name" => {
+                self.field_name = value
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+            }
+            "spellCheck" => self.spell_check = value.as_bool(),
+            "autoCapitalize" => {
+                self.auto_capitalize = value
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+            }
             "minRows" => self.min_rows = value.as_u64().unwrap_or(1) as usize,
             "maxRows" => {
                 self.max_rows = value
@@ -528,6 +641,12 @@ impl CustomElement for TextEditorElement {
             "value",
             "placeholder",
             "readOnly",
+            "inputType",
+            "autoComplete",
+            "inputMode",
+            "name",
+            "spellCheck",
+            "autoCapitalize",
             "minRows",
             "maxRows",
             "theme",
@@ -637,6 +756,13 @@ struct TextEditorState {
     placeholder: SharedString,
     multiline: bool,
     read_only: bool,
+    input_type: String,
+    auto_complete: Option<String>,
+    input_mode: Option<String>,
+    field_name: Option<String>,
+    spell_check: Option<bool>,
+    auto_capitalize: Option<String>,
+    aria_label: Option<String>,
     min_rows: usize,
     max_rows: usize,
     selected_range: Range<usize>,
@@ -652,11 +778,13 @@ struct TextEditorState {
     last_lines: Vec<WrappedLine>,
     line_starts: Vec<usize>,
     last_bounds: Option<Bounds<Pixels>>,
+    last_ime_sync: Option<(Bounds<Pixels>, Range<usize>)>,
     line_height: Pixels,
     font_size: Pixels,
     content_height: f32,
     content_width: f32,
     display_is_placeholder: bool,
+    text_color: kgx::Hsla,
     caret_color: kgx::Hsla,
     blink_anchor: Instant,
     blink_task: Option<Task<()>>,
@@ -1070,7 +1198,30 @@ impl TextEditorState {
         self.replace_text_in_range(None, "", window, cx);
     }
 
+    fn is_password(&self) -> bool {
+        !self.multiline && self.input_type == "password"
+    }
+
+    fn content_offset_to_display(&self, offset: usize) -> usize {
+        if self.is_password() && !self.display_is_placeholder {
+            content_offset_to_mask_offset(&self.content, offset)
+        } else {
+            offset
+        }
+    }
+
+    fn display_offset_to_content(&self, display_offset: usize) -> usize {
+        if self.is_password() && !self.display_is_placeholder {
+            mask_offset_to_content_offset(&self.content, display_offset)
+        } else {
+            display_offset.min(self.content.len())
+        }
+    }
+
     fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
+        if self.is_password() {
+            return;
+        }
         if !self.selected_range.is_empty() {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
@@ -1079,7 +1230,7 @@ impl TextEditorState {
     }
 
     fn cut(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
-        if self.read_only || self.selected_range.is_empty() {
+        if self.read_only || self.selected_range.is_empty() || self.is_password() {
             return;
         }
         self.copy(&Copy, window, cx);
@@ -1142,6 +1293,7 @@ impl TextEditorState {
     }
 
     fn point_for_index(&self, index: usize) -> Option<Point<Pixels>> {
+        let index = self.content_offset_to_display(index);
         for (line_index, line) in self.last_lines.iter().enumerate() {
             let line_start = *self.line_starts.get(line_index)?;
             if index < line_start || index > line_start + line.len() {
@@ -1172,7 +1324,7 @@ impl TextEditorState {
                 let index = line
                     .closest_index_for_position(local, self.line_height)
                     .unwrap_or_else(|index| index);
-                return (line_start + index).min(self.content.len());
+                return self.display_offset_to_content(line_start + index);
             }
             y -= height;
         }
@@ -1375,44 +1527,68 @@ impl TextEditorState {
     }
 
     fn layout_text(&mut self, width: Pixels, style: &TextStyle, window: &mut Window) -> f32 {
+        let is_masked = self.is_password() && !self.content.is_empty();
         let (display, is_placeholder) = if self.content.is_empty() {
             (self.placeholder.clone(), true)
+        } else if is_masked {
+            // Shape an ASCII advance stand-in transparently so selection quads,
+            // caret coordinates, horizontal scrolling, and hit testing match
+            // the vector password dots painted in `EditorTextElement::paint`.
+            (SharedString::from("o".repeat(self.content.chars().count())), false)
         } else {
             (SharedString::from(self.content.clone()), false)
         };
         let rem_size = window.rem_size();
         let font_size = style.font_size.to_pixels(rem_size);
         self.font_size = font_size;
+        self.text_color = style.color;
         // Taffy measures after parent `with_text_style` is gone, so
         // `window.line_height()` is always 16×φ. Use the style captured during
         // request_layout instead.
         self.line_height = style.line_height_in_pixels(rem_size);
         let color = if is_placeholder {
             kgx::rgba(0x8f8f8fff).into()
+        } else if is_masked {
+            kgx::rgba(0x00000000).into()
         } else {
             style.color
         };
+        let underline_color = if is_masked { style.color } else { color };
         let run = |len: usize, underline: bool| TextRun {
             len,
             font: style.font(),
             color,
             background_color: None,
             underline: underline.then_some(UnderlineStyle {
-                color: Some(color),
+                color: Some(underline_color),
                 thickness: px(1.0),
                 wavy: false,
             }),
             strikethrough: None,
         };
         let runs = match self.marked_range.as_ref() {
-            Some(marked) if !is_placeholder => vec![
-                run(marked.start, false),
-                run(marked.len(), true),
-                run(display.len() - marked.end, false),
-            ]
-            .into_iter()
-            .filter(|run| run.len > 0)
-            .collect(),
+            Some(marked) if !is_placeholder => {
+                let start = if is_masked {
+                    content_offset_to_mask_offset(&self.content, marked.start)
+                } else {
+                    marked.start
+                }
+                .min(display.len());
+                let end = if is_masked {
+                    content_offset_to_mask_offset(&self.content, marked.end)
+                } else {
+                    marked.end
+                }
+                .clamp(start, display.len());
+                vec![
+                    run(start, false),
+                    run(end - start, true),
+                    run(display.len() - end, false),
+                ]
+                .into_iter()
+                .filter(|run| run.len > 0)
+                .collect()
+            }
             _ => vec![run(display.len(), false)],
         };
         let wrap_width = self.multiline.then_some(width);
@@ -1640,6 +1816,55 @@ impl EntityInputHandler for TextEditorState {
     fn accepts_text_input(&self, _: &mut Window, _: &mut Context<Self>) -> bool {
         !self.read_only
     }
+
+    fn text_input_configuration(
+        &mut self,
+        _: &mut Window,
+        _: &mut Context<Self>,
+    ) -> kgx::TextInputConfiguration {
+        let input_type = if self.multiline {
+            kgx::TextInputType::Multiline
+        } else {
+            parse_text_input_type(&self.input_type)
+        };
+        let is_password = input_type == kgx::TextInputType::Password;
+        let suggestions = self.spell_check.unwrap_or(!is_password);
+        let autocorrect = self.spell_check.unwrap_or(!is_password);
+        let autocapitalize = match self.auto_capitalize.as_deref() {
+            Some("words") => kgx::Autocapitalize::Words,
+            Some("sentences") => kgx::Autocapitalize::Sentences,
+            Some("characters") => kgx::Autocapitalize::Characters,
+            Some("none" | "off") => kgx::Autocapitalize::None,
+            _ if is_password
+                || matches!(
+                    input_type,
+                    kgx::TextInputType::Email | kgx::TextInputType::Url
+                ) =>
+            {
+                kgx::Autocapitalize::None
+            }
+            _ => kgx::Autocapitalize::Sentences,
+        };
+        let input_action = if input_type == kgx::TextInputType::Search {
+            kgx::TextInputAction::Search
+        } else if self.emits_submit {
+            kgx::TextInputAction::Done
+        } else {
+            kgx::TextInputAction::Unspecified
+        };
+        kgx::TextInputConfiguration {
+            suggestions,
+            autocorrect,
+            autocapitalize,
+            input_action,
+            input_type,
+            autocomplete: self.auto_complete.clone().map(SharedString::from),
+            input_mode: self.input_mode.clone().map(SharedString::from),
+            field_name: self.field_name.clone().map(SharedString::from),
+            placeholder: (!self.placeholder.is_empty()).then(|| self.placeholder.clone()),
+            aria_label: self.aria_label.clone().map(SharedString::from),
+        }
+    }
 }
 
 impl kgx::Render for TextEditorState {
@@ -1862,6 +2087,20 @@ impl kgx::Element for EditorTextElement {
             ElementInputHandler::new(bounds, self.input.clone()),
             cx,
         );
+        if focus_handle.is_focused(window) {
+            let needs_ime_sync = self.input.update(cx, |input, _| {
+                let key = (bounds, input.selected_range.clone());
+                if input.last_ime_sync.as_ref() != Some(&key) {
+                    input.last_ime_sync = Some(key);
+                    true
+                } else {
+                    false
+                }
+            });
+            if needs_ime_sync {
+                window.invalidate_character_coordinates();
+            }
+        }
         let input = self.input.clone();
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
             if phase == DispatchPhase::Bubble && event.pressed_button == Some(MouseButton::Left) {
@@ -1872,21 +2111,40 @@ impl kgx::Element for EditorTextElement {
             for quad in prepaint.selection.drain(..) {
                 window.paint_quad(quad);
             }
-            let (lines, line_height, scroll_top, scroll_left, display) =
-                self.input.update(cx, |input, _| {
-                    let display = if input.content.is_empty() {
-                        input.placeholder.clone()
-                    } else {
-                        input.content.clone().into()
-                    };
-                    (
-                        std::mem::take(&mut input.last_lines),
-                        input.line_height,
-                        input.scroll_top,
-                        input.scroll_left,
-                        display,
-                    )
-                });
+            let (
+                lines,
+                line_height,
+                font_size,
+                scroll_top,
+                scroll_left,
+                display,
+                masked_count,
+                text_color,
+            ) = self.input.update(cx, |input, _| {
+                let is_masked = input.is_password() && !input.content.is_empty();
+                let masked_count = if is_masked {
+                    input.content.chars().count()
+                } else {
+                    0
+                };
+                let display = if input.content.is_empty() {
+                    input.placeholder.clone()
+                } else if is_masked {
+                    SharedString::from("•".repeat(masked_count))
+                } else {
+                    input.content.clone().into()
+                };
+                (
+                    std::mem::take(&mut input.last_lines),
+                    input.line_height,
+                    input.font_size,
+                    input.scroll_top,
+                    input.scroll_left,
+                    display,
+                    masked_count,
+                    input.text_color,
+                )
+            });
             crate::text::log_painted_text(window, display);
             let mut y = bounds.top() - px(scroll_top);
             for line in &lines {
@@ -1901,6 +2159,32 @@ impl kgx::Element for EditorTextElement {
                 )
                 .ok();
                 y += height;
+            }
+            if masked_count > 0 {
+                if let Some(line) = lines.first() {
+                    let diameter = (f32::from(font_size) * 0.44).clamp(5.0, 9.0);
+                    let radius = diameter * 0.5;
+                    let base_x = f32::from(bounds.left()) - scroll_left;
+                    let center_y =
+                        f32::from(bounds.top()) - scroll_top + f32::from(line_height) * 0.5;
+                    let fallback_step = f32::from(font_size) * 0.55;
+                    for index in 0..masked_count {
+                        let x0 = line
+                            .position_for_index(index, line_height)
+                            .map(|p| f32::from(p.x))
+                            .unwrap_or(index as f32 * fallback_step);
+                        let x1 = line
+                            .position_for_index(index + 1, line_height)
+                            .map(|p| f32::from(p.x))
+                            .unwrap_or(x0 + fallback_step);
+                        let cx_pos = base_x + (x0 + x1) * 0.5;
+                        let dot = Bounds::new(
+                            point(px(cx_pos - radius), px(center_y - radius)),
+                            size(px(diameter), px(diameter)),
+                        );
+                        window.paint_quad(fill(dot, text_color).corner_radii(px(radius)));
+                    }
+                }
             }
             self.input.update(cx, |input, _| input.last_lines = lines);
             let caret_shown = self
@@ -2181,5 +2465,58 @@ mod tests {
         assert!(press_intent(1, true).arms_drag());
         assert!(!press_intent(2, false).arms_drag());
         assert!(!press_intent(3, false).arms_drag());
+    }
+
+    #[test]
+    fn password_mask_offsets_roundtrip_cyrillic_and_emoji() {
+        let secret = "пароль🔒!";
+        let offsets: Vec<usize> = secret
+            .char_indices()
+            .map(|(idx, _)| idx)
+            .chain(std::iter::once(secret.len()))
+            .collect();
+        for (char_ix, &byte_ix) in offsets.iter().enumerate() {
+            assert_eq!(content_offset_to_mask_offset(secret, byte_ix), char_ix);
+            assert_eq!(mask_offset_to_content_offset(secret, char_ix), byte_ix);
+        }
+        assert_eq!(
+            mask_offset_to_content_offset(secret, 99),
+            secret.len()
+        );
+    }
+
+    #[test]
+    fn parse_text_input_type_maps_known_and_unknown_types() {
+        assert_eq!(parse_text_input_type("password"), kgx::TextInputType::Password);
+        assert_eq!(parse_text_input_type("email"), kgx::TextInputType::Email);
+        assert_eq!(parse_text_input_type("search"), kgx::TextInputType::Search);
+        assert_eq!(parse_text_input_type("tel"), kgx::TextInputType::Tel);
+        assert_eq!(parse_text_input_type("url"), kgx::TextInputType::Url);
+        assert_eq!(parse_text_input_type("number"), kgx::TextInputType::Number);
+        assert_eq!(parse_text_input_type("date"), kgx::TextInputType::Date);
+        assert_eq!(parse_text_input_type("time"), kgx::TextInputType::Time);
+        assert_eq!(
+            parse_text_input_type("datetime-local"),
+            kgx::TextInputType::DateTimeLocal
+        );
+        assert_eq!(parse_text_input_type(""), kgx::TextInputType::Text);
+        assert_eq!(parse_text_input_type("unknown"), kgx::TextInputType::Text);
+    }
+
+    #[test]
+    fn semantic_input_props_are_stored_and_normalized() {
+        let mut input = TextEditorElement::new(false);
+        input.set_prop("inputType", serde_json::json!("  PASSWORD "));
+        input.set_prop("autoComplete", serde_json::json!("current-password"));
+        input.set_prop("inputMode", serde_json::json!("text"));
+        input.set_prop("name", serde_json::json!("account_password"));
+        input.set_prop("spellCheck", serde_json::json!(false));
+        input.set_prop("autoCapitalize", serde_json::json!("none"));
+        assert_eq!(input.input_type, "password");
+        assert_eq!(input.auto_complete.as_deref(), Some("current-password"));
+        assert_eq!(input.input_mode.as_deref(), Some("text"));
+        assert_eq!(input.field_name.as_deref(), Some("account_password"));
+        assert_eq!(input.spell_check, Some(false));
+        assert_eq!(input.auto_capitalize.as_deref(), Some("none"));
     }
 }

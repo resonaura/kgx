@@ -617,9 +617,47 @@ impl Platform for WebPlatform {
         if let Some(text) = item.text()
             && let Some(window) = web_sys::window()
         {
-            // Fire-and-forget; called synchronously inside the user's input
-            // event, which satisfies the browser's user-activation requirement.
-            drop(window.navigator().clipboard().write_text(&text));
+            let navigator = window.navigator();
+            let has_clipboard = js_sys::Reflect::get(&navigator, &"clipboard".into())
+                .ok()
+                .filter(|val| val.is_object())
+                .and_then(|clip| js_sys::Reflect::get(&clip, &"writeText".into()).ok())
+                .is_some_and(|f| f.is_function());
+            if has_clipboard {
+                // Fire-and-forget; called synchronously inside the user's input
+                // event, which satisfies the browser's user-activation requirement.
+                drop(navigator.clipboard().write_text(&text));
+                return;
+            }
+            // Fallback for non-HTTPS origins where `navigator.clipboard` is undefined.
+            if let Some(document) = window.document()
+                && let Some(body) = document.body()
+                && let Ok(el) = document.create_element("textarea")
+                && let Ok(textarea) = el.dyn_into::<web_sys::HtmlTextAreaElement>()
+            {
+                let prev_active = document
+                    .active_element()
+                    .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok());
+                textarea.set_value(&text);
+                let style = textarea.style();
+                let _ = style.set_property("position", "fixed");
+                let _ = style.set_property("top", "-9999px");
+                let _ = style.set_property("opacity", "0");
+                if body.append_child(&textarea).is_ok() {
+                    textarea.focus().ok();
+                    textarea.select();
+                    if let Ok(exec_fn) = js_sys::Reflect::get(&document, &"execCommand".into())
+                        && let Ok(func) = exec_fn.dyn_into::<js_sys::Function>()
+                    {
+                        let _ = func.call1(&document, &"copy".into());
+                    }
+                    let node: &web_sys::Element = textarea.as_ref();
+                    node.remove();
+                }
+                if let Some(prev) = prev_active {
+                    prev.focus().ok();
+                }
+            }
         }
     }
 

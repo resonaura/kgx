@@ -18,7 +18,6 @@ import { KgxIcon } from '../icons/lucide.js';
 import { Button } from '../kit/button.js';
 import { useControllable } from '../kit/controllable.js';
 import { Separator } from '../layout/separator.js';
-import { Tabs } from './tabs.js';
 
 export interface NavigationEntry {
   readonly id: string;
@@ -109,6 +108,7 @@ export function NavigationStack({
                     variant="ghost"
                     icon={<KgxIcon name="chevron-left" size={14} />}
                     onPress={pop}
+                    style={{ typography: { color: colorToken('accent') } }}
                   >
                     Back
                   </Button>
@@ -208,7 +208,9 @@ export function NavigationLink({
           children
         )}
       </Row>
-      <KgxIcon name="chevron-right" size={14} />
+      <Box ariaHidden style={{ opacity: 0.5, typography: { color: colorToken('textMuted') } }}>
+        <KgxIcon name="chevron-right" size={14} />
+      </Box>
     </Pressable>
   );
 }
@@ -344,142 +346,4 @@ export function NavigationSplitView({
   );
 }
 
-export interface TabViewItem {
-  readonly id: string;
-  readonly label: string;
-  readonly badge?: string | number;
-  readonly disabled?: boolean;
-  readonly content: React.ReactNode;
-}
-
-/** Tabbed or sidebar-adaptable multi-view container composing `@kgx/ui` `Tabs`. */
-export function TabView({
-  id,
-  items,
-  selection: controlled,
-  defaultSelection,
-  onSelectionChange,
-  tabViewStyle = 'automatic',
-  className,
-  style,
-}: {
-  readonly id?: string;
-  readonly items: readonly TabViewItem[];
-  readonly selection?: string;
-  readonly defaultSelection?: string;
-  readonly onSelectionChange?: (id: string) => void;
-  readonly tabViewStyle?: 'automatic' | 'sidebarAdaptable' | 'tabBarOnly';
-  readonly className?: string;
-  readonly style?: UiStyleSpec;
-}): React.ReactElement {
-  const initial = defaultSelection ?? items[0]?.id ?? '';
-  const orientation = tabViewStyle === 'sidebarAdaptable' ? 'vertical' : 'horizontal';
-  return (
-    <Tabs
-      id={id}
-      orientation={orientation}
-      selectedKey={controlled}
-      defaultSelectedKey={initial}
-      onSelectionChange={onSelectionChange}
-      className={className}
-      style={style}
-    >
-      <Tabs.List aria-label="Tab views">
-        {items.map((item) => (
-          <Tabs.Tab key={item.id} id={item.id} isDisabled={item.disabled}>
-            {item.badge !== undefined ? `${item.label} (${item.badge})` : item.label}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
-      {items.map((item) => (
-        <Tabs.Panel key={item.id} id={item.id}>
-          {item.content}
-        </Tabs.Panel>
-      ))}
-    </Tabs>
-  );
-}
-
-/** Trailing collapsible detail inspector pane paired alongside primary content. */
-export function Inspector({
-  id,
-  isPresented: controlledOpen,
-  defaultPresented = true,
-  onPresentedChange,
-  title = 'Inspector',
-  inspectorWidth = 260,
-  inspector,
-  className,
-  style,
-  children,
-}: {
-  readonly id?: string;
-  readonly isPresented?: boolean;
-  readonly defaultPresented?: boolean;
-  readonly onPresentedChange?: (open: boolean) => void;
-  readonly title?: string;
-  readonly inspectorWidth?: number;
-  readonly inspector: React.ReactNode;
-  readonly className?: string;
-  readonly style?: UiStyleSpec;
-  readonly children?: React.ReactNode;
-}): React.ReactElement {
-  const { theme } = useKgxUi();
-  const [open, setOpen] = useControllable(controlledOpen, defaultPresented, onPresentedChange);
-
-  return (
-    <Row
-      id={id}
-      align="stretch"
-      gapPx={0}
-      className={className}
-      dataKind="inspector"
-      style={composeStyles(
-        {
-          layout: { width: pct(100), overflow: 'hidden' },
-          material: new SolidMaterial(colorToken('surface')),
-          corners: corners(theme.palette.radii.card),
-          border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
-        },
-        style,
-      )}
-    >
-      <Stack gapPx={8} style={{ layout: { flexGrow: 1, minWidth: px(0), padding: insets(14) } }}>
-        <Row justify="end" style={{ layout: { width: pct(100) } }}>
-          <Button
-            size="sm"
-            variant={open ? 'secondary' : 'outline'}
-            icon={<KgxIcon name="info" size={14} />}
-            onPress={() => setOpen(!open)}
-          >
-            {open ? 'Hide Inspector' : 'Show Inspector'}
-          </Button>
-        </Row>
-        {children}
-      </Stack>
-      {open && (
-        <Stack
-          gapPx={8}
-          style={{
-            layout: { width: px(inspectorWidth), flexShrink: 0, padding: insets(12) },
-            material: new SolidMaterial(colorToken('surfaceSecondary')),
-            border: {
-              width: 0,
-              style: 'solid',
-              color: transparentColor,
-              sides: { left: { width: 1, color: colorToken('borderSubtle') } },
-            },
-          }}
-        >
-          <Row justify="between" align="center" style={{ layout: { width: pct(100) } }}>
-            <Text size={12.5} weight={600} tone="muted">
-              {title}
-            </Text>
-          </Row>
-          <Separator />
-          {inspector}
-        </Stack>
-      )}
-    </Row>
-  );
-}
+export { TabView, Inspector, type TabViewItem } from './tab-inspector.js';

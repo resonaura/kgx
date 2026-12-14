@@ -274,7 +274,7 @@ export function Section({
 
   const renderHeaderLabel = () =>
     typeof header === 'string' || typeof header === 'number' ? (
-      <Text size={12} weight={600} tone="muted">
+      <Text size={11.5} weight={600} tone="muted" style={{ typography: { letterSpacing: 0.4 } }}>
         {header}
       </Text>
     ) : (
@@ -286,10 +286,14 @@ export function Section({
     <Stack gapPx={0} style={{ layout: { width: pct(100) } }}>
       {items.map((child, idx) => (
         <React.Fragment key={React.isValidElement(child) && child.key != null ? child.key : idx}>
-          {idx > 0 && isGrouped && <Separator />}
+          {idx > 0 && isGrouped && (
+            <Box style={{ layout: { width: pct(100), padding: insets(0, 0, 0, 14) } }}>
+              <Separator />
+            </Box>
+          )}
           <Box
             style={{
-              layout: { width: pct(100), padding: isGrouped ? insets(8, 12) : insets(4, 0) },
+              layout: { width: pct(100), padding: isGrouped ? insets(10, 14) : insets(4, 0) },
             }}
           >
             {child}
@@ -357,11 +361,11 @@ export function Section({
       style={{ layout: { width: pct(100) } }}
     >
       {header !== undefined && (
-        <Box style={{ layout: { padding: insets(0, 4) } }}>{renderHeaderLabel()}</Box>
+        <Box style={{ layout: { padding: insets(0, 12) } }}>{renderHeaderLabel()}</Box>
       )}
       <Box style={containerStyle}>{body}</Box>
       {footer !== undefined && (
-        <Box style={{ layout: { padding: insets(0, 4) } }}>
+        <Box style={{ layout: { padding: insets(0, 12) } }}>
           {typeof footer === 'string' || typeof footer === 'number' ? (
             <Text size={11.5} tone="muted">
               {footer}

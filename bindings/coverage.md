@@ -5,10 +5,10 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 793; usable from other languages: 774.
-- Props, events and slots: 5533 cross; 190 are TypeScript-only.
+- Components: 807; usable from other languages: 788.
+- Props, events and slots: 5655 cross; 194 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
-- Named types: 258.
+- Named types: 261.
 
 ## TypeScript-only components
 
@@ -117,6 +117,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | EmojiPickerContent | `renderEmptyState` | a function that returns a value |
 | EmptyState | `render` | a function that returns a value |
 | Fieldset | `render` | a function that returns a value |
+| FileImporter | `onCompletion` | the argument file is file: the platform type File |
 | FileInput | `onFileChange` | the argument file is the platform type File |
 | FileTree | `expandedKeys` | the platform type Iterable |
 | FileTree | `defaultExpandedKeys` | the platform type Iterable |
@@ -176,6 +177,9 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | OutlineGroup | `onExpandedChange` | the argument ids is the platform type Set |
 | OutlineGroup | `renderRow` | a function that returns a value |
 | PhaseAnimator | `children` | a function that returns a value |
+| PhotosPicker | `selection` | file: the platform type File |
+| PhotosPicker | `defaultSelection` | file: the platform type File |
+| PhotosPicker | `onSelectionChange` | the argument items is file: the platform type File |
 | Popover | `scrollRef` | a React Ref |
 | Pressable | `pressableRef` | a React Ref |
 | PressableFeedback | `render` | a function that returns a value |

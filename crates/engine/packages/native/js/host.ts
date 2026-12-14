@@ -778,12 +778,17 @@ export interface HostProps {
   motion?: MotionProps
 }
 
-// Props for native text editor elements.
 export interface InputProps extends HostProps {
   /** External editor value. Native edits apply immediately and report through onChange. */
   value?: string
   placeholder?: string
   readOnly?: boolean
+  inputType?: string
+  autoComplete?: string
+  inputMode?: string
+  name?: string
+  spellCheck?: boolean
+  autoCapitalize?: string
   theme?: KazumiGXTheme
 }
 

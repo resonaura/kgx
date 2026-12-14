@@ -13578,6 +13578,150 @@
       "available": true
     },
     {
+      "name": "ContainerRelativeShape",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Concentric rounded shape automatically matching its enclosing container corner radius minus `inset`.",
+      "props": [
+        {
+          "name": "inset",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 6
+        },
+        {
+          "name": "fill",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "ref",
+                "name": "ColorValue"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "stroke",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "ref",
+                "name": "ColorValue"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "strokeWidth",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "ContainerShapeContext",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "props": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "json"
+          },
+          "optional": false
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "ContainerShapeProvider",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Provides an enclosing container corner radius so nested `ContainerRelativeShape` surfaces stay concentric.",
+      "props": [
+        {
+          "name": "radiusPx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "ContentUnavailableView",
       "package": "@kgx/ui",
       "aliases": [],
@@ -17758,6 +17902,282 @@
       "available": true
     },
     {
+      "name": "EllipticalGradient",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Elliptical radial gradient surface rendered smoothly across DOM, Native, and WASM via `Canvas`.",
+      "props": [
+        {
+          "name": "colors",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "string"
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "rgba"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "r",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "g",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "b",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "a",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "oklch"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "l",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "c",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "h",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "a",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "token"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "name",
+                      "type": {
+                        "kind": "ref",
+                        "name": "SemanticColorToken"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "alpha",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": true
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "mix"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "base",
+                      "type": {
+                        "kind": "ref",
+                        "name": "ColorValue"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "target",
+                      "type": {
+                        "kind": "ref",
+                        "name": "ColorValue"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "ratio",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "transparent"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "current"
+                      },
+                      "optional": false
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "optional": true,
+          "default": [
+            "#38bdf8",
+            "#6366f1",
+            "#1e1b4b"
+          ]
+        },
+        {
+          "name": "centerX",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0.5
+        },
+        {
+          "name": "centerY",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0.5
+        },
+        {
+          "name": "radiusFractionX",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0.75
+        },
+        {
+          "name": "radiusFractionY",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0.48
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 180
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 96
+        },
+        {
+          "name": "cornerRadius",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 12
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "EmojiPicker",
       "package": "@kgx/ui",
       "aliases": [],
@@ -18825,6 +19245,160 @@
       "available": true
     },
     {
+      "name": "FileExporter",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "File export control with editable filename and real Blob download trigger.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultFilename",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "document.txt"
+        },
+        {
+          "name": "content",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "mimeType",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "text/plain;charset=utf-8"
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onCompletion",
+          "payload": [
+            {
+              "name": "filename",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "label",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "FileImporter",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Structured file import trigger with accepted type hint and last-imported summary.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "allowedContentTypes",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true,
+          "default": [
+            ".json",
+            ".txt",
+            ".csv"
+          ]
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "label",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "onCompletion",
+          "reason": "the argument file is file: the platform type File",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
       "name": "FileInput",
       "package": "@kgx/ui",
       "aliases": [],
@@ -19644,7 +20218,7 @@
       "name": "Gauge",
       "package": "@kgx/ui",
       "aliases": [],
-      "doc": "Range gauge displaying current value and optional bounds via `Meter` or `ProgressCircle`.",
+      "doc": "Range gauge displaying current value and optional bounds via `Meter` or centered circular ring.",
       "props": [
         {
           "name": "value",
@@ -22307,6 +22881,87 @@
         }
       ],
       "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "HSplitView",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Desktop horizontal split container with draggable hairline divider backed by `Resizable`.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultSizes",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "number"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "minSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "minHeight",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onLayout",
+          "payload": [
+            {
+              "name": "sizes",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "number"
+                }
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
       "slots": [
         {
           "name": "children",
@@ -36618,7 +37273,7 @@
       "name": "List",
       "package": "@kgx/ui",
       "aliases": [],
-      "doc": "Styled row container supporting `plain`, `insetGrouped`, and `sidebar` list appearances and selection.",
+      "doc": "Styled row container supporting `plain`, `grouped`, `insetGrouped`, and `sidebar` list appearances.",
       "props": [
         {
           "name": "id",
@@ -37043,7 +37698,7 @@
       "name": "ListRow",
       "package": "@kgx/ui",
       "aliases": [],
-      "doc": "Interactive row inside `List` with optional selected highlight and trailing accessory slot.",
+      "doc": "Interactive row inside `List` with optional selected highlight, trailing accessory, and contextual actions.",
       "props": [
         {
           "name": "isSelected",
@@ -37052,6 +37707,17 @@
           },
           "optional": true,
           "default": false
+        },
+        {
+          "name": "swipeActions",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "ListSwipeAction"
+            }
+          },
+          "optional": true
         },
         {
           "name": "className",
@@ -38066,6 +38732,94 @@
       ],
       "events": [],
       "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "MaterialSurface",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Layered translucent material container backed by KGX glass shaders and concentric shape context.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "material",
+          "type": {
+            "kind": "ref",
+            "name": "MaterialTier"
+          },
+          "optional": true,
+          "default": "regular"
+        },
+        {
+          "name": "tint",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "ref",
+                "name": "ColorValue"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "radiusPx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "paddingPx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 14
+        },
+        {
+          "name": "interactive",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
       "methods": [],
       "typescriptOnly": [],
       "available": true
@@ -42432,10 +43186,95 @@
       "available": false
     },
     {
+      "name": "PhotosPicker",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Media library picker button with selected item chips and removal controls, backed by `FileInput`.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "matching",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "images",
+              "videos",
+              "any"
+            ]
+          },
+          "optional": true,
+          "default": "images"
+        },
+        {
+          "name": "maxSelectionCount",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 5
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "label",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "selection",
+          "reason": "file: the platform type File",
+          "optional": true
+        },
+        {
+          "name": "defaultSelection",
+          "reason": "file: the platform type File",
+          "optional": true
+        },
+        {
+          "name": "onSelectionChange",
+          "reason": "the argument items is file: the platform type File",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
       "name": "Picker",
       "package": "@kgx/ui",
       "aliases": [],
-      "doc": "Multi-style value picker delegating cleanly to `Select`, `SegmentedControl`, `RadioGroup`, or inline list.",
+      "doc": "Multi-style value picker delegating cleanly to `Select`, `SegmentedControl`, `RadioGroup`, or scroll wheel.",
       "props": [
         {
           "name": "id",
@@ -48921,6 +49760,160 @@
       "available": false
     },
     {
+      "name": "Searchable",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Declarative searchable container pairing a top search bar, optional scope selector, and live suggestions.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "query",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultQuery",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": ""
+        },
+        {
+          "name": "prompt",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Search"
+        },
+        {
+          "name": "scopes",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "value",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                }
+              ]
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "scope",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultScope",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "suggestions",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true,
+          "default": []
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onQueryChange",
+          "payload": [
+            {
+              "name": "query",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onScopeChange",
+          "payload": [
+            {
+              "name": "scope",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onSuggestionSelect",
+          "payload": [
+            {
+              "name": "suggestion",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "SearchField",
       "package": "@kgx/ui",
       "aliases": [],
@@ -49583,10 +50576,17 @@
       "name": "SecureField",
       "package": "@kgx/ui",
       "aliases": [],
-      "doc": "Masked password input with reveal toggle powered by `IconProvider`.",
+      "doc": "Password input with native cross-renderer masking, autofill semantics, and reveal toggle.",
       "props": [
         {
           "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "name",
           "type": {
             "kind": "string"
           },
@@ -49614,6 +50614,35 @@
           },
           "optional": true,
           "default": "Password"
+        },
+        {
+          "name": "autoComplete",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "current-password"
+        },
+        {
+          "name": "autoFocus",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "maxLength",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
         },
         {
           "name": "disabled",
@@ -57531,7 +58560,7 @@
       "name": "TabView",
       "package": "@kgx/ui",
       "aliases": [],
-      "doc": "Tabbed or sidebar-adaptable multi-view container composing `@kgx/ui` `Tabs`.",
+      "doc": "Tabbed, paged, or sidebar-adaptable multi-view container composing `@kgx/ui` `Tabs`.",
       "props": [
         {
           "name": "id",
@@ -57572,7 +58601,8 @@
             "values": [
               "automatic",
               "sidebarAdaptable",
-              "tabBarOnly"
+              "tabBarOnly",
+              "page"
             ]
           },
           "optional": true,
@@ -58486,6 +59516,84 @@
           "optional": true
         }
       ],
+      "available": true
+    },
+    {
+      "name": "TextFieldLink",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Compact button link that reveals an inline text prompt and commits the entered value.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "prompt",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Enter text…"
+        },
+        {
+          "name": "defaultValue",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onSubmit",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "label",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
       "available": true
     },
     {
@@ -59776,6 +60884,91 @@
         }
       ],
       "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "TipView",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Inline or floating contextual onboarding tip card with icon badge, dismiss button, and quick actions.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "icon",
+          "type": {
+            "kind": "ref",
+            "name": "IconSource"
+          },
+          "optional": true,
+          "default": "sparkles"
+        },
+        {
+          "name": "isPresented",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultPresented",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "actions",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "TipAction"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onDismiss",
+          "payload": [],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "title",
+          "optional": false
+        },
+        {
+          "name": "message",
+          "optional": true
+        }
+      ],
       "methods": [],
       "typescriptOnly": [],
       "available": true
@@ -61298,6 +62491,123 @@
       "available": true
     },
     {
+      "name": "ValueStepper",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Native-style labeled value stepper pairing a descriptor with a compact segmented `[- | +]` pill.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultValue",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0
+        },
+        {
+          "name": "min",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "max",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "step",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 1
+        },
+        {
+          "name": "showValue",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onChange",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onIncrement",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onDecrement",
+          "payload": [],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "label",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "VectorGraphic",
       "package": "@kgx/ui",
       "aliases": [],
@@ -62210,6 +63520,87 @@
       ],
       "events": [],
       "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "VSplitView",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Desktop vertical split container with draggable hairline divider backed by `Resizable`.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultSizes",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "number"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "minSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "minHeight",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onLayout",
+          "payload": [
+            {
+              "name": "sizes",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "number"
+                }
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
       "methods": [],
       "typescriptOnly": [],
       "available": true
@@ -67286,6 +68677,8 @@
       "values": [
         "accessoryCircular",
         "accessoryCircularCapacity",
+        "accessoryLinear",
+        "accessoryLinearCapacity",
         "linearCapacity"
       ]
     },
@@ -70253,9 +71646,48 @@
     "ListStyle": {
       "kind": "enum",
       "values": [
+        "grouped",
         "insetGrouped",
         "plain",
         "sidebar"
+      ]
+    },
+    "ListSwipeAction": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "role",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "default",
+              "destructive"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "onPress",
+          "type": {
+            "kind": "event",
+            "payload": []
+          },
+          "optional": false
+        }
       ]
     },
     "LiveStreamSample": {
@@ -70404,6 +71836,18 @@
           "kind": "ref",
           "name": "SolidMaterialIR"
         }
+      ]
+    },
+    "MaterialTier": {
+      "kind": "enum",
+      "values": [
+        "bar",
+        "glass",
+        "regular",
+        "thick",
+        "thin",
+        "ultraThick",
+        "ultraThin"
       ]
     },
     "MediaCompositionOptions": {
@@ -71009,7 +72453,8 @@
         "inline",
         "menu",
         "radioGroup",
-        "segmented"
+        "segmented",
+        "wheel"
       ]
     },
     "PlatformInfo": {
@@ -74400,6 +75845,14 @@
           "optional": false
         },
         {
+          "name": "icon",
+          "type": {
+            "kind": "ref",
+            "name": "IconSource"
+          },
+          "optional": true
+        },
+        {
           "name": "badge",
           "type": {
             "kind": "union",
@@ -74608,6 +76061,33 @@
         {
           "kind": "ref",
           "name": "TimeLike"
+        }
+      ]
+    },
+    "TipAction": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "onPress",
+          "type": {
+            "kind": "event",
+            "payload": []
+          },
+          "optional": true
         }
       ]
     },

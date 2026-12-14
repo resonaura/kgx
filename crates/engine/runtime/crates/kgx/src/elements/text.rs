@@ -851,14 +851,15 @@ impl TextLayout {
                         (None, "".into(), TruncateFrom::End)
                     };
 
-                // An untruncated probe reuses an untruncated layout whose wrap width matches, or
-                // any one when it does not wrap. A truncated layout never answers it, since that
-                // would poison intrinsic sizing with whatever width an earlier pass used. A
-                // truncating probe reuses only a layout with the same truncation and wrap
-                // widths, which are the only inputs that differ between calls.
+                // An untruncated probe reuses an untruncated layout only when its wrap width
+                // matches (`None == None` covers nowrap and unwrapped intrinsic probes). A
+                // wrapped probe (e.g. `Some(0px)` during flex/grid min-content probing) must
+                // never answer an unwrapped (`None`) probe, or its 1-char-per-line height
+                // poisons intrinsic sizing. A truncating probe requires matching truncation
+                // and wrap widths.
                 let answers = |text_layout: &TextLayoutInner| match truncate_width {
                     None => {
-                        (wrap_width.is_none() || wrap_width == text_layout.wrap_width)
+                        wrap_width == text_layout.wrap_width
                             && text_layout.truncate_width.is_none()
                     }
                     Some(_) => {

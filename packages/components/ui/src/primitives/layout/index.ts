@@ -4,3 +4,4 @@ export * from './style-context.js';
 export * from './stacks.js';
 export * from './grids.js';
 export * from './structural.js';
+export * from './split-search.js';

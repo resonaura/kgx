@@ -10,10 +10,9 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
-import type { HostBounds } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
-import { Box, CanvasSurface, Pressable, Stack, Text } from '../elements.js';
+import { Box, Pressable, Row, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { Button } from '../kit/button.js';
 import { useControllable } from '../kit/controllable.js';
@@ -185,9 +184,11 @@ export function OutlineGroup<T = unknown>({
   );
 }
 
-export type ListStyle = 'plain' | 'insetGrouped' | 'sidebar';
+export type ListStyle = 'plain' | 'grouped' | 'insetGrouped' | 'sidebar';
 
-/** Styled row container supporting `plain`, `insetGrouped`, and `sidebar` list appearances and selection. */
+const ListStyleContext = React.createContext<ListStyle>('insetGrouped');
+
+/** Styled row container supporting `plain`, `grouped`, `insetGrouped`, and `sidebar` list appearances. */
 export function List({
   id,
   listStyle = 'insetGrouped',
@@ -202,35 +203,69 @@ export function List({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const { theme } = useKgxUi();
-  const isBoxed = listStyle === 'insetGrouped';
+  const isBoxed = listStyle === 'insetGrouped' || listStyle === 'grouped';
+  const rows = React.Children.toArray(children);
+
   return (
-    <Stack
-      id={id}
-      role="list"
-      gapPx={isBoxed ? 4 : 2}
-      className={className}
-      dataKind="list"
-      style={composeStyles(
-        isBoxed
-          ? {
-              layout: { width: pct(100), padding: insets(8) },
-              material: new SolidMaterial(colorToken('surfaceSecondary')),
-              corners: corners(theme.palette.radii.card),
-              border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
-            }
-          : { layout: { width: pct(100) } },
-        style,
-      )}
-    >
-      {children}
-    </Stack>
+    <ListStyleContext.Provider value={listStyle}>
+      <Stack
+        id={id}
+        role="list"
+        gapPx={isBoxed ? 0 : 2}
+        className={className}
+        dataKind="list"
+        style={composeStyles(
+          isBoxed
+            ? {
+                layout: { width: pct(100), overflow: 'hidden' },
+                material: new SolidMaterial(colorToken('surfaceSecondary')),
+                corners: corners(
+                  listStyle === 'insetGrouped' ? theme.palette.radii.card : 0,
+                  'superellipse',
+                  1.2,
+                ),
+                border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
+              }
+            : { layout: { width: pct(100) } },
+          style,
+        )}
+      >
+        {isBoxed
+          ? rows.map((child, idx) => (
+              <React.Fragment
+                key={React.isValidElement(child) && child.key != null ? child.key : idx}
+              >
+                {idx > 0 && (
+                  <Box style={{ layout: { width: pct(100), padding: insets(0, 0, 0, 14) } }}>
+                    <Box
+                      style={{
+                        layout: { width: pct(100), height: px(1) },
+                        material: new SolidMaterial(colorToken('borderSubtle')),
+                      }}
+                    />
+                  </Box>
+                )}
+                {child}
+              </React.Fragment>
+            ))
+          : children}
+      </Stack>
+    </ListStyleContext.Provider>
   );
 }
 
-/** Interactive row inside `List` with optional selected highlight and trailing accessory slot. */
+export interface ListSwipeAction {
+  readonly id: string;
+  readonly label: string;
+  readonly role?: 'default' | 'destructive';
+  readonly onPress: () => void;
+}
+
+/** Interactive row inside `List` with optional selected highlight, trailing accessory, and contextual actions. */
 export function ListRow({
   isSelected = false,
   trailing,
+  swipeActions,
   onSelect,
   className,
   style,
@@ -238,45 +273,93 @@ export function ListRow({
 }: {
   readonly isSelected?: boolean;
   readonly trailing?: React.ReactNode;
+  readonly swipeActions?: readonly ListSwipeAction[];
   readonly onSelect?: () => void;
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const listStyle = React.useContext(ListStyleContext);
+  const isBoxed = listStyle === 'insetGrouped' || listStyle === 'grouped';
+  const rowStyle = composeStyles(
+    {
+      layout: {
+        display: 'flex',
+        direction: 'row',
+        alignItems: 'center',
+        justifyContent: 'between',
+        gap: px(10),
+        width: pct(100),
+        padding: insets(10, 14),
+      },
+      material: new SolidMaterial(
+        isSelected
+          ? colorToken('selectionHighlight')
+          : isBoxed
+            ? transparentColor
+            : colorToken('surface'),
+      ),
+      corners: corners(isBoxed ? 0 : 8),
+      border: { width: 0, style: 'none', color: transparentColor },
+      states: onSelect
+        ? { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } }
+        : undefined,
+    },
+    style,
+  );
+
+  const hasActions = Boolean(swipeActions && swipeActions.length > 0);
+  if (onSelect && !hasActions) {
+    return (
+      <Pressable
+        role="listitem"
+        ariaSelected={isSelected}
+        onActivate={onSelect}
+        className={className}
+        style={composeStyles(rowStyle, { cursor: 'pointer' })}
+      >
+        <Box style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>{children}</Box>
+        {trailing !== undefined ? (
+          <Box style={{ layout: { flexShrink: 0 } }}>{trailing}</Box>
+        ) : null}
+      </Pressable>
+    );
+  }
+
   return (
-    <Pressable
-      role="listitem"
-      ariaSelected={isSelected}
-      disabled={!onSelect}
-      onActivate={onSelect}
-      className={className}
-      style={composeStyles(
-        {
-          layout: {
-            display: 'flex',
-            direction: 'row',
-            alignItems: 'center',
-            justifyContent: 'between',
-            gap: px(10),
-            width: pct(100),
-            padding: insets(8, 12),
-          },
-          material: new SolidMaterial(
-            isSelected ? colorToken('selectionHighlight') : colorToken('surface'),
-          ),
-          corners: corners(8),
-          border: { width: 0, style: 'none', color: transparentColor },
-          cursor: onSelect ? 'pointer' : 'default',
-          states: onSelect
-            ? { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } }
-            : undefined,
-        },
-        style,
+    <Row role="listitem" className={className} style={rowStyle}>
+      {onSelect ? (
+        <Pressable
+          ariaSelected={isSelected}
+          onActivate={onSelect}
+          style={{
+            layout: { flexGrow: 1, minWidth: px(0), display: 'flex', alignItems: 'center' },
+            material: new SolidMaterial(transparentColor),
+            border: { width: 0, style: 'none', color: transparentColor },
+            cursor: 'pointer',
+          }}
+        >
+          {children}
+        </Pressable>
+      ) : (
+        <Box style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>{children}</Box>
       )}
-    >
-      <Box style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>{children}</Box>
-      {trailing !== undefined ? <Box style={{ layout: { flexShrink: 0 } }}>{trailing}</Box> : null}
-    </Pressable>
+      {(trailing !== undefined || hasActions) && (
+        <Row align="center" gapPx={6} style={{ layout: { flexShrink: 0 } }}>
+          {swipeActions?.map((act) => (
+            <Button
+              key={act.id}
+              size="sm"
+              variant={act.role === 'destructive' ? 'danger-soft' : 'secondary'}
+              onPress={act.onPress}
+            >
+              {act.label}
+            </Button>
+          ))}
+          {trailing}
+        </Row>
+      )}
+    </Row>
   );
 }
 
@@ -319,11 +402,14 @@ export function ConfirmationDialog({
               </Text>
             </AlertDialog.Body>
           )}
-          <AlertDialog.Footer>
+          <AlertDialog.Footer
+            style={{ layout: { direction: 'column', gap: px(6), width: pct(100) } }}
+          >
             {actions.map((act) => (
               <Button
                 key={act.id}
                 size="sm"
+                fullWidth
                 variant={
                   act.role === 'destructive'
                     ? 'danger'
@@ -346,100 +432,4 @@ export function ConfirmationDialog({
   );
 }
 
-/** Scheduled periodic view re-rendering children on an explicit interval while honoring `reducedMotion`. */
-export function TimelineView({
-  intervalMs = 1000,
-  paused = false,
-  children,
-}: {
-  readonly intervalMs?: number;
-  readonly paused?: boolean;
-  readonly children: (ctx: { readonly date: Date }) => React.ReactNode;
-}): React.ReactElement {
-  const { viewport } = useKgxUi();
-  const [now, setNow] = React.useState(() => new Date());
-
-  React.useEffect(() => {
-    if (paused || viewport.reducedMotion || intervalMs <= 0) return undefined;
-    const timer = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(timer);
-  }, [intervalMs, paused, viewport.reducedMotion]);
-
-  return <>{children({ date: now })}</>;
-}
-
-const useIsoLayoutEffect = typeof document !== 'undefined' ? React.useLayoutEffect : React.useEffect;
-
-/** Immediate-mode 2D vector drawing canvas over `CanvasSurface`. */
-export function Canvas({
-  width = 320,
-  height = 180,
-  onDraw,
-  'aria-label': ariaLabel = 'Drawing canvas',
-  className,
-  style,
-}: {
-  readonly width?: number;
-  readonly height?: number;
-  readonly onDraw: (
-    ctx: CanvasRenderingContext2D,
-    size: { readonly width: number; readonly height: number },
-  ) => void;
-  readonly 'aria-label'?: string;
-  readonly className?: string;
-  readonly style?: UiStyleSpec;
-}): React.ReactElement {
-  const { viewport } = useKgxUi();
-  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-  const [measured, setMeasured] = React.useState({ width, height });
-
-  const dpr = Math.max(1, viewport.dpr);
-  const pixelWidth = Math.max(1, Math.round(measured.width * dpr));
-  const pixelHeight = Math.max(1, Math.round(measured.height * dpr));
-
-  useIsoLayoutEffect(() => {
-    const el = canvasRef.current;
-    if (!el || typeof el.getContext !== 'function') return;
-    if (el.width !== pixelWidth) el.width = pixelWidth;
-    if (el.height !== pixelHeight) el.height = pixelHeight;
-    const ctx2d = el.getContext('2d');
-    if (!ctx2d) return;
-    ctx2d.save();
-    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx2d.clearRect(0, 0, measured.width, measured.height);
-    onDraw(ctx2d, measured);
-    ctx2d.restore();
-    const presentable = el as HTMLCanvasElement & { flush?: () => void; present?: () => void };
-    if (typeof presentable.present === 'function') presentable.present();
-    else presentable.flush?.();
-  }, [dpr, measured, onDraw, pixelHeight, pixelWidth]);
-
-  const handleSize = React.useCallback((b: { readonly width: number; readonly height: number }) => {
-    const nextW = Math.round(b.width);
-    const nextH = Math.round(b.height);
-    if (nextW > 0 && nextH > 0) {
-      setMeasured((prev) =>
-        prev.width === nextW && prev.height === nextH ? prev : { width: nextW, height: nextH },
-      );
-    }
-  }, []);
-
-  return (
-    <Box
-      className={className}
-      dataKind="canvas"
-      onBoundsChange={(b: HostBounds) => handleSize(b)}
-      style={composeStyles({ layout: { width: px(width), height: px(height) } }, style)}
-    >
-      <CanvasSurface
-        canvasRef={canvasRef}
-        contextKind="2d"
-        width={pixelWidth}
-        height={pixelHeight}
-        ariaLabel={ariaLabel}
-        onLayout={handleSize}
-        style={{ layout: { width: pct(100), height: pct(100) } }}
-      />
-    </Box>
-  );
-}
+export { TimelineView, Canvas } from './canvas-timeline.js';

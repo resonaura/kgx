@@ -155,18 +155,21 @@ impl WebWindowInner {
             self.register_context_menu(),
             self.register_dragover(),
             self.register_drop(),
-            self.register_key_down(),
-            self.register_key_up(),
-            self.register_before_input(),
-            self.register_input(),
-            self.register_paste(),
-            self.register_composition_start(),
-            self.register_composition_update(),
-            self.register_composition_end(),
-            self.register_focus(),
-            self.register_blur(),
             self.register_pointer_enter(),
         ];
+        handles.extend(self.register_key_down());
+        handles.extend(self.register_key_up());
+        handles.extend(self.register_before_input());
+        handles.extend(self.register_input());
+        handles.extend(self.register_change());
+        handles.extend(self.register_paste());
+        handles.extend(self.register_copy());
+        handles.extend(self.register_cut());
+        handles.extend(self.register_composition_start());
+        handles.extend(self.register_composition_update());
+        handles.extend(self.register_composition_end());
+        handles.extend(self.register_focus());
+        handles.extend(self.register_blur());
         handles.extend(self.register_selection_change());
         handles.extend(self.register_visibility_change());
         handles.extend(self.register_appearance_change());
@@ -187,8 +190,20 @@ impl WebWindowInner {
         self: &Rc<Self>,
         event_name: &'static str,
         handler: impl FnMut(JsValue) + 'static,
-    ) -> EventListenerHandle {
-        EventListenerHandle::add(self.ime_mirror.event_target(), event_name, handler)
+    ) -> Vec<EventListenerHandle> {
+        let shared = Rc::new(std::cell::RefCell::new(handler));
+        self.ime_mirror
+            .event_targets()
+            .into_iter()
+            .map(|target| {
+                let shared = Rc::clone(&shared);
+                EventListenerHandle::add(target, event_name, move |event| {
+                    if let Ok(mut cb) = shared.try_borrow_mut() {
+                        cb(event);
+                    }
+                })
+            })
+            .collect()
     }
 
     fn listen_non_passive(
@@ -237,12 +252,15 @@ impl WebWindowInner {
             // Capture the pointer so drags that leave the canvas keep
             // delivering pointermove/pointerup here. Pointerup releases it.
             this.canvas.set_pointer_capture(event.pointer_id()).ok();
+            this.text_input_requested.set(false);
             this.ime_mirror.focus();
             let click_count = this
                 .click_state
                 .borrow_mut()
                 .register_click(position, js_sys::Date::now());
             this.dispatch_mouse_down(position, button, modifiers, click_count);
+            let active = this.text_input_requested.replace(false);
+            this.ime_mirror.set_read_only(!active);
         })
     }
 
@@ -680,7 +698,7 @@ impl WebWindowInner {
         })
     }
 
-    fn register_key_down(self: &Rc<Self>) -> EventListenerHandle {
+    fn register_key_down(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("keydown", move |event: JsValue| {
             let event: web_sys::KeyboardEvent = event.unchecked_into();
@@ -747,7 +765,7 @@ impl WebWindowInner {
         })
     }
 
-    fn register_key_up(self: &Rc<Self>) -> EventListenerHandle {
+    fn register_key_up(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("keyup", move |event: JsValue| {
             let event: web_sys::KeyboardEvent = event.unchecked_into();
@@ -805,7 +823,80 @@ impl WebWindowInner {
     /// synchronous callback — the editor resolves its selection through
     /// anchors, so the freshly-fetched offsets are exact, and nothing can
     /// run between the query and the edit below.
-    fn register_input(self: &Rc<Self>) -> EventListenerHandle {
+    fn import_mirror_value_diff(self: &Rc<Self>) {
+        let new_value = self.ime_mirror.value();
+        let old_value = self.ime_mirror.stored_text();
+        if new_value == old_value {
+            return;
+        }
+
+        let old_units: Vec<u16> = old_value.encode_utf16().collect();
+        let new_units: Vec<u16> = new_value.encode_utf16().collect();
+
+        let post_edit_caret = self
+            .ime_mirror
+            .selection_start()
+            .map(|caret| caret as usize);
+        let anchored_suffix_length = post_edit_caret
+            .map(|caret| new_units.len().saturating_sub(caret))
+            .filter(|&suffix_length| {
+                suffix_length <= old_units.len()
+                    && old_units[old_units.len() - suffix_length..]
+                        == new_units[new_units.len() - suffix_length..]
+            });
+        let suffix_length = anchored_suffix_length.unwrap_or_else(|| {
+            old_units
+                .iter()
+                .rev()
+                .zip(new_units.iter().rev())
+                .take_while(|(old_unit, new_unit)| old_unit == new_unit)
+                .count()
+        });
+        let prefix_length = old_units
+            .iter()
+            .zip(&new_units)
+            .take_while(|(old_unit, new_unit)| old_unit == new_unit)
+            .count()
+            .min(old_units.len() - suffix_length)
+            .min(new_units.len() - suffix_length);
+
+        let inserted_text = String::from_utf16_lossy(
+            &new_units[prefix_length..new_units.len() - suffix_length],
+        );
+        let replaced_old_end = old_units.len() - suffix_length;
+
+        let (element_selection_start, element_selection_end) = self.ime_mirror.stored_selection();
+        let removed_before_selection =
+            (element_selection_start as usize).saturating_sub(prefix_length);
+        let removed_after_selection =
+            replaced_old_end.saturating_sub(element_selection_end as usize);
+
+        let applied = self.with_input_handler(|handler| {
+            let Some(selection) = handler.selected_text_range(false) else {
+                return false;
+            };
+            let range = selection
+                .range
+                .start
+                .saturating_sub(removed_before_selection)
+                ..selection.range.end.saturating_add(removed_after_selection);
+            let editable = handler.text_input_editable_range();
+            if !crate::ime_mirror::ranges::contains(editable.as_ref(), &range) {
+                return false;
+            }
+            handler.replace_text_in_range(Some(range), &inserted_text);
+            true
+        });
+        if applied != Some(true) {
+            self.ime_mirror.reject_selection_import();
+            self.schedule_ime_mirror_sync();
+            return;
+        }
+
+        self.ime_mirror.adopt_element_state();
+    }
+
+    fn register_input(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("input", move |event: JsValue| {
             let event: web_sys::InputEvent = event.unchecked_into();
@@ -816,88 +907,19 @@ impl WebWindowInner {
                 return;
             }
 
-            let new_value = this.ime_mirror.value();
-            let old_value = this.ime_mirror.stored_text();
-            if new_value == old_value {
+            this.import_mirror_value_diff();
+        })
+    }
+
+    /// Catches browser autofill and password-manager fills that dispatch
+    /// `change` without a preceding `input` event.
+    fn register_change(self: &Rc<Self>) -> Vec<EventListenerHandle> {
+        let this = Rc::clone(self);
+        self.listen_input("change", move |_event: JsValue| {
+            if this.is_composing.get() {
                 return;
             }
-
-            let old_units: Vec<u16> = old_value.encode_utf16().collect();
-            let new_units: Vec<u16> = new_value.encode_utf16().collect();
-
-            // A prefix/suffix diff is ambiguous when the inserted text
-            // shares characters with what follows it (inserting "pactor "
-            // before "pact" also reads as inserting "or pact" four units
-            // later). The edit's true position is not ambiguous: the browser
-            // leaves the caret at the end of an IME edit, so the suffix is
-            // anchored as "everything after the post-edit caret", and the
-            // prefix is capped to fit. Greedy matching is only a fallback
-            // for edits where the anchored suffix doesn't verify.
-            let post_edit_caret = this
-                .ime_mirror
-                .selection_start()
-                .map(|caret| caret as usize);
-            let anchored_suffix_length = post_edit_caret
-                .map(|caret| new_units.len().saturating_sub(caret))
-                .filter(|&suffix_length| {
-                    suffix_length <= old_units.len()
-                        && old_units[old_units.len() - suffix_length..]
-                            == new_units[new_units.len() - suffix_length..]
-                });
-            let suffix_length = anchored_suffix_length.unwrap_or_else(|| {
-                old_units
-                    .iter()
-                    .rev()
-                    .zip(new_units.iter().rev())
-                    .take_while(|(old_unit, new_unit)| old_unit == new_unit)
-                    .count()
-            });
-            let prefix_length = old_units
-                .iter()
-                .zip(&new_units)
-                .take_while(|(old_unit, new_unit)| old_unit == new_unit)
-                .count()
-                .min(old_units.len() - suffix_length)
-                .min(new_units.len() - suffix_length);
-
-            let inserted_text = String::from_utf16_lossy(
-                &new_units[prefix_length..new_units.len() - suffix_length],
-            );
-            let replaced_old_end = old_units.len() - suffix_length;
-
-            // The edit's shape relative to the element's pre-edit selection.
-            // The element is private to the IME and these syncs, so the
-            // stored selection is exact.
-            let (element_selection_start, element_selection_end) =
-                this.ime_mirror.stored_selection();
-            let removed_before_selection =
-                (element_selection_start as usize).saturating_sub(prefix_length);
-            let removed_after_selection =
-                replaced_old_end.saturating_sub(element_selection_end as usize);
-
-            let applied = this.with_input_handler(|handler| {
-                let Some(selection) = handler.selected_text_range(false) else {
-                    return false;
-                };
-                let range = selection
-                    .range
-                    .start
-                    .saturating_sub(removed_before_selection)
-                    ..selection.range.end.saturating_add(removed_after_selection);
-                let editable = handler.text_input_editable_range();
-                if !crate::ime_mirror::ranges::contains(editable.as_ref(), &range) {
-                    return false;
-                }
-                handler.replace_text_in_range(Some(range), &inserted_text);
-                true
-            });
-            if applied != Some(true) {
-                this.ime_mirror.reject_selection_import();
-                this.schedule_ime_mirror_sync();
-                return;
-            }
-
-            this.ime_mirror.adopt_element_state();
+            this.import_mirror_value_diff();
         })
     }
 
@@ -909,7 +931,7 @@ impl WebWindowInner {
     /// by `register_input`. Desktop keystrokes never reach this handler,
     /// because `register_key_down` calls `preventDefault()` for every
     /// keystroke it inserts, which cancels the corresponding `beforeinput`.
-    fn register_before_input(self: &Rc<Self>) -> EventListenerHandle {
+    fn register_before_input(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("beforeinput", move |event: JsValue| {
             let event: web_sys::InputEvent = event.unchecked_into();
@@ -949,7 +971,7 @@ impl WebWindowInner {
     /// pastes containing images are delivered once those reads resolve — to
     /// whichever input handler is focused at that point, matching how an
     /// application-level paste action would behave.
-    fn register_paste(self: &Rc<Self>) -> EventListenerHandle {
+    fn register_paste(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("paste", move |event: JsValue| {
             let event: web_sys::ClipboardEvent = event.unchecked_into();
@@ -1030,14 +1052,87 @@ impl WebWindowInner {
         })
     }
 
-    fn register_composition_start(self: &Rc<Self>) -> EventListenerHandle {
+    fn register_copy(self: &Rc<Self>) -> Vec<EventListenerHandle> {
+        let this = Rc::clone(self);
+        self.listen_input("copy", move |event: JsValue| {
+            let event: web_sys::ClipboardEvent = event.unchecked_into();
+            if this.ime_mirror.is_password() {
+                event.prevent_default();
+                return;
+            }
+            let selected = this
+                .with_input_handler(|handler| {
+                    let selection = handler.selected_text_range(false)?;
+                    if selection.range.is_empty() {
+                        return None;
+                    }
+                    let mut adjusted = None;
+                    handler.text_for_range(selection.range, &mut adjusted)
+                })
+                .flatten();
+            if let Some(text) = selected {
+                event.prevent_default();
+                if let Some(data) = event.clipboard_data() {
+                    data.set_data("text/plain", &text).ok();
+                }
+                return;
+            }
+            let modifiers = if this.is_mac {
+                Modifiers {
+                    platform: true,
+                    ..Modifiers::default()
+                }
+            } else {
+                Modifiers {
+                    control: true,
+                    ..Modifiers::default()
+                }
+            };
+            this.dispatch_synthetic_keystroke("c", modifiers);
+        })
+    }
+
+    fn register_cut(self: &Rc<Self>) -> Vec<EventListenerHandle> {
+        let this = Rc::clone(self);
+        self.listen_input("cut", move |event: JsValue| {
+            let event: web_sys::ClipboardEvent = event.unchecked_into();
+            if this.ime_mirror.is_password() {
+                event.prevent_default();
+                return;
+            }
+            let cut_text = this
+                .with_input_handler(|handler| {
+                    if !handler.query_accepts_text_input() || !selection::accepts_edit(handler) {
+                        return None;
+                    }
+                    let sel = handler.selected_text_range(false)?;
+                    if sel.range.is_empty() {
+                        return None;
+                    }
+                    let mut adjusted = None;
+                    let text = handler.text_for_range(sel.range.clone(), &mut adjusted)?;
+                    handler.replace_text_in_range(Some(sel.range), "");
+                    Some(text)
+                })
+                .flatten();
+            if let Some(text) = cut_text {
+                event.prevent_default();
+                if let Some(data) = event.clipboard_data() {
+                    data.set_data("text/plain", &text).ok();
+                }
+                this.schedule_ime_mirror_sync();
+            }
+        })
+    }
+
+    fn register_composition_start(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("compositionstart", move |_event: JsValue| {
             this.is_composing.set(true);
         })
     }
 
-    fn register_composition_update(self: &Rc<Self>) -> EventListenerHandle {
+    fn register_composition_update(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("compositionupdate", move |event: JsValue| {
             let event: web_sys::CompositionEvent = event.unchecked_into();
@@ -1051,7 +1146,7 @@ impl WebWindowInner {
         })
     }
 
-    fn register_composition_end(self: &Rc<Self>) -> EventListenerHandle {
+    fn register_composition_end(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("compositionend", move |event: JsValue| {
             let event: web_sys::CompositionEvent = event.unchecked_into();
@@ -1078,7 +1173,7 @@ impl WebWindowInner {
         })
     }
 
-    fn register_focus(self: &Rc<Self>) -> EventListenerHandle {
+    fn register_focus(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("focus", move |_event: JsValue| {
             if this.suppress_focus_status_events.get() {
@@ -1095,7 +1190,7 @@ impl WebWindowInner {
         })
     }
 
-    fn register_blur(self: &Rc<Self>) -> EventListenerHandle {
+    fn register_blur(self: &Rc<Self>) -> Vec<EventListenerHandle> {
         let this = Rc::clone(self);
         self.listen_input("blur", move |_event: JsValue| {
             if this.suppress_focus_status_events.get() {
@@ -1158,9 +1253,32 @@ fn dom_key_to_kgx_key(event: &web_sys::KeyboardEvent) -> String {
                     }
                 }
             }
+            if (event.meta_key() || event.ctrl_key()) && !other.is_ascii() {
+                if let Some(mapped) = ascii_shortcut_key_from_code(&event.code()) {
+                    return mapped.to_string();
+                }
+            }
             other.to_lowercase()
         }
     }
+}
+
+fn ascii_shortcut_key_from_code(code: &str) -> Option<char> {
+    if let Some(letter) = code.strip_prefix("Key") {
+        let mut chars = letter.chars();
+        let ch = chars.next()?;
+        if chars.next().is_none() && ch.is_ascii_alphabetic() {
+            return Some(ch.to_ascii_lowercase());
+        }
+    }
+    if let Some(digit) = code.strip_prefix("Digit") {
+        let mut chars = digit.chars();
+        let ch = chars.next()?;
+        if chars.next().is_none() && ch.is_ascii_digit() {
+            return Some(ch);
+        }
+    }
+    None
 }
 
 fn dom_mouse_button_to_kgx(button: i16) -> MouseButton {
@@ -1271,7 +1389,7 @@ fn compute_key_char(
 
     let raw_key = event.key();
 
-    if raw_key.len() == 1 {
+    if raw_key.chars().count() == 1 {
         return Some(raw_key);
     }
 

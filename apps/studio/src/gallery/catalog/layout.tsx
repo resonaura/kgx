@@ -13,6 +13,7 @@ import {
   GridRow,
   Group,
   GroupBox,
+  HSplitView,
   HStack,
   KgxIcon,
   Label,
@@ -25,12 +26,14 @@ import {
   ScrollAnchor,
   ScrollView,
   ScrollViewReader,
+  Searchable,
   Section,
   Spacer,
   Text,
   TimelineView,
   Toggle,
   ViewThatFits,
+  VSplitView,
   VStack,
   ZStack,
 } from '@kgx/ui';
@@ -366,6 +369,55 @@ export const layoutCategory: Category = {
             >{`Phase: ${phase}`}</Chip>
           )}
         </PhaseAnimator>
+      ),
+    },
+    {
+      name: 'HSplitView & VSplitView',
+      description:
+        'Draggable desktop horizontal and vertical split-view panes backed by Resizable.',
+      wide: true,
+      render: () => (
+        <VStack spacing={10}>
+          <HSplitView minHeight={110} defaultSizes={[38, 62]}>
+            <Text size={12.5} weight={600}>
+              Sidebar Pane
+            </Text>
+            <Text size={12.5} tone="secondary">
+              Primary Workspace Detail
+            </Text>
+          </HSplitView>
+          <VSplitView minHeight={120} defaultSizes={[50, 50]}>
+            <Text size={12.5} weight={600}>
+              Top Editor Pane
+            </Text>
+            <Text size={12.5} tone="secondary">
+              Bottom Diagnostics Console
+            </Text>
+          </VSplitView>
+        </VStack>
+      ),
+    },
+    {
+      name: 'Searchable',
+      description:
+        'Declarative searchable container combining search field, scope rail, and live suggestions.',
+      wide: true,
+      render: () => (
+        <Searchable
+          prompt="Filter shaders and primitives…"
+          scopes={[
+            { value: 'all', label: 'All' },
+            { value: 'ui', label: 'Controls' },
+            { value: 'gpu', label: 'Shaders' },
+          ]}
+          suggestions={['Liquid Glass', 'ScrollView', 'MaterialSurface', 'Gauge']}
+        >
+          {({ query, scope }) => (
+            <Text size={12.5} tone="muted">
+              {`Scope: ${scope ?? 'all'} · Query: ${query || '(none)'}`}
+            </Text>
+          )}
+        </Searchable>
       ),
     },
   ],

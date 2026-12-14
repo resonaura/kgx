@@ -36,7 +36,9 @@ describe('Studio specimen render audit', () => {
         const isBareEmptyShell = text.length === 0 && !hasVisibleControl && !isVisualPrimitive;
         const isEmptyDivWrapper = /^<div\b[^>]*><\/div>$/i.test(html.trim());
         if (isBareEmptyShell || isEmptyDivWrapper) {
-          blank.push(`${cat.id}/${spec.name} (tags=${visibleTagCount}, html=${html.slice(0, 220)})`);
+          blank.push(
+            `${cat.id}/${spec.name} (tags=${visibleTagCount}, html=${html.slice(0, 220)})`,
+          );
         }
       }
     }

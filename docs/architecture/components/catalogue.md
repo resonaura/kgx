@@ -14,8 +14,8 @@ native/WASM engine, and React Native with live theme switching (`mizu`, `aero`, 
   `Grid`, `GridRow`, `VStack`, `HStack`, `ZStack`, `Spacer`, `Group`, `GroupBox`, `Section`,
   `ControlGroup`, `LabeledContent`, `LazyVStack`, `LazyHStack`, `LazyVGrid`, `LazyHGrid`,
   `ViewThatFits`, `ForEach`, `EmptyView`, `GeometryReader`, `ScrollViewReader`, `ScrollAnchor`,
-  `Color`, `Separator`, `Divider`, `TimelineView`, `Canvas`, `ScrollView`, `ScrollArea`,
-  `KgxScrollbar` (`Scrollbar`).
+  `Color`, `Separator`, `Divider`, `TimelineView`, `Canvas`, `HSplitView`, `VSplitView`,
+  `Searchable`, `ScrollView`, `ScrollArea`, `KgxScrollbar` (`Scrollbar`).
 - **Buttons & Forms (`primitives/kit/`, `primitives/form/`, `primitives/date/`, `primitives/color/`):**
   `Button`, `ButtonGroup`, `ToggleButton`, `ToggleButtonGroup`, `CloseButton`, `EditButton`,
   `EditModeProvider`, `PasteButton`, `RenameButton`, `RenameActionProvider`, `PhaseAnimator`,
@@ -24,7 +24,8 @@ native/WASM engine, and React Native with live theme switching (`mizu`, `aero`, 
   `SecureField`, `TextEditor`, `Toggle`, `Picker`, `Checkbox`, `CheckboxGroup`, `RadioGroup`,
   `Switch`, `SwitchGroup`, `Slider`, `DateField`, `TimeField`, `DatePicker`, `DateRangePicker`,
   `MultiDatePicker`, `Calendar`, `RangeCalendar`, `ColorSwatch`, `ColorField`, `ColorArea`,
-  `ColorSlider`, `ColorWheel`, `ColorPicker`, `NumberStepper`, `DropZone`, `RichTextEditor`,
+  `ColorSlider`, `ColorWheel`, `ColorPicker`, `NumberStepper`, `ValueStepper`, `PhotosPicker`,
+  `FileImporter`, `FileExporter`, `TextFieldLink`, `DropZone`, `RichTextEditor`,
   `CellSelect`, `CellSlider`, `CellSwitch`, `CellColorPicker`.
 - **Collections & Data (`primitives/collection/`, `primitives/pro/data/`):** `ListBox`, `Select`,
   `ComboBox`, `Autocomplete`, `Dropdown`, `TagGroup`, `Table`, `List`, `ListRow`, `OutlineGroup`,
@@ -39,8 +40,9 @@ native/WASM engine, and React Native with live theme switching (`mizu`, `aero`, 
   `ProgressCircle`, `ProgressView`, `Gauge`, `Spinner`, `Skeleton`, `EmptyState`,
   `ContentUnavailableView`, `AsyncImage`, `NumberValue`, `TrendChip`, `Rating`, `ItemCard`,
   `ListView`, `HoverCard`, `HoloCard`, `ActionBar`, `Timeline`, `Map`, `Rectangle`,
-  `RoundedRectangle`, `UnevenRoundedRectangle`, `Circle`, `Capsule`, `Ellipse`, `Path`,
-  `LinearGradient`, `RadialGradient`, `AngularGradient`, `MeshGradient`, `KgxIcon` /
+  `RoundedRectangle`, `UnevenRoundedRectangle`, `ContainerRelativeShape`, `Circle`, `Capsule`,
+  `Ellipse`, `Path`, `LinearGradient`, `RadialGradient`, `EllipticalGradient`, `AngularGradient`,
+  `MeshGradient`, `MaterialSurface`, `TipView`, `KgxIcon` /
   `KgxIconProvider` (23 built-in vector icon packs + custom providers), `PromptInput`,
   `ChatMessage`, `ChatAttachment`, `ModelSelector`, `PromptSuggestion`, `Reasoning`,
   `AgentProgress`, `ApprovalCard`, `AudioPlayer`, `Waveform`, `VoiceVisualizer`, `MicSelector`,

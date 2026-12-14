@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
-import { colorToken, corners, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { Box, Image, Row, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
@@ -26,9 +26,14 @@ import {
 } from '../pro/display/pressable-actionbar.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
 
-export type GaugeStyle = 'linearCapacity' | 'accessoryCircular' | 'accessoryCircularCapacity';
+export type GaugeStyle =
+  | 'linearCapacity'
+  | 'accessoryLinear'
+  | 'accessoryLinearCapacity'
+  | 'accessoryCircular'
+  | 'accessoryCircularCapacity';
 
-/** Range gauge displaying current value and optional bounds via `Meter` or `ProgressCircle`. */
+/** Range gauge displaying current value and optional bounds via `Meter` or centered circular ring. */
 export function Gauge({
   value,
   min = 0,
@@ -58,34 +63,82 @@ export function Gauge({
   const pctValue = span > 0 ? Math.max(0, Math.min(100, ((value - min) / span) * 100)) : 0;
   if (gaugeStyle === 'accessoryCircular' || gaugeStyle === 'accessoryCircularCapacity') {
     return (
-      <Stack align="center" gapPx={6} className={className} style={style}>
-        <ProgressCircle value={pctValue} color={color} size="lg" />
-        <Text mono size={12} weight={600}>
-          {currentValueLabel ?? `${Math.round(value)}`}
-        </Text>
+      <Stack align="center" gapPx={5} className={className} dataKind="gauge" style={style}>
+        <Box
+          style={{
+            layout: {
+              position: 'relative',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: px(56),
+              height: px(56),
+            },
+          }}
+        >
+          <ProgressCircle value={pctValue} color={color} size="lg" />
+          <Box
+            style={{
+              layout: {
+                position: 'absolute',
+                inset: insets(0),
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              },
+              pointerEvents: 'none',
+            }}
+          >
+            <Text mono size={12.5} weight={700} tone="primary">
+              {currentValueLabel ?? `${Math.round(value)}`}
+            </Text>
+          </Box>
+        </Box>
         {label !== undefined && (
-          <Text size={11.5} tone="muted">
+          <Text size={11.5} weight={500} tone="muted">
             {label}
           </Text>
         )}
       </Stack>
     );
   }
+  if (gaugeStyle === 'accessoryLinear' || gaugeStyle === 'accessoryLinearCapacity') {
+    return (
+      <Row
+        align="center"
+        gapPx={8}
+        className={className}
+        dataKind="gauge"
+        style={composeStyles({ layout: { width: pct(100) } }, style)}
+      >
+        <Text mono size={11.5} weight={500} tone="muted">
+          {minimumValueLabel ?? min}
+        </Text>
+        <Box style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
+          <Meter value={value} minValue={min} maxValue={max} color={color} />
+        </Box>
+        <Text mono size={11.5} weight={500} tone="muted">
+          {maximumValueLabel ?? max}
+        </Text>
+      </Row>
+    );
+  }
   return (
     <Stack
-      gapPx={4}
+      gapPx={5}
       className={className}
+      dataKind="gauge"
       style={composeStyles({ layout: { width: pct(100) } }, style)}
     >
       <Row justify="between" align="center" style={{ layout: { width: pct(100) } }}>
         {label !== undefined ? (
-          <Text size={12.5} weight={500}>
+          <Text size={12.5} weight={600}>
             {label}
           </Text>
         ) : (
           <Box />
         )}
-        <Text mono size={12} tone="secondary">
+        <Text mono size={12} weight={600} tone="secondary">
           {currentValueLabel ?? `${Math.round(value)}`}
         </Text>
       </Row>

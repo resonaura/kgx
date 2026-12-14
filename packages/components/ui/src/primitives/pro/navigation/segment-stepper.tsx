@@ -1,13 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
-import {
-  colorToken,
-  corners,
-  pct,
-  px,
-  SolidMaterial,
-  type UiStyleSpec,
-} from '@kgx/ir';
+import { colorToken, corners, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { stepperContract } from '@kgx/contracts';
 import { useSkin } from '../../../design/skin.js';
 import { composeStyles } from '../../../styles/sheet.js';

@@ -5,17 +5,22 @@ import {
   Chip,
   EditButton,
   EditModeProvider,
+  FileExporter,
+  FileImporter,
   FullScreenCover,
   HStack,
   Label,
   PasteButton,
+  PhotosPicker,
   Picker,
   RenameActionProvider,
   RenameButton,
   SecureField,
   Text,
   TextEditor,
+  TextFieldLink,
   Toggle,
+  ValueStepper,
   VStack,
 } from '@kgx/ui';
 import type { Specimen } from '../types.js';
@@ -68,18 +73,33 @@ export const extraFormSpecimens: readonly Specimen[] = [
   {
     name: 'Picker',
     description:
-      'Multi-style selector supporting menu dropdown, segmented rail, radio group, and inline modes.',
+      'Multi-style selector supporting menu dropdown, segmented rail, wheel, radio group, and inline modes.',
+    wide: true,
     render: () => (
-      <Picker
-        label="Render Quality"
-        pickerStyle="segmented"
-        defaultSelection="balanced"
-        options={[
-          { value: 'fast', label: 'Draft' },
-          { value: 'balanced', label: 'Balanced' },
-          { value: 'ultra', label: 'Ultra' },
-        ]}
-      />
+      <VStack spacing={12}>
+        <Picker
+          label="Render Quality"
+          pickerStyle="segmented"
+          defaultSelection="balanced"
+          options={[
+            { value: 'fast', label: 'Draft' },
+            { value: 'balanced', label: 'Balanced' },
+            { value: 'ultra', label: 'Ultra' },
+          ]}
+        />
+        <Picker
+          label="Refresh Rate"
+          pickerStyle="wheel"
+          defaultSelection="120"
+          options={[
+            { value: '60', label: '60 Hz' },
+            { value: '90', label: '90 Hz' },
+            { value: '120', label: '120 Hz ProMotion' },
+            { value: '144', label: '144 Hz' },
+            { value: '240', label: '240 Hz' },
+          ]}
+        />
+      </VStack>
     ),
   },
   {
@@ -116,5 +136,51 @@ export const extraFormSpecimens: readonly Specimen[] = [
       'Standard edit-mode toggle, clipboard paste trigger, contextual rename action, and FullScreenCover.',
     wide: true,
     render: () => <EditingActionsDemo />,
+  },
+  {
+    name: 'ValueStepper',
+    description:
+      'Labeled numeric stepper with segmented decrement/increment capsule and bounded clamping.',
+    render: () => (
+      <VStack spacing={10}>
+        <ValueStepper label="Copies" defaultValue={3} min={1} max={10} />
+        <ValueStepper label="Zoom (%)" defaultValue={100} min={50} max={200} step={25} />
+      </VStack>
+    ),
+  },
+  {
+    name: 'PhotosPicker',
+    description: 'Media library picker with image/video filtering and removable selection chips.',
+    render: () => (
+      <PhotosPicker
+        label="Select Photos"
+        matching="images"
+        defaultSelection={[
+          { id: 'sample-1', name: 'wallpaper-mizu.png', mimeType: 'image/png', sizeBytes: 482_100 },
+        ]}
+      />
+    ),
+  },
+  {
+    name: 'FileImporter & FileExporter',
+    description:
+      'Structured file import trigger and editable-filename export control with Blob download.',
+    wide: true,
+    render: () => (
+      <VStack spacing={12}>
+        <FileImporter label="Import Config" allowedContentTypes={['.json', '.toml', '.yaml']} />
+        <FileExporter
+          label="Export JSON"
+          defaultFilename="theme-tokens.json"
+          content='{"theme":"mizu","version":1}'
+          mimeType="application/json"
+        />
+      </VStack>
+    ),
+  },
+  {
+    name: 'TextFieldLink',
+    description: 'Compact link trigger revealing an inline text entry prompt with commit/cancel.',
+    render: () => <TextFieldLink label="Add Tag…" prompt="Enter tag name…" />,
   },
 ];

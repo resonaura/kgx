@@ -118,3 +118,5 @@ export {
 } from './search-field.js';
 export * from './declarative.js';
 export * from './editing-controls.js';
+export * from './media-pickers.js';
+export * from './value-controls.js';

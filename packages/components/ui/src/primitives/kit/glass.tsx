@@ -112,7 +112,7 @@ export function Glass({
     <GlassWithinContext.Provider value={true}>
       <Box
         {...rest}
-        dataKind="glass-surface"
+        dataKind={rest.dataKind ?? 'glass-surface'}
         motionLayer={interactive ? press.motionLayer : undefined}
         motionLayerRef={interactive ? press.motionLayerRef : undefined}
         style={containerStyle}

@@ -174,7 +174,12 @@ function KbdSymbolIcon({
       dataKind="kbd-symbol"
       style={composeStyles(
         {
-          layout: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+          layout: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          },
           typography: { color: colorToken('textSecondary') },
         },
         style,
@@ -212,7 +217,11 @@ function renderKbdTextContent(
     const mapped = UNICODE_TO_KBD_KEY[ch];
     if (mapped) {
       if (buffer.length > 0) {
-        parts.push(<KbdSpan key={`t-${idx++}`} style={style}>{buffer}</KbdSpan>);
+        parts.push(
+          <KbdSpan key={`t-${idx++}`} style={style}>
+            {buffer}
+          </KbdSpan>,
+        );
         buffer = '';
       }
       parts.push(<KbdSymbolIcon key={`i-${idx++}`} keyName={mapped} title={title} style={style} />);
@@ -221,7 +230,11 @@ function renderKbdTextContent(
     }
   }
   if (buffer.length > 0) {
-    parts.push(<KbdSpan key={`t-${idx++}`} style={style}>{buffer}</KbdSpan>);
+    parts.push(
+      <KbdSpan key={`t-${idx++}`} style={style}>
+        {buffer}
+      </KbdSpan>,
+    );
   }
   return parts.length === 1 ? parts[0] : parts;
 }
@@ -234,7 +247,13 @@ export interface KbdProps {
   readonly children?: React.ReactNode;
 }
 
-function KbdRoot({ id, variant = 'default', className, style, children }: KbdProps): React.ReactElement {
+function KbdRoot({
+  id,
+  variant = 'default',
+  className,
+  style,
+  children,
+}: KbdProps): React.ReactElement {
   return (
     <Row
       id={id}
@@ -250,17 +269,24 @@ function KbdRoot({ id, variant = 'default', className, style, children }: KbdPro
           ),
           corners: corners(5),
           border: { width: 1, style: 'solid', color: colorToken('border') },
-          typography: { fontFamily: 'mono', size: 11.5, weight: 500, color: colorToken('textSecondary') },
+          typography: {
+            fontFamily: 'mono',
+            size: 11.5,
+            weight: 500,
+            color: colorToken('textSecondary'),
+          },
           selectNone: true,
         },
         style,
       )}
     >
-      {typeof children === 'string'
-        ? renderKbdTextContent(children)
-        : typeof children === 'number'
-          ? <KbdKey>{children}</KbdKey>
-          : children}
+      {typeof children === 'string' ? (
+        renderKbdTextContent(children)
+      ) : typeof children === 'number' ? (
+        <KbdKey>{children}</KbdKey>
+      ) : (
+        children
+      )}
     </Row>
   );
 }

@@ -189,14 +189,6 @@ impl Element for CachedSubtreeElement {
                 weak_view,
                 fallback,
             } => {
-                if std::env::var_os("KGX_DBG").is_some()
-                    && matches!(self.cache_id, 908 | 920 | 1036 | 1072 | 1155)
-                {
-                    eprintln!(
-                        "DBG_REPLAY_REQ id={} raw_device_size={:?} outer_h={:?} outer_display={:?}",
-                        self.cache_id, raw_device_size, outer_style.size.height, outer_style.display
-                    );
-                }
                 let layout_id = window.request_replayed_layout(outer_style, raw_device_size);
                 (
                     layout_id,

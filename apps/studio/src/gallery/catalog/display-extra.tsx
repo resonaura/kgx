@@ -8,8 +8,11 @@ import {
   Carousel,
   Chip,
   Circle,
+  ContainerRelativeShape,
+  ContainerShapeProvider,
   ContentUnavailableView,
   Ellipse,
+  EllipticalGradient,
   EmojiPicker,
   FloatingTOC,
   Gauge,
@@ -22,6 +25,7 @@ import {
   KgxSelect,
   LinearGradient,
   Map,
+  MaterialSurface,
   MeshGradient,
   Path,
   ProgressView,
@@ -32,6 +36,7 @@ import {
   Stack,
   Text,
   Timeline,
+  TipView,
   UnevenRoundedRectangle,
   VStack,
   type IconPackId,
@@ -247,13 +252,19 @@ export const extraDisplaySpecimens: readonly Specimen[] = [
     ),
   },
   {
-    name: 'Gradients (Linear, Radial, Angular, Mesh)',
-    description: 'Declarative linear, radial, angular/conic, and 2D mesh gradient surfaces.',
+    name: 'Gradients (Linear, Radial, Elliptical, Angular, Mesh)',
+    description:
+      'Declarative linear, radial, elliptical, angular/conic, and 2D mesh gradient surfaces.',
     wide: true,
     render: () => (
       <HStack spacing={12} wrap>
         <LinearGradient colors={['accent', 'info']} width={140} height={72} />
         <RadialGradient colors={['accent', 'surfaceSecondary']} width={140} height={72} />
+        <EllipticalGradient
+          colors={['info', 'accent', 'surfaceSecondary']}
+          width={140}
+          height={72}
+        />
         <AngularGradient
           colors={['accent', 'success', 'warning', 'accent']}
           width={140}
@@ -261,6 +272,78 @@ export const extraDisplaySpecimens: readonly Specimen[] = [
         />
         <MeshGradient colors={['accent', 'info', 'success', 'warning']} width={140} height={72} />
       </HStack>
+    ),
+  },
+  {
+    name: 'ContainerRelativeShape',
+    description:
+      'Concentric rounded shape automatically deriving its radius from its enclosing container.',
+    render: () => (
+      <ContainerShapeProvider radiusPx={22}>
+        <MaterialSurface material="regular" radiusPx={22} paddingPx={8}>
+          <ContainerRelativeShape
+            inset={8}
+            fill="surfaceSecondary"
+            stroke="accent"
+            strokeWidth={1}
+            height={54}
+          >
+            <Row
+              align="center"
+              justify="center"
+              style={{ layout: { height: { unit: 'pct', value: 100 } } }}
+            >
+              <Text size={12.5} weight={600} tone="primary">
+                Concentric Inner Surface
+              </Text>
+            </Row>
+          </ContainerRelativeShape>
+        </MaterialSurface>
+      </ContainerShapeProvider>
+    ),
+  },
+  {
+    name: 'MaterialSurface',
+    description:
+      'Translucent material tiers (ultraThin, thin, regular, thick, bar, glass) backed by KGX shaders.',
+    wide: true,
+    render: () => (
+      <HStack spacing={10} wrap>
+        <MaterialSurface material="ultraThin" paddingPx={12}>
+          <Text size={12} weight={600}>
+            ultraThin
+          </Text>
+        </MaterialSurface>
+        <MaterialSurface material="regular" paddingPx={12}>
+          <Text size={12} weight={600}>
+            regular
+          </Text>
+        </MaterialSurface>
+        <MaterialSurface material="thick" paddingPx={12}>
+          <Text size={12} weight={600}>
+            thick
+          </Text>
+        </MaterialSurface>
+        <MaterialSurface material="glass" interactive paddingPx={12}>
+          <Text size={12} weight={600}>
+            interactive glass
+          </Text>
+        </MaterialSurface>
+      </HStack>
+    ),
+  },
+  {
+    name: 'TipView',
+    description:
+      'Contextual onboarding tip card with tinted icon badge, dismiss trigger, and inline actions.',
+    wide: true,
+    render: () => (
+      <TipView
+        icon="sparkles"
+        title="Switch themes live"
+        message="Choose any preset in the left rail to preview materials, radii, and typography across DOM and WASM."
+        actions={[{ id: 'learn', label: 'Explore Themes' }]}
+      />
     ),
   },
 ];

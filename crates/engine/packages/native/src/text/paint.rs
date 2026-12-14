@@ -796,8 +796,17 @@ fn register_copy_listener(window: &mut Window, selection: &SharedSelection) {
     use kgx::{ClipboardItem, DispatchPhase, KeyDownEvent};
 
     let selection = selection.clone();
-    window.on_root_key_event(move |e: &KeyDownEvent, phase, _window, cx| {
+    window.on_root_key_event(move |e: &KeyDownEvent, phase, window, cx| {
         if phase != DispatchPhase::Bubble {
+            return;
+        }
+        if e.keystroke.key == "escape" {
+            let mut sel = selection.lock();
+            if sel.is_active() {
+                sel.clear();
+                drop(sel);
+                window.refresh();
+            }
             return;
         }
         let modifiers = &e.keystroke.modifiers;

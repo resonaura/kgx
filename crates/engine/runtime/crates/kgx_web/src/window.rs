@@ -12,7 +12,7 @@ use kgx::{
     GpuSpecs, Modifiers, MouseButton, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput,
     PlatformInputHandler, PlatformWindow, Point, PromptButton, PromptLevel, RequestFrameOptions,
     ResizeEdge, Scene, Size, WindowAppearance, WindowBackgroundAppearance, WindowBounds,
-    WindowControlArea, WindowControls, WindowDecorations, WindowInsets, WindowParams, px,
+    WindowControlArea, WindowControls, WindowDecorations, WindowInsets, WindowParams, point, px,
 };
 use kgx_wgpu::{WgpuContext, WgpuRenderer, WgpuSurfaceConfig, wgpu};
 use wasm_bindgen::prelude::*;
@@ -696,7 +696,10 @@ impl PlatformWindow for WebWindow {
         &mut self,
         configuration: kgx::TextInputConfiguration,
     ) -> anyhow::Result<()> {
-        self.inner.ime_mirror.apply_configuration(&configuration)
+        self.inner.ime_mirror.apply_configuration(
+            &configuration,
+            Some(&self.inner.suppress_focus_status_events),
+        )
     }
 
     fn request_text_input(&self) {
@@ -853,7 +856,15 @@ impl PlatformWindow for WebWindow {
     }
 
     fn update_ime_position(&self, bounds: Bounds<Pixels>) {
-        self.inner.ime_mirror.set_caret_bounds(bounds);
+        let rect = self.inner.canvas.get_bounding_client_rect();
+        let translated = Bounds {
+            origin: point(
+                bounds.origin.x + px(rect.left() as f32),
+                bounds.origin.y + px(rect.top() as f32),
+            ),
+            size: bounds.size,
+        };
+        self.inner.ime_mirror.set_caret_bounds(translated);
     }
 
     fn insets(&self) -> WindowInsets {

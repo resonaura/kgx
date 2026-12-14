@@ -18,7 +18,7 @@ pub(super) fn move_selection_within_window(
     let mirror = &window.ime_mirror;
     let stored_text = mirror.text.borrow().clone();
     let stored_length = stored_text.encode_utf16().count();
-    if stored_length == 0 || mirror.element.value() != stored_text {
+    if stored_length == 0 || mirror.value() != stored_text {
         return false;
     }
     let window_start = mirror.window_hint.get();
@@ -81,12 +81,9 @@ pub(super) fn move_selection_within_window(
         return false;
     }
 
-    mirror
-        .element
-        .set_selection_range(selection_start as u32, selection_end as u32)
-        .ok();
-    let actual_start = mirror.element.selection_start().ok().flatten();
-    let actual_end = mirror.element.selection_end().ok().flatten();
+    mirror.set_selection_range(selection_start as u32, selection_end as u32);
+    let actual_start = mirror.selection_start();
+    let actual_end = mirror.element_selection_end();
     if actual_start != Some(selection_start as u32) || actual_end != Some(selection_end as u32) {
         return false;
     }
@@ -117,8 +114,8 @@ pub(super) fn is_consistent(
         return false;
     }
     // The element's real selection must match what we believe it is.
-    if mirror.element.selection_start().ok().flatten() != Some(element_selection_start as u32)
-        || mirror.element.selection_end().ok().flatten() != Some(element_selection_end as u32)
+    if mirror.selection_start() != Some(element_selection_start as u32)
+        || mirror.element_selection_end() != Some(element_selection_end as u32)
     {
         return false;
     }
@@ -177,7 +174,7 @@ pub(super) fn is_consistent(
     {
         return false;
     }
-    if mirror.element.value() != stored_text {
+    if mirror.value() != stored_text {
         return false;
     }
     // The element selection corresponds to the app selection end too?

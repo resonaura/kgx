@@ -310,6 +310,7 @@ function InputOTPRoot({
               name={name}
               value={value}
               inputMode={inputMode}
+              autoComplete="one-time-code"
               maxLength={maxLength}
               autoFocus={autoFocus}
               disabled={isDisabled}

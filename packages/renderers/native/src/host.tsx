@@ -417,63 +417,53 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       {children}
     </text>
   ),
-  renderTextInput: (
-    {
-      id,
-      value,
-      style,
-      ariaLabel,
-      placeholder,
-      readOnly,
-      disabled,
-      autoFocus,
-      maxLength,
-      onChange,
-      onSubmit,
-      onFocus,
-      onBlur,
-    },
-    context,
-  ) => (
+  renderTextInput: (props, context) => (
     <input
-      testId={id}
-      aria-label={ariaLabel}
-      value={value}
-      placeholder={placeholder}
-      readOnly={disabled || readOnly}
-      autoFocus={autoFocus}
+      testId={props.id}
+      name={props.name}
+      aria-label={props.ariaLabel}
+      value={props.value}
+      placeholder={props.placeholder}
+      inputType={props.inputType}
+      inputMode={props.inputMode}
+      autoComplete={props.autoComplete}
+      autoCapitalize={props.autoCapitalize}
+      spellCheck={props.spellCheck}
+      readOnly={props.disabled || props.readOnly}
+      autoFocus={props.autoFocus}
       onChange={
-        onChange && !disabled
-          ? (event: EventPayload) => onChange(event.value?.slice(0, maxLength) ?? '')
+        props.onChange && !props.disabled
+          ? (event: EventPayload) => props.onChange?.(event.value?.slice(0, props.maxLength) ?? '')
           : undefined
       }
-      onSubmit={disabled ? undefined : onSubmit}
-      onFocus={disabled ? undefined : onFocus}
-      onBlur={disabled ? undefined : onBlur}
+      onSubmit={props.disabled ? undefined : props.onSubmit}
+      onFocus={props.disabled ? undefined : props.onFocus}
+      onBlur={props.disabled ? undefined : props.onBlur}
       style={{
         color: resolveColorToCss(colorToken('textPrimary'), context.theme, false),
-        ...styleFor(style, context),
+        ...styleFor(props.style, context),
         flexDirection: 'row',
         alignItems: 'center',
       }}
     />
   ),
-  renderTextArea: (
-    { id, value, style, ariaLabel, placeholder, rows, readOnly, disabled, onChange },
-    context,
-  ) => (
+  renderTextArea: (props, context) => (
     <textarea
-      testId={id}
-      aria-label={ariaLabel}
-      value={value}
-      placeholder={placeholder}
-      minRows={rows ?? 4}
-      maxRows={rows ?? 8}
-      readOnly={disabled || readOnly}
+      testId={props.id}
+      name={props.name}
+      aria-label={props.ariaLabel}
+      value={props.value}
+      placeholder={props.placeholder}
+      spellCheck={props.spellCheck}
+      minRows={props.rows ?? 4}
+      maxRows={props.rows ?? 8}
+      readOnly={props.disabled || props.readOnly}
       onChange={
-        onChange && !disabled ? (event: EventPayload) => onChange(event.value ?? '') : undefined
+        props.onChange && !props.disabled
+          ? (event: EventPayload) => props.onChange?.(event.value ?? '')
+          : undefined
       }
-      style={styleFor(style, context)}
+      style={styleFor(props.style, context)}
     />
   ),
   renderPressable: renderKgxPressable,

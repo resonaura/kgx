@@ -6655,18 +6655,6 @@ pub(crate) fn build_element(
                 })
         });
 
-    if std::env::var_os("KGX_DBG").is_some() && matches!(id, 908 | 920 | 1036 | 1072 | 1155) {
-        let el = ctx.tree.elements.get(&id);
-        eprintln!(
-            "DBG_BUILD id={} subtree_size={:?} can_wrap={} children={:?} clip={:?}",
-            id,
-            el.map(|e| e.subtree_size),
-            can_wrap_interior,
-            el.map(|e| &e.children),
-            ctx.viewport_clip.as_ref().map(|c| (c.scroll_root_id, c.culling_enabled, c.clip_rect))
-        );
-    }
-
     if can_wrap_interior {
         let element = ctx.tree.elements.get(&id).expect("checked above");
         let sub_inherited = ctx.inherited.clone().descend(element.style.as_deref());
@@ -7358,6 +7346,29 @@ pub(crate) fn build_host_container(
         el = apply_layer_occlusion(el, style);
     }
 
+    // In CSS flexbox, a direct in-flow child of a vertical scroll container keeps
+    // its intrinsic content height instead of shrinking to the scrollport height.
+    // Taffy defaults flex_shrink to 1.0, which collapses scrollable flex-column
+    // wrappers down to viewport height and reports scroll_max = 0 unless prevented.
+    if style.is_none_or(|s| {
+        s.flex_shrink.is_none()
+            && s.flex_grow.is_none()
+            && !matches!(s.position.as_deref(), Some("absolute" | "fixed"))
+    }) && element
+        .parent
+        .and_then(|pid| ctx.tree.elements.get(&pid))
+        .is_some_and(|parent| {
+            parent.style.as_deref().is_some_and(|ps| {
+                let ry = ps.overflow_y.as_deref().or(ps.overflow.as_deref());
+                ry == Some("scroll")
+                    && ps.display.as_deref() != Some("grid")
+                    && !matches!(ps.flex_direction.as_deref(), Some("row" | "row-reverse"))
+            })
+        })
+    {
+        el.style().flex_shrink = Some(0.0);
+    }
+
     // ── Overflow: scroll ─────────────────────────────────────────────
     // overflow_scroll() requires StatefulInteractiveElement (only on Stateful<Div>),
     // so we handle it here rather than in apply_styles (which takes E: Styled).
@@ -7848,23 +7859,6 @@ pub(crate) fn build_host_container(
         }
         _ => None,
     };
-
-    if std::env::var_os("KGX_DBG").is_some() && matches!(element.id, 908 | 1036 | 920 | 1072) {
-        let id = element.id;
-        let st = format!(
-            "h={:?} minh={:?} fg={:?} fs={:?} d={:?} fd={:?} ch={:?}",
-            el.style().size.height,
-            el.style().min_size.height,
-            el.style().flex_grow,
-            el.style().flex_shrink,
-            el.style().display,
-            el.style().flex_direction,
-            element.children
-        );
-        el = el.on_children_prepainted(move |child_bounds, window, _| {
-            eprintln!("DBG_DIV_PREPAINT id={id} frame={} {st} child_bounds={child_bounds:?}", window.drawn_frames());
-        });
-    }
 
     if let Some(plan) = child_plan {
         let scroll_root_id = ctx

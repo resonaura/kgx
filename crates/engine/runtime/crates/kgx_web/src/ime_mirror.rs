@@ -52,14 +52,20 @@ const CONTEXT_CHARS: usize = 512;
 /// element write and therefore an IME restart.
 const MIN_EDGE_CHARS: usize = 64;
 
-/// The hidden `<textarea>` IMEs edit, plus the bookkeeping that relates it
-/// to the document.
+/// The hidden `<textarea>` / `<input>` pair that connects browser IMEs,
+/// password managers, and autofill to KGX, plus the bookkeeping that relates
+/// the active element to the document.
 ///
-/// The element and every value/selection write on it are private to this
+/// The elements and every value/selection write on them are private to this
 /// module; other code interacts through read accessors, focus and
 /// read-only control, and [`ImeMirror::schedule_sync`].
 pub(crate) struct ImeMirror {
-    element: web_sys::HtmlTextAreaElement,
+    textarea: web_sys::HtmlTextAreaElement,
+    input: web_sys::HtmlInputElement,
+    active_is_input: Cell<bool>,
+    is_password: Cell<bool>,
+    read_only: Cell<bool>,
+    last_bounds: Cell<Option<kgx::Bounds<kgx::Pixels>>>,
     /// The mirror text most recently synced to (or observed in) the hidden
     /// element. `input` events diff the element's new value against this to
     /// recover what edit the IME performed.
@@ -84,98 +90,159 @@ pub(crate) struct ImeMirror {
     selection_import_rejected: Cell<bool>,
 }
 
+fn style_hidden_field(element: &web_sys::HtmlElement, visible: bool) -> anyhow::Result<()> {
+    element
+        .set_attribute("data-kgx-input", "")
+        .map_err(|e| anyhow::anyhow!("Failed to mark the IME element: {e:?}"))?;
+    let style = element.style();
+    for (property, value) in [
+        ("position", "fixed"),
+        ("top", "0"),
+        ("left", "0"),
+        ("width", "1px"),
+        ("height", "1px"),
+        ("margin", "0"),
+        ("padding", "0"),
+        ("border", "0"),
+        ("outline", "none"),
+        ("opacity", "0"),
+        ("overflow", "hidden"),
+        ("background", "transparent"),
+        ("caret-color", "transparent"),
+        ("color", "transparent"),
+        ("pointer-events", "none"),
+        // Android Chrome zooms onto a focused field smaller than 16px.
+        ("font-size", "16px"),
+        ("display", if visible { "block" } else { "none" }),
+    ] {
+        style
+            .set_property_with_priority(property, value, "important")
+            .map_err(|e| {
+                anyhow::anyhow!("Failed to hide the IME element ({property}): {e:?}")
+            })?;
+    }
+    if visible {
+        element.remove_attribute("aria-hidden").ok();
+        element.set_attribute("tabindex", "0").ok();
+    } else {
+        element.set_attribute("aria-hidden", "true").ok();
+        element.set_attribute("tabindex", "-1").ok();
+    }
+    Ok(())
+}
+
 impl ImeMirror {
     pub(crate) fn new(
         document: &web_sys::Document,
         body: &web_sys::HtmlElement,
     ) -> anyhow::Result<Self> {
-        // A textarea rather than an input: single-line inputs silently strip
-        // newlines from assigned values, which would make the mirror text
-        // disagree with what was written into it.
-        let element: web_sys::HtmlTextAreaElement = document
+        // A textarea for multiline editing (single-line inputs strip newlines)
+        // paired with a semantic `<input>` for single-line fields so browsers
+        // recognize password, email, search, url, tel, and autofill fields.
+        let textarea: web_sys::HtmlTextAreaElement = document
             .create_element("textarea")
             .map_err(|e| anyhow::anyhow!("Failed to create textarea element: {e:?}"))?
             .dyn_into()
             .map_err(|e| anyhow::anyhow!("Created element is not a textarea: {e:?}"))?;
-        // Host `input`/`textarea` CSS must not unhide this. iOS also pops
+        let input: web_sys::HtmlInputElement = document
+            .create_element("input")
+            .map_err(|e| anyhow::anyhow!("Failed to create input element: {e:?}"))?
+            .dyn_into()
+            .map_err(|e| anyhow::anyhow!("Created element is not an input: {e:?}"))?;
+        input.set_type("text");
+        // Host `input`/`textarea` CSS must not unhide these. iOS also pops
         // the software keyboard for a focused 1px field unless it starts
         // read-only; a focused KGX text element explicitly activates it.
-        element
-            .set_attribute("data-kgx-input", "")
-            .map_err(|e| anyhow::anyhow!("Failed to mark the IME element: {e:?}"))?;
-        let style = element.style();
-        for (property, value) in [
-            ("position", "fixed"),
-            ("top", "0"),
-            ("left", "0"),
-            ("width", "1px"),
-            ("height", "1px"),
-            ("margin", "0"),
-            ("padding", "0"),
-            ("border", "0"),
-            ("outline", "none"),
-            ("opacity", "0"),
-            ("overflow", "hidden"),
-            ("background", "transparent"),
-            ("caret-color", "transparent"),
-            ("color", "transparent"),
-            ("pointer-events", "none"),
-            // Android Chrome zooms onto a focused field smaller than 16px.
-            ("font-size", "16px"),
-        ] {
-            style
-                .set_property_with_priority(property, value, "important")
-                .map_err(|e| {
-                    anyhow::anyhow!("Failed to hide the IME element ({property}): {e:?}")
-                })?;
-        }
-        element.set_read_only(true);
+        style_hidden_field(textarea.as_ref(), true)?;
+        style_hidden_field(input.as_ref(), false)?;
+        textarea.set_read_only(true);
+        input.set_read_only(true);
         let mirror = Self {
-            element,
+            textarea,
+            input,
+            active_is_input: Cell::new(false),
+            is_password: Cell::new(false),
+            read_only: Cell::new(true),
+            last_bounds: Cell::new(None),
             text: RefCell::new(String::new()),
             selection: Cell::new((0, 0)),
             window_hint: Cell::new(0),
             sync_scheduled: Cell::new(false),
             selection_import_rejected: Cell::new(false),
         };
-        mirror.apply_configuration(&kgx::TextInputConfiguration::default())?;
-        body.append_child(&mirror.element)
+        mirror.apply_configuration(&kgx::TextInputConfiguration::default(), None)?;
+        body.append_child(&mirror.textarea)
+            .map_err(|e| anyhow::anyhow!("Failed to append textarea to body: {e:?}"))?;
+        body.append_child(&mirror.input)
             .map_err(|e| anyhow::anyhow!("Failed to append input to body: {e:?}"))?;
         Ok(mirror)
     }
 
-    pub(crate) fn event_target(&self) -> &web_sys::EventTarget {
-        self.element.as_ref()
+    pub(crate) fn event_targets(&self) -> [&web_sys::EventTarget; 2] {
+        [self.textarea.as_ref(), self.input.as_ref()]
+    }
+
+    pub(super) fn active_html_element(&self) -> &web_sys::HtmlElement {
+        if self.active_is_input.get() {
+            self.input.as_ref()
+        } else {
+            self.textarea.as_ref()
+        }
+    }
+
+    pub(super) fn active_element(&self) -> &web_sys::Element {
+        if self.active_is_input.get() {
+            self.input.as_ref()
+        } else {
+            self.textarea.as_ref()
+        }
+    }
+
+    pub(crate) fn is_password(&self) -> bool {
+        self.is_password.get()
     }
 
     pub(crate) fn focus(&self) {
-        self.element.focus().ok();
+        self.active_html_element().focus().ok();
     }
 
     pub(crate) fn is_focused(&self) -> bool {
-        let element: &web_sys::Element = self.element.as_ref();
+        let textarea: &web_sys::Element = self.textarea.as_ref();
+        let input: &web_sys::Element = self.input.as_ref();
         web_sys::window()
             .and_then(|window| window.document())
             .and_then(|document| document.active_element())
-            .is_some_and(|active| &active == element)
+            .is_some_and(|active| &active == textarea || &active == input)
     }
 
     pub(crate) fn blur(&self) {
-        self.element.blur().ok();
+        self.textarea.blur().ok();
+        self.input.blur().ok();
     }
 
     pub(crate) fn set_read_only(&self, read_only: bool) {
-        self.element.set_read_only(read_only);
+        if self.read_only.replace(read_only) == read_only {
+            return;
+        }
+        self.textarea.set_read_only(read_only);
+        self.input.set_read_only(read_only);
     }
 
-    /// Park the hidden field on the focused caret. iOS dismisses the
-    /// keyboard if the focused control is a clipped 1px box at (0,0).
+    /// Park the hidden field on the focused caret (viewport coordinates).
+    /// iOS dismisses the keyboard if the focused control is a clipped 1px box
+    /// at (0,0), and desktop password managers anchor autofill popups to it.
     pub(crate) fn set_caret_bounds(&self, bounds: kgx::Bounds<kgx::Pixels>) {
-        let style = self.element.style();
+        self.last_bounds.set(Some(bounds));
+        let style = self.active_html_element().style();
         let top = f32::from(bounds.origin.y).max(0.0);
         let left = f32::from(bounds.origin.x).max(0.0);
-        let width = f32::from(bounds.size.width).max(16.0);
-        let height = f32::from(bounds.size.height).max(16.0);
+        let (min_width, min_height) = if self.active_is_input.get() {
+            (120.0, 24.0)
+        } else {
+            (16.0, 16.0)
+        };
+        let width = f32::from(bounds.size.width).max(min_width);
+        let height = f32::from(bounds.size.height).max(min_height);
         for (property, value) in [
             ("top", format!("{top}px")),
             ("left", format!("{left}px")),
@@ -189,20 +256,50 @@ impl ImeMirror {
     }
 
     pub(crate) fn remove(&self) {
-        let element: &web_sys::Element = self.element.as_ref();
-        element.remove();
+        let textarea: &web_sys::Element = self.textarea.as_ref();
+        let input: &web_sys::Element = self.input.as_ref();
+        textarea.remove();
+        input.remove();
     }
 
     pub(crate) fn value(&self) -> String {
-        self.element.value()
+        if self.active_is_input.get() {
+            self.input.value()
+        } else {
+            self.textarea.value()
+        }
+    }
+
+    pub(super) fn set_value(&self, value: &str) {
+        if self.active_is_input.get() {
+            self.input.set_value(value);
+        } else {
+            self.textarea.set_value(value);
+        }
     }
 
     pub(crate) fn selection_start(&self) -> Option<u32> {
-        self.element.selection_start().ok().flatten()
+        if self.active_is_input.get() {
+            self.input.selection_start().ok().flatten()
+        } else {
+            self.textarea.selection_start().ok().flatten()
+        }
     }
 
     pub(crate) fn element_selection_end(&self) -> Option<u32> {
-        self.element.selection_end().ok().flatten()
+        if self.active_is_input.get() {
+            self.input.selection_end().ok().flatten()
+        } else {
+            self.textarea.selection_end().ok().flatten()
+        }
+    }
+
+    pub(super) fn set_selection_range(&self, start: u32, end: u32) {
+        if self.active_is_input.get() {
+            self.input.set_selection_range(start, end).ok();
+        } else {
+            self.textarea.set_selection_range(start, end).ok();
+        }
     }
 
     pub(crate) fn reject_selection_import(&self) {
@@ -223,14 +320,9 @@ impl ImeMirror {
     /// the element is already what the IME expects, and echoing a write
     /// back would restart the IME mid-gesture.
     pub(crate) fn adopt_element_state(&self) {
-        *self.text.borrow_mut() = self.element.value();
+        *self.text.borrow_mut() = self.value();
         let selection_start = self.selection_start().unwrap_or(0);
-        let selection_end = self
-            .element
-            .selection_end()
-            .ok()
-            .flatten()
-            .unwrap_or(selection_start);
+        let selection_end = self.element_selection_end().unwrap_or(selection_start);
         self.selection.set((selection_start, selection_end));
     }
 
@@ -294,6 +386,10 @@ impl ImeMirror {
                 return;
             }
             let mirror = &window.ime_mirror;
+            let accepts_input = window
+                .with_input_handler(|handler| handler.query_accepts_text_input())
+                .unwrap_or(false);
+            mirror.set_read_only(!accepts_input);
             let rejected = mirror.selection_import_rejected.replace(false);
             let live_start = mirror.selection_start().unwrap_or(0);
             let live_end = mirror.element_selection_end().unwrap_or(live_start);
@@ -302,7 +398,7 @@ impl ImeMirror {
             if ranges::defer_sync(
                 mirror.is_focused(),
                 rejected,
-                *mirror.text.borrow() == mirror.element.value(),
+                *mirror.text.borrow() == mirror.value(),
                 mirror.selection.get(),
                 (live_start, live_end),
             ) {
@@ -313,7 +409,7 @@ impl ImeMirror {
                 .flatten();
             let Some(selection) = selection else {
                 if !mirror.text.borrow().is_empty() {
-                    mirror.element.set_value("");
+                    mirror.set_value("");
                     mirror.text.borrow_mut().clear();
                 }
                 mirror.selection.set((0, 0));
@@ -368,28 +464,25 @@ impl ImeMirror {
                 text.clear();
             }
 
-            if *mirror.text.borrow() != text || mirror.element.value() != text {
-                mirror.element.set_value(&text);
+            if *mirror.text.borrow() != text || mirror.value() != text {
+                mirror.set_value(&text);
                 *mirror.text.borrow_mut() = text;
             }
 
             mirror.window_hint.set(window_start);
             let selection_start = selection.range.start.saturating_sub(window_start) as u32;
             let selection_end = selection.range.end.saturating_sub(window_start) as u32;
-            if mirror.element.selection_start().ok().flatten() != Some(selection_start)
-                || mirror.element.selection_end().ok().flatten() != Some(selection_end)
+            if mirror.selection_start() != Some(selection_start)
+                || mirror.element_selection_end() != Some(selection_end)
             {
-                mirror
-                    .element
-                    .set_selection_range(selection_start, selection_end)
-                    .ok();
+                mirror.set_selection_range(selection_start, selection_end);
             }
             // Read the selection back rather than trusting the computed
             // values: the browser clamps out-of-bounds positions, and a
             // stored selection the element doesn't actually have would
             // corrupt the next diff.
-            let actual_start = mirror.element.selection_start().ok().flatten();
-            let actual_end = mirror.element.selection_end().ok().flatten();
+            let actual_start = mirror.selection_start();
+            let actual_end = mirror.element_selection_end();
             mirror.selection.set((
                 actual_start.unwrap_or(selection_start),
                 actual_end.unwrap_or(selection_end),

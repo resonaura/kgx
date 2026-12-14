@@ -23,7 +23,7 @@ import { Select as KitSelect } from '../kit/select.js';
 import { useControllable } from '../kit/controllable.js';
 import { RadioGroup } from './radio.js';
 import { KgxTextArea } from '../feedback.js';
-import { normalizeSystemIcon } from '../layout/style-context.js';
+import { normalizeSystemIcon, useFormStyle } from '../layout/style-context.js';
 
 export type ToggleStyle = 'switch' | 'checkbox' | 'button';
 
@@ -113,9 +113,9 @@ export interface PickerOption<T extends string = string> {
   readonly disabled?: boolean;
 }
 
-export type PickerStyle = 'menu' | 'segmented' | 'radioGroup' | 'inline';
+export type PickerStyle = 'menu' | 'segmented' | 'radioGroup' | 'inline' | 'wheel';
 
-/** Multi-style value picker delegating cleanly to `Select`, `SegmentedControl`, `RadioGroup`, or inline list. */
+/** Multi-style value picker delegating cleanly to `Select`, `SegmentedControl`, `RadioGroup`, or scroll wheel. */
 export function Picker<T extends string = string>({
   id,
   label,
@@ -141,6 +141,8 @@ export function Picker<T extends string = string>({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const { theme } = useKgxUi();
+  const formStyle = useFormStyle();
   const emit = React.useCallback(
     (next: T) => {
       onChange?.(next);
@@ -152,6 +154,86 @@ export function Picker<T extends string = string>({
   const [val, setVal] = useControllable<T>(controlled, initial, emit);
 
   const renderControl = () => {
+    if (pickerStyle === 'wheel') {
+      const activeIdx = Math.max(
+        0,
+        options.findIndex((o) => o.value === val),
+      );
+      const visible = [-2, -1, 0, 1, 2];
+      return (
+        <Box
+          id={id}
+          role="listbox"
+          ariaLabel={label ?? 'Wheel picker'}
+          className={className}
+          dataKind="picker-wheel"
+          style={composeStyles(
+            {
+              layout: { width: pct(100), padding: insets(6, 8), overflow: 'hidden' },
+              material: new SolidMaterial(colorToken('surfaceSecondary')),
+              corners: corners(theme.palette.radii.card, 'superellipse', 1.2),
+              border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
+              opacity: disabled ? 0.5 : 1,
+            },
+            style,
+          )}
+        >
+          <Stack gapPx={2} style={{ layout: { width: pct(100) } }}>
+            {visible.map((offset) => {
+              const idx = activeIdx + offset;
+              const opt = options[idx];
+              const isCenter = offset === 0;
+              const dist = Math.abs(offset);
+              if (!opt) {
+                return (
+                  <Box
+                    key={`empty-${offset}`}
+                    ariaHidden
+                    style={{ layout: { width: pct(100), height: px(28) } }}
+                  />
+                );
+              }
+              const optDisabled = disabled || Boolean(opt.disabled);
+              return (
+                <Pressable
+                  key={opt.value}
+                  role="option"
+                  ariaSelected={isCenter}
+                  disabled={optDisabled}
+                  onActivate={() => !optDisabled && setVal(opt.value)}
+                  style={{
+                    layout: {
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: pct(100),
+                      height: px(isCenter ? 32 : 28),
+                      padding: insets(0, 10),
+                    },
+                    material: new SolidMaterial(
+                      isCenter ? colorToken('selectionHighlight') : transparentColor,
+                    ),
+                    corners: corners(8),
+                    border: { width: 0, style: 'none', color: transparentColor },
+                    opacity: dist === 0 ? 1 : dist === 1 ? 0.62 : 0.3,
+                    cursor: optDisabled ? 'default' : 'pointer',
+                    transitionMs: 120,
+                  }}
+                >
+                  <Text
+                    size={isCenter ? 14 : 13}
+                    weight={isCenter ? 600 : 400}
+                    tone={isCenter ? 'primary' : 'secondary'}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </Stack>
+        </Box>
+      );
+    }
     if (pickerStyle === 'segmented') {
       return (
         <SegmentedControl<T>
@@ -200,6 +282,17 @@ export function Picker<T extends string = string>({
 
   if (!label || pickerStyle === 'segmented') return renderControl();
 
+  if (pickerStyle === 'menu' && (formStyle === 'grouped' || formStyle === 'columns')) {
+    return (
+      <Row align="center" justify="between" gapPx={12} style={{ layout: { width: pct(100) } }}>
+        <Text size={13.5} weight={500} tone={disabled ? 'muted' : 'primary'}>
+          {label}
+        </Text>
+        <Box style={{ layout: { minWidth: px(140) } }}>{renderControl()}</Box>
+      </Row>
+    );
+  }
+
   return (
     <Stack gapPx={6}>
       <Text size={12.5} weight={600} tone="muted">
@@ -210,37 +303,17 @@ export function Picker<T extends string = string>({
   );
 }
 
-const MAX_MASK_DOTS = 64;
-
-function SecureCaret({ reducedMotion }: { readonly reducedMotion: boolean }): React.ReactElement {
-  return (
-    <Box
-      dataKind="secure-field-caret"
-      motion={
-        reducedMotion
-          ? undefined
-          : {
-              initial: { opacity: 1 },
-              animate: { opacity: [1, 1, 0, 0] },
-              durationMs: 1000,
-              repeat: 'Infinity',
-            }
-      }
-      style={{
-        layout: { width: px(1.5), height: px(15), flexShrink: 0 },
-        material: new SolidMaterial(colorToken('accent')),
-        corners: corners(1),
-      }}
-    />
-  );
-}
-
-/** Masked password input with cross-renderer animated dots and reveal toggle powered by `IconProvider`. */
+/** Password input with native cross-renderer masking, autofill semantics, and reveal toggle. */
 export function SecureField({
   id,
+  name,
   value: controlled,
   defaultValue = '',
   placeholder = 'Password',
+  autoComplete = 'current-password',
+  autoFocus,
+  readOnly,
+  maxLength,
   onChange,
   onSubmit,
   disabled = false,
@@ -249,9 +322,14 @@ export function SecureField({
   style,
 }: {
   readonly id?: string;
+  readonly name?: string;
   readonly value?: string;
   readonly defaultValue?: string;
   readonly placeholder?: string;
+  readonly autoComplete?: string;
+  readonly autoFocus?: boolean;
+  readonly readOnly?: boolean;
+  readonly maxLength?: number;
   readonly onChange?: (value: string) => void;
   readonly onSubmit?: () => void;
   readonly disabled?: boolean;
@@ -259,12 +337,10 @@ export function SecureField({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
-  const { theme, viewport } = useKgxUi();
+  const { theme } = useKgxUi();
   const [val, setVal] = useControllable(controlled, defaultValue, onChange);
   const [revealed, setRevealed] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
-  const reducedMotion = viewport.reducedMotion;
-  const dotCount = Math.min(val.length, MAX_MASK_DOTS);
 
   return (
     <Row
@@ -287,103 +363,45 @@ export function SecureField({
             color: focused ? colorToken('focusRing') : colorToken('border'),
           },
           opacity: disabled ? 0.55 : 1,
-          transitionMs: 140,
+          transitionMs: 120,
         },
         style,
       )}
     >
-      <Box
+      <TextInput
+        id={id}
+        name={name}
+        inputType={revealed ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        autoCapitalize="none"
+        spellCheck={false}
+        autoFocus={autoFocus}
+        readOnly={readOnly}
+        maxLength={maxLength}
+        value={val}
+        placeholder={placeholder}
+        disabled={disabled}
+        ariaLabel={ariaLabel}
+        onChange={setVal}
+        onSubmit={onSubmit}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         style={{
           layout: {
-            position: 'relative',
             flexGrow: 1,
             minWidth: px(0),
+            width: pct(100),
             minHeight: px(32),
-            display: 'flex',
-            direction: 'row',
-            alignItems: 'center',
-            overflow: 'hidden',
+            padding: insets(6, 4),
+          },
+          material: new SolidMaterial(transparentColor),
+          border: { width: 0, style: 'none', color: transparentColor },
+          typography: {
+            size: 13.5,
+            color: colorToken('textPrimary'),
           },
         }}
-      >
-        {!revealed && (
-          <Row
-            align="center"
-            gapPx={5.5}
-            ariaHidden
-            dataKind="secure-field-mask"
-            style={{
-              layout: { flexGrow: 1, minWidth: px(0), padding: insets(6, 4), overflow: 'hidden' },
-              pointerEvents: 'none',
-            }}
-          >
-            {dotCount === 0 ? (
-              <>
-                {focused && !disabled && <SecureCaret reducedMotion={reducedMotion} />}
-                <Text size={13.5} tone="muted" style={{ typography: { truncate: true } }}>
-                  {placeholder}
-                </Text>
-              </>
-            ) : (
-              <>
-                {Array.from({ length: dotCount }, (_, i) => (
-                  <Box
-                    key={i}
-                    dataKind="secure-field-dot"
-                    motion={
-                      reducedMotion
-                        ? undefined
-                        : {
-                            initial: { opacity: 0, scale: 0.2 },
-                            animate: { opacity: 1, scale: 1 },
-                            durationMs: 160,
-                            ease: 'easeOut',
-                          }
-                    }
-                    style={{
-                      layout: { width: px(6.5), height: px(6.5), flexShrink: 0 },
-                      material: new SolidMaterial(colorToken('textPrimary')),
-                      corners: corners(999, 'round'),
-                    }}
-                  />
-                ))}
-                {focused && !disabled && <SecureCaret reducedMotion={reducedMotion} />}
-              </>
-            )}
-          </Row>
-        )}
-        <TextInput
-          id={id}
-          inputType={revealed ? 'text' : 'password'}
-          value={val}
-          placeholder={placeholder}
-          disabled={disabled}
-          ariaLabel={ariaLabel}
-          onChange={setVal}
-          onSubmit={onSubmit}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          style={{
-            layout: revealed
-              ? { flexGrow: 1, minWidth: px(0), width: pct(100), padding: insets(6, 4) }
-              : {
-                  position: 'absolute',
-                  inset: insets(0),
-                  width: pct(100),
-                  height: pct(100),
-                  padding: insets(6, 4),
-                },
-            material: new SolidMaterial(transparentColor),
-            border: { width: 0, style: 'none', color: transparentColor },
-            typography: {
-              size: 13.5,
-              color: revealed ? colorToken('textPrimary') : transparentColor,
-            },
-            opacity: revealed ? 1 : 0,
-            transitionMs: reducedMotion ? 0 : 140,
-          }}
-        />
-      </Box>
+      />
       <Pressable
         ariaLabel={revealed ? 'Hide password' : 'Show password'}
         disabled={disabled}

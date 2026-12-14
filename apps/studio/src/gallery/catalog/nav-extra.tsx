@@ -225,23 +225,61 @@ export const extraNavSpecimens: readonly Specimen[] = [
   },
   {
     name: 'TabView',
-    description: 'Tabbed or sidebar-adaptable multi-view navigator built over @kgx/ui Tabs.',
+    description:
+      'Tabbed, icon-badged, paged, or sidebar-adaptable multi-view navigator built over @kgx/ui Tabs.',
+    wide: true,
     render: () => (
-      <TabView
-        items={[
-          {
-            id: 'general',
-            label: 'General',
-            content: <Text size={13}>General application configuration.</Text>,
-          },
-          {
-            id: 'advanced',
-            label: 'Advanced',
-            badge: 2,
-            content: <Text size={13}>Diagnostics & shader caches.</Text>,
-          },
-        ]}
-      />
+      <VStack spacing={12}>
+        <TabView
+          items={[
+            {
+              id: 'general',
+              label: 'General',
+              icon: 'settings',
+              content: <Text size={13}>General application configuration.</Text>,
+            },
+            {
+              id: 'advanced',
+              label: 'Advanced',
+              icon: 'sparkles',
+              badge: 2,
+              content: <Text size={13}>Diagnostics & shader caches.</Text>,
+            },
+          ]}
+        />
+        <TabView
+          tabViewStyle="page"
+          items={[
+            {
+              id: 'p1',
+              label: 'Page 1',
+              content: (
+                <Text size={12.5} tone="secondary">
+                  Page 1 — Overview
+                </Text>
+              ),
+            },
+            {
+              id: 'p2',
+              label: 'Page 2',
+              content: (
+                <Text size={12.5} tone="secondary">
+                  Page 2 — Shaders
+                </Text>
+              ),
+            },
+            {
+              id: 'p3',
+              label: 'Page 3',
+              content: (
+                <Text size={12.5} tone="secondary">
+                  Page 3 — Themes
+                </Text>
+              ),
+            },
+          ]}
+        />
+      </VStack>
     ),
   },
   {
