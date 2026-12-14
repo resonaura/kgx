@@ -82,12 +82,16 @@ export interface HostMediaKeyEvent {
 export interface HostVectorPath {
   readonly d: string;
   readonly fill?: string;
+  readonly fillRule?: 'nonzero' | 'evenodd';
+  readonly clipRule?: 'nonzero' | 'evenodd';
   readonly stroke?: string;
   readonly strokeWidth?: number;
   readonly strokeLinecap?: 'butt' | 'round' | 'square';
   readonly strokeLinejoin?: 'miter' | 'round' | 'bevel';
+  readonly strokeMiterlimit?: number;
   readonly vectorEffect?: 'non-scaling-stroke' | 'none';
   readonly opacity?: number;
+  readonly transform?: string;
   readonly className?: string;
   readonly pathRef?: React.Ref<unknown>;
   readonly inGroup?: boolean;
@@ -103,6 +107,11 @@ export interface HostVectorRect {
   readonly ry?: number;
   readonly fill?: string;
   readonly stroke?: string;
+  readonly strokeWidth?: number;
+  readonly strokeLinecap?: 'butt' | 'round' | 'square';
+  readonly strokeLinejoin?: 'miter' | 'round' | 'bevel';
+  readonly opacity?: number;
+  readonly transform?: string;
   readonly className?: string;
   readonly clipPathId?: string;
   readonly styleWidth?: number;
@@ -114,6 +123,11 @@ export interface HostVectorLine {
   readonly x2: number;
   readonly y1: number;
   readonly y2: number;
+  readonly stroke?: string;
+  readonly strokeWidth?: number;
+  readonly strokeLinecap?: 'butt' | 'round' | 'square';
+  readonly strokeLinejoin?: 'miter' | 'round' | 'bevel';
+  readonly opacity?: number;
   readonly className?: string;
 }
 
@@ -123,6 +137,9 @@ export interface HostVectorCircle {
   readonly r: number;
   readonly fill?: string;
   readonly stroke?: string;
+  readonly strokeWidth?: number;
+  readonly strokeLinecap?: 'butt' | 'round' | 'square';
+  readonly strokeLinejoin?: 'miter' | 'round' | 'bevel';
   readonly opacity?: number;
   readonly transform?: string;
   readonly strokeDasharray?: string;

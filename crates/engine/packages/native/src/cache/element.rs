@@ -189,6 +189,14 @@ impl Element for CachedSubtreeElement {
                 weak_view,
                 fallback,
             } => {
+                if std::env::var_os("KGX_DBG").is_some()
+                    && matches!(self.cache_id, 908 | 920 | 1036 | 1072 | 1155)
+                {
+                    eprintln!(
+                        "DBG_REPLAY_REQ id={} raw_device_size={:?} outer_h={:?} outer_display={:?}",
+                        self.cache_id, raw_device_size, outer_style.size.height, outer_style.display
+                    );
+                }
                 let layout_id = window.request_replayed_layout(outer_style, raw_device_size);
                 (
                     layout_id,
@@ -429,14 +437,14 @@ impl Element for CachedSubtreeElement {
         match prepaint {
             SubtreePrepaintState::Painted(element) => {
                 let paint_start = window.paint_checkpoint();
-                let bounds_start = bounds_log_len();
-                let text_start = text_paint_checkpoint();
+                let bounds_start = bounds_log_len(window);
+                let text_start = text_paint_checkpoint(window);
                 element.paint(window, cx);
                 self.cache.borrow_mut().finish_recorded_paint(
                     self.cache_id,
                     paint_start..window.paint_checkpoint(),
-                    bounds_start..bounds_log_len(),
-                    (text_start, text_paint_checkpoint()),
+                    bounds_start..bounds_log_len(window),
+                    (text_start, text_paint_checkpoint(window)),
                     bounds,
                     opacity,
                     current_mask,
@@ -457,8 +465,8 @@ impl Element for CachedSubtreeElement {
                     let (dx, dy) = (f32::from(delta.x), f32::from(delta.y));
                     let new_paint = window.replay_paint_translated(paint_r, delta, old_mask);
                     let new_bounds =
-                        replay_bounds_range_translated(bounds_r, f64::from(dx), f64::from(dy));
-                    let new_text = replay_text_paint_range_translated(&t_start, &t_end, dx, dy);
+                        replay_bounds_range_translated(window, bounds_r, f64::from(dx), f64::from(dy));
+                    let new_text = replay_text_paint_range_translated(window, &t_start, &t_end, dx, dy);
                     if (prev_op - opacity).abs() > 1e-5 {
                         window.mark_faded_view(self.kazumigx_view_id);
                     }

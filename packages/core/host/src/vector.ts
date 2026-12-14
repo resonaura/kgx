@@ -48,16 +48,41 @@ export function buildKgxSvgSource(
     Boolean(props.lines?.length);
   if (!hasShapes) return undefined;
 
+  const vx = props.viewX ?? 0;
+  const vy = props.viewY ?? 0;
   const vw = props.viewWidth ?? 24;
   const vh = props.viewHeight ?? 24;
   const parts: string[] = [];
 
   for (const line of props.lines ?? []) {
-    parts.push(
-      `<line x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}" stroke="#000" stroke-width="${props.strokeWidth ?? 1.5}"/>`,
-    );
+    const rawStroke = line.stroke ?? props.stroke;
+    const effectiveStroke = rawStroke ?? '#000';
+    if (effectiveStroke === 'none') continue;
+    const linecap = line.strokeLinecap ?? props.strokeLinecap;
+    const linejoin = line.strokeLinejoin ?? props.strokeLinejoin;
+    const attrs = [
+      `x1="${line.x1}"`,
+      `y1="${line.y1}"`,
+      `x2="${line.x2}"`,
+      `y2="${line.y2}"`,
+      `stroke="${escapeAttr(normalizePaint(effectiveStroke, '#000'))}"`,
+      `stroke-width="${line.strokeWidth ?? props.strokeWidth ?? 1.5}"`,
+      linecap ? `stroke-linecap="${linecap}"` : '',
+      linejoin ? `stroke-linejoin="${linejoin}"` : '',
+      line.opacity !== undefined ? `opacity="${line.opacity}"` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    parts.push(`<line ${attrs}/>`);
   }
   for (const rect of props.rects ?? []) {
+    const rawFill = rect.fill ?? props.fill;
+    const rawStroke = rect.stroke ?? props.stroke;
+    const hasStroke = Boolean(rawStroke && rawStroke !== 'none');
+    const effectiveFill = rawFill ?? (hasStroke ? 'none' : '#000');
+    const effectiveStroke = rawStroke ?? 'none';
+    const linecap = rect.strokeLinecap ?? props.strokeLinecap;
+    const linejoin = rect.strokeLinejoin ?? props.strokeLinejoin;
     const attrs = [
       rect.x !== undefined ? `x="${rect.x}"` : '',
       rect.y !== undefined ? `y="${rect.y}"` : '',
@@ -65,8 +90,17 @@ export function buildKgxSvgSource(
       rect.height !== undefined ? `height="${rect.height}"` : '',
       rect.rx !== undefined ? `rx="${rect.rx}"` : '',
       rect.ry !== undefined ? `ry="${rect.ry}"` : '',
-      `fill="${escapeAttr(normalizePaint(rect.fill, '#000'))}"`,
-      rect.stroke ? `stroke="${escapeAttr(normalizePaint(rect.stroke, '#000'))}"` : '',
+      `fill="${escapeAttr(normalizePaint(effectiveFill, 'none'))}"`,
+      `stroke="${escapeAttr(normalizePaint(effectiveStroke, 'none'))}"`,
+      ...(effectiveStroke !== 'none'
+        ? [
+            `stroke-width="${rect.strokeWidth ?? props.strokeWidth ?? 1.5}"`,
+            linecap ? `stroke-linecap="${linecap}"` : '',
+            linejoin ? `stroke-linejoin="${linejoin}"` : '',
+          ]
+        : []),
+      rect.opacity !== undefined ? `opacity="${rect.opacity}"` : '',
+      rect.transform ? `transform="${escapeAttr(rect.transform)}"` : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -78,33 +112,60 @@ export function buildKgxSvgSource(
     const hasFill = Boolean(effectiveFill && effectiveFill !== 'none');
     const rawStroke = path.stroke ?? props.stroke;
     const effectiveStroke = rawStroke ?? (hasFill ? 'none' : '#000');
+    const linecap = path.strokeLinecap ?? props.strokeLinecap ?? 'round';
+    const linejoin = path.strokeLinejoin ?? props.strokeLinejoin ?? 'round';
     const attrs = [
       `d="${escapeAttr(path.d)}"`,
       `fill="${escapeAttr(normalizePaint(effectiveFill, 'none'))}"`,
+      path.fillRule ? `fill-rule="${path.fillRule}"` : '',
+      path.clipRule ? `clip-rule="${path.clipRule}"` : '',
       `stroke="${escapeAttr(normalizePaint(effectiveStroke, 'none'))}"`,
       ...(effectiveStroke !== 'none'
         ? [
             `stroke-width="${path.strokeWidth ?? props.strokeWidth ?? 1.5}"`,
-            `stroke-linecap="${path.strokeLinecap ?? 'round'}"`,
-            `stroke-linejoin="${path.strokeLinejoin ?? 'round'}"`,
+            `stroke-linecap="${linecap}"`,
+            `stroke-linejoin="${linejoin}"`,
+            path.strokeMiterlimit !== undefined
+              ? `stroke-miterlimit="${path.strokeMiterlimit}"`
+              : '',
           ]
         : []),
       path.opacity !== undefined ? `opacity="${path.opacity}"` : '',
+      path.transform ? `transform="${escapeAttr(path.transform)}"` : '',
     ]
       .filter(Boolean)
       .join(' ');
     parts.push(`<path ${attrs}/>`);
   }
   for (const circle of props.circles ?? []) {
+    const rawFill = circle.fill ?? props.fill;
+    const rawStroke = circle.stroke ?? props.stroke;
+    const hasStroke = Boolean(rawStroke && rawStroke !== 'none');
+    const effectiveFill = rawFill ?? (hasStroke ? 'none' : '#000');
+    const effectiveStroke = rawStroke ?? 'none';
+    const linecap = circle.strokeLinecap ?? props.strokeLinecap;
+    const linejoin = circle.strokeLinejoin ?? props.strokeLinejoin;
     const attrs = [
       `cx="${circle.cx}"`,
       `cy="${circle.cy}"`,
       `r="${circle.r}"`,
-      `fill="${escapeAttr(normalizePaint(circle.fill, '#000'))}"`,
-      circle.stroke
-        ? `stroke="${escapeAttr(normalizePaint(circle.stroke, '#000'))}"`
-        : 'stroke="none"',
+      `fill="${escapeAttr(normalizePaint(effectiveFill, 'none'))}"`,
+      `stroke="${escapeAttr(normalizePaint(effectiveStroke, 'none'))}"`,
+      ...(effectiveStroke !== 'none'
+        ? [
+            `stroke-width="${circle.strokeWidth ?? props.strokeWidth ?? 1.5}"`,
+            linecap ? `stroke-linecap="${linecap}"` : '',
+            linejoin ? `stroke-linejoin="${linejoin}"` : '',
+            circle.strokeDasharray
+              ? `stroke-dasharray="${escapeAttr(circle.strokeDasharray)}"`
+              : '',
+            circle.strokeDashoffset !== undefined
+              ? `stroke-dashoffset="${circle.strokeDashoffset}"`
+              : '',
+          ]
+        : []),
       circle.opacity !== undefined ? `opacity="${circle.opacity}"` : '',
+      circle.transform ? `transform="${escapeAttr(circle.transform)}"` : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -115,5 +176,5 @@ export function buildKgxSvgSource(
     ? ` preserveAspectRatio="${escapeAttr(props.preserveAspectRatio)}"`
     : '';
   const shapeRendering = props.shapeRendering ? ` shape-rendering="${props.shapeRendering}"` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}"${preserve}${rasterAttributes}${shapeRendering} fill="none">${parts.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}"${preserve}${rasterAttributes}${shapeRendering} fill="none">${parts.join('')}</svg>`;
 }

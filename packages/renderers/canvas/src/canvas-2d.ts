@@ -5,18 +5,10 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import { createCanvas, type Canvas, type SKRSContext2D } from '@napi-rs/canvas';
+import type { Canvas, SKRSContext2D } from '@napi-rs/canvas';
+import { canvasBackend, type CanvasBackend } from './backend.js';
 
 export type Canvas2dPresentCallback = (width: number, height: number, rgba: Uint8Array) => void;
-
-/** Resolves `@napi-rs/canvas` for off-thread font-catalog prewarming by desktop hosts. */
-export function resolveKgxCanvasModuleUrl(): string | undefined {
-  try {
-    return import.meta.resolve('@napi-rs/canvas');
-  } catch {
-    return undefined;
-  }
-}
 
 const MUTATING_2D_METHODS = new Set<string | symbol>([
   'fillRect',
@@ -45,10 +37,11 @@ export class NativeCanvas2dSurface {
     width: number,
     height: number,
     private readonly onPresent: Canvas2dPresentCallback,
+    private readonly backend: CanvasBackend = canvasBackend(),
   ) {
     const w = Math.max(1, width | 0);
     const h = Math.max(1, height | 0);
-    this.skia = createCanvas(w, h);
+    this.skia = this.backend.createCanvas(w, h);
     this.rawCtx = this.skia.getContext('2d');
     this.proxyCtx = this.createTrackingProxy();
   }
@@ -70,7 +63,7 @@ export class NativeCanvas2dSurface {
     const w = Math.max(1, width | 0);
     const h = Math.max(1, height | 0);
     if (w === this.skia.width && h === this.skia.height) return;
-    this.skia = createCanvas(w, h);
+    this.skia = this.backend.createCanvas(w, h);
     this.rawCtx = this.skia.getContext('2d');
     // Keep the previous GPU frame presented until the caller paints and flushes the resized surface.
     this.dirty = false;

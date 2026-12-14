@@ -18,9 +18,7 @@ impl EmbeddedKazumiGXRenderer {
         if self.headless.is_some() {
             return Ok(HashMap::new());
         }
-        #[cfg(target_os = "macos")]
-        return Ok(crate::automation::all_bounds());
-        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return Ok(self.painted_frame.all_bounds());
         #[cfg(not(any(
             target_os = "macos",
@@ -53,9 +51,7 @@ impl EmbeddedKazumiGXRenderer {
         if self.headless.is_some() {
             return Ok(None);
         }
-        #[cfg(target_os = "macos")]
-        return Ok(crate::automation::get_bounds(id).map(ElementBounds::from_painted));
-        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return Ok(self.painted_frame.bounds(id).map(ElementBounds::from_painted));
         #[cfg(not(any(
             target_os = "macos",
@@ -94,11 +90,11 @@ impl EmbeddedKazumiGXRenderer {
     }
 
     pub fn get_painted_text(&self) -> Vec<String> {
-        crate::text::painted_text()
+        self.painted_frame.text()
     }
 
     pub fn get_painted_highlights(&self) -> Vec<HighlightMatch> {
-        crate::text::painted_highlights()
+        self.painted_frame.highlights()
             .into_iter()
             .map(Into::into)
             .collect()

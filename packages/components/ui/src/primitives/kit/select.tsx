@@ -12,7 +12,8 @@ import {
   type ControlSize,
 } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
-import { Box, Pressable, Text, VectorGraphic } from '../elements.js';
+import { Box, Pressable, Text } from '../elements.js';
+import { KgxIcon } from '../icons/lucide.js';
 import { GlassWithinContext, nowMs, useControlSize, useControllable } from './controllable.js';
 import { PickerOptionRow, PickerPopover, usePopoverSpringPresence } from './picker/menu.js';
 import { SelectFormInput } from './picker/form.js';
@@ -46,7 +47,6 @@ export interface SelectFieldProps<T extends string = string> {
   readonly onMultiChange?: (values: T[]) => void;
   readonly onOpenChange?: (open: boolean) => void;
 }
-const CHEVRONS = [{ d: 'm5 6 3-3 3 3M5 10l3 3 3-3' }] as const;
 
 /** Shared non-editable picker using the same field and menu optics as Combobox. */
 export function Select<T extends string = string>({
@@ -333,18 +333,7 @@ export function Select<T extends string = string>({
             pointerEvents: 'none',
           }}
         >
-          <VectorGraphic
-            viewWidth={16}
-            viewHeight={16}
-            width={14}
-            height={16}
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            paths={CHEVRONS}
-            ariaHidden
-          />
+          <KgxIcon name="chevrons-up-down" size={14} strokeWidth={1.85} />
         </Box>
       </Pressable>
       <SelectFormInput

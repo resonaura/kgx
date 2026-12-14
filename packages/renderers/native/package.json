@@ -4,12 +4,32 @@
   "license": "Apache-2.0",
   "description": "KazumiGX engine host adapter, motion, and glass shaders. Canvas is optional (@kgx/renderer-canvas).",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/index.ts",
+    "./src/image/node.ts",
+    "./dist/index.js",
+    "./dist/image/node.js"
+  ],
   "exports": {
     ".": {
+      "kgx-vm": {
+        "types": "./src/portable.ts",
+        "development": "./src/portable.ts",
+        "default": "./dist/portable.js"
+      },
       "types": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./portable": {
+      "types": "./src/portable.ts",
+      "development": "./src/portable.ts",
+      "default": "./dist/portable.js"
+    },
+    "./node": {
+      "types": "./src/image/node.ts",
+      "development": "./src/image/node.ts",
+      "default": "./dist/image/node.js"
     }
   },
   "files": [
@@ -58,8 +78,20 @@
     "access": "public",
     "exports": {
       ".": {
+        "kgx-vm": {
+          "types": "./dist/portable.d.ts",
+          "default": "./dist/portable.js"
+        },
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./portable": {
+        "types": "./dist/portable.d.ts",
+        "default": "./dist/portable.js"
+      },
+      "./node": {
+        "types": "./dist/image/node.d.ts",
+        "default": "./dist/image/node.js"
       }
     }
   }

@@ -26,6 +26,8 @@ import { useKgxUi } from './context.js';
 import { ForegroundContext } from './text/foreground.js';
 import { resolveColorToCss } from '@kgx/host';
 import { composeStyles } from '../styles/sheet.js';
+import { CustomScrollFrame } from './scroll/scroll-container.js';
+import { resolveScrollableAxes } from './scroll/style-split.js';
 
 /** Blurs the content underneath, increasing the radius toward `edge` (`bottom` by default, or `top`). */
 export function ProgressiveBlur({
@@ -100,10 +102,41 @@ export function FileInput(props: HostFileInputProps): React.ReactElement {
   return ctx.host.renderFileInput(props, ctx);
 }
 
-/** Platform-neutral scrollable viewport delegated strictly to `UiHostAdapter`. */
+/** Platform-neutral scrollable viewport wrapped with theme-adapted custom overlay scrollbars. */
 export function ScrollView(props: HostScrollViewProps): React.ReactElement {
   const ctx = useKgxUi();
-  return ctx.contentHost.renderScrollView?.(props, ctx) ?? ctx.host.renderScrollView(props, ctx);
+  const orientation = props.orientation ?? 'vertical';
+  const styleAxes = resolveScrollableAxes(props.style, ctx.viewport.width);
+  const bothPolicy = props.scrollPolicy === 'both' || props.scrollPolicy === 'free';
+  const axes = {
+    vertical: bothPolicy || orientation === 'vertical' || styleAxes.vertical,
+    horizontal: bothPolicy || orientation === 'horizontal' || styleAxes.horizontal,
+  };
+  return (
+    <CustomScrollFrame
+      style={props.style}
+      axes={axes}
+      visibility={props.scrollbarVisibility}
+      scrollbar={props.scrollbar}
+      hideScrollBar={props.hideScrollBar}
+      hidden={props.hidden}
+      externalRef={props.scrollRef}
+      onScroll={props.onScroll}
+      renderViewport={(viewportRef, viewportStyle, notifyScroll) => {
+        const innerProps: HostScrollViewProps = {
+          ...props,
+          hideScrollBar: true,
+          scrollRef: viewportRef,
+          style: viewportStyle,
+          onScroll: notifyScroll,
+        };
+        return (
+          ctx.contentHost.renderScrollView?.(innerProps, ctx) ??
+          ctx.host.renderScrollView(innerProps, ctx)
+        );
+      }}
+    />
+  );
 }
 
 /** Platform-neutral image leaf delegated strictly to `UiHostAdapter`. */
@@ -124,6 +157,10 @@ export function VectorGraphic(props: HostVectorProps): React.ReactElement {
             props.stroke === 'currentColor'
               ? resolveColorToCss(foreground, ctx.theme, false)
               : props.stroke,
+          fill:
+            props.fill === 'currentColor'
+              ? resolveColorToCss(foreground, ctx.theme, false)
+              : props.fill,
           style: composeStyles({ typography: { color: foreground } }, props.style),
         }
       : props,

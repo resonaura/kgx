@@ -7,6 +7,10 @@
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
+      "kgx-vm": {
+        "types": "./dist/portable.d.ts",
+        "default": "./dist/portable.js"
+      },
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
@@ -60,6 +64,11 @@
       "types": "./dist/automation/index.d.ts",
       "import": "./dist/automation/index.js",
       "default": "./dist/automation/index.js"
+    },
+    "./portable": {
+      "types": "./dist/portable.d.ts",
+      "import": "./dist/portable.js",
+      "default": "./dist/portable.js"
     }
   },
   "files": [
@@ -81,11 +90,13 @@
   "scripts": {
     "prepublishOnly": "node -e \"if (!process.env.CI) { console.error('Never publish @kgx/react locally. The release workflow is the only release path. See AGENTS.md.'); process.exit(1) }\"",
     "build": "tsc",
-    "check:windows": "node verify/windows.ts",
+    "check:windows": "node verify/check.ts",
     "clean": "rm -rf dist tsconfig.tsbuildinfo",
     "dev": "tsc --watch",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check:portable": "node verify/portable.ts",
+    "check:instances": "node verify/instances.ts"
   },
   "dependencies": {
     "@kgx/log": "workspace:^",

@@ -18,7 +18,8 @@ import {
   type ControlSize,
 } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
-import { Box, Pressable, Text, VectorGraphic } from '../elements.js';
+import { Box, Pressable, Text } from '../elements.js';
+import { KgxIcon } from '../icons/lucide.js';
 import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
 import { useInteractivePress } from './press.js';
 
@@ -37,9 +38,6 @@ export interface StepperProps {
   readonly onChange?: (value: number) => void;
   readonly onValueChange?: (value: number) => void;
 }
-
-const MINUS_PATH = [{ d: 'M3.5 8h9' }] as const;
-const PLUS_PATH = [{ d: 'M3.5 8h9M8 3.5v9' }] as const;
 
 export function Stepper({
   id,
@@ -113,11 +111,7 @@ export function Stepper({
     reducedMotion: ctx.viewport.reducedMotion,
   });
 
-  const renderHalf = (
-    dir: 1 | -1,
-    labelText: string,
-    paths: typeof MINUS_PATH | typeof PLUS_PATH,
-  ) => {
+  const renderHalf = (dir: 1 | -1, labelText: string) => {
     const spent = dir < 0 ? value <= min : value >= max;
     return (
       <Pressable
@@ -159,17 +153,7 @@ export function Stepper({
           }}
           style={{ layout: { display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
         >
-          <VectorGraphic
-            viewWidth={16}
-            viewHeight={16}
-            width={15}
-            height={15}
-            stroke="currentColor"
-            strokeWidth={1.75}
-            strokeLinecap="round"
-            paths={paths}
-            ariaHidden
-          />
+          <KgxIcon name={dir === -1 ? 'minus' : 'plus'} size={15} strokeWidth={1.75} />
         </Box>
       </Pressable>
     );
@@ -218,7 +202,7 @@ export function Stepper({
         style,
       )}
     >
-      {renderHalf(-1, 'Decrease', MINUS_PATH)}
+      {renderHalf(-1, 'Decrease')}
       <Box
         ariaHidden
         style={skin.style('separator', {
@@ -227,7 +211,7 @@ export function Stepper({
           pointerEvents: 'none',
         })}
       />
-      {renderHalf(1, 'Increase', PLUS_PATH)}
+      {renderHalf(1, 'Increase')}
       <Text
         semantic="output"
         ariaLive="polite"

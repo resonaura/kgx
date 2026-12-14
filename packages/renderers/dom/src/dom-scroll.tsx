@@ -9,6 +9,7 @@ import * as React from 'react';
 import type { RenderContext } from '@kgx/host';
 import type { HostScrollViewProps } from '@kgx/host';
 import { compileStyleToReactCss } from './react-dom.js';
+import { ensureDomScrollbarStyle } from './dom-reset.js';
 import {
   computeScrollShadowTargets,
   DEFAULT_SCROLL_SHADOW_SIZE_PX,
@@ -202,6 +203,7 @@ export function DomScrollView({
 
   React.useLayoutEffect(() => {
     ensureDomScrollShadowStyle(ref.current?.ownerDocument);
+    ensureDomScrollbarStyle(ref.current?.ownerDocument);
     const el = ref.current;
     if (!el) return undefined;
     el.dataset.kgxSsStatic = 'true';

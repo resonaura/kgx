@@ -42,6 +42,8 @@ export interface ToolbarProps {
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly size?: ControlSize;
+  readonly orientation?: 'horizontal' | 'vertical';
+  readonly isAttached?: boolean;
   readonly groupStyle?: UiStyleSpec;
 }
 
@@ -169,6 +171,8 @@ export function Toolbar({
   className,
   style,
   size: explicitSize,
+  orientation = 'horizontal',
+  isAttached = false,
   groupStyle,
 }: ToolbarProps): React.ReactElement {
   const size = useControlSize(explicitSize, 'md');
@@ -177,12 +181,17 @@ export function Toolbar({
       id={id}
       role="toolbar"
       ariaLabel={ariaLabel}
-      gapPx={10}
+      gapPx={isAttached ? 0 : 10}
       align="center"
       className={className}
       style={composeStyles(
         {
-          layout: { minHeight: px(CONTROL_SIZES[size].height), padding: insets(0), flexShrink: 0 },
+          layout: {
+            direction: orientation === 'vertical' ? 'column' : 'row',
+            minHeight: px(CONTROL_SIZES[size].height),
+            padding: insets(0),
+            flexShrink: 0,
+          },
         },
         style,
       )}

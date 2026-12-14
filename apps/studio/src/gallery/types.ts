@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 /** One component shown in the gallery. `contract` names the theme contract that skins it. */
 export interface Specimen {
   readonly name: string;
+  readonly description?: string;
   readonly contract?: string;
   /** Spans the full gallery width (layouts, overlays with their trigger, charts). */
   readonly wide?: boolean;

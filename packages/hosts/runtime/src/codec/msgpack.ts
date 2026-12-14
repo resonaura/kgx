@@ -3,6 +3,7 @@
 // lack TextEncoder): nil, booleans, numbers, strings, binary, arrays and string-keyed maps.
 // Extension types are refused.
 import type { Value } from '../protocol.js';
+import { isRecord, isBytes } from '../data.js';
 import { utf8Decode, utf8Encode } from './utf8.js';
 
 const MAX_DEPTH = 64;
@@ -106,13 +107,13 @@ function write(writer: Writer, value: unknown, depth: number): void {
     const bytes = utf8Encode(value);
     writer.head(bytes.length, { base: 0xa0, max: 31 }, [0xd9, 0xda, 0xdb]);
     writer.raw(bytes);
-  } else if (value instanceof Uint8Array) {
+  } else if (isBytes(value)) {
     writer.head(value.length, null, [0xc4, 0xc5, 0xc6]);
     writer.raw(value);
   } else if (Array.isArray(value)) {
     writer.head(value.length, { base: 0x90, max: 15 }, [null, 0xdc, 0xdd]);
     for (const item of value) write(writer, item, depth + 1);
-  } else if (typeof value === 'object') {
+  } else if (isRecord(value)) {
     const entries = Object.entries(value).filter(([, item]) => item !== undefined);
     writer.head(entries.length, { base: 0x80, max: 15 }, [null, 0xde, 0xdf]);
     for (const [key, item] of entries) {
@@ -162,9 +163,14 @@ class Reader {
   number(code: number): number {
     switch (code) {
       case 0xca:
-        return this.#view.getFloat32(this.#take(4));
-      case 0xcb:
-        return this.#view.getFloat64(this.#take(8));
+      case 0xcb: {
+        const value =
+          code === 0xca
+            ? this.#view.getFloat32(this.#take(4))
+            : this.#view.getFloat64(this.#take(8));
+        if (!Number.isFinite(value)) throw new Error('MessagePack: numbers must be finite');
+        return value;
+      }
       case 0xd0:
         return this.#view.getInt8(this.#take(1));
       case 0xd1:

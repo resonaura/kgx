@@ -13,7 +13,8 @@ import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial, type ControlSize } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
-import { Box, Heading, Row, ScrollView, Stack, VectorGraphic } from '../elements.js';
+import { Box, Heading, Row, ScrollView, Stack } from '../elements.js';
+import { KgxIcon } from '../icons/lucide.js';
 import { GlassRim } from '../glass-rim.js';
 import { designDialog, dialogTitleStyle } from '../../design/dialog.js';
 import { DecorationLayer } from '../../design/layer.js';
@@ -97,24 +98,10 @@ export function ModalAction({
   );
 }
 
-const MODAL_CLOSE_PATHS = [{ d: 'M3.5 3.5l9 9M12.5 3.5l-9 9' }] as const;
-
 export function ModalClose({ children, icon, onClick, ...rest }: ButtonProps): React.ReactElement {
   const modal = useModalContext('ModalClose');
   const crossOnly = children == null && icon == null;
-  const crossGlyph = (
-    <VectorGraphic
-      viewWidth={16}
-      viewHeight={16}
-      width={15}
-      height={15}
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      paths={MODAL_CLOSE_PATHS}
-      ariaHidden
-    />
-  );
+  const crossGlyph = <KgxIcon name="close" size={15} strokeWidth={1.75} />;
 
   return (
     <Button

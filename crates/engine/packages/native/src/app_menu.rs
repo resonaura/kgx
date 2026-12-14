@@ -40,8 +40,8 @@ kgx::actions!(
 
 /// Binds the standard macOS shortcuts, registers the app-level handlers, and
 /// installs the menu bar. The window-level actions (`MinimizeWindow`,
-/// `ZoomWindow`, `ToggleFullScreen`, `CloseWindow`) are handled by the root
-/// element in `KazumiGXView::render`, which is the only place a `Window` exists.
+/// `ZoomWindow`, `ToggleFullScreen`, `CloseWindow`) are handled on the window
+/// dispatch root, including when no host element has focus.
 pub(crate) fn init(app_name: &str, cx: &mut App) {
     cx.bind_keys([
         kgx::KeyBinding::new("cmd-q", Quit, None),

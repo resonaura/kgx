@@ -157,6 +157,8 @@ export type ChartHitTarget =
     }
   | {
       readonly kind: 'wedge';
+      /** Explicit zero prevents hit expansion across nested ring gaps. */
+      readonly hitSlop?: number;
       readonly cx: number;
       readonly cy: number;
       readonly innerRadius: number;
@@ -231,7 +233,10 @@ export function hitTestChartScene(scene: ChartScene, x: number, y: number): numb
       const dx = x - target.cx;
       const dy = y - target.cy;
       const dist = Math.hypot(dx, dy);
-      if (dist >= Math.max(0, target.innerRadius - 4) && dist <= target.outerRadius + 6) {
+      if (
+        dist >= Math.max(0, target.innerRadius - (target.hitSlop ?? 4)) &&
+        dist <= target.outerRadius + (target.hitSlop ?? 6)
+      ) {
         const angle = Math.atan2(dy, dx);
         if (angleInArc(angle, target.startAngle, target.endAngle)) {
           return i;

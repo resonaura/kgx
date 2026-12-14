@@ -11,6 +11,7 @@ import {
   dialogContract,
   inputContract,
   progressContract,
+  scrollbarContract,
   windowContract,
 } from '@kgx/contracts';
 import {
@@ -186,6 +187,41 @@ export const aero = extendTheme(base, {
           layout: { height: px(15) },
         }),
         fill: slot.style({ material: new SolidMaterial(SEVEN.progressFill) }),
+      },
+    }),
+    ...defineComponentRecipe(scrollbarContract, {
+      slots: {
+        track: slot.style({
+          material: new SolidMaterial(colorToken('surfaceSecondary', 0.45)),
+          border: { width: 1, color: colorToken('controlBorderActive', 0.35) },
+          corners: corners(999, 'round'),
+        }),
+        thumb: slot.style({
+          material: SEVEN.rest,
+          border: { width: 1, color: colorToken('controlBorderActive') },
+          corners: corners(999, 'round'),
+        }),
+        decoration: slot.disabled,
+      },
+      variantSlots: {
+        state: {
+          hover: {
+            thumb: slot.style({
+              material: SEVEN.hover,
+              border: { width: 1, color: SEVEN.hoverBorder },
+              corners: corners(999, 'round'),
+              shadows: SEVEN.focusShadows,
+            }),
+          },
+          active: {
+            thumb: slot.style({
+              material: SEVEN.pressed,
+              border: { width: 1, color: SEVEN.pressedBorder },
+              corners: corners(999, 'round'),
+              shadows: SEVEN.pressedShadows,
+            }),
+          },
+        },
       },
     }),
   },

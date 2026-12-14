@@ -18,6 +18,12 @@ import {
 } from '../core/scene.js';
 import type { ChartBaseOptions, ChartCircularData, ChartRadialData } from '../core/types.js';
 
+export interface CircularRingGeometry {
+  readonly innerRatio: number;
+  readonly outerRatio: number;
+  readonly hitOffset: number;
+}
+
 export function buildCircularScene(
   kind: 'pie' | 'donut',
   data: ChartCircularData,
@@ -28,6 +34,7 @@ export function buildCircularScene(
   height: number,
   hiddenIds: ReadonlySet<string>,
   activeIndex: number | null,
+  ring?: CircularRingGeometry,
 ): ChartScene {
   const legend: ChartLegendEntry[] = data.items.map((item, idx) => ({
     id: item.id,
@@ -61,10 +68,11 @@ export function buildCircularScene(
   const cx = width / 2;
   const cy = height / 2;
   const outerPad = Math.max(20, Math.min(28, Math.min(width, height) * 0.1));
-  const maxRadius = Math.max(24, Math.min(width, height) / 2 - outerPad);
+  const chartRadius = Math.max(24, Math.min(width, height) / 2 - outerPad);
+  const maxRadius = chartRadius * (ring?.outerRatio ?? 1);
   const innerRatio =
     kind === 'donut' ? Math.max(0.48, Math.min(0.78, data.innerRadiusRatio ?? 0.62)) : 0;
-  const innerR = maxRadius * innerRatio;
+  const innerR = ring ? chartRadius * ring.innerRatio : maxRadius * innerRatio;
   const defaultPadDeg = visible.length > 1 ? (kind === 'donut' ? 3.6 : 2.6) : 0;
   const padRad = ((data.padAngleDeg ?? defaultPadDeg) * Math.PI) / 180;
 
@@ -82,11 +90,11 @@ export function buildCircularScene(
     if (end <= start) return;
 
     const mid = (start + end) / 2;
-    const isActive = activeIndex === i;
-    const pop = isActive ? 6 : 0;
+    const isActive = activeIndex === i + (ring?.hitOffset ?? 0);
+    const pop = isActive && !ring ? 6 : 0;
     const ox = cx + Math.cos(mid) * pop;
     const oy = cy + Math.sin(mid) * pop;
-    const outerR = maxRadius + (isActive ? 2.5 : 0);
+    const outerR = maxRadius + (isActive && !ring ? 2.5 : 0);
 
     commands.push({
       kind: 'wedge',
@@ -126,7 +134,8 @@ export function buildCircularScene(
       cx,
       cy,
       innerRadius: innerR,
-      outerRadius: maxRadius + 6,
+      outerRadius: ring ? maxRadius : maxRadius + 6,
+      ...(ring ? { hitSlop: 0 } : {}),
       startAngle: start,
       endAngle: end,
       tooltip: {
@@ -150,7 +159,7 @@ export function buildCircularScene(
     });
   });
 
-  if (kind === 'donut' && innerR >= 26) {
+  if (!ring && kind === 'donut' && innerR >= 26) {
     const activeSlice = activeIndex !== null ? visible[activeIndex] : undefined;
     const centerVal = activeSlice
       ? formatChartNumber(activeSlice.item.value, {

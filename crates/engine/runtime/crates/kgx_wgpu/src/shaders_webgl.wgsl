@@ -222,34 +222,49 @@ fn load_poly_sprite(instance_id: u32) -> PolychromeSprite {
     );
 }
 
-// Backdrops are not drawn on the WebGL path; these keep the module complete.
+fn read_vec4_f32(cursor: ptr<function, InstanceCursor>) -> vec4<f32> {
+    return vec4<f32>(read_f32(cursor), read_f32(cursor), read_f32(cursor), read_f32(cursor));
+}
+
 fn load_backdrop(instance_id: u32) -> Backdrop {
-    let empty = Bounds(vec2<f32>(0.0), vec2<f32>(0.0));
-    return Backdrop(0u, 0.0, 0.0, 0.0, empty, empty, Corners(0.0, 0.0, 0.0, 0.0));
+    var cursor = instance_cursor(instance_id * 16u);
+    return Backdrop(
+        read_word(&cursor),
+        read_f32(&cursor),
+        read_f32(&cursor),
+        read_f32(&cursor),
+        read_bounds(&cursor),
+        read_bounds(&cursor),
+        read_corners(&cursor),
+    );
 }
 
 fn load_blur(instance_id: u32) -> Blur {
-    return Blur(vec2<f32>(0.0), 0.0, 0u);
+    var cursor = instance_cursor(instance_id * 4u);
+    return Blur(
+        read_vec2_f32(&cursor),
+        read_f32(&cursor),
+        read_word(&cursor),
+    );
 }
 
-// Layer filters are not drawn on the WebGL path; this keeps the module complete.
 fn load_mask(instance_id: u32) -> Mask {
-    let empty = Bounds(vec2<f32>(0.0), vec2<f32>(0.0));
+    var cursor = instance_cursor(instance_id * 32u);
     return Mask(
-        empty,
-        empty,
-        vec2<f32>(0.0),
-        vec2<f32>(0.0),
-        vec4<f32>(1.0, 0.0, 0.0, 1.0),
-        vec4<f32>(1.0, 0.0, 0.0, 1.0),
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        Corners(0.0, 0.0, 0.0, 0.0),
-        0.0,
-        1u,
-        0.0,
-        0u,
+        read_bounds(&cursor),
+        read_bounds(&cursor),
+        read_vec2_f32(&cursor),
+        read_vec2_f32(&cursor),
+        read_vec4_f32(&cursor),
+        read_vec4_f32(&cursor),
+        read_f32(&cursor),
+        read_f32(&cursor),
+        read_f32(&cursor),
+        read_f32(&cursor),
+        read_corners(&cursor),
+        read_f32(&cursor),
+        read_word(&cursor),
+        read_f32(&cursor),
+        read_word(&cursor),
     );
 }

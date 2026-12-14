@@ -101,3 +101,29 @@ export const helper = 3;
 export function Format(value: number): string {
   return value.toFixed(2);
 }
+
+export type VariantProps =
+  | { readonly kind: 'engine'; readonly title: string; readonly engine: Engine }
+  | {
+      readonly kind: 'line';
+      readonly title: string;
+      readonly series: readonly Point[];
+      readonly onSelect?: (point: Point) => void;
+    }
+  | {
+      readonly kind: 'donut';
+      readonly title: string;
+      readonly circular: { readonly items: readonly { readonly value: number }[] };
+    };
+
+export function VariantView(_props: VariantProps): React.ReactElement {
+  return <section>{_props.title}</section>;
+}
+
+export function CallbackView(
+  props:
+    | { readonly kind: 'text'; readonly onChange: (value: string) => void }
+    | { readonly kind: 'number'; readonly onChange: (value: number) => void },
+): React.ReactElement {
+  return <span>{props.kind}</span>;
+}

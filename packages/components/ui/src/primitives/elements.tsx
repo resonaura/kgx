@@ -6,9 +6,9 @@
  */
 
 import * as React from 'react';
-import { renderBoxWithRim, renderPressableWithRim } from './rim.js';
+import { renderPressableWithRim } from './rim.js';
+import { renderScrollableBox } from './scroll/scroll-container.js';
 import { colorToken, insets, pct, px } from '@kgx/ir';
-import { SolidMaterial } from '@kgx/ir';
 import type { UiMotionSpec } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import type {
@@ -120,7 +120,7 @@ export function Box({
       : undefined,
     style,
   );
-  return renderBoxWithRim({ ...rest, style: merged, dataKind }, ctx);
+  return renderScrollableBox({ ...rest, style: merged, dataKind }, ctx);
 }
 
 export interface StackProps extends BoxProps {
@@ -151,7 +151,7 @@ export function Stack({
     },
     style,
   );
-  return renderBoxWithRim({ ...rest, style: merged, dataKind: 'stack' }, ctx);
+  return renderScrollableBox({ ...rest, style: merged, dataKind: 'stack' }, ctx);
 }
 
 export interface RowProps extends StackProps {
@@ -183,7 +183,7 @@ export function Row({
     },
     style,
   );
-  return renderBoxWithRim({ ...rest, style: merged, dataKind: 'row' }, ctx);
+  return renderScrollableBox({ ...rest, style: merged, dataKind: 'row' }, ctx);
 }
 
 export interface GridProps extends BoxProps {
@@ -215,7 +215,7 @@ export function Grid({
     },
     style,
   );
-  return renderBoxWithRim({ ...rest, style: merged, dataKind: 'grid' }, ctx);
+  return renderScrollableBox({ ...rest, style: merged, dataKind: 'grid' }, ctx);
 }
 
 export interface TextProps {
@@ -460,28 +460,4 @@ export function Pressable(input: PressableProps): React.ReactElement {
   return <StateTrackedPressable {...props} />;
 }
 
-export interface DividerProps {
-  readonly id?: string;
-  readonly className?: string;
-  readonly orientation?: 'horizontal' | 'vertical';
-  readonly style?: UiStyleSpec;
-}
-
-export function Divider({
-  orientation = 'horizontal',
-  style,
-  ...rest
-}: DividerProps): React.ReactElement {
-  const ctx = useKgxUi();
-  const vertical = orientation === 'vertical';
-  const merged = composeStyles(
-    {
-      layout: vertical ? { width: px(1), height: pct(100) } : { width: pct(100), height: px(1) },
-      material: new SolidMaterial(colorToken('border')),
-    },
-    style,
-  );
-  return ctx.contentHost.renderDivider
-    ? ctx.contentHost.renderDivider({ ...rest, style: merged }, ctx)
-    : ctx.host.renderDivider({ ...rest, style: merged }, ctx);
-}
+export { Divider, type DividerProps } from './layout/divider.js';

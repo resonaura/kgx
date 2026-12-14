@@ -13,7 +13,8 @@ import { keepElementVisibleInScroll } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import type { ControlSize } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
-import { Box, Pressable, Text, VectorGraphic } from '../elements.js';
+import { Box, Pressable, Text } from '../elements.js';
+import { KgxIcon } from '../icons/lucide.js';
 import { nowMs, useControllable } from './controllable.js';
 import { Input } from './input.js';
 import { PickerOptionRow, PickerPopover, usePopoverSpringPresence } from './picker/menu.js';
@@ -47,7 +48,6 @@ export interface ComboboxProps<T extends string = string> {
   readonly onInputValueChange?: (text: string) => void;
 }
 
-const CHEVRON_DOWN = [{ d: 'M4.5 6.5 8 10l3.5-3.5' }] as const;
 const itemLabel = <T extends string>(item: ComboboxItem<T>): string => item.label ?? item.value;
 const defaultFilter = <T extends string>(item: ComboboxItem<T>, query: string): boolean =>
   itemLabel(item).toLowerCase().includes(query.trim().toLowerCase());
@@ -203,18 +203,7 @@ export function Combobox<T extends string = string>({
               cursor: disabled ? 'default' : 'pointer',
             }}
           >
-            <VectorGraphic
-              viewWidth={16}
-              viewHeight={16}
-              width={15}
-              height={15}
-              stroke="currentColor"
-              strokeWidth={1.75}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              paths={CHEVRON_DOWN}
-              ariaHidden
-            />
+            <KgxIcon name="chevron-down" size={15} strokeWidth={1.75} />
           </Pressable>
         }
         onValueChange={(next) => {

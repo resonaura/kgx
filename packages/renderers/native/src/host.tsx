@@ -165,6 +165,37 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       onLayout,
     } = boxProps;
     const resolvedStyle = styleFor(style, context);
+    if (
+      boxProps.dataAttrs?.['kgx-scroll-viewport'] === 'true' &&
+      !boxMotion &&
+      !layoutTransition &&
+      !onPress &&
+      !onBackdropPress &&
+      !onPointerDownEvent
+    ) {
+      const canX = resolvedStyle.overflowX === 'scroll';
+      const canY = resolvedStyle.overflowY === 'scroll';
+      return (
+        <KgxScrollView
+          props={{
+            id,
+            role,
+            ariaLabel,
+            style,
+            hideScrollBar: true,
+            isEnabled: false,
+            orientation: canX && !canY ? 'horizontal' : 'vertical',
+            scrollPolicy: canX && canY ? 'both' : canX ? 'horizontal' : 'vertical',
+            scrollRef: boxRef,
+            onScroll: boxProps.onScroll
+              ? () => boxProps.onScroll?.({ scrollTop: 0, scrollLeft: 0 })
+              : undefined,
+            children,
+          }}
+          context={context}
+        />
+      );
+    }
     const forwardBoxRef = boxRef
       ? (node: PublicInstance | null) => assignRef(boxRef, node)
       : undefined;
@@ -242,29 +273,32 @@ export const KGX_CONTENT_HOST: UiContentHost = {
         />
       );
     }
-    const hasAnimatableTransform =
-      style?.transform?.translateX !== undefined ||
-      style?.transform?.translateY !== undefined ||
-      style?.transform?.scale !== undefined;
-    if (
-      style?.transitionMs &&
-      (style.opacity !== undefined || hasAnimatableTransform) &&
-      !context.viewport.reducedMotion
-    ) {
-      return (
-        <motion.div
-          {...props}
-          initial={false}
-          animate={{
-            ...(style.opacity !== undefined ? { opacity: style.opacity } : {}),
-            ...(style.transform?.translateX !== undefined ? { x: style.transform.translateX } : {}),
-            ...(style.transform?.translateY !== undefined ? { y: style.transform.translateY } : {}),
-            ...(style.transform?.scale !== undefined ? { scale: style.transform.scale } : {}),
-          }}
-          transition={{ duration: style.transitionMs / 1000, ease: [0.22, 1, 0.36, 1] }}
-        />
-      );
+    const transitionAnimate: Record<string, number> = {};
+    if (style?.transitionMs && !context.viewport.reducedMotion) {
+      if (style.opacity !== undefined) transitionAnimate.opacity = style.opacity;
+      if (style.transform?.translateX !== undefined)
+        transitionAnimate.x = style.transform.translateX;
+      if (style.transform?.translateY !== undefined)
+        transitionAnimate.y = style.transform.translateY;
+      if (style.transform?.scale !== undefined) transitionAnimate.scale = style.transform.scale;
+      if (style.transform?.scaleX !== undefined) transitionAnimate.scaleX = style.transform.scaleX;
+      if (style.transform?.scaleY !== undefined) transitionAnimate.scaleY = style.transform.scaleY;
+      if (style.transform?.rotateDeg !== undefined)
+        transitionAnimate.rotate = style.transform.rotateDeg;
+      if (typeof resolvedStyle.width === 'number') transitionAnimate.width = resolvedStyle.width;
+      if (typeof resolvedStyle.height === 'number') transitionAnimate.height = resolvedStyle.height;
     }
+    const hasTransitionAnimate = Object.keys(transitionAnimate).length > 0;
+    const renderAnimatedOrPlain = hasTransitionAnimate
+      ? (elementProps: Record<string, unknown>) => (
+          <motion.div
+            {...elementProps}
+            initial={false}
+            animate={transitionAnimate}
+            transition={{ duration: (style?.transitionMs ?? 150) / 1000, ease: [0.22, 1, 0.36, 1] }}
+          />
+        )
+      : undefined;
     if (layoutTransition !== undefined) {
       const { ref: _unusedRef, style: elementStyle, ...elementProps } = props;
       return (
@@ -292,17 +326,35 @@ export const KGX_CONTENT_HOST: UiContentHost = {
           divProps={props}
           baseStyle={resolvedStyle}
           renderElement={
-            hasPointerEvents ? (p) => <KgxPointerBox boxProps={boxProps} divProps={p} /> : undefined
+            hasPointerEvents
+              ? (p) => (
+                  <KgxPointerBox
+                    boxProps={boxProps}
+                    divProps={p}
+                    renderElement={renderAnimatedOrPlain}
+                  />
+                )
+              : renderAnimatedOrPlain
           }
         />
       );
     }
     if (hasPointerEvents) {
-      return <KgxPointerBox boxProps={boxProps} divProps={props} />;
+      return (
+        <KgxPointerBox boxProps={boxProps} divProps={props} renderElement={renderAnimatedOrPlain} />
+      );
     }
-    return <div {...props} />;
+    return renderAnimatedOrPlain ? renderAnimatedOrPlain(props) : <div {...props} />;
   },
-  renderDivider: ({ id, style }, context) => <div testId={id} style={styleFor(style, context)} />,
+  renderDivider: ({ id, style, orientation, isDecorative }, context) => (
+    <div
+      testId={id}
+      style={styleFor(style, context)}
+      role={isDecorative === undefined ? undefined : isDecorative ? 'none' : 'separator'}
+      aria-hidden={isDecorative || undefined}
+      aria-orientation={isDecorative ? undefined : orientation}
+    />
+  ),
   renderText: ({ id, children, style, role, ariaLabel }, context) => {
     const typography = style?.typography;
     const singleLine = Boolean(typography?.truncate) || typography?.maxLines === 1;
@@ -378,6 +430,8 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       maxLength,
       onChange,
       onSubmit,
+      onFocus,
+      onBlur,
     },
     context,
   ) => (
@@ -394,6 +448,8 @@ export const KGX_CONTENT_HOST: UiContentHost = {
           : undefined
       }
       onSubmit={disabled ? undefined : onSubmit}
+      onFocus={disabled ? undefined : onFocus}
+      onBlur={disabled ? undefined : onBlur}
       style={{
         color: resolveColorToCss(colorToken('textPrimary'), context.theme, false),
         ...styleFor(style, context),

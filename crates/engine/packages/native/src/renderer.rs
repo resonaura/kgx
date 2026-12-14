@@ -54,25 +54,16 @@ use crate::style::StyleDesc;
 use crate::text::{selectable_text, selection_frame_reset, SharedSelection};
 use crate::theme::Theme;
 
+#[cfg(all(
+    feature = "napi-binding",
+    feature = "test-support",
+    any(target_os = "macos", target_os = "windows")
+))]
+mod capture;
 mod fonts;
-
-/// The Window menu items act on the focused window, and the root element is the
-/// only place in KazumiGX that has one. `crate::app_menu` owns everything else.
-#[cfg(target_os = "macos")]
-fn with_window_menu_actions(root: kgx::Div) -> kgx::Div {
-    use crate::app_menu::{CloseWindow, MinimizeWindow, ToggleFullScreen, ZoomWindow};
-    use kgx::prelude::*;
-
-    root.on_action(|_: &MinimizeWindow, window, _cx| window.minimize_window())
-        .on_action(|_: &ZoomWindow, window, _cx| window.zoom_window())
-        .on_action(|_: &ToggleFullScreen, window, _cx| window.toggle_fullscreen())
-        .on_action(|_: &CloseWindow, window, _cx| window.remove_window())
-}
-
-#[cfg(not(target_os = "macos"))]
-fn with_window_menu_actions(root: kgx::Div) -> kgx::Div {
-    root
-}
+pub(crate) mod local;
+mod menu;
+mod scroll;
 
 /// Parse a CSS font-weight value (string or number) into a KGX FontWeight.
 /// Accepts named keywords ("bold", "semibold"), numeric strings ("700"),
@@ -199,25 +190,6 @@ thread_local! {
         const { RefCell::new(None) };
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     static PENDING_FOCUS_ELEMENT: RefCell<Option<u64>> = const { RefCell::new(None) };
-    /// Shared scroll handles — KazumiGXView writes here during render(),
-    /// platform-local handlers read from here for programmatic scroll control.
-    /// ScrollHandle is Rc<RefCell<...>> so its methods (set_offset, offset,
-    /// scroll_to_item) work without an App context.
-    ///
-    /// NOTE: This is a singleton — if multiple renderers/windows coexist,
-    /// the last one to render wins. Acceptable for now (single-window only).
-    /// TODO: Scope by renderer/window ID when multi-window support is added.
-    pub(crate) static SCROLL_HANDLES: RefCell<HashMap<u64, kgx::ScrollHandle>> = RefCell::new(HashMap::new());
-    pub(crate) static VIRTUAL_LIST_STATES: RefCell<HashMap<u64, kgx::ListState>> = RefCell::new(HashMap::new());
-    /// Virtual-list scrolls queued for the next `KazumiGXView::render`, applied
-    /// AFTER `VirtualListEntry::sync` splices that frame's child changes.
-    ///
-    /// Never applied eagerly: JS computes row indices against the child list it
-    /// just committed, but that commit only reaches `kgx::ListState` when the
-    /// next render splices it in. An eager `scroll_to` would be shifted a
-    /// second time by `splice_focusable` and land on the wrong row.
-    static PENDING_VIRTUAL_LIST_SCROLLS: RefCell<HashMap<u64, kgx::ListOffset>> =
-        RefCell::new(HashMap::new());
 }
 
 const SELECTION_SCROLL_TICK_MS: u64 = 24;
@@ -251,21 +223,6 @@ fn selection_scroll_step(
     } else {
         0.0
     }
-}
-
-/// Queue a virtual-list scroll for the next render. `offset_in_item` may be
-/// negative: kgx then anchors the viewport top above the item, which is what
-/// keeps a row pixel-stable while unmeasured rows are spliced in above it.
-pub(crate) fn queue_virtual_list_scroll(id: u64, index: usize, offset_in_item: f32) {
-    PENDING_VIRTUAL_LIST_SCROLLS.with(|cell| {
-        cell.borrow_mut().insert(
-            id,
-            kgx::ListOffset {
-                item_ix: index,
-                offset_in_item: kgx::px(offset_in_item),
-            },
-        );
-    });
 }
 
 pub(crate) fn parse_debug_frame_overlay_mode_str(
@@ -669,39 +626,20 @@ pub(crate) async fn run_ui_commands(
             UiCommand::ResetDebugFrameOverlayStats => window.update(cx, |_view, window, _cx| {
                 window.reset_debug_frame_overlay_stats();
             }),
-            UiCommand::ScrollTo { id, x, y } => {
-                if !VIRTUAL_LIST_STATES.with(|cell| {
-                    let states = cell.borrow();
-                    let Some(state) = states.get(&id) else {
-                        return false;
-                    };
-                    state.set_offset_from_scrollbar(kgx::point(kgx::px(x), kgx::px(y)));
-                    true
-                }) {
-                    SCROLL_HANDLES.with(|cell| {
-                        if let Some(handle) = cell.borrow().get(&id) {
-                            handle.set_offset(kgx::point(kgx::px(x), kgx::px(y)));
-                        }
-                    });
+            UiCommand::ScrollTo { id, x, y } => window.update(cx, |view, window, cx| {
+                view.scroll_to_offset(id, x, y);
+                cx.notify();
+                if window.drawn_frames() == 0 {
+                    window.refresh();
                 }
-                refresh_ui_window(window, cx)
-            }
-            UiCommand::ScrollToItem { id, index, offset } => {
-                if !VIRTUAL_LIST_STATES.with(|cell| {
-                    if !cell.borrow().contains_key(&id) {
-                        return false;
-                    }
-                    queue_virtual_list_scroll(id, index, offset);
-                    true
-                }) {
-                    SCROLL_HANDLES.with(|cell| {
-                        if let Some(handle) = cell.borrow().get(&id) {
-                            handle.scroll_to_item(index);
-                        }
-                    });
+            }),
+            UiCommand::ScrollToItem { id, index, offset } => window.update(cx, |view, window, cx| {
+                view.scroll_to_child(id, index, offset);
+                cx.notify();
+                if window.drawn_frames() == 0 {
+                    window.refresh();
                 }
-                refresh_ui_window(window, cx)
-            }
+            }),
             UiCommand::ScrollIntoView { id } => window.update(cx, |view, window, cx| {
                 if view.scroll_element_into_view(id) {
                     cx.notify();
@@ -739,54 +677,22 @@ pub(crate) async fn run_ui_commands(
                     response.send(view.list_fonts(window)).ok();
                 })
             }
-            UiCommand::GetScrollOffset { id, response } => {
-                let offset = VIRTUAL_LIST_STATES
-                    .with(|cell| {
-                        cell.borrow().get(&id).map(|state| {
-                            let offset = state.scroll_px_offset_for_scrollbar();
-                            [
-                                f64::from(f32::from(offset.x)),
-                                f64::from(f32::from(offset.y)),
-                            ]
-                        })
-                    })
-                    .or_else(|| {
-                        SCROLL_HANDLES.with(|cell| {
-                            cell.borrow().get(&id).map(|handle| {
-                                let offset = handle.offset();
-                                [
-                                    f64::from(f32::from(offset.x)),
-                                    f64::from(f32::from(offset.y)),
-                                ]
-                            })
-                        })
-                    });
-                response.send(offset).ok();
-                Ok(())
-            }
-            UiCommand::GetScrollState {
-                scroll_id,
-                response,
-            } => {
-                response
-                    .send(crate::scroll_state::get_scroll_state_by_id(&scroll_id))
-                    .ok();
-                Ok(())
-            }
-            UiCommand::ScrollToId {
-                scroll_id,
-                x,
-                y,
-                response,
-            } => {
-                let moved = crate::scroll_state::scroll_to_by_id(&scroll_id, x, y);
+            UiCommand::GetScrollOffset { id, response } => window.update(cx, |view, _, _| {
+                response.send(view.scroll_offset(id)).ok();
+            }),
+            UiCommand::GetScrollState { scroll_id, response } => window.update(cx, |view, _, _| {
+                response.send(crate::scroll_state::get_scroll_state_by_id(&view.scroll_registry, &scroll_id)).ok();
+            }),
+            UiCommand::ScrollToId { scroll_id, x, y, response } => window.update(cx, |view, window, cx| {
+                let moved = crate::scroll_state::scroll_to_by_id(&view.scroll_registry, &scroll_id, x, y);
                 response.send(moved).ok();
                 if moved {
-                    refresh_ui_window(window, cx)
-                } else {
-                    Ok(())
+                    cx.notify();
+                    if window.drawn_frames() == 0 {
+                        window.refresh();
+                    }
                 }
-            }
+            }),
             UiCommand::GetPerfMetrics { response } => window.update(cx, |view, window, _cx| {
                 let retained = view.tree.lock().map(|t| t.elements.len()).unwrap_or(0);
                 response
@@ -844,20 +750,9 @@ pub(crate) async fn run_ui_commands(
                 }
                 response.send(res.map(|_| ())).ok();
             }),
-            UiCommand::GetListScrollTop { id, response } => {
-                let top = VIRTUAL_LIST_STATES.with(|cell| {
-                    cell.borrow().get(&id).map(|state| {
-                        let top = state.logical_scroll_top();
-                        [
-                            top.item_ix as f64,
-                            f64::from(f32::from(top.offset_in_item)),
-                            f64::from(f32::from(state.viewport_bounds().size.height)),
-                        ]
-                    })
-                });
-                response.send(top).ok();
-                Ok(())
-            }
+            UiCommand::GetListScrollTop { id, response } => window.update(cx, |view, _, _| {
+                response.send(view.virtual_list_scroll_top(id)).ok();
+            }),
             UiCommand::IsWindowActive { response } => {
                 window.update(cx, move |_view, window, _cx| {
                     let _ = response.send(window.is_window_active());
@@ -1049,20 +944,8 @@ pub(crate) async fn run_ui_commands(
             #[cfg(all(target_os = "windows", feature = "test-support"))]
             UiCommand::CaptureScreenshot { path, response } => {
                 let error_response = response.clone();
-                let result = window.update(cx, move |_view, window, cx| {
-                    cx.notify();
-                    window.refresh();
-                    window.on_next_frame(move |window, _cx| {
-                        let result = window
-                            .render_to_image()
-                            .map_err(|error| format!("Screenshot capture failed: {error}"))
-                            .and_then(|image| {
-                                image
-                                    .save(&path)
-                                    .map_err(|error| format!("Failed to save screenshot: {error}"))
-                            });
-                        response.send(result).ok();
-                    });
+                let result = kgx::AnyWindowHandle::from(window).update(cx, move |_, window, cx| {
+                    response.send(capture::save(window, cx, &path)).ok();
                 });
                 if let Err(error) = &result {
                     error_response.send(Err(format!("{error:#}"))).ok();
@@ -1121,7 +1004,6 @@ pub struct KazumiGXRenderer {
     ui_commands: Mutex<Option<mpsc::UnboundedSender<UiCommand>>>,
     /// Last painted bounds and viewport, published by the UI thread after each
     /// frame. Reads use it so they never wait for the UI thread.
-    #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
     painted_frame: crate::automation::SharedPaintedFrame,
     /// False after `Platform::run` returns. `tick()` reports that so JS can
     /// `process.exit`, matching macOS where `pump_events` returning false is
@@ -1277,10 +1159,7 @@ impl KazumiGXRenderer {
     }
 
     fn automation_bounds(&self) -> Result<HashMap<u64, crate::automation::ElementBounds>> {
-        #[cfg(target_os = "macos")]
-        return Ok(crate::automation::all_bounds());
-
-        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return Ok(self.painted_frame.all_bounds());
 
         #[cfg(not(any(
@@ -1293,13 +1172,7 @@ impl KazumiGXRenderer {
     }
 
     fn elements_at(&self, x: f64, y: f64) -> Result<Vec<u64>> {
-        #[cfg(target_os = "macos")]
-        {
-            let tree = self.tree.lock().unwrap();
-            return Ok(tree.elements_at(x, y, &crate::automation::get_bounds));
-        }
-
-        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let bounds = self.automation_bounds()?;
             let tree = self.tree.lock().unwrap();
@@ -1319,10 +1192,7 @@ impl KazumiGXRenderer {
     }
 
     fn element_bounds(&self, id: u64) -> Result<Option<crate::automation::ElementBounds>> {
-        #[cfg(target_os = "macos")]
-        return Ok(crate::automation::get_bounds(id));
-
-        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return Ok(self.painted_frame.bounds(id));
 
         #[cfg(not(any(
@@ -1345,6 +1215,10 @@ impl KazumiGXRenderer {
     }
 
     fn request_invalidate(&self) -> Result<()> {
+        // React unmount still destroys retained nodes after the user closes the window.
+        if *self.initialized.lock().unwrap() && !self.is_window_open() {
+            return Ok(());
+        }
         #[cfg(target_os = "macos")]
         return self.invalidate_window();
 
@@ -1374,7 +1248,6 @@ impl KazumiGXRenderer {
             window: crate::windowing::WindowSlot::default(),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
             ui_commands: Mutex::new(None),
-            #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
             painted_frame: crate::automation::SharedPaintedFrame::default(),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
             ui_running: Arc::new(AtomicBool::new(false)),
@@ -1416,6 +1289,7 @@ impl KazumiGXRenderer {
                 tree: self.tree.clone(),
                 callback: self.event_callback_for_view(),
                 selection: self.selection.clone(),
+                painted_frame: self.painted_frame.clone(),
                 default_title: "KazumiGX",
                 install_launch: true,
             },
@@ -1645,13 +1519,7 @@ impl KazumiGXRenderer {
 
         #[cfg(target_os = "macos")]
         {
-            let running = EMBEDDED_PLATFORM.with(|p| {
-                p.borrow()
-                    .as_ref()
-                    .map(|platform| platform.pump_events())
-                    .unwrap_or(false)
-            });
-            return Ok(running);
+            return crate::windowing::tick_app().map_err(Error::from_reason);
         }
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
@@ -2310,6 +2178,9 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn set_window_key_events(&self, key_down: bool, key_up: bool, event_id: f64) -> Result<()> {
         let event_id = to_element_id(event_id)?;
+        if !key_down && !key_up && *self.initialized.lock().unwrap() && !self.is_window_open() {
+            return Ok(());
+        }
         #[cfg(target_os = "macos")]
         return self.update_window(move |view, window, cx| {
             view.window_key_down = key_down;
@@ -2356,6 +2227,9 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn set_window_selection_change(&self, enabled: bool, event_id: f64) -> Result<()> {
         let event_id = to_element_id(event_id)?;
+        if !enabled && *self.initialized.lock().unwrap() && !self.is_window_open() {
+            return Ok(());
+        }
         #[cfg(target_os = "macos")]
         return self.update_window(move |view, window, cx| {
             view.set_selection_change_listener(enabled, event_id);
@@ -2391,7 +2265,7 @@ impl KazumiGXRenderer {
     }
 
     // ── Scroll API ───────────────────────────────────────────────────
-    // KazumiGXView syncs scroll handles and virtual list states to thread-local maps.
+    // The owning view holds scroll handles, virtual lists and queued scrolls.
 
     /// Set the scroll offset of a scrollable element.
     /// x and y are negative pixel values (scroll down = more negative y).
@@ -2399,23 +2273,13 @@ impl KazumiGXRenderer {
     pub fn scroll_to(&self, element_id: f64, x: f64, y: f64) -> Result<()> {
         let id = to_element_id(element_id)?;
         #[cfg(target_os = "macos")]
-        if !VIRTUAL_LIST_STATES.with(|cell| {
-            let states = cell.borrow();
-            let Some(state) = states.get(&id) else {
-                return false;
-            };
-            state.set_offset_from_scrollbar(kgx::point(kgx::px(x as f32), kgx::px(y as f32)));
-            true
-        }) {
-            SCROLL_HANDLES.with(|cell| {
-                let handles = cell.borrow();
-                if let Some(handle) = handles.get(&id) {
-                    handle.set_offset(kgx::point(kgx::px(x as f32), kgx::px(y as f32)));
-                }
-            });
-        }
-        #[cfg(target_os = "macos")]
-        return self.invalidate_window();
+        return self.update_window(move |view, window, cx| {
+            view.scroll_to_offset(id, x as f32, y as f32);
+            cx.notify();
+            if window.drawn_frames() == 0 {
+                window.refresh();
+            }
+        });
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ScrollTo {
@@ -2451,22 +2315,13 @@ impl KazumiGXRenderer {
         let index = index as usize;
         let offset = offset_in_item.unwrap_or(0.0) as f32;
         #[cfg(target_os = "macos")]
-        if !VIRTUAL_LIST_STATES.with(|cell| {
-            if !cell.borrow().contains_key(&id) {
-                return false;
+        return self.update_window(move |view, window, cx| {
+            view.scroll_to_child(id, index, offset);
+            cx.notify();
+            if window.drawn_frames() == 0 {
+                window.refresh();
             }
-            queue_virtual_list_scroll(id, index, offset);
-            true
-        }) {
-            SCROLL_HANDLES.with(|cell| {
-                let handles = cell.borrow();
-                if let Some(handle) = handles.get(&id) {
-                    handle.scroll_to_item(index);
-                }
-            });
-        }
-        #[cfg(target_os = "macos")]
-        return self.invalidate_window();
+        });
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ScrollToItem { id, index, offset });
@@ -2493,16 +2348,9 @@ impl KazumiGXRenderer {
     pub fn get_list_scroll_top(&self, element_id: f64) -> Result<Option<Vec<f64>>> {
         let id = to_element_id(element_id)?;
         #[cfg(target_os = "macos")]
-        return Ok(VIRTUAL_LIST_STATES.with(|cell| {
-            cell.borrow().get(&id).map(|state| {
-                let top = state.logical_scroll_top();
-                vec![
-                    top.item_ix as f64,
-                    f64::from(f32::from(top.offset_in_item)),
-                    f64::from(f32::from(state.viewport_bounds().size.height)),
-                ]
-            })
-        }));
+        return self.update_window(move |view, _window, _cx| {
+            view.virtual_list_scroll_top(id).map(|top| top.to_vec())
+        });
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
@@ -2528,28 +2376,9 @@ impl KazumiGXRenderer {
     pub fn get_scroll_offset(&self, element_id: f64) -> Result<Option<Vec<f64>>> {
         let id = to_element_id(element_id)?;
         #[cfg(target_os = "macos")]
-        return Ok(VIRTUAL_LIST_STATES
-            .with(|cell| {
-                cell.borrow().get(&id).map(|state| {
-                    let offset = state.scroll_px_offset_for_scrollbar();
-                    vec![
-                        f64::from(f32::from(offset.x)),
-                        f64::from(f32::from(offset.y)),
-                    ]
-                })
-            })
-            .or_else(|| {
-                SCROLL_HANDLES.with(|cell| {
-                    let handles = cell.borrow();
-                    handles.get(&id).map(|handle| {
-                        let offset = handle.offset();
-                        vec![
-                            f64::from(f32::from(offset.x)),
-                            f64::from(f32::from(offset.y)),
-                        ]
-                    })
-                })
-            }));
+        return self.update_window(move |view, _window, _cx| {
+            view.scroll_offset(id).map(|offset| offset.to_vec())
+        });
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
@@ -2575,7 +2404,9 @@ impl KazumiGXRenderer {
         scroll_id: String,
     ) -> Result<Option<crate::scroll_state::NativeScrollState>> {
         #[cfg(target_os = "macos")]
-        return Ok(crate::scroll_state::get_scroll_state_by_id(&scroll_id));
+        return self.update_window(move |view, _window, _cx| {
+            crate::scroll_state::get_scroll_state_by_id(&view.scroll_registry, &scroll_id)
+        });
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
@@ -2602,13 +2433,16 @@ impl KazumiGXRenderer {
     #[napi]
     pub fn scroll_to_id(&self, scroll_id: String, x: f64, y: f64) -> Result<bool> {
         #[cfg(target_os = "macos")]
-        {
-            let moved = crate::scroll_state::scroll_to_by_id(&scroll_id, x, y);
+        return self.update_window(move |view, window, cx| {
+            let moved = crate::scroll_state::scroll_to_by_id(&view.scroll_registry, &scroll_id, x, y);
             if moved {
-                self.invalidate_window()?;
+                cx.notify();
+                if window.drawn_frames() == 0 {
+                    window.refresh();
+                }
             }
-            return Ok(moved);
-        }
+            moved
+        });
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
@@ -3047,7 +2881,7 @@ impl KazumiGXRenderer {
 
     #[napi]
     pub fn get_painted_text(&self) -> Vec<String> {
-        crate::text::painted_text()
+        self.painted_frame.text()
     }
 
     /// Every highlight wash painted in the last frame, in paint order.
@@ -3056,7 +2890,7 @@ impl KazumiGXRenderer {
     /// assert on `highlight` without a screenshot.
     #[napi]
     pub fn get_painted_highlights(&self) -> Vec<crate::element_tree::HighlightMatch> {
-        crate::text::painted_highlights()
+        self.painted_frame.highlights()
             .into_iter()
             .map(Into::into)
             .collect()
@@ -3427,16 +3261,8 @@ impl KazumiGXRenderer {
     pub fn capture_screenshot(&self, path: String) -> Result<()> {
         #[cfg(all(target_os = "macos", feature = "test-support"))]
         {
-            let image = self.update_window(move |_view, window, cx| {
-                cx.notify();
-                window.refresh();
-                window.render_to_image()
-            })?
-            .map_err(|e| Error::from_reason(format!("Screenshot capture failed: {}", e)))?;
-            image
-                .save(&path)
-                .map_err(|e| Error::from_reason(format!("Failed to save screenshot: {}", e)))?;
-            Ok(())
+            return self.update_window_without_view(move |window, cx| capture::save(window, cx, &path))?
+                .map_err(Error::from_reason);
         }
 
         #[cfg(all(target_os = "windows", feature = "test-support"))]
@@ -3838,22 +3664,16 @@ impl WebKazumiGXRenderer {
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = scrollTo)]
     pub fn scroll_to(&self, element_id: f64, x: f64, y: f64) -> Result<(), wasm_bindgen::JsValue> {
         let id = web_element_id(element_id)?;
-        if !VIRTUAL_LIST_STATES.with(|states| {
-            let states = states.borrow();
-            let Some(state) = states.get(&id) else {
-                return false;
-            };
-            state.set_offset_from_scrollbar(kgx::point(kgx::px(x as f32), kgx::px(y as f32)));
-            true
-        }) {
-            SCROLL_HANDLES.with(|handles| {
-                if let Some(handle) = handles.borrow().get(&id) {
-                    handle.set_offset(kgx::point(kgx::px(x as f32), kgx::px(y as f32)));
-                }
-            });
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) {
+            return Ok(());
         }
-        notify_web();
-        Ok(())
+        update_web_window(move |view, window, cx| {
+            view.scroll_to_offset(id, x as f32, y as f32);
+            cx.notify();
+            if window.drawn_frames() == 0 {
+                window.refresh();
+            }
+        })
     }
 
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = scrollToItem)]
@@ -3864,23 +3684,18 @@ impl WebKazumiGXRenderer {
         offset_in_item: Option<f64>,
     ) -> Result<(), wasm_bindgen::JsValue> {
         let id = web_element_id(element_id)?;
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) {
+            return Ok(());
+        }
         let index = index as usize;
         let offset = offset_in_item.unwrap_or(0.0) as f32;
-        if !VIRTUAL_LIST_STATES.with(|states| {
-            if !states.borrow().contains_key(&id) {
-                return false;
+        update_web_window(move |view, window, cx| {
+            view.scroll_to_child(id, index, offset);
+            cx.notify();
+            if window.drawn_frames() == 0 {
+                window.refresh();
             }
-            queue_virtual_list_scroll(id, index, offset);
-            true
-        }) {
-            SCROLL_HANDLES.with(|handles| {
-                if let Some(handle) = handles.borrow().get(&id) {
-                    handle.scroll_to_item(index);
-                }
-            });
-        }
-        notify_web();
-        Ok(())
+        })
     }
 
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = scrollIntoView)]
@@ -3937,16 +3752,10 @@ impl WebKazumiGXRenderer {
         element_id: f64,
     ) -> Result<wasm_bindgen::JsValue, wasm_bindgen::JsValue> {
         let id = web_element_id(element_id)?;
-        let top = VIRTUAL_LIST_STATES.with(|states| {
-            states.borrow().get(&id).map(|state| {
-                let top = state.logical_scroll_top();
-                [
-                    top.item_ix as f64,
-                    f64::from(f32::from(top.offset_in_item)),
-                    f64::from(f32::from(state.viewport_bounds().size.height)),
-                ]
-            })
-        });
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) {
+            return Ok(wasm_bindgen::JsValue::NULL);
+        }
+        let top = update_web_window(move |view, _, _| view.virtual_list_scroll_top(id))?;
         let Some(top) = top else {
             return Ok(wasm_bindgen::JsValue::NULL);
         };
@@ -3959,37 +3768,101 @@ impl WebKazumiGXRenderer {
         element_id: f64,
     ) -> Result<wasm_bindgen::JsValue, wasm_bindgen::JsValue> {
         let id = web_element_id(element_id)?;
-        let offset = VIRTUAL_LIST_STATES
-            .with(|states| {
-                states.borrow().get(&id).map(|state| {
-                    let offset = state.scroll_px_offset_for_scrollbar();
-                    [
-                        f64::from(f32::from(offset.x)),
-                        f64::from(f32::from(offset.y)),
-                    ]
-                })
-            })
-            .or_else(|| {
-                SCROLL_HANDLES.with(|handles| {
-                    handles.borrow().get(&id).map(|handle| {
-                        let offset = handle.offset();
-                        [
-                            f64::from(f32::from(offset.x)),
-                            f64::from(f32::from(offset.y)),
-                        ]
-                    })
-                })
-            });
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) {
+            return Ok(wasm_bindgen::JsValue::NULL);
+        }
+        let offset = update_web_window(move |view, _, _| view.scroll_offset(id))?;
         let Some([x, y]) = offset else {
             return Ok(wasm_bindgen::JsValue::NULL);
         };
         Ok(web_number_array([x, y]))
     }
 
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = getScrollState)]
+    pub fn get_scroll_state(
+        &self,
+        scroll_id: String,
+    ) -> Result<wasm_bindgen::JsValue, wasm_bindgen::JsValue> {
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) {
+            return Ok(wasm_bindgen::JsValue::NULL);
+        }
+        let state = update_web_window(move |view, _, _| {
+            crate::scroll_state::get_scroll_state_by_id(&view.scroll_registry, &scroll_id)
+        })?;
+        let Some(state) = state else {
+            return Ok(wasm_bindgen::JsValue::NULL);
+        };
+        let json = serde_json::to_string(&state).map_err(|error| {
+            wasm_bindgen::JsValue::from_str(&format!("Failed to serialize scroll state: {error}"))
+        })?;
+        js_sys::JSON::parse(&json)
+    }
+
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = scrollToId)]
+    pub fn scroll_to_id(
+        &self,
+        scroll_id: String,
+        x: f64,
+        y: f64,
+    ) -> Result<bool, wasm_bindgen::JsValue> {
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) {
+            return Ok(false);
+        }
+        update_web_window(move |view, window, cx| {
+            let moved = crate::scroll_state::scroll_to_by_id(&view.scroll_registry, &scroll_id, x, y);
+            if moved {
+                cx.notify();
+                if window.drawn_frames() == 0 {
+                    window.refresh();
+                }
+            }
+            moved
+        })
+    }
+
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = setMotionValue)]
+    pub fn set_motion_value(&self, id: String, value: f64) -> Result<(), wasm_bindgen::JsValue> {
+        if crate::motion_values::set_motion_value(&id, value, web_time::Instant::now()) {
+            notify_web();
+        }
+        Ok(())
+    }
+
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = getMotionValue)]
+    pub fn get_motion_value(&self, id: String) -> Option<f64> {
+        crate::motion_values::get_motion_value(&id)
+    }
+
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = animateMotionValue)]
+    pub fn animate_motion_value(
+        &self,
+        id: String,
+        spec_json: String,
+    ) -> Result<(), wasm_bindgen::JsValue> {
+        crate::motion_values::animate_motion_value(&id, &spec_json, web_time::Instant::now())
+            .map_err(|error| wasm_bindgen::JsValue::from_str(&error))?;
+        notify_web();
+        Ok(())
+    }
+
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = configureMotionValue)]
+    pub fn configure_motion_value(
+        &self,
+        id: String,
+        config_json: String,
+    ) -> Result<(), wasm_bindgen::JsValue> {
+        crate::motion_values::configure_motion_value(&id, &config_json, web_time::Instant::now())
+            .map_err(|error| wasm_bindgen::JsValue::from_str(&error))?;
+        notify_web();
+        Ok(())
+    }
+
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = getAutomationTree)]
     pub fn get_automation_tree(&self) -> Result<String, wasm_bindgen::JsValue> {
         notify_web();
-        let bounds = crate::automation::all_bounds();
+        let bounds = if WEB_WINDOW.with(|window| window.borrow().is_none()) {
+            HashMap::new()
+        } else { update_web_window(|_, window, _| crate::automation::all_bounds(window))? };
         let tree = self.tree.lock().unwrap();
         serde_json::to_string(&tree.to_automation_json(&bounds)).map_err(|error| {
             wasm_bindgen::JsValue::from_str(&format!("JSON serialization failed: {error}"))
@@ -4001,7 +3874,9 @@ impl WebKazumiGXRenderer {
         &self,
         element_id: f64,
     ) -> Result<wasm_bindgen::JsValue, wasm_bindgen::JsValue> {
-        let Some(bounds) = crate::automation::get_bounds(web_element_id(element_id)?) else {
+        let id = web_element_id(element_id)?;
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) { return Ok(wasm_bindgen::JsValue::NULL); }
+        let Some(bounds) = update_web_window(move |_, window, _| crate::automation::get_bounds(window, id))? else {
             return Ok(wasm_bindgen::JsValue::NULL);
         };
         element_bounds_js(bounds)
@@ -4019,7 +3894,11 @@ impl WebKazumiGXRenderer {
 
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = getPaintedText)]
     pub fn get_painted_text(&self) -> wasm_bindgen::JsValue {
-        web_string_array(crate::text::painted_text())
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) { return web_string_array(Vec::new()); }
+        match update_web_window(|_, window, _| crate::text::painted_text(window)) {
+            Ok(text) => web_string_array(text),
+            Err(error) => { log::error!("Failed to read painted text: {error:?}"); web_string_array(Vec::new()) }
+        }
     }
 
     /// The same array of objects the napi build returns.
@@ -4029,7 +3908,12 @@ impl WebKazumiGXRenderer {
     /// the nested value by hand with `js_sys` is 20 lines of noise.
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = getPaintedHighlights)]
     pub fn get_painted_highlights(&self) -> wasm_bindgen::JsValue {
-        let matches: Vec<crate::element_tree::HighlightMatch> = crate::text::painted_highlights()
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) { return js_sys::Array::new().into(); }
+        let painted = match update_web_window(|_, window, _| crate::text::painted_highlights(window)) {
+            Ok(painted) => painted,
+            Err(error) => { log::error!("Failed to read painted highlights: {error:?}"); return wasm_bindgen::JsValue::NULL; }
+        };
+        let matches: Vec<crate::element_tree::HighlightMatch> = painted
             .into_iter()
             .map(Into::into)
             .collect();
@@ -4193,7 +4077,7 @@ impl Drop for KazumiGXRenderer {
     fn drop(&mut self) {
         // The frame wake hook is shared by every window; the last renderer clears it.
         #[cfg(target_os = "macos")]
-        if *self.initialized.lock().unwrap() && crate::windowing::release_renderer() {
+        if *self.initialized.lock().unwrap() && crate::windowing::release_renderer(&self.window) {
             EMBEDDED_PLATFORM
                 .try_with(|platform| {
                     if let Some(platform) = platform.borrow().as_ref() {
@@ -4241,6 +4125,9 @@ pub struct KazumiGXView {
     /// Created lazily for elements with overflow: "scroll" (or per-axis scroll).
     /// Handles persist across renders so KGX maintains scroll offset state.
     pub(crate) scroll_handles: HashMap<u64, kgx::ScrollHandle>,
+    pub(crate) scroll_registry: crate::scroll_state::ScrollRegistry,
+    /// Applied after the next child splice; only this view may drain the queue.
+    pending_virtual_list_scrolls: RefCell<HashMap<u64, kgx::ListOffset>>,
     /// Native animation clocks keyed by retained element ID.
     pub(crate) motion_states: HashMap<u64, crate::motion::MotionState>,
     motion_revision: Option<u64>,
@@ -4671,6 +4558,8 @@ impl KazumiGXView {
             focus_subscriptions: HashMap::new(),
             custom_registry: CustomElementRegistry::with_defaults(),
             scroll_handles: HashMap::new(),
+            scroll_registry: Default::default(),
+            pending_virtual_list_scrolls: Default::default(),
             motion_states: HashMap::new(),
             motion_revision: None,
             motion_active: false,
@@ -4939,6 +4828,8 @@ impl KazumiGXView {
             event_callback: &callback,
             focus_handles: &self.focus_handles,
             scroll_handles: &mut self.scroll_handles,
+            scroll_registry: &self.scroll_registry,
+            pending_virtual_list_scrolls: &self.pending_virtual_list_scrolls,
             custom_registry: &mut self.custom_registry,
             virtual_lists: &mut self.virtual_lists,
             motion_states: &mut self.motion_states,
@@ -4997,7 +4888,7 @@ impl KazumiGXView {
             .into_any_element()
     }
 
-    pub(crate) fn scroll_virtual_list_to_item(
+    pub(crate) fn queue_virtual_list_scroll(
         &self,
         id: u64,
         index: usize,
@@ -5006,7 +4897,22 @@ impl KazumiGXView {
         if !self.virtual_lists.contains_key(&id) {
             return false;
         }
-        queue_virtual_list_scroll(id, index, offset_in_item);
+        self.pending_virtual_list_scrolls.borrow_mut().insert(id, kgx::ListOffset {
+            item_ix: index,
+            offset_in_item: kgx::px(offset_in_item),
+        });
+        true
+    }
+
+    pub(crate) fn scroll_virtual_list_to_item(
+        &self,
+        id: u64,
+        index: usize,
+        offset_in_item: f32,
+    ) -> bool {
+        if !self.queue_virtual_list_scroll(id, index, offset_in_item) {
+            return false;
+        }
         emit_event_full(&self.event_callback, id, "visibleRange", |payload| {
             payload.start_index = Some(index as f64);
             payload.end_index = Some((index + 1) as f64);
@@ -5095,6 +5001,8 @@ pub(crate) struct BuildCtx<'a> {
     pub event_callback: &'a Option<EventCallback>,
     pub focus_handles: &'a HashMap<u64, kgx::FocusHandle>,
     pub scroll_handles: &'a mut HashMap<u64, kgx::ScrollHandle>,
+    scroll_registry: &'a crate::scroll_state::ScrollRegistry,
+    pending_virtual_list_scrolls: &'a RefCell<HashMap<u64, kgx::ListOffset>>,
     pub custom_registry: &'a mut CustomElementRegistry,
     virtual_lists: &'a mut HashMap<u64, VirtualListEntry>,
     pub motion_states: &'a mut HashMap<u64, crate::motion::MotionState>,
@@ -5702,7 +5610,14 @@ impl KazumiGXView {
         }
 
         let before = entry.state.logical_scroll_top();
-        let selection_moved = crate::text::paint::update_drag_at(&self.selection, position);
+        let selection = self.selection.clone();
+        let entity = cx.entity_id();
+        let Some(selection_moved) = cx.with_window(entity, |window, _| {
+            crate::text::paint::update_drag_at(window, &selection, position)
+        }) else {
+            self.stop_selection_scroll();
+            return;
+        };
         entry.state.scroll_by(kgx::px(step));
         let after = entry.state.logical_scroll_top();
         let list_moved =
@@ -5910,6 +5825,7 @@ impl kgx::Render for KazumiGXView {
             self.scroll_handles
                 .retain(|id, _| tree.elements.contains_key(id));
             crate::scroll_state::prune_scroll_registry(
+                &self.scroll_registry,
                 &self.scroll_handles.keys().copied().collect(),
             );
             self.virtual_lists
@@ -6004,6 +5920,9 @@ impl kgx::Render for KazumiGXView {
                     }
                 }
             }
+            if !active_motion_ids.is_empty() {
+                extra_pins.extend(active_motion_ids.iter().copied());
+            }
             if !tree.motion_bind_ids.is_empty() {
                 for &id in &tree.motion_bind_ids {
                     if tree
@@ -6026,7 +5945,6 @@ impl kgx::Render for KazumiGXView {
         let mut has_built_active_motion = false;
         let mut built_elements = 0usize;
         let mut portal_elements: Vec<kgx::AnyElement> = Vec::new();
-        let _ = motion_active;
         let now_ms = self.clock.now_ms();
         self.subtree_cache.borrow_mut().begin_frame();
         crate::perf::reset_frame_build_stats();
@@ -6093,6 +6011,7 @@ impl kgx::Render for KazumiGXView {
                 let motion_epoch = crate::motion_values::motion_values_epoch()
                     .wrapping_add(kgx::active_style_epoch().rotate_left(29));
                 let (bg_pointer_hash, pointer_branch) = compute_bg_pointer_state(
+                    window,
                     &tree,
                     &hoisted_portals,
                     window.mouse_position(),
@@ -6107,7 +6026,12 @@ impl kgx::Render for KazumiGXView {
                     motion_epoch,
                     pointer_hash: bg_pointer_hash,
                 };
-                let bg_replay = if culling_allowed && incremental_enabled && !bg_scroll_settling {
+                let bg_replay = if culling_allowed
+                    && incremental_enabled
+                    && !bg_scroll_settling
+                    && !motion_active
+                    && !mv_active
+                {
                     self.subtree_cache.borrow().can_replay(
                         crate::cache::subtree::BACKGROUND_LAYER_CACHE_ID,
                         &bg_key,
@@ -6151,6 +6075,8 @@ impl kgx::Render for KazumiGXView {
                         event_callback: &callback,
                         focus_handles: &self.focus_handles,
                         scroll_handles: &mut self.scroll_handles,
+                        scroll_registry: &self.scroll_registry,
+                        pending_virtual_list_scrolls: &self.pending_virtual_list_scrolls,
                         custom_registry: &mut self.custom_registry,
                         virtual_lists: &mut self.virtual_lists,
                         motion_states: &mut self.motion_states,
@@ -6225,6 +6151,8 @@ impl kgx::Render for KazumiGXView {
                         event_callback: &callback,
                         focus_handles: &self.focus_handles,
                         scroll_handles: &mut self.scroll_handles,
+                        scroll_registry: &self.scroll_registry,
+                        pending_virtual_list_scrolls: &self.pending_virtual_list_scrolls,
                         custom_registry: &mut self.custom_registry,
                         virtual_lists: &mut self.virtual_lists,
                         motion_states: &mut self.motion_states,
@@ -6285,7 +6213,7 @@ impl kgx::Render for KazumiGXView {
             let drag_move_view = cx.weak_entity();
             let drag_end_view = drag_move_view.clone();
             let root = kgx::div().size_full();
-            with_window_menu_actions(root)
+            root.child(menu::window_actions())
                 .child(window_key_events(
                     callback.clone(),
                     self.window_key_down,
@@ -6329,28 +6257,15 @@ impl kgx::Render for KazumiGXView {
                 .into_any_element()
         };
 
-        // Sync scroll handles to thread_local so napi methods (scrollTo,
-        // getScrollOffset) can access them without an App context.
-        SCROLL_HANDLES.with(|cell| {
-            let mut handles = cell.borrow_mut();
-            handles.clear();
-            for (&id, handle) in &self.scroll_handles {
-                handles.insert(id, handle.clone());
-            }
-        });
-        VIRTUAL_LIST_STATES.with(|cell| {
-            let mut states = cell.borrow_mut();
-            states.clear();
-            for (&id, entry) in &self.virtual_lists {
-                states.insert(id, entry.state.clone());
-            }
-        });
-        // One-shot: a queued scroll for a list that did not build this frame
-        // would otherwise fire on some later frame, against child indices that
-        // no longer match what JS meant.
-        PENDING_VIRTUAL_LIST_SCROLLS.with(|cell| cell.borrow_mut().clear());
+        // Queued scrolls for lists absent from this frame must not fire in a later tree.
+        self.pending_virtual_list_scrolls.borrow_mut().clear();
 
-        if has_built_active_motion || offscreen_listener_motion || mv_active || has_animated_shader {
+        if has_built_active_motion
+            || offscreen_listener_motion
+            || motion_active
+            || mv_active
+            || has_animated_shader
+        {
             window.request_animation_frame();
         }
 
@@ -6381,6 +6296,7 @@ fn is_inside_any_portal(tree: &RetainedTree, id: u64) -> bool {
 }
 
 fn compute_bg_pointer_state(
+    window: &kgx::Window,
     tree: &crate::retained_tree::RetainedTree,
     hoisted_portals: &[HoistedPortalSpec],
     mouse_pos: kgx::Point<kgx::Pixels>,
@@ -6404,14 +6320,14 @@ fn compute_bg_pointer_state(
         if pel.custom_props().get("fill").and_then(|v| v.as_str()) == Some("window") {
             return (0, rustc_hash::FxHashSet::default());
         }
-        if crate::automation::get_bounds(portal.portal_id).is_some_and(|b| {
+        if crate::automation::get_bounds(window, portal.portal_id).is_some_and(|b| {
             mx >= b.x && mx <= b.x + b.width && my >= b.y && my <= b.y + b.height
         }) {
             return (0, rustc_hash::FxHashSet::default());
         }
     }
 
-    let hits = tree.elements_at(mx, my, &crate::automation::get_bounds);
+    let hits = tree.elements_at(mx, my, &|id| crate::automation::get_bounds(window, id));
     let mut pressed: Vec<u64> = click_press
         .borrow()
         .pressed
@@ -6649,6 +6565,8 @@ impl KazumiGXView {
             event_callback: &callback,
             focus_handles: &self.focus_handles,
             scroll_handles: &mut self.scroll_handles,
+            scroll_registry: &self.scroll_registry,
+            pending_virtual_list_scrolls: &self.pending_virtual_list_scrolls,
             custom_registry: &mut self.custom_registry,
             virtual_lists: &mut self.virtual_lists,
             motion_states: &mut self.motion_states,
@@ -6736,6 +6654,18 @@ pub(crate) fn build_element(
                         && s.scroll_bind.is_none()
                 })
         });
+
+    if std::env::var_os("KGX_DBG").is_some() && matches!(id, 908 | 920 | 1036 | 1072 | 1155) {
+        let el = ctx.tree.elements.get(&id);
+        eprintln!(
+            "DBG_BUILD id={} subtree_size={:?} can_wrap={} children={:?} clip={:?}",
+            id,
+            el.map(|e| e.subtree_size),
+            can_wrap_interior,
+            el.map(|e| &e.children),
+            ctx.viewport_clip.as_ref().map(|c| (c.scroll_root_id, c.culling_enabled, c.clip_rect))
+        );
+    }
 
     if can_wrap_interior {
         let element = ctx.tree.elements.get(&id).expect("checked above");
@@ -6882,6 +6812,7 @@ fn build_element_uncached(
             }
             if let Some(ref bindings) = resolved.scroll_bind.clone() {
                 crate::scroll_state::apply_scroll_bindings_to_style(
+                    ctx.scroll_registry,
                     &mut resolved,
                     bindings.as_slice(),
                 );
@@ -7098,7 +7029,7 @@ fn build_virtual_list(
     // changes, so the indices JS computed against its committed child list are
     // the indices the splice-adjusted ListState sees.
     if let Some(offset) =
-        PENDING_VIRTUAL_LIST_SCROLLS.with(|cell| cell.borrow_mut().remove(&element.id))
+        ctx.pending_virtual_list_scrolls.borrow_mut().remove(&element.id)
     {
         list_state.scroll_to(offset);
     }
@@ -7918,6 +7849,23 @@ pub(crate) fn build_host_container(
         _ => None,
     };
 
+    if std::env::var_os("KGX_DBG").is_some() && matches!(element.id, 908 | 1036 | 920 | 1072) {
+        let id = element.id;
+        let st = format!(
+            "h={:?} minh={:?} fg={:?} fs={:?} d={:?} fd={:?} ch={:?}",
+            el.style().size.height,
+            el.style().min_size.height,
+            el.style().flex_grow,
+            el.style().flex_shrink,
+            el.style().display,
+            el.style().flex_direction,
+            element.children
+        );
+        el = el.on_children_prepainted(move |child_bounds, window, _| {
+            eprintln!("DBG_DIV_PREPAINT id={id} frame={} {st} child_bounds={child_bounds:?}", window.drawn_frames());
+        });
+    }
+
     if let Some(plan) = child_plan {
         let scroll_root_id = ctx
             .viewport_clip
@@ -7998,6 +7946,7 @@ pub(crate) fn build_host_container(
             );
             el = crate::scroll_shadow::apply_scroll_fade_mask(el, shadow_spec);
             el = el.child(scroll_state_and_shadow_overlay(
+                ctx.scroll_registry.clone(),
                 element.id,
                 style.scroll_id.clone(),
                 handle.clone(),
@@ -8048,6 +7997,7 @@ fn parse_scroll_policy(value: Option<&str>) -> Option<kgx::ScrollPolicy> {
 }
 
 fn scroll_state_and_shadow_overlay(
+    registry: crate::scroll_state::ScrollRegistry,
     element_id: u64,
     scroll_id: Option<String>,
     handle: kgx::ScrollHandle,
@@ -8068,6 +8018,7 @@ fn scroll_state_and_shadow_overlay(
                 shadow.edges,
             );
             crate::scroll_state::update_scroll_state(
+                &registry,
                 element_id,
                 scroll_id.as_deref(),
                 &handle,

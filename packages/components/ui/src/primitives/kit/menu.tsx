@@ -15,7 +15,8 @@ import type { HostKeyEvent, HostMotionLayerHandle, HostSurfacePointerEvent } fro
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
-import { Box, Divider, Pressable, Text, VectorGraphic } from '../elements.js';
+import { Box, Divider, Pressable, Text } from '../elements.js';
+import { KgxIcon } from '../icons/lucide.js';
 import { KgxPopover } from '../feedback.js';
 import { Button } from './button.js';
 import { nowMs, useControllable } from './controllable.js';
@@ -46,12 +47,6 @@ const isActionEntry = (entry: MenuEntry | undefined): entry is MenuActionItem =>
   entry !== 'separator' &&
   entry.type !== 'separator' &&
   entry.type !== 'label';
-
-const ELLIPSIS_CIRCLES = [
-  { cx: 3, cy: 8, r: 1.4, fill: 'currentColor' },
-  { cx: 8, cy: 8, r: 1.4, fill: 'currentColor' },
-  { cx: 13, cy: 8, r: 1.4, fill: 'currentColor' },
-] as const;
 
 const pullResistance = (delta: number): number =>
   Math.sign(delta) * 7 * (1 - Math.exp((-Math.abs(delta) * 0.12) / 7));
@@ -328,16 +323,7 @@ export function ActionMenu({
     return () => spring.stop();
   }, [open]);
 
-  const defaultIcon = (
-    <VectorGraphic
-      viewWidth={16}
-      viewHeight={16}
-      width={16}
-      height={16}
-      circles={ELLIPSIS_CIRCLES}
-      ariaHidden
-    />
-  );
+  const defaultIcon = <KgxIcon name="more-horizontal" size={16} strokeWidth={1.8} />;
 
   return (
     <KgxPopover

@@ -52,6 +52,9 @@ export function KgxVector({
         }}
       />
     );
+  const explicitTint =
+    (stroke && stroke !== 'currentColor' && stroke !== 'none' ? stroke : undefined) ??
+    (props.fill && props.fill !== 'currentColor' && props.fill !== 'none' ? props.fill : undefined);
   return (
     <svg
       testId={id}
@@ -63,10 +66,9 @@ export function KgxVector({
         width: typeof width === 'number' || width === '100%' ? width : resolved?.width,
         height: typeof height === 'number' ? height : resolved?.height,
         color:
-          stroke && stroke !== 'currentColor'
-            ? stroke
-            : (resolved?.color ??
-              resolveColorToCss(colorToken('textPrimary'), context.theme, false)),
+          explicitTint ??
+          resolved?.color ??
+          resolveColorToCss(colorToken('textPrimary'), context.theme, false),
       }}
     />
   );

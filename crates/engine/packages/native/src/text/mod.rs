@@ -8,6 +8,8 @@
 //! order. Adding a new text-painting element means calling that helper, never
 //! `div().child(string)`.
 
+mod frame;
+mod ordinals;
 pub mod paint;
 pub mod runs;
 pub mod search;

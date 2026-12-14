@@ -7,7 +7,8 @@ import type { KgxChartSpec } from '../core/types.js';
 import { buildBarScene } from './bar.js';
 import { buildBoxPlotScene } from './boxplot.js';
 import { buildCartesianScene } from './cartesian.js';
-import { buildCircularScene, buildRadialScene } from './circular.js';
+import { buildRadialScene } from './circular.js';
+import { buildProportionalScene } from './nested.js';
 import { buildHistogramScene } from './histogram.js';
 import { buildRadarScene } from './radar.js';
 import { buildScatterOrBubbleScene } from './scatter.js';
@@ -67,7 +68,7 @@ export function buildChartScene(spec: KgxChartSpec, opts: BuildChartSceneOptions
       );
     case 'pie':
     case 'donut':
-      return buildCircularScene(
+      return buildProportionalScene(
         spec.kind,
         spec.circular,
         spec,

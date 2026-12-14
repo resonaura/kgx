@@ -41,6 +41,8 @@ export interface RuntimeOptions {
   /** The runtime's version, and the SHA-256 of the catalogue it was built with. */
   readonly version: string;
   readonly catalogue: string;
+  /** Whether the surface factory manages actual windows; false for headless surfaces. */
+  readonly windows?: boolean;
 }
 
 interface Handle {
@@ -52,7 +54,7 @@ class Root {
   readonly tree: Tree;
   readonly surface: Surface;
   readonly elements = new Map<string, ReactNode>();
-  readonly callbacks = new Map<string, (...args: unknown[]) => undefined>();
+  readonly callbacks = new Map<string, Map<string, (...args: unknown[]) => undefined>>();
   readonly handles = new Map<string, Handle>();
   seq = 0;
 
@@ -115,6 +117,10 @@ export class Runtime {
   readonly #roots = new Map<string, Root>();
   readonly #services: Services;
   readonly #valid: (type: string) => boolean;
+  readonly #pending = new Set<Promise<void>>();
+  #asyncFailed = false;
+  #asyncFailure: unknown;
+  #disposed = false;
 
   constructor(options: RuntimeOptions) {
     this.#options = options;
@@ -157,6 +163,7 @@ export class Runtime {
   }
 
   #handle(message: HostMessage): void {
+    if (this.#disposed) throw new ProtocolError('failed', 'Runtime is disposed');
     switch (message.type) {
       case 'hello': {
         if (message.catalogue !== undefined && message.catalogue !== this.#options.catalogue)
@@ -173,7 +180,7 @@ export class Runtime {
           capabilities: [
             'patch',
             'refs',
-            'windows',
+            ...(this.#options.windows === false ? [] : ['windows']),
             ...(this.#services.available ? ['services'] : []),
           ],
         });
@@ -221,16 +228,20 @@ export class Runtime {
         return;
       }
       case 'call':
-        void this.#call(
-          message.id,
-          this.#root(message.root),
-          message.node,
-          message.method,
-          message.args,
+        this.#track(
+          this.#call(
+            message.id,
+            this.#root(message.root),
+            message.node,
+            message.method,
+            message.args,
+          ),
         );
         return;
       case 'service':
-        void this.#services.call(message.id, message.service, message.member, message.args ?? []);
+        this.#track(
+          this.#services.call(message.id, message.service, message.member, message.args ?? []),
+        );
         return;
       case 'subscribe':
         this.#services.subscribe(message.id, message.service, message.member);
@@ -242,6 +253,28 @@ export class Runtime {
         this.#services.reply(message.id);
         return;
     }
+  }
+
+  #track(task: Promise<void>): void {
+    const observed = task.then(
+      () => {
+        this.#pending.delete(observed);
+      },
+      (error: unknown) => {
+        this.#pending.delete(observed);
+        if (!this.#asyncFailed) {
+          this.#asyncFailed = true;
+          this.#asyncFailure = error;
+        }
+      },
+    );
+    this.#pending.add(observed);
+  }
+
+  /** Wait for ref/service calls, propagating host delivery failures; subscriptions end on dispose. */
+  async whenIdle(): Promise<void> {
+    while (this.#pending.size) await Promise.all(this.#pending);
+    if (this.#asyncFailed) throw this.#asyncFailure;
   }
 
   async #call(
@@ -272,11 +305,17 @@ export class Runtime {
     for (const id of change.removed) {
       root.elements.delete(id);
       root.handles.delete(id);
-      for (const key of root.callbacks.keys())
-        if (key.startsWith(`${id}\n`)) root.callbacks.delete(key);
+      root.callbacks.delete(id);
     }
     const seen = new Set<string>();
     for (const id of change.changed) {
+      const node = root.tree.get(id);
+      const callbacks = root.callbacks.get(id);
+      if (callbacks) {
+        for (const name of callbacks.keys())
+          if (node?.kind !== 'element' || !node.events.includes(name)) callbacks.delete(name);
+        if (!callbacks.size) root.callbacks.delete(id);
+      }
       let current: string | undefined = id;
       while (current !== undefined && !seen.has(current)) {
         seen.add(current);
@@ -287,10 +326,13 @@ export class Runtime {
   }
 
   #callback(root: Root, node: string, name: string): (...args: unknown[]) => undefined {
-    const key = `${node}\n${name}`;
-    let callback = root.callbacks.get(key);
+    let callbacks = root.callbacks.get(node);
+    if (!callbacks) root.callbacks.set(node, (callbacks = new Map()));
+    let callback = callbacks.get(name);
     if (!callback) {
       callback = (...args: unknown[]) => {
+        if (this.#roots.get(root.id) !== root || root.callbacks.get(node)?.get(name) !== callback)
+          return undefined;
         this.#send({
           v: PROTOCOL_VERSION,
           type: 'event',
@@ -302,7 +344,7 @@ export class Runtime {
         });
         return undefined;
       };
-      root.callbacks.set(key, callback);
+      callbacks.set(name, callback);
     }
     return callback;
   }
@@ -347,8 +389,23 @@ export class Runtime {
 
   /** Unsubscribes every service listener and unmounts every root. */
   dispose(): void {
-    this.#services.dispose();
-    for (const root of this.#roots.values()) root.surface.unmount();
+    if (this.#disposed) return;
+    this.#disposed = true;
+    const errors: unknown[] = [];
+    try {
+      this.#services.dispose();
+    } catch (error) {
+      errors.push(error);
+    }
+    const roots = [...this.#roots.values()];
     this.#roots.clear();
+    for (const root of roots) {
+      try {
+        root.surface.unmount();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length) throw new AggregateError(errors, 'Runtime cleanup failed');
   }
 }

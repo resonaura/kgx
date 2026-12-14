@@ -84,7 +84,6 @@ pub struct EmbeddedKazumiGXRenderer {
     pub(crate) window: WindowSlot,
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
     pub(crate) ui_commands: Mutex<Option<mpsc::UnboundedSender<UiCommand>>>,
-    #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
     pub(crate) painted_frame: crate::automation::SharedPaintedFrame,
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
     pub(crate) ui_running: Arc<AtomicBool>,
@@ -103,7 +102,6 @@ impl EmbeddedKazumiGXRenderer {
             window: WindowSlot::default(),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
             ui_commands: Mutex::new(None),
-            #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
             painted_frame: crate::automation::SharedPaintedFrame::default(),
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
             ui_running: Arc::new(AtomicBool::new(false)),
@@ -176,6 +174,10 @@ impl EmbeddedKazumiGXRenderer {
     }
 
     pub(crate) fn request_invalidate(&self) -> Result<(), String> {
+        // React unmount still destroys retained nodes after the user closes the window.
+        if *self.initialized.lock().unwrap() && !self.is_window_open() {
+            return Ok(());
+        }
         if self.headless.is_some() {
             return Ok(());
         }
@@ -249,6 +251,7 @@ impl EmbeddedKazumiGXRenderer {
                 tree: self.tree.clone(),
                 callback: self.event_callback.lock().unwrap().clone(),
                 selection: self.selection.clone(),
+                painted_frame: self.painted_frame.clone(),
                 default_title: "Haus",
                 install_launch: false,
             },
@@ -397,12 +400,7 @@ impl EmbeddedKazumiGXRenderer {
         }
         #[cfg(target_os = "macos")]
         {
-            return Ok(EMBEDDED_PLATFORM.with(|p| {
-                p.borrow()
-                    .as_ref()
-                    .map(|platform| platform.pump_events())
-                    .unwrap_or(false)
-            }));
+            return crate::windowing::tick_app();
         }
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
@@ -432,7 +430,7 @@ impl Drop for EmbeddedKazumiGXRenderer {
         }
         // The frame wake hook is shared by every window; the last renderer clears it.
         #[cfg(target_os = "macos")]
-        if *self.initialized.lock().unwrap() && crate::windowing::release_renderer() {
+        if *self.initialized.lock().unwrap() && crate::windowing::release_renderer(&self.window) {
             let _ = EMBEDDED_PLATFORM.try_with(|p| {
                 if let Some(platform) = p.borrow().as_ref() {
                     platform.set_wake_hook(None);

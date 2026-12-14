@@ -408,8 +408,17 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
     ...(transformOrigin ? { transformOrigin } : {}),
     ...(layout?.position === 'sticky' ? { position: 'sticky' } : {}),
     ...(typeof layout?.gridColumns === 'number' ? { gridTemplateColumns: layout.gridColumns } : {}),
-    ...(layout?.overflowX ? { overflowX: layout.overflowX } : {}),
-    ...(layout?.overflowY ? { overflowY: layout.overflowY } : {}),
+    ...(layout?.overflowX
+      ? { overflowX: layout.overflowX === 'auto' ? 'scroll' : layout.overflowX }
+      : layout?.overflow
+        ? { overflowX: layout.overflow === 'auto' ? 'scroll' : layout.overflow }
+        : {}),
+    ...(layout?.overflowY
+      ? { overflowY: layout.overflowY === 'auto' ? 'scroll' : layout.overflowY }
+      : layout?.overflow
+        ? { overflowY: layout.overflow === 'auto' ? 'scroll' : layout.overflow }
+        : {}),
+    scrollbarColor: undefined,
     ...(style?.pointerEvents ? { pointerEvents: style.pointerEvents } : {}),
     ...(style?.cursor ? { cursor: style.cursor } : {}),
     ...(style?.selectNone ? { userSelect: 'none' } : {}),

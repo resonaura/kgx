@@ -49,6 +49,8 @@
 //!
 //!  KeyBinding::new("cmd-k left", pane::SplitLeft, Some("Pane"))
 
+mod actions;
+
 use crate::{
     Action, ActionRegistry, App, DispatchPhase, EntityId, FocusId, KeyBinding, KeyContext, Keymap,
     Keystroke, ModifiersChangedEvent, Window,
@@ -328,19 +330,6 @@ impl DispatchTree {
         self.active_node()
             .modifiers_changed_listeners
             .push(listener);
-    }
-
-    pub fn on_action(
-        &mut self,
-        action_type: TypeId,
-        listener: Rc<dyn Fn(&dyn Any, DispatchPhase, &mut Window, &mut App)>,
-    ) {
-        self.active_node()
-            .action_listeners
-            .push(DispatchActionListener {
-                action_type,
-                listener,
-            });
     }
 
     pub fn focus_contains(&self, parent: FocusId, child: FocusId) -> bool {

@@ -11,20 +11,18 @@ import {
   type WireNode,
 } from './protocol.js';
 
+import { isRecord, isBytes } from './data.js';
+
 const MAX_DEPTH = 64;
 
-export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
+export { isRecord } from './data.js';
 
 /** Plain data the codecs carry: no functions, class instances, cycles or non-finite numbers. */
 export function isValue(value: unknown, depth = 0): value is Value {
   if (depth > MAX_DEPTH) return false;
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
   if (typeof value === 'number') return Number.isFinite(value);
-  if (value instanceof Uint8Array) return true;
+  if (isBytes(value)) return true;
   if (Array.isArray(value)) return value.every((item: unknown) => isValue(item, depth + 1));
   if (!isRecord(value)) return false;
   return Object.values(value).every((item) => isValue(item, depth + 1));

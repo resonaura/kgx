@@ -6,6 +6,7 @@
 
 import type { Variant } from '../preview.js';
 import { actions } from './actions.js';
+import { catalogCategories } from './catalog/index.js';
 import { media } from './canvas.js';
 import { feedback } from './feedback.js';
 import { inputs } from './inputs.js';
@@ -32,5 +33,6 @@ export function categories(variant: Variant): readonly Category[] {
     surfaces,
     effects,
     media,
+    ...catalogCategories,
   ];
 }

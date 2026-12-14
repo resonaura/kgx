@@ -23,9 +23,8 @@ import {
   type DialogMotionPreset,
   useDialogTransition,
 } from './dialog-motion.js';
-import { Box, Heading, Pressable, Row, VectorGraphic } from './elements.js';
-
-const MODAL_CLOSE_X_PATHS = [{ d: 'M18 6 6 18' }, { d: 'm6 6 12 12' }] as const;
+import { Box, Heading, Pressable, Row } from './elements.js';
+import { KgxIcon } from './icons/lucide.js';
 
 type ModalContainerSize = 'xs' | 'sm' | 'md' | 'lg' | 'full' | 'cover';
 
@@ -366,16 +365,7 @@ function ModalCloseTrigger({
       })}
       onPress={() => modalCtx?.onClose()}
     >
-      <VectorGraphic
-        viewWidth={24}
-        viewHeight={24}
-        width={14}
-        height={14}
-        stroke="currentColor"
-        strokeWidth={2}
-        paths={MODAL_CLOSE_X_PATHS}
-        ariaHidden
-      />
+      <KgxIcon name="close" size={14} strokeWidth={2} />
     </Pressable>
   );
 }

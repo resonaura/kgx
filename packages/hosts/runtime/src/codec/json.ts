@@ -2,6 +2,8 @@
 // JSON for debugging and for hosts without MessagePack. Bytes travel as `{"$bytes": base64}`.
 import type { Value } from '../protocol.js';
 import { isRecord, isValue } from '../validate.js';
+import { isBytes } from '../data.js';
+import { toValue } from '../values.js';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const LOOKUP = new Map([...ALPHABET].map((char, index) => [char, index]));
@@ -39,11 +41,23 @@ function unbase64(text: string): Uint8Array {
   return out.slice(0, at);
 }
 
+/** Project binary tags before stringify can invoke Buffer/custom typed-array toJSON hooks. */
+function jsonData(value: Value): Value {
+  if (isBytes(value)) return { $bytes: base64(value) };
+  if (Array.isArray(value)) return value.map(jsonData);
+  if (value !== null && typeof value === 'object') {
+    const record: Record<string, Value> = Object.create(null);
+    for (const [key, item] of Object.entries(value)) record[key] = jsonData(item);
+    return record;
+  }
+  return value;
+}
+
 /** `value` as JSON text. */
 export function encodeJson(value: unknown): string {
-  return JSON.stringify(value, (_key, item: unknown) =>
-    item instanceof Uint8Array ? { $bytes: base64(item) } : item,
-  );
+  const data = toValue(value);
+  if (data === undefined) throw new Error('JSON: not protocol data');
+  return JSON.stringify(jsonData(data));
 }
 
 /** The value in JSON `text`, with `{"$bytes": …}` turned back into bytes. */

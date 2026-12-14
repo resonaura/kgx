@@ -44,7 +44,11 @@ export function KgxButton({
       disabled={disabled ?? isDisabled}
       loading={isPending ?? loading}
       aria-label={ariaLabel ?? label}
-      icon={isIconOnly ? (icon ?? children ?? label) : icon}
+      icon={
+        isIconOnly
+          ? (icon ?? (typeof children === 'function' ? undefined : children) ?? label)
+          : icon
+      }
     >
       {isIconOnly ? undefined : (children ?? label)}
     </Button>

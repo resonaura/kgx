@@ -140,7 +140,15 @@ export function mergeStyleSpecs(...specs: readonly (UiStyleSpec | undefined)[]):
 
   for (const spec of specs) {
     if (!spec) continue;
-    if (spec.layout) layout = { ...layout, ...spec.layout };
+    if (spec.layout) {
+      layout = {
+        ...layout,
+        ...spec.layout,
+        ...(layout?.scrollbar || spec.layout.scrollbar
+          ? { scrollbar: { ...layout?.scrollbar, ...spec.layout.scrollbar } }
+          : {}),
+      };
+    }
     if (spec.material) material = spec.material;
     if (spec.mask) mask = spec.mask;
     if (spec.typography) typography = { ...typography, ...spec.typography };

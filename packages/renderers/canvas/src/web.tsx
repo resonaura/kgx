@@ -22,51 +22,105 @@ interface Bounds {
 }
 
 /** A detached browser canvas that knows its engine bounds and can present into an engine image. */
-type WebSurface = HTMLCanvasElement & { present(): void };
+type WebSurface = HTMLCanvasElement & { present(): void; flush(): void };
+
+const TRANSPARENT_PIXEL = new Uint8Array([0, 0, 0, 0]);
+
+interface WebSurfaceController {
+  readonly surface: WebSurface;
+  hasPresented(): boolean;
+  hasPendingPresent(): boolean;
+  is2d(): boolean;
+}
 
 function createSurface(
   kind: HostCanvasProps['contextKind'],
   bounds: Bounds,
   image: () => ImgInstance | null,
-) {
+): WebSurfaceController {
   const canvas = document.createElement('canvas');
   // WebGL frames are read back through a 2D scratch canvas in the same task they are drawn.
   let scratch: CanvasRenderingContext2D | null = null;
-  const surface = Object.assign(canvas, {
-    present() {
-      const target = image();
-      const { width, height } = canvas;
-      if (!target || width === 0 || height === 0) return;
-      let reader: CanvasRenderingContext2D | null;
-      if (kind === '2d') {
-        reader = canvas.getContext('2d');
-      } else {
-        if (!scratch) {
-          scratch = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-        }
-        reader = scratch;
-        if (reader) {
-          if (reader.canvas.width !== width) reader.canvas.width = width;
-          if (reader.canvas.height !== height) reader.canvas.height = height;
-          reader.clearRect(0, 0, width, height);
-          reader.drawImage(canvas, 0, 0);
-        }
+  let activeKind: '2d' | 'webgl' | null =
+    kind === '2d' ? '2d' : kind === 'webgl' || kind === 'webgl2' ? 'webgl' : null;
+  let presented = false;
+  let pendingPresent = false;
+
+  const protoGetContext = HTMLCanvasElement.prototype.getContext;
+  Object.defineProperty(canvas, 'getContext', {
+    configurable: true,
+    writable: true,
+    value(contextId: string, options?: Record<string, unknown>) {
+      if (contextId === '2d') {
+        activeKind = '2d';
+        return Reflect.apply(protoGetContext, canvas, [
+          '2d',
+          { willReadFrequently: true, ...options },
+        ]);
       }
-      if (!reader) return;
-      const { data } = reader.getImageData(0, 0, width, height);
-      target.setImagePixels(
-        width,
-        height,
-        new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
-        {
-          format: 'rgba',
-        },
+      if (contextId === 'webgl' || contextId === 'webgl2' || contextId === 'experimental-webgl') {
+        activeKind = 'webgl';
+      }
+      return Reflect.apply(
+        protoGetContext,
+        canvas,
+        options === undefined ? [contextId] : [contextId, options],
       );
+    },
+  });
+
+  const present = () => {
+    const target = image();
+    const { width, height } = canvas;
+    if (!target) {
+      pendingPresent = true;
+      return;
+    }
+    if (width === 0 || height === 0 || activeKind === null) return;
+    let reader: CanvasRenderingContext2D | null = null;
+    if (activeKind === '2d') {
+      reader = canvas.getContext('2d', { willReadFrequently: true });
+    }
+    if (!reader) {
+      if (!scratch) {
+        scratch = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      }
+      reader = scratch;
+      if (reader) {
+        if (reader.canvas.width !== width) reader.canvas.width = width;
+        if (reader.canvas.height !== height) reader.canvas.height = height;
+        reader.clearRect(0, 0, width, height);
+        reader.drawImage(canvas, 0, 0);
+      }
+    }
+    if (!reader) return;
+    const { data } = reader.getImageData(0, 0, width, height);
+    target.setImagePixels(
+      width,
+      height,
+      new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
+      {
+        format: 'rgba',
+      },
+    );
+    presented = true;
+    pendingPresent = false;
+  };
+
+  const surface = Object.assign(canvas, {
+    present,
+    flush() {
+      present();
     },
   });
   // Layout comes from the engine, not the DOM: report the engine box.
   canvas.getBoundingClientRect = () => new DOMRect(bounds.x, bounds.y, bounds.width, bounds.height);
-  return surface satisfies WebSurface;
+  return {
+    surface: surface satisfies WebSurface,
+    hasPresented: () => presented,
+    hasPendingPresent: () => pendingPresent,
+    is2d: () => activeKind === '2d',
+  };
 }
 
 function assign<T>(ref: Ref<T> | undefined, value: T): void {
@@ -84,20 +138,38 @@ export function WebKgxCanvas({
   const containerRef = useRef<PublicInstance>(null);
   const imageRef = useRef<ImgInstance>(null);
   const bounds = useRef<Bounds>({ x: 0, y: 0, width: 0, height: 0 });
-  const surfaceRef = useRef<WebSurface | null>(null);
-  surfaceRef.current ??= createSurface(canvas.contextKind, bounds.current, () => imageRef.current);
+  const surfaceCtrlRef = useRef<WebSurfaceController | null>(null);
+  surfaceCtrlRef.current ??= createSurface(
+    canvas.contextKind,
+    bounds.current,
+    () => imageRef.current,
+  );
   const props = useRef(canvas);
   props.current = canvas;
 
   useLayoutEffect(() => {
-    const surface = surfaceRef.current;
+    const surface = surfaceCtrlRef.current?.surface;
     if (!surface) return;
-    if (canvas.width !== undefined) surface.width = canvas.width;
-    if (canvas.height !== undefined) surface.height = canvas.height;
+    if (canvas.width !== undefined && surface.width !== canvas.width) surface.width = canvas.width;
+    if (canvas.height !== undefined && surface.height !== canvas.height) {
+      surface.height = canvas.height;
+    }
   }, [canvas.width, canvas.height]);
 
   useLayoutEffect(() => {
-    const surface = surfaceRef.current;
+    const ctrl = surfaceCtrlRef.current;
+    const target = imageRef.current;
+    if (ctrl && target) {
+      if (ctrl.hasPendingPresent() || (ctrl.hasPresented() && ctrl.is2d())) {
+        ctrl.surface.present();
+      } else if (!ctrl.hasPresented()) {
+        target.setImagePixels(1, 1, TRANSPARENT_PIXEL, { format: 'rgba' });
+      }
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    const surface = surfaceCtrlRef.current?.surface ?? null;
     assign(canvas.canvasRef, surface);
     props.current.onCanvasReady?.(surface);
     return () => {

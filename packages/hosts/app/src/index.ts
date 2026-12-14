@@ -94,3 +94,4 @@ export {
   type PickedFile,
   type SavedFile,
 } from './port/files.js';
+export { hostCapabilities } from './port/capabilities.js';

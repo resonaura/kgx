@@ -10,6 +10,7 @@ import {
   checkboxContract,
   inputContract,
   progressContract,
+  scrollbarContract,
   tabsContract,
   windowContract,
 } from '@kgx/contracts';
@@ -184,6 +185,19 @@ export const luna = extendTheme(base, {
           corners: corners(0, 'round'),
         }),
         decoration: slot.disabled,
+      },
+    }),
+    ...defineComponentRecipe(scrollbarContract, {
+      slots: {
+        track: xpSlots.scrollbarTrack,
+        thumb: xpSlots.scrollbarThumb,
+        decoration: slot.disabled,
+      },
+      variantSlots: {
+        state: {
+          hover: { thumb: xpSlots.scrollbarThumbHover },
+          active: { thumb: xpSlots.scrollbarThumbHover },
+        },
       },
     }),
   },

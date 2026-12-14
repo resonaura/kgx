@@ -27,3 +27,28 @@ export * from './kit/index.js';
 export { KgxScrollArea as ScrollArea } from './overlays.js';
 export * from './react.js';
 export * from './qr.js';
+export * from './layout/index.js';
+export * from './feedback/index.js';
+export * from './form/index.js';
+export {
+  Slider,
+  SliderTrack,
+  SliderFill,
+  SliderThumb,
+  SliderOutput,
+  SliderSteps,
+  SliderMarks,
+  SliderMark,
+  type CompoundSliderProps,
+  type SliderRenderState,
+} from './form/slider.js';
+export * from './date/index.js';
+export * from './navigation/index.js';
+export * from './display/index.js';
+export * from './color/index.js';
+export * from './overlay/index.js';
+export * from './collection/index.js';
+export * from './pro/index.js';
+export { Sidebar } from './pro/index.js';
+export * from './icons/index.js';
+export * from './scroll/index.js';

@@ -13,6 +13,7 @@ import {
   menuContract,
   popoverContract,
   progressContract,
+  scrollbarContract,
   segmentedContract,
   selectContract,
   sheetContract,
@@ -56,6 +57,11 @@ export interface KitLooks {
   readonly switchOn?: SlotBinding;
   /** Destructive menu rows. */
   readonly critical?: SlotBinding;
+  /** Optional custom scrollbar track and thumb looks; default to trough / knob. */
+  readonly scrollbarTrack?: SlotBinding;
+  readonly scrollbarThumb?: SlotBinding;
+  readonly scrollbarThumbHover?: SlotBinding;
+  readonly scrollbarThumbActive?: SlotBinding;
 }
 
 const off = { decoration: slot.disabled } as const;
@@ -113,6 +119,19 @@ export function composeKit(looks: KitLooks) {
     ...defineComponentRecipe(sidebarContract, {
       slots: { surface: looks.bar, item: looks.item, separator: looks.separator, ...off },
       variantSlots: { state: { active: { item: looks.picked } } },
+    }),
+    ...defineComponentRecipe(scrollbarContract, {
+      slots: {
+        track: looks.scrollbarTrack ?? looks.trough,
+        thumb: looks.scrollbarThumb ?? looks.knob,
+        ...off,
+      },
+      variantSlots: {
+        state: {
+          hover: { thumb: looks.scrollbarThumbHover ?? looks.scrollbarThumb ?? looks.picked },
+          active: { thumb: looks.scrollbarThumbActive ?? looks.scrollbarThumb ?? looks.fill },
+        },
+      },
     }),
   };
 }

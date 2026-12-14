@@ -29,6 +29,7 @@
     "@kgx/theme-mizu": "workspace:*",
     "@kgx/theme-shadcn": "workspace:*",
     "@kgx/ui": "workspace:*",
+    "lucide-react": "^1.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"

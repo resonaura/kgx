@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. */
+import { hostCapabilities } from '../port/capabilities.js';
 import { release } from 'node:os';
 import type { BrowserWindow, Clipboard, Dialog } from 'electron';
 import { registerCapabilities, type PlatformInfo } from '../platform.js';
 import { operatingSystemOf } from '../target.js';
-import { SERVICE_NAMES, type AppHost, type ColorScheme } from '../port/services.js';
+import { type AppHost, type ColorScheme } from '../port/services.js';
 import {
   unavailableInstance,
   unavailableLaunch,
@@ -184,10 +185,6 @@ export async function createElectronMainHost(
     },
   };
   window.once('closed', host.dispose);
-  registerCapabilities({
-    ...Object.fromEntries(SERVICE_NAMES.map((name) => [name, host[name].support.supported])),
-    'files.open': host.dialogs.files?.openSupport.supported ?? false,
-    'files.save': host.dialogs.files?.saveSupport.supported ?? false,
-  });
+  registerCapabilities(hostCapabilities(host));
   return host;
 }

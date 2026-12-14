@@ -299,7 +299,16 @@ export class NativeIrHostAdapter implements UiHostAdapter {
   }
 
   renderDivider(props: HostDividerProps, context: RenderContext): React.ReactElement {
-    return this.emit('divider', props.style, { id: props.id }, context);
+    return this.emit(
+      'divider',
+      props.style,
+      {
+        id: props.id,
+        ...(props.orientation !== undefined ? { orientation: props.orientation } : {}),
+        ...(props.isDecorative !== undefined ? { isDecorative: props.isDecorative } : {}),
+      },
+      context,
+    );
   }
 
   renderTextArea(props: HostTextAreaProps, context: RenderContext): React.ReactElement {

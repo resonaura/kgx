@@ -10,7 +10,6 @@
 ///
 /// VisualTestAppContext is !Send, so it is stored in thread-local state.
 /// All napi calls happen on the JS main thread.
-use std::cell::RefCell;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -32,79 +31,8 @@ use fixtures::install_test_image_http_client;
 
 // ── Thread-local storage for !Send KGX types ────────────────────────
 
-/// Bundles VisualTestAppContext + window handle + view entity.
-/// Stored in thread_local because VisualTestAppContext is !Send (Rc<AppCell>).
-/// Field order is load-bearing: Rust drops fields in declaration order, and
-/// kgx panics at app teardown if an `Entity` handle outlives its `App`.
-/// `view` must therefore be declared before `cx`.
-struct VisualTestState {
-    view: kgx::Entity<KazumiGXView>,
-    window: kgx::AnyWindowHandle,
-    cx: kgx::VisualTestAppContext,
-}
-
-/// Release every `Entity` handle the view is holding, while the `App` is alive.
-///
-/// The test build enables kgx's leak detector, which panics if a handle
-/// outlives its `App`. `<input>` keeps an `Entity<TextEditorState>` in the
-/// view's custom element registry, so that panic fires from a thread-local
-/// destructor at process exit. macOS never runs this destructor, so the panic
-/// only appeared once Windows started running the suite: every test file
-/// passed and then the vitest worker died with "Worker exited unexpectedly".
-///
-/// `drop` runs before the fields are dropped, so `view` and `cx` are both
-/// still usable here.
-impl Drop for VisualTestState {
-    fn drop(&mut self) {
-        let view = self.view.clone();
-        // Unmount, exactly as React would: empty the tree, then paint one more
-        // frame. The registry is not the only owner of the entity. `<input>`
-        // installs an `ElementInputHandler` during paint, and a clone of that
-        // lives in the window's rendered frame and in the platform window. A
-        // frame with nothing in it is what drops those, and it has to happen
-        // while the `App` is still alive.
-        self.cx.update(|cx| {
-            view.update(cx, |view, cx| {
-                if let Ok(mut tree) = view.tree.lock() {
-                    tree.root_id = None;
-                }
-                view.custom_registry.destroy_all();
-                view.focus_subscriptions.clear();
-                view.focus_handles.clear();
-                cx.notify();
-            });
-        });
-        // Err only means the window is already gone, which is the state this
-        // is trying to reach.
-        self.cx
-            .update_window(self.window, |_, window, _| window.refresh())
-            .ok();
-        self.cx.run_until_parked();
-    }
-}
-
-thread_local! {
-    static TEST_STATE: RefCell<Option<VisualTestState>> = const { RefCell::new(None) };
-}
-
-/// Access VisualTestAppContext + window + view mutably within thread_local.
-/// The closure receives (&mut cx, window_handle, &view_entity).
-/// Returns Err if no TestKazumiGXRenderer has been created on this thread.
-fn with_test_state<R>(
-    f: impl FnOnce(
-        &mut kgx::VisualTestAppContext,
-        kgx::AnyWindowHandle,
-        &kgx::Entity<KazumiGXView>,
-    ) -> Result<R>,
-) -> Result<R> {
-    TEST_STATE.with(|cell| {
-        let mut borrow = cell.borrow_mut();
-        let state = borrow
-            .as_mut()
-            .ok_or_else(|| Error::from_reason("TestKazumiGXRenderer not initialized"))?;
-        f(&mut state.cx, state.window, &state.view)
-    })
-}
+mod state;
+use state::VisualTestState;
 
 /// Default offscreen window size. Matches kgx's `open_offscreen_window_default`,
 /// so a `new TestKazumiGXRenderer()` with no size behaves exactly as before.
@@ -176,6 +104,7 @@ fn simulate_event_with_view_lease(
 ///   r.captureScreenshot("/tmp/test.png")  // saves rendered UI as PNG
 #[napi(js_name = "TestKazumiGXRenderer")]
 pub struct TestKazumiGXRenderer {
+    state_id: state::StateId,
     tree: Arc<Mutex<RetainedTree>>,
     events: Arc<Mutex<Vec<EventPayload>>>,
     /// Same handle KazumiGXView paints against, so tests can assert on the live
@@ -185,6 +114,15 @@ pub struct TestKazumiGXRenderer {
     /// can check what its JS-thread reads would see.
     painted_frame: crate::automation::SharedPaintedFrame,
 }
+
+impl Drop for TestKazumiGXRenderer {
+    fn drop(&mut self) {
+        state::release(self.state_id);
+    }
+}
+
+// Expand after the class: napi-rs must record its exact JS name before child impls.
+mod paint;
 
 #[napi]
 impl TestKazumiGXRenderer {
@@ -254,16 +192,22 @@ impl TestKazumiGXRenderer {
         cx.run_until_parked();
 
         // Store !Send types on the JS main thread.
-        TEST_STATE.with(|cell| {
-            *cell.borrow_mut() = Some(VisualTestState { cx, window, view });
-        });
+        let state_id = state::insert(VisualTestState { cx, window, view })?;
 
         Ok(Self {
+            state_id,
             tree,
             events,
             selection,
             painted_frame,
         })
+    }
+
+    /// Release this renderer's offscreen application. Read-only retained-tree queries remain
+    /// available for postmortem assertions; GPU operations and mutations reject disposed owners.
+    #[napi]
+    pub fn dispose(&self) {
+        state::release(self.state_id);
     }
 
     /// How many elements the retained tree holds, reachable from the root or
@@ -280,6 +224,7 @@ impl TestKazumiGXRenderer {
     /// Returns accumulated destroyed IDs from all destroyElement ops.
     #[napi]
     pub fn apply_batch(&self, json: String) -> Result<Vec<f64>> {
+        self.ensure_active()?;
         let started = std::time::Instant::now();
         let mut tree = self.tree.lock().unwrap();
         let destroyed = apply_batch_to_tree(&mut tree, json.as_bytes()).map_err(Error::from_reason)?;
@@ -300,7 +245,7 @@ impl TestKazumiGXRenderer {
     /// hit testing requires elements to be laid out).
     #[napi]
     pub fn flush(&self) -> Result<()> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, _window, app| {
                 view.update(app, |_, cx| {
@@ -329,7 +274,7 @@ impl TestKazumiGXRenderer {
     ) -> Result<()> {
         let modifiers = crate::automation::parse_modifiers(modifiers.as_deref());
         let button = button.unwrap_or(0);
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             // Not `cx.simulate_click`: that helper hard-codes the left button,
             // so a right click silently became a left click. Lease KazumiGXView
             // the same way AppKit does, or this path cannot catch a nested
@@ -366,7 +311,7 @@ impl TestKazumiGXRenderer {
     /// The focused element receives keyDown/keyUp events.
     #[napi]
     pub fn simulate_keystrokes(&self, keystrokes: String) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.simulate_keystrokes(window, &keystrokes);
             Ok(())
         })
@@ -379,7 +324,7 @@ impl TestKazumiGXRenderer {
     /// fine-grained key event testing.
     #[napi]
     pub fn simulate_key_down(&self, keystroke: String, is_held: Option<bool>) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             let parsed = kgx::Keystroke::parse(&keystroke).map_err(|e| {
                 Error::from_reason(format!("Invalid keystroke '{}': {}", keystroke, e))
             })?;
@@ -402,7 +347,7 @@ impl TestKazumiGXRenderer {
     /// Pairs with simulate_key_down for fine-grained key event testing.
     #[napi]
     pub fn simulate_key_up(&self, keystroke: String) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             let parsed = kgx::Keystroke::parse(&keystroke).map_err(|e| {
                 Error::from_reason(format!("Invalid keystroke '{}': {}", keystroke, e))
             })?;
@@ -425,7 +370,7 @@ impl TestKazumiGXRenderer {
         modifiers: Option<String>,
     ) -> Result<()> {
         let modifiers = crate::automation::parse_modifiers(modifiers.as_deref());
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             let button: Option<kgx::MouseButton> = pressed_button.map(u32_to_mouse_button);
 
             simulate_event_with_view_lease(
@@ -446,7 +391,7 @@ impl TestKazumiGXRenderer {
     /// the cursor crosses the window edge: there is no final mouse move.
     #[napi]
     pub fn simulate_mouse_exit(&self, x: f64, y: f64) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             simulate_event_with_view_lease(
                 cx,
                 window,
@@ -468,7 +413,7 @@ impl TestKazumiGXRenderer {
     pub fn focus_element(&self, id: f64) -> Result<()> {
         let id = to_element_id(id)?;
 
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
 
             cx.update_window(window, |_, window, app| {
@@ -486,7 +431,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn focus_next(&self) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, app| window.focus_next(app))
                 .map_err(|error| Error::from_reason(error.to_string()))?;
             cx.run_until_parked();
@@ -496,7 +441,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn focus_previous(&self) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, app| window.focus_prev(app))
                 .map_err(|error| Error::from_reason(error.to_string()))?;
             cx.run_until_parked();
@@ -510,14 +455,14 @@ impl TestKazumiGXRenderer {
         options: Option<PathPromptOptions>,
     ) -> AsyncTask<PromptForPathsTask> {
         let receiver = PathPromptOptions::to_kgx(options).and_then(|options| {
-            with_test_state(|cx, _window, _view| Ok(cx.update(|cx| cx.prompt_for_paths(options))))
+            self.with_state(|cx, _window, _view| Ok(cx.update(|cx| cx.prompt_for_paths(options))))
         });
         AsyncTask::new(PromptForPathsTask::new(receiver))
     }
 
     #[napi]
     pub fn get_focused_element_id(&self) -> Result<Option<f64>> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let id = cx
                 .update_window(window, |_, window, app| {
@@ -533,7 +478,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn focus_next_within(&self, element_id: f64) -> Result<()> {
         let id = to_element_id(element_id)?;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, window, app| {
                 view.update(app, |view, cx| {
@@ -550,7 +495,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn focus_previous_within(&self, element_id: f64) -> Result<()> {
         let id = to_element_id(element_id)?;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, window, app| {
                 view.update(app, |view, cx| {
@@ -567,7 +512,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn set_window_key_events(&self, key_down: bool, key_up: bool, event_id: f64) -> Result<()> {
         let event_id = to_element_id(event_id)?;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, window, app| {
                 view.update(app, |view, cx| {
@@ -587,7 +532,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn set_window_selection_change(&self, enabled: bool, event_id: f64) -> Result<()> {
         let event_id = to_element_id(event_id)?;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, window, app| {
                 view.update(app, |view, cx| {
@@ -613,7 +558,7 @@ impl TestKazumiGXRenderer {
         modifiers: Option<String>,
     ) -> Result<()> {
         let modifiers = crate::automation::parse_modifiers(modifiers.as_deref());
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             simulate_event_with_view_lease(
                 cx,
                 window,
@@ -640,7 +585,7 @@ impl TestKazumiGXRenderer {
         modifiers: Option<String>,
     ) -> Result<()> {
         let modifiers = crate::automation::parse_modifiers(modifiers.as_deref());
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             simulate_event_with_view_lease(
                 cx,
                 window,
@@ -669,7 +614,7 @@ impl TestKazumiGXRenderer {
     ) -> Result<()> {
         let modifiers = crate::automation::parse_modifiers(modifiers.as_deref());
         let touch_phase = crate::automation::parse_touch_phase(touch_phase.as_deref());
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.simulate_event(
                 window,
                 kgx::ScrollWheelEvent {
@@ -690,7 +635,7 @@ impl TestKazumiGXRenderer {
     /// Dispatches FileDrop Entered then Submit, matching KGX's OS drop path.
     #[napi]
     pub fn simulate_file_drop(&self, x: f64, y: f64, paths: Vec<String>) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             let position = kgx::point(kgx::px(x as f32), kgx::px(y as f32));
             let paths =
                 kgx::ExternalPaths(paths.into_iter().map(std::path::PathBuf::from).collect());
@@ -710,8 +655,10 @@ impl TestKazumiGXRenderer {
 
     /// Drop the current selection.
     #[napi]
-    pub fn clear_selection(&self) {
+    pub fn clear_selection(&self) -> Result<()> {
+        self.ensure_active()?;
         self.selection.lock().clear();
+        Ok(())
     }
 
     /// Write text to the clipboard, exactly as `KazumiGXRenderer` does.
@@ -720,7 +667,7 @@ impl TestKazumiGXRenderer {
     /// replaces the developer's system clipboard.
     #[napi]
     pub fn write_to_clipboard(&self, text: String) -> Result<()> {
-        with_test_state(|cx, _window, _view| {
+        self.with_state(|cx, _window, _view| {
             cx.update(move |cx| crate::clipboard::write_text(cx, text));
             Ok(())
         })
@@ -729,7 +676,7 @@ impl TestKazumiGXRenderer {
     /// Read the clipboard's text, or null when it holds no text at all.
     #[napi]
     pub fn read_from_clipboard(&self) -> Result<Option<String>> {
-        with_test_state(|cx, _window, _view| Ok(cx.update(|cx| crate::clipboard::read(cx))))
+        self.with_state(|cx, _window, _view| Ok(cx.update(|cx| crate::clipboard::read(cx))))
     }
 
     /// Syntax-cache counters as `[hits, misses, documents]`.
@@ -745,31 +692,6 @@ impl TestKazumiGXRenderer {
             stats.misses as f64,
             stats.documents as f64,
         ]
-    }
-
-    /// Every string painted in the last frame, in paint order.
-    ///
-    /// `getAllText()` only sees `<text>` nodes in the retained tree. Native
-    /// elements such as `<code>` and `<diff>` draw their text inside kgx, so
-    /// this is the only way to assert on what they actually rendered.
-    #[napi]
-    pub fn get_painted_text(&self) -> Result<Vec<String>> {
-        self.flush()?;
-        Ok(crate::text::painted_text())
-    }
-
-    /// Every highlight wash painted in the last frame, in paint order.
-    ///
-    /// A quad is invisible to `getPaintedText()`, so this is the only way to
-    /// assert on `highlight` without a screenshot. Each entry carries its rects,
-    /// so a soft-wrapped match is provably two boxes.
-    #[napi]
-    pub fn get_painted_highlights(&self) -> Result<Vec<crate::element_tree::HighlightMatch>> {
-        self.flush()?;
-        Ok(crate::text::painted_highlights()
-            .into_iter()
-            .map(Into::into)
-            .collect())
     }
 
     /// Drag-select from one point to another: mouse down, move, up.
@@ -798,7 +720,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn scroll_to(&self, element_id: f64, x: f64, y: f64) -> Result<()> {
         let id = to_element_id(element_id)?;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, _window, app| {
                 view.update(app, |view, _cx| {
@@ -830,7 +752,7 @@ impl TestKazumiGXRenderer {
         let id = to_element_id(element_id)?;
         let index = index as usize;
         let offset = offset_in_item.unwrap_or(0.0) as f32;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, _window, app| {
                 view.update(app, |view, _cx| {
@@ -851,7 +773,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn scroll_into_view(&self, element_id: f64) -> Result<()> {
         let id = to_element_id(element_id)?;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, window, app| {
                 view.update(app, |view, cx| {
@@ -889,7 +811,7 @@ impl TestKazumiGXRenderer {
         )
         .map_err(Error::from_reason)?;
         let format = crate::custom_elements::img::PixelFormat::Bgra;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, window, app| {
                 view.update(app, |view, cx| {
@@ -906,7 +828,7 @@ impl TestKazumiGXRenderer {
     pub fn set_image(&self, element_id: f64, bytes: Buffer) -> Result<()> {
         let id = to_element_id(element_id)?;
         let bytes = bytes.to_vec();
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, window, app| {
                 view.update(app, |view, cx| view.set_encoded_image(id, bytes, window, cx))
@@ -920,7 +842,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn register_font(&self, data: Buffer) -> Result<()> {
         let bytes = data.to_vec();
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, window, app| {
                 view.update(app, |view, cx| view.register_font(bytes, window, cx))
@@ -933,7 +855,7 @@ impl TestKazumiGXRenderer {
     /// Lists every font family currently available to the platform text system.
     #[napi]
     pub fn list_fonts(&self) -> Result<Vec<String>> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             cx.update_window(window, |_, window, app| {
                 view.read(app).list_fonts(window)
@@ -948,7 +870,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn get_list_scroll_top(&self, element_id: f64) -> Result<Option<Vec<f64>>> {
         let id = to_element_id(element_id)?;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let result = cx
                 .update_window(window, |_, _window, app| {
@@ -965,7 +887,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn set_debug_frame_overlay(&self, mode: String) -> Result<String> {
         let mode = parse_debug_frame_overlay_mode(&mode)?;
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _app| {
                 window.set_debug_frame_overlay_mode(mode);
                 debug_frame_overlay_mode_name(window.debug_frame_overlay_mode()).to_string()
@@ -977,7 +899,7 @@ impl TestKazumiGXRenderer {
     /// Hidden → minimal → full → hidden.
     #[napi]
     pub fn cycle_debug_frame_overlay(&self) -> Result<String> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _app| {
                 window.cycle_debug_frame_overlay_mode();
                 debug_frame_overlay_mode_name(window.debug_frame_overlay_mode()).to_string()
@@ -988,7 +910,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn get_debug_frame_overlay(&self) -> Result<String> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _app| {
                 debug_frame_overlay_mode_name(window.debug_frame_overlay_mode()).to_string()
             })
@@ -999,7 +921,7 @@ impl TestKazumiGXRenderer {
     /// Clears the last 1000 draw samples. Frame count stays.
     #[napi]
     pub fn reset_debug_frame_overlay_stats(&self) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _app| {
                 window.reset_debug_frame_overlay_stats();
             })
@@ -1011,7 +933,7 @@ impl TestKazumiGXRenderer {
     /// Same numbers as the on-screen overlay: current, p90, p99, max, frames.
     #[napi]
     pub fn get_debug_frame_overlay_stats(&self) -> Result<DebugFrameOverlayStats> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _app| {
                 debug_frame_overlay_stats_js(window.debug_frame_overlay_stats())
             })
@@ -1024,7 +946,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn get_scroll_offset(&self, element_id: f64) -> Result<Option<Vec<f64>>> {
         let id = to_element_id(element_id)?;
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let result = cx
                 .update_window(window, |_, _window, app| {
@@ -1051,12 +973,20 @@ impl TestKazumiGXRenderer {
         &self,
         scroll_id: String,
     ) -> Result<Option<crate::scroll_state::NativeScrollState>> {
-        Ok(crate::scroll_state::get_scroll_state_by_id(&scroll_id))
+        self.with_state(|cx, window, view| {
+            cx.update_window(window, |_, _, app| {
+                crate::scroll_state::get_scroll_state_by_id(&view.read(app).scroll_registry, &scroll_id)
+            }).map_err(|error| Error::from_reason(error.to_string()))
+        })
     }
 
     #[napi]
     pub fn scroll_to_id(&self, scroll_id: String, x: f64, y: f64) -> Result<bool> {
-        let moved = crate::scroll_state::scroll_to_by_id(&scroll_id, x, y);
+        let moved = self.with_state(|cx, window, view| {
+            cx.update_window(window, |_, _, app| {
+                crate::scroll_state::scroll_to_by_id(&view.read(app).scroll_registry, &scroll_id, x, y)
+            }).map_err(|error| Error::from_reason(error.to_string()))
+        })?;
         if moved {
             self.flush()?;
         }
@@ -1066,7 +996,7 @@ impl TestKazumiGXRenderer {
     #[napi]
     pub fn get_perf_metrics(&self) -> Result<crate::perf::PerfMetrics> {
         let retained = self.tree.lock().map(|t| t.elements.len()).unwrap_or(0);
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _app| {
                 crate::perf::snapshot_perf_metrics(window, retained)
             })
@@ -1076,7 +1006,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn reset_perf_metrics(&self) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _app| {
                 crate::perf::reset_perf_metrics(window);
             })
@@ -1087,8 +1017,9 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn set_incremental_rendering(&self, enabled: Option<bool>) -> Result<bool> {
+        self.ensure_active()?;
         kgx::set_incremental_rendering_enabled(enabled);
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _app| {
                 window.refresh();
             })
@@ -1104,7 +1035,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn set_motion_value(&self, id: String, value: f64) -> Result<()> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let mut changed = false;
             cx.update_window(window, |_, window, app| {
@@ -1134,7 +1065,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn animate_motion_value(&self, id: String, spec_json: String) -> Result<()> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let res = cx
                 .update_window(window, |_, window, app| {
@@ -1159,7 +1090,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn configure_motion_value(&self, id: String, config_json: String) -> Result<()> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let res = cx
                 .update_window(window, |_, window, app| {
@@ -1190,7 +1121,7 @@ impl TestKazumiGXRenderer {
     /// `backdropPasses`, and `backdropCacheHits` in `getPerfMetrics()`.
     #[napi]
     pub fn present_frame(&self) -> Result<()> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _| {
                 window.present_if_needed();
                 window.flush_gpu();
@@ -1203,7 +1134,7 @@ impl TestKazumiGXRenderer {
     /// Supported on macOS through Metal and Windows through DirectX.
     #[napi]
     pub fn capture_screenshot(&self, path: String) -> Result<()> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
 
             // Flush: notify view and run until parked so layout/rendering are current.
@@ -1306,7 +1237,7 @@ impl TestKazumiGXRenderer {
     /// Lazily activates test a11y on first request so normal frames keep subtree caching enabled.
     #[napi(js_name = "getA11yTree")]
     pub fn get_a11y_tree(&self) -> Result<String> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _| {
                 if !window.is_a11y_active() {
                     window.set_a11y_active_for_tests(true);
@@ -1316,7 +1247,7 @@ impl TestKazumiGXRenderer {
             .map_err(|e| Error::from_reason(e.to_string()))
         })?;
         self.flush()?;
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             cx.update_window(window, |_, window, _| {
                 window
                     .debug_a11y_tree_json()
@@ -1326,54 +1257,9 @@ impl TestKazumiGXRenderer {
         })
     }
 
-    /// Tree JSON with last-paint bounds. Used by the automation locators.
-    #[napi]
-    pub fn get_automation_tree(&self) -> Result<String> {
-        self.flush()?;
-        let tree = self.tree.lock().unwrap();
-        let json = tree.to_automation_json(&crate::automation::all_bounds());
-        serde_json::to_string(&json)
-            .map_err(|e| Error::from_reason(format!("JSON serialization failed: {}", e)))
-    }
-
-    /// Last painted bounds for an element, or null if it was not painted.
-    #[napi]
-    pub fn get_element_bounds(&self, id: f64) -> Result<Option<crate::renderer::ElementBounds>> {
-        let id = to_element_id(id)?;
-        self.flush()?;
-        Ok(crate::automation::get_bounds(id).map(crate::renderer::ElementBounds::from_painted))
-    }
-
-    /// Bounds from the frame the view last published, without painting a new
-    /// one. This is what `KazumiGXRenderer.getElementBounds` returns on Windows
-    /// and Linux.
-    #[napi]
-    pub fn get_published_element_bounds(
-        &self,
-        id: f64,
-    ) -> Result<Option<crate::renderer::ElementBounds>> {
-        let id = to_element_id(id)?;
-        Ok(self
-            .painted_frame
-            .bounds(id)
-            .map(crate::renderer::ElementBounds::from_painted))
-    }
-
-    /// Ids under the window point, topmost first. See the live renderer.
-    #[napi]
-    pub fn get_elements_at(&self, x: f64, y: f64) -> Result<Vec<f64>> {
-        self.flush()?;
-        let tree = self.tree.lock().unwrap();
-        Ok(tree
-            .elements_at(x, y, &crate::automation::get_bounds)
-            .into_iter()
-            .map(|id| id as f64)
-            .collect())
-    }
-
     #[napi]
     pub fn clock_pause(&self) -> Result<f64> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let now_ms = cx
                 .update_window(window, |_, _window, app| {
@@ -1391,7 +1277,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn clock_set(&self, now_ms: f64) -> Result<f64> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let now_ms = cx
                 .update_window(window, |_, _window, app| {
@@ -1409,7 +1295,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn clock_fast_forward(&self, delta_ms: f64) -> Result<f64> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let now_ms = cx
                 .update_window(window, |_, _window, app| {
@@ -1427,7 +1313,7 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn clock_resume(&self) -> Result<f64> {
-        with_test_state(|cx, window, view| {
+        self.with_state(|cx, window, view| {
             let view = view.clone();
             let now_ms = cx
                 .update_window(window, |_, _window, app| {
@@ -1451,7 +1337,7 @@ impl TestKazumiGXRenderer {
                 "advanceTime milliseconds must be finite and non-negative, got {milliseconds}"
             )));
         }
-        with_test_state(|cx, _window, _view| {
+        self.with_state(|cx, _window, _view| {
             cx.advance_clock(Duration::from_secs_f64(milliseconds / 1000.0));
             cx.run_until_parked();
             Ok(())
@@ -1468,7 +1354,7 @@ impl TestKazumiGXRenderer {
     /// under test as in a real window instead of falling back to a default.
     #[napi]
     pub fn get_window_size(&self) -> Result<crate::renderer::WindowSize> {
-        with_test_state(|cx, window, _view| {
+        self.with_state(|cx, window, _view| {
             let size = cx
                 .update_window(window, |_, window, _| window.viewport_size())
                 .map_err(|error| Error::from_reason(error.to_string()))?;
@@ -1480,6 +1366,25 @@ impl TestKazumiGXRenderer {
     }
 
     // ── Private helpers ──────────────────────────────────────────────
+
+    fn ensure_active(&self) -> Result<()> {
+        if state::active(self.state_id) {
+            Ok(())
+        } else {
+            Err(Error::from_reason("Native test renderer is disposed"))
+        }
+    }
+
+    fn with_state<R>(
+        &self,
+        f: impl FnOnce(
+            &mut kgx::VisualTestAppContext,
+            kgx::AnyWindowHandle,
+            &kgx::Entity<KazumiGXView>,
+        ) -> Result<R>,
+    ) -> Result<R> {
+        state::with_state(self.state_id, f)
+    }
 
     fn collect_text(id: u64, tree: &RetainedTree, texts: &mut Vec<String>) {
         if let Some(element) = tree.elements.get(&id) {

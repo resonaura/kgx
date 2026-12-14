@@ -37,4 +37,8 @@ export const baseKit = composeKit({
   separator: flat('border'),
   check: box('card'),
   critical: slot.style({ corners: square, typography: { color: colorToken('critical') } }),
+  scrollbarTrack: flat('surface'),
+  scrollbarThumb: box('textMuted'),
+  scrollbarThumbHover: box('textSecondary'),
+  scrollbarThumbActive: box('textPrimary'),
 });

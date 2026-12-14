@@ -1,7 +1,8 @@
 /// Test utilities shared across KazumiGX test files.
 
 import fs from "fs"
-import zlib from "zlib"
+import { decodePixels, type Pixels } from "../testing/pixels.js"
+export type { Pixels } from "../testing/pixels.js"
 import path from "path"
 import { fileURLToPath } from "url"
 import { expect } from "vitest"
@@ -18,7 +19,7 @@ export const isCI = !!process.env.CI
  *  `beforeAll`. Native never creates the parent directory itself. */
 export const SHOTS_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../screenshots"
+  "../../screenshots",
 )
 
 fs.mkdirSync(SHOTS_DIR, { recursive: true })
@@ -76,60 +77,9 @@ export function expectScreenshotsEqual(leftPath: string, rightPath: string) {
   expect(left.equals(right)).toBe(true)
 }
 
-export interface Pixels {
-  width: number
-  height: number
-  /** The pixel at (x, y) as `[r, g, b, a]`. */
-  at(x: number, y: number): [number, number, number, number]
-}
-
-/** Decode a screenshot (8-bit RGBA, not interlaced, which is what the test
- *  renderer writes) so a test can look at actual pixels. */
+/** Decode engine screenshots so tests compare pixels rather than PNG compression. */
 export function readPixels(file: string): Pixels {
-  const png = fs.readFileSync(file)
-  const width = png.readUInt32BE(16)
-  const height = png.readUInt32BE(20)
-  expect([png[24], png[25], png[28]], "8-bit RGBA, not interlaced").toEqual([8, 6, 0])
-  const chunks: Buffer[] = []
-  for (let at = 8; at < png.length; ) {
-    const length = png.readUInt32BE(at)
-    if (png.toString("latin1", at + 4, at + 8) === "IDAT") {
-      chunks.push(png.subarray(at + 8, at + 8 + length))
-    }
-    at += 12 + length
-  }
-  const raw = zlib.inflateSync(Buffer.concat(chunks))
-  const stride = width * 4
-  const data = Buffer.alloc(stride * height)
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)]
-    for (let x = 0; x < stride; x++) {
-      const byte = raw[y * (stride + 1) + 1 + x]!
-      const left = x >= 4 ? data[y * stride + x - 4]! : 0
-      const up = y > 0 ? data[(y - 1) * stride + x]! : 0
-      const upLeft = x >= 4 && y > 0 ? data[(y - 1) * stride + x - 4]! : 0
-      const paeth = () => {
-        const estimate = left + up - upLeft
-        const [a, b, c] = [
-          Math.abs(estimate - left),
-          Math.abs(estimate - up),
-          Math.abs(estimate - upLeft),
-        ]
-        return a <= b && a <= c ? left : b <= c ? up : upLeft
-      }
-      const predicted =
-        filter === 0 ? 0 : filter === 1 ? left : filter === 2 ? up : filter === 3 ? (left + up) >> 1 : paeth()
-      data[y * stride + x] = (byte + predicted) & 255
-    }
-  }
-  return {
-    width,
-    height,
-    at: (x, y) => {
-      const i = y * stride + x * 4
-      return [data[i]!, data[i + 1]!, data[i + 2]!, data[i + 3]!]
-    },
-  }
+  return decodePixels(fs.readFileSync(file))
 }
 
 /** `readPixels` addressed in logical pixels, the units styles are written in,
@@ -142,7 +92,6 @@ export function readLogicalPixels(file: string, renderer: TestRenderer): Pixels 
   return {
     width,
     height,
-    at: (x, y) =>
-      pixels.at(Math.floor((x + 0.5) * scale), Math.floor((y + 0.5) * scale)),
+    at: (x, y) => pixels.at(Math.floor((x + 0.5) * scale), Math.floor((y + 0.5) * scale)),
   }
 }

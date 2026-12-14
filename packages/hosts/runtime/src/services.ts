@@ -51,6 +51,7 @@ export class Services {
   readonly #subscriptions = new Map<number, Subscription>();
   readonly #replies = new Map<number, () => void>();
   #nextReply = 1;
+  #disposed = false;
 
   constructor(access: ServiceAccess | undefined, send: (message: RuntimeMessage) => void) {
     this.#access = access;
@@ -94,6 +95,7 @@ export class Services {
 
   /** Subscribes; each listener call is a `stream` message with the subscription's `id`. */
   subscribe(id: number, service: string, member: string): void {
+    if (this.#disposed) throw new ProtocolError('failed', 'Services are disposed');
     if (this.#subscriptions.has(id))
       throw new ProtocolError('bad-message', `subscription ${id} exists`);
     const spec = this.#access?.subscriptions.get(`${service}.${member}`);
@@ -101,7 +103,9 @@ export class Services {
     if (typeof value !== 'function')
       throw new ProtocolError('failed', `${service}.${member} is not a call`);
     const replies = new Set<number>();
+    let active = true;
     const listener = (...args: unknown[]): Promise<void> | undefined => {
+      if (!active || this.#disposed) return undefined;
       const data = toValues(args);
       if (!spec?.awaited) {
         this.#send({ v: PROTOCOL_VERSION, type: 'stream', id, args: data });
@@ -118,15 +122,22 @@ export class Services {
       this.#send({ v: PROTOCOL_VERSION, type: 'stream', id, args: data, reply });
       return done;
     };
-    const unsubscribe: unknown = Reflect.apply(value, target, [listener]);
-    if (typeof unsubscribe !== 'function')
-      throw new ProtocolError('failed', `${service}.${member} returned no unsubscribe`);
-    this.#subscriptions.set(id, {
-      unsubscribe: () => {
-        Reflect.apply(unsubscribe, undefined, []);
-      },
-      replies,
-    });
+    try {
+      const unsubscribe: unknown = Reflect.apply(value, target, [listener]);
+      if (typeof unsubscribe !== 'function')
+        throw new ProtocolError('failed', `${service}.${member} returned no unsubscribe`);
+      this.#subscriptions.set(id, {
+        unsubscribe: () => {
+          active = false;
+          Reflect.apply(unsubscribe, undefined, []);
+        },
+        replies,
+      });
+    } catch (error) {
+      active = false;
+      for (const reply of replies) this.reply(reply);
+      throw error;
+    }
     this.#send({ v: PROTOCOL_VERSION, type: 'result', id, value: null });
   }
 
@@ -147,6 +158,16 @@ export class Services {
   }
 
   dispose(): void {
-    for (const id of this.#subscriptions.keys()) this.unsubscribe(id);
+    if (this.#disposed) return;
+    this.#disposed = true;
+    const errors: unknown[] = [];
+    for (const id of this.#subscriptions.keys()) {
+      try {
+        this.unsubscribe(id);
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length) throw new AggregateError(errors, 'Service listener cleanup failed');
   }
 }

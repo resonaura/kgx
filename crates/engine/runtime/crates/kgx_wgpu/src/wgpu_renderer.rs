@@ -2671,8 +2671,7 @@ impl WgpuRenderer {
             || scene.shaders.iter().any(|shader| {
                 kgx::shader_program(shader.shader).is_some_and(|program| program.samples_backdrop)
             });
-        let filtered =
-            (has_backdrops || !scene.effects.is_empty()) && !self.uses_webgl_instance_data;
+        let filtered = has_backdrops || !scene.effects.is_empty();
         let backdrop_keys = self.precompute_backdrop_keys(scene, filtered, has_backdrops);
         let all_backdrops_cached = !backdrop_keys.is_empty() && {
             let cache = &self.resources().backdrop_cache;

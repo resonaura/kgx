@@ -17,11 +17,13 @@ import {
   type ControlSize,
 } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
-import { Box, Pressable, TextInput, VectorGraphic } from '../elements.js';
+import { Box, Pressable, TextInput } from '../elements.js';
+import { KgxIcon } from '../icons/lucide.js';
 import { GlassRim } from '../glass-rim.js';
 import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
 import { designField } from '../../design/field.js';
 import { DecorationLayer } from '../../design/layer.js';
+import { useFieldContext } from '../form/context.js';
 
 export interface InputProps {
   readonly id?: string;
@@ -38,6 +40,14 @@ export interface InputProps {
   readonly required?: boolean;
   readonly autoFocus?: boolean;
   readonly maxLength?: number;
+  readonly minLength?: number;
+  readonly pattern?: string;
+  readonly min?: number;
+  readonly max?: number;
+  readonly step?: number | 'any';
+  readonly autoComplete?: string;
+  readonly fullWidth?: boolean;
+  readonly variant?: 'primary' | 'secondary';
   readonly spellCheck?: boolean;
   readonly size?: ControlSize;
   readonly role?: string;
@@ -56,13 +66,6 @@ export interface InputProps {
   readonly onKeyDown?: (event: HostKeyEvent) => void;
 }
 
-const CLEAR_DISC_PATH = [
-  {
-    d: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1ZM8 8.99l1.8 1.8.99-.99L8.99 8l1.8-1.8-.99-.99L8 7.01l-1.8-1.8-.99.99L7.01 8l-1.8 1.8.99.99Z',
-    fill: 'currentColor',
-  },
-] as const;
-
 export function Input({
   id,
   name,
@@ -78,6 +81,13 @@ export function Input({
   required = false,
   autoFocus = false,
   maxLength,
+  pattern,
+  min,
+  max,
+  step,
+  autoComplete,
+  fullWidth,
+  variant: _variant,
   spellCheck,
   size: explicitSize,
   role,
@@ -96,21 +106,27 @@ export function Input({
   onKeyDown,
 }: InputProps): React.ReactElement {
   const ctx = useKgxUi();
+  const field = useFieldContext();
   const within = React.useContext(GlassWithinContext);
   const size = useControlSize(explicitSize, 'lg');
   const dim = CONTROL_SIZES[size];
+  const effDisabled = disabled || Boolean(field?.isDisabled);
+  const effReadOnly = readOnly || Boolean(field?.isReadOnly);
+  const effRequired = required || Boolean(field?.isRequired);
+  const effFullWidth = fullWidth ?? field?.fullWidth ?? false;
   const emit = React.useCallback(
     (next: string) => {
+      field?.onValueChange?.(next);
       onChange?.(next);
       onValueChange?.(next);
     },
-    [onChange, onValueChange],
+    [field, onChange, onValueChange],
   );
-  const [value, setValue] = useControllable(controlled, defaultValue, emit);
+  const [value, setValue] = useControllable(controlled ?? field?.value, defaultValue, emit);
   const pointerPressedRef = React.useRef(false);
   const [focusRing, setFocusRing] = React.useState(false);
 
-  const showClear = Boolean((clearable ?? type === 'search') && value.length > 0 && !disabled);
+  const showClear = Boolean((clearable ?? type === 'search') && value.length > 0 && !effDisabled);
   const designed = ctx.design
     ? designField({
         design: ctx.design,
@@ -125,7 +141,7 @@ export function Input({
             alignItems: 'center',
             gap: px(10),
             width: pct(100),
-            maxWidth: px(360),
+            maxWidth: effFullWidth ? undefined : px(360),
             height: px(dim.height),
             padding: insets(0, dim.padX),
             overflow: 'hidden',
@@ -165,7 +181,7 @@ export function Input({
             alignItems: 'center',
             gap: px(10),
             width: pct(100),
-            maxWidth: px(360),
+            maxWidth: effFullWidth ? undefined : px(360),
             height: px(dim.height),
             padding: insets(0, dim.padX),
             overflow: 'hidden',
@@ -205,20 +221,26 @@ export function Input({
         </Box>
       )}
       <TextInput
-        id={id}
-        name={name}
+        id={id ?? field?.id}
+        name={name ?? field?.name}
         value={value}
         inputType={type}
         placeholder={placeholder}
         {...(designed?.placeholder ? { placeholderColor: designed.placeholder } : {})}
-        disabled={disabled}
-        readOnly={readOnly}
-        required={required}
+        disabled={effDisabled}
+        readOnly={effReadOnly}
+        required={effRequired}
         autoFocus={autoFocus}
         maxLength={maxLength}
+        pattern={pattern}
+        min={min}
+        max={max}
+        step={step}
+        autoComplete={autoComplete}
         spellCheck={spellCheck}
         role={role}
         ariaLabel={ariaLabel}
+        ariaInvalid={field?.isInvalid || undefined}
         ariaExpanded={ariaExpanded}
         ariaControls={ariaControls}
         ariaActiveDescendant={ariaActiveDescendant}
@@ -229,11 +251,13 @@ export function Input({
         onFocus={() => {
           setFocusRing(!pointerPressedRef.current);
           pointerPressedRef.current = false;
+          field?.onFocusChange?.(true);
           onFocus?.();
         }}
         onBlur={() => {
           setFocusRing(false);
           pointerPressedRef.current = false;
+          field?.onFocusChange?.(false);
           onBlur?.();
         }}
         style={{
@@ -285,14 +309,7 @@ export function Input({
             states: { pressed: { textColor: colorToken('textPrimary') } },
           }}
         >
-          <VectorGraphic
-            viewWidth={16}
-            viewHeight={16}
-            width={14}
-            height={14}
-            paths={CLEAR_DISC_PATH}
-            ariaHidden
-          />
+          <KgxIcon name="danger" size={14} strokeWidth={1.75} />
         </Pressable>
       )}
       {designed ? (
@@ -310,31 +327,13 @@ export const KgxInput = Input;
 
 export type SearchFieldProps = Omit<InputProps, 'type'>;
 
-const MAGNIFIER_CIRCLES = [
-  { cx: 7, cy: 7.25, r: 4.6, stroke: 'currentColor', fill: 'none' },
-] as const;
-const MAGNIFIER_PATHS = [{ d: 'm10.4 10.65 3.1 3.1' }] as const;
-
 export function SearchField({
   icon,
   placeholder = 'Search',
   clearable = true,
   ...rest
 }: SearchFieldProps): React.ReactElement {
-  const defaultIcon = (
-    <VectorGraphic
-      viewWidth={16}
-      viewHeight={16}
-      width={16}
-      height={16}
-      stroke="currentColor"
-      strokeWidth={1.35}
-      strokeLinecap="round"
-      circles={MAGNIFIER_CIRCLES}
-      paths={MAGNIFIER_PATHS}
-      ariaHidden
-    />
-  );
+  const defaultIcon = <KgxIcon name="search" size={16} strokeWidth={1.6} />;
   return (
     <Input
       type="search"

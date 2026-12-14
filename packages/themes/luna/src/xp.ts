@@ -174,4 +174,19 @@ export const xpSlots = {
     border: { width: 1, style: 'solid', color: hex('#d0d0bf') },
     corners: corners(4, 'round'),
   }),
+  scrollbarTrack: slot.style({
+    material: stops(90, [0, '#edece5'], [1, '#faf9f5']),
+    border: { width: 1, style: 'solid', color: hex('#d4d0c8') },
+    corners: corners(3, 'round'),
+  }),
+  scrollbarThumb: slot.style({
+    material: stops(90, [0, '#eff4ff'], [0.45, '#c6d6fd'], [1, '#a9c1f7']),
+    border: { width: 1, style: 'solid', color: hex('#8cb0e6') },
+    corners: corners(3, 'round'),
+  }),
+  scrollbarThumbHover: slot.style({
+    material: stops(90, [0, '#f5f8ff'], [0.45, '#d7e4ff'], [1, '#9abaf8']),
+    border: { width: 1, style: 'solid', color: hex('#6894db') },
+    corners: corners(3, 'round'),
+  }),
 };

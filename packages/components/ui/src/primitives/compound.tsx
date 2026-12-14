@@ -204,14 +204,25 @@ function RangeSliderRoot({
   onChangeEnd,
   children,
 }: KgxRangeSliderProps): React.ReactElement {
-  const raw = Array.isArray(value)
-    ? (value[0] ?? minValue)
-    : (value ?? (Array.isArray(defaultValue) ? defaultValue[0] : defaultValue) ?? minValue);
+  const initial = Array.isArray(defaultValue)
+    ? (defaultValue[0] ?? minValue)
+    : (defaultValue ?? minValue);
+  const [internal, setInternal] = React.useState(initial);
+  const controlled =
+    value !== undefined ? (Array.isArray(value) ? (value[0] ?? minValue) : value) : undefined;
+  const raw = controlled ?? internal;
   const clamped = Math.max(minValue, Math.min(maxValue, raw));
   const span = Math.max(1e-9, maxValue - minValue);
   const ratioPct = ((clamped - minValue) / span) * 100;
   const vertical = orientation === 'vertical';
   const styles = useKgxStyles(sliderStyles, { ratioPct, disabled: isDisabled });
+  const handleChange = React.useCallback(
+    (next: number) => {
+      if (controlled === undefined) setInternal(next);
+      onChange?.(next);
+    },
+    [controlled, onChange],
+  );
 
   return (
     <SliderContext.Provider
@@ -224,7 +235,7 @@ function RangeSliderRoot({
         vertical,
         disabled: isDisabled,
         ariaLabel,
-        onChange,
+        onChange: handleChange,
         onChangeEnd,
       }}
     >
@@ -233,7 +244,12 @@ function RangeSliderRoot({
         style={composeStyles(styles.root, style)}
         dataKind="slider"
       >
-        {children}
+        {children ?? (
+          <RangeSliderTrack>
+            <RangeSliderFill />
+            <RangeSliderThumb />
+          </RangeSliderTrack>
+        )}
       </Box>
     </SliderContext.Provider>
   );

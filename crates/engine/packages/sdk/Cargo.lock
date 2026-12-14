@@ -2819,6 +2819,7 @@ dependencies = [
  "memchr",
  "minisign-verify",
  "napi-build",
+ "objc",
  "parking_lot",
  "percent-encoding",
  "pulldown-cmark",

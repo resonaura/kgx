@@ -392,6 +392,24 @@ export function isResponsiveValue<T>(value: unknown): value is ResponsiveValue<T
   );
 }
 
+/** Controls when KazumiGX custom overlay scrollbars are visible. */
+export type ScrollbarVisibility = 'whenScrolling' | 'hover' | 'always' | 'hidden';
+
+/** Style-system configuration for KazumiGX custom overlay scrollbars. */
+export interface ScrollbarStyleSpec {
+  readonly visibility?: ScrollbarVisibility;
+  readonly sizePx?: number;
+  readonly expandedSizePx?: number;
+  readonly minThumbLengthPx?: number;
+  readonly radiusPx?: number;
+  readonly insetPx?: number;
+  readonly hideDelayMs?: number;
+  readonly thumbColor?: ColorValue;
+  readonly thumbHoverColor?: ColorValue;
+  readonly thumbActiveColor?: ColorValue;
+  readonly trackColor?: ColorValue;
+}
+
 export interface LayoutStyle {
   readonly display?: 'flex' | 'inline-flex' | 'grid' | 'block' | 'none';
   readonly direction?: 'row' | 'column' | 'row-reverse' | 'column-reverse';
@@ -420,6 +438,8 @@ export interface LayoutStyle {
   readonly overflow?: 'visible' | 'hidden' | 'scroll' | 'auto';
   readonly overflowX?: 'visible' | 'hidden' | 'scroll' | 'auto';
   readonly overflowY?: 'visible' | 'hidden' | 'scroll' | 'auto';
+  readonly scrollbarVisibility?: ScrollbarVisibility;
+  readonly scrollbar?: ScrollbarStyleSpec;
   readonly zIndex?: number;
   readonly aspectRatio?: number;
   readonly contain?: 'none' | 'content' | 'layout style' | 'layout paint' | 'strict';

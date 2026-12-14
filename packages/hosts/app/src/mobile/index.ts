@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. */
+import { hostCapabilities } from '../port/capabilities.js';
 import { configurePlatform, registerCapabilities, type PlatformInfo } from '../platform.js';
-import { SERVICE_NAMES, type AppHost } from '../port/services.js';
+import { type AppHost } from '../port/services.js';
 import {
   unavailableApplicationMenu,
   unavailableDialogs,
@@ -103,10 +104,6 @@ export async function createMobileAppHost(options: MobileAppOptions): Promise<Mo
     },
   };
   configurePlatform(platform);
-  registerCapabilities({
-    ...Object.fromEntries(SERVICE_NAMES.map((name) => [name, host[name].support.supported])),
-    'files.open': files.openSupport.supported,
-    'files.save': files.saveSupport.supported,
-  });
+  registerCapabilities(hostCapabilities(host));
   return host;
 }

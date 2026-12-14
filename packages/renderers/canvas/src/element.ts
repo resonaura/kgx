@@ -5,10 +5,11 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import { createCanvas, ImageData as SkiaImageData, type SKRSContext2D } from '@napi-rs/canvas';
+import type { SKRSContext2D } from '@napi-rs/canvas';
+import { canvasBackend, type CanvasBackend } from './backend.js';
 import type { ImgInstance } from '@kgx/react';
 import { NativeCanvas2dSurface } from './canvas-2d.js';
-import { createNativeWebGL2Context, type NativeWebGL2Context } from './webgl/context.js';
+import type { NativeWebGL2Context } from './webgl/context.js';
 import type { ExtractedImageSource } from './webgl/framebuffer.js';
 import type { NativeWebGLContextAttributes } from './webgl/types.js';
 
@@ -36,14 +37,14 @@ interface PendingFrame {
 
 const TRANSPARENT_PIXEL = new Uint8Array(4);
 
-function createMiniDocument() {
+function createMiniDocument(backend: CanvasBackend) {
   return {
     createElement: (tag: string) => {
-      if (tag.toLowerCase() === 'canvas') return new KgxCanvasElement(300, 150);
+      if (tag.toLowerCase() === 'canvas') return new KgxCanvasElement(300, 150, backend);
       return { tagName: tag.toUpperCase(), style: {} };
     },
     createElementNS: (_ns: string, tag: string) => {
-      if (tag.toLowerCase() === 'canvas') return new KgxCanvasElement(300, 150);
+      if (tag.toLowerCase() === 'canvas') return new KgxCanvasElement(300, 150, backend);
       return { tagName: tag.toUpperCase(), style: {} };
     },
   };
@@ -58,7 +59,8 @@ export class KgxCanvasElement {
   readonly tagName = 'CANVAS';
   readonly nodeName = 'CANVAS';
   readonly style: Record<string, string> = { width: '', height: '', display: 'block' };
-  readonly ownerDocument = createMiniDocument();
+  readonly ownerDocument: ReturnType<typeof createMiniDocument>;
+  private readonly backend: CanvasBackend;
 
   private _width: number;
   private _height: number;
@@ -71,7 +73,9 @@ export class KgxCanvasElement {
   private readonly listeners = new Map<string, Set<CanvasEventListener>>();
   private disposed = false;
 
-  constructor(width = 300, height = 150) {
+  constructor(width = 300, height = 150, backend: CanvasBackend = canvasBackend()) {
+    this.backend = backend;
+    this.ownerDocument = createMiniDocument(backend);
     this._width = Math.max(1, width | 0);
     this._height = Math.max(1, height | 0);
     this.layoutRect = {
@@ -142,9 +146,14 @@ export class KgxCanvasElement {
       if (this.contextMode === 'webgl2') return null;
       this.contextMode = '2d';
       if (!this.surface2d) {
-        this.surface2d = new NativeCanvas2dSurface(this._width, this._height, (w, h, rgba) => {
-          this.presentFrame(w, h, rgba, 'rgba');
-        });
+        this.surface2d = new NativeCanvas2dSurface(
+          this._width,
+          this._height,
+          (w, h, rgba) => {
+            this.presentFrame(w, h, rgba, 'rgba');
+          },
+          this.backend,
+        );
       }
       return this.surface2d.context;
     }
@@ -152,7 +161,7 @@ export class KgxCanvasElement {
       if (this.contextMode === '2d') return null;
       this.contextMode = 'webgl2';
       if (!this.webgl2) {
-        this.webgl2 = createNativeWebGL2Context(
+        this.webgl2 = this.backend.createWebGL2Context(
           this,
           options as NativeWebGLContextAttributes | undefined,
           (w, h, bgra) => {
@@ -241,14 +250,14 @@ export class KgxCanvasElement {
     if (this.surface2d) return this.surface2d.toDataURL(mimeType);
     const extracted = this.__readRgbaPixels();
     if (!extracted) return '';
-    const tmp = createCanvas(extracted.width, extracted.height);
+    const tmp = this.backend.createCanvas(extracted.width, extracted.height);
     const ctx = tmp.getContext('2d');
     const clamped = new Uint8ClampedArray(
       extracted.pixels.buffer,
       extracted.pixels.byteOffset,
       extracted.pixels.byteLength,
     );
-    ctx.putImageData(new SkiaImageData(clamped, extracted.width, extracted.height), 0, 0);
+    ctx.putImageData(new this.backend.ImageData(clamped, extracted.width, extracted.height), 0, 0);
     return tmp.toDataURL(mimeType);
   }
 
@@ -306,8 +315,12 @@ export class KgxCanvasElement {
   }
 }
 
-export function createNativeCanvas(width = 300, height = 150): KgxCanvasElement {
-  return new KgxCanvasElement(width, height);
+export function createNativeCanvas(
+  width = 300,
+  height = 150,
+  backend: CanvasBackend = canvasBackend(),
+): KgxCanvasElement {
+  return new KgxCanvasElement(width, height, backend);
 }
 
 let globalsInstalled = false;
@@ -319,13 +332,14 @@ let globalsInstalled = false;
  */
 export function installKgxCanvasGlobals(): void {
   if (globalsInstalled) return;
+  const backend = canvasBackend();
   globalsInstalled = true;
   const g = globalThis as Record<string, unknown>;
   if (g.HTMLCanvasElement === undefined) g.HTMLCanvasElement = KgxCanvasElement;
   if (g.OffscreenCanvas === undefined) g.OffscreenCanvas = KgxCanvasElement;
-  if (g.ImageData === undefined) g.ImageData = SkiaImageData;
+  if (g.ImageData === undefined) g.ImageData = backend.ImageData;
   if (g.devicePixelRatio === undefined) g.devicePixelRatio = 2;
-  if (g.document === undefined) g.document = createMiniDocument();
+  if (g.document === undefined) g.document = createMiniDocument(backend);
   if (g.self === undefined) g.self = globalThis;
   if (typeof g.requestAnimationFrame !== 'function') {
     const FRAME_MS = 1000 / 120;

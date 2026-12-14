@@ -14,7 +14,8 @@ import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../../tokens/controls.js';
 import { useKgxUi } from '../../context.js';
-import { Box, VectorGraphic } from '../../elements.js';
+import { Box } from '../../elements.js';
+import { KgxIcon } from '../../icons/lucide.js';
 import { Button, type ButtonProps } from '../button.js';
 import { GlassWithinContext, useControllable } from '../controllable.js';
 
@@ -281,28 +282,10 @@ export function Sidebar({
   );
 }
 
-const SIDEBAR_RECTS = [
-  { x: 2.25, y: 3.75, width: 13.5, height: 10.5, rx: 2.75, stroke: 'currentColor', fill: 'none' },
-] as const;
-const SIDEBAR_PATHS = [{ d: 'M6.75 3.75v10.5' }] as const;
-
 export function SidebarTrigger({ icon, onClick, ...rest }: ButtonProps): React.ReactElement {
   const shared = useSidebar() as SidebarInternalContextValue;
   const shown = shared.isMobile ? shared.openMobile : shared.open;
-  const defaultIcon = (
-    <VectorGraphic
-      viewWidth={18}
-      viewHeight={18}
-      width={18}
-      height={18}
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinejoin="round"
-      rects={SIDEBAR_RECTS}
-      paths={SIDEBAR_PATHS}
-      ariaHidden
-    />
-  );
+  const defaultIcon = <KgxIcon name="panel-left" size={18} strokeWidth={1.6} />;
 
   return (
     <Button

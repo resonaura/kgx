@@ -4,9 +4,19 @@
   "license": "Apache-2.0",
   "description": "Optional canvas for the KGX engine renderer: Skia 2D (@napi-rs/canvas) and WebGL2 over native OpenGL (koffi).",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/index.ts",
+    "./src/node.ts",
+    "./dist/index.js",
+    "./dist/node.js"
+  ],
   "exports": {
     ".": {
+      "kgx-vm": {
+        "types": "./src/portable.ts",
+        "development": "./src/portable.ts",
+        "default": "./dist/portable.js"
+      },
       "types": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
@@ -15,6 +25,16 @@
       "types": "./src/web.tsx",
       "development": "./src/web.tsx",
       "default": "./dist/web.js"
+    },
+    "./portable": {
+      "types": "./src/portable.ts",
+      "development": "./src/portable.ts",
+      "default": "./dist/portable.js"
+    },
+    "./node": {
+      "types": "./src/node.ts",
+      "development": "./src/node.ts",
+      "default": "./dist/node.js"
     }
   },
   "files": [
@@ -49,12 +69,24 @@
     "access": "public",
     "exports": {
       ".": {
+        "kgx-vm": {
+          "types": "./dist/portable.d.ts",
+          "default": "./dist/portable.js"
+        },
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
       "./web": {
         "types": "./dist/web.d.ts",
         "default": "./dist/web.js"
+      },
+      "./portable": {
+        "types": "./dist/portable.d.ts",
+        "default": "./dist/portable.js"
+      },
+      "./node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
       }
     }
   }

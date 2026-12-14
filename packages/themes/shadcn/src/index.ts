@@ -4,7 +4,13 @@
  * expression; no shadcn/ui source is copied (it is a copy-in component collection, not a dependency).
  */
 
-import { buttonContract, cardContract, dialogContract, inputContract } from '@kgx/contracts';
+import {
+  buttonContract,
+  cardContract,
+  dialogContract,
+  inputContract,
+  scrollbarContract,
+} from '@kgx/contracts';
 import { SolidMaterial, colorToken, corners, insets, px, type ShadowSpec } from '@kgx/ir';
 import { defineRecipe } from '@kgx/styles';
 import { defineComponentRecipe, extendTheme, slot, type PaletteSpec } from '@kgx/theme';
@@ -121,6 +127,32 @@ export const shadcn = extendTheme(base, {
       slots: {
         surface: slot.style({ corners: radius, border: { width: 1, color: colorToken('border') } }),
         decoration: slot.disabled,
+      },
+    }),
+    ...defineComponentRecipe(scrollbarContract, {
+      slots: {
+        track: slot.style({ corners: corners(999, 'round') }),
+        thumb: slot.style({
+          corners: corners(999, 'round'),
+          material: new SolidMaterial(colorToken('textMuted', 0.45)),
+        }),
+        decoration: slot.disabled,
+      },
+      variantSlots: {
+        state: {
+          hover: {
+            thumb: slot.style({
+              corners: corners(999, 'round'),
+              material: new SolidMaterial(colorToken('textSecondary', 0.62)),
+            }),
+          },
+          active: {
+            thumb: slot.style({
+              corners: corners(999, 'round'),
+              material: new SolidMaterial(colorToken('textPrimary', 0.78)),
+            }),
+          },
+        },
       },
     }),
   },

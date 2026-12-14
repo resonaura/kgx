@@ -7,9 +7,7 @@ use std::sync::mpsc::sync_channel;
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
 use crate::renderer::{recv_ui_response_raw, UiCommand};
 #[cfg(target_os = "macos")]
-use crate::renderer::{queue_virtual_list_scroll, SCROLL_HANDLES, VIRTUAL_LIST_STATES};
-#[cfg(target_os = "macos")]
-use crate::windowing::{invalidate_window_raw, update_window_raw};
+use crate::windowing::update_window_raw;
 use crate::renderer::raw_element_id;
 use crate::scroll_state::NativeScrollState;
 
@@ -116,6 +114,9 @@ impl EmbeddedKazumiGXRenderer {
         event_id: f64,
     ) -> Result<(), String> {
         let event_id = raw_element_id(event_id)?;
+        if !key_down && !key_up && *self.initialized.lock().unwrap() && !self.is_window_open() {
+            return Ok(());
+        }
         if self.headless.is_some() {
             return Ok(());
         }
@@ -151,6 +152,9 @@ impl EmbeddedKazumiGXRenderer {
 
     pub fn set_window_selection_change(&self, enabled: bool, event_id: f64) -> Result<(), String> {
         let event_id = raw_element_id(event_id)?;
+        if !enabled && *self.initialized.lock().unwrap() && !self.is_window_open() {
+            return Ok(());
+        }
         if self.headless.is_some() {
             return Ok(());
         }
@@ -181,23 +185,14 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        {
-            if !VIRTUAL_LIST_STATES.with(|cell| {
-                let states = cell.borrow();
-                let Some(state) = states.get(&id) else {
-                    return false;
-                };
-                state.set_offset_from_scrollbar(kgx::point(kgx::px(x as f32), kgx::px(y as f32)));
-                true
-            }) {
-                SCROLL_HANDLES.with(|cell| {
-                    if let Some(handle) = cell.borrow().get(&id) {
-                        handle.set_offset(kgx::point(kgx::px(x as f32), kgx::px(y as f32)));
-                    }
-                });
+        return update_window_raw(&self.window, move |view, window, cx| {
+            view.scroll_to_offset(id, x as f32, y as f32);
+            cx.notify();
+            if window.drawn_frames() == 0 {
+                window.refresh();
             }
-            return invalidate_window_raw(&self.window);
-        }
+        });
+
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ScrollTo {
             id,
@@ -221,22 +216,14 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(());
         }
         #[cfg(target_os = "macos")]
-        {
-            if !VIRTUAL_LIST_STATES.with(|cell| {
-                if !cell.borrow().contains_key(&id) {
-                    return false;
-                }
-                queue_virtual_list_scroll(id, index, offset);
-                true
-            }) {
-                SCROLL_HANDLES.with(|cell| {
-                    if let Some(handle) = cell.borrow().get(&id) {
-                        handle.scroll_to_item(index);
-                    }
-                });
+        return update_window_raw(&self.window, move |view, window, cx| {
+            view.scroll_to_child(id, index, offset);
+            cx.notify();
+            if window.drawn_frames() == 0 {
+                window.refresh();
             }
-            return invalidate_window_raw(&self.window);
-        }
+        });
+
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ScrollToItem { id, index, offset });
         #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
@@ -267,16 +254,10 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(None);
         }
         #[cfg(target_os = "macos")]
-        return Ok(VIRTUAL_LIST_STATES.with(|cell| {
-            cell.borrow().get(&id).map(|state| {
-                let top = state.logical_scroll_top();
-                vec![
-                    top.item_ix as f64,
-                    f64::from(f32::from(top.offset_in_item)),
-                    f64::from(f32::from(state.viewport_bounds().size.height)),
-                ]
-            })
-        }));
+        return update_window_raw(&self.window, move |view, _window, _cx| {
+            view.virtual_list_scroll_top(id).map(|top| top.to_vec())
+        });
+
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -293,21 +274,10 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(None);
         }
         #[cfg(target_os = "macos")]
-        return Ok(VIRTUAL_LIST_STATES
-            .with(|cell| {
-                cell.borrow().get(&id).map(|state| {
-                    let o = state.scroll_px_offset_for_scrollbar();
-                    vec![f64::from(f32::from(o.x)), f64::from(f32::from(o.y))]
-                })
-            })
-            .or_else(|| {
-                SCROLL_HANDLES.with(|cell| {
-                    cell.borrow().get(&id).map(|h| {
-                        let o = h.offset();
-                        vec![f64::from(f32::from(o.x)), f64::from(f32::from(o.y))]
-                    })
-                })
-            }));
+        return update_window_raw(&self.window, move |view, _window, _cx| {
+            view.scroll_offset(id).map(|offset| offset.to_vec())
+        });
+
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -323,7 +293,10 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(None);
         }
         #[cfg(target_os = "macos")]
-        return Ok(crate::scroll_state::get_scroll_state_by_id(&scroll_id));
+        return update_window_raw(&self.window, move |view, _window, _cx| {
+            crate::scroll_state::get_scroll_state_by_id(&view.scroll_registry, &scroll_id)
+        });
+
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);
@@ -339,13 +312,17 @@ impl EmbeddedKazumiGXRenderer {
             return Ok(false);
         }
         #[cfg(target_os = "macos")]
-        {
-            let moved = crate::scroll_state::scroll_to_by_id(&scroll_id, x, y);
+        return update_window_raw(&self.window, move |view, window, cx| {
+            let moved = crate::scroll_state::scroll_to_by_id(&view.scroll_registry, &scroll_id, x, y);
             if moved {
-                invalidate_window_raw(&self.window)?;
+                cx.notify();
+                if window.drawn_frames() == 0 {
+                    window.refresh();
+                }
             }
-            return Ok(moved);
-        }
+            moved
+        });
+
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         {
             let (response, receiver) = sync_channel(1);

@@ -9,11 +9,7 @@
 /// flush the tree, dispatch through KGX, drain events, and feed them into
 /// the injected framework event dispatcher.
 
-import {
-  hasTestKazumiGXRenderer,
-  TestKazumiGXRenderer,
-  type EventPayload,
-} from "../index.js"
+import { hasTestKazumiGXRenderer, TestKazumiGXRenderer, type EventPayload } from "../index.js"
 import type {
   DebugFrameOverlayMode,
   DebugFrameOverlayStats,
@@ -53,13 +49,16 @@ export type TestWindowOptions = TestRendererOptions & WindowKeyEventHandlers
 
 // The Linux stub has no test methods; the native availability check guards the full API.
 function hasNativeTestRendererClass(
-  renderer: typeof TestKazumiGXRenderer
+  renderer: typeof TestKazumiGXRenderer,
 ): renderer is typeof TestKazumiGXRenderer & NativeTestRendererConstructor {
   return hasTestKazumiGXRenderer()
 }
 
-const NativeTestRenderer: NativeTestRendererConstructor | null =
-  hasNativeTestRendererClass(TestKazumiGXRenderer) ? TestKazumiGXRenderer : null
+const NativeTestRenderer: NativeTestRendererConstructor | null = hasNativeTestRendererClass(
+  TestKazumiGXRenderer,
+)
+  ? TestKazumiGXRenderer
+  : null
 
 /** Whether the native TestKazumiGXRenderer is available (for conditional test registration). */
 export const hasNativeTestRenderer = NativeTestRenderer != null
@@ -122,18 +121,17 @@ export class TestRenderer implements NativeRenderer {
   readonly focusNext: () => void
   readonly focusPrevious: () => void
   readonly promptForPaths: NonNullable<NativeRenderer["promptForPaths"]>
-  readonly setWindowSelectionChange: NonNullable<
-    NativeRenderer["setWindowSelectionChange"]
-  >
+  readonly setWindowSelectionChange: NonNullable<NativeRenderer["setWindowSelectionChange"]>
   readonly setWindowKeyEvents: NonNullable<NativeRenderer["setWindowKeyEvents"]>
   readonly writeToClipboard: NonNullable<NativeRenderer["writeToClipboard"]>
   readonly readFromClipboard: NonNullable<NativeRenderer["readFromClipboard"]>
   private readonly dispatchEvent: (event: EventPayload) => void
+  private disposed = false
 
   constructor(options: TestRendererOptions = {}) {
     if (!NativeTestRenderer) {
       throw new Error(
-        "TestKazumiGXRenderer is macOS and Windows only. Linux builds have no test-support because wgpu cannot read a rendered image back yet. KazumiGXRenderer still works on Linux."
+        "TestKazumiGXRenderer is macOS and Windows only. Linux builds have no test-support because wgpu cannot read a rendered image back yet. KazumiGXRenderer still works on Linux.",
       )
     }
     this.native = new NativeTestRenderer(options.width, options.height)
@@ -144,12 +142,19 @@ export class TestRenderer implements NativeRenderer {
     this.setWindowKeyEvents = this.native.setWindowKeyEvents.bind(this.native)
     this.writeToClipboard = this.native.writeToClipboard.bind(this.native)
     this.readFromClipboard = this.native.readFromClipboard.bind(this.native)
-    this.setWindowSelectionChange = this.native.setWindowSelectionChange.bind(
-      this.native
-    )
-    this.dispatchEvent = options.dispatchEvent ?? ((event) => {
-      createRendererState(this).dispatch(event)
-    })
+    this.setWindowSelectionChange = this.native.setWindowSelectionChange.bind(this.native)
+    this.dispatchEvent =
+      options.dispatchEvent ??
+      ((event) => {
+        createRendererState(this).dispatch(event)
+      })
+  }
+
+  /** Release this renderer's GPU context. Retained-tree queries remain usable after unmount. */
+  dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    this.native.dispose()
   }
 
   // ── KGX pipeline methods ───────────────────────────────────────
@@ -179,6 +184,7 @@ export class TestRenderer implements NativeRenderer {
       const events = this.native.drainEvents()
       if (events.length === 0) break
       for (const event of events) {
+        if (this.disposed) return
         this.dispatchEvent(event)
       }
     }
@@ -197,7 +203,7 @@ export class TestRenderer implements NativeRenderer {
     this.native.flush()
     this.native.simulateKeystrokes(keystrokes)
     this.dispatchNativeEvents()
-    this.native.flush()
+    if (!this.disposed) this.native.flush()
   }
 
   nativeSimulateKeystrokes(elementId: number, keystrokes: string): void {
@@ -235,18 +241,13 @@ export class TestRenderer implements NativeRenderer {
 
   /** End-to-end: simulate a click through KGX hit testing →
    *  dispatch resulting events to the framework. */
-  nativeSimulateClick(
-    x: number,
-    y: number,
-    button?: number,
-    modifiers?: string
-  ): void {
+  nativeSimulateClick(x: number, y: number, button?: number, modifiers?: string): void {
     this.native.flush()
     this.native.simulateClick(x, y, button, modifiers)
     this.dispatchNativeEvents()
     // Flush again after framework state updates so the Rust RetainedTree
     // is fully rebuilt and KGX has re-laid-out before any screenshot.
-    this.native.flush()
+    if (!this.disposed) this.native.flush()
   }
 
   /** End-to-end: simulate scroll wheel through KGX →
@@ -257,7 +258,7 @@ export class TestRenderer implements NativeRenderer {
     deltaX: number,
     deltaY: number,
     modifiers?: string,
-    touchPhase?: TouchPhase
+    touchPhase?: TouchPhase,
   ): void {
     this.native.flush()
     this.native.simulateScrollWheel(x, y, deltaX, deltaY, modifiers, touchPhase)
@@ -273,7 +274,7 @@ export class TestRenderer implements NativeRenderer {
     deltaX: number,
     deltaY: number,
     modifiers?: string,
-    touchPhase?: TouchPhase
+    touchPhase?: TouchPhase,
   ): void {
     this.native.simulateScrollWheel(x, y, deltaX, deltaY, modifiers, touchPhase)
     this.dispatchNativeEvents()
@@ -282,12 +283,7 @@ export class TestRenderer implements NativeRenderer {
   /** Dispatch a move without the surrounding flushes, for perf sampling.
    *  `nativeSimulateMouseMove` flushes before and after, so a drag timed with
    *  it contains two complete paints and cannot be compared to a wheel. */
-  dispatchMouseMove(
-    x: number,
-    y: number,
-    pressedButton?: number,
-    modifiers?: string
-  ): void {
+  dispatchMouseMove(x: number, y: number, pressedButton?: number, modifiers?: string): void {
     this.native.simulateMouseMove(x, y, pressedButton, modifiers)
     this.dispatchNativeEvents()
   }
@@ -295,18 +291,13 @@ export class TestRenderer implements NativeRenderer {
   /** End-to-end: simulate mouse move through KGX →
    *  dispatch resulting events to the framework.
    *  @param pressedButton - optional button held during move (0=left, 1=middle, 2=right) for drag simulation */
-  nativeSimulateMouseMove(
-    x: number,
-    y: number,
-    pressedButton?: number,
-    modifiers?: string
-  ): void {
+  nativeSimulateMouseMove(x: number, y: number, pressedButton?: number, modifiers?: string): void {
     this.native.flush()
     this.native.simulateMouseMove(x, y, pressedButton, modifiers)
     this.dispatchNativeEvents()
     // Flush again after framework state updates so hover styles are applied
     // and the Rust tree is current before any screenshot.
-    this.native.flush()
+    if (!this.disposed) this.native.flush()
   }
 
   /** End-to-end: the pointer leaves the window at (x, y), the way the platform
@@ -315,37 +306,27 @@ export class TestRenderer implements NativeRenderer {
     this.native.flush()
     this.native.simulateMouseExit(x, y)
     this.dispatchNativeEvents()
-    this.native.flush()
+    if (!this.disposed) this.native.flush()
   }
 
   /** End-to-end: simulate mouse down through KGX hit testing →
    *  dispatch resulting events to the framework.
    *  @param button - 0=left (default), 1=middle, 2=right */
-  nativeSimulateMouseDown(
-    x: number,
-    y: number,
-    button?: number,
-    modifiers?: string
-  ): void {
+  nativeSimulateMouseDown(x: number, y: number, button?: number, modifiers?: string): void {
     this.native.flush()
     this.native.simulateMouseDown(x, y, button ?? 0, modifiers)
     this.dispatchNativeEvents()
-    this.native.flush()
+    if (!this.disposed) this.native.flush()
   }
 
   /** End-to-end: simulate mouse up through KGX hit testing →
    *  dispatch resulting events to the framework.
    *  @param button - 0=left (default), 1=middle, 2=right */
-  nativeSimulateMouseUp(
-    x: number,
-    y: number,
-    button?: number,
-    modifiers?: string
-  ): void {
+  nativeSimulateMouseUp(x: number, y: number, button?: number, modifiers?: string): void {
     this.native.flush()
     this.native.simulateMouseUp(x, y, button ?? 0, modifiers)
     this.dispatchNativeEvents()
-    this.native.flush()
+    if (!this.disposed) this.native.flush()
   }
 
   /** End-to-end: Finder-style file drop through KGX to `onFileDrop`. */
@@ -353,7 +334,7 @@ export class TestRenderer implements NativeRenderer {
     this.native.flush()
     this.native.simulateFileDrop(x, y, paths)
     this.dispatchNativeEvents()
-    this.native.flush()
+    if (!this.disposed) this.native.flush()
   }
 
   // ── Tree inspection (queries Rust RetainedTree via napi) ────────
@@ -404,7 +385,7 @@ export class TestRenderer implements NativeRenderer {
   /** Find the first text element containing the given string. */
   findByText(text: string): TestElement | undefined {
     return [...this.buildElementMap().values()].find(
-      (el) => el.text != null && el.text.includes(text)
+      (el) => el.text != null && el.text.includes(text),
     )
   }
 
@@ -525,14 +506,14 @@ export class TestRenderer implements NativeRenderer {
     this.native.flush()
     this.native.scrollToItem(elementId, index, offsetInItem)
     this.dispatchNativeEvents()
-    this.native.flush()
+    if (!this.disposed) this.native.flush()
   }
 
   scrollIntoView(elementId: number): void {
     this.native.flush()
     this.native.scrollIntoView(elementId)
     this.dispatchNativeEvents()
-    this.native.flush()
+    if (!this.disposed) this.native.flush()
   }
 
   setImage(elementId: number, bytes: Buffer | Uint8Array): void {
@@ -555,7 +536,7 @@ export class TestRenderer implements NativeRenderer {
     width: number,
     height: number,
     pixels: Buffer | Uint8Array,
-    format?: ImagePixelFormat
+    format?: ImagePixelFormat,
   ): void {
     this.native.flush()
     this.native.setImagePixels(elementId, width, height, pixels as Buffer, format)

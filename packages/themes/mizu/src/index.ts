@@ -10,7 +10,7 @@
  * may use them the same way.
  */
 
-import { buttonContract, cardContract } from '@kgx/contracts';
+import { buttonContract, cardContract, scrollbarContract } from '@kgx/contracts';
 import { glassRimEffect, useEffect } from '@kgx/effects';
 import {
   DEFAULT_THEME_BLUR,
@@ -215,6 +215,38 @@ export const mizu = defineTheme({
           shadows: [],
         }),
         decoration: slot.effect(useEffect(glassRimEffect, { preset: 'card', opacity: 0.46 })),
+      },
+    }),
+    ...defineComponentRecipe(scrollbarContract, {
+      slots: {
+        track: slot.style({
+          corners: corners(999, 'round'),
+          material: new SolidMaterial(colorToken('surfaceElevated', 0.24)),
+        }),
+        thumb: slot.style({
+          corners: corners(999, 'round'),
+          material: new SolidMaterial(colorToken('textSecondary', 0.42)),
+          border: { width: 0.5, color: colorToken('materialEdge') },
+        }),
+        decoration: slot.effect(useEffect(glassRimEffect, { preset: 'pill', opacity: 0.42 })),
+      },
+      variantSlots: {
+        state: {
+          hover: {
+            thumb: slot.style({
+              corners: corners(999, 'round'),
+              material: new SolidMaterial(colorToken('textPrimary', 0.62)),
+              border: { width: 0.5, color: colorToken('materialEdge') },
+            }),
+          },
+          active: {
+            thumb: slot.style({
+              corners: corners(999, 'round'),
+              material: new SolidMaterial(colorToken('accent', 0.85)),
+              border: { width: 0.5, color: colorToken('materialEdge') },
+            }),
+          },
+        },
       },
     }),
   },

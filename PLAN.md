@@ -18,8 +18,10 @@ own encryption is approved for this (built from audited primitives; ADR 0007 §6
    2026-12-11). Proposed order (the agent's; the owner may reorder): one app source K9.2–K9.4,
    packaging K9.8–K9.9, IPC and side processes K9.6–K9.7, native modules K9.5, then every
    language K9.1. Haus follows with its plan items P71–P73.
-3. Added by the owner, not yet ordered: themes K6.6 Acrylic, K6.7 Fluent, K6.8 Naomi;
-   components K3.13 (HeroUI's set) and K3.14 (SwiftUI's set).
+3. Owner update, 2026-12-12: K3.13 (expanded core & extended component catalogue) follows the
+   current K9.1b2 runtime conformance milestone, then resume K9.1. Other additions not yet ordered:
+   themes K6.6 Acrylic, K6.7 Fluent, K6.8 Naomi; components K3.13 and K3.14 (declarative views,
+   containers and charts); unified cross-process hotkeys and menu feedback K9.12 (owner, 2026-12-12).
 4. Later: K5.5 (legacy Windows host for outside apps), K8.7, K8.8, K8.9.
 5. Then Phase 7 (WebRenderer, and WebView K7.7–K7.10), before the upstream backlog.
 6. Then the atlas glyph-generation backlog (K8.3 follow-up: DirectX, D3D9, soft, Linux).
@@ -32,13 +34,28 @@ own encryption is approved for this (built from audited primitives; ADR 0007 §6
 
 ## Phase 3 — Renderers and components
 
-- [ ] K3.13 Components: everything HeroUI v3 offers that KGX lacks. Build a gap table of HeroUI's
-      components (`heroui-react` docs) against KGX's control contracts and `@kgx/ui`, then add
-      the missing ones as KGX contracts that every theme styles, on DOM, engine and React Native
-- [ ] K3.14 Components from SwiftUI, the same way: a gap table of SwiftUI's views and controls
-      (the macOS SDK's SwiftUI interface: `NavigationSplitView`, `Form`/`Section`, `Gauge`,
-      `ColorPicker`, `DatePicker`, `Table`, `OutlineGroup`, `DisclosureGroup`, `ControlGroup`,
-      `LabeledContent`, `Inspector`, `ShareLink`…) against KGX, then the missing components
+- [~] K3.13 Complete the expanded core and extended component catalogue in `@kgx/ui` and `@kgx/charts` (owner, 2026-12-12).
+  Reuse existing KGX controls, charts, primitives, services and theme contracts across DOM,
+  native/WASM engine and React Native. Every component follows the selected theme with live
+  switching, pluggable vector icon providers, custom theme-aware overlay scrollbars, and
+  dedicated single-component Studio pages.
+  - [~] K3.13a Catalogue inventory and architecture documented in `docs/architecture/components/catalogue.md`.
+  - [~] K3.13b Implement core & extended components through KGX primitives and shared contracts:
+    - [~] K3.13b1 Nested multi-ring circular charts in `@kgx/charts` + union-prop catalogue extraction (`K3.13b1a`).
+    - [~] K3.13b2 `Separator` composing `Divider` and `Skeleton` (`K3.13b3`) using Box, materials and motion ports.
+    - [~] K3.13b4 Core button, form, date/time, color, collection, navigation, feedback, display, and overlay families.
+    - [~] K3.13b5 Advanced workspace, data grid, agenda, file tree, kanban, chart compositions, AI and voice surfaces.
+    - [~] K3.13b6 Pluggable multi-pack `KgxIconProvider` (23 built-in vector icon libraries) and universal theme-aware animated overlay `KgxScrollbar` (`scrollbarContract` across all theme families, `style.layout.scrollbar` / `ScrollView` / overflow `Box`).
+  - [~] K3.13c Multi-theme runtime switching across all components and Studio single-component pages.
+  - [~] K3.13d Consolidated verification across UI, charts, renderers, Studio, WASM, and `pnpm check`.
+- [~] K3.14 Declarative layout, container, navigation, control, collection, and mark-based chart
+  components (`VStack`, `HStack`, `ZStack`, `Spacer`, `GroupBox`, `Section`, `ControlGroup`,
+  `LabeledContent`, `LazyVStack`, `LazyHStack`, `LazyVGrid`, `LazyHGrid`, `ViewThatFits`,
+  `NavigationStack`, `NavigationSplitView`, `TabView`, `Inspector`, `Toggle`, `Picker`,
+  `SecureField`, `TextEditor`, `Gauge`, `ProgressView`, `Menu`, `ShareLink`, `HelpLink`,
+  `AsyncImage`, `ContentUnavailableView`, `OutlineGroup`, `List`, `ConfirmationDialog`,
+  `TimelineView`, `Canvas`, and declarative `Chart` + marks over `@kgx/charts`), integrated into
+  the standard `@kgx/ui`, `@kgx/charts`, and Studio categories with zero separate grouping.
 
 ## Phase 4 — Compiler, CLI, tooling
 
@@ -505,9 +522,20 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
   line and driven from the main process, on every engine and from every language.
   - [~] K9.10a The native engine opens any number of windows in one process and closes any of
     them on request; a window the user closes is reported to its owner, and the app quits
-    with its last window unless told to keep running. Today `EmbeddedKazumiGXRenderer` and
-    the napi renderer hold one window per process on macOS (one thread-local window) and
-    cannot close it.
+    with its last window unless told to keep running. The former single-window macOS ownership
+    is replaced in a1; interaction and incremental-rendering isolation is a2.
+    Split into independently verifiable slices (2026-12-12):
+
+    Completed slices K9.10a1, K9.10a2 (a–c), K9.10a3a and K9.10a3b await owner review;
+    their changed paths, checks and limitations are in [the completed plan](docs/plan/done.md)
+    and [native window architecture](docs/architecture/windows.md).
+
+    - [~] K9.10a3 Verify the embedded renderer, real keep-running/reopen behavior, and every
+      other OS (including legacy Windows). The macOS React, Rust embedded and C ABI probes
+      pass (a3a–b); each remaining operating system still needs its own runtime evidence.
+      - [ ] K9.10a3c Runtime verification on Windows, Linux and legacy Windows; record each
+            available platform separately and preserve unverified gaps.
+
   - [ ] K9.10b `openWindow(<View/>, options)` in `@kgx/react` returns a handle (render, title,
         focus, minimize, close, `closed`), and a declarative `<Window>` renders its children in
         another window while sharing the main tree's state and context; a window list, focus
@@ -522,14 +550,161 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
       runtimes in one process (`kgx_runtime_create` again and again, isolated); native-engine
       and Electron instances together. Done when a test starts three instances at once and each
       runs, saves and quits on its own.
+- [ ] K9.12 Unified commands and hotkeys across the application (owner, 2026-12-12).
+      One convenient registration, rebinding and handling API for the main process, every window,
+      child/sidecar and explicitly joined sibling process, and native modules in C++ or any supported
+      language (ResoStage's C++/JUCE core is a required consumer). A shortcut handled anywhere must
+      activate the same command and give visible feedback in its menu item, including a polished
+      flash/highlight when the key is pressed. Native and Electron use the same command contracts;
+      this is not a separate shortcut implementation in each language or process.
+  - [ ] K9.12a Design the command registry and routing contract in an ADR: stable command ids,
+        app/window/process/session and OS-global scopes, focus/context precedence, enabled/checked
+        state, repeat/key-up/chords, keyboard layouts and IME/text-input rules, conflicts and
+        remapping, registration/disposal and loss of a process. Distinguish an application-wide
+        binding from an OS-global registration; report each platform's capabilities and reasons.
+  - [ ] K9.12b One host dispatcher for native and Electron: route commands to the intended
+        handler regardless of which KGX window or joined process has focus. Prevent duplicate
+        handling through menu accelerators, window listeners and IPC; preserve normal text editing.
+        Explicitly authorized sibling processes join the app/session registry; simultaneous app
+        instances remain isolated unless deliberately grouped (K9.11). Define coordinator ownership,
+        handover and registration cleanup when a module/process dies.
+  - [ ] K9.12c The same typed command/shortcut API through the catalogue and generated language
+        bindings (K9.1), native modules (K9.5), IPC (K9.6) and sidecars (K9.7). Callbacks from native
+        threads reach the proper host thread; no hand-written per-language glue. A C++ module and
+        a separate C++ side process register and handle commands through this API in the consumer.
+  - [ ] K9.12d Menus bind command ids, labels, shortcuts, enabled and checked state to the
+        registry. Keyboard or remote-process activation produces the same menu feedback as local
+        activation, without executing the command twice. Native menu highlighting where available;
+        themed in-window feedback where KGX draws the bar; respect reduced motion and accessibility.
+        Trace feedback to the correct window/menu and document actual global-menu API limitations.
+  - [ ] K9.12e Prove with real keyboard input on native and Electron: two windows, a child
+        process, an explicitly joined sibling and a C++ native module; exactly one intended handler,
+        correct focus/conflict/rebinding behavior, cleanup/restart, and visible menu feedback.
+        Include ordinary editing/IME and OS-global shortcuts while the app is unfocused. Verify on
+        each supported OS, including legacy targets; unrun systems remain NOT VERIFIED. Tests and
+        recordings/pixel evidence must cover actual menu feedback, not only synthetic clicks.
+
 - [~] K9.1 Every component in every language (ADR 0006): the runtime with the catalogue bundled.
   Owner, 2026-12-12: taken up next; the fastest option with every feature and legacy targets,
   TypeScript the only source. ADR 0006 revised: bytecode bundles, in process
   first, QuickJS-ng then Hermes.
-  - [ ] K9.1b2 The runtime bundle: `@kgx/runtime`, the catalogue components, `@kgx/app`
-        services and `@kgx/react` surfaces in one script (Bun build, no Node APIs), a frame
-        transport (length-prefixed MessagePack over stdio) so the conformance cases run through
-        bytes, and headless surfaces on the native test renderer.
+  - [+] K9.1b2 The runtime bundle: `@kgx/runtime`, the catalogue components, `@kgx/app`
+    services and `@kgx/react` surfaces in one script (Bun build, no Node APIs), a frame
+    transport (length-prefixed MessagePack over stdio) so the conformance cases run through
+    bytes, and headless surfaces on the native test renderer.
+    - [+] K9.1b2a Build one VM-safe script with the catalogue component registry, AppHost
+      service access and engine React surface support; reject Node-only dependencies in the
+      artifact and execute it with injected host ports, without Node globals.
+      - [+] K9.1b2a1 `@kgx/react/portable` and the `kgx-vm` export condition expose
+        renderer-injected roots, hooks and controls. The host entry keeps all 78 runtime
+        exports. Checks 2026-12-12: `pnpm engine:js`, `check:portable` (browser IIFE in a VM
+        without Node/WASM/text codecs, shared root/context identity), strict probe typecheck,
+        `pnpm engine:test` (30 + 554), `pnpm check` (785 + 6 skipped) and diff check PASS.
+        Paths/boundary: engine React `src/{index,portable}.ts`, `verify/portable/`, package
+        exports; `docs/architecture/protocol.md`. Full catalogue bundle remains a2–a3.
+      - [+] K9.1b2a2 Portable canvas/terminal and image backend ports keep Skia/OpenGL and
+        image decoding in the host. Ordinary entries retain real automatic backends; VM
+        entries accept explicit ports. Checks 2026-12-12: real VM Skia/ImageData/resize,
+        ANSI truecolor/Unicode terminal/search/selection and macOS OpenGL readback/PNG PASS
+        (`pnpm --filter @kgx/runtime check:ports --hardware`); canvas/terminal 17 tests,
+        image decoding/failure 2 tests, nested release export conditions, runtime typecheck,
+        architecture and `pnpm check` (788 + 6 skipped) PASS. Paths:
+        canvas and native renderer portable/node entries and image port, runtime
+        `verify/ports*`; `docs/architecture/protocol.md`. QuickJS and other OS NOT VERIFIED.
+      - [+] K9.1b2a3 The browser IIFE contains all 142 catalogue components and 14 service
+        descriptors, SHA-256 of exact catalogue bytes, AppHost access and native React surfaces.
+        Paths: runtime `build/bundle.ts`, `src/bundle/`, `verify/bundle.ts` and scripts;
+        `docs/architecture/protocol.md`. `build:bundle`, runtime typecheck and
+        `check:bundle --native` PASS (VM without Node globals, digest, service read/denial,
+        real native render/patch/hit-test event/unmount), `pnpm build` and `pnpm check`
+        (788 + 6 skipped) PASS. macOS CI now runs the VM probes (remote run NOT VERIFIED).
+        Full byte conformance and simultaneous
+        offscreen roots remain b2b–c; QuickJS/Hermes and other OS NOT VERIFIED.
+    - [+] K9.1b2b Length-prefixed MessagePack byte transport and stdio launcher; cover split
+      and coalesced frames, malformed payloads, size limits, EOF and failure propagation.
+      - [+] K9.1b2b1 Bounded streaming frame codec (`src/codec/frame.ts`, public exports)
+        uses a four-byte big-endian length and an 8 MiB default limit. Split/coalesced input,
+        owned buffers, malformed/oversized frames, every incomplete EOF boundary, nesting,
+        consumer/reentrant failure and non-finite floats are covered. Runtime tests 39 PASS;
+        runtime typecheck and diff check PASS. Fixed the reproduced MessagePack NaN/Infinity
+        decoder gap. Milestone: `pnpm check` 799 + 6 skipped, runtime build and real-native
+        bundle probe PASS. VM byte-session proof remains b2b3.
+      - [+] K9.1b2b2 Stdio adapter/launcher with ordered output, backpressure, bounded queues,
+        stream errors and cleanup on EOF/failure.
+        - [+] K9.1b2b2a `Runtime.whenIdle()` tracks ref/service calls, observes asynchronous
+          delivery failures and waits for outgoing replies. Tests cover deferred completion,
+          service rejection, sticky transport failure and disposal releasing awaited listener
+          replies; runtime tests 39 and runtime typecheck PASS. Paths: `src/runtime.ts`,
+          `test/idle.test.ts`; protocol architecture notes.
+        - [+] K9.1b2b2b Bounded output writer and stdio adapter (`src/node/{writer,stdio}.ts`),
+          explicit Node loader/launcher and actual child-process probe (`verify/stdio.ts`).
+          Backpressure, owned bytes, byte/frame queue limits, EOF, stalled/failed/closed sinks,
+          cleanup errors and suppressed close events are covered. Fixed real Node stdout
+          destruction causing a false exit 0 on malformed input. Runtime teardown now cleans
+          every root/listener, rejects reentrant reopening, suppresses late listener callbacks
+          and releases failed registration replies. `pnpm check` 816 + 6 skipped, runtime tests
+          56, `check:stdio` (real macOS child processes) and diff check PASS. Headless window
+          updates fail explicitly; no live-window capability is advertised. Native rendering
+          dependencies are declared; no dependency versions changed. Other OS NOT VERIFIED.
+      - [+] K9.1b2b3 `FrameSession` and bundle `createSession` drive the actual runtime through
+        framed bytes; no decoded-object shortcut in the native probe. Split/coalesced input,
+        malformed-frame teardown, final asynchronous replies and forced delivery cancellation
+        are covered. `check:bundle --native` and `check:stdio` PASS; `src/session.ts`, bundle
+        factory, Node subpath exports, `test/session.test.ts`, protocol notes and macOS CI
+        probes updated. Remote CI, QuickJS/Hermes and non-macOS GPU paths NOT VERIFIED.
+    - [+] K9.1b2c Run protocol conformance through framed bytes and real GPU-backed headless
+      native surfaces, including component events, patches, ref calls, services and cleanup.
+      - [+] K9.1b2c1 Independent native test-renderer ownership replaces the TLS singleton
+        (`native/src/test_renderer/{state,paint}.rs`, parent methods, NAPI declarations and JS
+        wrapper). Explicit dispose/GC release affects only its owner; React test-root unmount
+        releases its GPU context. Weak fixture cleanup runs after each engine test, loaded
+        lazily so Fast Refresh installs its hook first. Simulators handle owner disposal from
+        callbacks. The original second-renderer destruction and post-click flush failures were
+        reproduced. Checks: release test-support build, `pnpm engine:js`, `pnpm engine:test`
+        (30 + 554, no skipped), strict instances probe typecheck, `check:instances` (real RGBA,
+        text, dimensions, hit tests, test clipboards/clocks, callback disposal and reopen),
+        `pnpm check` (816 + 6 skipped), new Rust module format and diff check PASS. Initial
+        full runs had timing failures; focused probes and the final full run pass without
+        changing timeouts, assertions or platform guards. Paths/limits: protocol architecture
+        notes, `react/test/setup.ts`, verification script and macOS CI. Other OS and direct GC
+        timing NOT VERIFIED. Existing local rust-objcopy/libLLVM and dead-code warnings remain.
+      - [+] K9.1b2c2 Run the component/patch/ref/service/failure cases through actual bundle
+        bytes and native surfaces. Include cross-realm service DTOs and subscriptions,
+        late component callbacks after unmount/root-id reuse, and malformed/failed cleanup.
+        - [+] K9.1b2c2a Cross-realm plain records and bytes now survive validation, DTO
+          conversion and both codecs (`src/data.ts`, values/validation/codecs). Record clones
+          preserve prototype-looking keys safely; intrinsic typed-array branding rejects
+          forged tags and wrong views. JSON rejects non-data and projects Buffer/byte tags
+          before JSON hooks can run. The actual stdio `clipboard.support` failure was reproduced
+          and fixed. Runtime tests 61, `check:stdio`, `pnpm check` (821 + 6 skipped) and diff
+          check PASS. QuickJS/Hermes are not verified by Node VM tests.
+        - [+] K9.1b2c2b Revoke callbacks after root unmount, node removal and unlisten, even
+          when IDs are reused; preserve live subscriptions after rejected patches. Runtime
+          callback tests reproduce the old failures. Bundle creation registers capabilities
+          from the injected AppHost; all five adapters share `hostCapabilities`. Paths:
+          runtime/bundle, app/port, callbacks and capabilities tests, protocol architecture.
+          PASS: runtime tests (66), `pnpm --filter @kgx/app build`, runtime `check:bundle`,
+          `check:stdio`, `pnpm check` (826 + 6 skipped), diff check. VM registration is tested
+          with an injected memory clipboard; real OS clipboard, dynamic permission propagation,
+          other platforms and QuickJS/Hermes are NOT VERIFIED by this check.
+        - [+] K9.1b2c2c Actual VM bundle bytes now cover simultaneous roots with reused node
+          IDs, all patch operations, rollback/sequence reuse, native hit-test events and
+          listen/unlisten, successful/denied refs, service DTO/calls/subscriptions/awaited
+          replies, real React render-error recovery and unmount/reopen. Malformed input
+          releases both native owners despite an injected first-port cleanup failure,
+          releases awaited listeners and suppresses late callbacks. Paths: runtime
+          `verify/conformance.ts`, scripts/development dependency, protocol docs and macOS CI.
+          PASS: `pnpm --filter @kgx/runtime check:conformance`, `pnpm check` (826 + 6 skipped),
+          diff check. Services use explicit memory ports, not OS clipboard/launch/quit proof.
+      - [+] K9.1b2c3 Full-resolution decoded GPU RGBA proves rejected patches leave the frame
+        unchanged, accepted patches change it, and patching/closing a root leaves its sibling
+        unchanged. Native clocks are paused; pixel invariants precede sibling pointer input
+        so active hover springs are not mistaken for a patch regression. Physical Retina
+        readback (800×480) is distinct from logical size (400×240); no downscaled comparison.
+        The conformance command above PASS on macOS. Empty retained trees, disposed-GPU access,
+        repeated disposal and EOF/failure cleanup are checked. Failure screenshots are retained.
+        Windows/Linux/legacy, QuickJS/Hermes, remote CI, physical OS services and all 142 visual
+        component states are NOT VERIFIED by this representative protocol probe.
   - [ ] K9.1b3 In process: QuickJS-ng behind `kgx_c` (`kgx_runtime_*`: create, send a frame,
         poll frames, destroy); `host-legacy`'s `@kgx/native` bridge (`kazumigx_bridge.rs`,
         `kazumigx_shim.js`) moved into a crate both use instead of copied; the bundle compiled to
@@ -544,6 +719,20 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
         and Porffor spike for hot modules. Results recorded in ADR 0006.
   - [ ] K9.1f Retire `kgx_charts` and its bindings once charts render and export (SVG, PNG,
         PDF) through the runtime; `kgx create --lang` templates.
+
+  - [ ] K9.1g Language guides and runnable examples (owner, 2026-12-12): every supported
+        language ships both, including TypeScript/JavaScript, C (the ABI host), C++, Python, C#,
+        Go and Rust. Apply the same requirement when Swift, Kotlin, Java or another language is added.
+    - [ ] K9.1g1 A guide for each language: prerequisites, install/build, first real window,
+          state and events, forms/tables/charts, refs, platform services, multiple windows and
+          commands/hotkeys once K9.12 lands, debugging/errors and application packaging.
+    - [ ] K9.1g2 Runnable examples for each language using the actual shared runtime and current
+          generated API: minimal window, counter, form, table, live chart, services and multiple
+          windows. Explain C ABI lifetime/ownership and native-module integration where relevant.
+    - [ ] K9.1g3 Keep examples/guides consistent with generated bindings and package versions;
+          run language-specific build/test checks and real-window smoke checks on supported hosts.
+          Record exact commands and unverified platforms. A language's SDK is not complete while
+          its guide or examples are missing, stale, placeholder-only or unverified.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 

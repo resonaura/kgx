@@ -68,6 +68,12 @@ export const sidebarContract = defineComponentContract({
   intents: { state: ['idle', 'active'] },
 });
 
+export const scrollbarContract = defineComponentContract({
+  name: 'scrollbar',
+  slots: ['track', 'thumb', 'decoration'],
+  intents: { state: ['idle', 'hover', 'active'] },
+});
+
 export const KIT_CONTRACTS = [
   sliderContract,
   progressContract,
@@ -80,4 +86,5 @@ export const KIT_CONTRACTS = [
   stepperContract,
   toolbarContract,
   sidebarContract,
+  scrollbarContract,
 ] as const;

@@ -15,6 +15,7 @@ import {
   serializeChartSceneToSvg,
 } from './kit.js';
 import { createNativeCanvas } from '../../src/element.js';
+import { NODE_CANVAS_BACKEND } from '../../src/node.js';
 
 const NOW = Date.UTC(2026, 11, 6, 18, 0, 0);
 
@@ -177,7 +178,7 @@ describe('Unified App Palette, Circular Spacing, Animations & Live Stream', () =
 
     const morphMid = interpolateChartScenes(sceneA, sceneB, 0.5);
     expect(morphMid.commands.length).toBe(sceneB.commands.length);
-    const canvas = createNativeCanvas(420, 180);
+    const canvas = createNativeCanvas(420, 180, NODE_CANVAS_BACKEND);
     expect(paintChartSceneToCanvas(canvas, morphMid, { dpr: 2 })).toBe(true);
     expect(interpolateChartScenes(sceneA, sceneB, 1)).toBe(sceneB);
 

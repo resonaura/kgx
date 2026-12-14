@@ -21,7 +21,12 @@ export interface WasmPreview {
 let started: Promise<WasmPreview> | undefined;
 
 export function startWasm(frame: HTMLElement): Promise<WasmPreview> {
-  started ??= boot(frame);
+  if (!started) {
+    started = boot(frame).catch((error: unknown) => {
+      started = undefined;
+      throw error;
+    });
+  }
   return started;
 }
 
@@ -35,19 +40,40 @@ async function boot(frame: HTMLElement): Promise<WasmPreview> {
   const title = document.title;
   const before = new Set(document.querySelectorAll('body > canvas'));
   const renderer = createRenderer();
-  renderer.init({ webBackend: 'webgl2' });
+  if (!renderer.isInitialized()) {
+    renderer.init({ webBackend: 'auto' });
+  }
+  await waitForWindow(renderer, title);
+  const existing = frame.querySelector('canvas');
+  const canvas = existing instanceof HTMLCanvasElement ? existing : await engineCanvas(before);
+  if (canvas.parentElement !== frame) frame.append(canvas);
   const root = createRoot(renderer);
-  const canvas = await engineCanvas(before);
-  frame.append(canvas);
-  // The engine writes its window title to document.title on every frame.
-  renderer.setWindowTitle(title);
   return {
     host: { ...KGX_CONTENT_HOST, ...KGX_WEB_CANVAS_HOST },
     render: (scene) => root.render(scene),
   };
 }
 
-/** The engine opens its window on a later task; wait for the canvas it appends to <body>. */
+/** Wait until async WebGPU/WebGL2 graphics startup finishes and `WEB_WINDOW` is open. */
+async function waitForWindow(
+  renderer: { setWindowTitle(title: string): void },
+  title: string,
+): Promise<void> {
+  const deadline = performance.now() + 10_000;
+  while (performance.now() < deadline) {
+    try {
+      renderer.setWindowTitle(title);
+      return;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!message.includes('window is not ready')) throw error;
+      await new Promise(requestAnimationFrame);
+    }
+  }
+  throw new Error('The KazumiGX engine window did not become ready.');
+}
+
+/** Find the surviving canvas appended to <body> by the engine once its window has opened. */
 async function engineCanvas(before: ReadonlySet<Element>): Promise<HTMLCanvasElement> {
   const deadline = performance.now() + 10_000;
   while (performance.now() < deadline) {

@@ -309,7 +309,7 @@ pub struct HighlightContext {
 /// Identity of one match within a declaration, stable across the runs that
 /// paint it and across a repaint of the same run.
 #[derive(Clone, PartialEq, Eq, Hash)]
-enum MatchId {
+pub(super) enum MatchId {
     /// Located at build time; the value is its document-order index per spec.
     /// A match split over several interpolated runs shares one id, so it takes
     /// exactly one ordinal.
@@ -319,24 +319,12 @@ enum MatchId {
     Native(Arc<str>, usize),
 }
 
-/// Per-frame match numbering, shared by retained and native runs.
-#[derive(Default)]
-struct Ordinals {
-    /// Next ordinal per `(declaration, spec)`.
-    cursor: HashMap<(u64, usize), usize>,
-    /// Ordinals already handed out, so a match painted by two runs, or a row
-    /// kgx paints twice, keeps the number it got the first time.
-    assigned: HashMap<(u64, usize, MatchId), usize>,
-}
-
-thread_local! {
-    static ORDINALS: RefCell<Ordinals> = RefCell::new(Ordinals::default());
-}
+pub(crate) use super::ordinals::Ordinals;
 
 /// Clear the per-frame match numbering. Called by the frame reset, which paints
 /// before any text, including `kgx::list()` rows and deferred overlays.
-pub fn ordinal_frame_reset() {
-    ORDINALS.with(|state| *state.borrow_mut() = Ordinals::default());
+pub fn ordinal_frame_reset(ordinals: &RefCell<Ordinals>) {
+    *ordinals.borrow_mut() = Ordinals::default();
 }
 
 /// The wash for one match, numbered in PAINT order.
@@ -346,6 +334,7 @@ pub fn ordinal_frame_reset() {
 /// (`<code>` then `<text>`). Numbering each kind separately made `activeIndex`
 /// point at the wrong match whenever a native element came first.
 fn wash(
+    ordinals: &RefCell<Ordinals>,
     ctx: &HighlightContext,
     spec_index: usize,
     spec: &HighlightSpec,
@@ -353,20 +342,18 @@ fn wash(
     id: MatchId,
 ) -> Wash {
     let slot = (ctx.declaration, spec_index, id);
-    let ordinal = ORDINALS.with(|state| {
-        let state = &mut *state.borrow_mut();
+    let ordinal = {
+        let state = &mut *ordinals.borrow_mut();
         if let Some(assigned) = state.assigned.get(&slot) {
-            return *assigned;
+            *assigned
+        } else {
+            let next = state.cursor.entry((slot.0, slot.1)).or_insert(spec.match_index_offset);
+            let ordinal = *next;
+            *next += 1;
+            state.assigned.insert(slot, ordinal);
+            ordinal
         }
-        let next = state
-            .cursor
-            .entry((slot.0, slot.1))
-            .or_insert(spec.match_index_offset);
-        let ordinal = *next;
-        *next += 1;
-        state.assigned.insert(slot, ordinal);
-        ordinal
-    });
+    };
     let active = spec.active_index == Some(ordinal);
     Wash {
         range,
@@ -381,7 +368,7 @@ fn wash(
 }
 
 /// Washes for a retained `<text>` run, looked up by selection key.
-pub fn washes_for_retained_run(ctx: &HighlightContext, key: &Arc<str>) -> Vec<Wash> {
+pub fn washes_for_retained_run(ordinals: &RefCell<Ordinals>, ctx: &HighlightContext, key: &Arc<str>) -> Vec<Wash> {
     let Some(entries) = ctx.matches.by_key.get(key) else {
         return Vec::new();
     };
@@ -390,7 +377,7 @@ pub fn washes_for_retained_run(ctx: &HighlightContext, key: &Arc<str>) -> Vec<Wa
         .filter_map(|entry| {
             let spec = ctx.set.specs.get(entry.spec)?;
             let id = MatchId::Retained(entry.index);
-            Some(wash(ctx, entry.spec, spec, entry.range.clone(), id))
+            Some(wash(ordinals, ctx, entry.spec, spec, entry.range.clone(), id))
         })
         .collect()
 }
@@ -404,7 +391,7 @@ pub fn washes_for_retained_run(ctx: &HighlightContext, key: &Arc<str>) -> Vec<Wa
 ///
 /// Explicit `ranges` are skipped here: they index the retained subtree's joined
 /// document, which a natively generated string is not part of.
-pub fn washes_for_native_run(ctx: &HighlightContext, key: &Arc<str>, text: &str) -> Vec<Wash> {
+pub fn washes_for_native_run(ordinals: &RefCell<Ordinals>, ctx: &HighlightContext, key: &Arc<str>, text: &str) -> Vec<Wash> {
     let mut out = Vec::new();
     // Folding allocates, and a case-sensitive spec never reads it.
     let folded = ctx
@@ -424,7 +411,7 @@ pub fn washes_for_native_run(ctx: &HighlightContext, key: &Arc<str>, text: &str)
             .enumerate()
         {
             let id = MatchId::Native(key.clone(), position);
-            out.push(wash(ctx, spec_index, spec, range, id));
+            out.push(wash(ordinals, ctx, spec_index, spec, range, id));
         }
     }
     out
@@ -824,11 +811,11 @@ mod tests {
     /// Paint every group's runs in document order, the way a frame would, and
     /// collect the washes per selection key.
     fn paint(ctx: &HighlightContext, groups: &GroupList) -> HashMap<Arc<str>, Vec<Wash>> {
-        ordinal_frame_reset();
+        let ordinals = RefCell::new(Ordinals::default());
         let mut out = HashMap::new();
         for group in &groups.groups {
             for (key, _) in &group.parts {
-                let washes = washes_for_retained_run(ctx, key);
+                let washes = washes_for_retained_run(&ordinals, ctx, key);
                 if !washes.is_empty() {
                     out.insert(key.clone(), washes);
                 }
@@ -1132,12 +1119,12 @@ mod tests {
     /// when the element paints many strings.
     #[test]
     fn native_runs_share_one_active_sequence() {
-        ordinal_frame_reset();
+        let ordinals = RefCell::new(Ordinals::default());
         let ctx = native_context(spec("x"), 2);
         let first: Arc<str> = "7:0".into();
         let second: Arc<str> = "7:1".into();
-        let line_one = washes_for_native_run(&ctx, &first, "x x");
-        let line_two = washes_for_native_run(&ctx, &second, "x x");
+        let line_one = washes_for_native_run(&ordinals, &ctx, &first, "x x");
+        let line_two = washes_for_native_run(&ordinals, &ctx, &second, "x x");
         let actives: Vec<bool> = line_one
             .iter()
             .chain(line_two.iter())
@@ -1150,11 +1137,11 @@ mod tests {
     /// reuse the ordinals rather than advance the cursor again.
     #[test]
     fn a_repainted_native_run_keeps_its_ordinals() {
-        ordinal_frame_reset();
+        let ordinals = RefCell::new(Ordinals::default());
         let ctx = native_context(spec("x"), 0);
         let key: Arc<str> = "7:0".into();
-        let first = washes_for_native_run(&ctx, &key, "x x");
-        let again = washes_for_native_run(&ctx, &key, "x x");
+        let first = washes_for_native_run(&ordinals, &ctx, &key, "x x");
+        let again = washes_for_native_run(&ordinals, &ctx, &key, "x x");
         assert_eq!(first[0].active, again[0].active);
         assert!(again[0].active);
         assert!(!again[1].active);
@@ -1170,11 +1157,11 @@ mod tests {
         s.active_index = Some(0);
         let ctx = context(&groups, HighlightSet { specs: vec![s] });
 
-        ordinal_frame_reset();
+        let ordinals = RefCell::new(Ordinals::default());
         let native: Arc<str> = "9:0".into();
         // The native element paints first, so it must own ordinal 0.
-        let painted_native = washes_for_native_run(&ctx, &native, "l");
-        let painted_text = washes_for_retained_run(&ctx, &"3:0".into());
+        let painted_native = washes_for_native_run(&ordinals, &ctx, &native, "l");
+        let painted_text = washes_for_retained_run(&ordinals, &ctx, &"3:0".into());
         assert!(
             painted_native[0].active,
             "the first painted match is active"
@@ -1182,9 +1169,9 @@ mod tests {
         assert!(painted_text.iter().all(|wash| !wash.active));
 
         // Reverse the paint order and the ownership moves with it.
-        ordinal_frame_reset();
-        let painted_text = washes_for_retained_run(&ctx, &"3:0".into());
-        let painted_native = washes_for_native_run(&ctx, &native, "l");
+        let ordinals = RefCell::new(Ordinals::default());
+        let painted_text = washes_for_retained_run(&ordinals, &ctx, &"3:0".into());
+        let painted_native = washes_for_native_run(&ordinals, &ctx, &native, "l");
         assert!(painted_text[0].active);
         assert!(painted_native.iter().all(|wash| !wash.active));
     }
@@ -1206,9 +1193,9 @@ mod tests {
         s.active_index = Some(0);
         let ctx = context(&groups, HighlightSet { specs: vec![s] });
 
-        ordinal_frame_reset();
-        let first = washes_for_retained_run(&ctx, &"2:0".into());
-        let second = washes_for_retained_run(&ctx, &"3:0".into());
+        let ordinals = RefCell::new(Ordinals::default());
+        let first = washes_for_retained_run(&ordinals, &ctx, &"2:0".into());
+        let second = washes_for_retained_run(&ordinals, &ctx, &"3:0".into());
         assert_eq!(first.len(), 1);
         assert_eq!(second.len(), 1);
         assert!(
@@ -1272,9 +1259,9 @@ mod tests {
         let root = resolved(1);
         let row = resolved(1);
 
-        ordinal_frame_reset();
-        let first = washes_for_native_run(&root, &"7:0".into(), "x");
-        let second = washes_for_native_run(&row, &"7:1".into(), "x");
+        let ordinals = RefCell::new(Ordinals::default());
+        let first = washes_for_native_run(&ordinals, &root, &"7:0".into(), "x");
+        let second = washes_for_native_run(&ordinals, &row, &"7:1".into(), "x");
         assert!(!first[0].active, "ordinal 0");
         assert!(second[0].active, "ordinal 1, not a second ordinal 0");
     }

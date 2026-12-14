@@ -3,7 +3,7 @@
 //! Each renderer holds its own window in a [`WindowSlot`]; a window the user closes empties its
 //! slot, so the owner can tell.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, Weak};
 
@@ -20,6 +20,8 @@ use crate::text::SharedSelection;
 pub(crate) type WindowSlot = Arc<Mutex<Option<kgx::WindowHandle<KazumiGXView>>>>;
 
 thread_local! {
+    static KEEP_RUNNING: Cell<bool> = const { Cell::new(false) };
+    static SHUT_DOWN: Cell<bool> = const { Cell::new(false) };
     /// Every renderer's slot, so a closed window empties the slot that held it.
     static SLOTS: RefCell<Vec<Weak<Mutex<Option<kgx::WindowHandle<KazumiGXView>>>>>> =
         const { RefCell::new(Vec::new()) };
@@ -34,6 +36,7 @@ pub(crate) struct WindowRequest {
     pub tree: Arc<Mutex<RetainedTree>>,
     pub callback: Option<EventCallback>,
     pub selection: SharedSelection,
+    pub painted_frame: crate::automation::SharedPaintedFrame,
     /// The title when the options name none.
     pub default_title: &'static str,
     /// The napi host routes open-URL and open-file events (K9.2d1c) before AppKit starts.
@@ -53,6 +56,7 @@ pub(crate) fn open_window(slot: &WindowSlot, request: WindowRequest) -> Result<(
         start_app(request)?
     };
     *slot.lock().unwrap() = Some(handle);
+    SHUT_DOWN.with(|state| state.set(false));
     SLOTS.with(|slots| slots.borrow_mut().push(Arc::downgrade(slot)));
     OPEN_RENDERERS.with(|count| *count.borrow_mut() += 1);
     Ok(())
@@ -65,6 +69,7 @@ fn window_builder(
     let tree = request.tree.clone();
     let callback = request.callback.clone();
     let selection = request.selection.clone();
+    let painted_frame = request.painted_frame.clone();
     let title = options
         .title
         .clone()
@@ -79,7 +84,11 @@ fn window_builder(
         );
         let handle = cx
             .open_window(to_kgx_window_options(&options, bounds), |_window, cx| {
-                cx.new(|_| KazumiGXView::new(tree, callback, title, selection))
+                cx.new(|_| {
+                    let mut view = KazumiGXView::new(tree, callback, title, selection);
+                    view.painted_frame = Some(painted_frame);
+                    view
+                })
             })
             .map_err(|error| format!("Failed to open the KGX window: {error}"))?;
         // `focus: false` must also skip `cx.activate`: the window flag only decides key
@@ -92,8 +101,13 @@ fn window_builder(
 }
 
 fn open_in_running_app(request: WindowRequest) -> Result<kgx::WindowHandle<KazumiGXView>, String> {
-    if TERMINAL_MODE.load(std::sync::atomic::Ordering::Acquire) || terminal_requested(&request.options) {
-        return Err("A terminal holds one KGX window; open further windows in a desktop session".to_string());
+    if TERMINAL_MODE.load(std::sync::atomic::Ordering::Acquire)
+        || terminal_requested(&request.options)
+    {
+        return Err(
+            "A terminal holds one KGX window; open further windows in a desktop session"
+                .to_string(),
+        );
     }
     let build = window_builder(&request);
     with_app_raw(build)?
@@ -117,10 +131,13 @@ fn start_app(request: WindowRequest) -> Result<kgx::WindowHandle<KazumiGXView>, 
     let build = window_builder(&request);
     let opened = Rc::new(RefCell::new(None));
     let opened_in_app = opened.clone();
-    // bun/node is not a .app. A Dock icon with no window cannot relaunch, so the app quits
-    // with its last window unless the host keeps it running (`set_keep_running`).
-    let app = kgx::Application::with_platform(platform.platform())
-        .with_quit_mode(kgx::QuitMode::LastWindowClosed);
+    // The foreign host must observe the final window closing before it exits. AppKit
+    // terminate: would kill that host inside pump_events, before JavaScript can clean up.
+    let app = kgx::Application::with_platform(platform.platform()).with_quit_mode(if terminal {
+        kgx::QuitMode::LastWindowClosed
+    } else {
+        kgx::QuitMode::Explicit
+    });
     #[cfg(feature = "napi-binding")]
     if request.install_launch {
         crate::launch::install(&app);
@@ -204,17 +221,50 @@ pub(crate) fn close_window_raw(slot: &WindowSlot) -> Result<bool, String> {
 /// Whether the app quits with its last window (the default) or keeps running for the host.
 pub(crate) fn set_keep_running(keep: bool) -> Result<(), String> {
     with_app_raw(|cx| {
-        cx.set_quit_mode(if keep {
-            kgx::QuitMode::Explicit
+        if TERMINAL_MODE.load(std::sync::atomic::Ordering::Acquire) {
+            cx.set_quit_mode(if keep {
+                kgx::QuitMode::Explicit
+            } else {
+                kgx::QuitMode::LastWindowClosed
+            });
         } else {
-            kgx::QuitMode::LastWindowClosed
-        })
+            KEEP_RUNNING.with(|state| state.set(keep));
+        }
+    })
+}
+
+/// Pump AppKit, then hand final-window shutdown back to the foreign host. This returns
+/// normally so each owner can unmount its root and settle its close notification.
+pub(crate) fn tick_app() -> Result<bool, String> {
+    if SHUT_DOWN.with(Cell::get) {
+        return Ok(false);
+    }
+    super::dispose::flush();
+    let running = EMBEDDED_PLATFORM.with(|platform| {
+        platform
+            .borrow()
+            .as_ref()
+            .is_some_and(|platform| platform.pump_events())
+    });
+    super::dispose::flush();
+    if !running || TERMINAL_MODE.load(std::sync::atomic::Ordering::Acquire) {
+        return Ok(running);
+    }
+    with_app_raw(|cx| {
+        if cx.windows().is_empty() && !KEEP_RUNNING.with(Cell::get) {
+            cx.shutdown();
+            SHUT_DOWN.with(|state| state.set(true));
+            false
+        } else {
+            true
+        }
     })
 }
 
 /// A renderer whose window opened is gone. True when it was the last one, which owns the
 /// shared frame wake hook.
-pub(crate) fn release_renderer() -> bool {
+pub(crate) fn release_renderer(slot: &WindowSlot) -> bool {
+    super::dispose::window(slot);
     OPEN_RENDERERS
         .try_with(|count| {
             let mut count = count.borrow_mut();

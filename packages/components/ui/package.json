@@ -40,6 +40,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@iconify-icons/heroicons": "^2.0.1",
+    "@iconify-icons/material-symbols": "^2.0.12",
+    "@iconify-icons/ph": "^2.0.0",
+    "@iconify-icons/tabler": "^2.0.13",
     "@kgx/contracts": "workspace:*",
     "@kgx/effects": "workspace:*",
     "@kgx/haptics": "workspace:*",
@@ -51,7 +55,8 @@
     "@kgx/theme": "workspace:*",
     "@kgx/theme-mizu": "workspace:*",
     "@kgx/touchbar": "workspace:*",
-    "@tanstack/react-virtual": "^3.14.21"
+    "@tanstack/react-virtual": "^3.14.21",
+    "lucide-react": "^1.90.0"
   },
   "devDependencies": {
     "@kgx/compiler": "workspace:*",

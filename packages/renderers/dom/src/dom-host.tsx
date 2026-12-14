@@ -381,6 +381,11 @@ export class DomHostAdapter implements UiHostAdapter {
         id={props.id}
         className={props.className}
         data-kgx-kind="divider"
+        role={
+          props.isDecorative === undefined ? undefined : props.isDecorative ? 'none' : 'separator'
+        }
+        aria-hidden={props.isDecorative || undefined}
+        aria-orientation={props.isDecorative ? undefined : props.orientation}
         style={{ border: 'none', margin: 0, ...style }}
       />
     );

@@ -334,13 +334,13 @@ export function compileStyleToReactCss(
         `translate3d(${resolved.transform.translateX ?? 0}px, ${resolved.transform.translateY ?? 0}px, 0)`,
       );
     }
-    if (resolved.transform.scale !== undefined && resolved.transform.scale !== 1) {
+    if (resolved.transform.scale !== undefined) {
       tParts.push(`scale(${resolved.transform.scale})`);
     }
-    if (resolved.transform.scaleX !== undefined && resolved.transform.scaleX !== 1) {
+    if (resolved.transform.scaleX !== undefined) {
       tParts.push(`scaleX(${resolved.transform.scaleX})`);
     }
-    if (resolved.transform.scaleY !== undefined && resolved.transform.scaleY !== 1) {
+    if (resolved.transform.scaleY !== undefined) {
       tParts.push(`scaleY(${resolved.transform.scaleY})`);
     }
     if (resolved.transform.rotateDeg) {

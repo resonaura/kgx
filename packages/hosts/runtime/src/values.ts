@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 // Turning what components and services hand back into data the protocol carries.
 import type { Value } from './protocol.js';
-import { isRecord } from './validate.js';
+import { isRecord, isBytes } from './data.js';
 
 const MAX_DEPTH = 64;
 
@@ -14,7 +14,7 @@ export function toValue(value: unknown, depth = 0): Value | undefined {
   if (value === undefined || value === null) return null;
   if (typeof value === 'string' || typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
-  if (value instanceof Uint8Array) return value;
+  if (isBytes(value)) return value instanceof Uint8Array ? value : new Uint8Array(value);
   if (Array.isArray(value)) {
     const items: Value[] = [];
     for (const item of value) {
@@ -25,7 +25,7 @@ export function toValue(value: unknown, depth = 0): Value | undefined {
     return items;
   }
   if (!isRecord(value)) return undefined;
-  const record: Record<string, Value> = {};
+  const record: Record<string, Value> = Object.create(null);
   for (const [key, item] of Object.entries(value)) {
     if (item === undefined) continue;
     const data = toValue(item, depth + 1);

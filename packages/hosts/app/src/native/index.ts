@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
+import { hostCapabilities } from '../port/capabilities.js';
 import type { OpenSystemMenuBar } from '../linux/menubar.js';
 import { nodeFileDialogs } from './files.js';
 import type { TryAcquireLock } from './instance.js';
@@ -7,7 +8,6 @@ import { nativeShell, type NativeMenuRenderer } from './shell.js';
 import type { SecondLaunch } from '../port/lifecycle.js';
 import { currentPlatform, registerCapabilities, type PlatformInfo } from '../platform.js';
 import {
-  SERVICE_NAMES,
   type AppHost,
   type ClipboardService,
   type DialogService,
@@ -344,10 +344,6 @@ export function createNativeAppHost(options: NativeAppOptions): NativeAppHost {
     terminated: shell.terminated,
     dispose: shell.dispose,
   };
-  registerCapabilities({
-    ...Object.fromEntries(SERVICE_NAMES.map((name) => [name, host[name].support.supported])),
-    'files.open': host.dialogs.files?.openSupport.supported ?? false,
-    'files.save': host.dialogs.files?.saveSupport.supported ?? false,
-  });
+  registerCapabilities(hostCapabilities(host));
   return host;
 }

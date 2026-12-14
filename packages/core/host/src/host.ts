@@ -9,13 +9,11 @@ import type * as React from 'react';
 import type { HapticInput } from '@kgx/haptics';
 import type { HostTextProps, HostHeadingProps } from './typography.js';
 export type { HostTextProps, HostHeadingProps } from './typography.js';
-import type { GlassRimStyle } from '@kgx/ir';
+import type { HostScrollViewProps } from './host-scroll.js';
+export type { HostScrollViewProps } from './host-scroll.js';
+import type { GlassRimStyle, ShaderRegistry, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
 import type { HostPlaceholderProps } from './placeholder.js';
-import type { ShaderRegistry } from '@kgx/ir';
-import type { UiMotionSpec } from '@kgx/ir';
-import type { UiStyleSpec } from '@kgx/ir';
 import type { RenderContext } from './contract.js';
-import type { ScrollShadowEdge } from './scroll-shadow.js';
 import type {
   HostBlurEvent,
   HostBounds,
@@ -312,27 +310,6 @@ export interface HostFileInputProps {
   readonly onFileChange?: (file: File | undefined) => void;
 }
 
-export interface HostScrollViewProps {
-  readonly id?: string;
-  readonly className?: string;
-  readonly orientation?: 'vertical' | 'horizontal';
-  readonly shadowSizePx?: number;
-  readonly edges?: readonly ScrollShadowEdge[];
-  readonly transitionMs?: number;
-  readonly hideScrollBar?: boolean;
-  readonly overscrollBehavior?: 'auto' | 'contain' | 'none';
-  readonly scrollPolicy?: 'auto' | 'vertical' | 'horizontal' | 'both' | 'directionLocked' | 'free';
-  readonly scrollId?: string;
-  readonly hidden?: boolean;
-  readonly isEnabled?: boolean;
-  readonly role?: string;
-  readonly ariaLabel?: string;
-  readonly onScroll?: () => void;
-  readonly scrollRef?: React.Ref<unknown>;
-  readonly style?: UiStyleSpec;
-  readonly children?: React.ReactNode;
-}
-
 export interface HostLinkProps {
   readonly id?: string;
   readonly href: string;
@@ -349,8 +326,9 @@ export interface HostDividerProps {
   readonly id?: string;
   readonly className?: string;
   readonly style?: UiStyleSpec;
+  readonly orientation?: 'horizontal' | 'vertical';
+  readonly isDecorative?: boolean;
 }
-
 export interface HostFormProps {
   readonly id?: string;
   readonly className?: string;

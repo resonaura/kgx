@@ -324,6 +324,7 @@ export function DomMotionBox({
       iterations,
       direction,
     });
+    anim.finished?.catch?.(() => undefined);
     return () => {
       anim.cancel();
     };

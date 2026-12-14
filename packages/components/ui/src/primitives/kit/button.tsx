@@ -33,10 +33,21 @@ import { KgxSpinner } from '../spinner.js';
 import { ButtonGroupContext, useControlSize } from './controllable.js';
 import { useInteractivePress } from './press.js';
 import { createSpring } from './spring.js';
+import { groupRoot, groupSurface } from './button/context.js';
 import { buttonInk } from './button/contrast.js';
+import { resolveButtonVariant, type ButtonVariant } from './button/variants.js';
 import { ForegroundContext } from '../text/foreground.js';
 import { designButton } from '../../design/button.js';
 import { DecorationLayer } from '../../design/layer.js';
+
+export interface ButtonRenderState {
+  readonly isPressed: boolean;
+  readonly isHovered: boolean;
+  readonly isFocused: boolean;
+  readonly isFocusVisible: boolean;
+  readonly isDisabled: boolean;
+  readonly isPending: boolean;
+}
 
 export interface ButtonProps {
   readonly deviceAction?: import('../../controls/haptics.js').DeviceHapticAction;
@@ -45,11 +56,14 @@ export interface ButtonProps {
   readonly id?: string;
   /** Leading glyph; when `children` is omitted, renders a circular icon-only button. */
   readonly icon?: React.ReactNode;
-  readonly variant?: 'glass' | 'filled' | 'plain';
+  readonly variant?: ButtonVariant;
   readonly destructive?: boolean;
   readonly tint?: string | ColorValue;
   readonly loading?: boolean;
+  readonly isPending?: boolean;
   readonly disabled?: boolean;
+  readonly isDisabled?: boolean;
+  readonly isIconOnly?: boolean;
   readonly size?: ControlSize;
   readonly type?: 'button' | 'submit' | 'reset';
   readonly form?: string;
@@ -63,45 +77,72 @@ export interface ButtonProps {
   readonly style?: UiStyleSpec;
   readonly onClick?: () => void;
   readonly onPress?: () => void;
-  readonly children?: React.ReactNode;
+  readonly render?: (props: ButtonProps, state: ButtonRenderState) => React.ReactElement;
+  readonly children?: React.ReactNode | ((state: ButtonRenderState) => React.ReactNode);
 }
 
 /**
  * Plain, Liquid Glass or accent-filled capsule button with spring-morphing
  * loading spinner, pointer radial sheen, and elastic drag pull.
  */
-export function Button({
-  deviceAction,
-  ref,
-  fullWidth = false,
-  id,
-  icon,
-  variant = 'plain',
-  destructive = false,
-  tint,
-  loading = false,
-  disabled = false,
-  size: explicitSize,
-  type = 'button',
-  form,
-  title,
-  'aria-label': ariaLabel,
-  'aria-pressed': ariaPressed,
-  'aria-expanded': ariaExpanded,
-  'aria-controls': ariaControls,
-  'aria-haspopup': ariaHasPopup,
-  className,
-  style,
-  onClick,
-  onPress,
-  children,
-}: ButtonProps): React.ReactElement {
+export function Button(props: ButtonProps): React.ReactElement {
+  const {
+    deviceAction,
+    ref,
+    fullWidth = false,
+    id,
+    icon: rawIcon,
+    variant: rawVariant = 'plain',
+    destructive: rawDestructive = false,
+    tint,
+    loading: rawLoading = false,
+    isPending,
+    disabled: rawDisabled = false,
+    isDisabled,
+    isIconOnly = false,
+    size: explicitSize,
+    type = 'button',
+    form,
+    title,
+    'aria-label': ariaLabel,
+    'aria-pressed': ariaPressed,
+    'aria-expanded': ariaExpanded,
+    'aria-controls': ariaControls,
+    'aria-haspopup': ariaHasPopup,
+    className,
+    style,
+    onClick,
+    onPress,
+    render,
+    children: rawChildren,
+  } = props;
+  const resolvedVariant = resolveButtonVariant(rawVariant, rawDestructive);
+  const variant = resolvedVariant.baseVariant;
+  const destructive = resolvedVariant.destructive;
+  const loading = isPending ?? rawLoading;
+  const disabled = isDisabled ?? rawDisabled;
+  const [focused, setFocused] = React.useState(false);
   const ctx = useKgxUi();
-  const grouped = React.useContext(ButtonGroupContext);
+  const grouping = React.useContext(ButtonGroupContext);
+  const grouped = Boolean(grouping);
+  const groupLayout = typeof grouping === 'object' ? grouping : undefined;
   const resolvedSize = useControlSize(explicitSize, 'lg');
   const dim = CONTROL_SIZES[resolvedSize];
+  const [interaction, setInteraction] = React.useState<'rest' | 'hover' | 'pressed'>('rest');
+  const renderState: ButtonRenderState = {
+    isPressed: interaction === 'pressed',
+    isHovered: interaction === 'hover',
+    isFocused: focused,
+    isFocusVisible: focused,
+    isDisabled: disabled,
+    isPending: loading,
+  };
+  const resolvedChildNode =
+    typeof rawChildren === 'function' ? rawChildren(renderState) : rawChildren;
+  const icon = isIconOnly ? (rawIcon ?? resolvedChildNode) : rawIcon;
+  const children = isIconOnly ? undefined : resolvedChildNode;
   const slides = icon == null && children != null;
-  const iconOnly = icon != null && children == null;
+  const iconOnly = isIconOnly || (icon != null && children == null);
 
   const [spinMode, setSpinMode] = React.useState<'in' | 'out' | null>(loading ? 'in' : null);
   const [spinAmount, setSpinAmount] = React.useState(loading ? 1 : 0);
@@ -136,7 +177,7 @@ export function Button({
   }, [spinMode]);
 
   const press = useInteractivePress({
-    active: !disabled && !loading,
+    active: !disabled && !loading && !groupLayout,
     disabled: disabled || loading,
     reducedMotion: ctx.viewport.reducedMotion,
     pressedScale: 0.96,
@@ -151,7 +192,6 @@ export function Button({
 
   const filledLook = variant === 'filled' || destructive;
   const plain = variant === 'plain' && !filledLook;
-  const [interaction, setInteraction] = React.useState<'rest' | 'hover' | 'pressed'>('rest');
   React.useEffect(() => {
     if (disabled || loading) setInteraction('rest');
   }, [disabled, loading]);
@@ -327,6 +367,8 @@ export function Button({
     </Box>
   ) : null;
 
+  if (render) return render(props, renderState);
+
   return (
     <Box
       motionLayer={press.motionLayer}
@@ -341,6 +383,7 @@ export function Button({
           },
         },
         designed?.root,
+        groupRoot(groupLayout),
       )}
       onLayout={press.onLayout}
       onPointerDownEvent={press.onPointerDownEvent}
@@ -366,7 +409,9 @@ export function Button({
         dataKind="button"
         dataVariant={variant}
         onKeyDown={press.onKeyDown}
+        onFocus={() => setFocused(true)}
         onBlur={() => {
+          setFocused(false);
           setInteraction('rest');
           press.onBlur();
           press.onPressEnd();
@@ -391,7 +436,14 @@ export function Button({
           onClick?.();
           onPress?.();
         }}
-        style={composeStyles(designed ? designed.surface : kitSkin, style)}
+        style={groupSurface(
+          composeStyles(
+            designed ? designed.surface : kitSkin,
+            resolvedVariant.overrideStyle,
+            style,
+          ),
+          groupLayout,
+        )}
       >
         <ForegroundContext.Provider value={ink}>
           {leadingNode}

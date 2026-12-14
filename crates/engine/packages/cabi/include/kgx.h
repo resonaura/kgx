@@ -173,6 +173,10 @@ kgx_status_t kgx_window_get_size(const kgx_window_t *win, double *out_width, dou
 kgx_status_t kgx_window_set_title(kgx_window_t *win, const char *title);
 kgx_status_t kgx_window_activate(kgx_window_t *win);
 void kgx_window_stop_headless(kgx_window_t *win);
+/** Releases the renderer and its owned window. Native macOS lifecycle calls must run
+ * on the application thread; disposal deferred from an event update completes on a later tick.
+ * Do not free a handle while a call using that same handle is in progress.
+ */
 void kgx_window_free(kgx_window_t *win);
 
 #ifdef __cplusplus

@@ -37,16 +37,16 @@ pub type SharedSelection = Arc<Mutex<SelectionState>>;
 
 /// One painted text element, registered per frame in document order.
 #[derive(Clone)]
-struct RegEntry {
+pub(super) struct RegEntry {
     key: Arc<str>,
     text: SharedString,
     layout: TextLayout,
     /// Cumulative translation applied when replaying a scrolled subtree.
-    offset: kgx::Point<kgx::Pixels>,
+    pub(super) offset: kgx::Point<kgx::Pixels>,
     /// See [`selection::RegisteredText::group`].
     group: Option<u64>,
     /// Paint-order hitbox used to verify no upper layer occludes this text run.
-    hitbox: Option<kgx::Hitbox>,
+    pub(super) hitbox: Option<kgx::Hitbox>,
 }
 
 impl RegEntry {
@@ -66,7 +66,7 @@ impl RegEntry {
 }
 
 #[derive(Default)]
-struct LinkPressState {
+pub(super) struct LinkPressState {
     pressed: HashSet<Arc<str>>,
     releasing: HashSet<Arc<str>>,
 }
@@ -88,9 +88,9 @@ impl LinkPressState {
 /// so a same-row nearest-text clamp cannot steal their press. An explicit
 /// `userSelect: "text"` island registers `true` and can override an ancestor.
 #[derive(Clone, Copy)]
-struct StartRegion {
-    bounds: Bounds<kgx::Pixels>,
-    selectable: bool,
+pub(super) struct StartRegion {
+    pub(super) bounds: Bounds<kgx::Pixels>,
+    pub(super) selectable: bool,
 }
 
 /// One highlight wash painted this frame, with the boxes it actually drew.
@@ -111,137 +111,9 @@ pub struct PaintedHighlight {
     pub rects: Vec<(f32, f32, f32, f32)>,
 }
 
-thread_local! {
-    static REGISTRY: RefCell<Vec<RegEntry>> = const { RefCell::new(Vec::new()) };
-    static PREV_REGISTRY: RefCell<Vec<RegEntry>> = const { RefCell::new(Vec::new()) };
-    static START_REGIONS: RefCell<Vec<StartRegion>> = const { RefCell::new(Vec::new()) };
-    static PREV_START_REGIONS: RefCell<Vec<StartRegion>> = const { RefCell::new(Vec::new()) };
-    static LINK_PRESS: RefCell<LinkPressState> = RefCell::new(LinkPressState::default());
-    /// Every string painted this frame, selectable or not, in paint order.
-    ///
-    /// Native elements draw their text inside kgx, so it never appears in the
-    /// retained tree and `getAllText()` cannot see it. Without this log the only
-    /// way to assert what `<code>` or `<diff>` rendered is a screenshot, which
-    /// tells you something changed but never what.
-    static PAINTED: RefCell<Vec<SharedString>> = const { RefCell::new(Vec::new()) };
-    static PREV_PAINTED: RefCell<Vec<SharedString>> = const { RefCell::new(Vec::new()) };
-    /// Same idea for highlight washes. See [`PaintedHighlight`].
-    static HIGHLIGHTS: RefCell<Vec<PaintedHighlight>> = const { RefCell::new(Vec::new()) };
-    static PREV_HIGHLIGHTS: RefCell<Vec<PaintedHighlight>> = const { RefCell::new(Vec::new()) };
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-pub struct TextPaintCheckpoint {
-    pub registry: usize,
-    pub start_regions: usize,
-    pub painted: usize,
-    pub highlights: usize,
-}
-
-pub fn text_paint_checkpoint() -> TextPaintCheckpoint {
-    TextPaintCheckpoint {
-        registry: REGISTRY.with(|r| r.borrow().len()),
-        start_regions: START_REGIONS.with(|r| r.borrow().len()),
-        painted: PAINTED.with(|p| p.borrow().len()),
-        highlights: HIGHLIGHTS.with(|h| h.borrow().len()),
-    }
-}
-
-pub fn replay_text_paint_range_translated(
-    start: &TextPaintCheckpoint,
-    end: &TextPaintCheckpoint,
-    dx: f32,
-    dy: f32,
-) -> (TextPaintCheckpoint, TextPaintCheckpoint) {
-    let translated = dx != 0.0 || dy != 0.0;
-    let delta = point(px(dx), px(dy));
-    let new_start = text_paint_checkpoint();
-    PREV_REGISTRY.with(|prev| {
-        let prev = prev.borrow();
-        if start.registry <= end.registry && end.registry <= prev.len() {
-            let slice = &prev[start.registry..end.registry];
-            REGISTRY.with(|curr| {
-                let mut curr = curr.borrow_mut();
-                if !translated {
-                    curr.extend_from_slice(slice);
-                } else {
-                    curr.reserve(slice.len());
-                    for entry in slice {
-                        let mut moved = entry.clone();
-                        moved.offset = moved.offset + delta;
-                        if let Some(hb) = &mut moved.hitbox {
-                            hb.bounds.origin = hb.bounds.origin + delta;
-                        }
-                        curr.push(moved);
-                    }
-                }
-            });
-        }
-    });
-    PREV_START_REGIONS.with(|prev| {
-        let prev = prev.borrow();
-        if start.start_regions <= end.start_regions && end.start_regions <= prev.len() {
-            let slice = &prev[start.start_regions..end.start_regions];
-            START_REGIONS.with(|curr| {
-                let mut curr = curr.borrow_mut();
-                if !translated {
-                    curr.extend_from_slice(slice);
-                } else {
-                    curr.reserve(slice.len());
-                    for region in slice {
-                        curr.push(StartRegion {
-                            bounds: Bounds {
-                                origin: region.bounds.origin + delta,
-                                size: region.bounds.size,
-                            },
-                            selectable: region.selectable,
-                        });
-                    }
-                }
-            });
-        }
-    });
-    PREV_PAINTED.with(|prev| {
-        let prev = prev.borrow();
-        if start.painted <= end.painted && end.painted <= prev.len() {
-            PAINTED.with(|curr| {
-                curr.borrow_mut()
-                    .extend_from_slice(&prev[start.painted..end.painted]);
-            });
-        }
-    });
-    PREV_HIGHLIGHTS.with(|prev| {
-        let prev = prev.borrow();
-        if start.highlights <= end.highlights && end.highlights <= prev.len() {
-            let slice = &prev[start.highlights..end.highlights];
-            HIGHLIGHTS.with(|curr| {
-                let mut curr = curr.borrow_mut();
-                if !translated {
-                    curr.extend_from_slice(slice);
-                } else {
-                    curr.reserve(slice.len());
-                    for hl in slice {
-                        let mut moved = hl.clone();
-                        for rect in &mut moved.rects {
-                            rect.0 += dx;
-                            rect.1 += dy;
-                        }
-                        curr.push(moved);
-                    }
-                }
-            });
-        }
-    });
-    let new_end = text_paint_checkpoint();
-    (new_start, new_end)
-}
-
-fn swap_and_clear<T>(curr: &RefCell<Vec<T>>, prev: &RefCell<Vec<T>>) {
-    let mut curr = curr.borrow_mut();
-    let mut prev = prev.borrow_mut();
-    std::mem::swap(&mut *curr, &mut *prev);
-    curr.clear();
-}
+use super::frame::{REGISTRY, PREV_REGISTRY, START_REGIONS, PREV_START_REGIONS, LINK_PRESS,
+    PAINTED, PREV_PAINTED, HIGHLIGHTS, PREV_HIGHLIGHTS, swap_and_clear};
+pub use super::frame::{TextPaintCheckpoint, text_paint_checkpoint, replay_text_paint_range_translated};
 
 /// A zero-size canvas that clears the per-frame registries and installs the
 /// frame's copy and mouse-down listeners. Paint it FIRST in the root, before
@@ -255,11 +127,11 @@ pub fn selection_frame_reset(
     canvas(
         |_, _, _| (),
         move |_, _, window, _| {
-            REGISTRY.with(|curr| PREV_REGISTRY.with(|prev| swap_and_clear(curr, prev)));
-            START_REGIONS.with(|curr| PREV_START_REGIONS.with(|prev| swap_and_clear(curr, prev)));
-            PAINTED.with(|curr| PREV_PAINTED.with(|prev| swap_and_clear(curr, prev)));
-            HIGHLIGHTS.with(|curr| PREV_HIGHLIGHTS.with(|prev| swap_and_clear(curr, prev)));
-            super::search::ordinal_frame_reset();
+            REGISTRY.with(window, |curr| PREV_REGISTRY.with(window, |prev| swap_and_clear(curr, prev)));
+            START_REGIONS.with(window, |curr| PREV_START_REGIONS.with(window, |prev| swap_and_clear(curr, prev)));
+            PAINTED.with(window, |curr| PREV_PAINTED.with(window, |prev| swap_and_clear(curr, prev)));
+            HIGHLIGHTS.with(window, |curr| PREV_HIGHLIGHTS.with(window, |prev| swap_and_clear(curr, prev)));
+            super::search::ordinal_frame_reset(&window.local_state::<RefCell<super::search::Ordinals>>());
             register_link_press_hooks(window);
             register_copy_listener(window, &selection);
             register_down_listener(window, &selection);
@@ -274,14 +146,14 @@ pub fn selection_frame_reset(
 fn register_link_press_hooks(window: &mut Window) {
     use kgx::{DispatchPhase, MouseButton, MouseDownEvent, MouseUpEvent};
 
-    window.on_mouse_event(move |e: &MouseDownEvent, phase, _window, _cx| {
+    window.on_mouse_event(move |e: &MouseDownEvent, phase, window, _cx| {
         if phase == DispatchPhase::Capture && e.button == MouseButton::Left {
-            LINK_PRESS.with(|p| p.borrow_mut().begin_press());
+            LINK_PRESS.with(window, |p| p.borrow_mut().begin_press());
         }
     });
-    window.on_mouse_event(move |e: &MouseUpEvent, phase, _window, _cx| {
+    window.on_mouse_event(move |e: &MouseUpEvent, phase, window, _cx| {
         if phase == DispatchPhase::Capture && e.button == MouseButton::Left {
-            LINK_PRESS.with(|p| p.borrow_mut().begin_release());
+            LINK_PRESS.with(window, |p| p.borrow_mut().begin_release());
         }
     });
 }
@@ -290,13 +162,13 @@ fn register_link_press_hooks(window: &mut Window) {
 ///
 /// Only `track_host_bounds` and `bounds_tracker` call this, so a start region is
 /// always the same box automation already uses. Last painted region that contains the point wins.
-pub fn record_start_region(bounds: Bounds<kgx::Pixels>, selectable: bool) {
-    START_REGIONS.with(|r| r.borrow_mut().push(StartRegion { bounds, selectable }));
+pub fn record_start_region(window: &Window, bounds: Bounds<kgx::Pixels>, selectable: bool) {
+    START_REGIONS.with(window, |r| r.borrow_mut().push(StartRegion { bounds, selectable }));
 }
 
 /// Last painted start region that contains `position`.
-fn start_region_at(position: kgx::Point<kgx::Pixels>) -> Option<bool> {
-    START_REGIONS.with(|r| {
+fn start_region_at(window: &Window, position: kgx::Point<kgx::Pixels>) -> Option<bool> {
+    START_REGIONS.with(window, |r| {
         r.borrow()
             .iter()
             .rev()
@@ -306,13 +178,13 @@ fn start_region_at(position: kgx::Point<kgx::Pixels>) -> Option<bool> {
 }
 
 /// Every string painted in the last frame, in paint order. Test-facing.
-pub fn painted_text() -> Vec<String> {
-    PAINTED.with(|p| p.borrow().iter().map(|s| s.to_string()).collect())
+pub fn painted_text(window: &Window) -> Vec<String> {
+    PAINTED.with(window, |p| p.borrow().iter().map(|s| s.to_string()).collect())
 }
 
 /// Every highlight wash painted in the last frame, in paint order. Test-facing.
-pub fn painted_highlights() -> Vec<PaintedHighlight> {
-    HIGHLIGHTS.with(|h| h.borrow().clone())
+pub fn painted_highlights(window: &Window) -> Vec<PaintedHighlight> {
+    HIGHLIGHTS.with(window, |h| h.borrow().clone())
 }
 
 /// Byte offset to UTF-16 code-unit offset, so the log speaks JS's units.
@@ -324,8 +196,8 @@ fn utf16_offset(text: &str, byte: usize) -> usize {
 }
 
 /// Record text painted by a custom element that owns its text layout.
-pub fn log_painted_text(text: SharedString) {
-    PAINTED.with(|painted| painted.borrow_mut().push(text));
+pub fn log_painted_text(window: &Window, text: SharedString) {
+    PAINTED.with(window, |painted| painted.borrow_mut().push(text));
 }
 
 /// Text that is deliberately NOT selectable: line-number gutters, language
@@ -338,7 +210,7 @@ pub fn chrome_text(text: SharedString, runs: Option<Vec<TextRun>>) -> kgx::AnyEl
     };
     let log = canvas(
         |_, _, _| (),
-        move |_, _, _, _| PAINTED.with(|p| p.borrow_mut().push(text.clone())),
+        move |_, _, window, _| PAINTED.with(window, |p| p.borrow_mut().push(text.clone())),
     )
     .absolute()
     .w(px(0.0))
@@ -525,9 +397,9 @@ impl SelectableRun {
         // Search washes sit UNDER the selection wash, so a selection over a
         // match still reads as a selection.
         let washes = match highlight {
-            Some(HighlightSource::Resolved(ctx)) => super::search::washes_for_retained_run(ctx, key),
+            Some(HighlightSource::Resolved(ctx)) => super::search::washes_for_retained_run(&window.local_state::<RefCell<super::search::Ordinals>>(), ctx, key),
             Some(HighlightSource::Native(ctx)) => {
-                super::search::washes_for_native_run(ctx, key, text)
+                super::search::washes_for_native_run(&window.local_state::<RefCell<super::search::Ordinals>>(), ctx, key, text)
             }
             None => Vec::new(),
         };
@@ -548,7 +420,7 @@ impl SelectableRun {
             }
         }
         if *selectable {
-            REGISTRY.with(|r| {
+            REGISTRY.with(window, |r| {
                 r.borrow_mut().push(RegEntry {
                     key: key.clone(),
                     text: text.clone(),
@@ -559,7 +431,7 @@ impl SelectableRun {
                 })
             });
         }
-        PAINTED.with(|p| p.borrow_mut().push(text.clone()));
+        PAINTED.with(window, |p| p.borrow_mut().push(text.clone()));
         if let Some(on_link) = on_link {
             register_link_listener(window, layout, links, on_link, selection, hitbox, key);
         }
@@ -590,7 +462,7 @@ fn paint_highlight_washes(
                 BorderStyle::default(),
             ));
         }
-        HIGHLIGHTS.with(|h| {
+        HIGHLIGHTS.with(window, |h| {
             h.borrow_mut().push(PaintedHighlight {
                 element_id,
                 sub,
@@ -647,7 +519,7 @@ fn register_link_listener(
         if !down_layout.bounds().contains(&e.position) {
             return;
         }
-        LINK_PRESS.with(|p| p.borrow_mut().pressed.insert(down_key.clone()));
+        LINK_PRESS.with(window, |p| p.borrow_mut().pressed.insert(down_key.clone()));
     });
 
     let (layout, links, on_link, selection, hitbox, key) = (
@@ -665,7 +537,7 @@ fn register_link_listener(
         if hitbox.as_ref().is_some_and(|hb| !hb.is_hovered(window)) {
             return;
         }
-        if !LINK_PRESS.with(|p| p.borrow().releasing.contains(&key)) {
+        if !LINK_PRESS.with(window, |p| p.borrow().releasing.contains(&key)) {
             return;
         }
         if !layout.bounds().contains(&e.position) {
@@ -706,11 +578,11 @@ fn register_link_listener(
 /// texts never share a vertical band. KazumiGX lays out arbitrary React trees: a
 /// Y-only match picks the leftmost text in a flex row no matter where the
 /// pointer actually is.
-fn registry_point_filtered(
+fn registry_point_filtered(window: &Window,
     position: kgx::Point<kgx::Pixels>,
     mut include: impl FnMut(&RegEntry) -> bool,
 ) -> Option<(usize, usize)> {
-    REGISTRY.with(|r| {
+    REGISTRY.with(window, |r| {
         let reg = r.borrow();
         let mut contained: Option<usize> = None;
         let mut nearest: Option<(usize, (f32, f32))> = None;
@@ -758,8 +630,8 @@ fn registry_point_filtered(
     })
 }
 
-fn registry_point(position: kgx::Point<kgx::Pixels>) -> Option<(usize, usize)> {
-    registry_point_filtered(position, |_| true)
+fn registry_point(window: &Window, position: kgx::Point<kgx::Pixels>) -> Option<(usize, usize)> {
+    registry_point_filtered(window, position, |_| true)
 }
 
 /// Like [`registry_point`], but only when the pointer shares a text's vertical
@@ -771,21 +643,21 @@ fn registry_point_on_line(
     position: kgx::Point<kgx::Pixels>,
     window: &Window,
 ) -> Option<(usize, usize)> {
-    let (ei, ix) = registry_point_filtered(position, |entry| {
+    let (ei, ix) = registry_point_filtered(window, position, |entry| {
         !entry
             .hitbox
             .as_ref()
             .is_some_and(|hb| window.is_hitbox_occluded_by_upper_layer(hb.id))
     })?;
-    REGISTRY.with(|r| {
+    REGISTRY.with(window, |r| {
         let b = r.borrow().get(ei)?.bounds();
         (position.y >= b.top() && position.y <= b.bottom()).then_some((ei, ix))
     })
 }
 
 /// Resolve the drag head against the frame's registry.
-fn resolve_drag(selection: &SharedSelection, head: (usize, usize)) -> bool {
-    REGISTRY.with(|r| {
+fn resolve_drag(window: &Window, selection: &SharedSelection, head: (usize, usize)) -> bool {
+    REGISTRY.with(window, |r| {
         let reg = r.borrow();
         let elements: Vec<selection::RegisteredText> = reg
             .iter()
@@ -800,14 +672,14 @@ fn resolve_drag(selection: &SharedSelection, head: (usize, usize)) -> bool {
 }
 
 /// Continue an active drag at a window position.
-pub(crate) fn update_drag_at(
+pub(crate) fn update_drag_at(window: &Window,
     selection: &SharedSelection,
     position: kgx::Point<kgx::Pixels>,
 ) -> bool {
-    let Some(head) = registry_point(position) else {
+    let Some(head) = registry_point(window, position) else {
         return false;
     };
-    resolve_drag(selection, head)
+    resolve_drag(window, selection, head)
 }
 
 /// One window-level mouse-down for the whole frame.
@@ -823,7 +695,7 @@ fn register_down_listener(window: &mut Window, selection: &SharedSelection) {
         if phase != DispatchPhase::Bubble || e.button != MouseButton::Left {
             return;
         }
-        if start_region_at(e.position) == Some(false) {
+        if start_region_at(window, e.position) == Some(false) {
             let mut sel = selection.lock();
             if !sel.is_active() {
                 return;
@@ -834,7 +706,7 @@ fn register_down_listener(window: &mut Window, selection: &SharedSelection) {
             return;
         }
         let hit = registry_point_on_line(e.position, window).and_then(|(ei, ix)| {
-            REGISTRY.with(|r| {
+            REGISTRY.with(window, |r| {
                 r.borrow()
                     .get(ei)
                     .map(|entry| (entry.key.clone(), entry.text.clone(), ix))
@@ -894,7 +766,7 @@ fn register_drag_listeners(
         if move_selection.lock().promote_pending() {
             window.blur();
         }
-        if update_drag_at(&move_selection, event.position) {
+        if update_drag_at(window, &move_selection, event.position) {
             window.refresh();
         }
         if move_selection.lock().is_dragging() {

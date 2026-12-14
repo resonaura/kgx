@@ -1,3 +1,5 @@
+mod actions;
+mod local;
 mod touch;
 
 #[cfg(feature = "profiler")]
@@ -22,7 +24,7 @@ use crate::{
     SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shader, ShaderInstance,
     ShaderQuad, Shadow, SharedString, Size, SpanId, StrikethroughStyle, Style, SubpixelSprite,
     SubscriberSet, Subscription, SystemWindowTab, SystemWindowTabController, TabStopMap,
-    TaffyLayoutEngine, Task, TextRenderingMode, TextStyle, TextStyleRefinement, ThermalState,
+    TaffyLayoutEngine, Task, TextRenderingMode, TextStyle, TextStyleRefinement,
     TransformationMatrix, Underline, UnderlineStyle, WindowAppearance, WindowBackgroundAppearance,
     WindowBounds, WindowControls, WindowDecorations, WindowInsets, WindowOptions, WindowParams,
     WindowTextSystem, point, prelude::*, px, rems, size, text_system::WindowGlyphCache,
@@ -1440,6 +1442,7 @@ const KEYBOARD_MODALITY_MOUSE_SLOP: Pixels = px(8.);
 
 /// Holds the state for a specific window.
 pub struct Window {
+    local_states: RefCell<FxHashMap<TypeId, Box<dyn Any>>>,
     pub(crate) handle: AnyWindowHandle,
     pub(crate) invalidator: WindowInvalidator,
     /// While set, glyphs and text decorations paint in this colour and emoji are skipped:
@@ -1946,13 +1949,14 @@ impl Window {
                 let force_render =
                     mem::take(&mut deferred_force_render) || request_frame_options.force_render;
 
-                let thermal_state = handle
-                    .update(&mut cx, |_, _, cx| cx.thermal_state())
-                    .log_err();
-
-                // Throttle frame rate based on conditions:
-                // - Thermal pressure (Serious/Critical): cap to ~60fps
-                // - Inactive window (not focused): cap to ~30fps to save energy
+                // A display-link wake already queued before close may outlive the window.
+                // No frame work is valid once its handle has been removed from the app.
+                if !cx.update(|cx| cx.window_handles.contains_key(&handle.window_id())) {
+                    return;
+                }
+                // Pace frames at the display's native refresh rate (VSync / rAF / CVDisplayLink)
+                // without artificial 30fps/60fps caps. Only honor an explicit caller-configured
+                // `inactive_frame_interval` when the window is unfocused.
                 let min_frame_interval = if request_frame_options.require_presentation
                     || (!request_frame_options.force_render
                         && next_frame_callbacks.borrow().is_empty())
@@ -1960,8 +1964,6 @@ impl Window {
                     None
                 } else if !active.get() && !input_rate_tracker.borrow_mut().is_high_rate() {
                     inactive_frame_interval
-                } else if let Some(ThermalState::Critical | ThermalState::Serious) = thermal_state {
-                    Some(Duration::from_micros(16667))
                 } else {
                     None
                 };
@@ -2194,6 +2196,7 @@ impl Window {
         platform_window.map_window().unwrap();
 
         Ok(Window {
+            local_states: Default::default(),
             handle,
             invalidator,
             glyph_color_override: None,
@@ -7294,16 +7297,6 @@ impl Window {
                 self.platform_window.set_input_handler(input_handler)
             }
         }
-    }
-
-    fn focus_node_id_in_rendered_frame(&self, focus_id: Option<FocusId>) -> DispatchNodeId {
-        focus_id
-            .and_then(|focus_id| {
-                self.rendered_frame
-                    .dispatch_tree
-                    .focusable_node_id(focus_id)
-            })
-            .unwrap_or_else(|| self.rendered_frame.dispatch_tree.root_node_id())
     }
 
     fn dispatch_action_on_node(

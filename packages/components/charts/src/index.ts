@@ -20,3 +20,5 @@ export * from './chart-card.js';
 export * from './TimeRangeSelector.js';
 export * from './TimeseriesChart.js';
 export * from './StatGraphCard.js';
+export * from './pro/index.js';
+export * from './declarative/index.js';

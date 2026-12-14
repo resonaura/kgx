@@ -27,3 +27,28 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Icon Libraries (`src/primitives/icons/`)
+
+- **Lucide Icons** (`lucide-react`), ISC License.
+- **Google Material Symbols** (`@iconify-icons/material-symbols`), Apache License 2.0.
+- **Tabler Icons** (`@iconify-icons/tabler`), MIT License.
+- **Heroicons v2 & Legacy v1** (`@iconify-icons/heroicons`, `heroicons-outline`), MIT License (Tailwind Labs).
+- **Phosphor Icons** (`@iconify-icons/ph`), MIT License.
+- **Microsoft Fluent System Icons**, MIT License.
+- **Untitled UI Icons**, MIT License.
+- **Atlas Icons** (VectorIcons), ISC License.
+- **Feather Icons**, MIT License (Cole Bemis).
+- **Radix Icons**, MIT License (WorkOS).
+- **Remix Icon**, Apache License 2.0.
+- **Ionicons**, MIT License (Ionic).
+- **Iconoir**, MIT License.
+- **MingCute Icons**, Apache License 2.0.
+- **Solar Icons** (480 Design via Iconify), Creative Commons Attribution 4.0 International (CC BY 4.0).
+- **MynaUI Icons**, MIT License (Praveen Juge).
+- **Majesticons**, MIT License (Gerrit Halfmann).
+- **Unicons** (IconScout), Apache License 2.0.
+- **css.gg Icons**, MIT License (Astrit).
+- **Flowbite Icons**, MIT License (Themesberg).
+- **Eva Icons**, MIT License (Akveo).
+- **Humbleicons**, MIT License (Joris Delorme).

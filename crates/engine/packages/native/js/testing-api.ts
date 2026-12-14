@@ -20,6 +20,7 @@ import type {
 export type TouchPhase = "started" | "moved" | "ended" | "cancelled"
 
 export interface NativeTestRendererApi extends NativeRenderer {
+  dispose(): void
   promptForPaths(options?: PathPromptOptions): Promise<string[] | null>
   writeToClipboard(text: string): void
   readFromClipboard(): string | null
@@ -43,14 +44,9 @@ export interface NativeTestRendererApi extends NativeRenderer {
     deltaX: number,
     deltaY: number,
     modifiers?: string,
-    touchPhase?: TouchPhase
+    touchPhase?: TouchPhase,
   ): void
-  simulateMouseMove(
-    x: number,
-    y: number,
-    pressedButton?: number,
-    modifiers?: string
-  ): void
+  simulateMouseMove(x: number, y: number, pressedButton?: number, modifiers?: string): void
   simulateMouseExit(x: number, y: number): void
   simulateMouseDown(x: number, y: number, button: number, modifiers?: string): void
   simulateMouseUp(x: number, y: number, button: number, modifiers?: string): void
@@ -83,7 +79,7 @@ export interface NativeTestRendererApi extends NativeRenderer {
     width: number,
     height: number,
     pixels: Buffer | Uint8Array,
-    format?: ImagePixelFormat
+    format?: ImagePixelFormat,
   ): void
   getScrollOffset(elementId: number): number[] | null
   getScrollState(scrollId: string): NativeScrollState | null

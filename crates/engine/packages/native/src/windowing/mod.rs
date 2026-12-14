@@ -5,6 +5,8 @@
 mod binding;
 #[cfg(target_os = "macos")]
 mod mac;
+#[cfg(target_os = "macos")]
+mod dispose;
 
 #[cfg(target_os = "macos")]
 pub(crate) use mac::*;

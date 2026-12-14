@@ -34,6 +34,8 @@ import {
   type DesignState,
 } from '../design/resolve.js';
 import type { HapticPort } from '../controls/haptics.js';
+import { KgxIconProvider } from './icons/context.js';
+import type { IconPackId, IconProvider } from './icons/types.js';
 
 const DEFAULT_DARK_THEME = createKgxUiTheme('dark');
 const DEFAULT_LIGHT_THEME = createKgxUiTheme('light');
@@ -220,6 +222,10 @@ export interface KgxUiProviderProps {
   readonly extensions?: Partial<UiContextExtensions>;
   readonly haptics?: HapticPort;
   readonly customShaders?: readonly ShaderPassDescriptor[];
+  /** Built-in icon pack id or custom `IconProvider` for all semantic UI icons inside this tree. */
+  readonly iconPack?: IconPackId | IconProvider;
+  /** Alias for `iconPack`. */
+  readonly icons?: IconPackId | IconProvider;
   readonly children?: React.ReactNode;
 }
 
@@ -239,6 +245,8 @@ export function KgxUiProvider({
   extensions,
   haptics,
   customShaders,
+  iconPack,
+  icons,
   children,
 }: KgxUiProviderProps): React.ReactElement {
   const readDom = host === contentHost && host.target === 'react-dom';
@@ -375,10 +383,17 @@ export function KgxUiProvider({
     haptics,
   ]);
 
+  const resolvedIconPack = icons ?? iconPack;
+  const content = resolvedIconPack ? (
+    <KgxIconProvider iconPack={resolvedIconPack}>{children}</KgxIconProvider>
+  ) : (
+    children
+  );
+
   return (
     <KgxUiContext.Provider value={value}>
       {host === contentHost ? (host.renderShaderDefs?.(shaderRegistry) ?? null) : null}
-      {children}
+      {content}
     </KgxUiContext.Provider>
   );
 }

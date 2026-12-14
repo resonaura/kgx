@@ -1473,7 +1473,7 @@ fn fs_backdrop(input: BackdropVarying) -> @location(0) vec4<f32> {
 
     let backdrop = load_backdrop(input.backdrop_id);
     let position = input.position.xy;
-    let sampled = textureSample(t_sprite, s_sprite, position / globals.viewport_size);
+    let sampled = textureSampleLevel(t_sprite, s_sprite, position / globals.viewport_size, 0.0);
     let distance = quad_sdf(position, backdrop.bounds, backdrop.corner_radii, backdrop.corner_smoothing);
     let coverage = saturate(0.5 - distance);
 
@@ -1512,15 +1512,17 @@ struct Blur {
 struct BlurVarying {
     @builtin(position) position: vec4<f32>,
     @location(0) uv: vec2<f32>,
+    @location(1) @interpolate(flat) instance_id: u32,
 }
 
 @vertex
-fn vs_blur(@builtin(vertex_index) vertex_id: u32) -> BlurVarying {
+fn vs_blur(@builtin(vertex_index) vertex_id: u32, @builtin(instance_index) instance_id: u32) -> BlurVarying {
     let unit_vertex = vec2<f32>(f32(vertex_id & 1u), 0.5 * f32(vertex_id & 2u));
 
     var out = BlurVarying();
     out.position = vec4<f32>(unit_vertex.x * 2.0 - 1.0, 1.0 - unit_vertex.y * 2.0, 0.0, 1.0);
     out.uv = unit_vertex;
+    out.instance_id = instance_id;
     return out;
 }
 
@@ -1529,7 +1531,7 @@ fn vs_blur(@builtin(vertex_index) vertex_id: u32) -> BlurVarying {
 // target, so every pair lands between two texel centres along the axis.
 @fragment
 fn fs_gaussian(input: BlurVarying) -> @location(0) vec4<f32> {
-    let blur = load_blur(0u);
+    let blur = load_blur(input.instance_id);
     return gaussian_pass(input.uv, blur.direction, blur.radius);
 }
 
@@ -1540,7 +1542,7 @@ fn gaussian_pass(uv: vec2<f32>, direction: vec2<f32>, radius: f32) -> vec4<f32> 
     let reach = min(ceil(sigma * 3.0), 24.0);
     let spread = 2.0 * sigma * sigma;
 
-    var total = textureSample(t_sprite, s_sprite, uv);
+    var total = textureSampleLevel(t_sprite, s_sprite, uv, 0.0);
     var weight = 1.0;
     var inner = 1.0;
     while (inner <= reach) {
@@ -1549,8 +1551,8 @@ fn gaussian_pass(uv: vec2<f32>, direction: vec2<f32>, radius: f32) -> vec4<f32> 
         let outer_weight = select(0.0, exp(-outer * outer / spread), outer <= reach);
         let pair = inner_weight + outer_weight;
         let at = texel * ((inner * inner_weight + outer * outer_weight) / pair);
-        total += pair * textureSample(t_sprite, s_sprite, uv + at);
-        total += pair * textureSample(t_sprite, s_sprite, uv - at);
+        total += pair * textureSampleLevel(t_sprite, s_sprite, uv + at, 0.0);
+        total += pair * textureSampleLevel(t_sprite, s_sprite, uv - at, 0.0);
         weight += pair * 2.0;
         inner += 2.0;
     }
@@ -1560,38 +1562,38 @@ fn gaussian_pass(uv: vec2<f32>, direction: vec2<f32>, radius: f32) -> vec4<f32> 
 
 @fragment
 fn fs_kawase_down(input: BlurVarying) -> @location(0) vec4<f32> {
-    let blur = load_blur(0u);
-    let half = 0.5 * blur.radius / vec2<f32>(textureDimensions(t_sprite));
-    let flipped = vec2<f32>(half.x, -half.y);
+    let blur = load_blur(input.instance_id);
+    let half_step = 0.5 * blur.radius / vec2<f32>(textureDimensions(t_sprite));
+    let flipped = vec2<f32>(half_step.x, -half_step.y);
 
-    var total = textureSample(t_sprite, s_sprite, input.uv) * 4.0;
-    total += textureSample(t_sprite, s_sprite, input.uv - half);
-    total += textureSample(t_sprite, s_sprite, input.uv + half);
-    total += textureSample(t_sprite, s_sprite, input.uv - flipped);
-    total += textureSample(t_sprite, s_sprite, input.uv + flipped);
+    var total = textureSampleLevel(t_sprite, s_sprite, input.uv, 0.0) * 4.0;
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv - half_step, 0.0);
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv + half_step, 0.0);
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv - flipped, 0.0);
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv + flipped, 0.0);
     return total / 8.0;
 }
 
 @fragment
 fn fs_kawase_up(input: BlurVarying) -> @location(0) vec4<f32> {
-    let blur = load_blur(0u);
-    let half = 0.25 * blur.radius / vec2<f32>(textureDimensions(t_sprite));
-    let flipped = vec2<f32>(half.x, -half.y);
+    let blur = load_blur(input.instance_id);
+    let half_step = 0.25 * blur.radius / vec2<f32>(textureDimensions(t_sprite));
+    let flipped = vec2<f32>(half_step.x, -half_step.y);
 
-    var total = textureSample(t_sprite, s_sprite, input.uv + vec2<f32>(half.x * 2.0, 0.0));
-    total += textureSample(t_sprite, s_sprite, input.uv - vec2<f32>(half.x * 2.0, 0.0));
-    total += textureSample(t_sprite, s_sprite, input.uv + vec2<f32>(0.0, half.y * 2.0));
-    total += textureSample(t_sprite, s_sprite, input.uv - vec2<f32>(0.0, half.y * 2.0));
-    total += textureSample(t_sprite, s_sprite, input.uv + half) * 2.0;
-    total += textureSample(t_sprite, s_sprite, input.uv - half) * 2.0;
-    total += textureSample(t_sprite, s_sprite, input.uv + flipped) * 2.0;
-    total += textureSample(t_sprite, s_sprite, input.uv - flipped) * 2.0;
+    var total = textureSampleLevel(t_sprite, s_sprite, input.uv + vec2<f32>(half_step.x * 2.0, 0.0), 0.0);
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv - vec2<f32>(half_step.x * 2.0, 0.0), 0.0);
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv + vec2<f32>(0.0, half_step.y * 2.0), 0.0);
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv - vec2<f32>(0.0, half_step.y * 2.0), 0.0);
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv + half_step, 0.0) * 2.0;
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv - half_step, 0.0) * 2.0;
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv + flipped, 0.0) * 2.0;
+    total += textureSampleLevel(t_sprite, s_sprite, input.uv - flipped, 0.0) * 2.0;
     return total / 12.0;
 }
 
 @fragment
 fn fs_blit(input: BlurVarying) -> @location(0) vec4<f32> {
-    return textureSample(t_sprite, s_sprite, input.uv);
+    return textureSampleLevel(t_sprite, s_sprite, input.uv, 0.0);
 }
 
 // --- layer masks --- //
@@ -1616,14 +1618,14 @@ struct Mask {
 
 @fragment
 fn fs_mask(input: BlurVarying) -> @location(0) vec4<f32> {
-    let mask = load_mask(0u);
+    let mask = load_mask(input.instance_id);
     let source_point = mask_source(mask, input.position.xy);
     let coverage = mask_coverage(mask, input.position.xy, source_point);
     if (coverage <= 0.0) {
         return vec4<f32>(0.0);
     }
     let uv = mask_texel(mask, source_point) / globals.viewport_size;
-    return textureSample(t_sprite, s_sprite, uv) * coverage;
+    return textureSampleLevel(t_sprite, s_sprite, uv, 0.0) * coverage;
 }
 
 // `fs_mask` for a layer the gaussian has only blurred across, which runs the pass down on the
@@ -1632,7 +1634,7 @@ fn fs_mask(input: BlurVarying) -> @location(0) vec4<f32> {
 // gets the bilinear sample of what the pass down would have stored.
 @fragment
 fn fs_mask_gaussian(input: BlurVarying) -> @location(0) vec4<f32> {
-    let mask = load_mask(0u);
+    let mask = load_mask(input.instance_id);
     let source_point = mask_source(mask, input.position.xy);
     let coverage = mask_coverage(mask, input.position.xy, source_point);
     if (coverage <= 0.0) {
@@ -1644,13 +1646,13 @@ fn fs_mask_gaussian(input: BlurVarying) -> @location(0) vec4<f32> {
     let reach = min(ceil(sigma * 3.0), 24.0);
     let spread = 2.0 * sigma * sigma;
 
-    var total = textureSample(t_sprite, s_sprite, uv);
+    var total = textureSampleLevel(t_sprite, s_sprite, uv, 0.0);
     var weight = 1.0;
     var tap = 1.0;
     while (tap <= reach) {
         let tap_weight = exp(-tap * tap / spread);
-        total += tap_weight * textureSample(t_sprite, s_sprite, uv + texel * tap);
-        total += tap_weight * textureSample(t_sprite, s_sprite, uv - texel * tap);
+        total += tap_weight * textureSampleLevel(t_sprite, s_sprite, uv + texel * tap, 0.0);
+        total += tap_weight * textureSampleLevel(t_sprite, s_sprite, uv - texel * tap, 0.0);
         weight += tap_weight * 2.0;
         tap += 1.0;
     }

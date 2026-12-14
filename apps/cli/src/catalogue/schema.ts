@@ -69,6 +69,16 @@ export interface TypeScriptOnly {
   readonly optional: boolean;
 }
 
+/** A complete alternative of a union props type, including its own required fields. */
+export interface ComponentVariant {
+  readonly props: readonly Field[];
+  readonly events: readonly EventSpec[];
+  readonly slots: readonly SlotSpec[];
+  readonly methods: readonly MethodSpec[];
+  readonly typescriptOnly: readonly TypeScriptOnly[];
+  readonly available: boolean;
+}
+
 export interface ComponentSpec {
   readonly name: string;
   readonly package: string;
@@ -80,7 +90,9 @@ export interface ComponentSpec {
   readonly slots: readonly SlotSpec[];
   readonly methods: readonly MethodSpec[];
   readonly typescriptOnly: readonly TypeScriptOnly[];
-  /** False when a required prop is TypeScript-only: the component cannot be used elsewhere. */
+  /** Union alternatives; the flat view includes conditional fields as optional. */
+  readonly variants?: readonly ComponentVariant[];
+  /** False when a required prop in any declared variant is TypeScript-only. */
   readonly available: boolean;
 }
 

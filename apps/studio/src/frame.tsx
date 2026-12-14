@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Box, KgxUiProvider, Text, type DesignSource } from '@kgx/ui';
+import { Box, KgxUiProvider, Text, type DesignSource, type IconPackId } from '@kgx/ui';
 import type { ViewportMetrics } from '@kgx/ir';
 import { startWasm, type WasmPreview } from './wasm.js';
 import * as chrome from './chrome.js';
@@ -21,6 +21,7 @@ export interface WasmFrameProps {
   readonly mode: 'light' | 'dark';
   readonly reducedTransparency: boolean;
   readonly viewport: Partial<ViewportMetrics>;
+  readonly iconPack?: IconPackId;
   readonly children: ReactNode;
 }
 
@@ -44,13 +45,29 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
   }, [active, engine]);
 
   useEffect(() => {
-    if (!engine) return;
+    if (!engine || !active) return;
     engine.render(
-      <KgxUiProvider contentHost={engine.host} {...provider}>
+      <KgxUiProvider
+        contentHost={engine.host}
+        design={provider.design}
+        mode={provider.mode}
+        reducedTransparency={provider.reducedTransparency}
+        viewport={provider.viewport}
+        iconPack={provider.iconPack}
+      >
         {children}
       </KgxUiProvider>,
     );
-  });
+  }, [
+    engine,
+    active,
+    children,
+    provider.design,
+    provider.mode,
+    provider.reducedTransparency,
+    provider.viewport,
+    provider.iconPack,
+  ]);
 
   return (
     <Box id={FRAME_ID} hidden={!active} style={chrome.frame}>

@@ -16,11 +16,11 @@ import { resolvePersistentBarGlass, type PersistentBarGlassConfig } from '@kgx/i
 import { DEFAULT_SCROLL_SHADOW_SIZE_PX, DEFAULT_SCROLL_SHADOW_TRANSITION_MS } from '@kgx/host';
 import { createControlGlassMaterial } from '../../../tokens/controls.js';
 import { useKgxUi } from '../../context.js';
-import { Box, Pressable, ScrollView, Text, VectorGraphic } from '../../elements.js';
+import { Box, Pressable, ScrollView, Text } from '../../elements.js';
+import { KgxIcon } from '../../icons/lucide.js';
 import { KgxPopover } from '../../feedback.js';
 import { createSpring } from '../spring.js';
 
-const CHECK_MARK = [{ d: 'm3.5 8.5 3 3 6-7' }] as const;
 const PICKER_RADIUS_PX = 20;
 const PICKER_MIN_BLUR_PX = 12;
 const DEFAULT_MENU_MAX_HEIGHT_PX = 280;
@@ -292,18 +292,7 @@ export function PickerOptionRow({
       </Text>
       {selected && (
         <Box ariaHidden style={{ layout: { flexShrink: 0 }, pointerEvents: 'none' }}>
-          <VectorGraphic
-            viewWidth={16}
-            viewHeight={16}
-            width={15}
-            height={15}
-            stroke="currentColor"
-            strokeWidth={1.75}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            paths={CHECK_MARK}
-            ariaHidden
-          />
+          <KgxIcon name="check" size={15} strokeWidth={1.85} />
         </Box>
       )}
     </Pressable>

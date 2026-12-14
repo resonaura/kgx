@@ -4,7 +4,13 @@
  * Tokens are an original KGX expression; no HeroUI source or assets are copied.
  */
 
-import { buttonContract, cardContract, inputContract, switchContract } from '@kgx/contracts';
+import {
+  buttonContract,
+  cardContract,
+  inputContract,
+  scrollbarContract,
+  switchContract,
+} from '@kgx/contracts';
 import { SolidMaterial, colorToken, corners, insets, px, type ShadowSpec } from '@kgx/ir';
 import { defineRecipe } from '@kgx/styles';
 import { defineComponentRecipe, extendTheme, slot, type PaletteSpec } from '@kgx/theme';
@@ -148,6 +154,38 @@ export const heroui = extendTheme(base, {
           shadows: medium,
         }),
         decoration: slot.disabled,
+      },
+    }),
+    ...defineComponentRecipe(scrollbarContract, {
+      slots: {
+        track: slot.style({
+          corners: corners(999, 'round'),
+          material: solid('surfaceSecondary', 0.35),
+        }),
+        thumb: slot.style({
+          corners: corners(999, 'round'),
+          material: solid('textSecondary', 0.44),
+          shadows: medium,
+        }),
+        decoration: slot.disabled,
+      },
+      variantSlots: {
+        state: {
+          hover: {
+            thumb: slot.style({
+              corners: corners(999, 'round'),
+              material: solid('accent', 0.78),
+              shadows: medium,
+            }),
+          },
+          active: {
+            thumb: slot.style({
+              corners: corners(999, 'round'),
+              material: solid('accent'),
+              shadows: medium,
+            }),
+          },
+        },
       },
     }),
   },

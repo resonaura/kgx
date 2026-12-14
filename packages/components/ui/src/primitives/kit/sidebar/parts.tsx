@@ -13,16 +13,8 @@ import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
 import { composeStyles } from '../../../styles/sheet.js';
-import {
-  Box,
-  Divider,
-  Pressable,
-  Row,
-  ScrollView,
-  Stack,
-  Text,
-  VectorGraphic,
-} from '../../elements.js';
+import { Box, Divider, Pressable, Row, ScrollView, Stack, Text } from '../../elements.js';
+import { KgxIcon } from '../../icons/lucide.js';
 import { useControllable } from '../controllable.js';
 import { SidebarWithinContext } from './context.js';
 
@@ -40,7 +32,6 @@ export interface SidebarDisclosureState {
 }
 
 const GroupDisclosureContext = React.createContext<SidebarDisclosureState | null>(null);
-const CHEVRON_RIGHT = [{ d: 'm3.5 1.5 3.5 3.5-3.5 3.5' }] as const;
 
 export interface SidebarSectionProps extends SidebarPartProps {
   readonly collapsible?: boolean;
@@ -60,7 +51,10 @@ export function SidebarInset({
       id={id}
       semantic="main"
       className={className}
-      style={composeStyles({ layout: { flexGrow: 1, minWidth: px(0) } }, style)}
+      style={composeStyles(
+        { layout: { flexGrow: 1, minWidth: px(0), minHeight: px(0), height: pct(100) } },
+        style,
+      )}
     >
       {children}
     </Box>
@@ -243,18 +237,7 @@ export function SidebarGroupLabel({
           typography: { color: colorToken('textMuted') },
         }}
       >
-        <VectorGraphic
-          viewWidth={10}
-          viewHeight={10}
-          width={10}
-          height={10}
-          stroke="currentColor"
-          strokeWidth={1.7}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          paths={CHEVRON_RIGHT}
-          ariaHidden
-        />
+        <KgxIcon name="chevron-right" size={11} strokeWidth={1.75} />
       </Box>
     </Pressable>
   );

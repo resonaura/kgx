@@ -1,10 +1,14 @@
+/* SPDX-License-Identifier: Apache-2.0. */
 // One frame pump for every KGX window in the process (K9.10a).
 //
 // On macOS every window belongs to one application: one `tick()` pumps AppKit for all of
 // them, and the display-link wake hook is shared by the process. On Windows and Linux each
 // renderer runs its own application on its own UI thread, so the pump ticks each one.
 
-const DEFAULT_FRAME_MS = 8
+import { createLogger } from "@kgx/log"
+
+const log = createLogger("kgx")
+const DEFAULT_FRAME_MS = 4
 const FRAME_WAKE_FALLBACK_MS = 100
 
 export interface FrameLoop {
@@ -14,7 +18,7 @@ export interface FrameLoop {
 export interface FrameRenderer {
   requiresTick(): boolean
   /** False once the application quit (macOS) or this window's UI thread ended. */
-  tick(): boolean
+  tick(): boolean | void
   setFrameWakeCallback?(callback: (() => void) | null): boolean
   /** False once this renderer's window closed; renderers without it close with the app. */
   isWindowOpen?(): boolean
@@ -50,10 +54,23 @@ let frameMs = DEFAULT_FRAME_MS
 /** A window opened from a callback during a pump joins the next one. */
 let pumping = false
 
+function report(entry: Entry, error: unknown): void {
+  if (entry.options.onError) entry.options.onError(error)
+  else log.error("frame loop error", error)
+}
+
+function notify(entry: Entry, callback: (() => void) | undefined): void {
+  try {
+    callback?.()
+  } catch (error) {
+    report(entry, error)
+  }
+}
+
 function finish(entry: Entry): void {
   if (!live.delete(entry)) return
-  waiting.push(entry)
-  entry.options.onClosed?.()
+  if (entry.options.onTerminated) waiting.push(entry)
+  notify(entry, entry.options.onClosed)
 }
 
 function halt(): void {
@@ -66,14 +83,14 @@ function halt(): void {
 
 function terminate(): void {
   halt()
-  for (const entry of waiting.splice(0)) entry.options.onTerminated?.()
+  for (const entry of waiting.splice(0)) notify(entry, entry.options.onTerminated)
 }
 
 function tick(entry: Entry): boolean {
   try {
-    return entry.renderer.tick()
+    return entry.renderer.tick() !== false
   } catch (error) {
-    entry.options.onError?.(error)
+    report(entry, error)
     return true
   }
 }
@@ -85,7 +102,8 @@ function pumpShared(): boolean {
   keeper = driver
   if (!tick(driver)) {
     for (const entry of [...live]) finish(entry)
-    return false
+    // A close listener may have opened a replacement window in the same host.
+    return live.size > 0
   }
   for (const entry of [...live]) if (entry.renderer.isWindowOpen?.() === false) finish(entry)
   // With every window closed the application quits, unless it keeps running: tick on.
@@ -114,6 +132,11 @@ function pump(): void {
     terminate()
     return
   }
+  // A callback may have stopped the last loop while tick() was on the stack.
+  if (live.size === 0 && !keeper) {
+    halt()
+    return
+  }
   const delay = wakeOwner
     ? FRAME_WAKE_FALLBACK_MS
     : Math.max(0, frameMs - (performance.now() - started))
@@ -124,10 +147,7 @@ function pump(): void {
  * Drive `renderer`'s window. Any number of windows share one pump: each loop's `onClosed`
  * runs when its window closes, and `onTerminated` when the application ends.
  */
-export function startFrameLoop(
-  renderer: FrameRenderer,
-  options: FrameLoopOptions = {}
-): FrameLoop {
+export function startFrameLoop(renderer: FrameRenderer, options: FrameLoopOptions = {}): FrameLoop {
   if (!renderer.requiresTick()) return { stop() {} }
   const entry: Entry = { renderer, options }
   const starting = timer === undefined && !pumping

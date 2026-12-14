@@ -66,6 +66,7 @@ mod async_context;
 #[cfg(feature = "bench-support")]
 mod bench_context;
 mod context;
+mod embedded;
 mod entity_map;
 #[cfg(any(test, feature = "test-support"))]
 mod headless_app_context;
@@ -158,22 +159,6 @@ pub struct Application(Rc<AppCell>);
 /// the external run loop gives it control.
 pub struct ApplicationHandle {
     app: Rc<AppCell>,
-}
-
-impl ApplicationHandle {
-    /// Invoke `f` with the app context. Must not be called re-entrantly from code that
-    /// is already inside an update; the app state is a `RefCell` and will panic on a
-    /// double borrow.
-    pub fn update<R>(&self, f: impl FnOnce(&mut App) -> R) -> R {
-        let cx = &mut *self.app.borrow_mut();
-        f(cx)
-    }
-
-    /// An [`AsyncApp`] for use across await points. It holds the app weakly; keeping the
-    /// app alive remains this handle's job.
-    pub fn to_async(&self) -> AsyncApp {
-        self.update(|cx| cx.to_async())
-    }
 }
 
 /// Represents an application before it is fully launched. Once your app is

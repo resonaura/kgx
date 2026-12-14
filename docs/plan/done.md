@@ -364,3 +364,81 @@ verified. Open and in-progress items, the order of work and the gates stay in `P
   render errors reported, and MessagePack and JSON codecs that need no `TextEncoder`. Checks
   2026-12-12: 28 conformance tests through a fake host, including real `KgxButton` and
   `KgxSwitch` and the real catalogue's services against an `AppHost`.
+
+### K9.10 — Native window slices
+
+- [+] K9.10a1 macOS window ownership, shared frame pump and close notifications. Resume of
+  the `062df3a` checkpoint: per-window paint snapshots; React teardown after native close;
+  idempotent close and failed-open cleanup. `@kgx/react` exposes the imperative handle as
+  a prerequisite for the runtime. Verification in `crates/engine/packages/react/verify/`;
+  `docs/architecture/windows.md` records the boundary and remaining isolation work.
+  Checks 2026-12-12 (macOS arm64): release native build, `pnpm engine:js`, `pnpm check`
+  (785 passed, 6 skipped), `pnpm engine:test` (30 native JS + 554 React passed),
+  strict probe typecheck and `check:windows` PASS. The real probe closes intermediate and
+  final windows through AppKit, checks each owner's notification and React cleanup, then
+  observes successful process exit from its parent. Fixed a late frame request touching a
+  closed window, pre-init error compatibility and AppKit terminating before final cleanup.
+  Exact commands and build-environment warnings: `docs/architecture/windows.md`.
+- [+] K9.10a2 Isolate every window's interaction and incremental-paint state. Inspection
+  found thread-local scroll handles, virtual-list states, text-selection registries and
+  previous-frame replay logs that still assume one window on the UI thread. Add regression
+  cases with overlapping host ids, alternating paints, scrolling, selection and events.
+  The original no-focus `cmd-w` failure is fixed by a2c; AppKit close-button and menu
+  paths close only the intended owner. The slices below await owner review; remaining
+  platform and embedding runtime verification is tracked separately by a3.
+  - [+] K9.10a2a View-owned scroll handles, virtual-list queues and scroll-id registry;
+    native, embedded, WASM and test-renderer consumers use the same owner. Verify two real
+    windows with overlapping element/scroll ids and alternating scroll/repaint operations.
+    Implemented in native `src/renderer/scroll.rs`, `scroll_state.rs`, the view/build context,
+    embedded controls and test renderer; regression in React `verify/scroll.ts` (the old
+    binding fails at the first window's scroll). Checks 2026-12-12: release native build,
+    embedded and WASM compile checks, strict probe typecheck, `check:windows` (including
+    concurrent list queues, scroll-bound geometry, missing ids and neighbor disposal),
+    `pnpm engine:test` (30 native JS + 554 React) PASS. Runtime on other OSes, embedded C
+    and browser WASM remain NOT VERIFIED; selection/replay proof is recorded in a2b.
+  - [+] K9.10a2b Per-window paint/replay, selection, highlights and other interaction
+    registries. Window-owned typed state replaces text/bounds/replay/ordinal singletons;
+    native, embedded, WASM and test-renderer consumers identify their window explicitly.
+    React `verify/paint.ts` reproduces the old cross-window selection failure and checks
+    both selection directions, link press/release isolation, mixed native/retained active
+    highlights, separate cached logs and exact full-render/replay RGBA pixels with a replay
+    counter assertion. Native capture now draws a fresh frame using normal cache policy.
+    Checks 2026-12-12: release native build, embedded/WASM compile checks, 37 Rust search
+    tests, strict probe typecheck, `check:windows`, `pnpm engine:test` (30 + 554) PASS.
+    Commands and limitations: `docs/architecture/windows.md`. Other OSes, live embedded C
+    and browser WASM are NOT VERIFIED; no-focus command proof is recorded in a2c.
+  - [+] K9.10a2c Menu/keyboard actions with no focused element. The root div's handlers
+    were below the no-focus dispatch target. `Window::on_window_action` and native
+    `src/renderer/menu.rs` register window commands on the root dispatch node each frame,
+    without focusing a host element. A child can consume or propagate an action normally.
+    Checks 2026-12-12: core focus/consumption/propagation/blur regression, release native
+    build, embedded/WASM compile checks, strict probe typecheck, `check:windows` (injected
+    `cmd-w`, actual AppKit menu validation and close across alternating windows), and
+    `pnpm engine:test` (30 + 554) PASS. Exact commands: `docs/architecture/windows.md`.
+    Physical keyboard delivery and menu flashing remain NOT VERIFIED under K9.12.
+
+- [+] K9.10a3a Real macOS keep-running with no windows, then reopen in the retained
+  application, restore last-window quit and observe final cleanup and process exit.
+  React `verify/windows.ts` closes the sole window through AppKit, waits through several
+  frame-pump turns with no windows, checks owner cleanup and a live tick, opens three
+  windows again, then restores default quit. Strict probe typecheck and `check:windows`
+  PASS (2026-12-12), including final cleanup and successful process exit.
+
+- [+] K9.10a3b Real embedded ownership and lifecycle on macOS. Native
+  `examples/windows.rs` checks three real renderers with overlapping ids, independent painted
+  text/bounds/selection, intermediate closure, empty-app reopen and final normal shutdown.
+  It reproduced an orphaned window after owner drop. Both native/embedded destructors now
+  dispose their window through `src/windowing/dispose.rs`; `ApplicationHandle::try_update`
+  (core `src/app/embedded.rs`) defers disposal from another window's callback until a safe tick.
+  Native `src/test_renderer/paint.rs` extracts the affected queries without growing inherited
+  large files; its declaration follows the class so napi-rs retains the exact JS export name.
+  `cabi/tests/windows.c` independently links the C ABI and proves native window visibility,
+  individual `kgx_window_free` cleanup and final AppKit close/normal process exit. The C ABI
+  header documents application-thread disposal and handle lifetime; signatures are unchanged.
+  The C ABI lockfile synchronizes the native package's existing `objc` edge without upgrades.
+  Checks 2026-12-12: release embedded example + execution, release C ABI library + C99 host
+  compile (`-Wall -Wextra -Werror`) + execution, default release binding, exact constructor/
+  paint-query exports, core busy-update/recovery and focus/action tests, `check:windows`
+  and `pnpm engine:test` (30 + 554) PASS. Exact commands
+  and environment warnings: `docs/architecture/windows.md`. Other OSes remain NOT VERIFIED
+  under K9.10a3c; this proves multiple windows in one runtime, not K9.11 runtime isolation.

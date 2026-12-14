@@ -16,7 +16,8 @@ import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
-import { Box, Heading, Pressable, Row, ScrollView, VectorGraphic } from '../elements.js';
+import { Box, Heading, Pressable, Row, ScrollView } from '../elements.js';
+import { KgxIcon } from '../icons/lucide.js';
 import { Button } from './button.js';
 import { GlassWithinContext, nowMs, useControllable } from './controllable.js';
 import { createSpring, type Spring } from './spring.js';
@@ -25,7 +26,6 @@ import {
   DRAG_SLOP,
   FLICK_SPEED,
   SETTLE_SPRING,
-  SHEET_CLOSE_PATHS,
   THROWN_SPRING,
   clamp01,
   resolveSnapHeightPx,
@@ -420,19 +420,7 @@ export function Sheet({
                 <Button
                   aria-label="Close"
                   size="md"
-                  icon={
-                    <VectorGraphic
-                      viewWidth={16}
-                      viewHeight={16}
-                      width={15}
-                      height={15}
-                      stroke="currentColor"
-                      strokeWidth={1.75}
-                      strokeLinecap="round"
-                      paths={SHEET_CLOSE_PATHS}
-                      ariaHidden
-                    />
-                  }
+                  icon={<KgxIcon name="close" size={15} strokeWidth={1.75} />}
                   onClick={() => setOpen(false)}
                 />
               ) : null}
@@ -449,19 +437,7 @@ export function Sheet({
                 <Button
                   aria-label="Close"
                   size="md"
-                  icon={
-                    <VectorGraphic
-                      viewWidth={16}
-                      viewHeight={16}
-                      width={15}
-                      height={15}
-                      stroke="currentColor"
-                      strokeWidth={1.75}
-                      strokeLinecap="round"
-                      paths={SHEET_CLOSE_PATHS}
-                      ariaHidden
-                    />
-                  }
+                  icon={<KgxIcon name="close" size={15} strokeWidth={1.75} />}
                   onClick={() => setOpen(false)}
                 />
               ) : null}

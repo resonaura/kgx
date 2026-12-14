@@ -2,7 +2,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { useEffect, useMemo, useRef } from 'react';
-import { useKazumiGX, useScrollController, type PublicInstance, type StyleDesc } from '@kgx/react';
+import {
+  useKazumiGX,
+  useScrollController,
+  type EventPayload,
+  type PublicInstance,
+  type StyleDesc,
+} from '@kgx/react';
 import type { RenderContext } from '@kgx/host';
 import type { HostScrollViewProps } from '@kgx/host';
 import {
@@ -68,7 +74,6 @@ export function buildKgxScrollViewStyle(
     shadowSizePx,
     edges,
     transitionMs,
-    hideScrollBar,
     overscrollBehavior,
     scrollPolicy,
     scrollId,
@@ -97,9 +102,19 @@ export function buildKgxScrollViewStyle(
     ...baseStyle,
     display: hidden ? 'none' : 'flex',
     flexDirection: baseStyle.flexDirection ?? (orientation === 'horizontal' ? 'row' : 'column'),
-    overflowX: orientation === 'horizontal' ? 'scroll' : 'hidden',
-    overflowY: orientation === 'horizontal' ? 'hidden' : 'scroll',
-    ...(hideScrollBar ? { scrollbarColor: undefined } : {}),
+    overflowX:
+      props.scrollPolicy === 'both'
+        ? (baseStyle.overflowX ?? 'scroll')
+        : orientation === 'horizontal'
+          ? 'scroll'
+          : 'hidden',
+    overflowY:
+      props.scrollPolicy === 'both'
+        ? (baseStyle.overflowY ?? 'scroll')
+        : orientation === 'horizontal'
+          ? 'hidden'
+          : 'scroll',
+    scrollbarColor: undefined,
     overscrollBehavior: overscrollBehavior ?? 'contain',
     scrollPolicy: scrollPolicy ?? (orientation === 'horizontal' ? 'horizontal' : 'vertical'),
     scrollId: resolvedScrollId ?? scrollId ?? id,
@@ -121,6 +136,7 @@ export function KgxScrollView({
   const { renderer } = useKazumiGX();
   const controller = useScrollController(scrollId ?? id);
   const divRef = useRef<PublicInstance | null>(null);
+  const lastOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reducedMotionRef = useRef(context.viewport.reducedMotion);
@@ -149,6 +165,25 @@ export function KgxScrollView({
   );
 
   const handle = useMemo<KgxScrollHandle>(() => {
+    const applyNativeScroll = (nx: number, ny: number): void => {
+      lastOffsetRef.current = { x: Math.max(0, -nx), y: Math.max(0, -ny) };
+      if (controller.scrollTo(nx, ny)) return;
+      const elementId = divRef.current?.id;
+      if (elementId !== undefined) renderer?.scrollTo?.(elementId, nx, ny);
+    };
+
+    const readFallbackOffsets = (): { x: number; y: number } => {
+      const elementId = divRef.current?.id;
+      const nativeOff = elementId !== undefined ? renderer?.getScrollOffset?.(elementId) : null;
+      if (Array.isArray(nativeOff) && nativeOff.length >= 2) {
+        return {
+          x: Math.max(0, -(Number(nativeOff[0]) || 0)),
+          y: Math.max(0, -(Number(nativeOff[1]) || 0)),
+        };
+      }
+      return lastOffsetRef.current;
+    };
+
     const scrollTo = (optionsOrLeft: KgxScrollToOptions | number, topArg?: number): void => {
       cancelAnimation();
       const opts: KgxScrollToOptions =
@@ -157,8 +192,9 @@ export function KgxScrollView({
           : optionsOrLeft;
 
       const state = controller.getState();
-      const currentLeft = Math.max(0, -(state?.offsetX ?? 0));
-      const currentTop = Math.max(0, -(state?.offsetY ?? 0));
+      const fallbackOff = state ? null : readFallbackOffsets();
+      const currentLeft = state ? Math.max(0, -(state.offsetX ?? 0)) : (fallbackOff?.x ?? 0);
+      const currentTop = state ? Math.max(0, -(state.offsetY ?? 0)) : (fallbackOff?.y ?? 0);
       const maxX = state?.maxX ?? Number.POSITIVE_INFINITY;
       const maxY = state?.maxY ?? Number.POSITIVE_INFINITY;
       const rawLeft = opts.left !== undefined ? Math.max(0, opts.left) : currentLeft;
@@ -170,7 +206,7 @@ export function KgxScrollView({
       const dx = targetLeft - currentLeft;
       const dy = targetTop - currentTop;
       if (!smooth || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) {
-        controller.scrollTo(toNativeScrollCoord(targetLeft), toNativeScrollCoord(targetTop));
+        applyNativeScroll(toNativeScrollCoord(targetLeft), toNativeScrollCoord(targetTop));
         emitKgxScroll();
         return;
       }
@@ -180,7 +216,7 @@ export function KgxScrollView({
         const elapsed = Date.now() - startAt;
         const progress = Math.min(1, elapsed / SMOOTH_SCROLL_MS);
         const eased = 1 - (1 - progress) ** 3;
-        controller.scrollTo(
+        applyNativeScroll(
           toNativeScrollCoord(currentLeft + dx * eased),
           toNativeScrollCoord(currentTop + dy * eased),
         );
@@ -260,16 +296,24 @@ export function KgxScrollView({
     return {
       scrollTo,
       get scrollLeft() {
-        return Math.max(0, -(controller.getState()?.offsetX ?? 0));
+        const state = controller.getState();
+        return state ? Math.max(0, -(state.offsetX ?? 0)) : readFallbackOffsets().x;
       },
       get scrollTop() {
-        return Math.max(0, -(controller.getState()?.offsetY ?? 0));
+        const state = controller.getState();
+        return state ? Math.max(0, -(state.offsetY ?? 0)) : readFallbackOffsets().y;
       },
       get clientWidth() {
-        return controller.getState()?.viewportWidth ?? 0;
+        const state = controller.getState();
+        if (state) return state.viewportWidth ?? 0;
+        const id = divRef.current?.id;
+        return id !== undefined ? (renderer?.getElementBounds?.(id)?.width ?? 0) : 0;
       },
       get clientHeight() {
-        return controller.getState()?.viewportHeight ?? 0;
+        const state = controller.getState();
+        if (state) return state.viewportHeight ?? 0;
+        const id = divRef.current?.id;
+        return id !== undefined ? (renderer?.getElementBounds?.(id)?.height ?? 0) : 0;
       },
       get scrollWidth() {
         return controller.getState()?.contentWidth ?? 0;
@@ -295,7 +339,13 @@ export function KgxScrollView({
       testId={id}
       role={role}
       aria-label={ariaLabel}
-      onScrollChange={() => {
+      onScrollChange={(event: EventPayload) => {
+        if (typeof event.scrollX === 'number' || typeof event.scrollY === 'number') {
+          lastOffsetRef.current = {
+            x: Math.max(0, -(event.scrollX ?? 0)),
+            y: Math.max(0, -(event.scrollY ?? 0)),
+          };
+        }
         emitKgxScroll();
         onScroll?.();
       }}

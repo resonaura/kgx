@@ -352,6 +352,6 @@ fn eval_paint_axes(
     if !px && !py {
         return (false, false);
     }
-    let (bx, by) = bounds_range_translatable_axes(bounds_range, bounds, mask.bounds);
+    let (bx, by) = bounds_range_translatable_axes(window, bounds_range, bounds, mask.bounds);
     (px && bx, py && by)
 }

@@ -12,10 +12,18 @@ use crate::renderer::UiCommand;
 
 #[cfg(target_os = "macos")]
 impl KazumiGXRenderer {
+    fn ensure_window_initialized(&self) -> Result<()> {
+        if !self.is_initialized() {
+            return Err(Error::from_reason("KGX window is not initialized"));
+        }
+        Ok(())
+    }
+
     pub(crate) fn update_window<R>(
         &self,
         update: impl FnOnce(&mut KazumiGXView, &mut kgx::Window, &mut kgx::Context<KazumiGXView>) -> R,
     ) -> Result<R> {
+        self.ensure_window_initialized()?;
         super::update_window_raw(&self.window, update).map_err(Error::from_reason)
     }
 
@@ -24,10 +32,12 @@ impl KazumiGXRenderer {
         &self,
         update: impl FnOnce(&mut kgx::Window, &mut kgx::App) -> R,
     ) -> Result<R> {
+        self.ensure_window_initialized()?;
         super::update_window_without_view_raw(&self.window, update).map_err(Error::from_reason)
     }
 
     pub(crate) fn invalidate_window(&self) -> Result<()> {
+        self.ensure_window_initialized()?;
         super::invalidate_window_raw(&self.window).map_err(Error::from_reason)
     }
 }
@@ -48,7 +58,9 @@ impl KazumiGXRenderer {
             }
             self.send_ui_command(UiCommand::UpdateApp(Box::new(|cx| {
                 for window in cx.windows() {
-                    window.update(cx, |_, window, _| window.remove_window()).ok();
+                    window
+                        .update(cx, |_, window, _| window.remove_window())
+                        .ok();
                 }
             })))?;
             return Ok(true);
@@ -59,7 +71,9 @@ impl KazumiGXRenderer {
             target_os = "linux",
             target_os = "freebsd"
         )))]
-        Err(Error::from_reason("This operating system has no KGX windows"))
+        Err(Error::from_reason(
+            "This operating system has no KGX windows",
+        ))
     }
 
     /// Whether this renderer's window is open: false before `init` and after it closed, by the

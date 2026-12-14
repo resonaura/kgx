@@ -2,10 +2,13 @@
 // One exported React component → its catalogue entry: values, events, slots, ref methods, and
 // the props only TypeScript can set.
 import type { Project, Signature, Symbol as TsSymbol, Type } from 'typescript/unstable/sync';
+import { conditionalView } from './variants.js';
 import { destructuredDefaults, type AstApi } from './defaults.js';
 import { isPlatformDeclaration, type TypeMapper, type TypeScriptApi } from './idl.js';
 import type {
   ComponentSpec,
+  ComponentVariant,
+  JsonValue,
   EventSpec,
   Field,
   MethodSpec,
@@ -47,13 +50,30 @@ export class ComponentReader {
     const checker = this.#checker;
     const declaration = target.valueDeclaration?.resolve(this.#project);
     const defaults = destructuredDefaults(this.#ast, declaration);
+    const propsType =
+      signature.parameters.length > 0 ? checker.getParameterType(signature, 0) : undefined;
+    const common = this.#shape(propsType, defaults);
+    const variants = propsType?.isUnionType()
+      ? propsType.getTypes().map((type) => this.#shape(type, defaults))
+      : undefined;
+    const doc = checker.getDocumentationCommentOfSymbol(target);
+    return {
+      name,
+      package: packageName,
+      aliases: [],
+      ...(doc ? { doc } : {}),
+      ...(variants ? conditionalView(common, variants) : common),
+      ...(variants ? { variants } : {}),
+    };
+  }
+
+  #shape(propsType: Type | undefined, defaults: ReadonlyMap<string, JsonValue>): ComponentVariant {
+    const checker = this.#checker;
     const props: Field[] = [];
     const events: EventSpec[] = [];
     const slots: SlotSpec[] = [];
     const typescriptOnly: TypeScriptOnly[] = [];
     let methods: MethodSpec[] = [];
-    const propsType =
-      signature.parameters.length > 0 ? checker.getParameterType(signature, 0) : undefined;
     for (const property of propsType ? checker.getPropertiesOfType(propsType) : []) {
       const optional = (property.flags & this.#ts.SymbolFlags.Optional) !== 0;
       const doc = checker.getDocumentationCommentOfSymbol(property);
@@ -94,12 +114,7 @@ export class ComponentReader {
       const value = defaults.get(property.name);
       props.push(value === undefined ? field : { ...field, default: value });
     }
-    const doc = checker.getDocumentationCommentOfSymbol(target);
     return {
-      name,
-      package: packageName,
-      aliases: [],
-      ...(doc ? { doc } : {}),
       props,
       events,
       slots,

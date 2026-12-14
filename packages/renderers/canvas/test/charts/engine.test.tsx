@@ -19,6 +19,7 @@ import {
   type KgxChartSpec,
 } from './kit.js';
 import { createNativeCanvas } from '../../src/element.js';
+import { NODE_CANVAS_BACKEND } from '../../src/node.js';
 
 const NOW = Date.UTC(2026, 11, 6, 18, 0, 0);
 const HOUR = 3_600_000;
@@ -309,7 +310,7 @@ describe('Haus Charts Engine — Core, Decimation, Smoothing, Themes & Renderers
       },
     ];
 
-    const canvas = createNativeCanvas(480, 220);
+    const canvas = createNativeCanvas(480, 220, NODE_CANVAS_BACKEND);
 
     for (const spec of specs) {
       const scene = buildChartScene(spec, {

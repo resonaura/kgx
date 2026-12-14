@@ -178,6 +178,22 @@ export interface ChartCircularData {
   readonly showSliceLabels?: boolean;
 }
 
+/** A proportional series in a nested circular chart; radius ratios use the chart's radius. */
+export interface ChartCircularRing extends Omit<ChartCircularData, 'centerLabel' | 'centerValue'> {
+  readonly id: string;
+  readonly label?: string;
+  /** Defaults to evenly spaced bands, ordered from inside to outside. */
+  readonly outerRadiusRatio?: number;
+}
+
+export interface ChartCircularRingsData {
+  readonly rings: readonly ChartCircularRing[];
+  readonly unit?: string;
+}
+
+/** Existing single-series data remains unchanged; rings describe independent series. */
+export type ChartCircularInput = ChartCircularData | ChartCircularRingsData;
+
 export interface ChartScatterPoint {
   readonly x: number;
   readonly y: number;
@@ -375,7 +391,7 @@ export type KgxChartSpec =
     })
   | (ChartBaseOptions & {
       readonly kind: 'pie' | 'donut';
-      readonly circular: ChartCircularData;
+      readonly circular: ChartCircularInput;
     })
   | (ChartBaseOptions & {
       readonly kind: 'scatter' | 'bubble';

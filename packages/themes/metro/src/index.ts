@@ -8,6 +8,7 @@ import {
   buttonContract,
   cardContract,
   inputContract,
+  scrollbarContract,
   switchContract,
   windowContract,
 } from '@kgx/contracts';
@@ -135,6 +136,24 @@ export const metro = extendTheme(base, {
           typography: { fontFamily: 'display', size: 15, color: colorToken('accentForeground') },
         }),
         decoration: slot.disabled,
+      },
+    }),
+    ...defineComponentRecipe(scrollbarContract, {
+      slots: {
+        track: slot.style({
+          corners: square,
+          material: solid(colorToken('surfaceSecondary', 0.45)),
+        }),
+        thumb: slot.style({ corners: square, material: solid(colorToken('textMuted', 0.65)) }),
+        decoration: slot.disabled,
+      },
+      variantSlots: {
+        state: {
+          hover: { thumb: slot.style({ corners: square, material: solid(colorToken('accent')) }) },
+          active: {
+            thumb: slot.style({ corners: square, material: solid(colorToken('textPrimary')) }),
+          },
+        },
       },
     }),
   },

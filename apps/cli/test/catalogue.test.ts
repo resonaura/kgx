@@ -23,9 +23,54 @@ const prop = (name: string) => card.props.find((entry) => entry.name === name);
 describe('kgx catalogue', () => {
   it('finds the components a package exports, once each, with their other names', () => {
     expect(catalogue.packages).toEqual([{ name: '@fixture/kit', version: '1.2.3' }]);
-    expect(catalogue.components.map((component) => component.name)).toEqual(['Card', 'EngineView']);
+    expect(catalogue.components.map((component) => component.name)).toEqual([
+      'CallbackView',
+      'Card',
+      'EngineView',
+      'VariantView',
+    ]);
     expect(card.aliases).toEqual(['KgxCard']);
     expect(card.doc).toBe('A card.');
+  });
+
+  it('preserves branch data and requirements for union component props', () => {
+    const component = catalogue.components.find((entry) => entry.name === 'VariantView');
+    expect(component?.props.find((field) => field.name === 'series')).toMatchObject({
+      optional: true,
+      type: { kind: 'list' },
+    });
+    expect(component?.props.find((field) => field.name === 'circular')).toMatchObject({
+      optional: true,
+    });
+    expect(component?.props.find((field) => field.name === 'title')).toMatchObject({
+      optional: false,
+    });
+    expect(component?.variants).toHaveLength(3);
+    const line = component?.variants?.find((variant) =>
+      variant.props.some(
+        (field) =>
+          field.name === 'kind' && field.type.kind === 'literal' && field.type.value === 'line',
+      ),
+    );
+    expect(line?.props.find((field) => field.name === 'series')).toMatchObject({ optional: false });
+    expect(line?.props.some((field) => field.name === 'circular')).toBe(false);
+    expect(line?.events.map((event) => event.name)).toEqual(['onSelect']);
+    expect(component?.available).toBe(false);
+    expect(component?.variants?.filter((variant) => !variant.available)).toHaveLength(1);
+    expect(coverageReport(catalogue)).toContain(
+      '| VariantView | @fixture/kit | `engine`: an instance of the class Engine |',
+    );
+  });
+
+  it('preserves conflicting callback payloads in their branches without misclassifying functions as value props', () => {
+    const component = catalogue.components.find((entry) => entry.name === 'CallbackView');
+    expect(component?.props.some((field) => field.name === 'onChange')).toBe(false);
+    expect(component?.events.some((event) => event.name === 'onChange')).toBe(false);
+    expect(component?.available).toBe(true);
+    expect(component?.variants).toHaveLength(2);
+    expect(
+      component?.variants?.map((variant) => variant.events[0]?.payload[0]?.type.kind).sort(),
+    ).toEqual(['number', 'string']);
   });
 
   it('describes values with named types, literal defaults and docs', () => {

@@ -354,6 +354,9 @@ impl ViewportCache {
         focus_handles: &HashMap<u64, FocusHandle>,
     ) -> Option<kgx::AnyElement> {
         let cached = self.boxes.get(&child.id)?.clone();
+        if std::env::var_os("KGX_DBG").is_some() && matches!(child.id, 906 | 907 | 908 | 1034 | 1035 | 1036) {
+            eprintln!("DBG_PH child={} cached_size={:?} origin={:?}", child.id, cached.size, cached.content_origin);
+        }
         self.culled_roots_this_frame.insert(cached.scroll_root_id);
         let style = placeholder_style(child.style.as_deref(), cached.size);
         let handles = if cached.contains_focusable {

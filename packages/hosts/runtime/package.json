@@ -10,6 +10,16 @@
       "types": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./src/node/bundle.ts",
+      "development": "./src/node/bundle.ts",
+      "default": "./dist/node/bundle.js"
+    },
+    "./stdio": {
+      "types": "./src/node/stdio.ts",
+      "development": "./src/node/stdio.ts",
+      "default": "./dist/node/stdio.js"
     }
   },
   "files": [
@@ -18,19 +28,24 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "check:ports": "node verify/ports.ts",
+    "build:bundle": "node build/bundle.ts",
+    "check:bundle": "pnpm build && pnpm build:bundle && node verify/bundle.ts",
+    "check:stdio": "pnpm build && pnpm build:bundle && node verify/stdio.ts",
+    "check:conformance": "pnpm build && pnpm build:bundle && node verify/conformance.ts",
+    "check:charts": "pnpm --filter @kgx/charts build && pnpm build && pnpm build:bundle && node verify/charts.ts"
   },
   "devDependencies": {
-    "@kgx/app": "workspace:*",
     "@kgx/renderer-dom": "workspace:*",
-    "@kgx/ui": "workspace:*",
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
     "happy-dom": "^21.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "@napi-rs/canvas": "^1.2.1"
   },
   "peerDependencies": {
     "react": ">=19"
@@ -42,7 +57,24 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./node": {
+        "types": "./dist/node/bundle.d.ts",
+        "default": "./dist/node/bundle.js"
+      },
+      "./stdio": {
+        "types": "./dist/node/stdio.d.ts",
+        "default": "./dist/node/stdio.js"
       }
     }
+  },
+  "dependencies": {
+    "@kgx/app": "workspace:*",
+    "@kgx/charts": "workspace:*",
+    "@kgx/react": "workspace:*",
+    "@kgx/renderer-canvas": "workspace:*",
+    "@kgx/renderer-native": "workspace:*",
+    "@kgx/terminal": "workspace:*",
+    "@kgx/ui": "workspace:*"
   }
 }

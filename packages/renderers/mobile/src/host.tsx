@@ -281,8 +281,18 @@ function NativeImperativeMotionBox({
 
 export const REACT_NATIVE_CONTENT_HOST: UiContentHost = {
   renderGlassRim: () => null,
-  renderDivider: ({ id, style }, context) => (
-    <View nativeID={id} style={styleFor(style, context)} />
+  renderDivider: ({ id, style, isDecorative }, context) => (
+    <View
+      nativeID={id}
+      style={styleFor(style, context)}
+      role={isDecorative === undefined ? undefined : isDecorative ? 'none' : 'separator'}
+      accessible={isDecorative === undefined ? undefined : !isDecorative}
+      aria-hidden={isDecorative || undefined}
+      accessibilityElementsHidden={isDecorative}
+      importantForAccessibility={
+        isDecorative === undefined ? undefined : isDecorative ? 'no-hide-descendants' : 'auto'
+      }
+    />
   ),
   renderBox: (boxProps, context) => {
     if (boxProps.motionLayerRef) {

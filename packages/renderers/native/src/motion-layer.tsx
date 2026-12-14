@@ -98,11 +98,17 @@ export function KgxImperativeMotionBox({
   const sentRef = useRef<Partial<Record<ChannelKey, number>>>({});
   const allocatedRef = useRef<Set<ChannelKey>>(new Set());
   const [boundMask, setBoundMask] = useState(0);
+  const [, setFallbackRev] = useState(0);
   const boundMaskRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     const allocated = allocatedRef.current;
     return () => {
+      if (rafRef.current !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       const r = rendererRef.current;
       if (!r?.configureMotionValue || allocated.size === 0) return;
       for (const ch of allocated) {
@@ -118,6 +124,34 @@ export function KgxImperativeMotionBox({
         const merged: ImperativeLayerValues = { ...stateRef.current, ...next };
         stateRef.current = merged;
         const r = rendererRef.current;
+        const setNativeMotion =
+          typeof r?.setMotionValue === 'function' ? r.setMotionValue.bind(r) : null;
+
+        if (!setNativeMotion) {
+          let changed = false;
+          for (let i = 0; i < CHANNEL_KEYS.length; i++) {
+            const key = CHANNEL_KEYS[i]!;
+            const nextVal = next[key];
+            if (nextVal === undefined || !Number.isFinite(nextVal)) continue;
+            const prevVal = sentRef.current[key];
+            if (prevVal !== undefined && Math.abs(prevVal - nextVal) < 1e-4) continue;
+            sentRef.current[key] = nextVal;
+            changed = true;
+          }
+          if (!changed) return;
+          if (typeof requestAnimationFrame === 'function') {
+            if (rafRef.current === null) {
+              rafRef.current = requestAnimationFrame(() => {
+                rafRef.current = null;
+                setFallbackRev((v) => v + 1);
+              });
+            }
+          } else {
+            setFallbackRev((v) => v + 1);
+          }
+          return;
+        }
+
         let nextMask = boundMaskRef.current;
 
         for (let i = 0; i < CHANNEL_KEYS.length; i++) {
@@ -132,7 +166,7 @@ export function KgxImperativeMotionBox({
           if (prevVal !== undefined && Math.abs(prevVal - nextVal) < 1e-4) continue;
           sentRef.current[key] = nextVal;
           allocatedRef.current.add(key);
-          r?.setMotionValue?.(`${baseId}:${key}`, nextVal);
+          setNativeMotion(`${baseId}:${key}`, nextVal);
         }
 
         if (nextMask !== boundMaskRef.current) {
@@ -145,7 +179,7 @@ export function KgxImperativeMotionBox({
               const initVal = merged[key]!;
               sentRef.current[key] = initVal;
               allocatedRef.current.add(key);
-              r?.setMotionValue?.(`${baseId}:${key}`, initVal);
+              setNativeMotion(`${baseId}:${key}`, initVal);
             }
           }
           boundMaskRef.current = nextMask;
@@ -190,19 +224,21 @@ export function KgxImperativeMotionBox({
 }
 
 /**
- * Native KazumiGX surface-pointer box that registers `onMouseMove` / `onMouseUp`
- * ONLY while a primary mouse press is active on this element, eliminating idle
- * 120Hz NAPI mousemove traffic and `capture_pointer()` across resting controls.
+ * Native KazumiGX surface-pointer box. Registers `onMouseMove` whenever `onPointerMoveEvent`
+ * is provided so the Rust engine attaches `capture_pointer()` on `mouseDown` frame 0 (allowing
+ * drags to continue reliably even after leaving the element's bounds), while ignoring idle
+ * moves before press.
  */
 export function KgxPointerBox({
   boxProps,
   divProps,
+  renderElement,
 }: {
   readonly boxProps: HostBoxProps;
   readonly divProps: Record<string, unknown>;
+  readonly renderElement?: (props: Record<string, unknown>) => React.ReactElement;
 }) {
   const { renderer } = useKazumiGX();
-  const [capturing, setCapturing] = useState(false);
   const capturedRef = useRef(false);
   const explicitCaptureRef = useRef(false);
   const propsRef = useRef(boxProps);
@@ -234,38 +270,32 @@ export function KgxPointerBox({
     };
   };
 
-  return (
-    <div
-      {...divProps}
-      onMouseDown={(event: EventPayload) => {
-        if (event.button !== undefined && event.button !== 0) return;
-        capturedRef.current = true;
-        setCapturing(true);
-        propsRef.current.onPointerDown?.();
-        propsRef.current.onPointerDownEvent?.(toSurfaceEvent(event));
-      }}
-      onMouseMove={
-        capturing
-          ? (event: EventPayload) => {
-              if (!capturedRef.current && event.pressedButton !== 0) return;
-              propsRef.current.onPointerMoveEvent?.(toSurfaceEvent(event));
-            }
-          : undefined
-      }
-      onMouseUp={(event: EventPayload) => {
-        if (!capturedRef.current) return;
-        capturedRef.current = false;
-        explicitCaptureRef.current = false;
-        setCapturing(false);
-        propsRef.current.onPointerUpEvent?.(toSurfaceEvent(event));
-      }}
-      onMouseLeave={
-        boxProps.onPointerLeave
-          ? () => {
-              propsRef.current.onPointerLeave?.();
-            }
-          : undefined
-      }
-    />
-  );
+  const hasMove = Boolean(boxProps.onPointerMoveEvent);
+  const mergedProps: Record<string, unknown> = {
+    ...divProps,
+    onMouseDown: (event: EventPayload) => {
+      if (event.button !== undefined && event.button !== 0) return;
+      capturedRef.current = true;
+      propsRef.current.onPointerDown?.();
+      propsRef.current.onPointerDownEvent?.(toSurfaceEvent(event));
+    },
+    onMouseMove: hasMove
+      ? (event: EventPayload) => {
+          if (!capturedRef.current) return;
+          propsRef.current.onPointerMoveEvent?.(toSurfaceEvent(event));
+        }
+      : undefined,
+    onMouseUp: (event: EventPayload) => {
+      if (!capturedRef.current) return;
+      capturedRef.current = false;
+      explicitCaptureRef.current = false;
+      propsRef.current.onPointerUpEvent?.(toSurfaceEvent(event));
+    },
+    onMouseLeave: boxProps.onPointerLeave
+      ? () => {
+          propsRef.current.onPointerLeave?.();
+        }
+      : undefined,
+  };
+  return renderElement ? renderElement(mergedProps) : <div {...mergedProps} />;
 }

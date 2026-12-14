@@ -11,6 +11,7 @@ import {
   menuContract,
   popoverContract,
   progressContract,
+  scrollbarContract,
   segmentedContract,
   selectContract,
   sheetContract,
@@ -82,6 +83,21 @@ export function classicKit(b: ClassicBevel) {
     ...defineComponentRecipe(sidebarContract, {
       slots: { surface: panel },
       variantSlots: { state: { active: { item: picked } } },
+    }),
+    ...defineComponentRecipe(scrollbarContract, {
+      slots: { track: well, thumb: pressable },
+      variantSlots: {
+        state: {
+          hover: { thumb: pressable },
+          active: {
+            thumb: slot.style({
+              material: new SolidMaterial(b.selection),
+              shadows: b.raised,
+              corners: b.square,
+            }),
+          },
+        },
+      },
     }),
   };
 }

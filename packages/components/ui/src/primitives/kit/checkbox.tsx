@@ -9,11 +9,11 @@ import * as React from 'react';
 import { colorToken, corners, insets, px, transparentColor, type ColorValue } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
-import { resolveColorToCss } from '@kgx/host';
 import { resolveCapsuleThumbColor } from '../../styles/controls.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
-import { Box, Pressable, Row, Text, VectorGraphic } from '../elements.js';
+import { Box, Pressable, Row, Text } from '../elements.js';
+import { KgxIcon } from '../icons/lucide.js';
 import { useControllable } from './controllable.js';
 import { designCheckbox } from '../../design/checkbox.js';
 
@@ -31,9 +31,6 @@ export interface CheckboxProps {
   readonly onChange?: (checked: boolean) => void;
   readonly onCheckedChange?: (checked: boolean) => void;
 }
-
-const CHECK_PATH = [{ d: 'm3.5 8.5 3 3 6-7' }] as const;
-const INDETERMINATE_PATH = [{ d: 'M4 8h8' }] as const;
 
 export function Checkbox({
   id,
@@ -99,7 +96,6 @@ export function Checkbox({
       })
     : undefined;
   const glyphColor = designed ? designed.glyph : resolveCapsuleThumbColor(accentColor, theme);
-  const glyphStroke = resolveColorToCss(glyphColor, theme, false);
 
   const box = (
     <Pressable
@@ -147,18 +143,11 @@ export function Checkbox({
       )}
     >
       {active && (
-        <VectorGraphic
-          viewWidth={16}
-          viewHeight={16}
-          width={12}
-          height={12}
-          stroke={glyphStroke}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          paths={indeterminate ? INDETERMINATE_PATH : CHECK_PATH}
-          style={{ typography: { color: glyphColor } }}
-          ariaHidden
+        <KgxIcon
+          name={indeterminate ? 'minus' : 'check'}
+          size={12}
+          strokeWidth={2.25}
+          color={glyphColor}
         />
       )}
     </Pressable>

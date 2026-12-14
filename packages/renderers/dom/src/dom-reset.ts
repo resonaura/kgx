@@ -109,16 +109,50 @@ export const KGX_DOM_PLACEHOLDER_CSS =
 export const KGX_DOM_PULSE_CSS =
   '@keyframes kgx-shadow-pulse { from { box-shadow: var(--kgx-pulse-from); } to { box-shadow: var(--kgx-pulse-to); } }';
 
+const SCROLLBAR_STYLE_ATTR = 'data-kgx-scrollbar-css';
+
+/** KGX addition: hide native browser scrollbars and animate custom scrollbar pills smoothly. */
+export const KGX_DOM_SCROLLBAR_CSS = `:where([data-kgx-scroll-viewport='true'], [data-kgx-kind='scroll']) {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+:where([data-kgx-scroll-viewport='true'], [data-kgx-kind='scroll'])::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+:where([data-kgx-kind='scrollbar-thumb-pill'], [data-kgx-kind='scrollbar-track']) {
+  transition: width 180ms cubic-bezier(0.22, 1, 0.36, 1), height 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :where([data-kgx-kind='scrollbar-thumb-pill'], [data-kgx-kind='scrollbar-track']) {
+    transition: none;
+  }
+}`;
+
 /** What `ensureDomResetStyle` injects: the Haus reset, then KGX additions. */
 export const DOM_RESET_STYLESHEET = `${KGX_DOM_RESET_CSS}\n${KGX_DOM_PLACEHOLDER_CSS}\n${KGX_DOM_PULSE_CSS}`;
+
+/** Idempotently appends the custom-scrollbar native-hiding stylesheet into `<head>`. */
+export function ensureDomScrollbarStyle(doc?: Document): void {
+  const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
+  if (!targetDoc?.head) return;
+  if (targetDoc.head.querySelector(`style[${SCROLLBAR_STYLE_ATTR}]`)) return;
+  const style = targetDoc.createElement('style');
+  style.setAttribute(SCROLLBAR_STYLE_ATTR, '1');
+  style.textContent = KGX_DOM_SCROLLBAR_CSS;
+  targetDoc.head.append(style);
+}
 
 /** Idempotently prepends the zero-specificity `@kgx/ui` DOM tag reset into `<head>`. */
 export function ensureDomResetStyle(doc?: Document): void {
   const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
   if (!targetDoc?.head) return;
-  if (targetDoc.head.querySelector(`style[${RESET_STYLE_ATTR}]`)) return;
-  const style = targetDoc.createElement('style');
-  style.setAttribute(RESET_STYLE_ATTR, '1');
-  style.textContent = DOM_RESET_STYLESHEET;
-  targetDoc.head.prepend(style);
+  if (!targetDoc.head.querySelector(`style[${RESET_STYLE_ATTR}]`)) {
+    const style = targetDoc.createElement('style');
+    style.setAttribute(RESET_STYLE_ATTR, '1');
+    style.textContent = DOM_RESET_STYLESHEET;
+    targetDoc.head.prepend(style);
+  }
+  ensureDomScrollbarStyle(targetDoc);
 }

@@ -10,7 +10,7 @@ import type { ControlSize } from '../../tokens/controls.js';
 
 export const ModalControlSizeContext = React.createContext<ControlSize | undefined>(undefined);
 export const GlassWithinContext = React.createContext<boolean>(false);
-export const ButtonGroupContext = React.createContext<boolean>(false);
+export { ButtonGroupContext } from './button/context.js';
 
 export function useControlSize(explicit?: ControlSize, fallback: ControlSize = 'md'): ControlSize {
   const modalSize = React.useContext(ModalControlSizeContext);

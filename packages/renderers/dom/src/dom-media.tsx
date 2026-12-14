@@ -38,12 +38,16 @@ function renderPathElement(
       ref={entry.pathRef as React.Ref<SVGPathElement> | undefined}
       d={entry.d}
       fill={fill}
+      fillRule={entry.fillRule}
+      clipRule={entry.clipRule}
       stroke={entry.stroke}
       strokeWidth={entry.strokeWidth}
       strokeLinecap={entry.strokeLinecap}
       strokeLinejoin={entry.strokeLinejoin}
+      strokeMiterlimit={entry.strokeMiterlimit}
       vectorEffect={entry.vectorEffect}
       opacity={entry.opacity}
+      transform={entry.transform}
       className={entry.className}
     />
   );
@@ -118,6 +122,11 @@ export function DomVector({
       ry={rect.ry}
       fill={rect.fill}
       stroke={rect.stroke}
+      strokeWidth={rect.strokeWidth}
+      strokeLinecap={rect.strokeLinecap}
+      strokeLinejoin={rect.strokeLinejoin}
+      opacity={rect.opacity}
+      transform={rect.transform}
       className={rect.className}
       clipPath={rect.clipPathId ? `url(#${rect.clipPathId})` : undefined}
       style={rect.styleWidth !== undefined ? { width: rect.styleWidth } : undefined}
@@ -135,6 +144,9 @@ export function DomVector({
             r={c.r}
             fill={c.fill}
             stroke={c.stroke}
+            strokeWidth={c.strokeWidth}
+            strokeLinecap={c.strokeLinecap}
+            strokeLinejoin={c.strokeLinejoin}
             transform={c.transform}
             strokeDasharray={c.strokeDasharray}
             strokeDashoffset={c.strokeDashoffset}
@@ -152,6 +164,9 @@ export function DomVector({
           r={c.r}
           fill={c.fill}
           stroke={c.stroke}
+          strokeWidth={c.strokeWidth}
+          strokeLinecap={c.strokeLinecap}
+          strokeLinejoin={c.strokeLinejoin}
           transform={c.transform}
           strokeDasharray={c.strokeDasharray}
           strokeDashoffset={c.strokeDashoffset}
@@ -301,6 +316,11 @@ export function DomVector({
           x2={line.x2}
           y1={line.y1}
           y2={line.y2}
+          stroke={line.stroke}
+          strokeWidth={line.strokeWidth}
+          strokeLinecap={line.strokeLinecap}
+          strokeLinejoin={line.strokeLinejoin}
+          opacity={line.opacity}
           className={line.className}
         />
       ))}

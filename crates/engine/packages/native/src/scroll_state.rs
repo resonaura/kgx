@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 #[cfg(feature = "napi-binding")]
 use napi_derive::napi;
@@ -62,26 +63,34 @@ struct ScrollEntry {
 }
 
 #[derive(Default)]
-struct ScrollRegistry {
+struct ScrollRegistryState {
     by_element: HashMap<u64, ScrollEntry>,
     id_to_element: HashMap<String, u64>,
 }
 
-thread_local! {
-    static SCROLL_REGISTRY: RefCell<ScrollRegistry> = RefCell::new(ScrollRegistry::default());
+/// Shared by a view, its build contexts and paint callbacks; dropped with that view.
+#[derive(Clone, Default)]
+pub(crate) struct ScrollRegistry(Rc<RefCell<ScrollRegistryState>>);
+
+impl ScrollRegistry {
+    fn with<R>(&self, read: impl FnOnce(&RefCell<ScrollRegistryState>) -> R) -> R {
+        read(&self.0)
+    }
 }
 
 const SCROLL_ACTIVE_WINDOW_MS: u128 = 120;
 
-pub(crate) fn prune_scroll_registry(active_ids: &HashSet<u64>) {
-    SCROLL_REGISTRY.with(|cell| {
+pub(crate) fn prune_scroll_registry(registry: &ScrollRegistry, active_ids: &HashSet<u64>) {
+    registry.with(|cell| {
         let mut reg = cell.borrow_mut();
         reg.by_element.retain(|id, _| active_ids.contains(id));
-        reg.id_to_element.retain(|_, elem_id| active_ids.contains(elem_id));
+        reg.id_to_element
+            .retain(|_, elem_id| active_ids.contains(elem_id));
     });
 }
 
 pub(crate) fn update_scroll_state(
+    registry: &ScrollRegistry,
     element_id: u64,
     scroll_id: Option<&str>,
     handle: &kgx::ScrollHandle,
@@ -111,7 +120,7 @@ pub(crate) fn update_scroll_state(
         0.0
     };
 
-    SCROLL_REGISTRY.with(|cell| {
+    registry.with(|cell| {
         let mut reg = cell.borrow_mut();
 
         let (prev_off, prev_time, prev_scroll_id) = reg
@@ -141,7 +150,8 @@ pub(crate) fn update_scroll_state(
         } else if moved {
             (0.0, 0.0, now, true)
         } else {
-            let still_active = now.saturating_duration_since(prev_time).as_millis() <= SCROLL_ACTIVE_WINDOW_MS;
+            let still_active =
+                now.saturating_duration_since(prev_time).as_millis() <= SCROLL_ACTIVE_WINDOW_MS;
             (0.0, 0.0, prev_time, still_active)
         };
 
@@ -182,8 +192,11 @@ pub(crate) fn update_scroll_state(
     });
 }
 
-pub(crate) fn get_scroll_state_by_id(scroll_id: &str) -> Option<NativeScrollState> {
-    SCROLL_REGISTRY.with(|cell| {
+pub(crate) fn get_scroll_state_by_id(
+    registry: &ScrollRegistry,
+    scroll_id: &str,
+) -> Option<NativeScrollState> {
+    registry.with(|cell| {
         let reg = cell.borrow();
         let elem_id = reg.id_to_element.get(scroll_id)?;
         let entry = reg.by_element.get(elem_id)?;
@@ -211,8 +224,16 @@ pub(crate) fn get_scroll_state_by_id(scroll_id: &str) -> Option<NativeScrollStat
         state.offset_y = off_y;
         state.max_x = max_x;
         state.max_y = max_y;
-        state.progress_x = if max_x > 0.5 { (sx / max_x).clamp(0.0, 1.0) } else { 0.0 };
-        state.progress_y = if max_y > 0.5 { (sy / max_y).clamp(0.0, 1.0) } else { 0.0 };
+        state.progress_x = if max_x > 0.5 {
+            (sx / max_x).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        state.progress_y = if max_y > 0.5 {
+            (sy / max_y).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         state.can_scroll_top = sy > 0.5;
         state.can_scroll_bottom = (max_y - sy) > 0.5;
         state.can_scroll_left = sx > 0.5;
@@ -221,8 +242,8 @@ pub(crate) fn get_scroll_state_by_id(scroll_id: &str) -> Option<NativeScrollStat
     })
 }
 
-pub(crate) fn scroll_to_by_id(scroll_id: &str, x: f64, y: f64) -> bool {
-    SCROLL_REGISTRY.with(|cell| {
+pub(crate) fn scroll_to_by_id(registry: &ScrollRegistry, scroll_id: &str, x: f64, y: f64) -> bool {
+    registry.with(|cell| {
         let reg = cell.borrow();
         let Some(elem_id) = reg.id_to_element.get(scroll_id) else {
             return false;
@@ -250,10 +271,34 @@ fn read_metric(state: &NativeScrollState, metric: &str) -> f64 {
         "maxX" => state.max_x,
         "velocityY" => state.velocity_y,
         "velocityX" => state.velocity_x,
-        "canScrollTop" => if state.can_scroll_top { 1.0 } else { 0.0 },
-        "canScrollBottom" => if state.can_scroll_bottom { 1.0 } else { 0.0 },
-        "canScrollLeft" => if state.can_scroll_left { 1.0 } else { 0.0 },
-        "canScrollRight" => if state.can_scroll_right { 1.0 } else { 0.0 },
+        "canScrollTop" => {
+            if state.can_scroll_top {
+                1.0
+            } else {
+                0.0
+            }
+        }
+        "canScrollBottom" => {
+            if state.can_scroll_bottom {
+                1.0
+            } else {
+                0.0
+            }
+        }
+        "canScrollLeft" => {
+            if state.can_scroll_left {
+                1.0
+            } else {
+                0.0
+            }
+        }
+        "canScrollRight" => {
+            if state.can_scroll_right {
+                1.0
+            } else {
+                0.0
+            }
+        }
         "topShadowOpacity" => state.top_shadow_opacity,
         "bottomShadowOpacity" => state.bottom_shadow_opacity,
         "leftShadowOpacity" => state.left_shadow_opacity,
@@ -265,7 +310,11 @@ fn read_metric(state: &NativeScrollState, metric: &str) -> f64 {
 fn interpolate(value: f64, input: [f64; 2], output: [f64; 2], clamp: bool) -> f64 {
     let span = input[1] - input[0];
     let mut t = if span.abs() < 1e-9 {
-        if value >= input[1] { 1.0 } else { 0.0 }
+        if value >= input[1] {
+            1.0
+        } else {
+            0.0
+        }
     } else {
         (value - input[0]) / span
     };
@@ -276,11 +325,12 @@ fn interpolate(value: f64, input: [f64; 2], output: [f64; 2], clamp: bool) -> f6
 }
 
 pub(crate) fn apply_scroll_bindings_to_style(
+    registry: &ScrollRegistry,
     style: &mut crate::style::StyleDesc,
     bindings: &[ScrollBindDesc],
 ) {
     for bind in bindings {
-        let state = get_scroll_state_by_id(&bind.source_id).unwrap_or_default();
+        let state = get_scroll_state_by_id(registry, &bind.source_id).unwrap_or_default();
         let raw = read_metric(&state, &bind.metric);
         let mapped = interpolate(
             raw,

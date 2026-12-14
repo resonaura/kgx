@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Checkbox,
+  ICON_PACK_OPTIONS,
   KgxSelect,
   KgxUiProvider,
   SegmentedControl,
@@ -26,6 +27,7 @@ import {
   Toolbar,
   ToolbarTitle,
   type DesignSource,
+  type IconPackId,
 } from '@kgx/ui';
 import { base } from '@kgx/theme-base';
 import { families, themeAppearance } from './themes.js';
@@ -49,6 +51,10 @@ const variantOptions = (['plain', 'filled', 'glass'] as const).map((value) => ({
   value,
   label: value,
 }));
+const iconPackOptions = ICON_PACK_OPTIONS.map((p) => ({
+  value: p.id,
+  label: p.label,
+}));
 
 function useSystemDark(): boolean {
   const query = '(prefers-color-scheme: dark)';
@@ -64,6 +70,7 @@ function useSystemDark(): boolean {
 
 export function Studio() {
   const [themeId, setThemeId] = useState<string>('mizu');
+  const [iconPack, setIconPack] = useState<IconPackId>('lucide');
   const [appearance, setAppearance] = useState<Appearance>('theme');
   const [variant, setVariant] = useState<Variant>('filled');
   const [renderer, setRenderer] = useState<Renderer>('dom');
@@ -75,7 +82,7 @@ export function Studio() {
   const mode = appearance === 'theme' ? themeAppearance(theme) : appearance;
   const viewport = useMemo(() => ({ reducedMotion, highContrast }), [reducedMotion, highContrast]);
   const settings = { appearance, renderer, highContrast, reducedMotion, reducedTransparency };
-  const preview = { design: theme, mode, reducedTransparency, viewport } as const;
+  const preview = { design: theme, mode, reducedTransparency, viewport, iconPack } as const;
 
   return (
     <KgxUiProvider design={base} mode={chromeMode}>
@@ -104,6 +111,17 @@ export function Studio() {
                     value={themeId}
                     options={themeOptions}
                     onChange={setThemeId}
+                  />
+                </SidebarGroupContent>
+              </SidebarSection>
+              <SidebarSection>
+                <SidebarGroupLabel>Icon library</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <KgxSelect
+                    aria-label="Icon library"
+                    value={iconPack}
+                    options={iconPackOptions}
+                    onChange={(v) => setIconPack(v as IconPackId)}
                   />
                 </SidebarGroupContent>
               </SidebarSection>

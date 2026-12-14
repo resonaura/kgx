@@ -8,7 +8,7 @@ import { Select } from './kit/select.js';
 
 import * as React from 'react';
 import { pct, px } from '@kgx/ir';
-import type { UiStyleSpec } from '@kgx/ir';
+import type { ScrollbarStyleSpec, ScrollbarVisibility, UiStyleSpec } from '@kgx/ir';
 import { DEFAULT_SCROLL_SHADOW_SIZE_PX, type ScrollShadowEdge } from '@kgx/host';
 import { dialogStyles, fieldStyles } from '../styles/overlays.js';
 import { composeStyles } from '../styles/sheet.js';
@@ -37,11 +37,9 @@ import {
   Stack,
   Text,
   TextInput,
-  VectorGraphic,
 } from './elements.js';
 import { GlassRim, type GlassRimProps } from './glass-rim.js';
-
-const CLOSE_X_PATHS = [{ d: 'M18 6 6 18' }, { d: 'm6 6 12 12' }] as const;
+import { KgxIcon } from './icons/lucide.js';
 
 export interface KgxScrollAreaProps {
   readonly id?: string;
@@ -51,6 +49,8 @@ export interface KgxScrollAreaProps {
   readonly edges?: readonly ScrollShadowEdge[];
   readonly transitionMs?: number;
   readonly hideScrollBar?: boolean;
+  readonly scrollbarVisibility?: ScrollbarVisibility;
+  readonly scrollbar?: ScrollbarStyleSpec;
   readonly hidden?: boolean;
   readonly isEnabled?: boolean;
   readonly role?: string;
@@ -70,6 +70,8 @@ export function KgxScrollArea({
   edges,
   transitionMs,
   hideScrollBar = false,
+  scrollbarVisibility,
+  scrollbar,
   hidden,
   isEnabled,
   role,
@@ -89,6 +91,8 @@ export function KgxScrollArea({
       edges={edges}
       transitionMs={transitionMs}
       hideScrollBar={hideScrollBar}
+      scrollbarVisibility={scrollbarVisibility}
+      scrollbar={scrollbar}
       hidden={hidden}
       isEnabled={isEnabled}
       role={role}
@@ -201,16 +205,7 @@ export function KgxDialog({
             style={styles.closeButton}
             onActivate={requestClose}
           >
-            <VectorGraphic
-              viewWidth={24}
-              viewHeight={24}
-              width={14}
-              height={14}
-              stroke="currentColor"
-              strokeWidth={2}
-              paths={CLOSE_X_PATHS}
-              ariaHidden
-            />
+            <KgxIcon name="close" size={14} strokeWidth={2} />
           </Pressable>
         </Row>
       </Row>

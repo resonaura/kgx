@@ -18,3 +18,13 @@ export { hostMessage, isValue } from './validate.js';
 export { toValue, toValues } from './values.js';
 export { decodeMessagePack, encodeMessagePack } from './codec/msgpack.js';
 export { decodeJson, encodeJson } from './codec/json.js';
+
+export {
+  DEFAULT_MAX_FRAME_BYTES,
+  FrameError,
+  FrameDecoder,
+  encodeFrame,
+  type FrameErrorCode,
+} from './codec/frame.js';
+
+export { FrameSession } from './session.js';

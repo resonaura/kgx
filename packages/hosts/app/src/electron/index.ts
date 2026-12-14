@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. */
+import { hostCapabilities } from '../port/capabilities.js';
 import { configurePlatform, registerCapabilities } from '../platform.js';
 import {
-  SERVICE_NAMES,
   UnsupportedError,
   type AppHost,
   type ColorScheme,
@@ -294,10 +294,6 @@ export async function createElectronAppHost(
   if (support.lifecycle.supported) await run({ op: 'lifecycle.watchQuit', args: [] });
   if (support.launch.supported) await run({ op: 'launch.watch', args: [] });
   configurePlatform(platform);
-  registerCapabilities({
-    ...Object.fromEntries(SERVICE_NAMES.map((name) => [name, host[name].support.supported])),
-    'files.open': host.dialogs.files?.openSupport.supported ?? false,
-    'files.save': host.dialogs.files?.saveSupport.supported ?? false,
-  });
+  registerCapabilities(hostCapabilities(host));
   return host;
 }

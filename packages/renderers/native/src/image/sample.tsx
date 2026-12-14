@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EventPayload, StyleDesc } from '@kgx/react';
 import type { HostImageProps } from '@kgx/host';
+import { sampleImage } from './backend.js';
 
 export function KgxImage({
   image,
@@ -19,26 +20,9 @@ export function KgxImage({
   useEffect(() => {
     if (!sampling || loaded !== image.src) return;
     let active = true;
-    // Optional peer: loaded only when sampling is requested; when absent, contrast stays unknown.
-    void import('@napi-rs/canvas')
-      .then(async ({ createCanvas, loadImage }) => {
-        const decoded = await loadImage(image.src);
-        if (!active) return;
-        const scale = Math.min(1, 64 / Math.max(decoded.width, decoded.height));
-        const width = Math.max(1, Math.round(decoded.width * scale));
-        const height = Math.max(1, Math.round(decoded.height * scale));
-        const canvas = createCanvas(width, height);
-        const context = canvas.getContext('2d');
-        context.drawImage(decoded, 0, 0, width, height);
-        const pixels = context.getImageData(0, 0, width, height).data;
-        callback.current?.({
-          width,
-          height,
-          sourceWidth: decoded.width,
-          sourceHeight: decoded.height,
-          pixels: new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength),
-          format: 'rgba',
-        });
+    void sampleImage(image.src)
+      .then((sample) => {
+        if (active) callback.current?.(sample);
       })
       .catch(() => {
         // Decoding may fail while a camera is offline (or Skia is not installed); preserve

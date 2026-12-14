@@ -7,7 +7,7 @@
  * flavor napi-rs can build is listed, because `NAPI_RS_NATIVE_LIBRARY_PATH`
  * can point the loader at a WASI artifact this package does not build itself.
  */
-export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1'
+export declare const __napiBindingTarget: "native" | "wasm32-wasi" | "wasm32-wasip1"
 
 /** An update ready to download and install. */
 export declare class AvailableUpdate {
@@ -35,7 +35,7 @@ export declare class AvailableUpdate {
 
 /** The main KGX renderer exposed to Node.js. */
 export declare class KazumiGXRenderer {
-  constructor(eventCallback?: (((err: Error | null, arg: EventPayload) => any)) | undefined | null)
+  constructor(eventCallback?: ((err: Error | null, arg: EventPayload) => any) | undefined | null)
   /** Initialize KGX using the native event-loop architecture for this OS. */
   init(options?: WindowOptions | undefined | null): void
   /**
@@ -212,7 +212,13 @@ export declare class KazumiGXRenderer {
    * Paint packed pixels onto an `<img>` host node. `format` is `"rgba"`
    * (default) or `"bgra"`; BGRA skips the per-pixel swizzle.
    */
-  setImagePixels(elementId: number, width: number, height: number, pixels: Buffer, format?: string | undefined | null): void
+  setImagePixels(
+    elementId: number,
+    width: number,
+    height: number,
+    pixels: Buffer,
+    format?: string | undefined | null,
+  ): void
   /**
    * Decode PNG, JPEG, WebP, GIF, SVG, BMP, TIFF, ICO, or Netpbm bytes onto
    * an `<img>` host node. Prefer `setImagePixels` for live waveforms.
@@ -250,16 +256,43 @@ export declare class KazumiGXRenderer {
   simulateKeyDown(keystroke: string, isHeld?: boolean | undefined | null): void
   simulateKeyUp(keystroke: string): void
   /** `modifiers` uses the `press()` syntax: "cmd", "cmd-shift", "alt". */
-  simulateClick(x: number, y: number, button?: number | undefined | null, modifiers?: string | undefined | null): void
-  simulateMouseDown(x: number, y: number, button?: number | undefined | null, modifiers?: string | undefined | null): void
-  simulateMouseUp(x: number, y: number, button?: number | undefined | null, modifiers?: string | undefined | null): void
-  simulateMouseMove(x: number, y: number, pressedButton?: number | undefined | null, modifiers?: string | undefined | null): void
+  simulateClick(
+    x: number,
+    y: number,
+    button?: number | undefined | null,
+    modifiers?: string | undefined | null,
+  ): void
+  simulateMouseDown(
+    x: number,
+    y: number,
+    button?: number | undefined | null,
+    modifiers?: string | undefined | null,
+  ): void
+  simulateMouseUp(
+    x: number,
+    y: number,
+    button?: number | undefined | null,
+    modifiers?: string | undefined | null,
+  ): void
+  simulateMouseMove(
+    x: number,
+    y: number,
+    pressedButton?: number | undefined | null,
+    modifiers?: string | undefined | null,
+  ): void
   /**
    * Dispatch a wheel event through the same KGX hit test the trackpad uses.
    * Deltas are pixels: negative `delta_y` scrolls down, negative `delta_x`
    * pans right, matching `TestKazumiGXRenderer::simulate_scroll_wheel`.
    */
-  simulateScrollWheel(x: number, y: number, deltaX: number, deltaY: number, modifiers?: string | undefined | null, touchPhase?: string | undefined | null): void
+  simulateScrollWheel(
+    x: number,
+    y: number,
+    deltaX: number,
+    deltaY: number,
+    modifiers?: string | undefined | null,
+    touchPhase?: string | undefined | null,
+  ): void
   clockPause(): number
   clockSet(nowMs: number): number
   clockFastForward(deltaMs: number): number
@@ -314,6 +347,8 @@ export declare class KazumiGXRenderer {
  */
 export declare class TestKazumiGXRenderer {
   constructor(width?: number | undefined | null, height?: number | undefined | null)
+  /** Release this renderer's GPU context; retained-tree queries remain available. */
+  dispose(): void
   /**
    * How many elements the retained tree holds, reachable from the root or
    * not. `getTreeJson` walks from the root, so it cannot see a node that was
@@ -341,7 +376,12 @@ export declare class TestKazumiGXRenderer {
    * IMPORTANT: Call flush() before this — hit testing requires laid-out elements.
    * `modifiers` uses the `press()` syntax: "cmd", "cmd-shift", "alt".
    */
-  simulateClick(x: number, y: number, button?: number | undefined | null, modifiers?: string | undefined | null): void
+  simulateClick(
+    x: number,
+    y: number,
+    button?: number | undefined | null,
+    modifiers?: string | undefined | null,
+  ): void
   /**
    * Simulate key strokes through KGX's input pipeline.
    * Format: space-separated keys, e.g. "a", "enter", "cmd-shift-p".
@@ -367,7 +407,12 @@ export declare class TestKazumiGXRenderer {
    * pressed_button: optional mouse button held during move (0=left, 1=middle, 2=right).
    * Used to simulate drag events.
    */
-  simulateMouseMove(x: number, y: number, pressedButton?: number | undefined | null, modifiers?: string | undefined | null): void
+  simulateMouseMove(
+    x: number,
+    y: number,
+    pressedButton?: number | undefined | null,
+    modifiers?: string | undefined | null,
+  ): void
   /**
    * Simulate the pointer leaving the window, as the platform reports it when
    * the cursor crosses the window edge: there is no final mouse move.
@@ -392,17 +437,34 @@ export declare class TestKazumiGXRenderer {
    * Simulate a mouse down event at the given window coordinates.
    * Button: 0=left, 1=middle, 2=right. Defaults to left (0).
    */
-  simulateMouseDown(x: number, y: number, button?: number | undefined | null, modifiers?: string | undefined | null): void
+  simulateMouseDown(
+    x: number,
+    y: number,
+    button?: number | undefined | null,
+    modifiers?: string | undefined | null,
+  ): void
   /**
    * Simulate a mouse up event at the given window coordinates.
    * Button: 0=left, 1=middle, 2=right. Defaults to left (0).
    */
-  simulateMouseUp(x: number, y: number, button?: number | undefined | null, modifiers?: string | undefined | null): void
+  simulateMouseUp(
+    x: number,
+    y: number,
+    button?: number | undefined | null,
+    modifiers?: string | undefined | null,
+  ): void
   /**
    * Simulate a scroll wheel event at the given position.
    * delta_x and delta_y are in pixels (negative = scroll up/left).
    */
-  simulateScrollWheel(x: number, y: number, deltaX: number, deltaY: number, modifiers?: string | undefined | null, touchPhase?: string | undefined | null): void
+  simulateScrollWheel(
+    x: number,
+    y: number,
+    deltaX: number,
+    deltaY: number,
+    modifiers?: string | undefined | null,
+    touchPhase?: string | undefined | null,
+  ): void
   /**
    * Simulate a Finder-style file drop at the given window coordinates.
    * Dispatches FileDrop Entered then Submit, matching KGX's OS drop path.
@@ -471,7 +533,13 @@ export declare class TestKazumiGXRenderer {
   /** Scroll this element's nearest scroll parent until the element is visible. */
   scrollIntoView(elementId: number): void
   /** Packed `"rgba"` (default) or `"bgra"` pixels onto an `<img>` host node. */
-  setImagePixels(elementId: number, width: number, height: number, pixels: Buffer, format?: string | undefined | null): void
+  setImagePixels(
+    elementId: number,
+    width: number,
+    height: number,
+    pixels: Buffer,
+    format?: string | undefined | null,
+  ): void
   /** Encoded image bytes onto an `<img>` host node. */
   setImage(elementId: number, bytes: Buffer): void
   /** Make the fonts in a TrueType or OpenType file usable by `fontFamily`. */
@@ -572,7 +640,10 @@ export declare class TestKazumiGXRenderer {
  * Returns `null` when the feed is 204 or the announced version is not newer.
  * `downloadAndInstall()` replaces the packaged app. It does not relaunch.
  */
-export declare function checkUpdate(currentVersion: string, options: CheckUpdateOptions): Promise<AvailableUpdate | null>
+export declare function checkUpdate(
+  currentVersion: string,
+  options: CheckUpdateOptions,
+): Promise<AvailableUpdate | null>
 
 /** Options for [`check_update`]. */
 export interface CheckUpdateOptions {
@@ -968,7 +1039,7 @@ export interface WindowInsets {
 
 export interface WindowOptions {
   /** GPU backend preference for browser windows. Defaults to automatic selection. */
-  webBackend?: 'auto' | 'webgpu' | 'webgl2'
+  webBackend?: "auto" | "webgpu" | "webgl2"
   title?: string
   /**
    * The name used inside the macOS "Hide" and "Quit" menu items. Defaults to
