@@ -105,7 +105,12 @@ export class CalendarDate implements CalendarDateLike {
   }
 
   toDate(timeZone?: string): Date {
-    void timeZone;
+    if (timeZone) {
+      return wallClockToDateInTimeZone(
+        new CalendarDateTime(this.year, this.month, this.day, 12, 0, 0),
+        timeZone,
+      );
+    }
     return new Date(Date.UTC(this.year, this.month - 1, this.day, 12, 0, 0));
   }
 
@@ -147,6 +152,57 @@ export class Time implements TimeLike {
   }
 }
 
+export interface DateTimeDelta {
+  readonly years?: number;
+  readonly months?: number;
+  readonly days?: number;
+  readonly hours?: number;
+  readonly minutes?: number;
+  readonly seconds?: number;
+  readonly milliseconds?: number;
+}
+
+const MS_PER_DAY = 86_400_000;
+
+function wallClockToDateInTimeZone(dt: CalendarDateTime, timeZone?: string): Date {
+  if (!timeZone) {
+    return new Date(dt.year, dt.month - 1, dt.day, dt.hour, dt.minute, dt.second, dt.millisecond);
+  }
+  try {
+    const utcGuess = Date.UTC(
+      dt.year,
+      dt.month - 1,
+      dt.day,
+      dt.hour,
+      dt.minute,
+      dt.second,
+      dt.millisecond,
+    );
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+    const toWallMs = (ms: number): number => {
+      const parts = fmt.formatToParts(new Date(ms));
+      const get = (type: string): number =>
+        Number(parts.find((p) => p.type === type)?.value ?? '0');
+      const h = get('hour') % 24;
+      return Date.UTC(get('year'), get('month') - 1, get('day'), h, get('minute'), get('second'));
+    };
+    const guess1 = utcGuess - (toWallMs(utcGuess) - utcGuess);
+    const guess2 = guess1 - (toWallMs(guess1) - utcGuess);
+    return new Date(guess2 + dt.millisecond);
+  } catch {
+    return new Date(dt.year, dt.month - 1, dt.day, dt.hour, dt.minute, dt.second, dt.millisecond);
+  }
+}
+
 export class CalendarDateTime extends CalendarDate implements TimeLike {
   readonly hour: number;
   readonly minute: number;
@@ -168,6 +224,79 @@ export class CalendarDateTime extends CalendarDate implements TimeLike {
     this.minute = t.minute;
     this.second = t.second;
     this.millisecond = t.millisecond;
+  }
+
+  override compare(other: CalendarDateLike & Partial<TimeLike>): number {
+    const dateCmp = super.compare(other);
+    if (dateCmp !== 0) return dateCmp;
+    if (this.hour !== (other.hour ?? 0)) return this.hour - (other.hour ?? 0);
+    if (this.minute !== (other.minute ?? 0)) return this.minute - (other.minute ?? 0);
+    if (this.second !== (other.second ?? 0)) return this.second - (other.second ?? 0);
+    return this.millisecond - (other.millisecond ?? 0);
+  }
+
+  override equals(other: (CalendarDateLike & Partial<TimeLike>) | null | undefined): boolean {
+    return other != null && this.compare(other) === 0;
+  }
+
+  override add(delta: DateTimeDelta): CalendarDateTime {
+    const baseDate = super.add({
+      years: delta.years,
+      months: delta.months,
+      days: delta.days,
+    });
+    const currentMs = ((this.hour * 60 + this.minute) * 60 + this.second) * 1000 + this.millisecond;
+    const deltaMs =
+      (delta.hours ?? 0) * 3_600_000 +
+      (delta.minutes ?? 0) * 60_000 +
+      (delta.seconds ?? 0) * 1000 +
+      (delta.milliseconds ?? 0);
+    const totalMs = currentMs + deltaMs;
+    const dayCarry = Math.floor(totalMs / MS_PER_DAY);
+    const rem = ((totalMs % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY;
+    const nextDate = dayCarry !== 0 ? baseDate.add({ days: dayCarry }) : baseDate;
+    const hour = Math.floor(rem / 3_600_000);
+    const minute = Math.floor((rem % 3_600_000) / 60_000);
+    const second = Math.floor((rem % 60_000) / 1000);
+    const millisecond = rem % 1000;
+    return new CalendarDateTime(
+      nextDate.year,
+      nextDate.month,
+      nextDate.day,
+      hour,
+      minute,
+      second,
+      millisecond,
+    );
+  }
+
+  override subtract(delta: DateTimeDelta): CalendarDateTime {
+    return this.add({
+      years: -(delta.years ?? 0),
+      months: -(delta.months ?? 0),
+      days: -(delta.days ?? 0),
+      hours: -(delta.hours ?? 0),
+      minutes: -(delta.minutes ?? 0),
+      seconds: -(delta.seconds ?? 0),
+      milliseconds: -(delta.milliseconds ?? 0),
+    });
+  }
+
+  override set(fields: Partial<CalendarDateLike & TimeLike>): CalendarDateTime {
+    const nextDate = super.set(fields);
+    return new CalendarDateTime(
+      nextDate.year,
+      nextDate.month,
+      nextDate.day,
+      fields.hour ?? this.hour,
+      fields.minute ?? this.minute,
+      fields.second ?? this.second,
+      fields.millisecond ?? this.millisecond,
+    );
+  }
+
+  override toDate(timeZone?: string): Date {
+    return wallClockToDateInTimeZone(this, timeZone);
   }
 
   override toString(): string {

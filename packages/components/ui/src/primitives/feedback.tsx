@@ -7,6 +7,7 @@
 
 import * as React from 'react';
 import type { UiStyleSpec } from '@kgx/ir';
+import { insets } from '@kgx/ir';
 import type {
   HostCodeProps,
   HostDisclosureProps,
@@ -18,6 +19,8 @@ import { fieldStyles } from '../styles/overlays.js';
 import { composeStyles } from '../styles/sheet.js';
 import { useKgxStyles, useKgxUi } from './context.js';
 import { Box, Divider, Pressable, Row, Stack, Text } from './elements.js';
+import { CodeHighlight } from './syntax/highlight.js';
+import type { SyntaxTheme } from './syntax/types.js';
 
 export interface KgxToastEntry {
   readonly id: string;
@@ -322,6 +325,20 @@ export function KgxMenu({
 
 export function KgxForm(props: HostFormProps): React.ReactElement {
   const ctx = useKgxUi();
+  if (ctx.contentHost.renderForm) return ctx.contentHost.renderForm(props, ctx);
+  if (ctx.contentHost !== ctx.host) {
+    return (
+      <Box
+        id={props.id}
+        role="form"
+        className={props.className}
+        dataKind="form"
+        style={props.style}
+      >
+        {props.children}
+      </Box>
+    );
+  }
   return ctx.host.renderForm(props, ctx);
 }
 
@@ -361,9 +378,51 @@ export function KgxTextArea({
   );
 }
 
-export function KgxCode({ block, style, ...rest }: HostCodeProps): React.ReactElement {
+export interface KgxCodeProps extends HostCodeProps {
+  readonly language?: string;
+  readonly fileName?: string;
+  readonly showLineNumbers?: boolean;
+  readonly highlight?: boolean;
+  readonly syntaxTheme?: SyntaxTheme;
+}
+
+export function KgxCode({
+  block,
+  language,
+  fileName,
+  showLineNumbers,
+  highlight,
+  syntaxTheme,
+  style,
+  ...rest
+}: KgxCodeProps): React.ReactElement {
   const ctx = useKgxUi();
   const styles = useKgxStyles(codeStyles, undefined);
+  if (
+    block &&
+    typeof rest.children === 'string' &&
+    (language !== undefined || fileName !== undefined || highlight || showLineNumbers)
+  ) {
+    return (
+      <Box
+        id={rest.id}
+        dataKind="code-block"
+        style={composeStyles(
+          styles.block,
+          { layout: { padding: insets(0), overflow: 'hidden' } },
+          style,
+        )}
+      >
+        <CodeHighlight
+          code={rest.children}
+          language={language}
+          fileName={fileName}
+          showLineNumbers={showLineNumbers}
+          syntaxTheme={syntaxTheme}
+        />
+      </Box>
+    );
+  }
   const props = {
     ...rest,
     block,
@@ -372,7 +431,32 @@ export function KgxCode({ block, style, ...rest }: HostCodeProps): React.ReactEl
   return ctx.contentHost.renderCode?.(props, ctx) ?? ctx.host.renderCode(props, ctx);
 }
 
+function NativeDisclosureFallback(props: HostDisclosureProps): React.ReactElement {
+  const [open, setOpen] = React.useState(Boolean(props.defaultOpen));
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    props.onToggle?.(next);
+  };
+  return (
+    <Stack id={props.id} gapPx={6} className={props.className} style={props.style}>
+      <Pressable role="button" ariaExpanded={open} onPress={toggle}>
+        {typeof props.summary === 'string' ? (
+          <Text weight={600}>{`${open ? '▾' : '▸'} ${props.summary}`}</Text>
+        ) : (
+          props.summary
+        )}
+      </Pressable>
+      {open ? props.children : null}
+    </Stack>
+  );
+}
+
 export function KgxDisclosure(props: HostDisclosureProps): React.ReactElement {
   const ctx = useKgxUi();
+  if (ctx.contentHost.renderDisclosure) return ctx.contentHost.renderDisclosure(props, ctx);
+  if (ctx.contentHost !== ctx.host) {
+    return <NativeDisclosureFallback {...props} />;
+  }
   return ctx.host.renderDisclosure(props, ctx);
 }

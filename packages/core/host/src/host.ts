@@ -32,6 +32,7 @@ import type {
   HostSurfacePointerEvent,
   HostVectorProps,
   HostVideoProps,
+  HostSurfaceWheelEvent,
 } from './host-media.js';
 
 export type {
@@ -132,6 +133,7 @@ export interface HostBoxProps {
   readonly onPointerMoveEvent?: (event: HostSurfacePointerEvent) => void;
   readonly onPointerUpEvent?: (event: HostSurfacePointerEvent) => void;
   readonly onPointerCancel?: () => void;
+  readonly onWheelEvent?: (event: HostSurfaceWheelEvent) => void;
   readonly onScroll?: (event: HostScrollEvent) => void;
   readonly onTouchStart?: (event: HostTouchEvent) => void;
   readonly onTouchMove?: () => void;
@@ -444,8 +446,12 @@ export type UiContentHost = Pick<
     Pick<
       UiHostAdapter,
       | 'renderCanvas'
+      | 'renderCheckbox'
       | 'renderCode'
+      | 'renderDisclosure'
       | 'renderDivider'
+      | 'renderFileInput'
+      | 'renderForm'
       | 'renderGlassRim'
       | 'renderHeading'
       | 'renderImage'

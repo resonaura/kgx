@@ -4,50 +4,54 @@
  * SPDX-License-Identifier: Apache-2.0.
  *
  * The previewed scene: dedicated page per @kgx/ui component, organized by category.
- * Built only from library components so the DOM and WASM renderers draw the same tree.
+ * Split into sidebar and detail views so Studio mounts a single NavigationSplitView
+ * and both the DOM and WASM detail renderers share the exact same navigation state.
  */
 
-import { useMemo, useState } from 'react';
 import { LayoutGrid } from 'lucide-react';
 import {
   Box,
   Breadcrumbs,
   Button,
-  Card,
   Chip,
   Grid,
   Heading,
   KgxCard,
   KgxIcon,
+  List,
+  ListRow,
+  NavigationSplitView,
+  Route,
+  RouterProvider,
+  Routes,
   Row,
   ScrollArea,
   SearchField,
   Separator,
-  Sidebar,
-  SidebarContent,
-  SidebarGroupLabel,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarSection,
   Stack,
   Text,
 } from '@kgx/ui';
-import { SolidMaterial, colorToken, corners, insets, pct, px, type UiStyleSpec } from '@kgx/ir';
-import { categories, type Category, type Specimen } from './gallery/index.js';
+import {
+  SolidMaterial,
+  colorToken,
+  corners,
+  insets,
+  pct,
+  px,
+  transparentColor,
+  type UiStyleSpec,
+} from '@kgx/ir';
+import type { Category } from './gallery/index.js';
+import {
+  OVERVIEW,
+  usePreviewNavigation,
+  type IndexedSpecimen,
+  type PreviewNavigationState,
+  type Variant,
+} from './navigation.js';
+import { STUDIO_ROUTES } from './routes.js';
 
-export type Variant = 'plain' | 'glass' | 'filled';
-
-const OVERVIEW = 'overview';
-
-interface IndexedSpecimen {
-  readonly key: string;
-  readonly category: Category;
-  readonly specimen: Specimen;
-}
+export { usePreviewNavigation, type IndexedSpecimen, type PreviewNavigationState, type Variant };
 
 const backdrop: UiStyleSpec = {
   layout: { width: pct(100), height: pct(100) },
@@ -127,18 +131,7 @@ function SpecimenPage({
 
       <Separator />
 
-      <Card
-        variant="plain"
-        paddingPx={24}
-        radiusPx={16}
-        style={{
-          layout: { width: pct(100), minHeight: px(220) },
-          border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
-          corners: corners(16),
-        }}
-      >
-        <Box style={{ layout: { width: pct(100) } }}>{specimen.render()}</Box>
-      </Card>
+      <Box style={{ layout: { width: pct(100) } }}>{specimen.render()}</Box>
     </Stack>
   );
 }
@@ -180,127 +173,170 @@ function OverviewSection({
   );
 }
 
-export function Preview({ name, variant }: { readonly name: string; readonly variant: Variant }) {
-  const allCategories = categories(variant);
-  const [query, setQuery] = useState('');
-  const [activeCatId, setActiveCatId] = useState<string>(allCategories[0]?.id ?? OVERVIEW);
+function sidebarRowStyle(selected: boolean): UiStyleSpec {
+  return {
+    layout: { padding: insets(6, 10) },
+    material: new SolidMaterial(selected ? colorToken('selectionHighlight') : transparentColor),
+    corners: corners(10, 'superellipse', 1.4),
+    states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
+  };
+}
 
-  const flat = useMemo<readonly IndexedSpecimen[]>(
-    () =>
-      allCategories.flatMap((category) =>
-        category.specimens.map((specimen) => ({
-          key: `${category.id}::${specimen.name}`,
-          category,
-          specimen,
-        })),
-      ),
-    [allCategories],
+export function PreviewSidebarSearch({ nav }: { readonly nav: PreviewNavigationState }) {
+  return (
+    <SearchField
+      size="sm"
+      placeholder="Filter components..."
+      value={nav.query}
+      onChange={nav.setQuery}
+    />
+  );
+}
+
+export function PreviewSidebar({ nav }: { readonly nav: PreviewNavigationState }) {
+  return (
+    <Stack gapPx={14} style={{ layout: { width: pct(100) } }}>
+      <List listStyle="sidebar">
+        <ListRow
+          isSelected={nav.selectedKey === OVERVIEW}
+          badge={nav.flat.length}
+          onSelect={() => nav.selectKey(OVERVIEW)}
+          style={sidebarRowStyle(nav.selectedKey === OVERVIEW)}
+        >
+          <Text size={13} weight={nav.selectedKey === OVERVIEW ? 600 : 500} tone="primary">
+            All categories grid
+          </Text>
+        </ListRow>
+      </List>
+
+      {nav.visibleCategories.map((category) => (
+        <Stack key={category.id} gapPx={4}>
+          <Text
+            size={11.5}
+            weight={600}
+            tone="muted"
+            style={{ layout: { padding: insets(2, 10) } }}
+          >
+            {category.title}
+          </Text>
+          <List listStyle="sidebar">
+            {category.specimens.map((specimen) => {
+              const key = `${category.id}::${specimen.name}`;
+              const selected = nav.selectedKey === key;
+              return (
+                <ListRow
+                  key={key}
+                  isSelected={selected}
+                  onSelect={() => nav.selectKey(key)}
+                  style={sidebarRowStyle(selected)}
+                >
+                  <Text size={13} weight={selected ? 600 : 500} tone="primary">
+                    {specimen.name}
+                  </Text>
+                </ListRow>
+              );
+            })}
+          </List>
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+
+function RouteNotFound({
+  pathname,
+  onGoHome,
+}: {
+  readonly pathname: string;
+  readonly onGoHome: () => void;
+}) {
+  return (
+    <Stack gapPx={12} align="start">
+      <Heading level={2} size={18}>
+        Route not found
+      </Heading>
+      <Text size={13} tone="muted">
+        {`No component or category matched "${pathname}".`}
+      </Text>
+      <Button size="sm" variant="primary" onPress={onGoHome}>
+        Open Studio Home
+      </Button>
+    </Stack>
+  );
+}
+
+export function PreviewDetail({ nav }: { readonly nav: PreviewNavigationState }) {
+  const firstEntry = nav.flat[0];
+  const categoryList =
+    nav.activeCatId === OVERVIEW
+      ? nav.allCategories
+      : nav.allCategories.filter((c) => c.id === nav.activeCatId);
+
+  const overviewElement = (
+    <>
+      {categoryList.length > 0 ? (
+        categoryList.map((category) => (
+          <OverviewSection key={category.id} category={category} onSelect={nav.selectKey} />
+        ))
+      ) : (
+        <RouteNotFound pathname={nav.pathname} onGoHome={nav.goHome} />
+      )}
+    </>
   );
 
-  const defaultKey = flat[0]?.key ?? OVERVIEW;
-  const [selectedKey, setSelectedKey] = useState<string>(defaultKey);
+  const specimenElement = nav.activeEntry ? (
+    <SpecimenPage
+      entry={nav.activeEntry}
+      index={nav.activeIndex}
+      total={nav.flat.length}
+      onShowOverview={() => nav.showCategoryOverview(nav.activeEntry!.category.id)}
+      onNavigate={nav.navigateBy}
+    />
+  ) : (
+    <RouteNotFound pathname={nav.pathname} onGoHome={nav.goHome} />
+  );
 
-  const normalizedQuery = query.trim().toLowerCase();
-  const visibleCategories = useMemo(() => {
-    if (!normalizedQuery) return allCategories;
-    return allCategories
-      .map((cat) => ({
-        ...cat,
-        specimens: cat.specimens.filter(
-          (s) =>
-            s.name.toLowerCase().includes(normalizedQuery) ||
-            cat.title.toLowerCase().includes(normalizedQuery),
-        ),
-      }))
-      .filter((cat) => cat.specimens.length > 0);
-  }, [allCategories, normalizedQuery]);
-
-  const activeIndex = flat.findIndex((entry) => entry.key === selectedKey);
-  const activeEntry = activeIndex >= 0 ? flat[activeIndex] : undefined;
+  const homeElement = firstEntry ? (
+    <SpecimenPage
+      entry={firstEntry}
+      index={0}
+      total={nav.flat.length}
+      onShowOverview={() => nav.showCategoryOverview(firstEntry.category.id)}
+      onNavigate={nav.navigateBy}
+    />
+  ) : (
+    overviewElement
+  );
 
   return (
-    <SidebarProvider defaultOpen style={backdrop}>
-      <Sidebar
-        collapsible="none"
-        aria-label="Components"
-        value={selectedKey}
-        onValueChange={(next) => {
-          setSelectedKey(next);
-          const match = flat.find((f) => f.key === next);
-          if (match) setActiveCatId(match.category.id);
-        }}
-      >
-        <SidebarContent>
-          <SidebarSection>
-            <SidebarGroupLabel>{name}</SidebarGroupLabel>
-            <Box style={{ layout: { padding: insets(0, 6, 8, 6) } }}>
-              <SearchField
-                size="sm"
-                placeholder="Filter components..."
-                value={query}
-                onChange={setQuery}
-              />
-            </Box>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton value={OVERVIEW}>All categories grid</SidebarMenuButton>
-                <SidebarMenuBadge>{flat.length}</SidebarMenuBadge>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarSection>
-
-          {visibleCategories.map((category) => (
-            <SidebarSection key={category.id}>
-              <SidebarGroupLabel>{category.title}</SidebarGroupLabel>
-              <SidebarMenu>
-                {category.specimens.map((specimen) => {
-                  const key = `${category.id}::${specimen.name}`;
-                  return (
-                    <SidebarMenuItem key={key}>
-                      <SidebarMenuButton value={key}>{specimen.name}</SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarSection>
-          ))}
-        </SidebarContent>
-      </Sidebar>
-      <SidebarInset>
-        <ScrollArea style={{ layout: { height: pct(100) } }}>
+    <RouterProvider router={nav.router}>
+      <Box style={backdrop}>
+        <ScrollArea style={{ layout: { height: pct(100), width: pct(100) } }}>
           <Stack gapPx={24} style={{ layout: { padding: insets(24, 28) } }}>
-            {selectedKey === OVERVIEW || !activeEntry ? (
-              (activeCatId === OVERVIEW
-                ? allCategories
-                : allCategories.filter((c) => c.id === activeCatId)
-              ).map((category) => (
-                <OverviewSection
-                  key={category.id}
-                  category={category}
-                  onSelect={(key) => setSelectedKey(key)}
-                />
-              ))
-            ) : (
-              <SpecimenPage
-                entry={activeEntry}
-                index={activeIndex}
-                total={flat.length}
-                onShowOverview={() => {
-                  setActiveCatId(activeEntry.category.id);
-                  setSelectedKey(OVERVIEW);
-                }}
-                onNavigate={(delta) => {
-                  const next = flat[activeIndex + delta];
-                  if (next) {
-                    setActiveCatId(next.category.id);
-                    setSelectedKey(next.key);
-                  }
-                }}
-              />
-            )}
+            <Routes fallback={<RouteNotFound pathname={nav.pathname} onGoHome={nav.goHome} />}>
+              <Route path={STUDIO_ROUTES.home} element={homeElement} />
+              <Route path={STUDIO_ROUTES.overview} element={overviewElement} />
+              <Route path={STUDIO_ROUTES.category} element={overviewElement} />
+              <Route path={STUDIO_ROUTES.component} element={specimenElement} />
+            </Routes>
           </Stack>
         </ScrollArea>
-      </SidebarInset>
-    </SidebarProvider>
+      </Box>
+    </RouterProvider>
+  );
+}
+
+export function Preview({ name, variant }: { readonly name: string; readonly variant: Variant }) {
+  const nav = usePreviewNavigation(name, variant);
+  return (
+    <NavigationSplitView
+      sidebarWidth={256}
+      minHeight={0}
+      detailPadding={0}
+      style={{ layout: { width: pct(100), height: pct(100), minHeight: px(0) } }}
+      sidebarHeader={<PreviewSidebarSearch nav={nav} />}
+      sidebar={<PreviewSidebar nav={nav} />}
+      detail={<PreviewDetail nav={nav} />}
+    />
   );
 }

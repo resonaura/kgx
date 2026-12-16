@@ -52,3 +52,4 @@ export * from './pro/index.js';
 export { Sidebar } from './pro/index.js';
 export * from './icons/index.js';
 export * from './scroll/index.js';
+export * from './syntax/index.js';

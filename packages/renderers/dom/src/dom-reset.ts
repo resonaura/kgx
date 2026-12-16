@@ -133,6 +133,217 @@ export const KGX_DOM_SCROLLBAR_CSS = `:where([data-kgx-scroll-viewport='true'], 
 /** What `ensureDomResetStyle` injects: the Haus reset, then KGX additions. */
 export const DOM_RESET_STYLESHEET = `${KGX_DOM_RESET_CSS}\n${KGX_DOM_PLACEHOLDER_CSS}\n${KGX_DOM_PULSE_CSS}`;
 
+const NORMALIZE_STYLE_ATTR = 'data-kgx-dom-normalize';
+
+/**
+ * Extended zero-specificity (`:where(...)`) DOM normalization closing remaining browser UA
+ * gaps vs. Taffy (`native`) and Yoga (`mobile`): flex-column container defaults (eliminates
+ * HTML inline line-box struts), form control chrome (`input`, `select`, `textarea`),
+ * UA table/dialog/list/code defaults, and baseline typography normalization.
+ */
+export const KGX_DOM_NORMALIZE_CSS = `
+:where(*, *::before, *::after) {
+  outline: none;
+  outline-offset: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(*:focus, *:focus-visible, *:focus-within) {
+  outline: none;
+  outline-offset: 0;
+}
+:where(html, body) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-synthesis: none;
+  font-synthesis-weight: none;
+  font-synthesis-style: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+:where(
+  div[data-kgx-kind],
+  section[data-kgx-kind],
+  header[data-kgx-kind],
+  footer[data-kgx-kind],
+  main[data-kgx-kind],
+  aside[data-kgx-kind],
+  nav[data-kgx-kind],
+  article[data-kgx-kind],
+  button[data-kgx-kind],
+  form[data-kgx-kind]
+):not(
+  [hidden]:not([hidden='until-found']),
+  [data-kgx-kind='text'],
+  [data-kgx-kind='heading'],
+  [data-kgx-kind='code'],
+  [data-kgx-kind='scroll'],
+  [data-kgx-kind='divider'],
+  [data-kgx-kind='grid']
+) {
+  display: flex;
+  flex-direction: column;
+}
+:where(p, blockquote, figure, figcaption, pre, dl, dd, dt, ul, ol, li, menu, dir, search, address, dialog, details, h1, h2, h3, h4, h5, h6, fieldset, legend) {
+  margin: 0;
+  padding: 0;
+}
+:where(menu, dir, ul, ol) {
+  list-style: none;
+}
+:where(dialog) {
+  max-width: none;
+  max-height: none;
+  color: inherit;
+  background-color: transparent;
+}
+:where(th, td, caption) {
+  padding: 0;
+  text-align: inherit;
+  vertical-align: inherit;
+}
+:where(table) {
+  text-indent: 0;
+  border-color: inherit;
+}
+:where(hr) {
+  height: 0;
+  color: inherit;
+  border-top-width: 1px;
+}
+:where(img, svg, video, canvas, audio, iframe, embed, object) {
+  display: block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+:where(button, input, optgroup, select, textarea, meter, progress, [role='button'], [type='button'], [type='reset'], [type='submit']) {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  font-family: inherit;
+  font-feature-settings: inherit;
+  font-variation-settings: inherit;
+  font-size: 100%;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: transparent;
+  margin: 0;
+  padding: 0;
+  border: 0 solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  text-align: inherit;
+}
+:where(button, [role='button'], [type='button'], [type='reset'], [type='submit']) {
+  vertical-align: middle;
+}
+:where(button::-moz-focus-inner, [type='button']::-moz-focus-inner, [type='reset']::-moz-focus-inner, [type='submit']::-moz-focus-inner) {
+  border-style: none;
+  padding: 0;
+}
+:where(input, textarea) {
+  caret-color: currentColor;
+}
+:where(textarea) {
+  resize: vertical;
+  overflow: auto;
+  vertical-align: top;
+}
+:where(input[type='search'])::-webkit-search-decoration,
+:where(input[type='search'])::-webkit-search-cancel-button,
+:where(input[type='search'])::-webkit-search-results-button,
+:where(input[type='search'])::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+:where(input[type='number'])::-webkit-inner-spin-button,
+:where(input[type='number'])::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  height: auto;
+  margin: 0;
+}
+:where(input[type='range'])::-webkit-slider-runnable-track,
+:where(input[type='range'])::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+}
+:where(input[type='color'])::-webkit-color-swatch-wrapper,
+:where(input[type='color'])::-webkit-color-swatch {
+  padding: 0;
+  border: 0;
+}
+:where(input[type='file'])::-webkit-file-upload-button,
+:where(input)::file-selector-button {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+:where(input::-webkit-calendar-picker-indicator) {
+  display: none;
+  -webkit-appearance: none;
+}
+:where(select::-ms-expand) {
+  display: none;
+}
+:where(code, kbd, samp, pre) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1em;
+}
+:where(sub, sup) {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+:where(sup) {
+  top: -0.5em;
+}
+:where(sub) {
+  bottom: -0.25em;
+}
+:where(mark) {
+  background-color: transparent;
+  color: inherit;
+}
+:where(abbr[title]) {
+  text-decoration: underline dotted;
+}
+:where([hidden]:not([hidden='until-found'])) {
+  display: none;
+}
+`.trim();
+
+/** Idempotently injects the extended cross-renderer DOM normalization rules into `<head>`. */
+export function ensureDomNormalizeStyle(doc?: Document): void {
+  const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
+  if (!targetDoc?.head) return;
+  const existing = targetDoc.head.querySelector(`style[${NORMALIZE_STYLE_ATTR}]`);
+  if (existing) {
+    if (existing.textContent !== KGX_DOM_NORMALIZE_CSS) {
+      existing.textContent = KGX_DOM_NORMALIZE_CSS;
+    }
+    return;
+  }
+  const style = targetDoc.createElement('style');
+  style.setAttribute(NORMALIZE_STYLE_ATTR, '1');
+  style.textContent = KGX_DOM_NORMALIZE_CSS;
+  targetDoc.head.append(style);
+}
+
 /** Idempotently appends the custom-scrollbar native-hiding stylesheet into `<head>`. */
 export function ensureDomScrollbarStyle(doc?: Document): void {
   const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
@@ -154,5 +365,6 @@ export function ensureDomResetStyle(doc?: Document): void {
     style.textContent = DOM_RESET_STYLESHEET;
     targetDoc.head.prepend(style);
   }
+  ensureDomNormalizeStyle(targetDoc);
   ensureDomScrollbarStyle(targetDoc);
 }

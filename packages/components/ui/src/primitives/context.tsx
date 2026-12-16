@@ -27,6 +27,8 @@ import {
   type ReactNativeElementDescriptor,
 } from '@kgx/renderer-mobile/compilers';
 import type { KgxStyleSheet, StyleSlotMap } from '../styles/sheet.js';
+import { RouterProvider } from '../router/context.js';
+import type { KgxRouter } from '../router/router.js';
 import {
   resolveDesign,
   type DesignSelection,
@@ -226,6 +228,8 @@ export interface KgxUiProviderProps {
   readonly iconPack?: IconPackId | IconProvider;
   /** Alias for `iconPack`. */
   readonly icons?: IconPackId | IconProvider;
+  /** Optional shared cross-platform KGX router provided to this UI tree and secondary hosts. */
+  readonly router?: KgxRouter;
   readonly children?: React.ReactNode;
 }
 
@@ -247,6 +251,7 @@ export function KgxUiProvider({
   customShaders,
   iconPack,
   icons,
+  router,
   children,
 }: KgxUiProviderProps): React.ReactElement {
   const readDom = host === contentHost && host.target === 'react-dom';
@@ -384,11 +389,12 @@ export function KgxUiProvider({
   ]);
 
   const resolvedIconPack = icons ?? iconPack;
-  const content = resolvedIconPack ? (
+  const withIcons = resolvedIconPack ? (
     <KgxIconProvider iconPack={resolvedIconPack}>{children}</KgxIconProvider>
   ) : (
     children
   );
+  const content = router ? <RouterProvider router={router}>{withIcons}</RouterProvider> : withIcons;
 
   return (
     <KgxUiContext.Provider value={value}>

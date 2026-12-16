@@ -51,3 +51,5 @@ export {
 export * from './indicators.js';
 export * from './shapes.js';
 export * from './materials.js';
+export * from './glass-tip.js';
+export * from './symbol-view.js';

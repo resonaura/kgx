@@ -9,11 +9,11 @@ import * as React from 'react';
 import { renderPressableWithRim } from './rim.js';
 import { renderScrollableBox } from './scroll/scroll-container.js';
 import { colorToken, insets, pct, px } from '@kgx/ir';
-import type { UiMotionSpec } from '@kgx/ir';
-import type { UiStyleSpec } from '@kgx/ir';
+import type { ColorValue, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
 import type {
   HostBlurEvent,
   HostBounds,
+  HostBoxProps,
   HostBoxSemantic,
   HostDataAttrs,
   HostKeyEvent,
@@ -21,13 +21,14 @@ import type {
   HostPointerEvent,
   HostScrollEvent,
   HostSurfacePointerEvent,
+  HostSurfaceWheelEvent,
   HostSurfaceTokens,
   HostTextSemantic,
   HostTouchEvent,
   ImperativeLayerValues,
 } from '@kgx/host';
 import { composeStyles, resolveInteractiveStyle } from '../styles/sheet.js';
-import { useKgxUi } from './context.js';
+import { useKgxUi, type KgxUiContextValue } from './context.js';
 import { withHapticFeedback } from './activation.js';
 import { ForegroundContext } from './text/foreground.js';
 export * from './media.js';
@@ -79,6 +80,7 @@ export interface BoxProps {
   readonly onPointerMoveEvent?: (event: HostSurfacePointerEvent) => void;
   readonly onPointerUpEvent?: (event: HostSurfacePointerEvent) => void;
   readonly onPointerCancel?: () => void;
+  readonly onWheelEvent?: (event: HostSurfaceWheelEvent) => void;
   readonly onScroll?: (event: HostScrollEvent) => void;
   readonly onTouchStart?: (event: HostTouchEvent) => void;
   readonly onTouchMove?: () => void;
@@ -98,6 +100,21 @@ export interface BoxProps {
   readonly onDragStartCapture?: () => void;
   readonly onDragEndCapture?: () => void;
   readonly children?: React.ReactNode;
+}
+
+function withForeground(
+  color: ColorValue | undefined,
+  element: React.ReactElement,
+): React.ReactElement {
+  return color !== undefined ? (
+    <ForegroundContext.Provider value={color}>{element}</ForegroundContext.Provider>
+  ) : (
+    element
+  );
+}
+
+function renderContainer(props: HostBoxProps, ctx: KgxUiContextValue): React.ReactElement {
+  return withForeground(props.style?.typography?.color, renderScrollableBox(props, ctx));
 }
 
 /** Universal container primitive styled purely through TypeScript `UiStyleSpec`. */
@@ -120,7 +137,7 @@ export function Box({
       : undefined,
     style,
   );
-  return renderScrollableBox({ ...rest, style: merged, dataKind }, ctx);
+  return renderContainer({ ...rest, style: merged, dataKind }, ctx);
 }
 
 export interface StackProps extends BoxProps {
@@ -151,7 +168,7 @@ export function Stack({
     },
     style,
   );
-  return renderScrollableBox({ ...rest, style: merged, dataKind: 'stack' }, ctx);
+  return renderContainer({ ...rest, style: merged, dataKind: 'stack' }, ctx);
 }
 
 export interface RowProps extends StackProps {
@@ -183,7 +200,7 @@ export function Row({
     },
     style,
   );
-  return renderScrollableBox({ ...rest, style: merged, dataKind: 'row' }, ctx);
+  return renderContainer({ ...rest, style: merged, dataKind: 'row' }, ctx);
 }
 
 export interface GridProps extends BoxProps {
@@ -385,48 +402,51 @@ function StateTrackedPressable({
     ? resolveInteractiveStyle(style, { hovered, pressed, focused, disabled, selected })
     : undefined;
 
-  return renderPressableWithRim(
-    {
-      ...rest,
-      disabled,
-      style: resolvedStyle,
-      onPointerEnter: () => {
-        setHovered(true);
-        onPointerEnter?.();
+  return withForeground(
+    resolvedStyle?.typography?.color,
+    renderPressableWithRim(
+      {
+        ...rest,
+        disabled,
+        style: resolvedStyle,
+        onPointerEnter: () => {
+          setHovered(true);
+          onPointerEnter?.();
+        },
+        onPointerLeave: () => {
+          pointerDownRef.current = false;
+          setHovered(false);
+          setPressed(false);
+          onPointerLeave?.();
+        },
+        onPointerDown: () => {
+          pointerDownRef.current = true;
+          setFocused(false);
+          setPressed(true);
+          onPointerDown?.();
+        },
+        onPointerUp: () => {
+          pointerDownRef.current = false;
+          setPressed(false);
+          onPointerUp?.();
+        },
+        onKeyDown: (event) => {
+          pointerDownRef.current = false;
+          setFocused(true);
+          onKeyDown?.(event);
+        },
+        onFocus: () => {
+          if (!pointerDownRef.current) setFocused(true);
+          onFocus?.();
+        },
+        onBlur: () => {
+          pointerDownRef.current = false;
+          setFocused(false);
+          onBlur?.();
+        },
       },
-      onPointerLeave: () => {
-        pointerDownRef.current = false;
-        setHovered(false);
-        setPressed(false);
-        onPointerLeave?.();
-      },
-      onPointerDown: () => {
-        pointerDownRef.current = true;
-        setFocused(false);
-        setPressed(true);
-        onPointerDown?.();
-      },
-      onPointerUp: () => {
-        pointerDownRef.current = false;
-        setPressed(false);
-        onPointerUp?.();
-      },
-      onKeyDown: (event) => {
-        pointerDownRef.current = false;
-        setFocused(true);
-        onKeyDown?.(event);
-      },
-      onFocus: () => {
-        if (!pointerDownRef.current) setFocused(true);
-        onFocus?.();
-      },
-      onBlur: () => {
-        pointerDownRef.current = false;
-        setFocused(false);
-        onBlur?.();
-      },
-    },
-    ctx,
+      ctx,
+    ),
   );
 }
 
@@ -449,12 +469,15 @@ export function Pressable(input: PressableProps): React.ReactElement {
           selected: props.selected,
         })
       : undefined;
-    return renderPressableWithRim(
-      {
-        ...props,
-        style: resolvedStyle,
-      },
-      ctx,
+    return withForeground(
+      resolvedStyle?.typography?.color,
+      renderPressableWithRim(
+        {
+          ...props,
+          style: resolvedStyle,
+        },
+        ctx,
+      ),
     );
   }
   return <StateTrackedPressable {...props} />;

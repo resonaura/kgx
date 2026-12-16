@@ -52,3 +52,7 @@ SOFTWARE.
 - **Flowbite Icons**, MIT License (Themesberg).
 - **Eva Icons**, MIT License (Akveo).
 - **Humbleicons**, MIT License (Joris Delorme).
+
+## Syntax Highlighting (`src/primitives/syntax/`)
+
+- **highlight.js** (`highlight.js`), BSD 3-Clause License (Ivan Sagalaev and contributors).

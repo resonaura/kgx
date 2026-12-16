@@ -5,7 +5,8 @@ import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
 import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { KgxUiProvider } from '@kgx/ui';
 import { mizu } from '@kgx/theme-mizu';
-import { Preview } from '../src/preview.js';
+import { Preview, usePreviewNavigation } from '../src/preview.js';
+import { StudioShell } from '../src/studio.js';
 
 const native = hasNativeTestRenderer;
 
@@ -99,6 +100,90 @@ describe('Studio native Preview layout & scrolling', () => {
           ? root.renderer.getScrollState(rightScroller.scrollId)
           : null;
         expect(Math.abs((afterState?.offsetY ?? 0) - beforeOffsetY)).toBeGreaterThan(20);
+      } finally {
+        root.unmount();
+      }
+    },
+    30_000,
+  );
+
+  it.skipIf(!native)(
+    'renders the entire StudioShell (Toolbar, NavigationSplitView, bottom settings) in native/WASM and fires renderer switch back to DOM',
+    () => {
+      let switchedTo: string | null = null;
+      function NativeStudioHarness() {
+        const nav = usePreviewNavigation('Mizu', 'filled');
+        return React.createElement(StudioShell, {
+          renderer: 'wasm',
+          onRendererChange: (next) => {
+            switchedTo = next;
+          },
+          columnVisibility: 'all',
+          onColumnVisibilityChange: () => {},
+          themeId: 'mizu',
+          onThemeIdChange: () => {},
+          iconPack: 'lucide',
+          onIconPackChange: () => {},
+          appearance: 'theme',
+          onAppearanceChange: () => {},
+          variant: 'filled',
+          onVariantChange: () => {},
+          highContrast: false,
+          onHighContrastChange: () => {},
+          reducedTransparency: false,
+          onReducedTransparencyChange: () => {},
+          reducedMotion: false,
+          onReducedMotionChange: () => {},
+          nav,
+        });
+      }
+
+      const root = createTestRoot({ width: 1100, height: 760 });
+      try {
+        root.render(
+          React.createElement(
+            KgxUiProvider,
+            { design: mizu, mode: 'dark', contentHost: KGX_CONTENT_HOST },
+            React.createElement(NativeStudioHarness),
+          ),
+        );
+        root.renderer.flush();
+        root.renderer.presentFrame();
+
+        for (const label of ['KazumiGX · WASM', 'All categories grid', 'Theme', 'High contrast']) {
+          const el = root.renderer.findByText(label);
+          expect(el, `Expected "${label}" in WASM StudioShell`).toBeTruthy();
+          const b = root.renderer.getElementBounds(el!.id);
+          expect(b).not.toBeNull();
+          expect(b!.width).toBeGreaterThan(0);
+          expect(b!.height).toBeGreaterThan(0);
+          expect(b!.y + b!.height).toBeLessThanOrEqual(760);
+        }
+
+        const searchEl = root.renderer.findByType('input')[0];
+        expect(searchEl).toBeTruthy();
+        const searchBounds = root.renderer.getElementBounds(searchEl!.id)!;
+        expect(searchBounds.y).toBeLessThan(65);
+        expect(searchBounds.x).toBeLessThan(250);
+
+        const bottomEl = root.renderer.findByText('High contrast')!;
+        const switcherEl = root.renderer.findByText('KazumiGX · WASM')!;
+        const bottomBounds = root.renderer.getElementBounds(bottomEl.id)!;
+        const switcherBounds = root.renderer.getElementBounds(switcherEl.id)!;
+        expect(switcherBounds.y).toBeLessThan(65);
+        expect(switcherBounds.x).toBeGreaterThan(600);
+        expect(bottomBounds.y).toBeGreaterThan(switcherBounds.y + 400);
+
+        // Scrolling the sidebar list leaves the pinned search input fixed at the top
+        root.renderer.nativeSimulateScrollWheel(100, 300, 0, -240);
+        root.renderer.flush();
+        const searchBoundsAfter = root.renderer.getElementBounds(searchEl!.id)!;
+        expect(Math.round(searchBoundsAfter.y)).toBe(Math.round(searchBounds.y));
+
+        const domTab = root.renderer.findByText('DOM');
+        expect(domTab).toBeTruthy();
+        clickCenter(root.renderer, domTab!.id);
+        expect(switchedTo).toBe('dom');
       } finally {
         root.unmount();
       }

@@ -54,7 +54,14 @@ export const text: Category = {
       ),
     },
     { name: 'Link', render: () => <KgxLink href="#">Read the guide</KgxLink> },
-    { name: 'Code', render: () => <KgxCode block>{'const theme = extendTheme(base);'}</KgxCode> },
+    {
+      name: 'Code',
+      render: () => (
+        <KgxCode block language="ts">
+          {'const theme = extendTheme(base);'}
+        </KgxCode>
+      ),
+    },
     {
       name: 'Badge',
       render: () => (

@@ -457,6 +457,6 @@ export interface TypographyStyle {
   readonly tabularNums?: boolean;
   readonly truncate?: boolean;
   readonly maxLines?: number;
-  readonly whiteSpace?: 'normal' | 'nowrap' | 'pre-wrap';
+  readonly whiteSpace?: 'normal' | 'nowrap' | 'pre-wrap' | 'pre';
   readonly shadows?: readonly TextShadowSpec[];
 }

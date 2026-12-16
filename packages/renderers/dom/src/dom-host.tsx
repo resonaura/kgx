@@ -53,7 +53,7 @@ import { DomCanvas, DomVector, DomVideo } from './dom-media.js';
 import { DomLayoutBox, DomMotionBox } from './dom-motion.js';
 import { DomPopover } from './dom-popover.js';
 import { DomScrollView } from './dom-scroll.js';
-import { DomMeasuredBox } from './dom-measure.js';
+import { renderObservedDomBox } from './dom-wheel.js';
 import { DomImage } from './image.js';
 import { DomImperativeMotionBox } from './motion/imperative.js';
 import { compileStyleToReactCss, renderSvgShaderDefs } from './react-dom.js';
@@ -78,10 +78,8 @@ export class DomHostAdapter implements UiHostAdapter {
         <DomImperativeMotionBox props={props} render={(next) => this.renderBox(next, context)} />
       );
     }
-    if (props.onLayout || props.onBoundsChange)
-      return (
-        <DomMeasuredBox props={props} render={(measured) => this.renderBox(measured, context)} />
-      );
+    const observed = renderObservedDomBox(props, (next) => this.renderBox(next, context));
+    if (observed) return observed;
     const { style, shaderId, shaderBackdrop } = compileStyleToReactCss(props.style ?? {}, context);
     const mergedStyle = mergeSurfaceStyle(style, props.surfaceTokens);
     if (props.motion) {

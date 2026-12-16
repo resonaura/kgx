@@ -131,6 +131,23 @@ describe('Declarative layout, navigation, controls, and collections parity', () 
     click(back);
     expect(mounted.container.textContent).toContain('Go to Details');
 
+    const splitSidebar = mounted.container.querySelector(
+      '[data-slot="navigation-split-sidebar"]',
+    ) as HTMLElement | null;
+    expect(splitSidebar).not.toBeNull();
+    expect(splitSidebar?.getAttribute('data-kgx-shader')).toBeNull();
+    expect(splitSidebar?.style.backdropFilter ?? '').toBe('');
+    expect(splitSidebar?.style.backgroundColor.length).toBeGreaterThan(0);
+
+    const splitRoot = mounted.container.querySelector(
+      '[data-slot="navigation-split-view"]',
+    ) as HTMLElement | null;
+    expect(splitRoot).not.toBeNull();
+    expect(splitRoot?.style.borderRadius ?? '').toBe('');
+    expect(splitRoot?.style.borderTopLeftRadius ?? '').toBe('');
+    expect(splitRoot?.style.margin ?? '').toBe('');
+    expect(splitRoot?.style.backgroundColor ?? '').toBe('');
+
     const toggleCol = mounted.container.querySelector('button[aria-label="Toggle sidebar column"]');
     click(toggleCol);
     expect(mounted.container.textContent).toContain('2 columns');

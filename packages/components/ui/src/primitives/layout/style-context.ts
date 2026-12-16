@@ -67,6 +67,17 @@ const SYSTEM_ICON_ALIASES: Readonly<Record<string, SemanticIconName>> = {
   'paperplane.fill': 'send',
   gear: 'settings',
   gearshape: 'settings',
+  'gearshape.fill': 'settings',
+  'gearshape.2.fill': 'settings',
+  'wand.and.stars': 'sparkles',
+  'slider.horizontal.3': 'filter',
+  'person.crop.circle': 'user',
+  'doc.badge.plus': 'file',
+  'trash.fill': 'trash',
+  'exclamationmark.triangle.fill': 'warning',
+  'clock.fill': 'clock',
+  tray: 'folder',
+  'tray.fill': 'folder',
   link: 'link',
 };
 

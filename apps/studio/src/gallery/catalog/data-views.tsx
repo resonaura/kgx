@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import {
-  Agenda,
   Chip,
   DataGrid,
   FileTree,
@@ -12,6 +11,7 @@ import {
   Text,
   type OutlineNode,
 } from '@kgx/ui';
+import { AgendaSpecimen } from './agenda-specimen.js';
 import type { Category } from '../types.js';
 
 interface PkgRow {
@@ -83,28 +83,9 @@ export const dataViewsCategory: Category = {
     {
       name: 'Agenda',
       description:
-        'Calendar scheduler with SegmentedControl view switcher (Day, 3-Day, Week, Month) and interactive events.',
+        'Calendar scheduler with Day/Week/Month views, all-day spanning bars, overlap column layout, drag-to-create/move/resize, and keyboard navigation.',
       wide: true,
-      render: () => (
-        <Agenda
-          defaultView="day"
-          defaultDate="2026-06-15"
-          events={[
-            {
-              id: 'e1',
-              title: 'Theme Audit',
-              start: '2026-06-15T09:00:00',
-              end: '2026-06-15T10:30:00',
-            },
-            {
-              id: 'e2',
-              title: 'Engine Sync',
-              start: '2026-06-15T13:00:00',
-              end: '2026-06-15T14:00:00',
-            },
-          ]}
-        />
-      ),
+      render: () => <AgendaSpecimen />,
     },
     {
       name: 'FileTree',

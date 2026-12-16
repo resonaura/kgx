@@ -24,6 +24,7 @@ import { useControllable } from '../kit/controllable.js';
 import { RadioGroup } from './radio.js';
 import { KgxTextArea } from '../feedback.js';
 import { normalizeSystemIcon, useFormStyle } from '../layout/style-context.js';
+import { PalettePickerView, WheelPickerView } from './picker-styles.js';
 
 export type ToggleStyle = 'switch' | 'checkbox' | 'button';
 
@@ -110,12 +111,13 @@ export function Toggle({
 export interface PickerOption<T extends string = string> {
   readonly value: T;
   readonly label: string;
+  readonly icon?: IconSource;
   readonly disabled?: boolean;
 }
 
-export type PickerStyle = 'menu' | 'segmented' | 'radioGroup' | 'inline' | 'wheel';
+export type PickerStyle = 'menu' | 'segmented' | 'radioGroup' | 'inline' | 'wheel' | 'palette';
 
-/** Multi-style value picker delegating cleanly to `Select`, `SegmentedControl`, `RadioGroup`, or scroll wheel. */
+/** Multi-style value picker delegating cleanly to `Select`, `SegmentedControl`, `RadioGroup`, `ToggleButtonGroup`, or scroll wheel. */
 export function Picker<T extends string = string>({
   id,
   label,
@@ -141,7 +143,6 @@ export function Picker<T extends string = string>({
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
-  const { theme } = useKgxUi();
   const formStyle = useFormStyle();
   const emit = React.useCallback(
     (next: T) => {
@@ -155,83 +156,31 @@ export function Picker<T extends string = string>({
 
   const renderControl = () => {
     if (pickerStyle === 'wheel') {
-      const activeIdx = Math.max(
-        0,
-        options.findIndex((o) => o.value === val),
-      );
-      const visible = [-2, -1, 0, 1, 2];
       return (
-        <Box
+        <WheelPickerView
           id={id}
-          role="listbox"
-          ariaLabel={label ?? 'Wheel picker'}
+          label={label}
+          options={options}
+          value={val}
+          onChange={setVal}
+          disabled={disabled}
           className={className}
-          dataKind="picker-wheel"
-          style={composeStyles(
-            {
-              layout: { width: pct(100), padding: insets(6, 8), overflow: 'hidden' },
-              material: new SolidMaterial(colorToken('surfaceSecondary')),
-              corners: corners(theme.palette.radii.card, 'superellipse', 1.2),
-              border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
-              opacity: disabled ? 0.5 : 1,
-            },
-            style,
-          )}
-        >
-          <Stack gapPx={2} style={{ layout: { width: pct(100) } }}>
-            {visible.map((offset) => {
-              const idx = activeIdx + offset;
-              const opt = options[idx];
-              const isCenter = offset === 0;
-              const dist = Math.abs(offset);
-              if (!opt) {
-                return (
-                  <Box
-                    key={`empty-${offset}`}
-                    ariaHidden
-                    style={{ layout: { width: pct(100), height: px(28) } }}
-                  />
-                );
-              }
-              const optDisabled = disabled || Boolean(opt.disabled);
-              return (
-                <Pressable
-                  key={opt.value}
-                  role="option"
-                  ariaSelected={isCenter}
-                  disabled={optDisabled}
-                  onActivate={() => !optDisabled && setVal(opt.value)}
-                  style={{
-                    layout: {
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: pct(100),
-                      height: px(isCenter ? 32 : 28),
-                      padding: insets(0, 10),
-                    },
-                    material: new SolidMaterial(
-                      isCenter ? colorToken('selectionHighlight') : transparentColor,
-                    ),
-                    corners: corners(8),
-                    border: { width: 0, style: 'none', color: transparentColor },
-                    opacity: dist === 0 ? 1 : dist === 1 ? 0.62 : 0.3,
-                    cursor: optDisabled ? 'default' : 'pointer',
-                    transitionMs: 120,
-                  }}
-                >
-                  <Text
-                    size={isCenter ? 14 : 13}
-                    weight={isCenter ? 600 : 400}
-                    tone={isCenter ? 'primary' : 'secondary'}
-                  >
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </Stack>
-        </Box>
+          style={style}
+        />
+      );
+    }
+    if (pickerStyle === 'palette') {
+      return (
+        <PalettePickerView
+          id={id}
+          label={label}
+          options={options}
+          value={val}
+          onChange={setVal}
+          disabled={disabled}
+          className={className}
+          style={style}
+        />
       );
     }
     if (pickerStyle === 'segmented') {
@@ -244,6 +193,7 @@ export function Picker<T extends string = string>({
           items={options.map((o) => ({
             value: o.value,
             label: o.label,
+            icon: o.icon ? <KgxIcon icon={normalizeSystemIcon(o.icon)} size={13} /> : undefined,
             disabled: disabled || o.disabled,
           }))}
           className={className}
@@ -294,7 +244,7 @@ export function Picker<T extends string = string>({
   }
 
   return (
-    <Stack gapPx={6}>
+    <Stack gapPx={6} style={{ layout: { width: pct(100) } }}>
       <Text size={12.5} weight={600} tone="muted">
         {label}
       </Text>

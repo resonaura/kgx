@@ -20,6 +20,7 @@ import {
   PromptSuggestion,
   Reasoning,
   Row,
+  SegmentedControl,
   Stack,
   TextShimmer,
 } from '@kgx/ui';
@@ -53,6 +54,64 @@ function PromptInputSpecimen() {
           {m}
         </ChatMessage>
       ))}
+    </Stack>
+  );
+}
+
+const CODE_SAMPLES = {
+  ts: {
+    fileName: 'preview.tsx',
+    language: 'ts',
+    code: `// Render UI primitives cleanly\nimport { Button } from '@kgx/ui';\n\nexport const Action = (count: number = 3) => (\n  <Button variant="primary">Launch ({count})</Button>\n);`,
+  },
+  wgsl: {
+    fileName: 'glass.wgsl',
+    language: 'wgsl',
+    code: `@fragment\nfn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\n  let tint = vec3f(0.18, 0.42, 0.96);\n  return vec4f(tint, 0.85);\n}`,
+  },
+  cobol: {
+    fileName: 'PAYROLL.CBL',
+    language: 'cobol',
+    code: `       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PAYROLL-CALC.\n      * Legacy batch calculation\n       PROCEDURE DIVISION.\n           MOVE 4200 TO WS-TOTAL.\n           DISPLAY "TOTAL: " WS-TOTAL.\n           STOP RUN.`,
+  },
+  zig: {
+    fileName: 'allocator.zig',
+    language: 'zig',
+    code: `const std = @import("std");\npub fn main() !void {\n    const count: u32 = 16;\n    std.debug.print("items={d}\\n", .{count});\n}`,
+  },
+  haskell: {
+    fileName: 'Eval.hs',
+    language: 'haskell',
+    code: `-- Pure typed evaluator\ndata Expr = Lit Int | Add Expr Expr\neval :: Expr -> Int\neval (Lit n) = n`,
+  },
+} as const;
+
+type SampleId = keyof typeof CODE_SAMPLES;
+
+function CodeBlockSpecimen() {
+  const [sample, setSample] = useState<SampleId>('ts');
+  const current = CODE_SAMPLES[sample];
+  return (
+    <Stack gapPx={10}>
+      <SegmentedControl<SampleId>
+        aria-label="Code language sample"
+        size="sm"
+        value={sample}
+        onChange={setSample}
+        items={[
+          { value: 'ts', label: 'TypeScript' },
+          { value: 'wgsl', label: 'WGSL' },
+          { value: 'zig', label: 'Zig' },
+          { value: 'cobol', label: 'COBOL' },
+          { value: 'haskell', label: 'Haskell' },
+        ]}
+      />
+      <CodeBlock
+        language={current.language}
+        fileName={current.fileName}
+        showLineNumbers
+        code={current.code}
+      />
     </Stack>
   );
 }
@@ -238,16 +297,9 @@ export const aiCategory: Category = {
     {
       name: 'CodeBlock',
       description:
-        'Framed code display with language chip, optional line numbers, and copy trigger.',
+        'Primitive-rendered syntax highlighting using global palette colors across modern, rare, and legacy languages.',
       wide: true,
-      render: () => (
-        <CodeBlock
-          language="ts"
-          fileName="preview.tsx"
-          showLineNumbers
-          code={`import { Button } from '@kgx/ui';\n\nexport const Action = () => <Button variant="primary">Launch</Button>;`}
-        />
-      ),
+      render: () => <CodeBlockSpecimen />,
     },
     {
       name: 'Markdown',

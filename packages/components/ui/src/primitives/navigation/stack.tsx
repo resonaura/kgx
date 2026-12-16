@@ -8,26 +8,31 @@ import {
   px,
   SolidMaterial,
   transparentColor,
-  type BorderSpec,
   type UiStyleSpec,
 } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { Box, Heading, Pressable, Row, ScrollView, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
+import type { IconSource } from '../icons/types.js';
+import { Badge } from '../display/badge-chip.js';
 import { Button } from '../kit/button.js';
 import { useControllable } from '../kit/controllable.js';
 import { Separator } from '../layout/separator.js';
+import { normalizeSystemIcon } from '../layout/style-context.js';
+import { SplitSidebarColumn } from './split-sidebar.js';
 
 export interface NavigationEntry {
   readonly id: string;
   readonly title?: string;
+  readonly value?: unknown;
   readonly render: () => React.ReactNode;
 }
 
 interface NavigationStackCtx {
   readonly stack: readonly NavigationEntry[];
   readonly push: (entry: NavigationEntry) => void;
+  readonly pushValue: (value: unknown, fallbackTitle?: string) => boolean;
   readonly pop: () => void;
   readonly popToRoot: () => void;
 }
@@ -41,6 +46,10 @@ export function useNavigationStack(): NavigationStackCtx | null {
 /** Path-driven navigation container with back history bar, title chrome, and optional trailing toolbar. */
 export function NavigationStack({
   id,
+  path: controlledPath,
+  defaultPath = [],
+  onPathChange,
+  resolveDestination,
   navigationTitle,
   toolbar,
   className,
@@ -48,6 +57,12 @@ export function NavigationStack({
   children,
 }: {
   readonly id?: string;
+  readonly path?: readonly NavigationEntry[];
+  readonly defaultPath?: readonly NavigationEntry[];
+  readonly onPathChange?: (path: readonly NavigationEntry[]) => void;
+  readonly resolveDestination?: (
+    value: unknown,
+  ) => { readonly title?: string; readonly render: () => React.ReactNode } | undefined;
   readonly navigationTitle?: string;
   readonly toolbar?: React.ReactNode;
   readonly className?: string;
@@ -55,19 +70,44 @@ export function NavigationStack({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const { theme } = useKgxUi();
-  const [stack, setStack] = React.useState<readonly NavigationEntry[]>([]);
+  const [stack, setStack] = useControllable<readonly NavigationEntry[]>(
+    controlledPath,
+    defaultPath,
+    onPathChange,
+  );
+  const stackRef = React.useRef(stack);
+  stackRef.current = stack;
 
-  const push = React.useCallback((entry: NavigationEntry) => {
-    setStack((prev) => [...prev, entry]);
-  }, []);
+  const push = React.useCallback(
+    (entry: NavigationEntry) => {
+      setStack([...stackRef.current, entry]);
+    },
+    [setStack],
+  );
+  const pushValue = React.useCallback(
+    (value: unknown, fallbackTitle?: string): boolean => {
+      const resolved = resolveDestination?.(value);
+      if (!resolved) return false;
+      const nextEntry: NavigationEntry = {
+        id: `val-${String(value)}-${stackRef.current.length}`,
+        title: resolved.title ?? fallbackTitle,
+        value,
+        render: resolved.render,
+      };
+      setStack([...stackRef.current, nextEntry]);
+      return true;
+    },
+    [resolveDestination, setStack],
+  );
   const pop = React.useCallback(() => {
-    setStack((prev) => (prev.length > 0 ? prev.slice(0, -1) : prev));
-  }, []);
-  const popToRoot = React.useCallback(() => setStack([]), []);
+    const prev = stackRef.current;
+    if (prev.length > 0) setStack(prev.slice(0, -1));
+  }, [setStack]);
+  const popToRoot = React.useCallback(() => setStack([]), [setStack]);
 
   const ctx = React.useMemo<NavigationStackCtx>(
-    () => ({ stack, push, pop, popToRoot }),
-    [stack, push, pop, popToRoot],
+    () => ({ stack, push, pushValue, pop, popToRoot }),
+    [stack, push, pushValue, pop, popToRoot],
   );
 
   const current = stack.length > 0 ? stack[stack.length - 1] : undefined;
@@ -140,7 +180,10 @@ export function NavigationStack({
 export function NavigationLink({
   id,
   title,
+  value,
   destination,
+  icon,
+  badge,
   onPress,
   isDisabled = false,
   className,
@@ -149,7 +192,10 @@ export function NavigationLink({
 }: {
   readonly id?: string;
   readonly title?: string;
+  readonly value?: unknown;
   readonly destination?: React.ReactNode | (() => React.ReactNode);
+  readonly icon?: IconSource;
+  readonly badge?: string | number;
   readonly onPress?: () => void;
   readonly isDisabled?: boolean;
   readonly className?: string;
@@ -168,10 +214,14 @@ export function NavigationLink({
       onActivate={() => {
         if (isDisabled) return;
         onPress?.();
+        if (value !== undefined && nav?.pushValue(value, title)) {
+          return;
+        }
         if (destination !== undefined && nav) {
           nav.push({
             id: id ?? autoId,
             title,
+            value,
             render: typeof destination === 'function' ? destination : () => destination,
           });
         }
@@ -200,6 +250,7 @@ export function NavigationLink({
       )}
     >
       <Row align="center" gapPx={8} style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
+        {icon !== undefined && <KgxIcon icon={normalizeSystemIcon(icon)} size={14} />}
         {typeof children === 'string' || typeof children === 'number' ? (
           <Text size={13.5} weight={500} tone="primary">
             {children}
@@ -208,6 +259,11 @@ export function NavigationLink({
           children
         )}
       </Row>
+      {badge !== undefined && (
+        <Badge size="sm" variant="soft" color="accent">
+          {badge}
+        </Badge>
+      )}
       <Box ariaHidden style={{ opacity: 0.5, typography: { color: colorToken('textMuted') } }}>
         <KgxIcon name="chevron-right" size={14} />
       </Box>
@@ -220,8 +276,10 @@ export type NavigationSplitVisibility = 'all' | 'doubleColumn' | 'detailOnly';
 /** Multi-column split view combining collapsible sidebar, optional middle content list, and detail pane. */
 export function NavigationSplitView({
   id,
+  sidebarHeader,
   sidebar,
   content,
+  detailHeaderTrailing,
   detail,
   columnVisibility: controlledVis,
   defaultColumnVisibility = 'all',
@@ -229,12 +287,15 @@ export function NavigationSplitView({
   sidebarWidth = 220,
   contentWidth = 260,
   minHeight = 280,
+  detailPadding = 14,
   className,
   style,
 }: {
   readonly id?: string;
+  readonly sidebarHeader?: React.ReactNode;
   readonly sidebar: React.ReactNode;
   readonly content?: React.ReactNode;
+  readonly detailHeaderTrailing?: React.ReactNode;
   readonly detail: React.ReactNode;
   readonly columnVisibility?: NavigationSplitVisibility;
   readonly defaultColumnVisibility?: NavigationSplitVisibility;
@@ -242,10 +303,10 @@ export function NavigationSplitView({
   readonly sidebarWidth?: number;
   readonly contentWidth?: number;
   readonly minHeight?: number;
+  readonly detailPadding?: number;
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
-  const { theme } = useKgxUi();
   const [vis, setVis] = useControllable(
     controlledVis,
     defaultColumnVisibility,
@@ -253,7 +314,6 @@ export function NavigationSplitView({
   );
   const showSidebar = vis === 'all';
   const showMiddle = Boolean(content) && vis !== 'detailOnly';
-  const hairline: BorderSpec = { width: 1, style: 'solid', color: colorToken('borderSubtle') };
 
   const cycleVisibility = () => {
     setVis(vis === 'detailOnly' ? 'all' : vis === 'all' && content ? 'doubleColumn' : 'detailOnly');
@@ -266,36 +326,27 @@ export function NavigationSplitView({
       gapPx={0}
       className={className}
       dataKind="navigation-split-view"
+      dataAttrs={{ slot: 'navigation-split-view' }}
       style={composeStyles(
         {
           layout: { width: pct(100), minHeight: px(minHeight), overflow: 'hidden' },
-          material: new SolidMaterial(colorToken('surface')),
-          corners: corners(theme.palette.radii.card),
-          border: hairline,
         },
         style,
       )}
     >
-      {showSidebar && (
-        <ScrollView
-          style={{
-            layout: { width: px(sidebarWidth), flexShrink: 0, padding: insets(10) },
-            material: new SolidMaterial(colorToken('surfaceSecondary')),
-            border: {
-              width: 0,
-              style: 'solid',
-              color: transparentColor,
-              sides: { right: { width: 1, color: colorToken('borderSubtle') } },
-            },
-          }}
-        >
-          {sidebar}
-        </ScrollView>
-      )}
+      <SplitSidebarColumn open={showSidebar} width={sidebarWidth} header={sidebarHeader}>
+        {sidebar}
+      </SplitSidebarColumn>
       {showMiddle && (
         <ScrollView
           style={{
-            layout: { width: px(contentWidth), flexShrink: 0, padding: insets(10) },
+            layout: {
+              width: px(contentWidth),
+              flexShrink: 0,
+              minHeight: px(0),
+              padding: insets(10),
+            },
+            material: new SolidMaterial(colorToken('surface')),
             border: {
               width: 0,
               style: 'solid',
@@ -307,12 +358,19 @@ export function NavigationSplitView({
           {content}
         </ScrollView>
       )}
-      <Stack gapPx={0} style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
+      <Stack
+        gapPx={0}
+        style={{
+          layout: { flexGrow: 1, minWidth: px(0), minHeight: px(0), overflow: 'hidden' },
+          material: new SolidMaterial(colorToken('surface')),
+        }}
+      >
         <Row
           align="center"
+          justify="between"
           gapPx={8}
           style={{
-            layout: { width: pct(100), padding: insets(8, 12) },
+            layout: { width: pct(100), flexShrink: 0, padding: insets(8, 12) },
             border: {
               width: 0,
               style: 'solid',
@@ -321,26 +379,44 @@ export function NavigationSplitView({
             },
           }}
         >
-          <Button
-            size="sm"
-            variant="ghost"
-            isIconOnly
-            aria-label="Toggle sidebar column"
-            onPress={cycleVisibility}
-          >
-            <KgxIcon name="panel-left" size={15} />
-          </Button>
-          <Text size={12} tone="muted">
-            {vis === 'detailOnly'
-              ? 'Detail only'
-              : vis === 'doubleColumn'
-                ? '2 columns'
-                : content
-                  ? '3 columns'
-                  : 'Split view'}
-          </Text>
+          <Row align="center" gapPx={8} style={{ layout: { minWidth: px(0) } }}>
+            <Button
+              size="sm"
+              variant="ghost"
+              isIconOnly
+              aria-label="Toggle sidebar column"
+              onPress={cycleVisibility}
+            >
+              <KgxIcon name="panel-left" size={15} />
+            </Button>
+            <Text size={12} tone="muted">
+              {vis === 'detailOnly'
+                ? 'Detail only'
+                : vis === 'doubleColumn'
+                  ? '2 columns'
+                  : content
+                    ? '3 columns'
+                    : 'Split view'}
+            </Text>
+          </Row>
+          {detailHeaderTrailing ? (
+            <Row align="center" gapPx={8} style={{ layout: { flexShrink: 0 } }}>
+              {detailHeaderTrailing}
+            </Row>
+          ) : null}
         </Row>
-        <Box style={{ layout: { padding: insets(14), flexGrow: 1 } }}>{detail}</Box>
+        <Box
+          style={{
+            layout: {
+              padding: insets(detailPadding),
+              flexGrow: 1,
+              minHeight: px(0),
+              overflow: 'hidden',
+            },
+          }}
+        >
+          {detail}
+        </Box>
       </Stack>
     </Row>
   );

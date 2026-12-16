@@ -3,6 +3,7 @@
 
 import type {
   EventPayload,
+  InteractiveEvent,
   KeyEvent,
   MotionEase,
   MotionStyle,
@@ -162,6 +163,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       onPointerMoveEvent,
       onPointerUpEvent,
       onPointerCancel,
+      onWheelEvent,
       onLayout,
     } = boxProps;
     const resolvedStyle = styleFor(style, context);
@@ -211,6 +213,19 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       onKeyDown: kgxKeyHandler(onKeyDown),
       onMouseEnter: onPointerEnter,
       onMouseLeave: onPointerLeave,
+      onScroll: onWheelEvent
+        ? (event: InteractiveEvent) => {
+            onWheelEvent({
+              deltaX: event.deltaX ?? 0,
+              deltaY: -(event.deltaY ?? 0),
+              deltaMode: event.precise ? 0 : 1,
+              clientX: event.x ?? 0,
+              clientY: event.y ?? 0,
+              preventDefault: () => event.preventDefault?.(),
+              stopPropagation: () => event.stopPropagation?.(),
+            });
+          }
+        : undefined,
       onLayout: onLayout
         ? (event: EventPayload) => {
             if (typeof event.width === 'number' && typeof event.height === 'number')
@@ -374,7 +389,9 @@ export const KGX_CONTENT_HOST: UiContentHost = {
                 lineClamp: 1,
               }
             : {
-                ...(typography?.whiteSpace === 'nowrap' ? { whiteSpace: 'nowrap' } : {}),
+                ...(typography?.whiteSpace === 'nowrap' || typography?.whiteSpace === 'pre'
+                  ? { whiteSpace: 'nowrap' }
+                  : {}),
                 ...(typography?.maxLines && typography.maxLines > 1
                   ? { lineClamp: typography.maxLines }
                   : {}),

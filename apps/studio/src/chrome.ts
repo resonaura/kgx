@@ -3,11 +3,19 @@
  * Licensed under the Apache License, Version 2.0; see LICENSE.
  * SPDX-License-Identifier: Apache-2.0.
  *
- * The few sizes the Studio sets itself. Everything else (toolbar, sidebars, cards) is library
- * layout in the neutral Base theme.
+ * The few sizes the Studio sets itself. Everything else (toolbar, split view, cards, controls)
+ * is library layout resolved against the active Studio theme.
  */
 
-import { SolidMaterial, colorToken, insets, pct, px, type UiStyleSpec } from '@kgx/ir';
+import {
+  SolidMaterial,
+  colorToken,
+  insets,
+  pct,
+  px,
+  transparentColor,
+  type UiStyleSpec,
+} from '@kgx/ir';
 
 export const page: UiStyleSpec = {
   layout: { width: pct(100), height: pct(100), overflow: 'hidden' },
@@ -15,18 +23,43 @@ export const page: UiStyleSpec = {
   typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
 };
 
-export const workspace: UiStyleSpec = {
-  layout: { flexGrow: 1, minHeight: px(0) },
+export const viewport: UiStyleSpec = {
+  layout: { width: pct(100), height: pct(100), position: 'relative', overflow: 'hidden' },
 };
 
 export const stage: UiStyleSpec = {
-  layout: { minWidth: px(0), minHeight: px(0), padding: insets(12), overflow: 'hidden' },
+  layout: {
+    flexGrow: 1,
+    width: pct(100),
+    minWidth: px(0),
+    minHeight: px(0),
+    overflow: 'hidden',
+  },
+};
+
+export const split: UiStyleSpec = {
+  layout: { flexGrow: 1, width: pct(100), height: pct(100), minHeight: px(0) },
 };
 
 export const frame: UiStyleSpec = {
-  layout: { height: pct(100), minHeight: px(0), position: 'relative', overflow: 'hidden' },
-  border: { width: 1, style: 'solid', color: colorToken('border') },
-  corners: { topLeft: 8, topRight: 8, bottomLeft: 8, bottomRight: 8, shape: 'round' },
+  layout: {
+    height: pct(100),
+    width: pct(100),
+    minHeight: px(0),
+    position: 'relative',
+    overflow: 'hidden',
+  },
+};
+
+export const bottomBar: UiStyleSpec = {
+  layout: { flexShrink: 0, width: pct(100), padding: insets(8, 16) },
+  material: new SolidMaterial(colorToken('surfaceSecondary')),
+  border: {
+    width: 0,
+    style: 'solid',
+    color: transparentColor,
+    sides: { top: { width: 1, color: colorToken('borderSubtle') } },
+  },
 };
 
 export const code: UiStyleSpec = {

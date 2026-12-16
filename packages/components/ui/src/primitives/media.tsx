@@ -93,12 +93,41 @@ export { SelectInput } from './kit/picker/legacy.js';
 /** Platform-neutral checkbox leaf delegated strictly to `UiHostAdapter`. */
 export function CheckboxInput(props: HostCheckboxProps): React.ReactElement {
   const ctx = useKgxUi();
+  if (ctx.contentHost.renderCheckbox) return ctx.contentHost.renderCheckbox(props, ctx);
+  if (ctx.contentHost !== ctx.host) {
+    return ctx.contentHost.renderPressable(
+      {
+        id: props.id,
+        role: 'checkbox',
+        ariaLabel: props.ariaLabel,
+        ariaChecked: props.checked,
+        disabled: props.disabled,
+        onPress: props.disabled ? undefined : () => props.onChange?.(!props.checked),
+        style: props.style,
+        children: props.checked ? ctx.contentHost.renderText({ children: '✓' }, ctx) : null,
+      },
+      ctx,
+    );
+  }
   return ctx.host.renderCheckbox(props, ctx);
 }
 
 /** Platform-neutral file input leaf delegated strictly to `UiHostAdapter`. */
 export function FileInput(props: HostFileInputProps): React.ReactElement {
   const ctx = useKgxUi();
+  if (ctx.contentHost.renderFileInput) return ctx.contentHost.renderFileInput(props, ctx);
+  if (ctx.contentHost !== ctx.host) {
+    return ctx.contentHost.renderPressable(
+      {
+        id: props.id,
+        ariaLabel: props.ariaLabel ?? 'Choose file',
+        disabled: props.disabled,
+        style: props.style,
+        children: ctx.contentHost.renderText({ children: props.ariaLabel ?? 'Choose file' }, ctx),
+      },
+      ctx,
+    );
+  }
   return ctx.host.renderFileInput(props, ctx);
 }
 

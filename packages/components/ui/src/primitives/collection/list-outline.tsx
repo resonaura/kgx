@@ -16,7 +16,16 @@ import { Box, Pressable, Row, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { Button } from '../kit/button.js';
 import { useControllable } from '../kit/controllable.js';
+import type { IconSource } from '../icons/types.js';
 import { AlertDialog } from '../overlay/dialogs.js';
+import {
+  ListRefreshBar,
+  ListRowLeading,
+  ListRowTrailing,
+  type ListRowAccessory,
+} from './list-accessories.js';
+
+export type { ListRowAccessory };
 
 export interface OutlineNode<T = unknown> {
   readonly id: string;
@@ -192,12 +201,18 @@ const ListStyleContext = React.createContext<ListStyle>('insetGrouped');
 export function List({
   id,
   listStyle = 'insetGrouped',
+  onRefresh,
+  isRefreshing,
+  refreshLabel,
   className,
   style,
   children,
 }: {
   readonly id?: string;
   readonly listStyle?: ListStyle;
+  readonly onRefresh?: () => Promise<void> | void;
+  readonly isRefreshing?: boolean;
+  readonly refreshLabel?: string;
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
@@ -206,50 +221,65 @@ export function List({
   const isBoxed = listStyle === 'insetGrouped' || listStyle === 'grouped';
   const rows = React.Children.toArray(children);
 
+  const listStack = (
+    <Stack
+      id={id}
+      role="list"
+      gapPx={isBoxed ? 0 : 2}
+      className={className}
+      dataKind="list"
+      style={composeStyles(
+        isBoxed
+          ? {
+              layout: { width: pct(100), overflow: 'hidden' },
+              material: new SolidMaterial(colorToken('surfaceSecondary')),
+              corners: corners(
+                listStyle === 'insetGrouped' ? theme.palette.radii.card : 0,
+                'superellipse',
+                1.2,
+              ),
+              border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
+            }
+          : { layout: { width: pct(100) } },
+        style,
+      )}
+    >
+      {isBoxed
+        ? rows.map((child, idx) => (
+            <React.Fragment
+              key={React.isValidElement(child) && child.key != null ? child.key : idx}
+            >
+              {idx > 0 && (
+                <Box style={{ layout: { width: pct(100), padding: insets(0, 0, 0, 14) } }}>
+                  <Box
+                    style={{
+                      layout: { width: pct(100), height: px(1) },
+                      material: new SolidMaterial(colorToken('borderSubtle')),
+                    }}
+                  />
+                </Box>
+              )}
+              {child}
+            </React.Fragment>
+          ))
+        : children}
+    </Stack>
+  );
+
   return (
     <ListStyleContext.Provider value={listStyle}>
-      <Stack
-        id={id}
-        role="list"
-        gapPx={isBoxed ? 0 : 2}
-        className={className}
-        dataKind="list"
-        style={composeStyles(
-          isBoxed
-            ? {
-                layout: { width: pct(100), overflow: 'hidden' },
-                material: new SolidMaterial(colorToken('surfaceSecondary')),
-                corners: corners(
-                  listStyle === 'insetGrouped' ? theme.palette.radii.card : 0,
-                  'superellipse',
-                  1.2,
-                ),
-                border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
-              }
-            : { layout: { width: pct(100) } },
-          style,
-        )}
-      >
-        {isBoxed
-          ? rows.map((child, idx) => (
-              <React.Fragment
-                key={React.isValidElement(child) && child.key != null ? child.key : idx}
-              >
-                {idx > 0 && (
-                  <Box style={{ layout: { width: pct(100), padding: insets(0, 0, 0, 14) } }}>
-                    <Box
-                      style={{
-                        layout: { width: pct(100), height: px(1) },
-                        material: new SolidMaterial(colorToken('borderSubtle')),
-                      }}
-                    />
-                  </Box>
-                )}
-                {child}
-              </React.Fragment>
-            ))
-          : children}
-      </Stack>
+      {onRefresh ? (
+        <Stack gapPx={6} style={{ layout: { width: pct(100) } }}>
+          <ListRefreshBar
+            onRefresh={onRefresh}
+            isRefreshing={isRefreshing}
+            refreshLabel={refreshLabel}
+          />
+          {listStack}
+        </Stack>
+      ) : (
+        listStack
+      )}
     </ListStyleContext.Provider>
   );
 }
@@ -264,16 +294,24 @@ export interface ListSwipeAction {
 /** Interactive row inside `List` with optional selected highlight, trailing accessory, and contextual actions. */
 export function ListRow({
   isSelected = false,
+  icon,
+  badge,
+  accessory = 'none',
   trailing,
   swipeActions,
+  onDelete,
   onSelect,
   className,
   style,
   children,
 }: {
   readonly isSelected?: boolean;
+  readonly icon?: IconSource;
+  readonly badge?: string | number;
+  readonly accessory?: ListRowAccessory;
   readonly trailing?: React.ReactNode;
   readonly swipeActions?: readonly ListSwipeAction[];
+  readonly onDelete?: () => void;
   readonly onSelect?: () => void;
   readonly className?: string;
   readonly style?: UiStyleSpec;
@@ -309,7 +347,16 @@ export function ListRow({
   );
 
   const hasActions = Boolean(swipeActions && swipeActions.length > 0);
-  if (onSelect && !hasActions) {
+  const trailingSlot = (
+    <ListRowTrailing
+      badge={badge}
+      accessory={accessory}
+      showReorderGrip={Boolean(onDelete)}
+      trailing={trailing}
+    />
+  );
+
+  if (onSelect && !hasActions && !onDelete) {
     return (
       <Pressable
         role="listitem"
@@ -318,16 +365,16 @@ export function ListRow({
         className={className}
         style={composeStyles(rowStyle, { cursor: 'pointer' })}
       >
+        <ListRowLeading icon={icon} />
         <Box style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>{children}</Box>
-        {trailing !== undefined ? (
-          <Box style={{ layout: { flexShrink: 0 } }}>{trailing}</Box>
-        ) : null}
+        {trailingSlot}
       </Pressable>
     );
   }
 
   return (
     <Row role="listitem" className={className} style={rowStyle}>
+      <ListRowLeading icon={icon} onDelete={onDelete} />
       {onSelect ? (
         <Pressable
           ariaSelected={isSelected}
@@ -344,7 +391,7 @@ export function ListRow({
       ) : (
         <Box style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>{children}</Box>
       )}
-      {(trailing !== undefined || hasActions) && (
+      {(trailingSlot !== null || hasActions) && (
         <Row align="center" gapPx={6} style={{ layout: { flexShrink: 0 } }}>
           {swipeActions?.map((act) => (
             <Button
@@ -356,7 +403,7 @@ export function ListRow({
               {act.label}
             </Button>
           ))}
-          {trailing}
+          {trailingSlot}
         </Row>
       )}
     </Row>

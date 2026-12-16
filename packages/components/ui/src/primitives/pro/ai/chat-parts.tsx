@@ -14,10 +14,12 @@ import {
 } from '@kgx/ir';
 import { composeStyles } from '../../../styles/sheet.js';
 import { Box, Row, Text } from '../../elements.js';
-import { KgxCode } from '../../feedback.js';
 import { KgxSpinner } from '../../spinner.js';
 import { Button } from '../../kit/button.js';
 import { Chip } from '../../display/badge-chip.js';
+import { CodeHighlight } from '../../syntax/highlight.js';
+import { resolveSyntaxLanguage } from '../../syntax/engine.js';
+import type { SyntaxTheme } from '../../syntax/types.js';
 
 function hairlineBorder(side: 'top' | 'bottom' = 'bottom'): BorderSpec {
   const b = { width: 1, style: 'solid' as const, color: colorToken('border') };
@@ -186,6 +188,7 @@ interface CodeBlockContextValue {
   readonly language?: string;
   readonly fileName?: string;
   readonly showLineNumbers: boolean;
+  readonly syntaxTheme?: SyntaxTheme;
   readonly onCopy?: (code: string) => void;
 }
 
@@ -201,6 +204,7 @@ export interface CodeBlockProps {
   readonly filename?: string;
   readonly showLineNumbers?: boolean;
   readonly showCopyButton?: boolean;
+  readonly syntaxTheme?: SyntaxTheme;
   readonly onCopy?: (code: string) => void;
   readonly className?: string;
   readonly style?: UiStyleSpec;
@@ -214,6 +218,7 @@ function CodeBlockRoot({
   filename,
   showLineNumbers = false,
   showCopyButton = true,
+  syntaxTheme,
   onCopy,
   className,
   style,
@@ -221,11 +226,19 @@ function CodeBlockRoot({
 }: CodeBlockProps): React.ReactElement {
   const resolvedCode = code ?? (typeof children === 'string' ? children : '');
   const resolvedFile = fileName ?? filename;
+  const resolvedLanguage = language ?? resolveSyntaxLanguage(undefined, resolvedFile);
   const hasCompound = typeof children !== 'string' && children !== undefined;
 
   return (
     <CodeBlockContext.Provider
-      value={{ code: resolvedCode, language, fileName: resolvedFile, showLineNumbers, onCopy }}
+      value={{
+        code: resolvedCode,
+        language: resolvedLanguage,
+        fileName: resolvedFile,
+        showLineNumbers,
+        syntaxTheme,
+        onCopy,
+      }}
     >
       <Box
         className={className}
@@ -244,7 +257,7 @@ function CodeBlockRoot({
           children
         ) : (
           <>
-            {(resolvedFile || language || showCopyButton) && (
+            {(resolvedFile || resolvedLanguage || showCopyButton) && (
               <CodeBlockHeader>
                 <Row gapPx={8} align="center">
                   {resolvedFile && (
@@ -252,16 +265,22 @@ function CodeBlockRoot({
                       {resolvedFile}
                     </Text>
                   )}
-                  {language && (
+                  {resolvedLanguage && (
                     <Chip size="sm" variant="soft">
-                      {language}
+                      {resolvedLanguage}
                     </Chip>
                   )}
                 </Row>
                 {showCopyButton && <CodeBlockCopyButton />}
               </CodeBlockHeader>
             )}
-            <CodeBlockContent code={resolvedCode} showLineNumbers={showLineNumbers} />
+            <CodeBlockContent
+              code={resolvedCode}
+              language={resolvedLanguage}
+              fileName={resolvedFile}
+              showLineNumbers={showLineNumbers}
+              syntaxTheme={syntaxTheme}
+            />
           </>
         )}
       </Box>
@@ -330,28 +349,34 @@ function CodeBlockCopyButton({
 
 function CodeBlockContent({
   code: propCode,
+  language: propLanguage,
+  fileName: propFileName,
   showLineNumbers: propLines,
+  syntaxTheme: propTheme,
   style,
 }: {
   readonly code?: string;
+  readonly language?: string;
+  readonly fileName?: string;
   readonly showLineNumbers?: boolean;
+  readonly syntaxTheme?: SyntaxTheme;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
   const ctx = React.useContext(CodeBlockContext);
   const raw = propCode ?? ctx.code;
   const lineNums = propLines ?? ctx.showLineNumbers;
-  const formatted = lineNums
-    ? raw
-        .split('\n')
-        .map((line, i) => `${String(i + 1).padStart(3, ' ')}  ${line}`)
-        .join('\n')
-    : raw;
+  const lang = propLanguage ?? ctx.language;
+  const file = propFileName ?? ctx.fileName;
+  const theme = propTheme ?? ctx.syntaxTheme;
   return (
-    <Box style={composeStyles({ layout: { padding: insets(12), width: pct(100) } }, style)}>
-      <KgxCode block style={{ layout: { width: pct(100) } }}>
-        {formatted}
-      </KgxCode>
-    </Box>
+    <CodeHighlight
+      code={raw}
+      language={lang}
+      fileName={file}
+      showLineNumbers={lineNums}
+      syntaxTheme={theme}
+      style={style}
+    />
   );
 }
 

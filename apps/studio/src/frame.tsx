@@ -8,7 +8,14 @@
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Box, KgxUiProvider, Text, type DesignSource, type IconPackId } from '@kgx/ui';
+import {
+  Box,
+  KgxUiProvider,
+  Text,
+  type DesignSource,
+  type IconPackId,
+  type KgxRouter,
+} from '@kgx/ui';
 import type { ViewportMetrics } from '@kgx/ir';
 import { startWasm, type WasmPreview } from './wasm.js';
 import * as chrome from './chrome.js';
@@ -22,6 +29,7 @@ export interface WasmFrameProps {
   readonly reducedTransparency: boolean;
   readonly viewport: Partial<ViewportMetrics>;
   readonly iconPack?: IconPackId;
+  readonly router?: KgxRouter;
   readonly children: ReactNode;
 }
 
@@ -54,6 +62,7 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
         reducedTransparency={provider.reducedTransparency}
         viewport={provider.viewport}
         iconPack={provider.iconPack}
+        router={provider.router}
       >
         {children}
       </KgxUiProvider>,
@@ -67,10 +76,15 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
     provider.reducedTransparency,
     provider.viewport,
     provider.iconPack,
+    provider.router,
   ]);
 
+  const frameStyle = active
+    ? chrome.frame
+    : { ...chrome.frame, layout: { ...chrome.frame.layout, display: 'none' as const } };
+
   return (
-    <Box id={FRAME_ID} hidden={!active} style={chrome.frame}>
+    <Box id={FRAME_ID} hidden={!active} style={frameStyle}>
       {active && !engine ? (
         <Box paddingPx={16}>
           <Text tone={failure ? 'critical' : 'secondary'}>

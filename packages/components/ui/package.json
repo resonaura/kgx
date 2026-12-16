@@ -24,6 +24,12 @@
       "development": "./src/primitives/kit/picker/menu.tsx",
       "default": "./dist/primitives/kit/picker/menu.js"
     },
+    "./router": {
+      "types": "./src/router/index.ts",
+      "react-native": "./src/router/index.ts",
+      "development": "./src/router/index.ts",
+      "default": "./dist/router/index.js"
+    },
     "./web": {
       "types": "./src/web/index.ts",
       "development": "./src/web/index.ts",
@@ -56,6 +62,7 @@
     "@kgx/theme-mizu": "workspace:*",
     "@kgx/touchbar": "workspace:*",
     "@tanstack/react-virtual": "^3.14.21",
+    "highlight.js": "^11.12.0",
     "lucide-react": "^1.90.0"
   },
   "devDependencies": {
