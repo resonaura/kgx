@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: Apache-2.0. */
-import * as React from 'react';
 import {
   colorToken,
   corners,
@@ -10,12 +9,13 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
+import * as React from 'react';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
+import { Badge } from '../display/badge-chip.js';
 import { Box, Heading, Pressable, Row, ScrollView, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import type { IconSource } from '../icons/types.js';
-import { Badge } from '../display/badge-chip.js';
 import { Button } from '../kit/button.js';
 import { useControllable } from '../kit/controllable.js';
 import { Separator } from '../layout/separator.js';
@@ -382,7 +382,6 @@ export function NavigationSplitView({
           <Row align="center" gapPx={8} style={{ layout: { minWidth: px(0) } }}>
             <Button
               size="sm"
-              variant="ghost"
               isIconOnly
               aria-label="Toggle sidebar column"
               onPress={cycleVisibility}
@@ -422,4 +421,4 @@ export function NavigationSplitView({
   );
 }
 
-export { TabView, Inspector, type TabViewItem } from './tab-inspector.js';
+export { Inspector, TabView, type TabViewItem } from './tab-inspector.js';

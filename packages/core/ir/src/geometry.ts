@@ -31,6 +31,7 @@ export const rem = (value: number): LengthValue => ({ unit: 'rem', value });
 export const fr = (value: number): LengthValue => ({ unit: 'fr', value });
 export const autoLength: LengthValue = { unit: 'auto' };
 export const fillLength: LengthValue = { unit: 'fill' };
+export const minContent: LengthValue = { unit: 'min-content' };
 export const clampLength = (
   min: LengthValue,
   preferred: LengthValue,

@@ -5,12 +5,20 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import * as React from 'react';
 import { progressContract, stepperContract } from '@kgx/contracts';
-import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, pct, px, transparentColor } from '@kgx/ir';
-import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
+import {
+  SolidMaterial,
+  colorToken,
+  corners,
+  insets,
+  minContent,
+  pct,
+  px,
+  transparentColor,
+} from '@kgx/ir';
+import * as React from 'react';
+import { SkinRim, useSkin } from '../../design/skin.js';
 import { composeStyles } from '../../styles/sheet.js';
 import {
   CONTROL_SIZES,
@@ -186,6 +194,7 @@ export function Stepper({
             display: 'inline-flex',
             direction: 'row',
             alignItems: 'center',
+            width: minContent,
             height: px(dim.height),
             overflow: 'hidden',
           },

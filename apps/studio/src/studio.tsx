@@ -8,7 +8,7 @@
  * Switching to KazumiGX · WASM renders the entire Studio shell through the engine canvas.
  */
 
-import { useMemo, useState } from 'react';
+import { px } from '@kgx/ir';
 import {
   Box,
   Checkbox,
@@ -30,8 +30,9 @@ import {
   type KgxRouter,
   type NavigationSplitVisibility,
 } from '@kgx/ui';
-import { px } from '@kgx/ir';
-import { families, themeAppearance } from './themes.js';
+import { useMemo, useState } from 'react';
+import * as chrome from './chrome.js';
+import { WasmFrame } from './frame.js';
 import {
   PreviewDetail,
   PreviewSidebar,
@@ -40,7 +41,6 @@ import {
   type PreviewNavigationState,
   type Variant,
 } from './preview.js';
-import { WasmFrame } from './frame.js';
 import {
   createStudioRouter,
   parseRendererMode,
@@ -48,7 +48,7 @@ import {
   writePersistedRenderer,
   type Renderer,
 } from './routes.js';
-import * as chrome from './chrome.js';
+import { families, themeAppearance } from './themes.js';
 
 type Appearance = 'theme' | 'light' | 'dark';
 
@@ -178,7 +178,7 @@ export function StudioShell({
               </Text>
               <SegmentedControl<Appearance>
                 aria-label="Appearance"
-                size="sm"
+                size="lg"
                 value={appearance}
                 onChange={onAppearanceChange}
                 items={[
