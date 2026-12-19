@@ -206,6 +206,12 @@ describe('DOM caret overlay appearance', () => {
         })}
       />,
     );
+    const originalAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate');
+    const animated: Element[] = [];
+    HTMLElement.prototype.animate = function () {
+      animated.push(this);
+      return { finished: Promise.resolve(), cancel() {} } as unknown as Animation;
+    };
     try {
       const input = mounted.container.querySelector<HTMLInputElement>('input');
       expect(input).not.toBeNull();
@@ -229,6 +235,9 @@ describe('DOM caret overlay appearance', () => {
       expect(halo?.children).toHaveLength(2);
       expect(core).not.toBeNull();
       expect(core?.style.background).toBe(overlay?.style.background);
+      expect(animated).toContain(overlay);
+      expect(animated).toContain(halo);
+      expect(animated).not.toContain(core);
       expect(input.hasAttribute('data-kgx-caret-hidden')).toBe(true);
 
       act(() => {
@@ -253,6 +262,11 @@ describe('DOM caret overlay appearance', () => {
       expect(input.hasAttribute('data-kgx-caret-hidden')).toBe(false);
     } finally {
       mounted.unmount();
+      if (originalAnimate) {
+        Object.defineProperty(HTMLElement.prototype, 'animate', originalAnimate);
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+      }
     }
   });
 
