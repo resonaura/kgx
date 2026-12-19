@@ -250,7 +250,16 @@ export const KGX_DOM_NORMALIZE_CSS = `
   padding: 0;
 }
 :where(input, textarea) {
-  caret-color: currentColor;
+  caret-color: var(--kgx-caret-color, currentColor);
+}
+:where([data-kgx-caret-hidden]) {
+  caret-color: transparent !important;
+}
+/* Native inputs only fall back to caret-color/::selection; the focused DOM caret overlay
+   paints width, glow, prismatic gradient and pulse/blink motion over the hidden caret. */
+:where(*)::selection {
+  background-color: var(--kgx-selection-color, rgba(124, 134, 255, 0.35));
+  color: inherit;
 }
 :where(textarea) {
   resize: vertical;

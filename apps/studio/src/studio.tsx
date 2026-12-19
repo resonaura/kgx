@@ -8,13 +8,20 @@
  * Switching to KazumiGX · WASM renders the entire Studio shell through the engine canvas.
  */
 
-import { px } from '@kgx/ir';
+import {
+  DEFAULT_CARET_STYLE,
+  px,
+  type CaretAnimation,
+  type CaretStyleSpec,
+  type CaretVariant,
+} from '@kgx/ir';
 import {
   Box,
   Checkbox,
   getDefaultWebStorage,
   ICON_PACK_OPTIONS,
   KgxSelect,
+  KgxSlider,
   KgxUiProvider,
   NavigationSplitView,
   RouterProvider,
@@ -68,6 +75,18 @@ const iconPackOptions = ICON_PACK_OPTIONS.map((p) => ({
   value: p.id,
   label: p.label,
 }));
+const caretStyleOptions: readonly { readonly value: CaretVariant; readonly label: string }[] = [
+  { value: 'plain', label: 'Plain' },
+  { value: 'glow', label: 'Glow' },
+  { value: 'prismatic', label: 'Prismatic' },
+];
+const caretAnimationOptions: readonly { readonly value: CaretAnimation; readonly label: string }[] =
+  [
+    { value: 'pulse', label: 'Pulse' },
+    { value: 'blink', label: 'Blink' },
+    { value: 'steady', label: 'Steady' },
+  ];
+const DEFAULT_STUDIO_CARET: CaretStyleSpec = { variant: 'glow', animation: 'pulse' };
 
 export interface StudioShellProps {
   readonly renderer: Renderer;
@@ -82,6 +101,8 @@ export interface StudioShellProps {
   readonly onAppearanceChange: (value: Appearance) => void;
   readonly variant: Variant;
   readonly onVariantChange: (value: Variant) => void;
+  readonly caret?: CaretStyleSpec;
+  readonly onCaretChange?: (value: CaretStyleSpec) => void;
   readonly highContrast: boolean;
   readonly onHighContrastChange: (value: boolean) => void;
   readonly reducedTransparency: boolean;
@@ -104,6 +125,8 @@ export function StudioShell({
   onAppearanceChange,
   variant,
   onVariantChange,
+  caret = DEFAULT_STUDIO_CARET,
+  onCaretChange,
   highContrast,
   onHighContrastChange,
   reducedTransparency,
@@ -112,6 +135,14 @@ export function StudioShell({
   onReducedMotionChange,
   nav,
 }: StudioShellProps) {
+  const caretVariant = caret.variant ?? DEFAULT_CARET_STYLE.variant;
+  const caretAnimation = caret.animation ?? DEFAULT_CARET_STYLE.animation;
+  const caretWidth = caret.width ?? DEFAULT_CARET_STYLE.width;
+  const caretGlow = caret.glowIntensity ?? DEFAULT_CARET_STYLE.glowIntensity;
+  const caretCycle = caret.cycleMs ?? DEFAULT_CARET_STYLE.cycleMs;
+  const updateCaret = (patch: Partial<CaretStyleSpec>) => {
+    onCaretChange?.({ ...caret, ...patch });
+  };
   return (
     <Stack gapPx={0} align="stretch" style={chrome.page}>
       <Box style={chrome.stage}>
@@ -141,7 +172,7 @@ export function StudioShell({
         />
       </Box>
 
-      <Box ariaLabel="Studio settings" style={chrome.bottomBar}>
+      <Box ariaLabel="Studio settings" gapPx={8} style={chrome.bottomBar}>
         <Row align="center" justify="between" gapPx={16} wrap>
           <Row align="center" gapPx={14} wrap>
             <Row align="center" gapPx={6}>
@@ -222,6 +253,93 @@ export function StudioShell({
             />
           </Row>
         </Row>
+
+        <Row align="center" gapPx={14} wrap>
+          <Row align="center" gapPx={6}>
+            <Text size={11.5} weight={600} tone="muted">
+              Caret
+            </Text>
+            <Box style={{ layout: { width: px(124) } }}>
+              <KgxSelect<CaretVariant>
+                aria-label="Caret style"
+                value={caretVariant}
+                options={caretStyleOptions}
+                onChange={(value) => updateCaret({ variant: value })}
+              />
+            </Box>
+          </Row>
+
+          <Row align="center" gapPx={6}>
+            <Text size={11.5} weight={600} tone="muted">
+              Caret motion
+            </Text>
+            <Box style={{ layout: { width: px(110) } }}>
+              <KgxSelect<CaretAnimation>
+                aria-label="Caret animation"
+                value={caretAnimation}
+                options={caretAnimationOptions}
+                onChange={(value) => updateCaret({ animation: value })}
+              />
+            </Box>
+          </Row>
+
+          <Row align="center" gapPx={6}>
+            <Text size={11.5} weight={600} tone="muted">
+              Width
+            </Text>
+            <Box style={{ layout: { width: px(110) } }}>
+              <KgxSlider
+                aria-label="Caret width"
+                min={1}
+                max={6}
+                step={0.5}
+                value={caretWidth}
+                onChange={(value) => updateCaret({ width: value })}
+              />
+            </Box>
+            <Text mono size={11.5} tone="muted">{`${caretWidth}px`}</Text>
+          </Row>
+
+          {caretVariant !== 'plain' ? (
+            <Row align="center" gapPx={6}>
+              <Text size={11.5} weight={600} tone="muted">
+                Glow
+              </Text>
+              <Box style={{ layout: { width: px(110) } }}>
+                <KgxSlider
+                  aria-label="Caret glow"
+                  min={0}
+                  max={1.5}
+                  step={0.05}
+                  value={caretGlow}
+                  onChange={(value) => updateCaret({ glowIntensity: value })}
+                />
+              </Box>
+              <Text mono size={11.5} tone="muted">
+                {caretGlow.toFixed(2)}
+              </Text>
+            </Row>
+          ) : null}
+
+          {caretVariant === 'prismatic' ? (
+            <Row align="center" gapPx={6}>
+              <Text size={11.5} weight={600} tone="muted">
+                Cycle
+              </Text>
+              <Box style={{ layout: { width: px(110) } }}>
+                <KgxSlider
+                  aria-label="Caret cycle"
+                  min={800}
+                  max={6000}
+                  step={100}
+                  value={caretCycle}
+                  onChange={(value) => updateCaret({ cycleMs: value })}
+                />
+              </Box>
+              <Text mono size={11.5} tone="muted">{`${caretCycle}ms`}</Text>
+            </Row>
+          ) : null}
+        </Row>
       </Box>
     </Stack>
   );
@@ -240,6 +358,7 @@ function StudioRoot({
   const [iconPack, setIconPack] = useState<IconPackId>('lucide');
   const [appearance, setAppearance] = useState<Appearance>('theme');
   const [variant, setVariant] = useState<Variant>('filled');
+  const [caret, setCaret] = useState<CaretStyleSpec>(DEFAULT_STUDIO_CARET);
   const [columnVisibility, setColumnVisibility] = useState<NavigationSplitVisibility>('all');
   const [reducedMotion, setReducedMotion] = useState(false);
   const [reducedTransparency, setReducedTransparency] = useState(false);
@@ -256,7 +375,7 @@ function StudioRoot({
   const theme = designs.find(({ id }) => id === themeId) ?? families[0].theme;
   const mode = appearance === 'theme' ? themeAppearance(theme) : appearance;
   const viewport = useMemo(() => ({ reducedMotion, highContrast }), [reducedMotion, highContrast]);
-  const preview = { design: theme, mode, reducedTransparency, viewport, iconPack } as const;
+  const preview = { design: theme, mode, reducedTransparency, viewport, iconPack, caret } as const;
   const nav = usePreviewNavigation(theme.name, variant);
 
   const shell = (
@@ -273,6 +392,8 @@ function StudioRoot({
       onAppearanceChange={setAppearance}
       variant={variant}
       onVariantChange={setVariant}
+      caret={caret}
+      onCaretChange={setCaret}
       highContrast={highContrast}
       onHighContrastChange={setHighContrast}
       reducedTransparency={reducedTransparency}

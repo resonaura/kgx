@@ -5,7 +5,15 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import type { ColorValue, LengthValue, SemanticColorToken, ViewportMetrics } from '@kgx/ir';
+import {
+  DEFAULT_SELECTION_ALPHA,
+  colorToken,
+  type CaretStyleSpec,
+  type ColorValue,
+  type LengthValue,
+  type SemanticColorToken,
+  type ViewportMetrics,
+} from '@kgx/ir';
 import type { ShaderRegistry } from '@kgx/ir';
 import type { UiNode, UiTheme } from '@kgx/ir';
 import type { Theme, ThemeAppearance } from '@kgx/ir';
@@ -16,6 +24,10 @@ export interface RenderContext {
   readonly theme: UiTheme;
   readonly viewport: ViewportMetrics;
   readonly shaderRegistry: ShaderRegistry;
+  /** Caret shape, glow, gradient and animation resolved by the theme provider. */
+  readonly caret?: CaretStyleSpec;
+  /** Text selection wash for this subtree; defaults to the theme accent at 35% alpha. */
+  readonly selectionColor?: ColorValue | string;
 }
 
 /**
@@ -139,6 +151,52 @@ export function resolveColorToCss(
     return `rgb(${r}, ${g}, ${b})`;
   }
   return `rgba(${r}, ${g}, ${b}, ${Number(a.toFixed(3))})`;
+}
+
+/**
+ * Resolves a caret/selection paint colour given as a structured `ColorValue` or a CSS string.
+ * Empty strings fall back to the primary text colour.
+ */
+export function resolvePaintColorToCss(
+  color: ColorValue | string,
+  theme: UiTheme,
+  allowModernOklch = true,
+): string {
+  if (typeof color === 'string') {
+    const trimmed = color.trim();
+    if (trimmed.length > 0) return trimmed;
+    return resolveColorToCss(theme.color('textPrimary'), theme, allowModernOklch);
+  }
+  return resolveColorToCss(color, theme, allowModernOklch);
+}
+
+/**
+ * Resolves the HTML/DOM caret colour: explicit caret colour, else the theme accent for a
+ * prismatic caret, else the primary text colour. (Native paints full glow/prismatic animation.)
+ */
+export function resolveCaretCssColor(
+  caret: CaretStyleSpec | undefined,
+  theme: UiTheme,
+  allowModernOklch = true,
+): string {
+  if (caret?.color !== undefined) {
+    return resolvePaintColorToCss(caret.color, theme, allowModernOklch);
+  }
+  const token = caret?.variant === 'prismatic' ? 'accent' : 'textPrimary';
+  return resolveColorToCss(theme.color(token), theme, allowModernOklch);
+}
+
+/** Resolves the text selection wash colour; defaults to the theme accent at 35% alpha. */
+export function resolveSelectionCssColor(
+  selection: ColorValue | string | undefined,
+  theme: UiTheme,
+  allowModernOklch = false,
+): string {
+  return resolvePaintColorToCss(
+    selection ?? colorToken('accent', DEFAULT_SELECTION_ALPHA),
+    theme,
+    allowModernOklch,
+  );
 }
 
 function camelToKebab(token: string): string {

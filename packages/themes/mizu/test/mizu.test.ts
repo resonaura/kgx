@@ -1,9 +1,9 @@
+import { Theme } from '@kgx/ir';
+import { resolveTheme } from '@kgx/theme';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { Theme } from '@kgx/ir';
-import { resolveTheme } from '@kgx/theme';
 import { createControlGlassMaterial, createGlassSurfaceMaterial, mizu } from '../src/index.js';
 
 const FIXTURE = resolve(import.meta.dirname, 'fixtures/materials.json');
@@ -76,6 +76,27 @@ describe('Mizu preservation (Haus 93580b8f)', () => {
         );
       }
     }
+  });
+
+  it('exposes the native caret and selection defaults as design tokens', () => {
+    const resolved = resolveTheme(mizu, { appearance: 'dark' });
+    expect(resolved.token('caret.variant')).toBe('glow');
+    expect(resolved.token('caret.glowRadius')).toBe(6);
+    expect(resolved.token('caret.glowIntensity')).toBe(0.55);
+    expect(resolved.token('caret.width')).toBe(2);
+    expect(resolved.token('caret.animation')).toBe('pulse');
+    expect(resolved.token('caret.periodMs')).toBe(1060);
+    expect(resolved.token('caret.minOpacity')).toBe(0.3);
+    expect(resolved.token('caret.cycleMs')).toBe(2400);
+    expect(resolved.token('caret.hueStart')).toBe(240);
+    expect(resolved.token('caret.hueSpan')).toBe(-160);
+    expect(resolved.token('caret.saturation')).toBe(0.85);
+    expect(resolved.token('caret.angle')).toBe(180);
+    expect(resolved.token('selection.color')).toEqual({
+      kind: 'token',
+      name: 'accent',
+      alpha: 0.35,
+    });
   });
 
   it('keeps the Haus button decoration rules', () => {

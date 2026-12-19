@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+export * from './caret.js';
 export * from './color.js';
 export * from './color-input.js';
 export * from './geometry.js';

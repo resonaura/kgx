@@ -7,16 +7,23 @@
 
 import * as React from 'react';
 import { createKgxUiTheme } from '../generated/index.js';
-import type { ViewportMetrics } from '@kgx/ir';
 import {
   sanitizeLiquidGlassSettings,
+  type CaretStyleSpec,
+  type ColorValue,
   type LiquidGlassSettings,
   type PersistentBarGlassConfig,
+  type ViewportMetrics,
 } from '@kgx/ir';
 import { createDefaultShaderRegistry, type ShaderPassDescriptor } from '@kgx/ir';
 import type { ThemeMode, UiNode, UiTheme } from '@kgx/ir';
 import { Theme } from '@kgx/ir';
-import { resolveThemeCssVariables, type RenderContext } from '@kgx/host';
+import {
+  resolveCaretCssColor,
+  resolveSelectionCssColor,
+  resolveThemeCssVariables,
+  type RenderContext,
+} from '@kgx/host';
 import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
 import { ensureDomResetStyle } from '@kgx/renderer-dom';
 import type { UiContentHost, UiHostAdapter } from '@kgx/host';
@@ -35,12 +42,15 @@ import {
   type DesignSource,
   type DesignState,
 } from '../design/resolve.js';
+import { resolveCaretStyleSetting, resolveSelectionColorSetting } from '../design/caret.js';
 import type { HapticPort } from '../controls/haptics.js';
 import { KgxIconProvider } from './icons/context.js';
 import type { IconPackId, IconProvider } from './icons/types.js';
 
 const DEFAULT_DARK_THEME = createKgxUiTheme('dark');
 const DEFAULT_LIGHT_THEME = createKgxUiTheme('light');
+const DEFAULT_CARET = resolveCaretStyleSetting(undefined, undefined);
+const DEFAULT_SELECTION = resolveSelectionColorSetting(undefined, undefined);
 
 function readDocumentThemeMode(): ThemeMode {
   if (typeof document === 'undefined') return 'dark';
@@ -132,6 +142,8 @@ export function useKgxUi(): KgxUiContextValue {
       theme,
       viewport: fallbackViewport,
       shaderRegistry: DEFAULT_SHADER_REGISTRY,
+      caret: DEFAULT_CARET,
+      selectionColor: DEFAULT_SELECTION,
     };
     return {
       ...ctx,
@@ -188,7 +200,13 @@ export function KgxUiThemeScope({
           ? DEFAULT_LIGHT_THEME
           : DEFAULT_DARK_THEME
         : createKgxUiTheme(mode, activeDefinition);
-    const context = { theme, viewport: parent.viewport, shaderRegistry: parent.shaderRegistry };
+    const context: RenderContext = {
+      theme,
+      viewport: parent.viewport,
+      shaderRegistry: parent.shaderRegistry,
+      ...(parent.caret ? { caret: parent.caret } : {}),
+      ...(parent.selectionColor !== undefined ? { selectionColor: parent.selectionColor } : {}),
+    };
     return {
       ...parent,
       ...context,
@@ -222,6 +240,10 @@ export interface KgxUiProviderProps {
   readonly portal?: (node: React.ReactNode) => React.ReactNode;
   /** Memoize this object: its identity is a dependency of the context value. */
   readonly extensions?: Partial<UiContextExtensions>;
+  /** Caret shape, glow, prismatic gradient and animation; design `caret.*` tokens layer under it. */
+  readonly caret?: CaretStyleSpec;
+  /** Text selection wash; defaults to design `selection.color`, then the accent at 35% alpha. */
+  readonly selectionColor?: ColorValue | string;
   readonly haptics?: HapticPort;
   readonly customShaders?: readonly ShaderPassDescriptor[];
   /** Built-in icon pack id or custom `IconProvider` for all semantic UI icons inside this tree. */
@@ -247,6 +269,8 @@ export function KgxUiProvider({
   contentHost = host,
   portal,
   extensions,
+  caret,
+  selectionColor,
   haptics,
   customShaders,
   iconPack,
@@ -333,6 +357,23 @@ export function KgxUiProvider({
   }, [design, designSelection, mode, readDom, autoMode, effectiveViewport, resolvedLiquidGlass]);
   const themeDefinition = designState ? designState.resolved.definition : legacyThemeDefinition;
   const resolvedMode: ThemeMode = designState ? designState.resolved.appearance : legacyMode;
+  const resolvedCaret = React.useMemo(
+    () => resolveCaretStyleSetting(caret, designState),
+    [caret, designState],
+  );
+  const resolvedSelection = React.useMemo(
+    () => resolveSelectionColorSetting(selectionColor, designState),
+    [selectionColor, designState],
+  );
+  const activeTheme = React.useMemo<UiTheme>(
+    () =>
+      themeDefinition === Theme.default
+        ? resolvedMode === 'light'
+          ? DEFAULT_LIGHT_THEME
+          : DEFAULT_DARK_THEME
+        : createKgxUiTheme(resolvedMode, themeDefinition),
+    [themeDefinition, resolvedMode],
+  );
 
   React.useEffect(() => {
     if (!readDom || !outermost || typeof document === 'undefined') return undefined;
@@ -344,18 +385,35 @@ export function KgxUiProvider({
     if (vars['--kgx-text-primary']) {
       root.style.color = vars['--kgx-text-primary'];
     }
+    root.style.setProperty(
+      '--kgx-caret-color',
+      resolveCaretCssColor(resolvedCaret, activeTheme, false),
+    );
+    root.style.setProperty(
+      '--kgx-selection-color',
+      resolveSelectionCssColor(resolvedSelection, activeTheme, false),
+    );
     root.style.colorScheme = resolvedMode;
     return undefined;
-  }, [readDom, outermost, themeDefinition, resolvedMode]);
+  }, [
+    readDom,
+    outermost,
+    themeDefinition,
+    resolvedMode,
+    activeTheme,
+    resolvedCaret,
+    resolvedSelection,
+  ]);
 
   const value = React.useMemo<KgxUiContextValue>(() => {
-    const theme =
-      themeDefinition === Theme.default
-        ? resolvedMode === 'light'
-          ? DEFAULT_LIGHT_THEME
-          : DEFAULT_DARK_THEME
-        : createKgxUiTheme(resolvedMode, themeDefinition);
-    const ctx: RenderContext = { theme, viewport: effectiveViewport, shaderRegistry };
+    const theme = activeTheme;
+    const ctx: RenderContext = {
+      theme,
+      viewport: effectiveViewport,
+      shaderRegistry,
+      caret: resolvedCaret,
+      selectionColor: resolvedSelection,
+    };
     return {
       ...extensions,
       ...ctx,
@@ -375,8 +433,10 @@ export function KgxUiProvider({
       compileToReactNative: (node: UiNode) => RN_RENDERER.render(node, ctx),
     };
   }, [
+    activeTheme,
+    resolvedCaret,
+    resolvedSelection,
     themeDefinition,
-    resolvedMode,
     designState,
     resolvedLiquidGlass,
     effectiveViewport,

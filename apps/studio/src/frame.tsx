@@ -16,7 +16,7 @@ import {
   type IconPackId,
   type KgxRouter,
 } from '@kgx/ui';
-import type { ViewportMetrics } from '@kgx/ir';
+import type { CaretStyleSpec, ViewportMetrics } from '@kgx/ir';
 import { startWasm, type WasmPreview } from './wasm.js';
 import * as chrome from './chrome.js';
 
@@ -29,6 +29,7 @@ export interface WasmFrameProps {
   readonly reducedTransparency: boolean;
   readonly viewport: Partial<ViewportMetrics>;
   readonly iconPack?: IconPackId;
+  readonly caret?: CaretStyleSpec;
   readonly router?: KgxRouter;
   readonly children: ReactNode;
 }
@@ -62,6 +63,7 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
         reducedTransparency={provider.reducedTransparency}
         viewport={provider.viewport}
         iconPack={provider.iconPack}
+        caret={provider.caret}
         router={provider.router}
       >
         {children}
@@ -76,6 +78,7 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
     provider.reducedTransparency,
     provider.viewport,
     provider.iconPack,
+    provider.caret,
     provider.router,
   ]);
 

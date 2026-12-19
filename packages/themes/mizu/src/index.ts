@@ -68,6 +68,21 @@ export const mizuTokens = defineTokens({
   },
   card: { radius: 24, padding: 22, rimOpacity: 0.46, rimOpacityHovered: 0.68 },
   rim: { buttonGlass: 0.6, buttonPlain: 0.42 },
+  caret: {
+    variant: 'glow',
+    glowRadius: 6,
+    glowIntensity: 0.55,
+    width: 2,
+    animation: 'pulse',
+    periodMs: 1060,
+    minOpacity: 0.3,
+    cycleMs: 2400,
+    hueStart: 240,
+    hueSpan: -160,
+    saturation: 0.85,
+    angle: 180,
+  },
+  selection: { color: colorToken('accent', 0.35) },
 });
 
 /** Haus palette presets carry only color data; geometry comes from the family. */

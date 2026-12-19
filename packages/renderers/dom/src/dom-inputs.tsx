@@ -6,7 +6,12 @@
  */
 
 import * as React from 'react';
-import { resolveColorToCss, type RenderContext } from '@kgx/host';
+import {
+  resolveCaretCssColor,
+  resolveColorToCss,
+  resolveSelectionCssColor,
+  type RenderContext,
+} from '@kgx/host';
 import type { ColorValue } from '@kgx/ir';
 import type {
   HostCheckboxProps,
@@ -17,15 +22,31 @@ import type {
   HostTextInputProps,
 } from '@kgx/host';
 import { mergeSurfaceStyle } from './dom-helpers.js';
+import { DomCaret } from './dom-caret.js';
 import { compileStyleToReactCss } from './react-dom.js';
 
-type PlaceholderVars = React.CSSProperties & { readonly '--kgx-placeholder'?: string };
+type PlaceholderVars = React.CSSProperties & {
+  readonly '--kgx-placeholder'?: string;
+  readonly '--kgx-selection-color'?: string;
+};
+
+/**
+ * Native `caret-color` and `::selection` are the fallback paint. The DOM caret overlay layers
+ * width, glow, prismatic gradient and animation over the browser caret when it is focused.
+ */
+function inputAdaptiveStyle(context: RenderContext, style: React.CSSProperties): PlaceholderVars {
+  return {
+    ...style,
+    caretColor: resolveCaretCssColor(context.caret, context.theme, true),
+    '--kgx-selection-color': resolveSelectionCssColor(context.selectionColor, context.theme, true),
+  };
+}
 
 /** Placeholder colour as a CSS variable read by the reset's `::placeholder` rule; none when unset. */
 function placeholderOf(
   color: ColorValue | undefined,
   context: RenderContext,
-  style: React.CSSProperties,
+  style: PlaceholderVars,
 ): { readonly style: PlaceholderVars; readonly attrs: { 'data-kgx-placeholder'?: '' } } {
   if (!color) return { style, attrs: {} };
   return {
@@ -43,16 +64,32 @@ export function DomTextInput({
 }): React.ReactElement {
   const autoListId = React.useId();
   const listId = props.suggestions?.length ? `kgx-dl-${autoListId}` : undefined;
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
+  const assignInputRef = React.useCallback(
+    (node: HTMLInputElement | null) => {
+      inputRef.current = node;
+      const external = props.inputRef;
+      if (typeof external === 'function') external(node);
+      else if (external && typeof external === 'object' && 'current' in external) {
+        (external as React.MutableRefObject<unknown>).current = node;
+      }
+    },
+    [props.inputRef],
+  );
   const { style } = compileStyleToReactCss(props.style ?? {}, context);
   const mergedStyle = mergeSurfaceStyle(
     { outline: 'none', boxSizing: 'border-box', ...style },
     props.surfaceTokens,
   );
-  const placeholder = placeholderOf(props.placeholderColor, context, mergedStyle);
+  const placeholder = placeholderOf(
+    props.placeholderColor,
+    context,
+    inputAdaptiveStyle(context, mergedStyle),
+  );
   const input = (
     <input
       {...placeholder.attrs}
-      ref={props.inputRef as React.Ref<HTMLInputElement> | undefined}
+      ref={assignInputRef}
       id={props.id}
       name={props.name}
       type={props.inputType ?? 'text'}
@@ -113,21 +150,23 @@ export function DomTextInput({
       style={placeholder.style}
     />
   );
-  if (!listId || !props.suggestions?.length) return input;
   return (
     <>
       {input}
-      <datalist id={listId}>
-        {props.suggestions.map((entry) =>
-          typeof entry === 'string' ? (
-            <option key={entry} value={entry} />
-          ) : (
-            <option key={entry.value} value={entry.value}>
-              {entry.label}
-            </option>
-          ),
-        )}
-      </datalist>
+      {listId && props.suggestions?.length ? (
+        <datalist id={listId}>
+          {props.suggestions.map((entry) =>
+            typeof entry === 'string' ? (
+              <option key={entry} value={entry} />
+            ) : (
+              <option key={entry.value} value={entry.value}>
+                {entry.label}
+              </option>
+            ),
+          )}
+        </datalist>
+      ) : null}
+      <DomCaret targetRef={inputRef} context={context} multiline={false} />
     </>
   );
 }
@@ -152,30 +191,33 @@ export function DomTextArea({
     }
   };
   const { style } = compileStyleToReactCss(props.style ?? {}, context);
-  const placeholder = placeholderOf(props.placeholderColor, context, {
-    outline: 'none',
-    boxSizing: 'border-box',
-    ...style,
-  });
+  const placeholder = placeholderOf(
+    props.placeholderColor,
+    context,
+    inputAdaptiveStyle(context, { outline: 'none', boxSizing: 'border-box', ...style }),
+  );
   return (
-    <textarea
-      {...placeholder.attrs}
-      ref={assignRef}
-      id={props.id}
-      name={props.name}
-      className={props.className}
-      value={props.value}
-      rows={props.rows ?? 4}
-      placeholder={props.placeholder}
-      disabled={props.disabled}
-      readOnly={props.readOnly}
-      required={props.required}
-      spellCheck={props.spellCheck}
-      aria-label={props.ariaLabel}
-      data-kgx-kind="textarea"
-      onChange={(event) => props.onChange?.(event.target.value)}
-      style={placeholder.style}
-    />
+    <>
+      <textarea
+        {...placeholder.attrs}
+        ref={assignRef}
+        id={props.id}
+        name={props.name}
+        className={props.className}
+        value={props.value}
+        rows={props.rows ?? 4}
+        placeholder={props.placeholder}
+        disabled={props.disabled}
+        readOnly={props.readOnly}
+        required={props.required}
+        spellCheck={props.spellCheck}
+        aria-label={props.ariaLabel}
+        data-kgx-kind="textarea"
+        onChange={(event) => props.onChange?.(event.target.value)}
+        style={placeholder.style}
+      />
+      <DomCaret targetRef={internalRef} context={context} multiline />
+    </>
   );
 }
 

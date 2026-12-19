@@ -38,6 +38,9 @@ describe('DOM reset stylesheet', () => {
     expect(KGX_DOM_NORMALIZE_CSS).toContain(':where(dialog)');
     expect(KGX_DOM_NORMALIZE_CSS).toContain(':where(code, kbd, samp, pre)');
     expect(KGX_DOM_NORMALIZE_CSS).toContain("[hidden]:not([hidden='until-found'])");
+    expect(KGX_DOM_NORMALIZE_CSS).toContain('caret-color: var(--kgx-caret-color, currentColor)');
+    expect(KGX_DOM_NORMALIZE_CSS).toContain('::selection');
+    expect(KGX_DOM_NORMALIZE_CSS).toContain('var(--kgx-selection-color');
 
     ensureDomResetStyle(document);
     ensureDomResetStyle(document);

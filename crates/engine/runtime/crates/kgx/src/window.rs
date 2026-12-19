@@ -2335,12 +2335,12 @@ impl ContentMask<Pixels> {
 
 impl Window {
     fn mark_view_dirty(&mut self, view_id: EntityId) {
-        // Mark ancestor views as dirty. If already in the `dirty_views` set, then all its ancestors
-        // should already be dirty.
+        // Preserve notified non-view entities for subtree cache dependency checks.
+        if !self.dirty_views.insert(view_id) { return; }
         for view_id in self
-            .rendered_frame
-            .dispatch_tree
-            .view_path_reversed(view_id)
+              .rendered_frame
+              .dispatch_tree
+              .view_path_reversed(view_id).skip(1)
         {
             if !self.dirty_views.insert(view_id) {
                 break;
@@ -2991,7 +2991,7 @@ impl Window {
     /// This is useful for elements that need to animate continuously, such as a video player or an animated GIF.
     /// It will cause the window to redraw on the next frame, even if no other changes have occurred.
     ///
-    /// If called from within a view, it will notify that view on the next frame. Otherwise, it will refresh the entire window.
+    /// Call during prepaint or paint to invalidate the current view on the next frame.
     ///
     /// Callers driving purely decorative animations (spinners, pulses, and the
     /// like) should prefer [`AnimationExt::with_animation`](crate::AnimationExt::with_animation),
@@ -3000,7 +3000,9 @@ impl Window {
     /// and skip the frame request when it is set.
     pub fn request_animation_frame(&self) {
         let entity = self.current_view();
-        self.on_next_frame(move |_, cx| cx.notify(entity));
+        self.on_next_frame(move |window, cx| {
+          window.invalidator.invalidate_view(entity, cx);
+        });
     }
 
     /// Runs all callbacks scheduled via [`Self::on_next_frame`], returning how many ran.
@@ -8788,6 +8790,16 @@ mod tests {
         // subsequent draws of both windows work against a fresh arena.
         cx.update_window(window.into(), |_, window, cx| window.draw(cx).clear(cx))
             .unwrap();
+    }
+
+    #[kgx::test]
+    fn test_non_view_dependency_is_marked_dirty(cx: &mut TestAppContext) {
+        let window = cx.add_window(|_, _| EmptyView);
+        window.update(cx, |_, window, cx| {
+            let state = cx.new(|_| ());
+            window.mark_view_dirty(state.entity_id());
+            assert!(window.dirty_views.contains(&state.entity_id()));
+        }).unwrap();
     }
 
     /// Platforms that stop requesting frames for idle windows (currently web)

@@ -11,6 +11,7 @@
 //! deserializes into [`ThemeOverride`] and is applied on top of [`Theme::dark`].
 //! Unknown keys are ignored so a JS theme object can carry extra fields.
 
+use crate::caret::{CaretStyle, CaretStyleOverride};
 use crate::syntax::HighlightKind;
 use kgx::{hsla, Hsla};
 use serde::Deserialize;
@@ -451,10 +452,14 @@ pub struct Theme {
     pub text_faint: Hsla,
     /// Diff file paths — one notch below `text_muted`, sampled in Comet as #989898.
     pub text_dim: Hsla,
-    /// Accent (indigo) — list markers, blockquote rail, selection wash.
+    /// Accent (indigo) — list markers, blockquote rail.
     pub accent: Hsla,
-    /// Text-editor caret.
+    /// Text-editor caret base colour (overridable via `caretStyle.color`).
     pub caret: Hsla,
+    /// Text selection wash; adapts with the active theme.
+    pub selection: Hsla,
+    /// Caret shape, gradation and animation.
+    pub caret_style: CaretStyle,
     /// Inline-code text, violet-300.
     pub code_text: Hsla,
     /// Rounded wash behind inline code, violet-400 at 12%.
@@ -479,15 +484,19 @@ pub struct Theme {
 impl Theme {
     /// Comet's dark theme, token for token.
     pub fn dark() -> Self {
+        let text = neutral(0.922);
+        let accent = oklch(0.673, 0.182, 276.935);
         Self {
             bg: grey(6),
             border: hsla(0.0, 0.0, 1.0, 0.08),
-            text: neutral(0.922),
+            text,
             text_muted: neutral(0.708),
             text_faint: neutral(0.556),
             text_dim: grey(0x98),
-            accent: oklch(0.673, 0.182, 276.935),
-            caret: oklch(0.673, 0.182, 276.935),
+            accent,
+            caret: text,
+            selection: with_alpha(accent, 0.35),
+            caret_style: CaretStyle::default(),
             code_text: oklch(0.811, 0.111, 293.571),
             code_wash: with_alpha(oklch(0.702, 0.183, 293.541), 0.12),
             diff_add: oklch(0.765, 0.177, 163.223),
@@ -502,15 +511,19 @@ impl Theme {
 
     /// Comet's light theme.
     pub fn light() -> Self {
+        let text = neutral(0.25);
+        let accent = oklch(0.511, 0.262, 276.966);
         Self {
             bg: grey(0xff),
             border: hsla(0.0, 0.0, 0.0, 0.10),
-            text: neutral(0.25),
+            text,
             text_muted: neutral(0.439),
             text_faint: neutral(0.535),
             text_dim: neutral(0.50),
-            accent: oklch(0.511, 0.262, 276.966),
-            caret: oklch(0.511, 0.262, 276.966),
+            accent,
+            caret: text,
+            selection: with_alpha(accent, 0.35),
+            caret_style: CaretStyle::default(),
             code_text: oklch(0.491, 0.27, 292.581),
             code_wash: with_alpha(oklch(0.541, 0.281, 293.009), 0.10),
             diff_add: oklch(0.596, 0.145, 163.225),
@@ -536,6 +549,13 @@ impl Theme {
         set(&mut self.text_dim, &o.text_dim);
         set(&mut self.accent, &o.accent);
         set(&mut self.caret, &o.caret);
+        if o.caret.is_none() && o.text.is_some() {
+          self.caret = self.text;
+        }
+        set(&mut self.selection, &o.selection);
+        if let Some(style) = &o.caret_style {
+            self.caret_style.apply_override(style);
+        }
         set(&mut self.code_text, &o.code_text);
         set(&mut self.code_wash, &o.code_wash);
         set(&mut self.diff_add, &o.diff_add);
@@ -592,6 +612,11 @@ impl Theme {
                 Theme::dark()
             }
         }
+    }
+
+    /// Whether this theme is built on the light palette.
+    pub fn is_light(&self) -> bool {
+        self.bg.l > 0.5
     }
 }
 
@@ -652,6 +677,8 @@ pub struct ThemeOverride {
     pub text_dim: Option<String>,
     pub accent: Option<String>,
     pub caret: Option<String>,
+    pub selection: Option<String>,
+    pub caret_style: Option<CaretStyleOverride>,
     pub code_text: Option<String>,
     pub code_wash: Option<String>,
     pub diff_add: Option<String>,
@@ -844,5 +871,68 @@ mod tests {
         let o: ThemeOverride = serde_json::from_str(r#"{ "appearance": "light" }"#).unwrap();
         let t = Theme::dark().with_override(&o);
         assert_eq!(t.bg, grey(0xff));
+    }
+
+    #[test]
+    fn default_caret_and_selection_follow_the_text_palette() {
+        for theme in [Theme::dark(), Theme::light()] {
+            assert_eq!(theme.caret, theme.text);
+            let mut expected = theme.accent;
+            expected.a = 0.35;
+            assert_eq!(theme.selection, expected);
+            assert_eq!(theme.caret_style, CaretStyle::default());
+        }
+        assert!(!Theme::dark().is_light());
+        assert!(Theme::light().is_light());
+    }
+
+    #[test]
+    fn override_applies_selection_and_caret_style() {
+        let o: ThemeOverride = serde_json::from_str(
+            r##"{
+              "caret": "#22c55e",
+              "selection": "#ff000080",
+              "caretStyle": {
+                "variant": "prismatic",
+                "color": "#0000ff",
+                "animation": "steady",
+                "glowIntensity": 0.25,
+                "width": 3
+              }
+            }"##,
+        )
+        .unwrap();
+        let t = Theme::dark().with_override(&o);
+        assert_eq!(t.caret, kgx::rgba(0x22c55eff).into());
+        assert_eq!(t.selection, kgx::rgba(0xff000080).into());
+        assert_eq!(t.caret_style.variant, crate::caret::CaretVariant::Prismatic);
+        assert_eq!(
+            t.caret_style.animation,
+            crate::caret::CaretAnimation::Steady
+        );
+        assert_eq!(t.caret_style.glow_intensity, 0.25);
+        assert_eq!(t.caret_style.width, 3.0);
+        // `caretStyle.color` beats the legacy `caret` token for painting.
+        assert_eq!(
+            t.caret_style.resolved_color(t.caret),
+            kgx::rgba(0x0000ffff).into()
+        );
+    }
+
+    #[test]
+    fn light_appearance_resolves_prismatic_lightness() {
+        let o: ThemeOverride = serde_json::from_str(
+            r#"{ "appearance": "light", "caretStyle": { "variant": "prismatic" } }"#,
+        )
+        .unwrap();
+        let t = Theme::dark().with_override(&o);
+        assert!(t.is_light());
+        assert_eq!(t.caret_style.variant, crate::caret::CaretVariant::Prismatic);
+        assert_eq!(t.caret_style.resolved_lightness(t.is_light()), 0.48);
+        assert_eq!(Theme::dark().caret_style.resolved_lightness(false), 0.78);
+        let text_only: ThemeOverride = serde_json::from_str(r##"{"text":"#123456"}"##).unwrap();
+        let themed = Theme::dark().with_override(&text_only);
+        assert_eq!(themed.text, kgx::rgba(0x123456ff).into());
+        assert_eq!(themed.caret, themed.text);
     }
 }

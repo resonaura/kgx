@@ -16,6 +16,7 @@ mod accessibility;
 mod app_menu;
 mod automation;
 pub mod cache;
+mod caret;
 mod clipboard;
 mod color;
 mod compositor;

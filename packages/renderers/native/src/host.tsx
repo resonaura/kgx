@@ -31,6 +31,7 @@ import { KgxVector } from './shape.js';
 import { KgxVideo } from './video.js';
 import { KgxImage } from './image/sample.js';
 import { KgxMeasuredBounds } from './layout/bounds.js';
+import { nativeThemeFor } from './input-theme.js';
 import { motion } from '@kgx/react';
 import { renderProgressiveBlur } from './progressive-blur.js';
 import { KgxRange } from './range.js';
@@ -448,6 +449,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       spellCheck={props.spellCheck}
       readOnly={props.disabled || props.readOnly}
       autoFocus={props.autoFocus}
+      theme={nativeThemeFor(context)}
       onChange={
         props.onChange && !props.disabled
           ? (event: EventPayload) => props.onChange?.(event.value?.slice(0, props.maxLength) ?? '')
@@ -475,6 +477,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       minRows={props.rows ?? 4}
       maxRows={props.rows ?? 8}
       readOnly={props.disabled || props.readOnly}
+      theme={nativeThemeFor(context)}
       onChange={
         props.onChange && !props.disabled
           ? (event: EventPayload) => props.onChange?.(event.value ?? '')

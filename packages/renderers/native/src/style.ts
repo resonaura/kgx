@@ -18,7 +18,12 @@ import {
   type UiInteractiveStateStyle,
   type UiStyleSpec,
 } from '@kgx/ir';
-import { resolveColorToCss, resolveColorToSrgb, type RenderContext } from '@kgx/host';
+import {
+  resolveColorToCss,
+  resolveColorToSrgb,
+  resolveSelectionCssColor,
+  type RenderContext,
+} from '@kgx/host';
 import { normalizeMaskIR } from '@kgx/ir';
 import { ReactNativeRenderer } from '@kgx/renderer-mobile/compilers';
 import { resolveShaderBackdrop } from '@kgx/renderer-dom';
@@ -439,6 +444,9 @@ export function styleFor(style: UiStyleSpec | undefined, context: RenderContext)
         : 'flex',
     flexDirection: 'column',
     ...base,
+    ...(context.selectionColor !== undefined
+      ? { selectionColor: resolveSelectionCssColor(context.selectionColor, context.theme, false) }
+      : {}),
     ...(hover ? { hover } : {}),
     ...(active ? { active } : {}),
     ...(focusVisible ? { focusVisible } : {}),

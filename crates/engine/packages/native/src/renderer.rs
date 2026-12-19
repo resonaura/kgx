@@ -5102,11 +5102,9 @@ pub(crate) fn apply_focus_visible<E: kgx::InteractiveElement + kgx::Styled>(
 
 impl Inherited {
     fn root(theme: &Theme) -> Self {
-        let mut wash = theme.accent;
-        wash.a = 0.35;
         Self {
             selectable: true,
-            selection_wash: wash,
+            selection_wash: theme.selection,
             highlight: None,
         }
     }

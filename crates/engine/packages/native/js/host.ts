@@ -1,4 +1,5 @@
 import type { BoxShadow, StyleEffects } from "./effects.js"
+import type { KazumiGXTheme } from "./theme.js"
 import type {
   DebugFrameOverlayStats,
   EdgeInsets,
@@ -22,6 +23,12 @@ export type {
 export * from "./host-runtime.js"
 export * from "./mutations.js"
 export * from "./renderer-state.js"
+export type {
+  KazumiGXCaretStyle,
+  KazumiGXMetrics,
+  KazumiGXTheme,
+  SyntaxTheme,
+} from "./theme.js"
 
 export type DimensionValue = number | string
 
@@ -496,107 +503,8 @@ export type ElementType =
   | `${string}-${string}`
 
 // ── Theme ────────────────────────────────────────────────────────────
-
-/** Colours for one syntax capture class each. Every field is a CSS colour. */
-export interface SyntaxTheme {
-  comment?: string
-  keyword?: string
-  string?: string
-  stringSpecial?: string
-  escape?: string
-  number?: string
-  boolean?: string
-  typeName?: string
-  typeBuiltin?: string
-  constructor?: string
-  function?: string
-  functionBuiltin?: string
-  macroName?: string
-  property?: string
-  constant?: string
-  variable?: string
-  variableSpecial?: string
-  parameter?: string
-  operator?: string
-  punctuation?: string
-  tag?: string
-  attribute?: string
-  label?: string
-  invalid?: string
-}
-
-/**
- * Every number that decides layout in the native text components.
- *
- * These live in the theme, not in Rust constants, so tuning a row height or a
- * heading scale is a framework render and needs no native rebuild.
- */
-export interface KazumiGXMetrics {
-  // Code blocks. Shared by <code> and the markdown fenced block.
-  codeTextSize?: number
-  codeLineHeight?: number
-  codeGutterDigitWidth?: number
-  codeGutterPaddingRight?: number
-  codeGutterMinWidth?: number
-
-  // Diffs
-  diffTextSize?: number
-  diffLineHeight?: number
-  diffFileHeaderHeight?: number
-  diffHunkHeaderHeight?: number
-  diffNoticeHeight?: number
-  diffBodyBottomPad?: number
-  diffGutterWidth?: number
-  diffMarkerWidth?: number
-  diffAccentBarWidth?: number
-  diffRowPaddingX?: number
-
-  // Markdown
-  mdTextSize?: number
-  mdLineHeight?: number
-  mdBlockGap?: number
-  /** `[h1, h2, h3, h4to6]`. A shorter array leaves the rest at their defaults. */
-  mdHeadingSizes?: number[]
-  mdHeadingLineHeights?: number[]
-  mdTableCellPadding?: number
-  mdTableMinColumnWidth?: number
-  mdTableMinColumnContent?: number
-  mdInlineCodeRadius?: number
-  /**
-   * The fenced-block card. `<code>` paints no card, so these are
-   * markdown-only: style a `<code>` block with its own `style` prop instead.
-   */
-  mdCodePaddingX?: number
-  mdCodePaddingY?: number
-  mdCodeRadius?: number
-  mdCodeHeaderPaddingY?: number
-  mdCodeHeaderTextSize?: number
-}
-
-/**
- * Theme tokens for the native text components. Every field is optional and
- * layers on top of the built-in dark theme (or light, via `appearance`).
- */
-export interface KazumiGXTheme {
-  appearance?: "dark" | "light"
-  bg?: string
-  border?: string
-  text?: string
-  textMuted?: string
-  textFaint?: string
-  textDim?: string
-  accent?: string
-  caret?: string
-  codeText?: string
-  codeWash?: string
-  diffAdd?: string
-  diffDel?: string
-  diffHunkBg?: string
-  fontSans?: string
-  fontMono?: string
-  syntax?: SyntaxTheme
-  metrics?: KazumiGXMetrics
-}
+// Theme token types live in `theme.ts` so this module stays within its
+// architecture size budget; they are re-exported above.
 
 /** One `highlight` entry. See `HostProps.highlight`. */
 export interface HighlightSpec {

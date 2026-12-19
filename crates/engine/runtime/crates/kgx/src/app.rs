@@ -1103,16 +1103,12 @@ impl App {
         &mut self,
         callback: impl FnOnce(&mut App) -> R,
     ) -> (R, FxHashSet<EntityId>) {
-        let accessed_entities_start = self.entities.accessed_entities.get_mut().clone();
+        // Isolate this scope so repeated reads are recorded too.
+        let outer = std::mem::take(self.entities.accessed_entities.get_mut());
         let result = callback(self);
-        let entities_accessed_in_callback = self
-            .entities
-            .accessed_entities
-            .get_mut()
-            .difference(&accessed_entities_start)
-            .copied()
-            .collect::<FxHashSet<EntityId>>();
-        (result, entities_accessed_in_callback)
+        let accessed = std::mem::replace(self.entities.accessed_entities.get_mut(), outer);
+        self.entities.accessed_entities.get_mut().extend(accessed.iter().copied());
+        (result, accessed)
     }
 
     pub(crate) fn record_entities_accessed(
@@ -3105,6 +3101,20 @@ mod test {
     use std::os::unix::ffi::OsStringExt;
 
     use crate::{AppContext, Context, Empty, IntoElement, Render, TestAppContext, Window};
+    #[kgx::test]
+    fn detects_repeated_and_nested_reads(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            let entity = cx.new(|_| ());
+            entity.read(cx);
+            let (_, outer) = cx.detect_accessed_entities(|cx| {
+                entity.read(cx);
+                let (_, inner) = cx.detect_accessed_entities(|cx| { entity.read(cx); });
+                assert!(inner.contains(&entity.entity_id()));
+            });
+            assert!(outer.contains(&entity.entity_id()));
+        });
+    }
+
 
     struct RenderCounter(Rc<Cell<usize>>);
 

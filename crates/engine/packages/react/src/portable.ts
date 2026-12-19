@@ -134,6 +134,7 @@ export type {
   ImgProps,
   FocusTarget,
   KazumiGXEventControlList,
+  KazumiGXCaretStyle,
   InputProps,
   InteractiveEvent,
   KeyEvent,
