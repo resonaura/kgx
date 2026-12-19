@@ -201,6 +201,7 @@ describe('DOM caret overlay appearance', () => {
             variant: 'prismatic',
             animation: 'blink',
             width: 4,
+            radius: 1,
             cycleMs: 1200,
           },
         })}
@@ -228,6 +229,7 @@ describe('DOM caret overlay appearance', () => {
       expect(overlay?.dataset.kgxCaret).toBe('prismatic');
       expect(overlay?.dataset.kgxCaretAnimation).toBe('blink');
       expect(overlay?.style.width).toBe('4px');
+      expect(overlay?.style.borderRadius).toBe('1px');
       expect(overlay?.style.left).toBe('20px');
       const halo = overlay?.querySelector<HTMLElement>('[data-kgx-caret-halo]');
       const core = overlay?.querySelector<HTMLElement>('[data-kgx-caret-core]');

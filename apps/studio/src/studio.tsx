@@ -138,6 +138,7 @@ export function StudioShell({
   const caretVariant = caret.variant ?? DEFAULT_CARET_STYLE.variant;
   const caretAnimation = caret.animation ?? DEFAULT_CARET_STYLE.animation;
   const caretWidth = caret.width ?? DEFAULT_CARET_STYLE.width;
+  const caretRadius = Math.min(caret.radius ?? caretWidth / 2, caretWidth / 2);
   const caretGlow = caret.glowIntensity ?? DEFAULT_CARET_STYLE.glowIntensity;
   const caretCycle = caret.cycleMs ?? DEFAULT_CARET_STYLE.cycleMs;
   const updateCaret = (patch: Partial<CaretStyleSpec>) => {
@@ -298,6 +299,23 @@ export function StudioShell({
               />
             </Box>
             <Text mono size={11.5} tone="muted">{`${caretWidth}px`}</Text>
+          </Row>
+
+          <Row align="center" gapPx={6}>
+            <Text size={11.5} weight={600} tone="muted">
+              Radius
+            </Text>
+            <Box style={{ layout: { width: px(110) } }}>
+              <KgxSlider
+                aria-label="Caret radius"
+                min={0}
+                max={caretWidth / 2}
+                step={0.25}
+                value={caretRadius}
+                onChange={(value) => updateCaret({ radius: value })}
+              />
+            </Box>
+            <Text mono size={11.5} tone="muted">{`${caretRadius}px`}</Text>
           </Row>
 
           {caretVariant !== 'plain' ? (

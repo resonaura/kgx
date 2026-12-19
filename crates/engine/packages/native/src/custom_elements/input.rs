@@ -2316,51 +2316,57 @@ impl kgx::Element for EditorTextElement {
                 }
             }
             self.input.update(cx, |input, _| input.last_lines = lines);
-            if let Some(caret_origin) = prepaint.caret_origin.take() {
-                let active = self.input.read(cx).caret_active(window);
-                if !active {
-                    self.input.update(cx, |input, _| {
-                        input.caret_was_active = false;
+        });
+        if let Some(caret_origin) = prepaint.caret_origin.take() {
+            let active = self.input.read(cx).caret_active(window);
+            if !active {
+                self.input.update(cx, |input, _| {
+                    input.caret_was_active = false;
+                });
+            } else {
+                let reduce_motion = cx.reduce_motion();
+                let (style, theme_caret, light_appearance, opacity, prismatic_ms) =
+                    self.input.update(cx, |input, cx| {
+                        if !input.caret_was_active {
+                            input.caret_was_active = true;
+                            input.reset_blink(cx);
+                        }
+                        let opacity_ms = input.blink_anchor.elapsed().as_secs_f64() * 1000.0;
+                        let prismatic_ms = input.caret_origin.elapsed().as_secs_f64() * 1000.0;
+                        let opacity = input.caret_style.opacity_at(opacity_ms, reduce_motion);
+                        (
+                            input.caret_style.clone(),
+                            input.caret_color,
+                            input.light_appearance,
+                            opacity,
+                            prismatic_ms,
+                        )
                     });
-                } else {
-                    let reduce_motion = cx.reduce_motion();
-                    let (style, theme_caret, light_appearance, opacity, prismatic_ms) =
-                        self.input.update(cx, |input, cx| {
-                            if !input.caret_was_active {
-                                input.caret_was_active = true;
-                                input.reset_blink(cx);
-                            }
-                            let opacity_ms = input.blink_anchor.elapsed().as_secs_f64() * 1000.0;
-                            let prismatic_ms = input.caret_origin.elapsed().as_secs_f64() * 1000.0;
-                            let opacity = input.caret_style.opacity_at(opacity_ms, reduce_motion);
-                            (
-                                input.caret_style.clone(),
-                                input.caret_color,
-                                input.light_appearance,
-                                opacity,
-                                prismatic_ms,
-                            )
-                        });
-                    let quads = caret_quads(
-                        caret_origin,
-                        prepaint.caret_line_height,
-                        &style,
-                        theme_caret,
-                        light_appearance,
-                        opacity,
-                        prismatic_ms,
-                    );
+                let quads = caret_quads(
+                    caret_origin,
+                    prepaint.caret_line_height,
+                    &style,
+                    theme_caret,
+                    light_appearance,
+                    opacity,
+                    prismatic_ms,
+                );
+                // Let the halo escape on visible axes, but keep scrolled-off carets clipped.
+                let pad = if caret_origin.y >= bounds.top() && caret_origin.y + prepaint.caret_line_height <= bounds.bottom() { px(style.glow_radius.max(0.0)) } else { px(0.0) };
+                let pad_x = if caret_origin.x >= bounds.left() && caret_origin.x <= bounds.right() { px(style.glow_radius.max(0.0)) } else { px(0.0) };
+                let caret_mask = Bounds::from_corners(point(bounds.left() - pad_x, bounds.top() - pad), point(bounds.right() + pad_x, bounds.bottom() + pad));
+                window.with_content_mask(Some(kgx::ContentMask { bounds: caret_mask }), |window| {
                     for quad in quads {
                         window.paint_quad(quad);
                     }
-                    if style.needs_continuous_frames(reduce_motion) {
-                        let input = self.input.clone();
-                        window.on_next_frame(move |_, cx| { input.update(cx, |_, cx| cx.notify()); });
-                        window.request_animation_frame();
-                    }
+                });
+                if style.needs_continuous_frames(reduce_motion) {
+                    let input = self.input.clone();
+                    window.on_next_frame(move |_, cx| { input.update(cx, |_, cx| cx.notify()); });
+                    window.request_animation_frame();
                 }
             }
-        });
+        }
     }
 }
 

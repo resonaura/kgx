@@ -11,6 +11,8 @@ import { createPortal } from 'react-dom';
 import { resolveDomCaretAppearance } from './dom-caret-style.js';
 
 const CARET_HIDDEN_ATTR = 'data-kgx-caret-hidden';
+// Stable subpixel grain, kept fine even when the halo is enlarged.
+const PRISM_NOISE = Array.from({ length: 20 }, (_, i) => `radial-gradient(circle at ${(i * 37) % 101}% ${(i * 61) % 101}%, white 0 0.2px, transparent 0.45px)`).join(', ');
 
 interface CaretPlacement {
   readonly left: number;
@@ -351,8 +353,7 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  background:
-                    'radial-gradient(circle at 22% 18%, white 0 0.5px, transparent 1px), radial-gradient(circle at 74% 34%, white 0 0.5px, transparent 1px), radial-gradient(circle at 30% 67%, white 0 0.5px, transparent 1px), radial-gradient(circle at 80% 82%, white 0 0.5px, transparent 1px)',
+                  background: PRISM_NOISE,
                   opacity: appearance.glowIntensity * 0.08,
                 }}
               />
