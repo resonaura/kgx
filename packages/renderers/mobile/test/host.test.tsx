@@ -123,6 +123,39 @@ describe('the React Native host', () => {
     expect(own).toEqual({ fontSize: 12 });
   });
 
+  it('keeps the state of a child when a sibling before it appears', () => {
+    const born = vi.fn();
+    const Counter = () => {
+      React.useEffect(() => void born(), []);
+      return null;
+    };
+    const row = (extra: boolean, ids: readonly string[]) =>
+      host.renderBox(
+        {
+          id: 'row',
+          children: (
+            <>
+              {extra && <i />}
+              <Counter />
+              {ids.map((id) => (
+                <b key={id} />
+              ))}
+              {ids.map((id) => (
+                <u key={id} />
+              ))}
+            </>
+          ),
+        },
+        context,
+      );
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    show(row(false, ['0', '1']));
+    show(row(true, ['0', '1']));
+    expect(born).toHaveBeenCalledTimes(1);
+    expect(document.querySelectorAll('#row b, #row u')).toHaveLength(4);
+    expect(error).not.toHaveBeenCalled();
+  });
+
   it('paints an icon in the colour of the text around it', () => {
     const icon = (preserveColors: boolean) =>
       host.renderVector(

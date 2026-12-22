@@ -46,36 +46,31 @@ export function ViewChildren({
 }): ReactNode {
   const parts: ReactNode[] = [];
   let run: string[] = [];
+  let texts = 0;
   const flush = () => {
     const text = run.join('');
     run = [];
     if (text.trim())
       parts.push(
-        <NativeText key={`text-${parts.length}`} props={{ children: text }} context={context} />,
+        <NativeText key={`text-${texts++}`} props={{ children: text }} context={context} />,
       );
   };
-  Children.forEach(children, (child) => {
-    if (typeof child === 'string' || typeof child === 'number') run.push(String(child));
-    else {
-      flush();
-      if (isValidElement(child) && child.type === Fragment) {
-        const { children: inner } = child.props as { readonly children?: ReactNode };
-        parts.push(
-          <ViewChildren key={child.key ?? `fragment-${parts.length}`} context={context}>
-            {inner}
-          </ViewChildren>,
-        );
-      } else if (child !== null && child !== undefined && typeof child !== 'boolean') {
-        parts.push(
-          isValidElement(child) ? (
-            <Fragment key={child.key ?? parts.length}>{child}</Fragment>
-          ) : (
-            child
-          ),
-        );
-      }
+  // `toArray` keys every child by its place, so two lists cannot collide and an element keeps its
+  // state when a sibling before it appears.
+  for (const child of Children.toArray(children)) {
+    if (typeof child === 'string' || typeof child === 'number') {
+      run.push(String(child));
+      continue;
     }
-  });
+    flush();
+    if (isValidElement<{ readonly children?: ReactNode }>(child) && child.type === Fragment) {
+      parts.push(
+        <ViewChildren key={child.key} context={context}>
+          {child.props.children}
+        </ViewChildren>,
+      );
+    } else parts.push(child);
+  }
   flush();
   return parts;
 }

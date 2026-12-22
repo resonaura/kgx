@@ -27,6 +27,7 @@ import {
 import { normalizeMaskIR } from '@kgx/ir';
 import { ReactNativeRenderer } from '@kgx/renderer-mobile/compilers';
 import { resolveShaderBackdrop } from '@kgx/renderer-dom';
+import { boxOverscroll } from './overscroll.js';
 
 const rnRenderer = new ReactNativeRenderer();
 
@@ -444,6 +445,7 @@ export function styleFor(style: UiStyleSpec | undefined, context: RenderContext)
         : 'flex',
     flexDirection: 'column',
     ...base,
+    ...boxOverscroll(base, context),
     ...(context.selectionColor !== undefined
       ? { selectionColor: resolveSelectionCssColor(context.selectionColor, context.theme, false) }
       : {}),
