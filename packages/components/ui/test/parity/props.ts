@@ -115,6 +115,7 @@ const draws = () => 'Content';
 
 /** Props the catalogue cannot describe, because only TypeScript can pass them. */
 const TYPESCRIPT_ONLY: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+  Canvas: { onDraw: draws },
   CustomScrollFrame: { renderViewport: draws },
   DataGrid: {
     'aria-label': 'Devices',

@@ -104,6 +104,9 @@ function ChatMessageRoot({
               material: new SolidMaterial(bubbleBg),
               corners: corners(14),
               ...(variant === 'contained' && !isUser ? { border: subtleBorder() } : {}),
+              ...(variant !== 'ghost' && isUser
+                ? { typography: { color: colorToken('accentForeground') } }
+                : {}),
             }}
           >
             {hasStructured ? (

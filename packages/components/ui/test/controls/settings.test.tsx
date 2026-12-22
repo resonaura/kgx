@@ -16,6 +16,7 @@ import {
   Spotlight,
   Switch,
   Text,
+  type AdaptiveFacts,
   type ControlSize,
 } from '../../src/index.js';
 import { sliderScale, sliderTicks } from '../../src/primitives/kit/slider/scale.js';
@@ -34,13 +35,24 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function render(children: React.ReactNode, controlSize?: ControlSize) {
+const PHONE: AdaptiveFacts = {
+  window: { width: 390, height: 844 },
+  device: 'phone',
+  input: { available: ['touch'], active: 'touch', hover: false },
+  safeArea: { top: 0, right: 0, bottom: 0, left: 0 },
+  keyboard: 0,
+  textScale: 1,
+  direction: 'ltr',
+};
+
+function render(children: React.ReactNode, controlSize?: ControlSize, adaptive?: AdaptiveFacts) {
   act(() =>
     root.render(
       <KgxUiProvider
         host={DOM_HOST_ADAPTER}
         design={mizu}
         controlSize={controlSize}
+        adaptive={adaptive}
         viewport={{ reducedMotion: true }}
       >
         {children}
@@ -83,13 +95,12 @@ describe('Platform controls', () => {
     expect(container.querySelector<HTMLElement>('#level-thumb')?.style.width).toBe('20px');
     expect(all('picker-indicator')[0]?.style.width).toBe('20px');
     expect(container.textContent).toContain('Logo');
-    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone)');
-    render(controls);
+    render(controls, undefined, PHONE);
     expect(all('switch').map((el) => el.style.width)).toEqual(['62px', '36px']);
     expect(container.querySelector<HTMLElement>('#level-thumb')?.style.width).toBe('36px');
     expect(all('picker-indicator')).toHaveLength(0);
     expect(container.textContent).toContain('Logo');
-    render(controls, 'md');
+    render(controls, 'md', PHONE);
     expect(all('switch').map((el) => el.style.width)).toEqual(['53px', '36px']);
     expect(container.querySelector<HTMLElement>('#level-thumb')?.style.width).toBe('30px');
   });

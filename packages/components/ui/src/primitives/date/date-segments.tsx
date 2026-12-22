@@ -173,7 +173,13 @@ export function DateFieldSegment({
   const df = React.useContext(DateFieldContext);
   if (!segment.isEditable) {
     return (
-      <Text size={13.5} tone="muted" className={className} style={style}>
+      <Text
+        size={13.5}
+        tone="muted"
+        className={className}
+        // A space between two parts is a part of the format, and a page would drop it.
+        style={composeStyles({ typography: { whiteSpace: 'pre' } }, style)}
+      >
         {segment.text}
       </Text>
     );

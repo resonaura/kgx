@@ -10,6 +10,7 @@ import {
   SolidMaterial,
   transparentColor,
   type ColorValue,
+  type SemanticColorToken,
   type UiStyleSpec,
 } from '@kgx/ir';
 import { resolveColorToCss } from '@kgx/host';
@@ -99,6 +100,7 @@ export function ContainerRelativeShape({
 }
 
 export interface EllipticalGradientProps {
+  /** Names of theme colours, CSS hex or rgb, or colour values. */
   readonly colors?: readonly (string | ColorValue)[];
   readonly centerX?: number;
   readonly centerY?: number;
@@ -128,7 +130,12 @@ export function EllipticalGradient({
   const list = colors.length >= 2 ? colors : [colorToken('accent'), colorToken('surfaceSecondary')];
   const stops = list.map((c, idx) => ({
     offset: idx / Math.max(1, list.length - 1),
-    css: resolveColorToCss(parseColorInput(c, colorToken('accent')), ctx.theme),
+    css: resolveColorToCss(
+      typeof c === 'string' && /^[a-z]+$/i.test(c)
+        ? colorToken(c as SemanticColorToken)
+        : parseColorInput(c, colorToken('accent')),
+      ctx.theme,
+    ),
   }));
 
   return (

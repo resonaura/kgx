@@ -117,7 +117,12 @@ export class DomHostAdapter implements UiHostAdapter {
       );
     }
     const tag = BOX_SEMANTIC_TAG[props.semantic ?? 'box'];
-    const elementProps = buildDomBoxProps(props, mergedStyle, shaderId);
+    const elementProps = buildDomBoxProps(
+      props,
+      // A browser puts a legend on the edge of its group, outside its gaps, unless it floats.
+      tag === 'legend' ? { float: 'left', ...mergedStyle } : mergedStyle,
+      shaderId,
+    );
     return tag === 'col'
       ? React.createElement(tag, elementProps)
       : React.createElement(tag, elementProps, props.children);

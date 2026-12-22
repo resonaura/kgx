@@ -55,7 +55,10 @@ export function LazyHStack({
   return (
     <ScrollView
       className={className}
-      style={composeStyles({ layout: { width: pct(100), overflow: 'auto' } }, style)}
+      style={composeStyles(
+        { layout: { width: pct(100), overflowX: 'auto', overflowY: 'hidden' } },
+        style,
+      )}
     >
       <HStack alignment={alignment} spacing={spacing}>
         {children}
@@ -131,7 +134,10 @@ export function LazyHGrid({
   return (
     <ScrollView
       className={className}
-      style={composeStyles({ layout: { width: pct(100), overflow: 'auto' } }, style)}
+      style={composeStyles(
+        { layout: { width: pct(100), overflowX: 'auto', overflowY: 'hidden' } },
+        style,
+      )}
     >
       <Grid columns={columnsNeeded} gapPx={spacing}>
         {items}

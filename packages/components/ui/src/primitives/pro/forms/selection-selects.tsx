@@ -15,6 +15,9 @@ import { useKgxUi } from '../../context.js';
 import { Box, Grid, Pressable, Stack } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { useControllable } from '../../kit/controllable.js';
+/** A narrower card would break a word or let it out, so a narrow window has fewer in a row. */
+const MIN_COLUMN = 140;
+
 export {
   InlineSelect,
   InlineSelectIndicator,
@@ -90,6 +93,7 @@ function CheckboxButtonGroupRoot({
         role="group"
         ariaLabel={ariaLabel}
         columns={columns}
+        minColumnWidthPx={MIN_COLUMN}
         gapPx={10}
         className={className}
         dataKind="checkbox-button-group"
@@ -158,6 +162,7 @@ function RadioButtonGroupRoot({
         role="radiogroup"
         ariaLabel={ariaLabel}
         columns={columns}
+        minColumnWidthPx={MIN_COLUMN}
         gapPx={10}
         className={className}
         dataKind="radio-button-group"

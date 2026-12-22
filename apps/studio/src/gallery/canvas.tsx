@@ -42,6 +42,10 @@ function ShaderCanvas() {
   );
 }
 
+/** A canvas of a browser or of any other renderer. */
+const draws2d = (context: unknown): context is CanvasRenderingContext2D =>
+  typeof context === 'object' && context !== null && 'arc' in context;
+
 function Canvas2d() {
   const { theme } = useKgxUi();
   const [r, g, b] = resolveColorToSrgb(colorToken('accent'), theme);
@@ -51,7 +55,7 @@ function Canvas2d() {
       ariaLabel="Canvas 2D drawing"
       style={canvasStyle}
       onFrame={({ context, size, present }) => {
-        if (!(context instanceof CanvasRenderingContext2D)) return;
+        if (!draws2d(context)) return;
         context.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
         context.clearRect(0, 0, size.width, size.height);
         for (let i = 0; i < 24; i += 1) {

@@ -64,13 +64,10 @@ export function DomVector({
   const mergedStyle = mergeSurfaceStyle(style, props.surfaceTokens);
 
   if (props.rawSvgMarkup !== undefined) {
+    const size = (value: number | string) => (typeof value === 'number' ? `${value}px` : value);
     const dimStyle: React.CSSProperties = {
-      ...(props.width !== undefined && mergedStyle.width === undefined
-        ? { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
-        : {}),
-      ...(props.height !== undefined && mergedStyle.height === undefined
-        ? { height: typeof props.height === 'number' ? `${props.height}px` : props.height }
-        : {}),
+      ...(props.width === undefined ? {} : { width: size(props.width) }),
+      ...(props.height === undefined ? {} : { height: size(props.height) }),
     };
     return (
       <span

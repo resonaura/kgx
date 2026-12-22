@@ -6,6 +6,7 @@
  */
 
 import * as React from 'react';
+import { useAdaptive } from '../../adaptive/context.js';
 import { useKgxUi } from '../context.js';
 import type { ControlSize } from '../../tokens/controls.js';
 
@@ -19,15 +20,14 @@ export function useControlSize(explicit?: ControlSize, fallback: ControlSize = '
   return explicit ?? modalSize ?? controlSize ?? fallback;
 }
 
-/** A narrow desktop window still uses mouse-sized controls. */
+/**
+ * Finger-sized controls where a finger is what people have: a phone or a tablet, not a narrow
+ * window or a laptop whose screen also takes touch.
+ */
 export function usePlatformControlSize(explicit?: ControlSize): ControlSize {
   const { host } = useKgxUi();
-  const mobile =
-    host.target === 'react-native' ||
-    (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) ||
-    (typeof window !== 'undefined' &&
-      window.matchMedia?.('(pointer: coarse) and (hover: none)').matches);
-  return useControlSize(explicit, mobile ? 'lg' : 'sm');
+  const touch = useAdaptive(({ input }) => input.available.includes('touch') && !input.hover);
+  return useControlSize(explicit, touch || host.target === 'react-native' ? 'lg' : 'sm');
 }
 
 export function useControllable<T, Out extends T = T>(

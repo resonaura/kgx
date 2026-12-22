@@ -199,7 +199,8 @@ export function BreadcrumbsItem({
       semantic="listitem"
       className={className}
       dataKind="breadcrumbs-item"
-      style={style}
+      // As high as its text. A list item of a page would be as high as a line of the page.
+      style={composeStyles({ layout: { display: 'flex' } }, style)}
     >
       {isCurrent ? (
         <Text size={13} weight={600} tone="primary" dataAttrs={{ current: 'page' }}>

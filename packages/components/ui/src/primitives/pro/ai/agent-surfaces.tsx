@@ -314,7 +314,10 @@ function ApprovalCardHeader({
     <Row justify="between" align="center" style={{ layout: { width: pct(100) } }}>
       <Row gapPx={8} align="center">
         <Box
-          style={{ typography: { color: colorToken(riskLevel === 'low' ? 'accent' : 'warning') } }}
+          style={{
+            layout: { flexShrink: 0 },
+            typography: { color: colorToken(riskLevel === 'low' ? 'accent' : 'warning') },
+          }}
         >
           <KgxIcon name="shield-alert" size={16} />
         </Box>
