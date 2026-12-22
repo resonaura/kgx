@@ -8,6 +8,7 @@
  *   --only <text>       specimens whose name contains the text
  *   --renderer <name>   `mobile` or `native`, and not both
  *   --width <pixels>    390 or 900, and not both
+ *   --pictures          keeps the pictures of every specimen, and not only of those that differ
  *   --record            writes what differs now to known.json, where each needs a reason by hand
  *
  * The run fails when a specimen that passed differs, when a known one gets worse, and when a
@@ -51,6 +52,7 @@ const { values: options } = parseArgs({
     renderer: { type: 'string' },
     width: { type: 'string' },
     record: { type: 'boolean', default: false },
+    pictures: { type: 'boolean', default: false },
   },
 });
 const renderers = (['mobile', 'native'] as const).filter(
@@ -60,8 +62,9 @@ const sizes = SIZES.filter(({ width }) => !options.width || options.width === St
 const partial = Boolean(options.only || options.renderer || options.width);
 
 function compare(expected: Capture, actual: Capture, name: string, engine: boolean): Difference {
+  const reference = Buffer.from((engine && expected.continuous) || expected.image, 'base64');
   const { ratio, picture } = comparePixels(
-    decodePng(Buffer.from(expected.image, 'base64')),
+    decodePng(reference),
     decodePng(Buffer.from(actual.image, 'base64')),
   );
   const semantics =
@@ -75,8 +78,8 @@ function compare(expected: Capture, actual: Capture, name: string, engine: boole
     text: texts.offset,
     semantics: semantics.length,
   };
-  if (!passes(difference, engine ? ENGINE_LIMITS : LIMITS)) {
-    writeFileSync(resolve(out, `${name}.expected.png`), Buffer.from(expected.image, 'base64'));
+  if (options.pictures || !passes(difference, engine ? ENGINE_LIMITS : LIMITS)) {
+    writeFileSync(resolve(out, `${name}.expected.png`), reference);
     writeFileSync(resolve(out, `${name}.actual.png`), Buffer.from(actual.image, 'base64'));
     writeFileSync(resolve(out, `${name}.diff.png`), encodePng(picture));
     writeFileSync(

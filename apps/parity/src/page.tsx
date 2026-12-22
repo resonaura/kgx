@@ -136,6 +136,8 @@ function scene(
 
 function textsOf(node: Node): Shown['texts'] {
   const texts: Shown['texts'][number][] = [];
+  // A focus that came into view may have moved the page. Pictures begin at the stage.
+  const stage = element('stage').getBoundingClientRect();
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
   for (let each = walker.nextNode(); each; each = walker.nextNode()) {
     const parent = each.parentElement;
@@ -151,7 +153,8 @@ function textsOf(node: Node): Shown['texts'] {
     if (!parent.checkVisibility({ opacityProperty: true })) continue;
     const { x, y, width, height } = range.getBoundingClientRect();
     const box = { x, y, width, height };
-    if (width > 0 && height > 0 && !scrolledAway(box, parent)) texts.push({ text, ...box });
+    if (width > 0 && height > 0 && !scrolledAway(box, parent))
+      texts.push({ text, ...box, x: x - stage.left, y: y - stage.top });
   }
   return texts;
 }

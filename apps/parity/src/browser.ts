@@ -34,10 +34,10 @@ export async function serve(directory: string): Promise<{ server: Server; url: s
   return { server, url: `http://127.0.0.1:${address.port}/` };
 }
 
-/** `CHROME_PATH`, or the Chrome or Chromium that Playwright finds on this machine. */
 /** Pixels of the screen in one of the page, as on a phone and on a Mac. */
 const SCALE = 2;
 
+/** `CHROME_PATH`, or the Chrome or Chromium that Playwright finds on this machine. */
 export const launch = (): Promise<Browser> => {
   const executablePath = process.env.CHROME_PATH;
   return chromium.launch({
@@ -67,6 +67,8 @@ export interface Point {
 export interface Capture {
   readonly shown: Shown;
   readonly image: string;
+  /** The same with continuous corners, which the engine draws and React Native Web cannot. */
+  readonly continuous?: string;
   /** What a screen reader is told. The engine tells the system, and nothing to the page. */
   readonly semantics: string | undefined;
 }
@@ -196,14 +198,25 @@ export class ParityPage {
     const engine = this.renderer === 'native';
     const size = { x: 0, y: 0, width: shown.width, height: Math.max(1, Math.ceil(shown.height)) };
     const quiet = { animations: 'disabled', caret: 'hide' } as const;
-    const image = whole
-      ? await this.page.screenshot(quiet)
-      : engine
-        ? await this.page.screenshot({ ...quiet, clip: size, fullPage: true })
-        : await this.page.locator('#stage').screenshot(quiet);
+    const draw = async (): Promise<string> => {
+      const picture = whole
+        ? await this.page.screenshot(quiet)
+        : engine
+          ? await this.page.screenshot({ ...quiet, clip: size, fullPage: true })
+          : await this.page.locator('#stage').screenshot(quiet);
+      return picture.toString('base64');
+    };
+    const image = await draw();
+    let continuous: string | undefined;
+    if (this.renderer === 'dom') {
+      await this.page.evaluate(() => (document.documentElement.dataset.corners = 'continuous'));
+      continuous = await draw();
+      await this.page.evaluate(() => delete document.documentElement.dataset.corners);
+    }
     return {
       shown,
-      image: image.toString('base64'),
+      image,
+      ...(continuous === undefined ? {} : { continuous }),
       semantics: engine ? undefined : await this.page.locator('body').ariaSnapshot(),
     };
   }

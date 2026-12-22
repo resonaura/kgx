@@ -23,7 +23,7 @@
         visibility: visible;
       }
       /* A phone draws continuous corners itself (`borderCurve`). Its stand-in here cannot. */
-      * {
+      html:not([data-corners='continuous']) * {
         corner-shape: round !important;
       }
       /* Nor does it draw a browser's own outline around what has the focus. */

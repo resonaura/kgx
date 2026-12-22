@@ -4,8 +4,10 @@ import type { Specimen } from '../../../studio/src/gallery/types.js';
 import { data } from './data.js';
 import { display } from './display.js';
 import { forms } from './forms.js';
+import { materials } from './materials.js';
 import { navigation } from './navigation.js';
 import { overlays } from './overlays.js';
+import { remote } from './remote.js';
 
 export const parts: readonly { readonly id: string; readonly specimens: readonly Specimen[] }[] = [
   { id: 'parts-forms', specimens: forms },
@@ -13,4 +15,6 @@ export const parts: readonly { readonly id: string; readonly specimens: readonly
   { id: 'parts-navigation', specimens: navigation },
   { id: 'parts-display', specimens: display },
   { id: 'parts-data', specimens: data },
+  { id: 'materials', specimens: materials },
+  { id: 'remote', specimens: remote },
 ];
