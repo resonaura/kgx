@@ -1,0 +1,30 @@
+{
+  "name": "@kgx/parity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Renders every Studio specimen with two renderers and compares them.",
+  "scripts": {
+    "compare": "node src/run.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kgx/host": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/renderer-mobile": "workspace:*",
+    "@kgx/theme-mizu": "workspace:*",
+    "@kgx/ui": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-native-web": "^0.21.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.0.2",
+    "vite": "8.4.2"
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>KazumiGX parity</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #15161a;
+      }
+      #stage {
+        position: relative;
+        display: inline-block;
+      }
+      /* A phone draws continuous corners itself (`borderCurve`). Its stand-in here cannot. */
+      * {
+        corner-shape: round !important;
+      }
+      /* Nor does it draw a browser's own outline around what has the focus. */
+      body[data-renderer='mobile'] :focus {
+        outline: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <script type="module" src="./src/page.tsx"></script>
+  </body>
+</html>

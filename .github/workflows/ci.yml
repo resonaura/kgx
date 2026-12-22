@@ -81,6 +81,38 @@ jobs:
       - run: pnpm --filter @kgx/shaders compile:check
       - run: node tooling/themes/export.ts --check
 
+  parity:
+    needs: wasm
+    name: React Native views compared with the browser's
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: wasm
+          path: crates/engine/packages/native/wasm
+      - run: pnpm build
+      # Chrome is part of the image. Its version is in the log, since it draws the pictures.
+      - run: google-chrome --version
+      - run: pnpm parity
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: parity
+          path: |
+            .cache/parity/*.png
+            .cache/parity/*.txt
+            .cache/parity/report.json
+          retention-days: 7
+
   rust-and-legacy:
     needs: wasm
     name: Rust check, bench isolation, legacy Windows, native crates, and unit tests (Linux)

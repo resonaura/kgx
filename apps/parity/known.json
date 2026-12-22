@@ -1,0 +1,128 @@
+{
+  "inputs-FileInput.390.dark": {
+    "pixels": 0.3166,
+    "height": 21.6,
+    "text": 999,
+    "semantics": 0,
+    "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
+  },
+  "inputs-FileInput.900.light": {
+    "pixels": 0.3065,
+    "height": 21.6,
+    "text": 999,
+    "semantics": 0,
+    "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
+  },
+  "navigation-Disclosure.390.dark": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 2,
+    "reason": "A browser has one element for this, which says that it is a group. A phone gets a button that says whether it is open."
+  },
+  "navigation-Disclosure.900.light": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 2,
+    "reason": "A browser has one element for this, which says that it is a group. A phone gets a button that says whether it is open."
+  },
+  "forms-controls-InputOTP.390.dark": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 12,
+    "reason": "A place of the code opens the keyboard of the one real field. There is no role for a field on a phone that is not one, so it is a button there."
+  },
+  "forms-controls-InputOTP.900.light": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 12,
+    "reason": "A place of the code opens the keyboard of the one real field. There is no role for a field on a phone that is not one, so it is a button there."
+  },
+  "dates-colors-Calendar.390.dark": {
+    "pixels": 0.0362,
+    "height": 0,
+    "text": 89.1,
+    "semantics": 0,
+    "reason": "In a browser the days do not fill a calendar wider than they need, and on a phone they do. The browser is wrong; the calendar is being reworked."
+  },
+  "dates-colors-Calendar.900.light": {
+    "pixels": 0.0189,
+    "height": 0,
+    "text": 562.7,
+    "semantics": 0,
+    "reason": "In a browser the days do not fill a calendar wider than they need, and on a phone they do. The browser is wrong; the calendar is being reworked."
+  },
+  "dates-colors-RangeCalendar.390.dark": {
+    "pixels": 0.0311,
+    "height": 0,
+    "text": 89.1,
+    "semantics": 0,
+    "reason": "In a browser the days do not fill a calendar wider than they need, and on a phone they do. The browser is wrong; the calendar is being reworked."
+  },
+  "dates-colors-RangeCalendar.900.light": {
+    "pixels": 0.0144,
+    "height": 0,
+    "text": 562.7,
+    "semantics": 0,
+    "reason": "In a browser the days do not fill a calendar wider than they need, and on a phone they do. The browser is wrong; the calendar is being reworked."
+  },
+  "display-feedback-Kbd.390.dark": {
+    "pixels": 0.0003,
+    "height": 0,
+    "text": 0,
+    "semantics": 5,
+    "reason": "On a phone the keys of a shortcut are one element with the whole name, so the drawings of the keys are not elements of their own."
+  },
+  "display-feedback-Kbd.900.light": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 5,
+    "reason": "On a phone the keys of a shortcut are one element with the whole name, so the drawings of the keys are not elements of their own."
+  },
+  "parts-forms-CheckboxInput.390.dark": {
+    "pixels": 0.399,
+    "height": 20,
+    "text": 0,
+    "semantics": 0,
+    "reason": "The bare control under a styled one: a browser shows nothing until a component styles it, and a phone draws a box."
+  },
+  "parts-forms-CheckboxInput.900.light": {
+    "pixels": 0.3908,
+    "height": 20,
+    "text": 0,
+    "semantics": 0,
+    "reason": "The bare control under a styled one: a browser shows nothing until a component styles it, and a phone draws a box."
+  },
+  "parts-forms-DropZone-with-the-picker-of-the-platform.390.dark": {
+    "pixels": 0.3156,
+    "height": 21.6,
+    "text": 999,
+    "semantics": 2,
+    "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
+  },
+  "parts-forms-DropZone-with-the-picker-of-the-platform.900.light": {
+    "pixels": 0.306,
+    "height": 21.6,
+    "text": 999,
+    "semantics": 2,
+    "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
+  },
+  "parts-forms-DropZone-parts.390.dark": {
+    "pixels": 0.0039,
+    "height": 0,
+    "text": 0,
+    "semantics": 2,
+    "reason": "The invisible picker over the button: a browser names it itself, in its own words."
+  },
+  "parts-forms-DropZone-parts.900.light": {
+    "pixels": 0.0006,
+    "height": 0,
+    "text": 0,
+    "semantics": 2,
+    "reason": "The invisible picker over the button: a browser names it itself, in its own words."
+  }
+}

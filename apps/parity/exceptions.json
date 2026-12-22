@@ -1,0 +1,9 @@
+{
+  "Read by the component around them and never drawn themselves": [
+    "NativeSelectIndicator",
+    "NativeSelectOptGroup",
+    "NativeSelectOption",
+    "NativeSelectTrigger",
+    "Route"
+  ]
+}
