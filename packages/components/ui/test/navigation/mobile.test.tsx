@@ -97,6 +97,50 @@ describe('TabShell', () => {
     expect(spacer?.style.height).toBe('98px');
   });
 
+  it('changes to the pages of one thing and back, one row at a time', () => {
+    vi.useFakeTimers();
+    const onBack = vi.fn();
+    const onPage = vi.fn();
+    const at = (open: boolean) =>
+      show(
+        <TabShell
+          id="tabs"
+          items={tabs}
+          value="menu"
+          nested={
+            open
+              ? {
+                  'aria-label': 'Willow Hub',
+                  backLabel: 'Servers',
+                  items: ['overview', 'disks', 'logs'].map((id) => ({ value: id, label: id })),
+                  value: 'overview',
+                  onValueChange: onPage,
+                  onBack,
+                }
+              : undefined
+          }
+        />,
+      );
+    const row = (selector: string) => container.querySelector(selector)?.closest('[inert]');
+    at(false);
+    expect(container.querySelector('#tabs-nested')).toBeNull();
+    at(true);
+    act(() => vi.runAllTimers());
+    expect(row('#tabs-home')).not.toBeNull();
+    expect(row('#tabs-nested-disks')).toBeNull();
+    act(() => container.querySelector<HTMLElement>('#tabs-nested-disks')?.click());
+    expect(onPage).toHaveBeenCalledWith('disks');
+    act(() => container.querySelector<HTMLElement>('#tabs-back')?.click());
+    expect(onBack).toHaveBeenCalledTimes(1);
+    at(false);
+    // Still drawn while it slides away, and out of reach.
+    expect(row('#tabs-nested-disks')).not.toBeNull();
+    expect(row('#tabs-home')).toBeNull();
+    act(() => vi.runAllTimers());
+    expect(container.querySelector('#tabs-nested')).toBeNull();
+    vi.useRealTimers();
+  });
+
   it('gives way to the keyboard', () => {
     show(shell(), { keyboard: 320 });
     expect(container.querySelector('[role="tablist"]')).toBeNull();

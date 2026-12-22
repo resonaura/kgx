@@ -40,11 +40,12 @@ function TabShellRoot<T extends string = string>({
   const typing = useAdaptive((environment) => environment.keyboard > 0);
   const scroll = React.useRef(EXPANDED);
   const [minimized, setMinimized] = React.useState(false);
-  const { value } = bar;
+  const { value, nested } = bar;
+  const place = nested ? `${nested['aria-label']}/${nested.value}` : value;
   React.useEffect(() => {
     scroll.current = EXPANDED;
     setMinimized(false);
-  }, [value]);
+  }, [place]);
   const insetPx = typing ? 0 : FLOATING_TAB_BAR_HEIGHT_PX + floatingTabBarMargin(safeBottom) + 16;
   const context = React.useMemo<TabShellContextValue>(
     () => ({

@@ -12,6 +12,7 @@ import { colorToken, corners, insets, mixColor, pct, px, rgba, transparentColor 
 import { type PersistentBarGlassConfig } from '@kgx/ir';
 import { GradientMaterial, SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
+import { readScrollLeft, SCROLL_SHADOW_PRESETS } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import {
   CONTROL_SIZES,
@@ -20,11 +21,12 @@ import {
   type ControlSize,
 } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
-import { Box, KgxLink, Pressable, Stack, Text } from '../elements.js';
+import { Box, KgxLink, Pressable, ScrollView } from '../elements.js';
 import { useControlSize, useControllable } from './controllable.js';
 import { LensOverlay } from './lens-overlay.js';
 import { useSlidingLensRail, type LensRailSlot } from './lens-rail.js';
-import { useRailScroll } from './rail/scroll.js';
+import { SegmentFace } from './rail/face.js';
+import { sharedPlaceWidth, useRailScroll } from './rail/scroll.js';
 import { SegmentsTrack } from './rail/track.js';
 
 export interface SegmentChoiceItem<T extends string = string> {
@@ -114,6 +116,8 @@ export function SegmentsEngine<T extends string = string>({
     return items.map((_, idx) => ({ left: idx * uniform, width: uniform }));
   }, [allMeasured, barWidth, defaultSlotWidth, itemWidths, items, tabInset]);
 
+  const placeWidth =
+    floating && barWidth > 0 ? sharedPlaceWidth(barWidth - tabInset * 2, items.length) : undefined;
   const naturalWidth = slots.reduce((sum, slot) => sum + slot.width, tabInset * 2);
   const scroll = useRailScroll({
     needed: allMeasured ? naturalWidth : 0,
@@ -132,6 +136,8 @@ export function SegmentsEngine<T extends string = string>({
     [items, setSelectedValue],
   );
 
+  // With a rail the choices scroll inside the bar, and the lens stays outside to grow past its edge.
+  const railed = floating || scroll.active;
   const baseOffset = tabInset + thumbInset;
   const rail = useSlidingLensRail({
     slots,
@@ -139,14 +145,15 @@ export function SegmentsEngine<T extends string = string>({
     selectedIndex,
     pillHeight,
     thumbInset,
-    padLeft: tabInset,
-    baseLeft: baseOffset,
-    baseTop: baseOffset,
+    padLeft: railed ? 0 : tabInset,
+    baseLeft: railed ? thumbInset : baseOffset,
+    baseTop: railed ? thumbInset : baseOffset,
+    lensOffsetLeft: () => baseOffset - (railed ? readScrollLeft(scroll.railRef.current) : 0),
+    lensOffsetTop: baseOffset,
     growX: segmented ? 24 : hasIcons ? 24 : 27,
     growY: segmented ? 16 : hasIcons ? 16 : 20,
     reducedMotion: ctx.viewport.reducedMotion,
     isDisabledAt: (idx) => Boolean(items[idx]?.disabled),
-    scrolled: scroll.offset,
     onCommit: commitIndex,
   });
 
@@ -174,54 +181,15 @@ export function SegmentsEngine<T extends string = string>({
     [backdropBlur, ctx.theme, hasCustomMaterial, resolvedLiquidGlass, segmented],
   );
 
-  return (
-    <Box
-      id={id}
-      semantic={isNavigation ? 'nav' : 'box'}
-      role={segmented ? 'radiogroup' : isNavigation ? undefined : 'tablist'}
-      ariaLabel={ariaLabel}
-      className={className}
-      dataKind={segmented ? 'segmented' : 'tab-bar'}
-      boxRef={scroll.barRef}
-      dataAttrs={{
-        ...(hasCustomMaterial ? { 'data-kgx-segment-backdrop': 'glass' } : {}),
-        ...(scroll.active ? { 'data-kgx-scroll-viewport': 'true' } : {}),
-      }}
-      style={composeStyles(
-        {
-          layout: {
-            position: 'relative',
-            display: 'inline-flex',
-            direction: 'row',
-            alignItems: 'center',
-            height: px(barHeight),
-            padding: insets(tabInset),
-            maxWidth: pct(100),
-            contain: 'layout style',
-            ...(scroll.active ? { overflowX: 'auto', overflowY: 'hidden' } : {}),
-          },
-          corners: corners(999, 'round'),
-          selectNone: true,
-        },
-        style,
-      )}
-      onLayout={(next) => {
-        if (next.width > 0 && Math.abs(next.width - barWidth) > 0.5) setBarWidth(next.width);
-      }}
-      onPointerDownEvent={rail.onPointerDownEvent}
-      onPointerMoveEvent={rail.onPointerMoveEvent}
-      onPointerUpEvent={rail.onPointerUpEvent}
-      onPointerCancel={rail.onPointerCancel}
-    >
-      <SegmentsTrack
-        surface={segmented ? 'segmented' : floating ? 'floating' : 'field'}
-        skin={skin}
-        backdrop={backdropGlassMaterial}
-        bare={hasCustomMaterial}
-        liquidGlass={resolvedLiquidGlass}
-        widthPx={scroll.active ? naturalWidth : undefined}
-      />
+  const gestures = {
+    onPointerDownEvent: rail.onPointerDownEvent,
+    onPointerMoveEvent: rail.onPointerMoveEvent,
+    onPointerUpEvent: rail.onPointerUpEvent,
+    onPointerCancel: rail.onPointerCancel,
+  };
 
+  const choices = (
+    <>
       {rail.shown && (
         <Box
           ariaHidden
@@ -283,76 +251,14 @@ export function SegmentsEngine<T extends string = string>({
               ? colorToken('textPrimary')
               : colorToken('textMuted');
 
-        const faceContent = item.icon ? (
-          <Stack
-            gapPx={1}
-            align="center"
-            justify="center"
-            style={{ pointerEvents: 'none', typography: { color: textColor } }}
-          >
-            <Box
-              ariaHidden
-              style={{
-                layout: {
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: px(24),
-                  height: px(24),
-                },
-                typography: { color: textColor },
-              }}
-            >
-              {item.icon}
-            </Box>
-            <Text
-              size={10}
-              weight={500}
-              style={{
-                typography: {
-                  size: 10,
-                  weight: 500,
-                  lineHeight: 1.1,
-                  maxLines: 1,
-                  color: textColor,
-                },
-              }}
-            >
-              {item.label}
-            </Text>
-          </Stack>
-        ) : typeof item.label === 'string' || typeof item.label === 'number' ? (
-          <Text
+        const faceContent = (
+          <SegmentFace
+            icon={item.icon}
+            label={item.label}
+            color={textColor}
             size={segmented ? controlDim.fontSize : 14}
-            weight={selected ? 600 : 500}
-            style={{
-              typography: {
-                size: segmented ? controlDim.fontSize : 14,
-                weight: selected ? 600 : 500,
-                lineHeight: 1.15,
-                whiteSpace: 'nowrap',
-                color: textColor,
-              },
-              pointerEvents: 'none',
-            }}
-          >
-            {item.label}
-          </Text>
-        ) : (
-          <Box
-            style={{
-              layout: {
-                display: 'inline-flex',
-                direction: 'row',
-                alignItems: 'center',
-                gap: px(6),
-              },
-              typography: { color: textColor },
-              pointerEvents: 'none',
-            }}
-          >
-            {item.label}
-          </Box>
+            selected={selected}
+          />
         );
 
         const itemStyle: UiStyleSpec = skin.style('segment', {
@@ -386,9 +292,9 @@ export function SegmentsEngine<T extends string = string>({
               layout: {
                 display: 'inline-flex',
                 flexGrow: 1,
-                flexShrink: floating ? 1 : 0,
+                flexShrink: 0,
                 zIndex: 1,
-                ...(floating ? { width: px(0), minWidth: px(0) } : {}),
+                ...(placeWidth === undefined ? {} : { width: px(placeWidth) }),
               },
             }}
             onLayout={(sz) => {
@@ -431,6 +337,88 @@ export function SegmentsEngine<T extends string = string>({
           </Box>
         );
       })}
+    </>
+  );
+
+  return (
+    <Box
+      id={id}
+      semantic={isNavigation ? 'nav' : 'box'}
+      role={segmented ? 'radiogroup' : isNavigation ? undefined : 'tablist'}
+      ariaLabel={ariaLabel}
+      className={className}
+      dataKind={segmented ? 'segmented' : 'tab-bar'}
+      dataAttrs={hasCustomMaterial ? { 'data-kgx-segment-backdrop': 'glass' } : undefined}
+      style={composeStyles(
+        {
+          layout: {
+            position: 'relative',
+            display: 'inline-flex',
+            direction: 'row',
+            alignItems: 'center',
+            height: px(barHeight),
+            padding: insets(tabInset),
+            maxWidth: pct(100),
+            contain: 'layout style',
+            ...(railed ? { width: pct(100) } : {}),
+          },
+          corners: corners(999, 'round'),
+          selectNone: true,
+        },
+        style,
+      )}
+      onLayout={(next) => {
+        if (next.width > 0 && Math.abs(next.width - barWidth) > 0.5) setBarWidth(next.width);
+      }}
+      {...(railed ? {} : gestures)}
+    >
+      <SegmentsTrack
+        surface={segmented ? 'segmented' : floating ? 'floating' : 'field'}
+        skin={skin}
+        backdrop={backdropGlassMaterial}
+        bare={hasCustomMaterial}
+        liquidGlass={resolvedLiquidGlass}
+      />
+
+      {railed ? (
+        <ScrollView
+          orientation="horizontal"
+          shadowSizePx={SCROLL_SHADOW_PRESETS.rail}
+          hideScrollBar
+          scrollRef={scroll.railRef}
+          onScroll={rail.syncLensPosition}
+          style={{
+            layout: {
+              position: 'relative',
+              zIndex: 1,
+              display: 'flex',
+              direction: 'row',
+              alignItems: 'center',
+              width: pct(100),
+              minWidth: px(0),
+            },
+            corners: corners(999, 'round'),
+          }}
+        >
+          <Box
+            style={{
+              layout: {
+                position: 'relative',
+                display: 'flex',
+                direction: 'row',
+                alignItems: 'center',
+                flexShrink: 0,
+                contain: 'layout style',
+              },
+            }}
+            {...gestures}
+          >
+            {choices}
+          </Box>
+        </ScrollView>
+      ) : (
+        choices
+      )}
 
       <LensOverlay
         controller={rail.lensController}

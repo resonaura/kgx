@@ -22,6 +22,7 @@ import {
   Text,
 } from '@kgx/ui';
 import { fileSpecimens } from './files.js';
+import { mobileSpecimens } from './mobile.js';
 import type { Category } from './types.js';
 
 const tabs = [
@@ -34,6 +35,7 @@ export const navigation: Category = {
   id: 'navigation',
   title: 'Navigation',
   specimens: [
+    ...mobileSpecimens,
     ...fileSpecimens,
     {
       name: 'TabBar',

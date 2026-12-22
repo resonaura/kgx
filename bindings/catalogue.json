@@ -28194,6 +28194,15 @@
           "optional": true
         },
         {
+          "name": "nested",
+          "type": {
+            "kind": "ref",
+            "name": "NestedTabs"
+          },
+          "optional": true,
+          "doc": "Slides in over the main places, with a button that leads back to them."
+        },
+        {
           "name": "minimized",
           "type": {
             "kind": "boolean"
@@ -30313,7 +30322,7 @@
       "name": "Grid",
       "package": "@kgx/ui",
       "aliases": [],
-      "doc": "Grid layout primitive supporting adaptive minimum column widths.",
+      "doc": "Equal columns, at most `columns`. With `minColumnWidthPx`, columns that would be narrower than it\ngo to the next line, whatever the width of the window or the card the grid is in.",
       "props": [
         {
           "name": "columns",
@@ -68829,6 +68838,15 @@
           "optional": true
         },
         {
+          "name": "nested",
+          "type": {
+            "kind": "ref",
+            "name": "NestedTabs"
+          },
+          "optional": true,
+          "doc": "Slides in over the main places, with a button that leads back to them."
+        },
+        {
           "name": "liquidGlass",
           "type": {
             "kind": "ref",
@@ -86427,6 +86445,119 @@
         "all",
         "detailOnly",
         "doubleColumn"
+      ]
+    },
+    "NestedTabs": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "aria-label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false,
+          "doc": "Names the pages, such as the thing they belong to."
+        },
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "value",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "kind": "node"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "icon",
+                  "type": {
+                    "kind": "node"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "href",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "testId",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "disabled",
+                  "type": {
+                    "kind": "boolean"
+                  },
+                  "optional": true
+                }
+              ]
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "null"
+              }
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "backLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "onValueChange",
+          "type": {
+            "kind": "event",
+            "payload": [
+              {
+                "name": "value",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": false
+              }
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "onBack",
+          "type": {
+            "kind": "event",
+            "payload": []
+          },
+          "optional": false
+        }
       ]
     },
     "NotificationResponse": {

@@ -5,7 +5,11 @@ import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import { useRailScroll, type RailScroll } from '../../src/primitives/kit/rail/scroll.js';
+import {
+  sharedPlaceWidth,
+  useRailScroll,
+  type RailScroll,
+} from '../../src/primitives/kit/rail/scroll.js';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -27,16 +31,22 @@ it('scrolls only when the choices do not fit, and brings the chosen one into vie
     rail = useRailScroll({ needed: 480, available, selectedIndex: 3, reducedMotion: true });
     React.useLayoutEffect(() => {
       if (!rail) return;
-      rail.barRef.current = bar;
+      rail.railRef.current = bar;
       rail.selectedRef.current = chosen;
     });
     return null;
   }
   act(() => root.render(<Probe available={500} />));
   expect(rail?.active).toBe(false);
-  expect(rail?.offset()).toBe(0);
   act(() => root.render(<Probe available={200} />));
   expect(rail?.active).toBe(true);
   expect(scrollTo.mock.calls.length + bar.scrollLeft).toBeGreaterThan(0);
   act(() => root.unmount());
+});
+
+it('shares a bar equally until places get too narrow, then shows half of the next one', () => {
+  expect(sharedPlaceWidth(350, 5)).toBe(70);
+  const place = sharedPlaceWidth(282, 7);
+  expect(place).toBeGreaterThanOrEqual(60);
+  expect((282 / place) % 1).toBeCloseTo(0.5);
 });

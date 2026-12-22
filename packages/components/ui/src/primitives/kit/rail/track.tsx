@@ -9,7 +9,6 @@ import {
   insets,
   LiquidGlassMaterial,
   mixColor,
-  px,
   resolvePersistentBarGlass,
   rgba,
   SolidMaterial,
@@ -26,11 +25,11 @@ import { GlassWithinContext } from '../controllable.js';
 export type TrackSurface = 'segmented' | 'field' | 'floating';
 type Skin = ReturnType<typeof useSkin>;
 
-const drop = (alpha: number, offsetY = 1, blurRadius = 4) =>
+export const drop = (alpha: number, offsetY = 1, blurRadius = 4) =>
   [{ offsetX: 0, offsetY, blurRadius, color: rgba(0, 0, 0, alpha) }] as const;
 
 /** Glass of a bar with a page moving under it: clear enough to show it, dense enough to read on. */
-function floatingMaterial(
+export function floatingMaterial(
   ctx: KgxUiContextValue,
   liquidGlass: PersistentBarGlassConfig | undefined,
 ): UiStyleSpec['material'] {
@@ -70,7 +69,6 @@ export function SegmentsTrack({
   backdrop,
   bare,
   liquidGlass,
-  widthPx,
 }: {
   readonly surface: TrackSurface;
   readonly skin: Skin;
@@ -79,21 +77,12 @@ export function SegmentsTrack({
   /** The caller paints the bar itself. */
   readonly bare: boolean;
   readonly liquidGlass?: PersistentBarGlassConfig;
-  /** Full width of the choices when the bar scrolls and shows only a part of them. */
-  readonly widthPx?: number;
 }): React.ReactElement {
   const ctx = useKgxUi();
   const within = React.useContext(GlassWithinContext);
   const dark = ctx.theme.mode === 'dark';
   const floating = surface === 'floating';
   const plain = surface === 'segmented' && !backdrop && !bare;
-  const place: NonNullable<UiStyleSpec['layout']> = {
-    position: 'absolute',
-    inset: widthPx === undefined ? insets(0) : { top: px(0), bottom: px(0), left: px(0) },
-    ...(widthPx === undefined ? {} : { width: px(widthPx) }),
-    overflow: 'hidden',
-  };
-
   let paint: UiStyleSpec;
   if (floating) {
     paint = {
@@ -150,7 +139,7 @@ export function SegmentsTrack({
       <Box
         ariaHidden
         style={skin.style('track', {
-          layout: place,
+          layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
           corners: corners(999, 'round'),
           ...paint,
           pointerEvents: 'none',
