@@ -8,7 +8,7 @@
 import * as React from 'react';
 import type { UiMotionSpec } from '@kgx/ir';
 
-export type DialogMotionPreset = 'default' | 'zoom';
+export type DialogMotionPreset = 'default' | 'zoom' | 'sheet';
 
 export const DIALOG_EXIT_DURATION_MS = 160;
 export const DIALOG_ENTER_EASE = [0.22, 1, 0.36, 1] as const;
@@ -20,11 +20,17 @@ export const DIALOG_ZOOM_UNMOUNT_MS = 190;
 export const DIALOG_ZOOM_ENTER_EASE = [0.25, 0.85, 0.35, 1] as const;
 export const DIALOG_ZOOM_EXIT_EASE = [0.32, 0, 0.67, 1] as const;
 
+export const DIALOG_SHEET_ENTER_DURATION_MS = 420;
+export const DIALOG_SHEET_EXIT_DURATION_MS = 240;
+/** The curve system sheets settle with: quick off the edge, long into place. */
+export const DIALOG_SHEET_EASE = [0.32, 0.72, 0, 1] as const;
+
 export function dialogEnterDurationMs(preset: DialogMotionPreset = 'default'): number {
   return preset === 'zoom' ? DIALOG_ZOOM_ENTER_DURATION_MS : 210;
 }
 
 export function dialogExitDurationMs(preset: DialogMotionPreset = 'default'): number {
+  if (preset === 'sheet') return DIALOG_SHEET_EXIT_DURATION_MS;
   return preset === 'zoom' ? DIALOG_ZOOM_UNMOUNT_MS : DIALOG_EXIT_DURATION_MS;
 }
 
@@ -237,7 +243,17 @@ export function dialogBackdropMotion(
 export function dialogPanelMotion(
   closing: boolean,
   preset: DialogMotionPreset = 'default',
+  /** How far below its place a sheet starts; the height of the window hides all of it. */
+  travelPx = 600,
 ): UiMotionSpec {
+  if (preset === 'sheet') {
+    return {
+      initial: { y: travelPx },
+      animate: { y: closing ? travelPx : 0 },
+      durationMs: closing ? DIALOG_SHEET_EXIT_DURATION_MS : DIALOG_SHEET_ENTER_DURATION_MS,
+      ease: closing ? DIALOG_EXIT_EASE : DIALOG_SHEET_EASE,
+    };
+  }
   if (preset === 'zoom') {
     return closing ? PANEL_ZOOM_MOTION_CLOSE : PANEL_ZOOM_MOTION_OPEN;
   }

@@ -121,6 +121,8 @@ export const dialogStyles = defineStyleSheet('dialog', (theme, props: DialogStyl
             display: 'flex',
             direction: 'column',
             width: widthSpec,
+            // The preferred width has a lower limit; a window narrower than that has the last word.
+            maxWidth: pct(100),
             maxHeight: pct(90),
             padding: insets(24),
             gap: px(14),

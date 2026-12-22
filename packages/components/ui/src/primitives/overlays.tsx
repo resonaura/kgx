@@ -40,6 +40,7 @@ import {
 } from './elements.js';
 import { GlassRim, type GlassRimProps } from './glass-rim.js';
 import { KgxIcon } from './icons/lucide.js';
+import { fitSheetPanel, useSheetFit } from './overlay/sheet-fit.js';
 
 export interface KgxScrollAreaProps {
   readonly id?: string;
@@ -149,7 +150,10 @@ export function KgxDialog({
 }: KgxDialogProps): React.ReactElement | null {
   const ctx = useKgxUi();
   const styles = useKgxStyles(dialogStyles, { size, backdrop });
-  const motionPreset: DialogMotionPreset = motion ?? (size === 'cover' ? 'zoom' : 'default');
+  const fit = useSheetFit(size !== 'cover' && !ctx.contentHost.renderDialogFrame);
+  const motionPreset: DialogMotionPreset = fit
+    ? 'sheet'
+    : (motion ?? (size === 'cover' ? 'zoom' : 'default'));
   const { mounted, closing, animating, requestClose } = useDialogTransition({
     open,
     reducedMotion: ctx.viewport.reducedMotion,
@@ -248,13 +252,13 @@ export function KgxDialog({
       )}
     </>
   );
-  const panel = composeStyles(styles.panel, style);
+  const panel = fitSheetPanel(composeStyles(styles.panel, style), style, fit);
   const rimLayer =
     rim === false ? null : (
       <GlassRim
         preset="panel"
         variant="panel"
-        radiusPx={size === 'cover' ? 19 : undefined}
+        radiusPx={size === 'cover' ? 19 : fit ? 29 : undefined}
         zIndex={6}
         opacity={0.74}
         {...(typeof rim === 'object' ? rim : undefined)}
@@ -276,7 +280,7 @@ export function KgxDialog({
         title,
         onClose: requestClose,
         closing,
-        motion: motionPreset,
+        motion: motionPreset === 'sheet' ? 'default' : motionPreset,
         backdrop: styles.backdrop,
         panel,
         children: content,
@@ -287,7 +291,7 @@ export function KgxDialog({
 
   const dialog = (
     <Box
-      style={styles.backdrop}
+      style={fit ? composeStyles(styles.backdrop, fit.backdrop) : styles.backdrop}
       motion={dialogBackdropMotion(closing, motionPreset)}
       onBackdropPress={() => {
         if (!closing) requestClose();
@@ -303,7 +307,7 @@ export function KgxDialog({
         dataAttrs={{ 'data-kgx-glass-rim': 'managed' }}
         className={['kgx-dialog', className].filter(Boolean).join(' ')}
         style={closing ? composeStyles(panel, { pointerEvents: 'none' }) : panel}
-        motion={dialogPanelMotion(closing, motionPreset)}
+        motion={dialogPanelMotion(closing, motionPreset, ctx.viewport.height)}
         stopPropagation
       >
         {content}
