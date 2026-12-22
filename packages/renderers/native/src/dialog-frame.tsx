@@ -13,6 +13,7 @@ import {
 } from '@kgx/ui/dialog-motion';
 import type { RenderContext } from '@kgx/host';
 import { styleFor } from './style.js';
+import { textScope } from './text.js';
 
 function scalarTarget(animate: UiMotionTarget): MotionTargetStyle {
   const out: MotionTargetStyle = {};
@@ -69,17 +70,18 @@ export function renderKgxDialogFrame(
     motion: motionPreset,
     backdrop,
     panel,
-    children,
+    children: content,
   }: KgxDialogFrameProps,
   context: RenderContext,
 ): ReactElement {
   const backdropStyle = styleFor(backdrop, context);
   const panelStyle = styleFor(panel, context);
+  const children = textScope(panel, content, context);
   const reduced = context.viewport.reducedMotion;
   const isCover = panelStyle.height === '100%';
   const preset: DialogMotionPreset = motionPreset ?? (isCover ? 'zoom' : 'default');
   const backdropMotion = dialogBackdropMotion(closing, preset);
-  const panelMotion = dialogPanelMotion(closing, preset);
+  const panelMotion = dialogPanelMotion(closing, preset, context.viewport.height);
   const backdropBase = {
     position: 'absolute' as const,
     top: 0,
@@ -132,6 +134,7 @@ export function renderKgxDialogFrame(
           paddingRight: backdropStyle.paddingRight,
           paddingBottom: backdropStyle.paddingBottom,
           paddingLeft: backdropStyle.paddingLeft,
+          flexDirection: backdropStyle.flexDirection,
           alignItems: backdropStyle.alignItems,
           justifyContent: backdropStyle.justifyContent,
         }}

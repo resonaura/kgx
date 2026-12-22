@@ -11,7 +11,7 @@ import {
 } from '@kgx/host';
 import { pressableAccessibility } from './accessibility.js';
 import { NativeBackdrop, useSurfaceContext } from './backdrop.js';
-import { PressBubble, useBubble } from './bubble.js';
+import { PressBubble, useBubble } from '@kgx/host';
 import { RoomScope, useKeepsWidth } from './layout/room.js';
 import { nativeStyle, splitInherited, stateStyle } from './style.js';
 import { isRow, TextScope, useControlShrink, ViewChildren } from './text.js';

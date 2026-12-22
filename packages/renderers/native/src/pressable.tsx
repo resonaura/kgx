@@ -1,7 +1,7 @@
 /* @jsxImportSource @kgx/react */
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   useKazumiGX,
   type EventPayload,
@@ -12,9 +12,10 @@ import {
 } from '@kgx/react';
 import { Button } from '@kgx/react/button';
 import { colorToken } from '@kgx/ir';
-import { resolveColorToCss, type RenderContext } from '@kgx/host';
+import { PressBubble, resolveColorToCss, type RenderContext } from '@kgx/host';
 import type { HostKeyEvent, HostPressableProps } from '@kgx/host';
 import { assignRef } from '@kgx/host';
+import { textScope } from './text.js';
 import { styleFor } from './style.js';
 import { useHoverFill } from './pressable/hover.js';
 
@@ -359,9 +360,9 @@ export function KgxAnimatedPressable({
 }
 
 /** KazumiGX pressable dispatcher choosing static fast-path or smooth compositor hover transitions. */
-export function renderKgxPressable(
+function renderKgxPressable(
   {
-    children,
+    children: content,
     style,
     id,
     role,
@@ -382,6 +383,7 @@ export function renderKgxPressable(
   context: RenderContext,
 ) {
   const resolved = styleFor(style, context);
+  const children = textScope(style, content, context);
   const nativeHover = disabled
     ? undefined
     : (resolved.hover ?? (style ? undefined : { backgroundColor: '#32333e' }));
@@ -461,4 +463,20 @@ export function renderKgxPressable(
       {children}
     </Button>
   );
+}
+
+export function KgxPressable({
+  props,
+  context,
+}: {
+  readonly props: HostPressableProps;
+  readonly context: RenderContext;
+}) {
+  const around = useContext(PressBubble);
+  if (!around) return renderKgxPressable(props, context);
+  const onActivate: HostPressableProps['onActivate'] = (info) => {
+    props.onActivate?.(info);
+    if (!props.stopPropagation) around();
+  };
+  return renderKgxPressable({ ...props, onActivate }, context);
 }

@@ -7,7 +7,9 @@ import { floatingRootStyle } from '@kgx/react/floating';
 import type { UiStyleSpec } from '@kgx/ir';
 import type { RenderContext } from '@kgx/host';
 import { subscribeKgxScroll } from './scroll-view.js';
+import { KgxLayerContent } from './bubble.js';
 import { styleFor } from './style.js';
+import { textScope } from './text.js';
 
 export function KgxPopover({
   id,
@@ -182,7 +184,8 @@ export function KgxPopover({
           anchorDownRef.current = false;
         });
       }}
-      style={floatingRootStyle(styleFor(anchorStyle, context))}
+      // The trigger is as wide as its place, as in a browser, and not only as its words.
+      style={{ ...floatingRootStyle(styleFor(anchorStyle, context)), alignItems: undefined }}
     >
       {trigger}
       {open && (
@@ -214,7 +217,7 @@ export function KgxPopover({
             }}
             style={innerStyle}
           >
-            {children}
+            <KgxLayerContent>{textScope(surfaceStyle, children, context)}</KgxLayerContent>
           </div>
         </anchored>
       )}

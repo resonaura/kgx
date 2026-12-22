@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { nativePortal } from './host/portal.js';
 import { StyleSheet, View } from 'react-native';
 import type { UiContentHost, UiHostAdapter } from '@kgx/host';
 import { NativeCanvas } from './canvas/index.js';
@@ -36,7 +37,7 @@ export {
 } from './host/ports.js';
 export { NativeAdaptiveSource } from './host/adaptive.js';
 export { BACK_STACK } from './host/back.js';
-export { nativePortal } from './host/portal.js';
+export { nativePortal };
 export { useNativeSubmit } from './host/structure.js';
 
 /**
@@ -84,19 +85,20 @@ const LEAVES = {
   ),
   renderVector: (props, context) => <NativeVector props={props} context={context} />,
 } satisfies Required<
-  Omit<UiContentHost, 'nativeInteractiveStates' | 'renderDialogFrame' | HostExtension>
+  Omit<UiContentHost, 'nativeInteractiveStates' | 'portal' | 'renderDialogFrame' | HostExtension>
 >;
 
 /** Leaves an app adds by declaration merging are the app's to supply. */
 type HostExtension = keyof import('@kgx/host').UiHostExtensions;
 
-export const REACT_NATIVE_CONTENT_HOST: UiContentHost = LEAVES;
+export const REACT_NATIVE_CONTENT_HOST: UiContentHost = { ...LEAVES, portal: nativePortal };
 
 /**
  * React Native as the whole platform of a `KgxUiProvider`, for `host` and `contentHost` alike.
  * With only the leaves, a dialog would still ask the browser for its Escape key.
  */
-export const REACT_NATIVE_HOST: UiHostAdapter = {
+export const REACT_NATIVE_HOST: UiHostAdapter & UiContentHost = {
+  ...REACT_NATIVE_CONTENT_HOST,
   ...LEAVES,
   target: 'react-native',
   subscribeEscape: (onEscape) => BACK_STACK.add(onEscape),

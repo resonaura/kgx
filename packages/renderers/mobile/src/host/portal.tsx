@@ -3,7 +3,7 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { BACK_STACK } from './back.js';
-import { PressBubble } from './bubble.js';
+import { PressBubble } from '@kgx/host';
 
 /**
  * Puts a dialog over the whole app wherever in the page it was opened. The system's own window for

@@ -23,6 +23,7 @@ import {
   resolveScrollShadowEdges,
 } from '@kgx/host';
 import { overscrollStyle } from './overscroll.js';
+import { textScope } from './text.js';
 import { styleFor } from './style.js';
 
 const SMOOTH_SCROLL_MS = 220;
@@ -353,7 +354,7 @@ export function KgxScrollView({
       }}
       style={buildKgxScrollViewStyle(props, context, controller.scrollId)}
     >
-      {children}
+      {textScope(props.style, children, context)}
     </div>
   );
 }

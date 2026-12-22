@@ -34,7 +34,7 @@ import {
 import { boxAccessibility } from './accessibility.js';
 import { BackdropSource, NativeBackdrop, useSurfaceContext } from './backdrop.js';
 import { useBounds } from './layout/bounds.js';
-import { PressBubble, useBubble } from './bubble.js';
+import { PressBubble, useBubble } from '@kgx/host';
 import { wordsOf } from './labels.js';
 import { PeriodicMotionBox, useImperativeMotion, type AnimatedViewStyle } from './motion.js';
 import { toHostKeyEvent } from './press.js';

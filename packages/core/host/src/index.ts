@@ -7,6 +7,8 @@
  * same tree targets React DOM, React Native, KazumiGX, or a custom renderer.
  */
 
+export * from './bubble.js';
+export * from './dialog.js';
 export * from './contract.js';
 export * from './host.js';
 export * from './host-events.js';

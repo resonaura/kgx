@@ -16,7 +16,7 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { NativeBackdrop, useSurfaceContext } from './backdrop.js';
-import { PressBubble } from './bubble.js';
+import { PressBubble } from '@kgx/host';
 import { nativeStyle, splitInherited } from './style.js';
 import { TextScope, ViewChildren } from './text.js';
 

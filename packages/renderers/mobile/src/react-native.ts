@@ -57,10 +57,10 @@ export interface ReactNativeStyleSheet {
   marginBottom?: number;
   marginLeft?: number;
   position?: 'relative' | 'absolute';
-  top?: number;
-  right?: number;
-  bottom?: number;
-  left?: number;
+  top?: number | `${number}%`;
+  right?: number | `${number}%`;
+  bottom?: number | `${number}%`;
+  left?: number | `${number}%`;
   zIndex?: number;
   overflow?: 'visible' | 'hidden' | 'scroll';
   flexGrow?: number;
@@ -194,17 +194,10 @@ function applyNativeLayout(
   } else if (layout.position) {
     target.position = 'relative';
   }
-  if (layout.inset) {
-    if (layout.inset.top) target.top = numericPx(resolveLengthToPx(layout.inset.top, viewport));
-    if (layout.inset.right) {
-      target.right = numericPx(resolveLengthToPx(layout.inset.right, viewport));
-    }
-    if (layout.inset.bottom) {
-      target.bottom = numericPx(resolveLengthToPx(layout.inset.bottom, viewport));
-    }
-    if (layout.inset.left) {
-      target.left = numericPx(resolveLengthToPx(layout.inset.left, viewport));
-    }
+  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+    const length = layout.inset?.[side];
+    const distance = length && resolveLengthToPx(length, viewport);
+    if (distance !== 'auto') target[side] = distance;
   }
   if (layout.zIndex !== undefined) target.zIndex = layout.zIndex;
   if (layout.overflow === 'hidden' || layout.overflow === 'visible') {

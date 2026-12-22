@@ -328,8 +328,13 @@ function overlayStyleDesc(
 
 const HOST_PLATFORM = (globalThis as { readonly process?: { readonly platform?: string } }).process
   ?.platform;
-const NATIVE_MONO_FONT =
-  HOST_PLATFORM === 'win32' ? 'Consolas' : HOST_PLATFORM === 'linux' ? 'DejaVu Sans Mono' : 'Menlo';
+const MONO_FONTS: Readonly<Record<string, string>> = {
+  darwin: 'Menlo',
+  linux: 'DejaVu Sans Mono',
+  win32: 'Consolas',
+};
+/** Where there is no system to ask, as in a browser, the engine has a font of its own. */
+const NATIVE_MONO_FONT = MONO_FONTS[HOST_PLATFORM ?? ''] ?? '.ZedMono';
 
 function resolveKgxFontFamily(
   token: 'sans' | 'mono' | 'display' | undefined,
@@ -356,16 +361,18 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
     borderCurve: _bc,
     zIndex: _zi,
     textTransform: _tt,
-    letterSpacing: _ls,
     textShadowColor: _tsc,
     textShadowOffset: _tso,
     textShadowRadius: _tsr,
     fontFamily: rawFontFamily,
+    borderStyle,
     ...cleanBase
   } = rendered;
   const kgxFontFamily = resolveKgxFontFamily(style?.typography?.fontFamily, rawFontFamily);
 
   const { layout } = style ?? {};
+  // The engine has no name for the width of the content. A box that does not stretch has it.
+  const asNarrow = layout?.width?.unit === 'min-content' && layout.alignSelf === undefined;
   const material = resolveMaterial(style, context);
   const { transform, transformOrigin } = resolveTransform(style?.transform);
   const boxShadow = resolveShadows(style, context);
@@ -385,6 +392,9 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
 
   const resolved: StyleDesc = {
     ...cleanBase,
+    // The engine draws no dots, and dashes are the nearest to them.
+    ...(borderStyle ? { borderStyle: 'dashed' } : {}),
+    ...(asNarrow ? { alignSelf: 'flex-start' } : {}),
     ...(kgxFontFamily !== undefined ? { fontFamily: kgxFontFamily } : {}),
     ...(kgxCorners.borderTopLeftRadius !== undefined
       ? {

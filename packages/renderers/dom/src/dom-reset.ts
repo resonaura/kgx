@@ -312,6 +312,9 @@ export const KGX_DOM_NORMALIZE_CSS = `
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 1em;
 }
+:where(pre) :where(code, kbd, samp) {
+  font-family: inherit;
+}
 :where(sub, sup) {
   font-size: 75%;
   line-height: 0;

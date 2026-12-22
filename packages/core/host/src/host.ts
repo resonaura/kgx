@@ -12,6 +12,7 @@ export type { HostTextProps, HostHeadingProps } from './typography.js';
 import type { HostScrollViewProps } from './host-scroll.js';
 export type { HostScrollViewProps } from './host-scroll.js';
 import type { GlassRimStyle, ShaderRegistry, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
+import type { HostDialogFrameProps } from './dialog.js';
 import type { HostPlaceholderProps } from './placeholder.js';
 import type { RenderContext } from './contract.js';
 import type {
@@ -484,16 +485,7 @@ export type UiContentHost = Pick<
   > &
   Partial<UiHostExtensions> & {
     readonly nativeInteractiveStates?: boolean;
-    renderDialogFrame?(
-      props: {
-        title: string;
-        onClose: () => void;
-        closing?: boolean;
-        motion?: 'default' | 'zoom';
-        backdrop: UiStyleSpec;
-        panel: UiStyleSpec;
-        children: React.ReactNode;
-      },
-      context: RenderContext,
-    ): React.ReactElement;
+    /** How this host draws over the whole window, unless the app has a way of its own. */
+    readonly portal?: PortalPort;
+    renderDialogFrame?(props: HostDialogFrameProps, context: RenderContext): React.ReactElement;
   };

@@ -49,17 +49,17 @@ describe('native input theme bridge', () => {
       caret: text,
       selection: resolveSelectionCssColor(undefined, darkTheme, false),
       caretStyle: {
-        variant: 'glow',
+        variant: 'plain',
         glowRadius: 6,
         glowIntensity: 0.55,
         width: 2,
         animation: 'pulse',
         periodMs: 1060,
-        minOpacity: 0.3,
+        minOpacity: 0,
         cycleMs: 2400,
         hueStart: 240,
         hueSpan: -160,
-        
+
         saturation: 0.85,
         angle: 180,
       },
