@@ -5,10 +5,10 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 851; usable from other languages: 827.
-- Props, events and slots: 6191 cross; 260 are TypeScript-only.
+- Components: 852; usable from other languages: 828.
+- Props, events and slots: 6202 cross; 260 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
-- Named types: 300.
+- Named types: 301.
 
 ## TypeScript-only components
 

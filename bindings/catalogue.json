@@ -770,6 +770,14 @@
           "optional": true
         },
         {
+          "name": "backdropSource",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Glass beside this box shows it blurred. See `HostBoxProps.backdropSource`."
+        },
+        {
           "name": "paddingPx",
           "type": {
             "kind": "number"
@@ -9652,6 +9660,14 @@
           "optional": true
         },
         {
+          "name": "backdropSource",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Glass beside this box shows it blurred. See `HostBoxProps.backdropSource`."
+        },
+        {
           "name": "paddingPx",
           "type": {
             "kind": "number"
@@ -12006,6 +12022,14 @@
             "kind": "string"
           },
           "optional": true
+        },
+        {
+          "name": "backdropSource",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Glass beside this box shows it blurred. See `HostBoxProps.backdropSource`."
         },
         {
           "name": "paddingPx",
@@ -24014,6 +24038,7 @@
             }
           },
           "optional": true,
+          "doc": "Names of theme colours, CSS hex or rgb, or colour values.",
           "default": [
             "#38bdf8",
             "#6366f1",
@@ -29043,6 +29068,14 @@
           "optional": true
         },
         {
+          "name": "backdropSource",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Glass beside this box shows it blurred. See `HostBoxProps.backdropSource`."
+        },
+        {
           "name": "paddingPx",
           "type": {
             "kind": "number"
@@ -30410,6 +30443,14 @@
             "kind": "string"
           },
           "optional": true
+        },
+        {
+          "name": "backdropSource",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Glass beside this box shows it blurred. See `HostBoxProps.backdropSource`."
         },
         {
           "name": "paddingPx",
@@ -40460,6 +40501,15 @@
             ]
           },
           "optional": true
+        },
+        {
+          "name": "bare",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "The content draws the surface itself, as that of a compound menu or select does. One surface\ninside another shows two outlines, so only the shadow and the place are left here.",
+          "default": false
         },
         {
           "name": "align",
@@ -58511,6 +58561,14 @@
           "optional": true
         },
         {
+          "name": "backdropSource",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Glass beside this box shows it blurred. See `HostBoxProps.backdropSource`."
+        },
+        {
           "name": "paddingPx",
           "type": {
             "kind": "number"
@@ -59050,6 +59108,35 @@
       ],
       "events": [],
       "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "SafeAreaTaken",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Content whose neighbour already keeps clear of these edges of the window: a sidebar takes the\nleft one, so the page beside it must not leave room for the camera a second time.",
+      "props": [
+        {
+          "name": "edges",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "SafeAreaEdge"
+            }
+          },
+          "optional": false
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
       "methods": [],
       "typescriptOnly": [],
       "available": true
@@ -65985,6 +66072,14 @@
             "kind": "string"
           },
           "optional": true
+        },
+        {
+          "name": "backdropSource",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Glass beside this box shows it blurred. See `HostBoxProps.backdropSource`."
         },
         {
           "name": "paddingPx",
@@ -73894,6 +73989,17 @@
             "kind": "string"
           },
           "optional": true
+        },
+        {
+          "name": "headers",
+          "type": {
+            "kind": "map",
+            "value": {
+              "kind": "string"
+            }
+          },
+          "optional": true,
+          "doc": "Sent with every request for `src`, on a platform whose player can. A browser's cannot."
         },
         {
           "name": "poster",
@@ -83789,7 +83895,8 @@
           "type": {
             "kind": "number"
           },
-          "optional": false
+          "optional": false,
+          "doc": "The line the letters stand on."
         },
         {
           "name": "content",
@@ -83802,6 +83909,46 @@
           "name": "className",
           "type": {
             "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Size of the font, in units of the drawing."
+        },
+        {
+          "name": "weight",
+          "type": {
+            "kind": "enum",
+            "values": [
+              400,
+              500,
+              600,
+              700
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "fill",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "anchor",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "start",
+              "middle",
+              "end"
+            ]
           },
           "optional": true
         }
@@ -87256,6 +87403,15 @@
             }
           ]
         }
+      ]
+    },
+    "SafeAreaEdge": {
+      "kind": "enum",
+      "values": [
+        "bottom",
+        "left",
+        "right",
+        "top"
       ]
     },
     "SavedFile": {
