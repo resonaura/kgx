@@ -17,6 +17,7 @@ import {
   type NativeBackdropProps,
 } from '@kgx/renderer-mobile';
 import { categories } from '../../studio/src/gallery/index.js';
+import { doubleOutlines } from './outlines.js';
 import type { Specimen } from '../../studio/src/gallery/types.js';
 import { PAGE, startEngine, type Engine } from './engine.js';
 import { parts } from './scenes/index.js';
@@ -204,11 +205,25 @@ const api: PageApi = {
   measure(): Shown {
     if (document.body.dataset.renderer === 'native' && engine) {
       const { height, texts } = engine.measure();
-      return { id: shown, width: element('engine').clientWidth, height, texts, components: [] };
+      return {
+        id: shown,
+        width: element('engine').clientWidth,
+        height,
+        texts,
+        components: [],
+        doubled: [],
+      };
     }
     if (!root) throw new Error('Nothing is shown');
     const { width, height } = element('stage').getBoundingClientRect();
-    return { id: shown, width, height, texts: textsOf(document.body), components: mounted(root) };
+    return {
+      id: shown,
+      width,
+      height,
+      texts: textsOf(document.body),
+      components: mounted(root),
+      doubled: doubleOutlines(),
+    };
   },
   press: (x, y) => engine?.press(x, y),
 };

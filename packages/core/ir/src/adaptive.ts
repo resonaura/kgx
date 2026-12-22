@@ -158,11 +158,12 @@ export function containAdaptiveEnvironment(
   const { fold: _, ...rest } = inner;
   return {
     ...rest,
+    // Content that scrolls reaches past the window, and no edge covers more of it for that.
     safeArea: {
-      top: length(parent.safeArea.top - bounds.y),
-      right: length(parent.safeArea.right - right),
-      bottom: length(parent.safeArea.bottom - bottom),
-      left: length(parent.safeArea.left - bounds.x),
+      top: length(parent.safeArea.top - Math.max(0, bounds.y)),
+      right: length(parent.safeArea.right - Math.max(0, right)),
+      bottom: length(parent.safeArea.bottom - Math.max(0, bottom)),
+      left: length(parent.safeArea.left - Math.max(0, bounds.x)),
     },
     keyboard: length(parent.keyboard - Math.max(0, bottom)),
     ...(fold && parent.fold

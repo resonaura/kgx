@@ -70,6 +70,16 @@ describe('the adaptive environment', () => {
     expect(usableExtent(bottom)).toEqual({ width: 373, height: 100 });
   });
 
+  it('never covers more of a scrolled page than the edge of the window does', () => {
+    const environment = createAdaptiveEnvironment({
+      ...phone,
+      safeArea: { top: 59, right: 10, bottom: 34, left: 10 },
+      keyboard: 0,
+    });
+    const page = { x: -5, y: -300, width: 403, height: 2000 };
+    expect(containAdaptiveEnvironment(environment, page).safeArea).toEqual(environment.safeArea);
+  });
+
   it('assumes a container of unknown position is clear of bars and folds', () => {
     const folded = createAdaptiveEnvironment({
       ...phone,

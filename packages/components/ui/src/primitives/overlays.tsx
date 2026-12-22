@@ -40,6 +40,7 @@ import {
 } from './elements.js';
 import { GlassRim, type GlassRimProps } from './glass-rim.js';
 import { KgxIcon } from './icons/lucide.js';
+import { singleOutline } from './outline.js';
 import { fitSheetPanel, useSheetFit } from './overlay/sheet-fit.js';
 
 export interface KgxScrollAreaProps {
@@ -252,18 +253,22 @@ export function KgxDialog({
       )}
     </>
   );
-  const panel = fitSheetPanel(composeStyles(styles.panel, style), style, fit);
-  const rimLayer =
-    rim === false ? null : (
-      <GlassRim
-        preset="panel"
-        variant="panel"
-        radiusPx={size === 'cover' ? 19 : fit ? 29 : undefined}
-        zIndex={6}
-        opacity={0.74}
-        {...(typeof rim === 'object' ? rim : undefined)}
-      />
-    );
+  const { style: panel, children: rimLayer } = singleOutline(
+    {
+      style: fitSheetPanel(composeStyles(styles.panel, style), style, fit),
+      children: rim !== false && (
+        <GlassRim
+          preset="panel"
+          variant="panel"
+          radiusPx={size === 'cover' ? 19 : fit ? 29 : ctx.theme.palette.radii.panel}
+          zIndex={6}
+          opacity={0.74}
+          {...(typeof rim === 'object' ? rim : undefined)}
+        />
+      ),
+    },
+    ctx,
+  );
   const content = (
     <KgxDialogCloseContext.Provider value={requestClose}>
       <KgxDialogClosingContext.Provider value={closing}>

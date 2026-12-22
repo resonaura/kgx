@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { corners, DEFAULT_BREAKPOINTS, insets, pct, px, type UiStyleSpec } from '@kgx/ir';
-import { useAdaptive } from '../../adaptive/context.js';
+import { useWindowAdaptive } from '../../adaptive/context.js';
 import { composeStyles } from '../../styles/sheet.js';
 
 const GAP = 8;
@@ -18,13 +18,13 @@ export interface SheetFit {
  * It asks the window, not the container: a dialog opened from a narrow pane still has all of it.
  */
 export function useSheetFit(enabled: boolean): SheetFit | undefined {
-  const sheet = useAdaptive(
+  const sheet = useWindowAdaptive(
     ({ window, input }) =>
       enabled && window.width < DEFAULT_BREAKPOINTS.sm && input.active === 'touch',
   );
-  const top = useAdaptive((environment) => environment.safeArea.top);
-  const bottom = useAdaptive((environment) => environment.safeArea.bottom);
-  const keyboard = useAdaptive((environment) => environment.keyboard);
+  const top = useWindowAdaptive((environment) => environment.safeArea.top);
+  const bottom = useWindowAdaptive((environment) => environment.safeArea.bottom);
+  const keyboard = useWindowAdaptive((environment) => environment.keyboard);
   return React.useMemo(() => {
     if (!sheet) return undefined;
     return {

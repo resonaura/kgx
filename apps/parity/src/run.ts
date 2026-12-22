@@ -11,8 +11,8 @@
  *   --pictures          keeps the pictures of every specimen, and not only of those that differ
  *   --record            writes what differs now to known.json, where each needs a reason by hand
  *
- * The run fails when a specimen that passed differs, when a known one gets worse, and when a
- * component of the library is on no picture. The native views are those of react-native-web, so
+ * The run fails when a specimen that passed differs, when a known one gets worse, when a surface
+ * has two outlines, and when a component of the library is on no picture. The native views are those of react-native-web, so
  * this says how KGX uses them and not how iOS or Android draw them. The engine is the one of a
  * desktop window, compiled to WebAssembly, with fonts of its own instead of the system's.
  */
@@ -101,6 +101,7 @@ const { server, url } = await serve(resolve(out, 'site'));
 const browser = await launch();
 const results: Result[] = [];
 const seen = new Set<string>();
+const doubled = new Set<string>();
 try {
   const dom = await ParityPage.open(browser, url, 'dom');
   const others = await Promise.all(
@@ -120,8 +121,10 @@ try {
         await dom.press(opener);
         reference.open = await dom.capture(true);
       }
-      for (const capture of [reference.rest, reference.open])
+      for (const capture of [reference.rest, reference.open]) {
         for (const name of capture?.shown.components ?? []) seen.add(name);
+        for (const name of capture?.shown.doubled ?? []) doubled.add(`${id}: ${name}`);
+      }
       for (const state of ['rest', 'open'] as const) {
         const expected = reference[state];
         if (!expected) continue;
@@ -159,4 +162,6 @@ const missing = partial ? [] : missingComponents(seen);
 if (!partial) writeCoverage(seen, outcome.summary);
 for (const line of outcome.lines) console.log(line);
 for (const name of missing) console.log(`not drawn by any specimen: ${name}`);
-if (!options.record && (outcome.failed || missing.length > 0)) process.exitCode = 1;
+for (const name of doubled) console.log(`two outlines on one surface: ${name}`);
+if (!options.record && (outcome.failed || missing.length > 0 || doubled.size > 0))
+  process.exitCode = 1;

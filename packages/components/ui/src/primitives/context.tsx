@@ -45,7 +45,8 @@ import { KgxUiContext } from './provider/context.js';
 
 export type { KgxUiProviderProps } from './provider/props.js';
 import { BROWSER_ADAPTIVE_SOURCE, readViewportMetrics } from '../adaptive/browser.js';
-import { AdaptiveContext, useProvidedAdaptiveStore } from '../adaptive/context.js';
+import { AdaptiveContext, useProvidedAdaptiveStore, WindowContext } from '../adaptive/context.js';
+import { overWindow } from '../adaptive/window.js';
 import { useProviderViewport } from '../adaptive/viewport.js';
 
 const DEFAULT_DARK_THEME = createKgxUiTheme('dark');
@@ -283,7 +284,7 @@ export function KgxUiProvider({
     [reducedTransparency, viewport, viewportOverride, viewportWidth, viewportHeight],
   );
 
-  const adaptiveStore = useProvidedAdaptiveStore(
+  const room = useProvidedAdaptiveStore(
     adaptive,
     readDom ? BROWSER_ADAPTIVE_SOURCE : undefined,
     effectiveViewport,
@@ -394,7 +395,7 @@ export function KgxUiProvider({
       design: designState,
       host,
       contentHost,
-      portal: portal ?? contentHost.portal,
+      portal: overWindow(portal ?? contentHost.portal),
       controlSize,
       haptics,
       domRenderer: DOM_RENDERER,
@@ -433,11 +434,13 @@ export function KgxUiProvider({
   const content = router ? <RouterProvider router={router}>{withIcons}</RouterProvider> : withIcons;
 
   return (
-    <AdaptiveContext.Provider value={adaptiveStore}>
-      <KgxUiContext.Provider value={value}>
-        {host === contentHost ? (host.renderShaderDefs?.(shaderRegistry) ?? null) : null}
-        {content}
-      </KgxUiContext.Provider>
-    </AdaptiveContext.Provider>
+    <WindowContext.Provider value={room.window}>
+      <AdaptiveContext.Provider value={room.store}>
+        <KgxUiContext.Provider value={value}>
+          {host === contentHost ? (host.renderShaderDefs?.(shaderRegistry) ?? null) : null}
+          {content}
+        </KgxUiContext.Provider>
+      </AdaptiveContext.Provider>
+    </WindowContext.Provider>
   );
 }

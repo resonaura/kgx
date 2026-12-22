@@ -203,7 +203,8 @@ describe('a dialog in a phone-sized window', () => {
       flexDirection: 'column',
       justifyContent: 'flex-end',
     });
-    expect(panel()?.style.paddingBottom).toBe('44px');
+    // One of them is the room of the border that the rim of glass took the place of.
+    expect(panel()?.style.paddingBottom).toBe('45px');
   });
 
   it('stands on the keyboard while a field in it is edited', () => {

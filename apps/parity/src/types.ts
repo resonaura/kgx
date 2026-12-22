@@ -27,6 +27,8 @@ export interface Shown {
   readonly texts: readonly TextBox[];
   /** Names of the library's components on the page. */
   readonly components: readonly string[];
+  /** Surfaces with two outlines, of which there should be none. */
+  readonly doubled: readonly string[];
 }
 
 /** What the page offers the runner, as `globalThis.kgxParity`. */

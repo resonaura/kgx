@@ -3,7 +3,6 @@
 import * as React from 'react';
 import {
   containAdaptiveEnvironment,
-  DEFAULT_BREAKPOINTS,
   pct,
   px,
   type AdaptiveEnvironment,
@@ -12,21 +11,10 @@ import {
 } from '@kgx/ir';
 import type { HostBounds } from '@kgx/host';
 import { composeStyles } from '../styles/sheet.js';
-import { useKgxUi } from '../primitives/context.js';
-import { KgxUiContext } from '../primitives/provider/context.js';
 import { Box } from '../primitives/elements.js';
-import {
-  AdaptiveContext,
-  useAdaptive,
-  useAdaptiveStore,
-  useIsomorphicLayoutEffect,
-} from './context.js';
+import { AdaptiveContext, useAdaptiveStore, useIsomorphicLayoutEffect } from './context.js';
 import { AdaptiveStore } from './store.js';
-
-/** Where the nearest container's top left corner is in the window. */
-const OriginContext = React.createContext<{ current: { x: number; y: number } }>({
-  current: { x: 0, y: 0 },
-});
+import { OriginContext, ResponsiveStyles } from './window.js';
 
 function hasRegions({ safeArea, keyboard, fold }: AdaptiveEnvironment): boolean {
   return (
@@ -130,12 +118,4 @@ export function AdaptiveContainer({
       </AdaptiveContext.Provider>
     </OriginContext.Provider>
   );
-}
-
-/** Points responsive style values at the container. Changes only when it crosses a breakpoint. */
-function ResponsiveStyles({ children }: { readonly children?: React.ReactNode }) {
-  const context = useKgxUi();
-  const width = useAdaptive((environment) => DEFAULT_BREAKPOINTS[environment.breakpoint]);
-  const value = React.useMemo(() => ({ ...context, responsiveWidth: width }), [context, width]);
-  return <KgxUiContext.Provider value={value}>{children}</KgxUiContext.Provider>;
 }

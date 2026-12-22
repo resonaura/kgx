@@ -12,6 +12,7 @@ import {
   SafeAreaTaken,
   KgxUiProvider,
   Box,
+  KgxDialog,
   useAdaptive,
   useAdaptiveValue,
   useBreakpoint,
@@ -224,6 +225,38 @@ describe('adaptive containers', () => {
     });
     source.update({ keyboard: 340 });
     expect(seen.inner).toMatchObject({ keyboard: 340 });
+  });
+
+  it('gives a dialog the whole window, wherever it was opened from', () => {
+    // A phone with a home indicator, and a page scrolled up by two hundred.
+    sizes.set('page', { x: 16, y: -200, width: 358, height: 1400 });
+    let place = '';
+    const Room = () => {
+      const { container, safeArea, breakpoint } = useAdaptive((environment) => environment);
+      place = `${container.width}x${container.height} ${breakpoint} ${safeArea.bottom}`;
+      return null;
+    };
+    act(() =>
+      root.render(
+        <KgxUiProvider
+          viewportWidth={844}
+          viewportHeight={390}
+          adaptive={{
+            safeArea: { top: 0, right: 0, bottom: 21, left: 0 },
+            input: { available: ['touch'], active: 'touch', hover: false },
+          }}
+          portal={(node) => <div id="over">{node}</div>}
+        >
+          <AdaptiveContainer id="page">
+            <KgxDialog open title="Scene" onClose={() => undefined}>
+              <Room />
+            </KgxDialog>
+          </AdaptiveContainer>
+        </KgxUiProvider>,
+      ),
+    );
+    expect(place).toBe('844x390 md 21');
+    expect(container.querySelector('#over')).not.toBeNull();
   });
 
   it('leaves out an edge that a neighbour keeps clear, also after a rotation', () => {

@@ -20,6 +20,9 @@ const FALLBACK = new AdaptiveStore(DEFAULT_ADAPTIVE_ENVIRONMENT);
 
 export const AdaptiveContext = React.createContext<AdaptiveStore | null>(null);
 
+/** The environment of the whole window, however deep in containers a component is. */
+export const WindowContext = React.createContext<AdaptiveStore | null>(null);
+
 /** Runs before paint in a browser, and quietly not at all on a server. */
 export const useIsomorphicLayoutEffect =
   typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
@@ -37,8 +40,9 @@ export function useProvidedAdaptiveStore(
   adaptive: AdaptiveSource | AdaptiveFacts | undefined,
   platform: AdaptiveSource | undefined,
   viewport: ViewportMetrics,
-): AdaptiveStore {
+): { readonly store: AdaptiveStore; readonly window: AdaptiveStore } {
   const outer = React.useContext(AdaptiveContext);
+  const outerWindow = React.useContext(WindowContext);
   const own = adaptive !== undefined || outer === null;
   const source = isSource(adaptive) ? adaptive : platform;
   const facts = isSource(adaptive) ? undefined : adaptive;
@@ -47,7 +51,7 @@ export function useProvidedAdaptiveStore(
     return { window: { width, height }, density: dpr, ...preferences, ...facts };
   }, [facts, viewport]);
   const store = useRootAdaptiveStore(own ? source : undefined, overrides);
-  return own ? store : outer;
+  return own ? { store, window: store } : { store: outer, window: outerWindow ?? outer };
 }
 
 export function isSource(
@@ -80,7 +84,26 @@ export function useAdaptive<T>(
   select: (environment: AdaptiveEnvironment) => T,
   equal: (a: T, b: T) => boolean = Object.is,
 ): T {
-  const store = useAdaptiveStore();
+  return useStorePart(useAdaptiveStore(), select, equal);
+}
+
+/**
+ * The same for what covers the window, such as a dialog. The page it was opened from may be
+ * narrow, scrolled or half off the screen, and none of that is the dialog's business.
+ */
+export function useWindowAdaptive<T>(
+  select: (environment: AdaptiveEnvironment) => T,
+  equal: (a: T, b: T) => boolean = Object.is,
+): T {
+  const near = useAdaptiveStore();
+  return useStorePart(React.useContext(WindowContext) ?? near, select, equal);
+}
+
+function useStorePart<T>(
+  store: AdaptiveStore,
+  select: (environment: AdaptiveEnvironment) => T,
+  equal: (a: T, b: T) => boolean,
+): T {
   const last = React.useRef<{ readonly value: T } | null>(null);
   const read = (): T => {
     const value = select(store.get());

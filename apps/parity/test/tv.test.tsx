@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+/// <reference path="../../../packages/renderers/mobile/test/react-native-web.d.ts" />
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 /** What is left to the system on a TV: `react-native-tvos` is stood in for by its web twin. */
@@ -39,7 +40,7 @@ vi.mock('react-native', async () => {
 vi.mock('react-native-svg', () => ({ SvgXml: () => null }));
 vi.mock('expo-gl', () => ({}));
 
-const { REACT_NATIVE_HOST } = await import('../src/host.js');
+const { REACT_NATIVE_HOST } = await import('@kgx/renderer-mobile');
 const { KgxUiProvider, RemoteItem, RemoteScope, RemoteStepper } = await import('@kgx/ui');
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
