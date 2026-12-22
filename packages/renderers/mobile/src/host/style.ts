@@ -179,7 +179,7 @@ export function rootTextStyle(context: RenderContext): TextStyle {
   return {
     color: resolveColorToCss(colorToken('textPrimary'), context.theme, false),
     fontFamily: context.theme.palette.fontFamilies.sans,
-    fontSize: 14,
+    fontSize: 16,
   };
 }
 

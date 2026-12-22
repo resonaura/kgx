@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type ComponentProps,
   type ReactNode,
 } from 'react';
@@ -104,12 +105,22 @@ export function useImperativeMotion(props: HostBoxProps): AnimatedViewStyle {
     );
   }
   const current = values.current;
+  const [, attach] = useState(0);
   const handle = useMemo<HostMotionLayerHandle>(
     () => ({
       set(next) {
+        let added = false;
         for (const [key, value] of Object.entries(next)) {
-          if (value !== undefined) current[key]?.setValue(value);
+          if (value === undefined) continue;
+          const existing = current[key];
+          if (existing) existing.setValue(value);
+          else {
+            // A value that appears later, such as a position known only after layout.
+            current[key] = new Animated.Value(value);
+            added = true;
+          }
         }
+        if (added) attach((count) => count + 1);
       },
     }),
     [current],

@@ -12,6 +12,7 @@ import { useAdaptive } from '../../../adaptive/context.js';
 import { cellContent, DataGridCards, gridWidth } from './data-grid-cards.js';
 import { DataGridHeaderRow } from './data-grid-header.js';
 import {
+  columnWidth,
   flattenTreeRows,
   reorderGridTree,
   type DataGridColumn,
@@ -389,13 +390,7 @@ export function DataGrid<T>({
                                   10,
                                   isTreeCol ? 12 + depth * treeIndent : 12,
                                 ),
-                                ...(w !== undefined
-                                  ? { width: px(w), flexShrink: 0 }
-                                  : {
-                                      flexGrow: 1,
-                                      flexShrink: 1,
-                                      minWidth: px(col.minWidth ?? 90),
-                                    }),
+                                ...columnWidth(col, w),
                               },
                             }}
                           >

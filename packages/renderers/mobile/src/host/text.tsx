@@ -13,6 +13,9 @@ import type { HostHeadingProps, HostTextProps, RenderContext } from '@kgx/host';
 import { hiddenFromAccessibility, nativeRole } from './accessibility.js';
 import { nativeStyle, rootTextStyle } from './style.js';
 
+/** The line height the browser reset gives every page, as a multiple of the font size. */
+const LINE_HEIGHT = 1.4;
+
 /** Text style handed down by the views above, and whether this text is already inside another. */
 const InheritedText = createContext<TextStyle | undefined>(undefined);
 const InsideText = createContext(false);
@@ -90,6 +93,7 @@ export function NativeText({
   const nested = useContext(InsideText);
   const own = nativeStyle(props.style, context);
   const typography = props.style?.typography;
+  const size = own.fontSize ?? inherited.fontSize ?? 16;
   const lines =
     typography?.maxLines ??
     (typography?.truncate || typography?.whiteSpace === 'nowrap' ? 1 : undefined);
@@ -104,7 +108,7 @@ export function NativeText({
         {...hiddenFromAccessibility(props.ariaHidden)}
         numberOfLines={lines}
         // Text inside text already has its parent's style, and a line cannot shrink there.
-        style={[nested ? undefined : [inherited, { flexShrink: 1 }], own]}
+        style={nested ? own : [{ flexShrink: 1, lineHeight: LINE_HEIGHT * size }, inherited, own]}
       >
         {props.children}
       </Text>

@@ -20,10 +20,17 @@ import {
   SolidMaterial,
   Theme,
 } from '@kgx/ir';
-import type { KgxScrollHandle, RenderContext, UiContentHost } from '@kgx/host';
+import type {
+  HostMotionLayerHandle,
+  KgxScrollHandle,
+  RenderContext,
+  UiContentHost,
+} from '@kgx/host';
 
 vi.mock('react-native', async () => import('react-native-web'));
-vi.mock('react-native-svg', () => ({ SvgXml: () => null }));
+vi.mock('react-native-svg', () => ({
+  SvgXml: ({ xml }: { readonly xml: string | null }) => <i data-xml={xml ?? ''} />,
+}));
 vi.mock('expo-gl', () => ({}));
 
 const { REACT_NATIVE_CONTENT_HOST, registerReactNativePorts } = await import('../src/host.js');
@@ -114,6 +121,33 @@ describe('the React Native host', () => {
     // A text's own style wins, and what it does not say is inherited.
     const own = nativeStyle({ typography: { size: 12 } }, context);
     expect(own).toEqual({ fontSize: 12 });
+  });
+
+  it('paints an icon in the colour of the text around it', () => {
+    const icon = (preserveColors: boolean) =>
+      host.renderVector(
+        {
+          viewWidth: 16,
+          viewHeight: 16,
+          preserveColors,
+          paths: [{ d: 'M0 0h16', stroke: 'currentColor' }],
+        },
+        context,
+      );
+    const style = { typography: { color: { kind: 'rgba', r: 255, g: 0, b: 0, a: 1 } } } as const;
+    show(host.renderBox({ id: 'row', style, children: icon(false) }, context));
+    expect(find('#row [data-xml]').dataset.xml).toMatch(/stroke="rgba?\(255, ?0, ?0/);
+    show(host.renderBox({ id: 'row', style, children: icon(true) }, context));
+    expect(find('#row [data-xml]').dataset.xml).toContain('stroke="#000"');
+  });
+
+  it('moves a layer to a place it learns only after layout', () => {
+    const layer = React.createRef<HostMotionLayerHandle>();
+    show(host.renderBox({ id: 'thumb', motionLayer: { x: 0 }, motionLayerRef: layer }, context));
+    act(() => layer.current?.set({ left: 120 }));
+    expect(getComputedStyle(find('#thumb')).left).toBe('120px');
+    act(() => layer.current?.set({ left: 40 }));
+    expect(getComputedStyle(find('#thumb')).left).toBe('40px');
   });
 
   it('says what a control is, what state it is in, and acts once', () => {

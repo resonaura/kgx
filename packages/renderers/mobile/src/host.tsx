@@ -1,11 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { buildKgxSvgSource, type UiContentHost } from '@kgx/host';
+import type { UiContentHost } from '@kgx/host';
 import { NativeCanvas } from './canvas/index.js';
 import { NativeBox } from './host/box.js';
-import { hiddenFromAccessibility, nativeRole } from './host/accessibility.js';
+import { hiddenFromAccessibility } from './host/accessibility.js';
 import { NativeCheckbox, NativeTextArea, NativeTextInput } from './host/fields.js';
 import { NativeImage, NativeProgressiveBlur, NativeVideo } from './host/media.js';
 import { NativePopover } from './host/popover.js';
@@ -23,6 +22,7 @@ import {
 } from './host/structure.js';
 import { nativeStyle } from './host/style.js';
 import { NativeText } from './host/text.js';
+import { NativeVector } from './host/vector.js';
 
 export {
   registerReactNativePorts,
@@ -76,22 +76,7 @@ export const REACT_NATIVE_CONTENT_HOST = {
   renderCanvas: (props, context) => (
     <NativeCanvas props={props} style={nativeStyle(props.style, context)} />
   ),
-  renderVector: (props, context) => {
-    const { rawSvgMarkup, width, height, stroke, ariaHidden, ariaLabel, role } = props;
-    return (
-      <SvgXml
-        xml={rawSvgMarkup ?? buildKgxSvgSource(props) ?? null}
-        width={width}
-        height={height}
-        color={stroke}
-        accessible={!ariaHidden && ariaLabel !== undefined}
-        accessibilityLabel={ariaLabel}
-        role={ariaLabel ? (nativeRole(role) ?? 'img') : undefined}
-        importantForAccessibility={ariaHidden ? 'no-hide-descendants' : 'auto'}
-        style={props.style ? nativeStyle(props.style, context) : undefined}
-      />
-    );
-  },
+  renderVector: (props, context) => <NativeVector props={props} context={context} />,
 } satisfies Required<
   Omit<UiContentHost, 'nativeInteractiveStates' | 'renderDialogFrame' | HostExtension>
 > as UiContentHost;

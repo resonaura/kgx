@@ -5,7 +5,7 @@ import type { HostSurfacePointerEvent } from '@kgx/host';
 import { Box, Pressable, Row, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Checkbox } from '../../form/selection-groups.js';
-import type { DataGridColumn, DataGridSortDescriptor } from './data-grid-tree.js';
+import { columnWidth, type DataGridColumn, type DataGridSortDescriptor } from './data-grid-tree.js';
 
 export interface DataGridHeaderRowProps<T> {
   readonly columns: readonly DataGridColumn<T>[];
@@ -84,9 +84,7 @@ export function DataGridHeaderRow<T>({
                   col.align === 'right' ? 'end' : col.align === 'center' ? 'center' : 'start',
                 gap: px(6),
                 padding: insets(8, 12),
-                ...(w !== undefined
-                  ? { width: px(w), flexShrink: 0 }
-                  : { flexGrow: 1, flexShrink: 1, minWidth: px(col.minWidth ?? 90) }),
+                ...columnWidth(col, w),
               },
             }}
           >

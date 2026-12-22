@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { Children, useEffect, useMemo, type ReactNode } from 'react';
 import { ScrollView, type HostInstance } from 'react-native';
 import {
   assignRef,
@@ -169,7 +169,16 @@ export function NativeScrollView({
         handle.metrics.contentHeight = height;
       }}
       style={[frame, props.hidden ? { display: 'none' } : undefined]}
-      contentContainerStyle={content}
+      contentContainerStyle={[
+        // A single child of a sideways scroller fills the viewport, as it does on the web.
+        horizontal
+          ? {
+              minWidth: '100%',
+              flexDirection: Children.count(props.children) > 1 ? 'row' : 'column',
+            }
+          : undefined,
+        content,
+      ]}
     >
       <TextScope style={text}>
         <ViewChildren context={context}>{props.children}</ViewChildren>

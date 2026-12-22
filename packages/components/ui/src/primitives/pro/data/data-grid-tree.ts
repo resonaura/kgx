@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import type * as React from 'react';
-import type { UiStyleSpec } from '@kgx/ir';
+import { px, type LayoutStyle, type UiStyleSpec } from '@kgx/ir';
 import type { CollectionKey, SelectionMode } from '../../collection/selection.js';
 import type { SortDirection } from '../../collection/table.js';
 
@@ -167,4 +167,14 @@ export function reorderGridTree<T>(
   };
   const res = insert(stripped);
   return res.placed ? res.next : [...stripped, ...extracted];
+}
+
+/**
+ * A column's place in a row. Columns without a width share the free space equally. Growing from
+ * their content instead would give the header and each row different columns.
+ */
+export function columnWidth<T>(column: DataGridColumn<T>, width: number | undefined): LayoutStyle {
+  return width === undefined
+    ? { width: px(0), flexGrow: 1, flexShrink: 1, minWidth: px(column.minWidth ?? 90) }
+    : { width: px(width), flexShrink: 0 };
 }
