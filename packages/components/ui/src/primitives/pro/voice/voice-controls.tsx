@@ -10,7 +10,6 @@ import {
   type BorderSpec,
   type UiStyleSpec,
 } from '@kgx/ir';
-import { VolumeX } from 'lucide-react';
 import { composeStyles } from '../../../styles/sheet.js';
 import { Box, Row, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
@@ -333,7 +332,7 @@ function AudioPlayerMuteButton(): React.ReactElement {
       aria-label={muted ? 'Unmute' : 'Mute'}
       onPress={toggleMute}
     >
-      {muted ? <KgxIcon icon={VolumeX} size={15} /> : <KgxIcon name="volume-2" size={15} />}
+      <KgxIcon name={muted ? 'volume-x' : 'volume-2'} size={15} />
     </Button>
   );
 }

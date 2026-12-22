@@ -13,6 +13,7 @@ import type { UiStyleSpec } from '@kgx/ir';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
 import { Box } from '../elements.js';
+import { useMenuMetrics } from './picker/metrics.js';
 import { MenuCardRows, type MenuEntry } from './menu.js';
 import { createSpring } from './spring.js';
 
@@ -38,6 +39,7 @@ export function ContextMenu({
   children,
 }: ContextMenuProps): React.ReactElement {
   const ctx = useKgxUi();
+  const { radius, row } = useMenuMetrics();
   const skin = useSkin(menuContract.name);
   const [open, setOpen] = React.useState(false);
   const [point, setPoint] = React.useState({ x: 80, y: 80 });
@@ -54,19 +56,10 @@ export function ContextMenu({
     [onOpenChange],
   );
 
-  const openAt = React.useCallback(
-    (x: number, y: number) => {
-      const clampedX = Math.max(8, Math.min(x, ctx.viewport.width - 216));
-      const clampedY = Math.max(
-        8,
-        Math.min(y, ctx.viewport.height - Math.max(120, items.length * 36 + 24)),
-      );
-      setPoint({ x: clampedX, y: clampedY });
-      updateOpen(true);
-    },
-    [ctx.viewport.height, ctx.viewport.width, items.length, updateOpen],
-  );
-
+  const openAt = (x: number, y: number) => {
+    setPoint({ x, y });
+    updateOpen(true);
+  };
   React.useEffect(() => {
     if (!open) {
       setMorph(0);
@@ -94,51 +87,46 @@ export function ContextMenu({
     }
   };
 
+  React.useEffect(() => () => cancelTouchHold(), []);
   const overlay = open ? (
-    <Box
-      onBackdropPress={() => updateOpen(false)}
-      stopPropagation
-      style={{ layout: { position: 'fixed', inset: insets(0), zIndex: 90 } }}
-    >
-      <Box
-        stopPropagation
-        style={skin.style(
-          'surface',
-          {
-            layout: {
-              position: 'fixed',
-              inset: { top: px(point.y), left: px(point.x) },
-              zIndex: 91,
-              overflow: 'hidden',
-            },
-            material: createGlassSurfaceMaterial(ctx.theme, {
-              variant: 'menu',
-              rimPreset: 'none',
-              reducedTransparency: ctx.viewport.reducedTransparency,
-            }),
-            corners: corners(20, 'superellipse', 1.4),
-            border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-            shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
-            opacity: morph,
-            transform: { scale: Number((0.86 + 0.14 * morph).toFixed(3)) },
+    <MenuLayer
+      point={point}
+      onOpenChange={updateOpen}
+      style={skin.style(
+        'surface',
+        {
+          layout: {
+            padding: insets(0),
+            maxHeight: px(Math.max(row, ctx.viewport.height - 16)),
+            overflow: 'auto',
           },
-          ['overlay', 'surface'],
-        )}
-      >
-        <MenuCardRows
-          items={items}
-          ariaLabel={ariaLabel}
-          onClose={() => updateOpen(false)}
-          onChoose={(item) => {
-            updateOpen(false);
-            item.onSelect?.();
-          }}
-        />
-        {!ctx.viewport.reducedTransparency && (
-          <SkinRim skin={skin} preset="panel" radiusPx={20} opacity={0.68} />
-        )}
-      </Box>
-    </Box>
+          material: createGlassSurfaceMaterial(ctx.theme, {
+            variant: 'menu',
+            rimPreset: 'none',
+            reducedTransparency: ctx.viewport.reducedTransparency,
+          }),
+          corners: corners(radius, 'superellipse', 1.4),
+          border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+          shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
+          opacity: morph,
+          transform: { scale: Number((0.86 + 0.14 * morph).toFixed(3)) },
+        },
+        ['overlay', 'surface'],
+      )}
+    >
+      <MenuCardRows
+        items={items}
+        ariaLabel={ariaLabel}
+        onClose={() => updateOpen(false)}
+        onChoose={(item) => {
+          updateOpen(false);
+          item.onSelect?.();
+        }}
+      />
+      {!ctx.viewport.reducedTransparency && (
+        <SkinRim skin={skin} preset="panel" radiusPx={radius} opacity={0.68} />
+      )}
+    </MenuLayer>
   ) : null;
 
   return (
@@ -176,13 +164,72 @@ export function ContextMenu({
             }
       }
       onSecondaryPress={
-        disabled ? undefined : () => openAt(lastPointerRef.current.x, lastPointerRef.current.y)
+        disabled ? undefined : (pos = lastPointerRef.current) => openAt(pos.x, pos.y)
       }
     >
       {children}
-      {overlay ? (ctx.portal ? ctx.portal(overlay) : overlay) : null}
+      {overlay}
     </Box>
   );
 }
 
 export const KgxContextMenu = ContextMenu;
+
+export function MenuLayer({
+  point,
+  style,
+  children,
+  className,
+  onOpenChange,
+}: {
+  point: { x: number; y: number };
+  style: UiStyleSpec;
+  className?: string;
+  children: React.ReactNode;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const ctx = useKgxUi();
+  if (ctx.contentHost.renderPopover) {
+    return ctx.contentHost.renderPopover(
+      {
+        open: true,
+        placement: 'bottom',
+        anchorPoint: point,
+        portal: ctx.portal,
+        onOpenChange,
+        className,
+        anchorStyle: { layout: { position: 'absolute', width: px(0), height: px(0) } },
+        surfaceStyle: style,
+        trigger: null,
+        children,
+      },
+      ctx,
+    );
+  }
+  const layer = (
+    <Box
+      onBackdropPress={() => onOpenChange(false)}
+      stopPropagation
+      style={{ layout: { position: 'fixed', inset: insets(0), zIndex: 720 } }}
+    >
+      <Box
+        stopPropagation
+        className={className}
+        style={{
+          ...style,
+          layout: {
+            ...style.layout,
+            position: 'fixed',
+            inset: {
+              left: px(Math.max(8, Math.min(point.x, ctx.viewport.width - 216))),
+              top: px(Math.max(8, Math.min(point.y, ctx.viewport.height - 240))),
+            },
+          },
+        }}
+      >
+        {children}
+      </Box>
+    </Box>
+  );
+  return <>{ctx.portal ? ctx.portal(layer) : layer}</>;
+}

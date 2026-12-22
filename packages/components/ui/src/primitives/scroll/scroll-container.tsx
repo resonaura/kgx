@@ -211,7 +211,23 @@ function ScrollbarsOverlay({
   );
 }
 
+function EdgeOverlay({
+  store,
+  render,
+}: {
+  store: ScrollFrameStore;
+  render: (metrics: ScrollMetrics) => React.ReactNode;
+}) {
+  const { metrics } = React.useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getSnapshot,
+  );
+  return <>{render(metrics)}</>;
+}
+
 export interface CustomScrollFrameProps {
+  readonly renderOverlay?: (metrics: ScrollMetrics) => React.ReactNode;
   readonly style?: UiStyleSpec;
   readonly axes: { readonly vertical: boolean; readonly horizontal: boolean };
   readonly visibility?: ScrollbarVisibility;
@@ -239,6 +255,7 @@ export function CustomScrollFrame({
   hideScrollBar,
   hidden,
   externalRef,
+  renderOverlay,
   onScroll,
   renderViewport,
 }: CustomScrollFrameProps): React.ReactElement {
@@ -414,6 +431,7 @@ export function CustomScrollFrame({
       children: (
         <>
           {renderViewport(setViewportRef, viewportStyle, notifyScroll)}
+          {renderOverlay && <EdgeOverlay store={store} render={renderOverlay} />}
           <ScrollbarsOverlay
             store={store}
             axes={axes}

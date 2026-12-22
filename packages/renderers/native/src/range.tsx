@@ -11,6 +11,7 @@ export function KgxRange({
   min,
   max,
   step,
+  thumbInset = 0,
   disabled,
   ariaLabel,
   onPressStart,
@@ -27,7 +28,11 @@ export function KgxRange({
   const position = (event: EventPayload) => {
     const bounds = renderer?.getElementBounds?.(event.elementId);
     if (!bounds || bounds.width <= 0 || event.x === undefined) return undefined;
-    const ratio = Math.max(0, Math.min(1, (event.x - bounds.x) / bounds.width));
+    const inset = bounds.width > 2 * thumbInset ? thumbInset : 0;
+    const ratio = Math.max(
+      0,
+      Math.min(1, (event.x - bounds.x - inset) / (bounds.width - 2 * inset)),
+    );
     if (ratio === 0) return min;
     if (ratio === 1) return max;
     return normalize(min + ratio * (max - min));
@@ -46,10 +51,15 @@ export function KgxRange({
   };
   const keyDown = (event: KeyEvent) => {
     const key = event.key?.toLowerCase();
-    if (key === 'left' || key === 'down') commit(normalize(value - step));
-    else if (key === 'right' || key === 'up') commit(normalize(value + step));
-    else if (key === 'home') commit(min);
-    else if (key === 'end') commit(max);
+    const adjust = (next: number) => {
+      onPressStart?.();
+      commit(next);
+      onPressEnd?.();
+    };
+    if (key === 'left' || key === 'down') adjust(normalize(value - step));
+    else if (key === 'right' || key === 'up') adjust(normalize(value + step));
+    else if (key === 'home') adjust(min);
+    else if (key === 'end') adjust(max);
     else if (key === 'escape' && dragStart.current !== null) cancel();
     else return;
     event.preventDefault();
@@ -76,7 +86,7 @@ export function KgxRange({
         inactive
           ? undefined
           : (event: EventPayload) => {
-              if (event.button !== 0) return;
+              if (event.button !== undefined && event.button !== 0) return;
               const next = position(event);
               if (next === undefined) return;
               dragStart.current = value;
@@ -89,7 +99,7 @@ export function KgxRange({
         inactive
           ? undefined
           : (event: EventPayload) => {
-              if (dragStart.current === null || event.pressedButton !== 0) return;
+              if (dragStart.current === null) return;
               const next = position(event);
               if (next !== undefined) onChange?.(next);
             }
@@ -98,7 +108,8 @@ export function KgxRange({
         inactive
           ? undefined
           : (event: EventPayload) => {
-              if (dragStart.current === null || event.button !== 0) return;
+              if (dragStart.current === null || (event.button !== undefined && event.button !== 0))
+                return;
               const next = position(event);
               dragStart.current = null;
               onPressEnd?.();

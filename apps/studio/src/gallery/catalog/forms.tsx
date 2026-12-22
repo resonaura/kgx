@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { useState } from 'react';
-import { Flame, Globe, Lock, Mail, Search, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import {
   Button,
   ButtonGroup,
@@ -74,11 +73,11 @@ function ReactionSpecimen() {
           setCount((n) => (next ? n + 1 : n - 1));
         }}
       >
-        <KgxIcon icon={Flame} size={14} />
+        <KgxIcon name="flame" size={14} />
         <EmojiReactionButton.Count>{count}</EmojiReactionButton.Count>
       </EmojiReactionButton>
       <EmojiReactionButton aria-label="Sparkles" defaultSelected={false}>
-        <KgxIcon icon={Sparkles} size={14} />
+        <KgxIcon name="sparkles" size={14} />
         <EmojiReactionButton.Count>7</EmojiReactionButton.Count>
       </EmojiReactionButton>
     </Row>
@@ -139,7 +138,7 @@ export const formsCategory: Category = {
             <Label>Workspace Email</Label>
             <InputGroup>
               <InputGroup.Prefix>
-                <KgxIcon icon={Mail} size={14} />
+                <KgxIcon name="mail" size={14} />
               </InputGroup.Prefix>
               <InputGroup.Input placeholder="you@company.com" />
             </InputGroup>
@@ -183,14 +182,14 @@ export const formsCategory: Category = {
         <Stack gapPx={12}>
           <InputGroup>
             <InputGroup.Prefix>
-              <KgxIcon icon={Globe} size={14} />
+              <KgxIcon name="globe" size={14} />
             </InputGroup.Prefix>
             <InputGroup.Input placeholder="studio.kazumigx" />
             <InputGroup.Suffix>.org</InputGroup.Suffix>
           </InputGroup>
           <InputGroup>
             <InputGroup.Prefix>
-              <KgxIcon icon={Search} size={14} />
+              <KgxIcon name="search" size={14} />
             </InputGroup.Prefix>
             <InputGroup.Input placeholder="Search workspace tokens..." />
           </InputGroup>
@@ -207,7 +206,7 @@ export const formsCategory: Category = {
           <Fieldset.Group>
             <InputGroup>
               <InputGroup.Prefix>
-                <KgxIcon icon={Lock} size={14} />
+                <KgxIcon name="lock" size={14} />
               </InputGroup.Prefix>
               <InputGroup.Input defaultValue="app.kazumigx.org" />
             </InputGroup>
@@ -318,7 +317,7 @@ export const formsCategory: Category = {
           <RadioButtonGroup.Item value="starter">
             <RadioButtonGroup.Indicator />
             <RadioButtonGroup.ItemIcon>
-              <KgxIcon icon={ShieldCheck} size={16} />
+              <KgxIcon name="shield-check" size={16} />
             </RadioButtonGroup.ItemIcon>
             <RadioButtonGroup.ItemContent>
               <Text size={13.5} weight={600}>
@@ -332,7 +331,7 @@ export const formsCategory: Category = {
           <RadioButtonGroup.Item value="pro">
             <RadioButtonGroup.Indicator />
             <RadioButtonGroup.ItemIcon>
-              <KgxIcon icon={Sparkles} size={16} />
+              <KgxIcon name="sparkles" size={16} />
             </RadioButtonGroup.ItemIcon>
             <RadioButtonGroup.ItemContent>
               <Text size={13.5} weight={600}>
@@ -452,7 +451,7 @@ export const formsCategory: Category = {
         'Drag-and-drop upload surface with icon, title, constraints, and file selection.',
       render: () => (
         <DropZone>
-          <KgxIcon icon={Upload} size={22} />
+          <KgxIcon name="upload" size={22} />
           <DropZone.Label>Drop design tokens or assets here</DropZone.Label>
           <DropZone.Description>Supports JSON, SVG, and PNG up to 10 MB</DropZone.Description>
         </DropZone>

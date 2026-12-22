@@ -40,6 +40,8 @@ export {
   SliderMarks,
   SliderMark,
   type CompoundSliderProps,
+  type RangeSliderProps,
+  type ScalarSliderProps,
   type SliderRenderState,
 } from './form/slider.js';
 export * from './date/index.js';

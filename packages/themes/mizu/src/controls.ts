@@ -89,9 +89,21 @@ function buildSwitchSize(height: number): SwitchSizeMetrics {
 
 /** Visual geometry shared by TSX controls and scene blueprints. */
 export const SWITCH_SIZES: Readonly<Record<ControlSize, SwitchSizeMetrics>> = {
-  sm: buildSwitchSize(22),
-  md: buildSwitchSize(26),
-  lg: buildSwitchSize(30),
+  // SwiftUI grouped form, in points. The motion layer rests at 65% of the lens.
+  sm: {
+    scale: 16 / 67,
+    width: 36,
+    height: 16,
+    thumbWidth: 21,
+    thumbHeight: 13,
+    thumbBoxWidth: 21 / 0.65,
+    thumbBoxHeight: 13 / 0.65,
+    thumbLeft: 12 - 21 / 1.3,
+    pad: 1.5,
+    travel: 12,
+  },
+  md: buildSwitchSize(22),
+  lg: buildSwitchSize(26),
 };
 
 export interface SliderSizeMetrics {
@@ -108,6 +120,17 @@ export interface SliderSizeMetrics {
 
 export const SLIDER_SIZES: Readonly<Record<ControlSize, SliderSizeMetrics>> = {
   sm: {
+    height: 16,
+    trackHeight: 6,
+    magnifiedTrackHeight: 6,
+    thumbWidth: 20,
+    thumbHeight: 16,
+    thumbBoxWidth: 20 / 0.6,
+    thumbBoxHeight: 16 / 0.6,
+    pad: 0,
+    minFill: 10,
+  },
+  md: {
     height: 34,
     trackHeight: 5,
     magnifiedTrackHeight: 7,
@@ -118,7 +141,7 @@ export const SLIDER_SIZES: Readonly<Record<ControlSize, SliderSizeMetrics>> = {
     pad: 0,
     minFill: 15,
   },
-  md: {
+  lg: {
     height: 40,
     trackHeight: 6,
     magnifiedTrackHeight: 8,
@@ -128,17 +151,6 @@ export const SLIDER_SIZES: Readonly<Record<ControlSize, SliderSizeMetrics>> = {
     thumbBoxHeight: 40,
     pad: 0,
     minFill: 18,
-  },
-  lg: {
-    height: 44,
-    trackHeight: 7,
-    magnifiedTrackHeight: 9,
-    thumbWidth: 40,
-    thumbHeight: 26,
-    thumbBoxWidth: 66,
-    thumbBoxHeight: 44,
-    pad: 0,
-    minFill: 20,
   },
 };
 

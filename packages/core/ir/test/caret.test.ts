@@ -19,13 +19,13 @@ import {
 describe('caret style IR', () => {
   it('exposes the native engine defaults and selection wash', () => {
     expect(DEFAULT_CARET_STYLE).toEqual({
-      variant: 'glow',
+      variant: 'plain',
       glowRadius: 6,
       glowIntensity: 0.55,
       width: 2,
       animation: 'pulse',
       periodMs: 1060,
-      minOpacity: 0.3,
+      minOpacity: 0,
       cycleMs: 2400,
       hueStart: 240,
       hueSpan: -160,

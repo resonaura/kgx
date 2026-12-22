@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { useState } from 'react';
-import { Archive, Layers, Palette, ShieldCheck } from 'lucide-react';
 import { px } from '@kgx/ir';
 import {
   ActionBar,
@@ -249,7 +248,12 @@ export const displayFeedbackCategory: Category = {
       name: 'ScrollShadow',
       description: 'Overflow container indicating clipped content softly along scroll edges.',
       render: () => (
-        <ScrollShadow style={{ layout: { maxHeight: px(96) } }}>
+        <ScrollShadow
+          variant="blur"
+          edges={['top']}
+          size={34}
+          style={{ layout: { maxHeight: px(96) } }}
+        >
           <Stack gapPx={6}>
             {Array.from({ length: 6 }, (_, idx) => (
               <Text key={idx} size={13} tone="secondary">
@@ -348,7 +352,7 @@ export const displayFeedbackCategory: Category = {
             </Row>
           </ActionBar.Prefix>
           <ActionBar.Content>
-            <Button size="sm" variant="secondary" icon={<KgxIcon icon={Archive} size={13} />}>
+            <Button size="sm" variant="secondary" icon={<KgxIcon name="archive" size={13} />}>
               Archive
             </Button>
             <Button size="sm" variant="danger-soft" icon={<KgxIcon name="trash" size={13} />}>
@@ -366,7 +370,7 @@ export const displayFeedbackCategory: Category = {
       render: () => (
         <EmptyState>
           <EmptyState.Media>
-            <KgxIcon icon={Layers} size={24} />
+            <KgxIcon name="layers" size={24} />
           </EmptyState.Media>
           <EmptyState.Header>
             <EmptyState.Title>No active alerts</EmptyState.Title>
@@ -389,7 +393,7 @@ export const displayFeedbackCategory: Category = {
       render: () => (
         <ItemCard>
           <ItemCard.Icon>
-            <KgxIcon icon={Palette} size={16} />
+            <KgxIcon name="palette" size={16} />
           </ItemCard.Icon>
           <ItemCard.Content>
             <ItemCard.Title>Theme Tokens</ItemCard.Title>
@@ -413,7 +417,7 @@ export const displayFeedbackCategory: Category = {
         <ListView>
           <ItemCard>
             <ItemCard.Icon>
-              <KgxIcon icon={ShieldCheck} size={16} />
+              <KgxIcon name="shield-check" size={16} />
             </ItemCard.Icon>
             <ItemCard.Content>
               <ItemCard.Title>Contract Boundary Audit</ItemCard.Title>
@@ -422,7 +426,7 @@ export const displayFeedbackCategory: Category = {
           </ItemCard>
           <ItemCard>
             <ItemCard.Icon>
-              <KgxIcon icon={Layers} size={16} />
+              <KgxIcon name="layers" size={16} />
             </ItemCard.Icon>
             <ItemCard.Content>
               <ItemCard.Title>Shader Pipeline</ItemCard.Title>

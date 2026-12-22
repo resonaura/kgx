@@ -148,6 +148,8 @@ export const SidebarWithinContext = React.createContext<SidebarWithinState>({
 });
 
 export interface SidebarProps {
+  /** Join a split view without adding a second border or rim. */
+  readonly embedded?: boolean;
   readonly id?: string;
   readonly side?: 'start' | 'end';
   readonly collapsible?: SidebarCollapsible;
@@ -162,6 +164,7 @@ export interface SidebarProps {
 
 export function Sidebar({
   id,
+  embedded = false,
   side = 'start',
   collapsible: requested = 'offcanvas',
   value: controlled,
@@ -245,8 +248,12 @@ export function Sidebar({
                   rimPreset: 'none',
                   reducedTransparency: ctx.viewport.reducedTransparency,
                 }),
-                corners: corners(22, 'superellipse', 1.4),
-                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                corners: embedded ? corners(0) : corners(22, 'superellipse', 1.4),
+                border: {
+                  width: embedded ? 0 : 0.5,
+                  style: 'solid',
+                  color: colorToken('materialEdge'),
+                },
                 transitionMs: 180,
               },
               ['surface', 'card'],
@@ -255,7 +262,7 @@ export function Sidebar({
           )}
         >
           {children}
-          {!ctx.viewport.reducedTransparency && (
+          {!embedded && !ctx.viewport.reducedTransparency && (
             <SkinRim skin={skin} preset="panel" radiusPx={22} opacity={0.58} />
           )}
         </Box>

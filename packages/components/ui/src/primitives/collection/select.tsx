@@ -10,7 +10,8 @@ import { Box, Pressable, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { KgxPopover } from '../feedback.js';
 import { CloseButton } from '../kit/button/close.js';
-import { useControllable } from '../kit/controllable.js';
+import { compactPickerStyle, PickerIndicator, usePickerHover } from '../kit/picker/appearance.js';
+import { useControllable, usePlatformControlSize } from '../kit/controllable.js';
 import { Select as KitSelect, type SelectFieldProps as KitSelectProps } from '../kit/select.js';
 import { FieldContext } from '../form/context.js';
 import { ListBoxContext } from './listbox.js';
@@ -28,6 +29,7 @@ interface SelectCompoundCtx {
   readonly isInvalid: boolean;
   readonly fullWidth: boolean;
   readonly size: ControlSize;
+  readonly hover: ReturnType<typeof usePickerHover>;
   readonly clear: () => void;
 }
 
@@ -54,7 +56,6 @@ export interface CompoundSelectProps<T extends string = string> extends Omit<
 }
 
 function SelectRoot<T extends string = string>(props: CompoundSelectProps<T>): React.ReactElement {
-  const autoId = React.useId();
   if (props.items !== undefined && props.children === undefined) {
     const flatProps: KitSelectProps<T> = {
       id: props.id,
@@ -71,7 +72,7 @@ function SelectRoot<T extends string = string>(props: CompoundSelectProps<T>): R
       placeholder: props.placeholder,
       disabled: props.disabled ?? props.isDisabled,
       required: props.required ?? props.isRequired,
-      size: props.size,
+      size: props.size ?? props.controlSize,
       'aria-label': props['aria-label'],
       'aria-invalid': props['aria-invalid'] ?? props.isInvalid,
       className: props.className,
@@ -84,6 +85,11 @@ function SelectRoot<T extends string = string>(props: CompoundSelectProps<T>): R
     return <KitSelect {...flatProps} />;
   }
 
+  return <CompoundSelect {...props} />;
+}
+
+function CompoundSelect<T extends string>(props: CompoundSelectProps<T>) {
+  const autoId = React.useId();
   const {
     id: explicitId,
     name,
@@ -104,16 +110,18 @@ function SelectRoot<T extends string = string>(props: CompoundSelectProps<T>): R
     isInvalid = false,
     disabledKeys,
     fullWidth = false,
-    size = 'md',
+    size: explicitSize,
     className,
     style,
     children,
   } = props;
 
+  const size = usePlatformControlSize(explicitSize ?? props.controlSize);
   const id = explicitId ?? autoId;
   const effDisabled = Boolean(isDisabled ?? disabled);
   const [open, setOpen] = useControllable(isOpen ?? openProp, defaultOpen, onOpenChange);
 
+  const hover = usePickerHover(effDisabled, open);
   const toInitialSet = (v: T | readonly T[] | null | undefined): Set<CollectionKey> => {
     if (v == null) return new Set();
     if (Array.isArray(v)) return new Set(v);
@@ -191,6 +199,7 @@ function SelectRoot<T extends string = string>(props: CompoundSelectProps<T>): R
           isInvalid,
           fullWidth,
           size,
+          hover,
           clear,
         }}
       >
@@ -255,6 +264,8 @@ export function SelectTrigger({
   return (
     <Pressable
       ariaExpanded={ctx?.open}
+      onPointerEnter={ctx?.hover.onPointerEnter}
+      onPointerLeave={ctx?.hover.onPointerLeave}
       ariaHasPopup="listbox"
       disabled={ctx?.isDisabled}
       className={className}
@@ -263,28 +274,30 @@ export function SelectTrigger({
       style={composeStyles(
         skin.style(
           'field',
-          {
-            layout: {
-              display: 'inline-flex',
-              direction: 'row',
-              alignItems: 'center',
-              justifyContent: 'between',
-              gap: px(8),
-              minHeight: px(dim.height),
-              minWidth: px(180),
-              padding: insets(0, 12),
-              ...(ctx?.fullWidth ? { width: pct(100) } : {}),
-            },
-            material: new SolidMaterial(colorToken('card')),
-            corners: corners(theme.palette.radii.field),
-            border: {
-              width: 1,
-              style: 'solid',
-              color: ctx?.isInvalid ? colorToken('critical') : colorToken('border'),
-            },
-            opacity: ctx?.isDisabled ? 0.5 : 1,
-            cursor: ctx?.isDisabled ? 'default' : 'pointer',
-          },
+          ctx?.size === 'sm'
+            ? compactPickerStyle(ctx.hover.active, ctx.isDisabled, ctx.isInvalid)
+            : {
+                layout: {
+                  display: 'inline-flex',
+                  direction: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'between',
+                  gap: px(8),
+                  minHeight: px(dim.height),
+                  minWidth: px(180),
+                  padding: insets(0, 12),
+                  ...(ctx?.fullWidth ? { width: pct(100) } : {}),
+                },
+                material: new SolidMaterial(colorToken('card')),
+                corners: corners(theme.palette.radii.field),
+                border: {
+                  width: 1,
+                  style: 'solid',
+                  color: ctx?.isInvalid ? colorToken('critical') : colorToken('border'),
+                },
+                opacity: ctx?.isDisabled ? 0.5 : 1,
+                cursor: ctx?.isDisabled ? 'default' : 'pointer',
+              },
           ['field', 'card'],
         ),
         style,
@@ -324,10 +337,16 @@ export function SelectValue({
   }
   return (
     <Text
-      size={13.5}
+      size={ctx?.size === 'sm' ? 13 : 13.5}
       tone={isPlaceholder ? 'muted' : 'primary'}
       className={className}
-      style={composeStyles({ layout: { flexGrow: 1 }, typography: { align: 'left' } }, style)}
+      style={composeStyles(
+        {
+          layout: { flexGrow: 1, minWidth: px(0), overflow: 'hidden' },
+          typography: { align: ctx?.size === 'sm' ? 'right' : 'left', truncate: true, maxLines: 1 },
+        },
+        style,
+      )}
     >
       {children ?? text}
     </Text>
@@ -344,6 +363,12 @@ export function SelectIndicator({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ctx = React.useContext(SelectCompoundContext);
+  if (ctx?.size === 'sm')
+    return (
+      <PickerIndicator active={ctx.hover.active} className={className} style={style}>
+        {children}
+      </PickerIndicator>
+    );
   return (
     <Box
       ariaHidden

@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
-import { GripVertical } from 'lucide-react';
 import { composeStyles } from '../../../styles/sheet.js';
 import type { ControlSize } from '../../../tokens/controls.js';
 import { useKgxUi } from '../../context.js';
@@ -375,7 +374,7 @@ export function KanbanDragHandle({
 }): React.ReactElement {
   return (
     <Box style={{ cursor: 'grab', typography: { color: colorToken('textMuted') } }}>
-      {children ?? <KgxIcon icon={GripVertical} size={14} />}
+      {children ?? <KgxIcon name="grip-vertical" size={14} />}
     </Box>
   );
 }

@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: Apache-2.0. */
+export { FileBrowser, type FileBrowserProps } from './browser.js';
+export {
+  FileSidebar,
+  type FileSidebarProps,
+  type FileSidebarSection,
+  type FileLocation,
+} from './sidebar.js';
+export { FileToolbar, type FileToolbarProps } from './toolbar.js';
+export { FileIcon, FilePathBar, FilePreview } from './preview.js';
+export { FileView } from './views.js';
+export type { FileItem, FileSort, FileSortKey, FileViewMode, FileViewProps } from './model.js';
+export { FolderIcon, type FolderIconProps } from './folder.js';
+export { WindowControls, type WindowControlsProps } from './lights.js';
+
+export { fileTagColors, type FileItemIcon } from './model.js';
+export * from './filesystem.js';
+export * from './manager.js';
+export * from './memory.js';

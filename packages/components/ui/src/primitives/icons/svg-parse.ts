@@ -96,6 +96,16 @@ export function isIconifyIconData(value: unknown): value is IconifyIconData {
   );
 }
 
+/** Checks whether a value is a forwardRef vector icon component (e.g. LucideIcon). */
+export function isIconComponent(value: unknown): value is LucideIcon {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'render' in value &&
+    typeof Reflect.get(value, 'render') === 'function'
+  );
+}
+
 export function extractIconifyGeometry(data: IconifyIconData): ExtractedIconGeometry {
   const paths: HostVectorPath[] = [];
   const circles: HostVectorCircle[] = [];
@@ -374,4 +384,42 @@ export function extractLucideGeometry(icon: LucideIcon): ExtractedIconGeometry {
 
 export function extractResolvedIconGeometry(icon: ResolvedIcon): ExtractedIconGeometry {
   return isIconifyIconData(icon) ? extractIconifyGeometry(icon) : extractLucideGeometry(icon);
+}
+
+/**
+ * Scales per-element stroke widths in an extracted stroked geometry when a pack or caller
+ * customizes stroke thickness, leaving purely filled shapes untouched.
+ */
+export function scaleGeometryStrokeWidth(
+  geom: ExtractedIconGeometry,
+  targetStrokeWidth: number,
+  baseStrokeWidth?: number,
+): ExtractedIconGeometry {
+  if (!geom.stroked || !Number.isFinite(targetStrokeWidth) || targetStrokeWidth <= 0) return geom;
+  const viewScale = geom.viewWidth > 0 ? geom.viewWidth / 24 : 1;
+  const baseline = geom.defaultStrokeWidth ?? (baseStrokeWidth ?? 2) * viewScale;
+  const scaledTarget = targetStrokeWidth * viewScale;
+  if (baseline <= 0 || Math.abs(scaledTarget - baseline) < 0.005) return geom;
+  const ratio = scaledTarget / baseline;
+  const scale = (stroke: string | undefined, sw: number | undefined): number | undefined => {
+    if (stroke === 'none') return sw;
+    const next = sw !== undefined ? sw * ratio : scaledTarget;
+    return Number(next.toFixed(2));
+  };
+  return {
+    ...geom,
+    defaultStrokeWidth: Number(scaledTarget.toFixed(2)),
+    paths: geom.paths.map((p) =>
+      p.stroke && p.stroke !== 'none' ? { ...p, strokeWidth: scale(p.stroke, p.strokeWidth) } : p,
+    ),
+    circles: geom.circles.map((c) =>
+      c.stroke && c.stroke !== 'none' ? { ...c, strokeWidth: scale(c.stroke, c.strokeWidth) } : c,
+    ),
+    lines: geom.lines.map((l) =>
+      l.stroke !== 'none' ? { ...l, strokeWidth: scale(l.stroke, l.strokeWidth) } : l,
+    ),
+    rects: geom.rects.map((r) =>
+      r.stroke && r.stroke !== 'none' ? { ...r, strokeWidth: scale(r.stroke, r.strokeWidth) } : r,
+    ),
+  };
 }

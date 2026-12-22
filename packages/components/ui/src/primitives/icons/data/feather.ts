@@ -44,7 +44,7 @@ export const FEATHER_ICONS: Readonly<Record<string, IconifyIconData>> = {
     height: 24,
   },
   'chevrons-up-down': {
-    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16 18l6-6l-6-6M8 6l-6 6l6 6"/>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m7 9 5-5 5 5M7 15l5 5 5-5"/>',
     width: 24,
     height: 24,
   },
@@ -104,7 +104,7 @@ export const FEATHER_ICONS: Readonly<Record<string, IconifyIconData>> = {
     height: 24,
   },
   menu: {
-    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>',
     width: 24,
     height: 24,
   },

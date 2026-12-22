@@ -2531,7 +2531,10 @@ mod tests {
         );
         assert_eq!(quads[0].corner_radii, kgx::Corners::all(px(1.0)));
 
-        let glow = CaretStyle::default();
+        let glow = CaretStyle {
+            variant: CaretVariant::Glow,
+            ..CaretStyle::default()
+        };
         let quads = caret_quads(origin, line_height, &glow, theme_caret, false, 1.0, 0.0);
         assert!(quads.len() > 1);
         let core = quads.last().unwrap();

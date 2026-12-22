@@ -17,12 +17,13 @@ import {
 } from '@kgx/ir';
 import {
   Box,
+  Button,
   Checkbox,
   getDefaultWebStorage,
-  ICON_PACK_OPTIONS,
   KgxSelect,
   KgxSlider,
   KgxUiProvider,
+  ModalControlSizeContext,
   NavigationSplitView,
   RouterProvider,
   Row,
@@ -32,13 +33,18 @@ import {
   useRouter,
   useSearchParams,
   type AnyRouterStorage,
+  type ControlSize,
   type DesignSource,
   type IconPackId,
+  type IconPackOptions,
   type KgxRouter,
   type NavigationSplitVisibility,
 } from '@kgx/ui';
 import { useMemo, useState } from 'react';
 import * as chrome from './chrome.js';
+import { useStudioAccent } from './accent.js';
+import { IconPackControl, useStudioIcons } from './icons.js';
+import { DefaultSize } from './size.js';
 import { WasmFrame } from './frame.js';
 import {
   PreviewDetail,
@@ -71,10 +77,6 @@ const variantOptions = (['plain', 'filled', 'glass'] as const).map((value) => ({
   value,
   label: value,
 }));
-const iconPackOptions = ICON_PACK_OPTIONS.map((p) => ({
-  value: p.id,
-  label: p.label,
-}));
 const caretStyleOptions: readonly { readonly value: CaretVariant; readonly label: string }[] = [
   { value: 'plain', label: 'Plain' },
   { value: 'glow', label: 'Glow' },
@@ -86,7 +88,7 @@ const caretAnimationOptions: readonly { readonly value: CaretAnimation; readonly
     { value: 'blink', label: 'Blink' },
     { value: 'steady', label: 'Steady' },
   ];
-const DEFAULT_STUDIO_CARET: CaretStyleSpec = { variant: 'glow', animation: 'pulse' };
+const DEFAULT_STUDIO_CARET: CaretStyleSpec = {};
 
 export interface StudioShellProps {
   readonly renderer: Renderer;
@@ -97,10 +99,15 @@ export interface StudioShellProps {
   readonly onThemeIdChange: (value: string) => void;
   readonly iconPack: IconPackId;
   readonly onIconPackChange: (value: IconPackId) => void;
+  readonly iconOptions?: IconPackOptions;
+  readonly onIconOptionsChange?: (value: IconPackOptions) => void;
   readonly appearance: Appearance;
   readonly onAppearanceChange: (value: Appearance) => void;
   readonly variant: Variant;
   readonly onVariantChange: (value: Variant) => void;
+  readonly accentControl?: React.ReactNode;
+  readonly controlSize?: ControlSize;
+  readonly onControlSizeChange?: (value: ControlSize | undefined) => void;
   readonly caret?: CaretStyleSpec;
   readonly onCaretChange?: (value: CaretStyleSpec) => void;
   readonly highContrast: boolean;
@@ -121,10 +128,15 @@ export function StudioShell({
   onThemeIdChange,
   iconPack,
   onIconPackChange,
+  iconOptions,
+  onIconOptionsChange,
   appearance,
   onAppearanceChange,
   variant,
   onVariantChange,
+  accentControl,
+  controlSize,
+  onControlSizeChange,
   caret = DEFAULT_STUDIO_CARET,
   onCaretChange,
   highContrast,
@@ -135,6 +147,7 @@ export function StudioShell({
   onReducedMotionChange,
   nav,
 }: StudioShellProps) {
+  const [inspectorOpen, setInspectorOpen] = useState(true);
   const caretVariant = caret.variant ?? DEFAULT_CARET_STYLE.variant;
   const caretAnimation = caret.animation ?? DEFAULT_CARET_STYLE.animation;
   const caretWidth = caret.width ?? DEFAULT_CARET_STYLE.width;
@@ -144,6 +157,186 @@ export function StudioShell({
   const updateCaret = (patch: Partial<CaretStyleSpec>) => {
     onCaretChange?.({ ...caret, ...patch });
   };
+  const inspector = (
+    <Stack ariaLabel="Studio settings" gapPx={20} align="stretch">
+      <Stack gapPx={10} align="stretch">
+        <Text size={12} weight={600} tone="muted">
+          Style
+        </Text>
+        <Row align="center" justify="between" gapPx={6}>
+          <Text size={11.5} weight={600} tone="muted">
+            Theme
+          </Text>
+          <Box style={{ layout: { width: px(164) } }}>
+            <KgxSelect
+              aria-label="Theme"
+              value={themeId}
+              options={themeOptions}
+              onChange={onThemeIdChange}
+            />
+          </Box>
+        </Row>
+
+        <IconPackControl
+          iconPack={iconPack}
+          onIconPackChange={onIconPackChange}
+          iconOptions={iconOptions}
+          onIconOptionsChange={onIconOptionsChange}
+        />
+
+        {accentControl}
+        <DefaultSize controlSize={controlSize} onControlSizeChange={onControlSizeChange} />
+        <Row align="center" justify="between" gapPx={6}>
+          <Text size={11.5} weight={600} tone="muted">
+            Appearance
+          </Text>
+          <SegmentedControl<Appearance>
+            aria-label="Appearance"
+            size="sm"
+            value={appearance}
+            onChange={onAppearanceChange}
+            items={[
+              { value: 'theme', label: 'Default' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+          />
+        </Row>
+
+        <Row align="center" justify="between" gapPx={6}>
+          <Text size={11.5} weight={600} tone="muted">
+            Buttons
+          </Text>
+          <Box style={{ layout: { width: px(110) } }}>
+            <KgxSelect
+              aria-label="Button variant"
+              value={variant}
+              options={variantOptions}
+              onChange={onVariantChange}
+            />
+          </Box>
+        </Row>
+      </Stack>
+      <Stack gapPx={10} align="stretch">
+        <Text size={12} weight={600} tone="muted">
+          Accessibility
+        </Text>
+        <Checkbox label="High contrast" checked={highContrast} onChange={onHighContrastChange} />
+        <Checkbox
+          label="Reduce transparency"
+          checked={reducedTransparency}
+          onChange={onReducedTransparencyChange}
+        />
+        <Checkbox label="Reduce motion" checked={reducedMotion} onChange={onReducedMotionChange} />
+      </Stack>
+      <Stack gapPx={10} align="stretch">
+        <Text size={12} weight={600} tone="muted">
+          Caret
+        </Text>
+        <Row align="center" justify="between" gapPx={6}>
+          <Text size={11.5} weight={600} tone="muted">
+            Caret
+          </Text>
+          <Box style={{ layout: { width: px(124) } }}>
+            <KgxSelect<CaretVariant>
+              aria-label="Caret style"
+              value={caretVariant}
+              options={caretStyleOptions}
+              onChange={(value) => updateCaret({ variant: value })}
+            />
+          </Box>
+        </Row>
+
+        <Row align="center" justify="between" gapPx={6}>
+          <Text size={11.5} weight={600} tone="muted">
+            Caret motion
+          </Text>
+          <Box style={{ layout: { width: px(110) } }}>
+            <KgxSelect<CaretAnimation>
+              aria-label="Caret animation"
+              value={caretAnimation}
+              options={caretAnimationOptions}
+              onChange={(value) => updateCaret({ animation: value })}
+            />
+          </Box>
+        </Row>
+
+        <Row align="center" justify="between" gapPx={6}>
+          <Text size={11.5} weight={600} tone="muted">
+            Width
+          </Text>
+          <Box style={{ layout: { width: px(110) } }}>
+            <KgxSlider
+              aria-label="Caret width"
+              min={1}
+              max={6}
+              step={0.5}
+              value={caretWidth}
+              onChange={(value) => updateCaret({ width: value })}
+            />
+          </Box>
+          <Text mono size={11.5} tone="muted">{`${caretWidth}px`}</Text>
+        </Row>
+
+        <Row align="center" justify="between" gapPx={6}>
+          <Text size={11.5} weight={600} tone="muted">
+            Radius
+          </Text>
+          <Box style={{ layout: { width: px(110) } }}>
+            <KgxSlider
+              aria-label="Caret radius"
+              min={0}
+              max={caretWidth / 2}
+              step={0.25}
+              value={caretRadius}
+              onChange={(value) => updateCaret({ radius: value })}
+            />
+          </Box>
+          <Text mono size={11.5} tone="muted">{`${caretRadius}px`}</Text>
+        </Row>
+
+        {caretVariant !== 'plain' ? (
+          <Row align="center" justify="between" gapPx={6}>
+            <Text size={11.5} weight={600} tone="muted">
+              Glow
+            </Text>
+            <Box style={{ layout: { width: px(110) } }}>
+              <KgxSlider
+                aria-label="Caret glow"
+                min={0}
+                max={1.5}
+                step={0.05}
+                value={caretGlow}
+                onChange={(value) => updateCaret({ glowIntensity: value })}
+              />
+            </Box>
+            <Text mono size={11.5} tone="muted">
+              {caretGlow.toFixed(2)}
+            </Text>
+          </Row>
+        ) : null}
+
+        {caretVariant === 'prismatic' ? (
+          <Row align="center" justify="between" gapPx={6}>
+            <Text size={11.5} weight={600} tone="muted">
+              Cycle
+            </Text>
+            <Box style={{ layout: { width: px(110) } }}>
+              <KgxSlider
+                aria-label="Caret cycle"
+                min={800}
+                max={6000}
+                step={100}
+                value={caretCycle}
+                onChange={(value) => updateCaret({ cycleMs: value })}
+              />
+            </Box>
+            <Text mono size={11.5} tone="muted">{`${caretCycle}ms`}</Text>
+          </Row>
+        ) : null}
+      </Stack>
+    </Stack>
+  );
   return (
     <Stack gapPx={0} align="stretch" style={chrome.page}>
       <Box style={chrome.stage}>
@@ -158,206 +351,36 @@ export function StudioShell({
           sidebarHeader={<PreviewSidebarSearch nav={nav} />}
           sidebar={<PreviewSidebar nav={nav} />}
           detailHeaderTrailing={
-            <SegmentedControl<Renderer>
-              aria-label="Renderer"
-              size="sm"
-              value={renderer}
-              onChange={onRendererChange}
-              items={[
-                { value: 'dom', label: 'DOM' },
-                { value: 'wasm', label: 'KazumiGX · WASM' },
-              ]}
-            />
+            <Row align="center" gapPx={8}>
+              <SegmentedControl<Renderer>
+                aria-label="Renderer"
+                size="sm"
+                value={renderer}
+                onChange={onRendererChange}
+                items={[
+                  { value: 'dom', label: 'DOM' },
+                  { value: 'wasm', label: 'KazumiGX · WASM' },
+                ]}
+              />
+              <Button size="sm" onPress={() => setInspectorOpen(!inspectorOpen)}>
+                Inspector
+              </Button>
+            </Row>
+          }
+          inspector={
+            <ModalControlSizeContext.Provider value="sm">
+              {inspector}
+            </ModalControlSizeContext.Provider>
+          }
+          inspectorOpen={inspectorOpen}
+          inspectorWidth={300}
+          inspectorHeader={
+            <Text size={13} weight={600}>
+              Studio
+            </Text>
           }
           detail={<PreviewDetail nav={nav} />}
         />
-      </Box>
-
-      <Box ariaLabel="Studio settings" gapPx={8} style={chrome.bottomBar}>
-        <Row align="center" justify="between" gapPx={16} wrap>
-          <Row align="center" gapPx={14} wrap>
-            <Row align="center" gapPx={6}>
-              <Text size={11.5} weight={600} tone="muted">
-                Theme
-              </Text>
-              <Box style={{ layout: { width: px(164) } }}>
-                <KgxSelect
-                  aria-label="Theme"
-                  value={themeId}
-                  options={themeOptions}
-                  onChange={onThemeIdChange}
-                />
-              </Box>
-            </Row>
-
-            <Row align="center" gapPx={6}>
-              <Text size={11.5} weight={600} tone="muted">
-                Icons
-              </Text>
-              <Box style={{ layout: { width: px(136) } }}>
-                <KgxSelect
-                  aria-label="Icon library"
-                  value={iconPack}
-                  options={iconPackOptions}
-                  onChange={(v) => onIconPackChange(v as IconPackId)}
-                />
-              </Box>
-            </Row>
-
-            <Row align="center" gapPx={6}>
-              <Text size={11.5} weight={600} tone="muted">
-                Appearance
-              </Text>
-              <SegmentedControl<Appearance>
-                aria-label="Appearance"
-                size="lg"
-                value={appearance}
-                onChange={onAppearanceChange}
-                items={[
-                  { value: 'theme', label: 'Default' },
-                  { value: 'light', label: 'Light' },
-                  { value: 'dark', label: 'Dark' },
-                ]}
-              />
-            </Row>
-
-            <Row align="center" gapPx={6}>
-              <Text size={11.5} weight={600} tone="muted">
-                Buttons
-              </Text>
-              <Box style={{ layout: { width: px(110) } }}>
-                <KgxSelect
-                  aria-label="Button variant"
-                  value={variant}
-                  options={variantOptions}
-                  onChange={onVariantChange}
-                />
-              </Box>
-            </Row>
-          </Row>
-
-          <Row align="center" gapPx={14} wrap>
-            <Checkbox
-              label="High contrast"
-              checked={highContrast}
-              onChange={onHighContrastChange}
-            />
-            <Checkbox
-              label="Reduce transparency"
-              checked={reducedTransparency}
-              onChange={onReducedTransparencyChange}
-            />
-            <Checkbox
-              label="Reduce motion"
-              checked={reducedMotion}
-              onChange={onReducedMotionChange}
-            />
-          </Row>
-        </Row>
-
-        <Row align="center" gapPx={14} wrap>
-          <Row align="center" gapPx={6}>
-            <Text size={11.5} weight={600} tone="muted">
-              Caret
-            </Text>
-            <Box style={{ layout: { width: px(124) } }}>
-              <KgxSelect<CaretVariant>
-                aria-label="Caret style"
-                value={caretVariant}
-                options={caretStyleOptions}
-                onChange={(value) => updateCaret({ variant: value })}
-              />
-            </Box>
-          </Row>
-
-          <Row align="center" gapPx={6}>
-            <Text size={11.5} weight={600} tone="muted">
-              Caret motion
-            </Text>
-            <Box style={{ layout: { width: px(110) } }}>
-              <KgxSelect<CaretAnimation>
-                aria-label="Caret animation"
-                value={caretAnimation}
-                options={caretAnimationOptions}
-                onChange={(value) => updateCaret({ animation: value })}
-              />
-            </Box>
-          </Row>
-
-          <Row align="center" gapPx={6}>
-            <Text size={11.5} weight={600} tone="muted">
-              Width
-            </Text>
-            <Box style={{ layout: { width: px(110) } }}>
-              <KgxSlider
-                aria-label="Caret width"
-                min={1}
-                max={6}
-                step={0.5}
-                value={caretWidth}
-                onChange={(value) => updateCaret({ width: value })}
-              />
-            </Box>
-            <Text mono size={11.5} tone="muted">{`${caretWidth}px`}</Text>
-          </Row>
-
-          <Row align="center" gapPx={6}>
-            <Text size={11.5} weight={600} tone="muted">
-              Radius
-            </Text>
-            <Box style={{ layout: { width: px(110) } }}>
-              <KgxSlider
-                aria-label="Caret radius"
-                min={0}
-                max={caretWidth / 2}
-                step={0.25}
-                value={caretRadius}
-                onChange={(value) => updateCaret({ radius: value })}
-              />
-            </Box>
-            <Text mono size={11.5} tone="muted">{`${caretRadius}px`}</Text>
-          </Row>
-
-          {caretVariant !== 'plain' ? (
-            <Row align="center" gapPx={6}>
-              <Text size={11.5} weight={600} tone="muted">
-                Glow
-              </Text>
-              <Box style={{ layout: { width: px(110) } }}>
-                <KgxSlider
-                  aria-label="Caret glow"
-                  min={0}
-                  max={1.5}
-                  step={0.05}
-                  value={caretGlow}
-                  onChange={(value) => updateCaret({ glowIntensity: value })}
-                />
-              </Box>
-              <Text mono size={11.5} tone="muted">
-                {caretGlow.toFixed(2)}
-              </Text>
-            </Row>
-          ) : null}
-
-          {caretVariant === 'prismatic' ? (
-            <Row align="center" gapPx={6}>
-              <Text size={11.5} weight={600} tone="muted">
-                Cycle
-              </Text>
-              <Box style={{ layout: { width: px(110) } }}>
-                <KgxSlider
-                  aria-label="Caret cycle"
-                  min={800}
-                  max={6000}
-                  step={100}
-                  value={caretCycle}
-                  onChange={(value) => updateCaret({ cycleMs: value })}
-                />
-              </Box>
-              <Text mono size={11.5} tone="muted">{`${caretCycle}ms`}</Text>
-            </Row>
-          ) : null}
-        </Row>
       </Box>
     </Stack>
   );
@@ -373,9 +396,10 @@ function StudioRoot({
   const router = useRouter();
   const [searchParams, setSearchParams] = useSearchParams();
   const [themeId, setThemeId] = useState<string>('mizu');
-  const [iconPack, setIconPack] = useState<IconPackId>('lucide');
+  const icons = useStudioIcons();
   const [appearance, setAppearance] = useState<Appearance>('theme');
   const [variant, setVariant] = useState<Variant>('filled');
+  const [controlSize, setControlSize] = useState<ControlSize>();
   const [caret, setCaret] = useState<CaretStyleSpec>(DEFAULT_STUDIO_CARET);
   const [columnVisibility, setColumnVisibility] = useState<NavigationSplitVisibility>('all');
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -393,7 +417,19 @@ function StudioRoot({
   const theme = designs.find(({ id }) => id === themeId) ?? families[0].theme;
   const mode = appearance === 'theme' ? themeAppearance(theme) : appearance;
   const viewport = useMemo(() => ({ reducedMotion, highContrast }), [reducedMotion, highContrast]);
-  const preview = { design: theme, mode, reducedTransparency, viewport, iconPack, caret } as const;
+  const accent = useStudioAccent(theme, mode);
+  const preview = {
+    designSelection: accent.selection,
+    windowTint: accent.windowTint,
+    design: theme,
+    mode,
+    reducedTransparency,
+    viewport,
+    iconPack: icons.iconPack,
+    iconOptions: icons.iconOptions,
+    caret,
+    controlSize,
+  } as const;
   const nav = usePreviewNavigation(theme.name, variant);
 
   const shell = (
@@ -402,14 +438,19 @@ function StudioRoot({
       onRendererChange={handleRendererChange}
       columnVisibility={columnVisibility}
       onColumnVisibilityChange={setColumnVisibility}
+      accentControl={accent.control}
       themeId={themeId}
       onThemeIdChange={setThemeId}
-      iconPack={iconPack}
-      onIconPackChange={setIconPack}
+      iconPack={icons.iconPack}
+      onIconPackChange={icons.setIconPack}
+      iconOptions={icons.iconOptions}
+      onIconOptionsChange={icons.setIconOptions}
       appearance={appearance}
       onAppearanceChange={setAppearance}
       variant={variant}
       onVariantChange={setVariant}
+      controlSize={controlSize}
+      onControlSizeChange={setControlSize}
       caret={caret}
       onCaretChange={setCaret}
       highContrast={highContrast}

@@ -288,7 +288,7 @@ export function buildDomBoxProps(
             props.onContextMenu?.(event);
             if (props.onSecondaryPress && !event.defaultPrevented) {
               event.preventDefault();
-              props.onSecondaryPress();
+              props.onSecondaryPress({ x: event.clientX, y: event.clientY });
             }
           }
         : undefined,

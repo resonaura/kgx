@@ -8,7 +8,6 @@
  * and both the DOM and WASM detail renderers share the exact same navigation state.
  */
 
-import { LayoutGrid } from 'lucide-react';
 import {
   Box,
   Breadcrumbs,
@@ -84,7 +83,7 @@ function SpecimenPage({
           <Button
             size="sm"
             variant="outline"
-            icon={<KgxIcon icon={LayoutGrid} size={13} />}
+            icon={<KgxIcon name="layout-grid" size={13} />}
             onPress={onShowOverview}
           >
             Category Grid

@@ -1,0 +1,230 @@
+/* SPDX-License-Identifier: Apache-2.0. */
+import * as React from 'react';
+import { type UiStyleSpec } from '@kgx/ir';
+import { Box, Text } from '../../elements.js';
+import { SidebarLayout } from '../sidebar-layout.js';
+import type { SidebarBackdrop } from '../sidebar.js';
+import { useControllable } from '../../kit/controllable.js';
+import type { MenuEntry } from '../../kit/menu.js';
+import {
+  filePath,
+  sortFiles,
+  type FileItem,
+  type FileSort,
+  type FileViewProps,
+  type FileViewMode,
+} from './model.js';
+import { FileToolbar, fileSortMenu } from './toolbar.js';
+import type { FileSidebarSection } from './sidebar.js';
+import { FileView } from './views.js';
+import { FilePathBar } from './preview.js';
+import { WindowControls, type WindowControlsProps } from './lights.js';
+
+export interface FileBrowserProps extends Pick<
+  FileViewProps,
+  | 'onExpand'
+  | 'onFileKeyDown'
+  | 'selection'
+  | 'onSelectionChange'
+  | 'onOpen'
+  | 'preview'
+  | 'empty'
+  | 'sort'
+  | 'onSortChange'
+> {
+  readonly root: FileItem;
+  /** A provider can supply just the current listing plus its ancestors. */
+  readonly directoryPath?: readonly FileItem[];
+  readonly backdrop?: SidebarBackdrop | boolean;
+  readonly search?: string;
+  readonly onSearchChange?: (query: string) => void;
+  readonly externalSearch?: boolean;
+  readonly locations?: readonly FileSidebarSection[];
+  /** Virtual folders (tags, recents, etc.) keyed by sidebar location id. */
+  readonly collections?: Readonly<Record<string, readonly FileItem[]>>;
+  readonly location?: string;
+  readonly defaultLocation?: string;
+  readonly onLocationChange?: (id: string) => void;
+  readonly mode?: FileViewMode;
+  readonly defaultMode?: FileViewMode;
+  readonly onModeChange?: (mode: FileViewMode) => void;
+  readonly windowControls?: WindowControlsProps;
+  readonly menu?: (item: FileItem | null, directory: FileItem) => readonly MenuEntry[];
+  readonly onShare?: (item: FileItem) => void;
+  readonly onTag?: (item: FileItem) => void;
+  readonly banner?: (directory: FileItem) => React.ReactNode;
+  readonly height?: number;
+  readonly sidebarWidth?: number;
+  readonly style?: UiStyleSpec;
+}
+
+/** Browses an application-owned tree. File mutations and window commands stay with the host. */
+export function FileBrowser(props: FileBrowserProps) {
+  const { root, locations, windowControls, height = 480, style, menu, banner, preview } = props;
+  const [location, setLocation] = useControllable(
+    props.location,
+    props.defaultLocation ?? root.id,
+    props.onLocationChange,
+  );
+  const [mode, setMode] = useControllable<FileViewMode>(
+    props.mode,
+    props.defaultMode ?? 'list',
+    props.onModeChange,
+  );
+  const [selection, select] = useControllable<string | null>(
+    props.selection,
+    null,
+    props.onSelectionChange,
+  );
+  const [folderSort, setFolderSort] = useControllable<FileSort>(
+    props.sort,
+    { key: 'name' },
+    props.onSortChange,
+  );
+  const [collectionSort, setCollectionSort] = useControllable<FileSort>(
+    props.sort,
+    { key: 'opened', descending: true },
+    props.onSortChange,
+  );
+  const [search, setSearch] = useControllable(props.search, '', props.onSearchChange);
+  const [history, remember] = React.useState<{ back: string[]; forward: string[] }>({
+    back: [],
+    forward: [],
+  });
+  function resolve(id: string): FileItem[] {
+    if (props.collections && Object.hasOwn(props.collections, id)) {
+      const place = locations?.flatMap((section) => section.items).find((item) => item.id === id);
+      return [
+        { id, virtual: true, name: place?.label ?? id, children: props.collections[id] ?? [] },
+      ];
+    }
+    return filePath([root], id);
+  }
+  const resolved = props.directoryPath ?? resolve(location);
+  const path = resolved.at(-1)?.children ? resolved : [root];
+  const current = path.at(-1) ?? root;
+  const sort = current.virtual ? collectionSort : folderSort;
+  const setSort = current.virtual ? setCollectionSort : setFolderSort;
+  const query = props.externalSearch ? '' : search.trim().toLocaleLowerCase();
+  const items = React.useMemo(
+    () =>
+      query
+        ? (current.children?.filter((item) => item.name.toLocaleLowerCase().includes(query)) ?? [])
+        : (current.children ?? []),
+    [current, query],
+  );
+  const selectedPath = filePath(items, selection);
+  const first = mode === 'gallery' && !selectedPath.length ? sortFiles(items, sort)[0] : undefined;
+  const branch = first ? [first] : selectedPath;
+  const parents = branch[0]?.ancestors ?? (current.virtual ? [] : path);
+  const selected = branch.at(-1);
+  const focus = selected ?? null;
+  const navigate = (id: string, direction?: 'back' | 'forward') => {
+    const next = resolve(id).at(-1);
+    if (!props.directoryPath && !next?.children) return;
+    if (current.id !== id) {
+      remember(({ back, forward }) =>
+        direction === 'back'
+          ? { back: back.slice(0, -1), forward: [...forward, current.id] }
+          : {
+              back: [...back, current.id],
+              forward: direction === 'forward' ? forward.slice(0, -1) : [],
+            },
+      );
+      setLocation(id);
+    }
+    select(null);
+    setSearch('');
+  };
+  const open = (item: FileItem) => {
+    if (item.children) navigate(item.id);
+    else props.onOpen?.(item);
+  };
+  const travel = (direction: 'back' | 'forward') => {
+    const id = history[direction].at(-1);
+    return id ? () => navigate(id, direction) : undefined;
+  };
+  const controls = windowControls ? <WindowControls {...windowControls} /> : null;
+  const actions = (item: FileItem | null): MenuEntry[] => [
+    ...(item ? [{ label: 'Open', onSelect: () => open(item) }] : []),
+    ...(menu?.(item, current) ?? []),
+    ...(item || menu ? ['separator' as const] : []),
+    { label: 'Sort By', submenu: fileSortMenu(sort, setSort) },
+  ];
+  const choose = (id: string | null) => {
+    select(id);
+    const next = filePath(items, id).at(-1);
+    if (mode === 'columns' && next?.children) props.onExpand?.(next);
+  };
+  return (
+    <SidebarLayout
+      height={height}
+      style={{ selectNone: true, ...style }}
+      sidebar={
+        locations
+          ? {
+              sections: locations,
+              ariaLabel: 'File locations',
+              width: props.sidebarWidth,
+              header: controls,
+              selection: current.id,
+              onSelectionChange: navigate,
+              backdrop: props.backdrop,
+            }
+          : undefined
+      }
+      toolbar={(trigger) => (
+        <FileToolbar
+          leading={locations ? trigger : controls}
+          title={mode === 'columns' && selected?.children ? selected.name : current.name}
+          mode={mode}
+          onModeChange={(next) => {
+            setMode(next);
+            if (next === 'columns' && selected?.children) props.onExpand?.(selected);
+          }}
+          onBack={travel('back')}
+          onForward={travel('forward')}
+          sort={sort}
+          onSortChange={setSort}
+          search={search}
+          onSearchChange={(value) => {
+            setSearch(value);
+            select(null);
+          }}
+          actions={menu?.(focus, current)}
+          hasSelection={!!selected}
+          onShare={props.onShare ? () => selected && props.onShare?.(selected) : undefined}
+          onTag={props.onTag ? () => selected && props.onTag?.(selected) : undefined}
+        />
+      )}
+    >
+      {banner?.(current)}
+      <FileView
+        key={current.id}
+        items={items}
+        onTag={props.onTag}
+        collection={current.virtual}
+        mode={mode}
+        sort={sort}
+        onSortChange={setSort}
+        selection={selected?.id ?? null}
+        onSelectionChange={choose}
+        onExpand={props.onExpand}
+        onFileKeyDown={props.onFileKeyDown}
+        onOpen={open}
+        menu={actions}
+        preview={preview}
+        empty={
+          query ? (
+            <Box paddingPx={24}>
+              <Text tone="secondary">No matching files</Text>
+            </Box>
+          ) : (
+            props.empty
+          )
+        }
+      />
+      <FilePathBar items={[...parents, ...branch]} onOpen={open} />
+    </SidebarLayout>
+  );
+}

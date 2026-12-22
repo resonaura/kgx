@@ -6,6 +6,7 @@
  */
 
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import type { RenderContext } from '@kgx/host';
 import type { HostPopoverProps } from '@kgx/host';
 import { compileStyleToReactCss } from './react-dom.js';
@@ -141,7 +142,15 @@ export function DomPopover({
     align = 'start',
     onOpenChange,
     portal,
+    anchorPoint,
   } = props;
+  // The first, hidden measure stays inline for server rendering. Observe the new surface
+  // again after the portal mounts so a different submenu height also repositions the menu.
+  const bodyLayer =
+    !portal &&
+    !!(props.viewportLayer || anchorPoint) &&
+    coords !== null &&
+    typeof document !== 'undefined';
   const resolvedPlacementRef = React.useRef(props.onResolvedPlacementChange);
   resolvedPlacementRef.current = props.onResolvedPlacementChange;
   const lastReportedPlacementRef = React.useRef<'top' | 'bottom' | 'left' | 'right' | null>(null);
@@ -158,7 +167,17 @@ export function DomPopover({
       if (!anchorEl || !surfaceEl || typeof window === 'undefined') return;
       const surfaceRect = surfaceEl.getBoundingClientRect();
       const next = computePopoverPosition({
-        anchor: anchorEl.getBoundingClientRect(),
+        anchor: anchorPoint
+          ? {
+              left: anchorPoint.x,
+              right: anchorPoint.x,
+              top: anchorPoint.y,
+              bottom: anchorPoint.y,
+              width: 0,
+              height: 0,
+            }
+          : anchorEl.getBoundingClientRect(),
+        gap: anchorPoint ? 0 : undefined,
         surface: {
           width: surfaceEl.offsetWidth || surfaceRect.width,
           height: surfaceEl.offsetHeight || surfaceRect.height,
@@ -200,7 +219,7 @@ export function DomPopover({
       window.visualViewport?.removeEventListener('resize', updatePosition);
       ro?.disconnect();
     };
-  }, [open, placement, placementStrategy, align]);
+  }, [open, placement, placementStrategy, align, anchorPoint, bodyLayer]);
 
   React.useEffect(() => {
     if (!open || closing || typeof document === 'undefined') return undefined;
@@ -268,7 +287,14 @@ export function DomPopover({
   return (
     <div ref={anchorRef} data-kgx-kind="popover-anchor" style={anchorCss}>
       {props.trigger}
-      {surfaceElement ? (portal ? portal(surfaceElement) : surfaceElement) : null}
+      {/* A glass/transform ancestor establishes a containing block even for fixed descendants. */}
+      {surfaceElement
+        ? portal
+          ? portal(surfaceElement)
+          : bodyLayer
+            ? createPortal(surfaceElement, document.body)
+            : surfaceElement
+        : null}
     </div>
   );
 }

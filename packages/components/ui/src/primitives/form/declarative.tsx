@@ -20,7 +20,9 @@ import { ToggleButton } from '../kit/button/toggle.js';
 import { KgxSwitch } from '../kit/switch.js';
 import { SegmentedControl } from '../kit/segments.js';
 import { Select as KitSelect } from '../kit/select.js';
-import { useControllable } from '../kit/controllable.js';
+import type { ControlSize } from '../../tokens/controls.js';
+import { LabeledContent } from '../layout/stacks.js';
+import { useControllable, usePlatformControlSize } from '../kit/controllable.js';
 import { RadioGroup } from './radio.js';
 import { KgxTextArea } from '../feedback.js';
 import { normalizeSystemIcon, useFormStyle } from '../layout/style-context.js';
@@ -36,6 +38,9 @@ export function Toggle({
   defaultOn = false,
   onChange,
   onIsOnChange,
+  size,
+  controlSize,
+  description,
   toggleStyle = 'switch',
   isDisabled = false,
   icon,
@@ -48,6 +53,9 @@ export function Toggle({
   readonly defaultOn?: boolean;
   readonly onChange?: (isOn: boolean) => void;
   readonly onIsOnChange?: (isOn: boolean) => void;
+  readonly size?: ControlSize;
+  readonly controlSize?: ControlSize;
+  readonly description?: React.ReactNode;
   readonly toggleStyle?: ToggleStyle;
   readonly isDisabled?: boolean;
   readonly icon?: IconSource;
@@ -80,6 +88,7 @@ export function Toggle({
     return (
       <ToggleButton
         id={id}
+        size={size ?? controlSize}
         isSelected={checked}
         isDisabled={isDisabled}
         onChange={setChecked}
@@ -93,18 +102,37 @@ export function Toggle({
       </ToggleButton>
     );
   }
+  const control = (
+    <KgxSwitch
+      id={id}
+      size={size ?? controlSize}
+      aria-label={typeof label === 'string' ? label : undefined}
+      checked={checked}
+      disabled={isDisabled}
+      onChange={setChecked}
+      className={label === undefined ? className : undefined}
+      style={label === undefined ? style : undefined}
+    />
+  );
+  if (label === undefined) return control;
   return (
-    <Row align="center" justify="between" gapPx={10} className={className} style={style}>
-      {label !== undefined &&
-        (typeof label === 'string' || typeof label === 'number' ? (
-          <Text size={13.5} tone={isDisabled ? 'muted' : 'primary'}>
-            {label}
-          </Text>
-        ) : (
+    <LabeledContent
+      label={
+        icon === undefined ? (
           label
-        ))}
-      <KgxSwitch id={id} checked={checked} disabled={isDisabled} onChange={setChecked} />
-    </Row>
+        ) : (
+          <Row gapPx={6} align="center">
+            <KgxIcon icon={normalizeSystemIcon(icon)} size={14} />
+            {typeof label === 'string' ? <Text size={13}>{label}</Text> : label}
+          </Row>
+        )
+      }
+      description={description}
+      className={className}
+      style={style}
+    >
+      {control}
+    </LabeledContent>
   );
 }
 
@@ -126,6 +154,9 @@ export function Picker<T extends string = string>({
   defaultSelection,
   onChange,
   onSelectionChange,
+  size,
+  controlSize,
+  description,
   pickerStyle = 'menu',
   disabled = false,
   className,
@@ -138,12 +169,16 @@ export function Picker<T extends string = string>({
   readonly defaultSelection?: T;
   readonly onChange?: (value: T) => void;
   readonly onSelectionChange?: (value: T) => void;
+  readonly size?: ControlSize;
+  readonly controlSize?: ControlSize;
+  readonly description?: React.ReactNode;
   readonly pickerStyle?: PickerStyle;
   readonly disabled?: boolean;
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
   const formStyle = useFormStyle();
+  const resolvedSize = usePlatformControlSize(size ?? controlSize);
   const emit = React.useCallback(
     (next: T) => {
       onChange?.(next);
@@ -151,7 +186,8 @@ export function Picker<T extends string = string>({
     },
     [onChange, onSelectionChange],
   );
-  const initial = defaultSelection ?? options[0]?.value ?? ('' as T);
+  const initial =
+    defaultSelection ?? options.find((option) => !option.disabled)?.value ?? ('' as T);
   const [val, setVal] = useControllable<T>(controlled, initial, emit);
 
   const renderControl = () => {
@@ -186,6 +222,7 @@ export function Picker<T extends string = string>({
     if (pickerStyle === 'segmented') {
       return (
         <SegmentedControl<T>
+          size={size ?? controlSize}
           id={id}
           aria-label={label}
           value={val}
@@ -221,8 +258,9 @@ export function Picker<T extends string = string>({
         id={id}
         aria-label={label}
         value={val}
+        size={resolvedSize}
         disabled={disabled}
-        items={options.map((o) => ({ value: o.value, label: o.label, disabled: o.disabled }))}
+        items={options}
         onChange={setVal}
         className={className}
         style={style}
@@ -234,12 +272,13 @@ export function Picker<T extends string = string>({
 
   if (pickerStyle === 'menu' && (formStyle === 'grouped' || formStyle === 'columns')) {
     return (
-      <Row align="center" justify="between" gapPx={12} style={{ layout: { width: pct(100) } }}>
-        <Text size={13.5} weight={500} tone={disabled ? 'muted' : 'primary'}>
-          {label}
-        </Text>
-        <Box style={{ layout: { minWidth: px(140) } }}>{renderControl()}</Box>
-      </Row>
+      <LabeledContent label={label} description={description}>
+        <Box
+          style={{ layout: { minWidth: resolvedSize === 'sm' ? px(0) : px(140), flexShrink: 1 } }}
+        >
+          {renderControl()}
+        </Box>
+      </LabeledContent>
     );
   }
 

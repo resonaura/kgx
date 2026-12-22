@@ -145,7 +145,7 @@ export function PhotosPicker({
                   cursor: 'pointer',
                 }}
               >
-                <KgxIcon name="x" size={12} />
+                <KgxIcon name="close" size={12} />
               </Pressable>
             </Row>
           ))}

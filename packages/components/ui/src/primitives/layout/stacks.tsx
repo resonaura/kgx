@@ -22,6 +22,7 @@ import {
   DisclosureTrigger,
 } from '../navigation/disclosure.js';
 import { Separator } from './separator.js';
+import { usePlatformControlSize } from '../kit/controllable.js';
 import { useFormStyle } from './style-context.js';
 
 export type HorizontalAlignment = 'leading' | 'center' | 'trailing';
@@ -269,12 +270,18 @@ export function Section({
 }): React.ReactElement {
   const { theme } = useKgxUi();
   const formStyle = useFormStyle();
+  const compact = usePlatformControlSize() === 'sm' && formStyle === 'grouped';
   const isGrouped = formStyle === 'grouped' || formStyle === 'columns' || formStyle === 'automatic';
   const sectionBorder: BorderSpec = { width: 1, style: 'solid', color: colorToken('borderSubtle') };
 
   const renderHeaderLabel = () =>
     typeof header === 'string' || typeof header === 'number' ? (
-      <Text size={11.5} weight={600} tone="muted" style={{ typography: { letterSpacing: 0.4 } }}>
+      <Text
+        size={compact ? 13 : 11.5}
+        weight={600}
+        tone={compact ? 'primary' : 'muted'}
+        style={{ typography: { letterSpacing: compact ? 0 : 0.4 } }}
+      >
         {header}
       </Text>
     ) : (
@@ -287,13 +294,28 @@ export function Section({
       {items.map((child, idx) => (
         <React.Fragment key={React.isValidElement(child) && child.key != null ? child.key : idx}>
           {idx > 0 && isGrouped && (
-            <Box style={{ layout: { width: pct(100), padding: insets(0, 0, 0, 14) } }}>
+            <Box
+              style={{
+                layout: { width: pct(100), padding: compact ? insets(0, 10) : insets(0, 0, 0, 14) },
+              }}
+            >
               <Separator />
             </Box>
           )}
           <Box
             style={{
-              layout: { width: pct(100), padding: isGrouped ? insets(10, 14) : insets(4, 0) },
+              layout: {
+                width: pct(100),
+                ...(compact
+                  ? {
+                      display: 'flex',
+                      direction: 'column',
+                      justifyContent: 'center',
+                      minHeight: px(37),
+                      padding: insets(6, 10),
+                    }
+                  : { padding: isGrouped ? insets(10, 14) : insets(4, 0) }),
+              },
             }}
           >
             {child}
@@ -308,8 +330,8 @@ export function Section({
       ? {
           layout: { width: pct(100), overflow: 'hidden' },
           material: new SolidMaterial(colorToken('surfaceSecondary')),
-          corners: corners(theme.palette.radii.card),
-          border: sectionBorder,
+          corners: corners(compact ? 12 : theme.palette.radii.card),
+          border: compact ? undefined : sectionBorder,
         }
       : { layout: { width: pct(100) } },
     style,
@@ -361,7 +383,9 @@ export function Section({
       style={{ layout: { width: pct(100) } }}
     >
       {header !== undefined && (
-        <Box style={{ layout: { padding: insets(0, 12) } }}>{renderHeaderLabel()}</Box>
+        <Box style={{ layout: { padding: insets(0, compact ? 10 : 12) } }}>
+          {renderHeaderLabel()}
+        </Box>
       )}
       <Box style={containerStyle}>{body}</Box>
       {footer !== undefined && (
@@ -384,21 +408,9 @@ export function ControlGroup({
   orientation = 'horizontal',
   size = 'md',
   isDisabled = false,
-  className,
-  style,
-  children,
+  ...rest
 }: ButtonGroupProps): React.ReactElement {
-  return (
-    <ButtonGroup
-      orientation={orientation}
-      size={size}
-      isDisabled={isDisabled}
-      className={className}
-      style={style}
-    >
-      {children}
-    </ButtonGroup>
-  );
+  return <ButtonGroup {...rest} orientation={orientation} size={size} isDisabled={isDisabled} />;
 }
 
 /** Key-value preference row displaying a leading label alongside trailing interactive content. */
@@ -448,7 +460,7 @@ export function LabeledContent({
         style={
           isColumns
             ? { layout: { width: px(160), flexShrink: 0, alignItems: 'end' } }
-            : { layout: { flexShrink: 0 } }
+            : { layout: { flexShrink: 1, minWidth: px(0) } }
         }
       >
         {typeof label === 'string' || typeof label === 'number' ? (
@@ -471,7 +483,14 @@ export function LabeledContent({
         align="center"
         justify="end"
         gapPx={8}
-        style={{ layout: { flexGrow: isColumns ? 1 : 0, flexShrink: 1 } }}
+        style={{
+          layout: {
+            flexGrow: isColumns ? 1 : 0,
+            flexShrink: isColumns ? 1 : 0,
+            maxWidth: pct(70),
+            minWidth: px(0),
+          },
+        }}
       >
         {trailing}
       </Row>

@@ -1,15 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { useState } from 'react';
 import {
-  Check,
-  Command as CommandIcon,
-  LayoutDashboard,
-  Moon,
-  Palette,
-  Plus,
-  Terminal,
-} from 'lucide-react';
-import {
   Accordion,
   Autocomplete,
   Breadcrumbs,
@@ -348,24 +339,24 @@ export const navOverlaysCategory: Category = {
         <Command defaultOpen={false}>
           <Command.InputGroup>
             <Command.InputGroup.Prefix>
-              <KgxIcon icon={CommandIcon} size={14} />
+              <KgxIcon name="command" size={14} />
             </Command.InputGroup.Prefix>
             <Command.InputGroup.Input placeholder="Search commands..." />
           </Command.InputGroup>
           <Command.List>
             <Command.Group heading="Appearance">
               <Command.Item id="theme">
-                <KgxIcon icon={Palette} size={14} />
+                <KgxIcon name="palette" size={14} />
                 Switch Theme Family
               </Command.Item>
               <Command.Item id="dark">
-                <KgxIcon icon={Moon} size={14} />
+                <KgxIcon name="moon" size={14} />
                 Toggle Dark Mode
               </Command.Item>
             </Command.Group>
             <Command.Group heading="Developer">
               <Command.Item id="logs">
-                <KgxIcon icon={Terminal} size={14} />
+                <KgxIcon name="terminal" size={14} />
                 Open Runtime Logs
               </Command.Item>
             </Command.Group>
@@ -381,7 +372,7 @@ export const navOverlaysCategory: Category = {
         <Navbar>
           <Navbar.Brand>
             <Row gapPx={8} align="center">
-              <KgxIcon icon={LayoutDashboard} size={16} />
+              <KgxIcon name="layout-grid" size={16} />
               <Text weight={700}>KazumiGX</Text>
             </Row>
           </Navbar.Brand>
@@ -397,7 +388,7 @@ export const navOverlaysCategory: Category = {
             </Navbar.Item>
           </Navbar.Content>
           <Navbar.Content justify="end">
-            <Button size="sm" variant="primary" icon={<KgxIcon icon={Plus} size={14} />}>
+            <Button size="sm" variant="primary" icon={<KgxIcon name="plus" size={14} />}>
               New View
             </Button>
           </Navbar.Content>
@@ -426,7 +417,7 @@ export const navOverlaysCategory: Category = {
         <Stepper defaultStep={1}>
           <Stepper.Step>
             <Stepper.Indicator>
-              <KgxIcon icon={Check} size={12} />
+              <KgxIcon name="check" size={12} />
             </Stepper.Indicator>
             <Stepper.Title>Select Theme</Stepper.Title>
           </Stepper.Step>

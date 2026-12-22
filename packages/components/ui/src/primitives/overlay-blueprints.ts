@@ -71,6 +71,7 @@ export interface SelectBlueprintOption {
 }
 
 export interface SelectBlueprintProps {
+  readonly size?: 'sm' | 'md' | 'lg';
   readonly id?: string;
   readonly value: string;
   readonly options: readonly SelectBlueprintOption[];
@@ -99,7 +100,10 @@ export class SelectBlueprint implements UiComponent<SelectBlueprintProps> {
           if (typeof next === 'string') props.onChange?.(next);
         },
       },
-      style: props.style,
+      style: mergeStyleSpecs(
+        { layout: { height: px(props.size === 'lg' ? 40 : props.size === 'md' ? 32 : 24) } },
+        props.style,
+      ),
     });
   }
 }

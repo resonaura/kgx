@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { useState } from 'react';
-import { Bell, Settings } from 'lucide-react';
 import {
   AppLayout,
   Button,
@@ -125,7 +124,7 @@ export const extraNavSpecimens: readonly Specimen[] = [
           }
         >
           <Row gapPx={8} align="center">
-            <KgxIcon icon={Settings} size={15} />
+            <KgxIcon name="settings" size={15} />
             <Text size={13.5}>Main application workspace frame</Text>
           </Row>
         </AppLayout>
@@ -140,7 +139,7 @@ export const extraNavSpecimens: readonly Specimen[] = [
       <Sidebar.Pages defaultValue="alerts">
         <Sidebar.Page value="alerts">
           <Row gapPx={8} align="center">
-            <KgxIcon icon={Bell} size={15} />
+            <KgxIcon name="bell" size={15} />
             <Text size={13.5} weight={600}>
               Active Page: System Alerts
             </Text>

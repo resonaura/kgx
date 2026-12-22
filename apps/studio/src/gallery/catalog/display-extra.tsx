@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { useState } from 'react';
+import { px } from '@kgx/ir';
 import {
   AngularGradient,
   AsyncImage,
@@ -40,8 +41,10 @@ import {
   UnevenRoundedRectangle,
   VStack,
   type IconPackId,
+  type IconPackOptions,
   type SemanticIconName,
 } from '@kgx/ui';
+import { IconPackOptionFields } from '../../icons.js';
 import type { Specimen } from '../types.js';
 
 export const extraDisplaySpecimens: readonly Specimen[] = [
@@ -377,6 +380,8 @@ const PREVIEW_ICONS: readonly SemanticIconName[] = [
 
 function IconPackSpecimen() {
   const [pack, setPack] = useState<IconPackId>('material-symbols');
+  const [optionsByPack, setOptionsByPack] = useState<Readonly<Record<string, IconPackOptions>>>({});
+  const iconOptions = optionsByPack[pack];
   return (
     <Stack gapPx={12}>
       <Row gapPx={10} align="center" wrap>
@@ -395,7 +400,14 @@ function IconPackSpecimen() {
           color="accent"
         >{`${ICON_PACK_OPTIONS.length} built-in libraries`}</Chip>
       </Row>
-      <KgxIconProvider iconPack={pack}>
+      <Stack gapPx={8} style={{ layout: { maxWidth: px(300) } }}>
+        <IconPackOptionFields
+          iconPack={pack}
+          iconOptions={iconOptions}
+          onIconOptionsChange={(next) => setOptionsByPack((prev) => ({ ...prev, [pack]: next }))}
+        />
+      </Stack>
+      <KgxIconProvider iconPack={pack} iconOptions={iconOptions}>
         <Grid columns={6} gapPx={8}>
           {PREVIEW_ICONS.map((iconName) => (
             <Row key={iconName} gapPx={6} align="center">

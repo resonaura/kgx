@@ -1,45 +1,41 @@
-/*
- * KazumiGX.
- * Copyright © 2026 Andrii Vynohradov. All rights reserved.
- * Licensed under the Apache License, Version 2.0; see LICENSE.
- * SPDX-License-Identifier: Apache-2.0.
- */
-
+/* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { sliderContract } from '@kgx/contracts';
-import { useSkin } from '../../design/skin.js';
-import { colorToken, corners, pct, px, rgba, type ColorValue } from '@kgx/ir';
-import { SolidMaterial } from '@kgx/ir';
-import type { UiStyleSpec } from '@kgx/ir';
 import type { HostMotionLayerHandle } from '@kgx/host';
+import {
+  colorToken,
+  corners,
+  pct,
+  px,
+  SolidMaterial,
+  type ColorValue,
+  type UiStyleSpec,
+} from '@kgx/ir';
+import { useSkin } from '../../design/skin.js';
 import { sliderStyles } from '../../styles/controls.js';
 import { composeStyles } from '../../styles/sheet.js';
-import {
-  createLensMaterial,
-  SLIDER_SIZES,
-  THUMB_SHADOWS,
-  type ControlSize,
-} from '../../tokens/controls.js';
-import { useKgxStyles, useKgxUi } from '../context.js';
+import { SLIDER_SIZES, type ControlSize } from '../../tokens/controls.js';
+import { useKgxStyles } from '../context.js';
 import { Box, RangeInput, Row, Text } from '../elements.js';
-import { useControlSize, useControllable } from './controllable.js';
-import { LensOverlay, useLensController } from './lens-overlay.js';
-import { createSpring, type Spring } from './spring.js';
+import { SliderHandle } from './slider/handle.js';
+import { sliderTicks, type SliderScale, type SliderScaleProps } from './slider/scale.js';
+import { SliderTicks } from './slider/ticks.js';
 
-export interface SliderProps {
+export interface SliderProps extends SliderScaleProps {
   readonly id?: string;
   readonly value?: number;
   readonly defaultValue?: number;
-  readonly min?: number;
-  readonly max?: number;
-  readonly step?: number;
   readonly size?: ControlSize;
+  readonly controlSize?: ControlSize;
   readonly accentColor?: ColorValue;
   readonly disabled?: boolean;
-  readonly label?: string;
-  readonly valueLabel?: string;
-  readonly minLabel?: string;
-  readonly maxLabel?: string;
+  readonly label?: React.ReactNode;
+  readonly valueLabel?: React.ReactNode;
+  readonly minLabel?: React.ReactNode;
+  readonly maxLabel?: React.ReactNode;
+  readonly currentValueLabel?: React.ReactNode;
+  readonly minimumValueLabel?: React.ReactNode;
+  readonly maximumValueLabel?: React.ReactNode;
   readonly 'aria-label'?: string;
   readonly className?: string;
   readonly style?: UiStyleSpec;
@@ -48,178 +44,100 @@ export interface SliderProps {
   readonly onChangeEnd?: (value: number) => void;
 }
 
-const unit = (v: number): number => Math.min(1, Math.max(0, v));
+interface SurfaceProps extends Omit<
+  SliderProps,
+  'value' | 'defaultValue' | 'onChange' | 'onValueChange' | 'onChangeEnd'
+> {
+  readonly size: ControlSize;
+  readonly values: readonly number[];
+  readonly scale: SliderScale;
+  readonly updateAt: (index: number, value: number, commit: boolean) => void;
+}
 
-export function KgxSlider({
-  id,
-  value: valueProp,
-  defaultValue,
-  min = 0,
-  max = 100,
-  step = 1,
-  size: explicitSize,
-  accentColor,
-  disabled = false,
-  label,
-  valueLabel,
-  minLabel,
-  maxLabel,
-  'aria-label': ariaLabel,
-  className,
-  style,
-  onChange,
-  onValueChange,
-  onChangeEnd,
-}: SliderProps): React.ReactElement {
-  const ctx = useKgxUi();
-  const skin = useSkin(sliderContract.name);
-  const size = useControlSize(explicitSize, 'md');
-  const dim = SLIDER_SIZES[size];
-
-  const emitChange = React.useCallback(
-    (next: number) => {
-      onChange?.(next);
-      onValueChange?.(next);
-    },
-    [onChange, onValueChange],
+function caption(node: React.ReactNode, style: UiStyleSpec) {
+  return typeof node === 'string' || typeof node === 'number' ? (
+    <Text style={style}>{node}</Text>
+  ) : (
+    node
   );
+}
 
-  const [rawValue, setValue] = useControllable(valueProp, defaultValue ?? min, emitChange);
-  const clamped = Math.max(min, Math.min(max, rawValue));
-  const progress = max > min ? unit((clamped - min) / (max - min)) : 0;
-  const ratioPct = progress * 100;
-  const styles = useKgxStyles(sliderStyles, { ratioPct, disabled, size, accentColor });
-
-  const [trackWidth, setTrackWidth] = React.useState(0);
-
+/** Shared horizontal geometry and optics. Every handle keeps its own focusable host input. */
+export function SliderSurface(props: SurfaceProps) {
+  const {
+    id,
+    scale,
+    values,
+    updateAt,
+    disabled,
+    size,
+    accentColor,
+    label,
+    className,
+    style,
+    onEditingChanged,
+  } = props;
+  const { min, max, step, start, end, ratio } = scale;
+  const skin = useSkin(sliderContract.name);
+  const dim = SLIDER_SIZES[size];
+  const [width, setWidth] = React.useState(0);
+  const [held, setHeld] = React.useState<number | null>(null);
   const railLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
-  const thumbLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
-  const lensController = useLensController();
-
-  const liftStateRef = React.useRef({ lift: 0, held: false });
-  const liftSpringRef = React.useRef<Spring | null>(null);
-  const reducedRef = React.useRef(ctx.viewport.reducedMotion);
-  reducedRef.current = ctx.viewport.reducedMotion;
-
-  const metricsRef = React.useRef({ dim, trackWidth, progress });
-  metricsRef.current = { dim, trackWidth, progress };
-
-  const computeThumbGeometry = React.useCallback(() => {
-    const { dim: d, trackWidth: tw, progress: prog } = metricsRef.current;
-    const cur = liftStateRef.current;
-    const liftClamped = unit(cur.lift);
-    const scale = 0.6 + 0.4 * Math.max(0, cur.lift);
-    const w = Number((d.thumbBoxWidth * scale).toFixed(2));
-    const h = Number((d.thumbBoxHeight * scale).toFixed(2));
-    const top = Number(((d.height - h) * 0.5).toFixed(2));
-    const hasMeasure = tw > d.thumbWidth;
-    const travelPx = hasMeasure ? (tw - d.thumbWidth) * prog : 0;
-    const centerX = d.thumbWidth * 0.5 + travelPx;
-    const left = hasMeasure ? Number((centerX - w * 0.5).toFixed(2)) : undefined;
-    return { left, top, width: w, height: h, liftClamped, scale, hasMeasure, prog };
-  }, []);
-
-  const syncCompositor = React.useCallback(() => {
-    const cur = liftStateRef.current;
-    const d = metricsRef.current.dim;
-    const g = computeThumbGeometry();
-    const railScaleY =
-      (d.trackHeight + (d.magnifiedTrackHeight - d.trackHeight) * g.liftClamped) / d.trackHeight;
-    railLayerRef.current?.set({ scaleY: railScaleY });
-    thumbLayerRef.current?.set({
-      ...(g.left !== undefined ? { left: g.left, x: 0 } : { x: -(g.width * g.prog) }),
-      top: g.top,
-      width: g.width,
-      height: g.height,
-      opacity: 1 - 0.9 * g.liftClamped,
-    });
-    if (lensController.isActive && g.left !== undefined) {
-      lensController.update({
-        left: g.left,
-        top: g.top,
-        width: g.width,
-        height: g.height,
-        opacity: g.liftClamped,
-      });
-    }
-    if (!cur.held && lensController.isActive && cur.lift <= 0.008) {
-      lensController.hide();
-      railLayerRef.current?.settle?.();
-    }
-  }, [computeThumbGeometry, lensController]);
-
-  const prevSliderSyncRef = React.useRef({ progress, trackWidth });
-  React.useLayoutEffect(() => {
-    const prev = prevSliderSyncRef.current;
-    if (prev.progress === progress && prev.trackWidth === trackWidth) return;
-    prevSliderSyncRef.current = { progress, trackWidth };
-    syncCompositor();
-  }, [progress, syncCompositor, trackWidth]);
+  const ticks = sliderTicks(props, scale);
+  const current = props.currentValueLabel ?? props.valueLabel;
+  const minimum = props.minimumValueLabel ?? props.minLabel;
+  const maximum = props.maximumValueLabel ?? props.maxLabel;
+  const first = values[0] ?? min;
+  const last = values.at(-1) ?? first;
+  const range = values.length > 1;
+  const styles = useKgxStyles(sliderStyles, {
+    ratioPct: ratio(last) * 100,
+    disabled,
+    size,
+    accentColor,
+  });
+  const measured = width > dim.thumbWidth;
+  const half = dim.thumbWidth / 2;
+  const travel = Math.max(0, width - dim.thumbWidth);
+  const center = (value: number) => half + travel * ratio(value);
+  const origin = range ? first : scale.clamp(props.neutralValue ?? min);
+  const left = Math.min(origin, last);
+  const right = Math.max(origin, last);
+  const trackTop = (dim.height - dim.trackHeight) / 2;
+  const tickTop = trackTop + dim.trackHeight + 3;
+  const height = ticks.length
+    ? Math.max(dim.height, tickTop + (ticks.some((t) => t.label != null) ? 17 : 2))
+    : dim.height;
+  const name = props['aria-label'] ?? (typeof label === 'string' ? label : 'Slider');
+  const fillEdge = (v: number) => (v === min ? 0 : v === max ? width : center(v));
+  const inset = (v: number) => (measured ? px(center(v)) : pct(ratio(v) * 100));
 
   React.useEffect(() => {
-    const spring = createSpring(
-      0,
-      2000,
-      80,
-      (amount) => {
-        liftStateRef.current.lift = amount;
-        syncCompositor();
-      },
-      () => reducedRef.current,
-    );
-    liftSpringRef.current = spring;
-    return () => {
-      liftSpringRef.current = null;
-      spring.stop();
-    };
-  }, [syncCompositor]);
-
-  const lensMaterial = React.useMemo(
-    () =>
-      createLensMaterial(ctx.theme, {
-        refractionStrength: 24,
-        chromaticDispersion: 0.85,
-        blurRadius: 0,
-      }),
-    [ctx.theme],
-  );
-
-  const activeFill = accentColor ?? colorToken('controlAccent');
-  const railTop = Number(((dim.height - dim.trackHeight) / 2).toFixed(2));
-  const halfVisualThumb = dim.thumbWidth / 2;
-  const measured = trackWidth > dim.thumbWidth;
-  const travelRange = measured ? trackWidth - dim.thumbWidth : 0;
-  const travelPx = travelRange * progress;
-  const fillPx = measured
-    ? Number(
-        Math.min(
-          trackWidth,
-          Math.max(
-            0,
-            travelPx +
-              Math.min(halfVisualThumb, travelPx * 4) +
-              Math.max(0, halfVisualThumb - (travelRange - travelPx) * 4),
-          ),
-        ).toFixed(2),
-      )
-    : 0;
-  const initGeom = computeThumbGeometry();
+    if (disabled && held !== null) {
+      setHeld(null);
+      onEditingChanged?.(false);
+    }
+  }, [disabled, held, onEditingChanged]);
 
   return (
-    <Box id={id} className={className} style={composeStyles(styles.root, style)}>
-      {(label || valueLabel) && (
+    <Box
+      id={id}
+      className={className}
+      style={composeStyles(styles.root, size === 'sm' && { layout: { gap: px(2) } }, style)}
+    >
+      {(label != null || current != null) && (
         <Row style={styles.header}>
-          {label ? <Text style={styles.label}>{label}</Text> : <Box />}
-          {valueLabel && <Text style={styles.valueLabel}>{valueLabel}</Text>}
+          {caption(label, styles.label) ?? <Box />}
+          {caption(current, styles.valueLabel)}
         </Row>
       )}
-
       <Box
-        style={composeStyles(styles.trackHost, { layout: { contain: 'layout style' } })}
+        style={composeStyles(styles.trackHost, {
+          layout: { height: px(height), contain: 'layout style' },
+          selectNone: range || measured || undefined,
+        })}
         onLayout={(next) => {
-          if (next.width > 0 && Math.abs(next.width - trackWidth) > 0.5) {
-            setTrackWidth(next.width);
-          }
+          if (next.width > 0 && Math.abs(next.width - width) > 0.25) setWidth(next.width);
         }}
       >
         <Box
@@ -229,7 +147,7 @@ export function KgxSlider({
           style={skin.style('rail', {
             layout: {
               position: 'absolute',
-              inset: { top: px(railTop), left: px(0), right: px(0) },
+              inset: { top: px(trackTop), left: px(0), right: px(0) },
               height: px(dim.trackHeight),
               overflow: 'hidden',
             },
@@ -242,97 +160,149 @@ export function KgxSlider({
             ariaHidden
             style={skin.style('fill', {
               layout: {
-                width: measured ? px(fillPx) : pct(ratioPct),
+                ...(left > min && {
+                  position: 'absolute' as const,
+                  inset: {
+                    left: measured ? px(fillEdge(left)) : pct(100 * ratio(left)),
+                    top: px(0),
+                  },
+                }),
+                width: measured
+                  ? px(fillEdge(right) - fillEdge(left))
+                  : pct(100 * (ratio(right) - ratio(left))),
                 height: pct(100),
               },
-              material: new SolidMaterial(activeFill),
+              material: new SolidMaterial(accentColor ?? colorToken('controlAccent')),
               corners: corners(999, 'round'),
               pointerEvents: 'none',
             })}
           />
+          {start > min && (
+            <Box
+              style={{
+                layout: {
+                  position: 'absolute',
+                  inset: {
+                    left: px(0),
+                    right: inset(max - (start - min)),
+                    top: px(0),
+                    bottom: px(0),
+                  },
+                },
+                material: new SolidMaterial(colorToken('surfaceSecondary')),
+                opacity: 0.6,
+              }}
+            />
+          )}
+          {end < max && (
+            <Box
+              style={{
+                layout: {
+                  position: 'absolute',
+                  inset: { left: inset(end), right: px(0), top: px(0), bottom: px(0) },
+                },
+                material: new SolidMaterial(colorToken('surfaceSecondary')),
+                opacity: 0.6,
+              }}
+            />
+          )}
         </Box>
-
-        <Box
-          id={id ? `${id}-thumb` : undefined}
-          ariaHidden
-          motionLayer={{
-            ...(initGeom.left !== undefined
-              ? { left: initGeom.left, x: 0 }
-              : { x: -(initGeom.width * progress) }),
-            top: initGeom.top,
-            width: initGeom.width,
-            height: initGeom.height,
-            opacity: 1 - 0.9 * initGeom.liftClamped,
-          }}
-          motionLayerRef={thumbLayerRef}
-          style={skin.style('thumb', {
-            layout: {
-              position: 'absolute',
-              inset: {
-                top: px(0),
-                left: measured ? px(0) : pct(ratioPct),
-              },
-            },
-            material: new SolidMaterial(rgba(255, 255, 255, 1)),
-            corners: corners(999, 'round'),
-            ...(ctx.theme.mode === 'light'
-              ? { border: { width: 0.5, style: 'solid', color: rgba(0, 0, 0, 0.08) } }
-              : {}),
-            shadows: THUMB_SHADOWS,
-            pointerEvents: 'none',
-          })}
-        />
-
-        <LensOverlay
-          controller={lensController}
-          enabled={measured && !ctx.viewport.reducedTransparency && skin.enabled('decoration')}
-          material={lensMaterial}
-          corners={corners(999, 'round')}
-          shadows={THUMB_SHADOWS}
-          rimRadiusPx={Math.round(dim.thumbBoxHeight / 2)}
-          rimOpacity={0.94}
-        />
-
-        <RangeInput
-          id={id ? `${id}-input` : undefined}
-          ariaLabel={ariaLabel ?? label}
-          min={min}
-          max={max}
-          step={step}
-          value={clamped}
-          disabled={disabled}
-          onPressStart={() => {
-            if (disabled) return;
-            liftStateRef.current.held = true;
-            const g = computeThumbGeometry();
-            if (g.left !== undefined) {
-              lensController.show({
-                left: g.left,
-                top: g.top,
-                width: g.width,
-                height: g.height,
-                opacity: g.liftClamped,
-              });
-            }
-            liftSpringRef.current?.set(1);
-          }}
-          onPressEnd={() => {
-            liftStateRef.current.held = false;
-            liftSpringRef.current?.set(0);
-          }}
-          onChange={setValue}
-          onChangeEnd={onChangeEnd}
-        />
+        {ticks.length > 0 && (
+          <SliderTicks
+            ticks={ticks}
+            width={width}
+            scale={scale}
+            top={tickTop}
+            inset={half}
+            segmented={props.segmented}
+            trackHeight={dim.trackHeight}
+          />
+        )}
+        {values.map((value, i) => (
+          <SliderHandle
+            key={i}
+            id={id ? id + '-thumb' + (range ? '-' + i : '') : undefined}
+            size={size}
+            progress={ratio(value)}
+            held={i === held}
+            trackWidth={width}
+            railLayerRef={railLayerRef}
+          />
+        ))}
+        {values.map((value, i) => {
+          const prev = values[i - 1];
+          const next = values[i + 1];
+          const low = prev ?? start;
+          const high = next ?? end;
+          const input = (
+            <RangeInput
+              id={id ? id + '-input' + (range ? '-' + i : '') : undefined}
+              ariaLabel={
+                range
+                  ? name + ' ' + (i === 0 ? 'minimum' : i === values.length - 1 ? 'maximum' : i + 1)
+                  : name
+              }
+              min={low}
+              max={high}
+              value={value}
+              step={step}
+              thumbInset={half}
+              disabled={disabled}
+              onPressStart={() => {
+                setHeld(i);
+                onEditingChanged?.(true);
+              }}
+              onPressEnd={() => {
+                setHeld(null);
+                onEditingChanged?.(false);
+              }}
+              onChange={(n) => updateAt(i, n, false)}
+              onChangeEnd={(n) => updateAt(i, n, true)}
+            />
+          );
+          if (!range && start === min && end === max)
+            return <React.Fragment key={i}>{input}</React.Fragment>;
+          // Clip at the midpoint, keeping the input's true bounds and pointer capture throughout a drag.
+          const clipLeft = !measured || prev === undefined ? 0 : (center(prev) + center(value)) / 2;
+          const clipRight =
+            !measured || next === undefined ? 0 : width - (center(value) + center(next)) / 2;
+          return (
+            <Box
+              key={i}
+              style={{
+                layout: {
+                  position: 'absolute',
+                  overflow: 'hidden',
+                  width: measured ? px(width - clipLeft - clipRight) : pct(100),
+                  height: pct(100),
+                  inset: { top: px(0), left: px(clipLeft) },
+                },
+              }}
+            >
+              <Box
+                style={{
+                  layout: {
+                    position: 'absolute',
+                    width: measured
+                      ? px(dim.thumbWidth + travel * (ratio(high) - ratio(low)))
+                      : pct(100),
+                    height: pct(100),
+                    inset: { top: px(0), left: px(travel * ratio(low) - clipLeft) },
+                  },
+                }}
+              >
+                {input}
+              </Box>
+            </Box>
+          );
+        })}
       </Box>
-
-      {(minLabel || maxLabel) && (
+      {(minimum != null || maximum != null) && (
         <Row style={styles.boundsRow}>
-          <Text style={styles.boundText}>{minLabel ?? ''}</Text>
-          <Text style={styles.boundText}>{maxLabel ?? ''}</Text>
+          {caption(minimum ?? '', styles.boundText)}
+          {caption(maximum ?? '', styles.boundText)}
         </Row>
       )}
     </Box>
   );
 }
-
-export const Slider = KgxSlider;

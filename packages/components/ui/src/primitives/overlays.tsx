@@ -1,4 +1,4 @@
-import { Select } from './kit/select.js';
+import { Select, type SelectFieldItem, type SelectFieldProps } from './kit/select.js';
 /*
  * KazumiGX.
  * Copyright © 2026 Andrii Vynohradov. All rights reserved.
@@ -400,15 +400,14 @@ export function KgxTextField({
   );
 }
 
-export interface KgxSelectOption<T extends string = string> {
-  readonly value: T;
-  readonly label: string;
-}
+export type KgxSelectOption<T extends string = string> = SelectFieldItem<T>;
 
 export interface KgxSelectProps<T extends string = string> {
   readonly id?: string;
   readonly value: T;
   readonly options: readonly KgxSelectOption<T>[];
+  readonly size?: SelectFieldProps<T>['size'];
+  readonly controlSize?: SelectFieldProps<T>['controlSize'];
   readonly label?: string;
   readonly disabled?: boolean;
   readonly required?: boolean;
@@ -422,6 +421,8 @@ export function KgxSelect<T extends string = string>({
   id,
   value,
   options,
+  size,
+  controlSize,
   label,
   disabled,
   required,
@@ -435,6 +436,7 @@ export function KgxSelect<T extends string = string>({
       id={id}
       value={value}
       items={options}
+      size={size ?? controlSize}
       disabled={disabled}
       required={required}
       aria-label={ariaLabel ?? label}

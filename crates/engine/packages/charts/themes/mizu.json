@@ -1226,6 +1226,20 @@
             "rimOpacity": 0.46,
             "rimOpacityHovered": 0.68
           },
+          "caret": {
+            "angle": 180,
+            "animation": "pulse",
+            "cycleMs": 2400,
+            "glowIntensity": 0.55,
+            "glowRadius": 6,
+            "hueSpan": -160,
+            "hueStart": 240,
+            "minOpacity": 0,
+            "periodMs": 1060,
+            "saturation": 0.85,
+            "variant": "plain",
+            "width": 2
+          },
           "control": {
             "lg": {
               "fontSize": 14,
@@ -1254,6 +1268,18 @@
           "rim": {
             "buttonGlass": 0.6,
             "buttonPlain": 0.42
+          },
+          "selection": {
+            "color": {
+              "rgba": [
+                228,
+                228,
+                228,
+                0.35
+              ],
+              "hex": "#e4e4e459",
+              "css": "rgba(228, 228, 228, 0.35)"
+            }
           }
         }
       }
@@ -2482,6 +2508,20 @@
             "rimOpacity": 0.46,
             "rimOpacityHovered": 0.68
           },
+          "caret": {
+            "angle": 180,
+            "animation": "pulse",
+            "cycleMs": 2400,
+            "glowIntensity": 0.55,
+            "glowRadius": 6,
+            "hueSpan": -160,
+            "hueStart": 240,
+            "minOpacity": 0,
+            "periodMs": 1060,
+            "saturation": 0.85,
+            "variant": "plain",
+            "width": 2
+          },
           "control": {
             "lg": {
               "fontSize": 14,
@@ -2510,6 +2550,18 @@
           "rim": {
             "buttonGlass": 0.6,
             "buttonPlain": 0.42
+          },
+          "selection": {
+            "color": {
+              "rgba": [
+                27,
+                27,
+                27,
+                0.35
+              ],
+              "hex": "#1b1b1b59",
+              "css": "rgba(27, 27, 27, 0.35)"
+            }
           }
         }
       }
@@ -3738,6 +3790,20 @@
             "rimOpacity": 0.46,
             "rimOpacityHovered": 0.68
           },
+          "caret": {
+            "angle": 180,
+            "animation": "pulse",
+            "cycleMs": 2400,
+            "glowIntensity": 0.55,
+            "glowRadius": 6,
+            "hueSpan": -160,
+            "hueStart": 240,
+            "minOpacity": 0,
+            "periodMs": 1060,
+            "saturation": 0.85,
+            "variant": "plain",
+            "width": 2
+          },
           "control": {
             "lg": {
               "fontSize": 14,
@@ -3766,6 +3832,18 @@
           "rim": {
             "buttonGlass": 0.6,
             "buttonPlain": 0.42
+          },
+          "selection": {
+            "color": {
+              "rgba": [
+                5,
+                174,
+                255,
+                0.35
+              ],
+              "hex": "#05aeff59",
+              "css": "rgba(5, 174, 255, 0.35)"
+            }
           }
         }
       }
@@ -4993,6 +5071,20 @@
             "rimOpacity": 0.46,
             "rimOpacityHovered": 0.68
           },
+          "caret": {
+            "angle": 180,
+            "animation": "pulse",
+            "cycleMs": 2400,
+            "glowIntensity": 0.55,
+            "glowRadius": 6,
+            "hueSpan": -160,
+            "hueStart": 240,
+            "minOpacity": 0,
+            "periodMs": 1060,
+            "saturation": 0.85,
+            "variant": "plain",
+            "width": 2
+          },
           "control": {
             "lg": {
               "fontSize": 14,
@@ -5021,6 +5113,18 @@
           "rim": {
             "buttonGlass": 0.6,
             "buttonPlain": 0.42
+          },
+          "selection": {
+            "color": {
+              "rgba": [
+                0,
+                117,
+                199,
+                0.35
+              ],
+              "hex": "#0075c759",
+              "css": "rgba(0, 117, 199, 0.35)"
+            }
           }
         }
       }
@@ -6249,6 +6353,20 @@
             "rimOpacity": 0.46,
             "rimOpacityHovered": 0.68
           },
+          "caret": {
+            "angle": 180,
+            "animation": "pulse",
+            "cycleMs": 2400,
+            "glowIntensity": 0.55,
+            "glowRadius": 6,
+            "hueSpan": -160,
+            "hueStart": 240,
+            "minOpacity": 0,
+            "periodMs": 1060,
+            "saturation": 0.85,
+            "variant": "plain",
+            "width": 2
+          },
           "control": {
             "lg": {
               "fontSize": 14,
@@ -6277,6 +6395,18 @@
           "rim": {
             "buttonGlass": 0.6,
             "buttonPlain": 0.42
+          },
+          "selection": {
+            "color": {
+              "rgba": [
+                232,
+                137,
+                74,
+                0.35
+              ],
+              "hex": "#e8894a59",
+              "css": "rgba(232, 137, 74, 0.35)"
+            }
           }
         }
       }
@@ -7504,6 +7634,20 @@
             "rimOpacity": 0.46,
             "rimOpacityHovered": 0.68
           },
+          "caret": {
+            "angle": 180,
+            "animation": "pulse",
+            "cycleMs": 2400,
+            "glowIntensity": 0.55,
+            "glowRadius": 6,
+            "hueSpan": -160,
+            "hueStart": 240,
+            "minOpacity": 0,
+            "periodMs": 1060,
+            "saturation": 0.85,
+            "variant": "plain",
+            "width": 2
+          },
           "control": {
             "lg": {
               "fontSize": 14,
@@ -7532,6 +7676,18 @@
           "rim": {
             "buttonGlass": 0.6,
             "buttonPlain": 0.42
+          },
+          "selection": {
+            "color": {
+              "rgba": [
+                171,
+                82,
+                0,
+                0.35
+              ],
+              "hex": "#ab520059",
+              "css": "rgba(171, 82, 0, 0.35)"
+            }
           }
         }
       }
@@ -8760,6 +8916,20 @@
             "rimOpacity": 0.46,
             "rimOpacityHovered": 0.68
           },
+          "caret": {
+            "angle": 180,
+            "animation": "pulse",
+            "cycleMs": 2400,
+            "glowIntensity": 0.55,
+            "glowRadius": 6,
+            "hueSpan": -160,
+            "hueStart": 240,
+            "minOpacity": 0,
+            "periodMs": 1060,
+            "saturation": 0.85,
+            "variant": "plain",
+            "width": 2
+          },
           "control": {
             "lg": {
               "fontSize": 14,
@@ -8788,6 +8958,18 @@
           "rim": {
             "buttonGlass": 0.6,
             "buttonPlain": 0.42
+          },
+          "selection": {
+            "color": {
+              "rgba": [
+                228,
+                228,
+                229,
+                0.35
+              ],
+              "hex": "#e4e4e559",
+              "css": "rgba(228, 228, 229, 0.35)"
+            }
           }
         }
       }
@@ -10015,6 +10197,20 @@
             "rimOpacity": 0.46,
             "rimOpacityHovered": 0.68
           },
+          "caret": {
+            "angle": 180,
+            "animation": "pulse",
+            "cycleMs": 2400,
+            "glowIntensity": 0.55,
+            "glowRadius": 6,
+            "hueSpan": -160,
+            "hueStart": 240,
+            "minOpacity": 0,
+            "periodMs": 1060,
+            "saturation": 0.85,
+            "variant": "plain",
+            "width": 2
+          },
           "control": {
             "lg": {
               "fontSize": 14,
@@ -10043,6 +10239,18 @@
           "rim": {
             "buttonGlass": 0.6,
             "buttonPlain": 0.42
+          },
+          "selection": {
+            "color": {
+              "rgba": [
+                26,
+                27,
+                27,
+                0.35
+              ],
+              "hex": "#1a1b1b59",
+              "css": "rgba(26, 27, 27, 0.35)"
+            }
           }
         }
       }

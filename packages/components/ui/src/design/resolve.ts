@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { tintWindowTheme, type WindowTint } from '../tokens/window.js';
 import type { PersistentBarGlassConfig, ThemeMode, ViewportMetrics } from '@kgx/ir';
 import {
   resolvePreset,
@@ -49,6 +50,7 @@ export function resolveDesign(
   appearance: ThemeMode | undefined,
   viewport: ViewportMetrics,
   liquidGlass?: PersistentBarGlassConfig,
+  windowTint?: WindowTint,
 ): DesignState {
   const full: ThemeSelection = {
     ...selection,
@@ -58,7 +60,25 @@ export function resolveDesign(
     highContrast: viewport.highContrast,
     ...(liquidGlass ? { liquidGlass } : {}),
   };
-  const resolved = isPreset(source) ? resolvePreset(source, full) : resolveTheme(source, full);
+  const resolve = (options: ThemeSelection) =>
+    isPreset(source) ? resolvePreset(source, options) : resolveTheme(source, options);
+  let resolved = resolve(full);
+  if (windowTint && !viewport.highContrast) {
+    const tinted = tintWindowTheme(resolved.definition, windowTint);
+    const {
+      radii: _r,
+      blur: _b,
+      fontFamilies: _f,
+      breakpoints: _bp,
+      ...palette
+    } = tinted.definition;
+    const overrides = {
+      ...full.overrides,
+      palettes: { ...full.overrides?.palettes, [resolved.paletteId]: palette },
+    };
+    selection = { ...selection, overrides };
+    resolved = resolve({ ...full, overrides });
+  }
   return { source, selection, resolved, ...(liquidGlass ? { liquidGlass } : {}) };
 }
 

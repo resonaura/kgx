@@ -345,6 +345,7 @@ export function DomRangeInput({
 }: {
   readonly props: HostRangeInputProps;
 }): React.ReactElement {
+  const keyboard = React.useRef(false);
   const dragStartRef = React.useRef<number | null>(null);
   const activePointerRef = React.useRef<number | null>(null);
   const inactive = Boolean(props.disabled) || !(props.step > 0) || !(props.max > props.min);
@@ -362,12 +363,16 @@ export function DomRangeInput({
     (el: HTMLInputElement, clientX: number): number | undefined => {
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0) return undefined;
-      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const inset = rect.width > 2 * (props.thumbInset ?? 0) ? (props.thumbInset ?? 0) : 0;
+      const ratio = Math.max(
+        0,
+        Math.min(1, (clientX - rect.left - inset) / (rect.width - 2 * inset)),
+      );
       if (ratio <= 0) return props.min;
       if (ratio >= 1) return props.max;
       return snapValue(props.min + ratio * (props.max - props.min));
     },
-    [props.max, props.min, snapValue],
+    [props.max, props.min, props.thumbInset, snapValue],
   );
 
   const finishDrag = React.useCallback(
@@ -435,10 +440,38 @@ export function DomRangeInput({
         finishDrag(event.currentTarget, previous);
       }}
       onBlur={(event) => {
+        if (keyboard.current) {
+          keyboard.current = false;
+          props.onPressEnd?.();
+        }
         if (dragStartRef.current !== null) finishDrag(event.currentTarget);
       }}
       onChange={(event) => props.onChange?.(Number(event.target.value))}
-      onKeyUp={(event) => props.onChangeEnd?.(Number(event.currentTarget.value))}
+      onKeyDown={(event) => {
+        if (
+          inactive ||
+          keyboard.current ||
+          ![
+            'ArrowLeft',
+            'ArrowRight',
+            'ArrowUp',
+            'ArrowDown',
+            'Home',
+            'End',
+            'PageUp',
+            'PageDown',
+          ].includes(event.key)
+        )
+          return;
+        keyboard.current = true;
+        props.onPressStart?.();
+      }}
+      onKeyUp={(event) => {
+        if (!keyboard.current) return;
+        keyboard.current = false;
+        props.onPressEnd?.();
+        props.onChangeEnd?.(Number(event.currentTarget.value));
+      }}
       style={{
         position: 'absolute',
         inset: 0,
@@ -446,6 +479,8 @@ export function DomRangeInput({
         height: '100%',
         margin: 0,
         opacity: 0,
+        touchAction:
+          typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 ? 'pan-y' : undefined,
         cursor: inactive ? 'not-allowed' : 'pointer',
       }}
     />

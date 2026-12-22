@@ -41,7 +41,7 @@ describe('kit preservation without a design (Haus 93580b8f)', () => {
       ui: hausUi,
       NativeIrHostAdapter: renderers.NativeIrHostAdapter,
     };
-    writeFileSync(FIXTURE, `${JSON.stringify(captureKit(modules), null, 1)}\n`);
+    writeFileSync(FIXTURE, `${JSON.stringify(captureKit(modules, true), null, 1)}\n`);
   });
 
   it('renders button, card, input, checkbox, switch and dialog exactly as Haus does', () => {

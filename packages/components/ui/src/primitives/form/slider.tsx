@@ -15,8 +15,10 @@ import { sliderContract } from '@kgx/contracts';
 import { useSkin } from '../../design/skin.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { Box, Pressable, Stack } from '../elements.js';
-import { useControllable } from '../kit/controllable.js';
-import { KgxSlider, type SliderProps as KitSliderProps } from '../kit/slider.js';
+import { sliderScale } from '../kit/slider/scale.js';
+import { SLIDER_SIZES } from '../../tokens/controls.js';
+import { usePlatformControlSize, useControllable } from '../kit/controllable.js';
+import { SliderSurface, type SliderProps as KitSliderProps } from '../kit/slider.js';
 import {
   SliderCompoundContext,
   SliderMark,
@@ -30,7 +32,7 @@ export { SliderMark, SliderMarks, SliderOutput, SliderSteps, type SliderRenderSt
 
 export interface CompoundSliderProps extends Omit<
   KitSliderProps,
-  'value' | 'defaultValue' | 'onChange' | 'onChangeEnd'
+  'value' | 'defaultValue' | 'onChange' | 'onChangeEnd' | 'onValueChange'
 > {
   readonly value?: number | readonly number[];
   readonly defaultValue?: number | readonly number[];
@@ -40,6 +42,7 @@ export interface CompoundSliderProps extends Omit<
   readonly isDisabled?: boolean;
   readonly formatOptions?: Intl.NumberFormatOptions;
   readonly onChange?: (value: number | number[]) => void;
+  readonly onValueChange?: (value: number | number[]) => void;
   readonly onChangeEnd?: (value: number | number[]) => void;
   readonly render?: (
     props: Omit<CompoundSliderProps, 'onChange' | 'onChangeEnd'>,
@@ -50,164 +53,123 @@ export interface CompoundSliderProps extends Omit<
 
 export interface ScalarSliderProps extends Omit<
   CompoundSliderProps,
-  'value' | 'defaultValue' | 'onChange' | 'onChangeEnd'
+  'value' | 'defaultValue' | 'onChange' | 'onChangeEnd' | 'onValueChange'
 > {
   readonly value?: number;
   readonly defaultValue?: number;
   readonly onChange?: (value: number) => void;
+  readonly onValueChange?: (value: number) => void;
   readonly onChangeEnd?: (value: number) => void;
 }
 
-function toArray(v: number | readonly number[] | undefined, fallback: number): number[] {
-  if (v === undefined) return [fallback];
-  return Array.isArray(v) ? [...v] : [v as number];
+export interface RangeSliderProps extends Omit<
+  CompoundSliderProps,
+  'value' | 'defaultValue' | 'onChange' | 'onChangeEnd' | 'onValueChange'
+> {
+  readonly value?: readonly number[];
+  readonly defaultValue?: readonly number[];
+  readonly onChange?: (value: number[]) => void;
+  readonly onValueChange?: (value: number[]) => void;
+  readonly onChangeEnd?: (value: number[]) => void;
 }
 
-type SliderCallback = ((value: number) => void) | ((value: number | number[]) => void);
+export type KgxRangeSliderProps = ScalarSliderProps | RangeSliderProps | CompoundSliderProps;
 
+type SliderCallback = ((value: number) => void) | ((value: number[]) => void);
 type InternalSliderProps = Omit<
   CompoundSliderProps,
-  'value' | 'defaultValue' | 'onChange' | 'onChangeEnd'
+  'onChange' | 'onValueChange' | 'onChangeEnd'
 > & {
-  readonly value?: number | readonly number[];
-  readonly defaultValue?: number | readonly number[];
   readonly onChange?: SliderCallback;
+  readonly onValueChange?: SliderCallback;
   readonly onChangeEnd?: SliderCallback;
 };
 
-function emitSliderValue(cb: SliderCallback | undefined, payload: number | number[]): void {
-  if (!cb) return;
-  if (typeof payload === 'number') cb(payload);
-  else (cb as (value: number | number[]) => void)(payload);
-}
-
 function SliderRoot(props: ScalarSliderProps): React.ReactElement;
+function SliderRoot(props: RangeSliderProps): React.ReactElement;
 function SliderRoot(props: CompoundSliderProps): React.ReactElement;
+function SliderRoot(props: KgxRangeSliderProps): React.ReactElement;
 function SliderRoot(props: InternalSliderProps): React.ReactElement {
   const {
     id,
-    value: controlledValue,
+    value,
     defaultValue,
-    min,
-    minValue: minValueProp,
-    max,
-    maxValue: maxValueProp,
-    step = 1,
     orientation = 'horizontal',
-    disabled,
-    isDisabled,
     formatOptions,
-    'aria-label': ariaLabel = 'Slider',
     className,
     style,
-    onChange,
-    onValueChange,
-    onChangeEnd,
-    render,
     children,
+    render,
+    onChange,
+    onChangeEnd,
+    onValueChange,
     ...rest
   } = props;
-
-  const minValue = minValueProp ?? min ?? 0;
-  const maxValue = maxValueProp ?? max ?? 100;
-  const effDisabled = Boolean(isDisabled ?? disabled);
-  const isCompound =
-    children !== undefined ||
-    render !== undefined ||
-    orientation === 'vertical' ||
-    Array.isArray(controlledValue) ||
-    Array.isArray(defaultValue);
-
-  if (!isCompound) {
-    const kitProps: KitSliderProps = {
-      ...rest,
-      id,
-      value: typeof controlledValue === 'number' ? controlledValue : undefined,
-      defaultValue: typeof defaultValue === 'number' ? defaultValue : undefined,
-      min: minValue,
-      max: maxValue,
-      step,
-      disabled: effDisabled,
-      'aria-label': ariaLabel,
-      className,
-      style,
-      onChange: (n) => {
-        emitSliderValue(onChange, n);
-        onValueChange?.(n);
-      },
-      onChangeEnd: (n) => emitSliderValue(onChangeEnd, n),
-    };
-    return <KgxSlider {...kitProps} />;
-  }
-
-  const isRange = Array.isArray(controlledValue ?? defaultValue);
-  const controlledArr =
-    controlledValue !== undefined ? toArray(controlledValue, minValue) : undefined;
-  const defaultArr = toArray(defaultValue, minValue);
-
-  const [values, setValues] = useControllable<number[]>(controlledArr, defaultArr, (next) => {
-    const payload = isRange ? next : (next[0] ?? minValue);
-    emitSliderValue(onChange, payload);
-    if (typeof payload === 'number') onValueChange?.(payload);
+  const scale = sliderScale({
+    ...props,
+    min: props.minValue ?? props.min,
+    max: props.maxValue ?? props.max,
   });
-
-  const formatValue = React.useCallback(
-    (v: number) => {
-      if (!formatOptions) return String(v);
-      try {
-        return new Intl.NumberFormat(undefined, formatOptions).format(v);
-      } catch {
-        return String(v);
-      }
+  const { min: minValue, max: maxValue, step } = scale;
+  const size = usePlatformControlSize(props.size ?? props.controlSize);
+  const ariaLabel =
+    props['aria-label'] ?? (typeof props.label === 'string' ? props.label : 'Slider');
+  const effDisabled = Boolean(props.isDisabled ?? props.disabled) || scale.disabled;
+  const range = Array.isArray(value ?? defaultValue);
+  const emit = (cb: SliderCallback | undefined, next: number[]) => {
+    if (range) (cb as RangeSliderProps['onChange'])?.(next);
+    else (cb as ScalarSliderProps['onChange'])?.(next[0] ?? minValue);
+  };
+  const [raw, setValues] = useControllable<number | readonly number[], number[]>(
+    value,
+    defaultValue ?? minValue,
+    (next) => {
+      emit(onChange, next);
+      emit(onValueChange, next);
     },
-    [formatOptions],
   );
-
-  const span = Math.max(1e-9, maxValue - minValue);
-  const snap = React.useCallback(
-    (v: number) => {
-      const clamped = Math.max(minValue, Math.min(maxValue, v));
-      const decimals = (String(step).split('.')[1] ?? '').length;
-      const stepped = Math.round((clamped - minValue) / step) * step + minValue;
-      return Math.max(minValue, Math.min(maxValue, Number(stepped.toFixed(decimals))));
-    },
-    [maxValue, minValue, step],
-  );
-
-  const updateAt = React.useCallback(
-    (index: number, nextRaw: number, commit: boolean) => {
-      if (effDisabled) return;
-      const snapped = snap(nextRaw);
-      const next = [...values];
-      next[index] = snapped;
-      if (next.length === 2) {
-        if (index === 0 && next[0]! > next[1]!) next[0] = next[1]!;
-        if (index === 1 && next[1]! < next[0]!) next[1] = next[0]!;
-      }
+  const initial = typeof raw === 'number' ? [raw] : raw.length ? raw : [minValue];
+  const values = initial
+    .map((v) => Math.max(scale.start, Math.min(scale.end, scale.clamp(v))))
+    .sort((a, b) => a - b);
+  const updateAt = (index: number, v: number, commit: boolean) => {
+    if (effDisabled || index < 0 || index >= values.length) return;
+    const next = [...values];
+    next[index] = Math.max(
+      values[index - 1] ?? scale.start,
+      Math.min(values[index + 1] ?? scale.end, scale.snap(v)),
+    );
+    if (
+      next[index] !== values[index] &&
+      (!commit || orientation === 'vertical' || children !== undefined || render !== undefined)
+    )
       setValues(next);
-      if (commit) emitSliderValue(onChangeEnd, isRange ? next : (next[0] ?? minValue));
-    },
-    [effDisabled, isRange, minValue, onChangeEnd, setValues, snap, values],
-  );
-
-  const updateNearest = React.useCallback(
-    (ratio: number, commit: boolean) => {
-      const target = minValue + Math.max(0, Math.min(1, ratio)) * span;
-      let bestIdx = 0;
-      let bestDist = Infinity;
-      values.forEach((v, i) => {
-        const d = Math.abs(v - target);
-        if (d < bestDist) {
-          bestDist = d;
-          bestIdx = i;
-        }
-      });
-      updateAt(bestIdx, target, commit);
-    },
-    [minValue, span, updateAt, values],
-  );
-
-  const ratios = values.map((v) => Math.max(0, Math.min(1, (v - minValue) / span)));
+    if (commit) emit(onChangeEnd, next);
+  };
+  if (children === undefined && render === undefined && orientation === 'horizontal') {
+    return (
+      <SliderSurface
+        {...rest}
+        id={id}
+        size={size}
+        scale={scale}
+        disabled={effDisabled}
+        values={values}
+        updateAt={updateAt}
+        style={style}
+        className={className}
+      />
+    );
+  }
+  const formatValue = (v: number) => {
+    if (!formatOptions) return String(v);
+    try {
+      return new Intl.NumberFormat(undefined, formatOptions).format(v);
+    } catch {
+      return String(v);
+    }
+  };
+  const ratios = values.map(scale.ratio);
   const renderState: SliderRenderState = {
     values,
     getThumbValueLabel: (i) => formatValue(values[i] ?? minValue),
@@ -226,11 +188,26 @@ function SliderRoot(props: InternalSliderProps): React.ReactElement {
         ratios,
         formatValue,
         updateAt,
-        updateNearest,
+        size,
+        accentColor: props.accentColor,
+        onEditingChanged: props.onEditingChanged,
       }}
     >
       {render ? (
-        render(props, renderState)
+        render(
+          {
+            ...rest,
+            value,
+            defaultValue,
+            children,
+            orientation,
+            formatOptions,
+            id,
+            style,
+            className,
+          },
+          renderState,
+        )
       ) : (
         <Stack
           id={id}
@@ -272,7 +249,8 @@ export function SliderTrack({
   const ctx = React.useContext(SliderCompoundContext);
   const skin = useSkin(sliderContract.name);
   const vertical = ctx?.orientation === 'vertical';
-  const draggingRef = React.useRef(false);
+  const dim = SLIDER_SIZES[ctx?.size ?? 'sm'];
+  const draggingRef = React.useRef<{ pointerId: number; index: number } | null>(null);
   const sizeRef = React.useRef({ width: 220, height: 160 });
 
   const ratioOf = (ev: HostSurfacePointerEvent) => {
@@ -283,6 +261,16 @@ export function SliderTrack({
     return vertical ? 1 - localY / h : localX / w;
   };
 
+  const drag = (ev: HostSurfacePointerEvent, commit: boolean) => {
+    const active = draggingRef.current;
+    if (!ctx || !active || active.pointerId !== ev.pointerId) return;
+    ctx.updateAt(active.index, ctx.minValue + ratioOf(ev) * (ctx.maxValue - ctx.minValue), commit);
+    if (commit) {
+      draggingRef.current = null;
+      if (ev.hasPointerCapture()) ev.releasePointerCapture();
+      ctx.onEditingChanged?.(false);
+    }
+  };
   return (
     <Box
       className={className}
@@ -291,22 +279,24 @@ export function SliderTrack({
         if (s.width > 0 && s.height > 0) sizeRef.current = s;
       }}
       onPointerDownEvent={(ev) => {
-        if (!ctx?.isDisabled) {
-          draggingRef.current = true;
-          ctx?.updateNearest(ratioOf(ev), false);
-        }
+        if (!ctx || ctx.isDisabled || ev.button !== 0 || draggingRef.current) return;
+        const ratio = ratioOf(ev);
+        let best = 0;
+        ctx.ratios.forEach((r, i) => {
+          const distance = Math.abs((ctx.ratios[best] ?? 0) - ratio);
+          if (Math.abs(r - ratio) < distance || (Math.abs(r - ratio) === distance && ratio >= r))
+            best = i;
+        });
+        draggingRef.current = { pointerId: ev.pointerId, index: best };
+        ev.setPointerCapture();
+        ctx.onEditingChanged?.(true);
+        drag(ev, false);
       }}
-      onPointerMoveEvent={(ev) => {
-        if (draggingRef.current && !ctx?.isDisabled) ctx?.updateNearest(ratioOf(ev), false);
-      }}
-      onPointerUpEvent={(ev) => {
-        if (draggingRef.current) {
-          draggingRef.current = false;
-          ctx?.updateNearest(ratioOf(ev), true);
-        }
-      }}
+      onPointerMoveEvent={(ev) => drag(ev, false)}
+      onPointerUpEvent={(ev) => drag(ev, true)}
       onPointerCancel={() => {
-        draggingRef.current = false;
+        if (draggingRef.current) ctx?.onEditingChanged?.(false);
+        draggingRef.current = null;
       }}
       style={composeStyles(
         skin.style(
@@ -314,8 +304,8 @@ export function SliderTrack({
           {
             layout: {
               position: 'relative',
-              width: vertical ? px(6) : pct(100),
-              height: vertical ? pct(100) : px(6),
+              width: vertical ? px(dim.trackHeight) : pct(100),
+              height: vertical ? pct(100) : px(dim.trackHeight),
             },
             material: new SolidMaterial(colorToken('sliderRail')),
             corners: corners(999, 'round'),
@@ -363,7 +353,7 @@ export function SliderFill({
               width: vertical ? pct(100) : pct(spanPct),
               height: vertical ? pct(spanPct) : pct(100),
             },
-            material: new SolidMaterial(colorToken('controlAccent')),
+            material: new SolidMaterial(ctx?.accentColor ?? colorToken('controlAccent')),
             corners: corners(999, 'round'),
             pointerEvents: 'none',
           },
@@ -389,6 +379,10 @@ export function SliderThumb({
   const ctx = React.useContext(SliderCompoundContext);
   const skin = useSkin(sliderContract.name);
   const vertical = ctx?.orientation === 'vertical';
+  const dim = SLIDER_SIZES[ctx?.size ?? 'sm'];
+  const w = vertical ? dim.thumbHeight : dim.thumbWidth;
+  const h = vertical ? dim.thumbWidth : dim.thumbHeight;
+  const offset = (dim.trackHeight - dim.thumbHeight) / 2;
   const ratio = ctx?.ratios[index] ?? 0;
   const val = ctx?.values[index] ?? 0;
 
@@ -413,20 +407,20 @@ export function SliderThumb({
     <Box
       role="slider"
       ariaLabel={name ?? `Slider thumb ${index + 1}`}
-      ariaValueMin={ctx?.minValue}
-      ariaValueMax={ctx?.maxValue}
+      ariaValueMin={ctx?.values[index - 1] ?? ctx?.minValue}
+      ariaValueMax={ctx?.values[index + 1] ?? ctx?.maxValue}
       ariaValueNow={val}
       disabled={ctx?.isDisabled}
       style={{
         layout: {
           position: 'absolute',
-          width: px(18),
-          height: px(18),
+          width: px(w),
+          height: px(h),
           inset: vertical
-            ? { bottom: pct(ratio * 100), left: px(-6) }
-            : { left: pct(ratio * 100), top: px(-6) },
+            ? { bottom: pct(ratio * 100), left: px(offset) }
+            : { left: pct(ratio * 100), top: px(offset) },
         },
-        transform: vertical ? { translateY: 9 } : { translateX: -9 },
+        transform: vertical ? { translateY: h / 2 } : { translateX: -w / 2 },
       }}
     >
       <Pressable
@@ -439,7 +433,7 @@ export function SliderThumb({
           skin.style(
             'thumb',
             {
-              layout: { width: px(18), height: px(18), padding: insets(0) },
+              layout: { width: px(w), height: px(h), padding: insets(0) },
               material: new SolidMaterial(rgba(255, 255, 255, 1)),
               corners: corners(999, 'round'),
               border: { width: 1.5, style: 'solid', color: colorToken('controlAccent') },

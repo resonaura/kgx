@@ -14,13 +14,26 @@ import {
 import { useKgxUi } from '../context.js';
 import { Box, Pressable, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
-import { GlassWithinContext, nowMs, useControlSize, useControllable } from './controllable.js';
+import {
+  GlassWithinContext,
+  nowMs,
+  usePlatformControlSize,
+  useControllable,
+} from './controllable.js';
 import { PickerOptionRow, PickerPopover, usePopoverSpringPresence } from './picker/menu.js';
+import {
+  compactPickerStyle,
+  OptionIcon,
+  PickerIndicator,
+  usePickerHover,
+  type PickerIcon,
+} from './picker/appearance.js';
 import { SelectFormInput } from './picker/form.js';
 
 export interface SelectFieldItem<T extends string = string> {
   readonly value: T;
   readonly label: string;
+  readonly icon?: PickerIcon;
   readonly disabled?: boolean;
 }
 export interface SelectFieldProps<T extends string = string> {
@@ -38,6 +51,7 @@ export interface SelectFieldProps<T extends string = string> {
   readonly disabled?: boolean;
   readonly required?: boolean;
   readonly size?: ControlSize;
+  readonly controlSize?: ControlSize;
   readonly 'aria-label'?: string;
   readonly 'aria-invalid'?: boolean;
   readonly className?: string;
@@ -64,6 +78,7 @@ export function Select<T extends string = string>({
   disabled = false,
   required,
   size: explicitSize,
+  controlSize,
   'aria-label': ariaLabel,
   'aria-invalid': ariaInvalid,
   className,
@@ -76,7 +91,8 @@ export function Select<T extends string = string>({
   const ctx = useKgxUi();
   const skin = useSkin(selectContract.name);
   const within = React.useContext(GlassWithinContext);
-  const size = useControlSize(explicitSize, 'lg');
+  const size = usePlatformControlSize(explicitSize ?? controlSize);
+  const compact = size === 'sm';
   const dim = CONTROL_SIZES[size];
   const autoId = React.useId();
   const baseId = id ?? autoId;
@@ -95,6 +111,7 @@ export function Select<T extends string = string>({
   );
   const [openState, setOpenState] = useControllable(controlledOpen, defaultOpen, onOpenChange);
   const open = openState && !disabled;
+  const hover = usePickerHover(disabled, open);
   const [active, setActive] = React.useState<T | undefined>();
   const { shown, progress } = usePopoverSpringPresence(open, ctx.viewport.reducedMotion);
   const triggerRef = React.useRef<unknown>(null);
@@ -184,6 +201,8 @@ export function Select<T extends string = string>({
       <Pressable
         id={baseId}
         role="combobox"
+        onPointerEnter={hover.onPointerEnter}
+        onPointerLeave={hover.onPointerLeave}
         title={displayLabel}
         ariaLabel={ariaLabel}
         ariaHasPopup="listbox"
@@ -267,45 +286,52 @@ export function Select<T extends string = string>({
         style={composeStyles(
           skin.style(
             'field',
-            {
-              layout: {
-                position: 'relative',
-                display: 'inline-flex',
-                direction: 'row',
-                alignSelf: 'stretch',
-                alignItems: 'center',
-                justifyContent: 'between',
-                gap: px(12),
-                minWidth: px(100),
-                maxWidth: pct(100),
-                height: px(dim.height),
-                padding: insets(0, dim.padX),
-                overflow: 'hidden',
-              },
-              material: createGlassSurfaceMaterial(ctx.theme, {
-                variant: within ? 'within' : 'field',
-                rimPreset: 'none',
-                reducedTransparency: ctx.viewport.reducedTransparency,
-              }),
-              corners: corners(999, 'round'),
-              border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-              ...rimStyle(
-                skin.rim('decoration', { preset: 'pill', radiusPx: dim.height / 2, opacity: 0.55 }),
-              ),
-              typography: { color: colorToken('textPrimary') },
-              opacity: disabled ? 0.38 : 1,
-              states: {
-                focus: { border: { width: 2, style: 'solid', color: colorToken('focusRing') } },
-              },
-            },
+            compact
+              ? compactPickerStyle(hover.active, disabled, ariaInvalid)
+              : {
+                  layout: {
+                    position: 'relative',
+                    display: 'inline-flex',
+                    direction: 'row',
+                    alignSelf: 'stretch',
+                    alignItems: 'center',
+                    justifyContent: 'between',
+                    gap: px(12),
+                    minWidth: px(100),
+                    maxWidth: pct(100),
+                    height: px(dim.height),
+                    padding: insets(0, dim.padX),
+                    overflow: 'hidden',
+                  },
+                  material: createGlassSurfaceMaterial(ctx.theme, {
+                    variant: within ? 'within' : 'field',
+                    rimPreset: 'none',
+                    reducedTransparency: ctx.viewport.reducedTransparency,
+                  }),
+                  corners: corners(999, 'round'),
+                  border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                  ...rimStyle(
+                    skin.rim('decoration', {
+                      preset: 'pill',
+                      radiusPx: dim.height / 2,
+                      opacity: 0.55,
+                    }),
+                  ),
+                  typography: { color: colorToken('textPrimary') },
+                  opacity: disabled ? 0.38 : 1,
+                  states: {
+                    focus: { border: { width: 2, style: 'solid', color: colorToken('focusRing') } },
+                  },
+                },
             ['control'],
           ),
           style,
         )}
       >
+        {!multiple && <OptionIcon icon={chosen?.icon} />}
         <Text
           size={dim.fontSize}
-          weight={500}
+          weight={compact ? 400 : 500}
           style={{
             layout: {
               display: 'block',
@@ -315,7 +341,7 @@ export function Select<T extends string = string>({
               overflow: 'hidden',
             },
             typography: {
-              align: 'left',
+              align: compact ? 'right' : 'left',
               maxLines: 1,
               truncate: true,
               whiteSpace: 'nowrap',
@@ -325,16 +351,20 @@ export function Select<T extends string = string>({
         >
           {displayLabel}
         </Text>
-        <Box
-          ariaHidden
-          style={{
-            layout: { flexShrink: 0 },
-            typography: { color: colorToken('textMuted') },
-            pointerEvents: 'none',
-          }}
-        >
-          <KgxIcon name="chevrons-up-down" size={14} strokeWidth={1.85} />
-        </Box>
+        {compact ? (
+          <PickerIndicator active={hover.active} />
+        ) : (
+          <Box
+            ariaHidden
+            style={{
+              layout: { flexShrink: 0 },
+              typography: { color: colorToken('textMuted') },
+              pointerEvents: 'none',
+            }}
+          >
+            <KgxIcon name="chevrons-up-down" size={14} strokeWidth={1.85} />
+          </Box>
+        )}
       </Pressable>
       <SelectFormInput
         id={`${baseId}-form`}
@@ -407,6 +437,8 @@ export function Select<T extends string = string>({
           key={item.value}
           id={`${baseId}-opt-${encodeURIComponent(item.value)}`}
           label={item.label}
+          icon={item.icon}
+          compact={compact}
           selected={selected(item)}
           highlighted={item.value === active}
           disabled={item.disabled}

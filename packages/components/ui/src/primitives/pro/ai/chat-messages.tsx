@@ -10,7 +10,6 @@ import {
   type BorderSpec,
   type UiStyleSpec,
 } from '@kgx/ir';
-import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { composeStyles } from '../../../styles/sheet.js';
 import { Box, Row, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
@@ -255,7 +254,7 @@ function ChatMessageActionsRoot({
               onFeedback(true);
             }}
           >
-            <KgxIcon icon={ThumbsUp} size={14} />
+            <KgxIcon name="thumbs-up" size={14} />
           </ChatMessageActionItem>
           <ChatMessageActionItem
             label="Not helpful"
@@ -265,7 +264,7 @@ function ChatMessageActionsRoot({
               onFeedback(false);
             }}
           >
-            <KgxIcon icon={ThumbsDown} size={14} />
+            <KgxIcon name="thumbs-down" size={14} />
           </ChatMessageActionItem>
         </>
       )}

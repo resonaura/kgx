@@ -59,6 +59,7 @@ describe('native input theme bridge', () => {
         cycleMs: 2400,
         hueStart: 240,
         hueSpan: -160,
+        
         saturation: 0.85,
         angle: 180,
       },

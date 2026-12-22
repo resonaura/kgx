@@ -1,11 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
-import type { LucideIcon } from 'lucide-react';
 import { colorToken, insets, px, SolidMaterial, transparentColor, type UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { Box, Row, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
-import { isIconifyIconData } from '../icons/svg-parse.js';
+import { isIconComponent, isIconifyIconData } from '../icons/svg-parse.js';
 import type { IconSource } from '../icons/types.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
 import { useFieldContext } from './context.js';
@@ -27,14 +26,10 @@ export interface LabelProps {
   readonly children?: React.ReactNode;
 }
 
-function isLucideIconValue(value: unknown): value is LucideIcon {
-  return typeof value === 'object' && value !== null && 'render' in value;
-}
-
 function renderLabelIcon(icon: IconSource | React.ReactNode): React.ReactElement {
   if (typeof icon === 'string') return <KgxIcon icon={normalizeSystemIcon(icon)} size={14} />;
   if (React.isValidElement(icon)) return icon;
-  if (isIconifyIconData(icon) || isLucideIconValue(icon)) {
+  if (isIconifyIconData(icon) || isIconComponent(icon)) {
     return <KgxIcon icon={icon} size={14} />;
   }
   return <Box>{icon}</Box>;

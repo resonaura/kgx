@@ -369,7 +369,7 @@ export function TipView({
             states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
           }}
         >
-          <KgxIcon name="x" size={13} />
+          <KgxIcon name="close" size={13} />
         </Pressable>
       </Row>
     </Box>

@@ -10,7 +10,6 @@ import {
   type BorderSpec,
   type UiStyleSpec,
 } from '@kgx/ir';
-import { MicOff } from 'lucide-react';
 import { composeStyles } from '../../../styles/sheet.js';
 import { Box, Pressable, Row, Stack, Text } from '../../elements.js';
 import { KgxPopover, KgxTextArea } from '../../feedback.js';
@@ -124,7 +123,7 @@ export function MicSelector({
         aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
         onPress={toggleMute}
       >
-        {muted ? <KgxIcon icon={MicOff} size={15} /> : <KgxIcon name="mic" size={15} />}
+        <KgxIcon name={muted ? 'mic-off' : 'mic'} size={15} />
       </Button>
       <KgxPopover
         open={open}

@@ -71,6 +71,8 @@ export {
 export { KgxTabBar, TabBar, type TabBarItem, type TabBarProps } from './tabbar.js';
 export { KgxSheet, rubberBand, type SheetProps, type SheetSnapPoint } from './sheet.js';
 export * from './sidebar/index.js';
+export type { ControlSize } from '../../tokens/controls.js';
+export { SliderTick } from './slider/scale.js';
 export { type SliderProps } from './slider.js';
 export { createSpring, prefersReducedMotion, springing, within, type Spring } from './spring.js';
 export {

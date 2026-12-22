@@ -12,7 +12,11 @@ import { resolveDomCaretAppearance } from './dom-caret-style.js';
 
 const CARET_HIDDEN_ATTR = 'data-kgx-caret-hidden';
 // Stable subpixel grain, kept fine even when the halo is enlarged.
-const PRISM_NOISE = Array.from({ length: 20 }, (_, i) => `radial-gradient(circle at ${(i * 37) % 101}% ${(i * 61) % 101}%, white 0 0.2px, transparent 0.45px)`).join(', ');
+const PRISM_NOISE = Array.from(
+  { length: 20 },
+  (_, i) =>
+    `radial-gradient(circle at ${(i * 37) % 101}% ${(i * 61) % 101}%, white 0 0.2px, transparent 0.45px)`,
+).join(', ');
 
 interface CaretPlacement {
   readonly left: number;
@@ -261,11 +265,15 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
     };
     if (!reducedMotion) {
       if (appearance.animation === 'pulse') {
-        start([{ opacity: 1 }, { opacity: appearance.minOpacity }, { opacity: 1 }], {
-          duration: appearance.periodMs,
-          iterations: Infinity,
-          easing: 'ease-in-out',
-        });
+        // Ease each half separately so the pulse slows to a stop at the minimum, like native.
+        start(
+          [
+            { opacity: 1, easing: 'ease-in-out' },
+            { opacity: appearance.minOpacity, offset: 0.5, easing: 'ease-in-out' },
+            { opacity: 1 },
+          ],
+          { duration: appearance.periodMs, iterations: Infinity },
+        );
       } else if (appearance.animation === 'blink') {
         start(
           [

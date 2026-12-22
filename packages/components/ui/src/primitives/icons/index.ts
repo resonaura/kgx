@@ -7,6 +7,7 @@ export * from './packs/tabler.js';
 export * from './packs/heroicons.js';
 export * from './packs/phosphor.js';
 export * from './packs/extended.js';
+export * from './packs/kbd.js';
 export * from './registry.js';
 export * from './context.js';
 export * from './lucide.js';

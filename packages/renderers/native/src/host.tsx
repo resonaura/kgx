@@ -4,7 +4,6 @@
 import type {
   EventPayload,
   InteractiveEvent,
-  KeyEvent,
   MotionEase,
   MotionStyle,
   MotionTargetStyle,
@@ -15,7 +14,7 @@ import { Button } from '@kgx/react/button';
 import { colorToken } from '@kgx/ir';
 import type { UiMotionEase, UiMotionSpec, UiMotionTarget, UiMotionValue } from '@kgx/ir';
 import { resolveColorToCss } from '@kgx/host';
-import type { HostKeyEvent, UiContentHost } from '@kgx/host';
+import type { UiContentHost } from '@kgx/host';
 import { assignRef } from '@kgx/host';
 import { KgxCanvasMissing } from './canvas.js';
 import { renderKgxDialogFrame } from './dialog-frame.js';
@@ -24,7 +23,7 @@ import { KgxGlassRim } from './glass-rim.js';
 import { KgxLayoutBox } from './layout-motion.js';
 import { KgxImperativeMotionBox, KgxPointerBox } from './motion-layer.js';
 import { KgxPopover } from './popover.js';
-import { renderKgxPressable } from './pressable.js';
+import { kgxKeyHandler, renderKgxPressable } from './pressable.js';
 import { KgxScrollView } from './scroll-view.js';
 import { styleFor } from './style.js';
 import { KgxVector } from './shape.js';
@@ -36,27 +35,17 @@ import { motion } from '@kgx/react';
 import { renderProgressiveBlur } from './progressive-blur.js';
 import { KgxRange } from './range.js';
 
-function kgxSecondaryHandler(onSecondaryPress?: () => void) {
+function kgxSecondaryHandler(
+  onSecondaryPress?: (point?: { readonly x: number; readonly y: number }) => void,
+) {
   if (!onSecondaryPress) return undefined;
   return (event: EventPayload) => {
-    if (event.isRightClick || event.button === 2) onSecondaryPress();
-  };
-}
-
-function kgxKeyHandler(onKeyDown?: (event: HostKeyEvent) => void) {
-  if (!onKeyDown) return undefined;
-  return (event: KeyEvent) => {
-    onKeyDown({
-      key: event.key ?? '',
-      altKey: event.modifiers?.alt ?? false,
-      shiftKey: event.modifiers?.shift ?? false,
-      ctrlKey: event.modifiers?.ctrl ?? false,
-      metaKey: event.modifiers?.cmd ?? false,
-      target: event.elementId,
-      currentTarget: event.elementId,
-      preventDefault: () => event.preventDefault(),
-      stopPropagation: () => event.stopPropagation(),
-    });
+    if (event.isRightClick || event.button === 2)
+      onSecondaryPress(
+        typeof event.x === 'number' && typeof event.y === 'number'
+          ? { x: event.x, y: event.y }
+          : undefined,
+      );
   };
 }
 
@@ -455,6 +444,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
           ? (event: EventPayload) => props.onChange?.(event.value?.slice(0, props.maxLength) ?? '')
           : undefined
       }
+      onKeyDown={props.disabled ? undefined : kgxKeyHandler(props.onKeyDown)}
       onSubmit={props.disabled ? undefined : props.onSubmit}
       onFocus={props.disabled ? undefined : props.onFocus}
       onBlur={props.disabled ? undefined : props.onBlur}

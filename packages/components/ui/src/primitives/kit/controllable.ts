@@ -6,6 +6,7 @@
  */
 
 import * as React from 'react';
+import { useKgxUi } from '../context.js';
 import type { ControlSize } from '../../tokens/controls.js';
 
 export const ModalControlSizeContext = React.createContext<ControlSize | undefined>(undefined);
@@ -14,7 +15,19 @@ export { ButtonGroupContext } from './button/context.js';
 
 export function useControlSize(explicit?: ControlSize, fallback: ControlSize = 'md'): ControlSize {
   const modalSize = React.useContext(ModalControlSizeContext);
-  return explicit ?? modalSize ?? fallback;
+  const { controlSize } = useKgxUi();
+  return explicit ?? modalSize ?? controlSize ?? fallback;
+}
+
+/** A narrow desktop window still uses mouse-sized controls. */
+export function usePlatformControlSize(explicit?: ControlSize): ControlSize {
+  const { host } = useKgxUi();
+  const mobile =
+    host.target === 'react-native' ||
+    (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) ||
+    (typeof window !== 'undefined' &&
+      window.matchMedia?.('(pointer: coarse) and (hover: none)').matches);
+  return useControlSize(explicit, mobile ? 'lg' : 'sm');
 }
 
 export function useControllable<T, Out extends T = T>(

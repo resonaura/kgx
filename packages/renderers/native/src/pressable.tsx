@@ -25,11 +25,29 @@ function kgxSecondaryHandler(onSecondaryPress?: () => void) {
   };
 }
 
-function kgxKeyHandler(onKeyDown?: (event: HostKeyEvent) => void) {
+// Normalize the engine's named keys for controls shared with DOM and mobile.
+const namedKeys = new Map([
+  ['up', 'ArrowUp'],
+  ['down', 'ArrowDown'],
+  ['left', 'ArrowLeft'],
+  ['right', 'ArrowRight'],
+  ['enter', 'Enter'],
+  ['escape', 'Escape'],
+  ['space', ' '],
+  ['tab', 'Tab'],
+  ['home', 'Home'],
+  ['end', 'End'],
+  ['pageup', 'PageUp'],
+  ['pagedown', 'PageDown'],
+  ['backspace', 'Backspace'],
+  ['delete', 'Delete'],
+]);
+
+export function kgxKeyHandler(onKeyDown?: (event: HostKeyEvent) => void) {
   if (!onKeyDown) return undefined;
   return (event: KeyEvent) => {
     onKeyDown({
-      key: event.key ?? '',
+      key: namedKeys.get(event.key ?? '') ?? event.key ?? '',
       altKey: event.modifiers?.alt ?? false,
       shiftKey: event.modifiers?.shift ?? false,
       ctrlKey: event.modifiers?.ctrl ?? false,

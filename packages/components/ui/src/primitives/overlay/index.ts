@@ -80,3 +80,4 @@ export {
   type ToastPlacement,
   type ToastActionProps,
 } from './toast.js';
+export { Spotlight, type SpotlightProps, type SpotlightState } from './spotlight.js';

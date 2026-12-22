@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: Apache-2.0. */
+import type { ColorValue } from '@kgx/ir';
+import type { FileItem } from './model.js';
+
+export interface FileTag {
+  readonly name: string;
+  /** Omit to draw a hollow marker without tinting folders. */
+  readonly color?: ColorValue;
+}
+
+/** Opaque stable ids. Only the adapter resolves them into local paths or remote URLs. */
+interface EntryMetadata extends Omit<
+  FileItem,
+  'children' | 'childCount' | 'virtual' | 'ancestors'
+> {
+  readonly parentId: string | null;
+  readonly ancestors?: readonly DirectoryEntry[];
+  readonly readOnly?: boolean;
+  readonly shared?: boolean;
+  readonly inTrash?: boolean;
+}
+export interface DirectoryEntry extends EntryMetadata {
+  readonly type: 'directory';
+  readonly childCount?: number;
+  readonly virtual?: boolean;
+}
+export type FileEntry = DirectoryEntry | (EntryMetadata & { readonly type: 'file' });
+export interface FileListing {
+  /** Ordered from the volume to the requested directory, inclusive. */
+  readonly path: readonly DirectoryEntry[];
+  readonly entries: readonly FileEntry[];
+}
+
+export type FileOperation =
+  | {
+      readonly type: 'createDirectory' | 'createFile';
+      readonly parentId: string;
+      readonly name: string;
+    }
+  | { readonly type: 'rename'; readonly id: string; readonly name: string }
+  | { readonly type: 'move' | 'copy'; readonly id: string; readonly parentId: string }
+  | { readonly type: 'duplicate'; readonly id: string }
+  | { readonly type: 'trash'; readonly id: string }
+  | { readonly type: 'restore'; readonly id: string }
+  | { readonly type: 'emptyTrash' }
+  | { readonly type: 'setTags'; readonly id: string; readonly tags: readonly string[] }
+  | { readonly type: 'setShared'; readonly id: string; readonly shared: boolean };
+
+export interface FileListOptions {
+  readonly signal: AbortSignal;
+  /** Filter by name within this location. Implementations may also return descendants. */
+  readonly query?: string;
+}
+export interface FileSystemAdapter {
+  readonly rootId: string;
+  readonly trashId?: string;
+  readonly tags?: readonly FileTag[];
+  /** Read-only adapters omit both operations and execute. Enforce permissions at the adapter. */
+  readonly operations?: readonly FileOperation['type'][];
+  list(directoryId: string, options: FileListOptions): Promise<FileListing>;
+  execute?(operation: FileOperation, signal: AbortSignal): Promise<FileEntry | null>;
+  open?(entry: FileEntry, signal: AbortSignal): Promise<void>;
+  /** Notify the view when another client changes the volume. */
+  subscribe?(invalidate: () => void): () => void;
+}
+
+export class FileSystemError extends Error {
+  constructor(
+    readonly code:
+      'notFound' | 'conflict' | 'invalidName' | 'readOnly' | 'invalidDestination' | 'invalidData',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'FileSystemError';
+  }
+}
+
+export function validateFileName(name: string) {
+  if (!name.trim() || name === '.' || name === '..' || /[/\\\0]/.test(name))
+    throw new FileSystemError('invalidName', 'Enter a name without path separators.');
+}
+
+export function validateListing(id: string, listing: FileListing): FileListing {
+  const ids = new Set<string>();
+  if (listing.path.at(-1)?.id !== id)
+    throw new FileSystemError('invalidData', 'The provider returned the wrong folder.');
+  for (const item of [...listing.path, ...listing.entries]) {
+    if (!item.id || ids.has(item.id))
+      throw new FileSystemError('invalidData', 'Missing or repeated file identifier.');
+    ids.add(item.id);
+  }
+  return listing;
+}

@@ -80,13 +80,13 @@ describe('Mizu preservation (Haus 93580b8f)', () => {
 
   it('exposes the native caret and selection defaults as design tokens', () => {
     const resolved = resolveTheme(mizu, { appearance: 'dark' });
-    expect(resolved.token('caret.variant')).toBe('glow');
+    expect(resolved.token('caret.variant')).toBe('plain');
     expect(resolved.token('caret.glowRadius')).toBe(6);
     expect(resolved.token('caret.glowIntensity')).toBe(0.55);
     expect(resolved.token('caret.width')).toBe(2);
     expect(resolved.token('caret.animation')).toBe('pulse');
     expect(resolved.token('caret.periodMs')).toBe(1060);
-    expect(resolved.token('caret.minOpacity')).toBe(0.3);
+    expect(resolved.token('caret.minOpacity')).toBe(0);
     expect(resolved.token('caret.cycleMs')).toBe(2400);
     expect(resolved.token('caret.hueStart')).toBe(240);
     expect(resolved.token('caret.hueSpan')).toBe(-160);

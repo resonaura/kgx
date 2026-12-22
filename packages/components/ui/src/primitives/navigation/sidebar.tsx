@@ -1,0 +1,243 @@
+/* SPDX-License-Identifier: Apache-2.0. */
+import * as React from 'react';
+import {
+  colorToken,
+  corners,
+  insets,
+  pct,
+  px,
+  SolidMaterial,
+  transparentColor,
+  type ColorValue,
+  type UiStyleSpec,
+} from '@kgx/ir';
+import { resolveWindowColors } from '../../tokens/window.js';
+import { useControllable } from '../kit/controllable.js';
+import { useKgxUi } from '../context.js';
+import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
+import { composeStyles } from '../../styles/sheet.js';
+import { ScrollShadow } from '../feedback/scroll-shadow.js';
+import { Box, Row, Text } from '../elements.js';
+import { KgxIcon } from '../icons/lucide.js';
+import type { IconSource } from '../icons/types.js';
+import { normalizeSystemIcon } from '../layout/style-context.js';
+import { Sidebar, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../kit/sidebar/index.js';
+
+// Structurally compatible with @kgx/platform-materials. Keep native bindings out of browser bundles.
+export interface SidebarBackdrop {
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): boolean;
+  update(width: number, dark: boolean): void;
+  dispose(): void;
+}
+function useSidebarBackdrop(
+  backdrop: SidebarBackdrop | boolean | undefined,
+  width: number,
+  dark: boolean,
+) {
+  const host = typeof backdrop === 'object' ? backdrop : undefined;
+  const subscribe = React.useCallback(
+    (fn: () => void) => host?.subscribe(fn) ?? (() => {}),
+    [host],
+  );
+  const snapshot = React.useCallback(
+    () => host?.getSnapshot() ?? backdrop === true,
+    [host, backdrop],
+  );
+  const active = React.useSyncExternalStore(subscribe, snapshot, () => false);
+  React.useEffect(() => {
+    host?.update(width, dark);
+  }, [host, width, dark]);
+  React.useEffect(() => () => host?.dispose(), [host]);
+  return width > 0 && active;
+}
+
+export interface NavigationLocation {
+  readonly id: string;
+  readonly label: string;
+  readonly icon?: IconSource | React.ReactElement;
+  readonly color?: ColorValue;
+  readonly trailing?: React.ReactNode;
+  readonly disabled?: boolean;
+}
+export interface NavigationSidebarSection {
+  readonly title?: string;
+  readonly items: readonly NavigationLocation[];
+  readonly muted?: boolean;
+}
+export interface NavigationSidebarProps {
+  readonly ariaLabel?: string;
+  readonly children?: React.ReactNode;
+  readonly footer?: React.ReactNode;
+  readonly backdrop?: SidebarBackdrop | boolean;
+  readonly sections?: readonly NavigationSidebarSection[];
+  readonly selection?: string;
+  readonly onSelectionChange?: (id: string) => void;
+  readonly header?: React.ReactNode;
+  readonly width?: number;
+  readonly style?: UiStyleSpec;
+}
+
+export function NavigationSidebar({
+  sections = [],
+  ariaLabel = 'Navigation',
+  children,
+  footer,
+  backdrop,
+  selection: controlled,
+  onSelectionChange,
+  header,
+  width = 224,
+  style,
+}: NavigationSidebarProps) {
+  const { theme, viewport } = useKgxUi();
+  const [selection, select] = useControllable<string | null, string>(
+    controlled,
+    null,
+    onSelectionChange,
+  );
+  const dark = theme.mode === 'dark';
+  const enabled = !viewport.reducedTransparency;
+  const system = useSidebarBackdrop(backdrop, enabled ? width : 0, dark);
+  const colors = resolveWindowColors(theme);
+  return (
+    <Sidebar
+      embedded
+      collapsible="none"
+      aria-label={ariaLabel}
+      value={selection}
+      onValueChange={select}
+      style={composeStyles(
+        {
+          layout: { width: px(width), height: pct(100), minHeight: px(0) },
+          material:
+            viewport.reducedTransparency || (backdrop && !system)
+              ? new SolidMaterial(colorToken('surfaceElevated'))
+              : system
+                ? new SolidMaterial(transparentColor)
+                : createGlassSurfaceMaterial(theme, {
+                    variant: 'sidebar',
+                    tint: colors.sidebar,
+                  }),
+        },
+        style,
+      )}
+    >
+      <ScrollShadow
+        variant="blur"
+        visibility="top"
+        size={header == null ? 24 : 36}
+        fade
+        maxRadius={5}
+        style={{
+          layout: {
+            width: pct(100),
+            minHeight: px(0),
+            flexGrow: 1,
+            margin: insets(header == null ? 0 : 30, 0, 0, 0),
+            padding: insets(header == null ? 0 : 22, 10, 12, 10),
+          },
+        }}
+      >
+        {sections.map(({ title, items, muted }, i) => (
+          <SidebarMenu key={title ?? i} style={{ layout: { gap: px(0), flexShrink: 0 } }}>
+            {title && (
+              <Text
+                size={11}
+                weight={600}
+                tone="muted"
+                style={{ layout: { margin: insets(i ? 16 : 4, 6, 2, 6) } }}
+              >
+                {title}
+              </Text>
+            )}
+            {items.map(({ id, label, icon, color, trailing, disabled }) => {
+              const active = id === selection;
+              return (
+                <SidebarMenuItem key={id}>
+                  <SidebarMenuButton
+                    value={id}
+                    disabled={disabled}
+                    style={{
+                      layout: {
+                        height: px(32),
+                        minHeight: px(32),
+                        padding: insets(0, 9),
+                        gap: px(8),
+                      },
+                      corners: corners(8, 'superellipse', 1.4),
+                      material: new SolidMaterial(
+                        active ? colorToken('selectionHighlight') : transparentColor,
+                      ),
+                    }}
+                  >
+                    <Row justify="center" style={{ layout: { width: px(19), flexShrink: 0 } }}>
+                      {React.isValidElement(icon) ? (
+                        icon
+                      ) : icon ? (
+                        <KgxIcon
+                          icon={normalizeSystemIcon(icon)}
+                          size={18}
+                          strokeWidth={1.8}
+                          color={
+                            color ?? (muted ? colorToken('textSecondary') : colors.sidebarIcon)
+                          }
+                        />
+                      ) : (
+                        <Box
+                          ariaHidden
+                          style={{
+                            layout: { width: px(13), height: px(13), flexShrink: 0 },
+                            corners: corners(6.5, 'round'),
+                            material: new SolidMaterial(
+                              color ? colors.marker(color) : transparentColor,
+                            ),
+                            border: {
+                              width: color ? 0 : 1.25,
+                              style: 'solid',
+                              color: colorToken('textSecondary'),
+                            },
+                          }}
+                        />
+                      )}
+                    </Row>
+                    <Text
+                      size={13}
+                      weight={active ? 600 : 500}
+                      style={{
+                        layout: { minWidth: px(0), flexGrow: 1 },
+                        typography: { truncate: true },
+                      }}
+                    >
+                      {label}
+                    </Text>
+                    {trailing}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
+          </SidebarMenu>
+        ))}
+        {children}
+      </ScrollShadow>
+      {footer}
+      {header != null && (
+        <Row
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { top: px(0), left: px(0), right: px(0) },
+              height: px(52),
+              padding: insets(0, 19),
+            },
+            material: viewport.reducedTransparency
+              ? new SolidMaterial(colorToken('surfaceElevated'))
+              : undefined,
+          }}
+        >
+          {header}
+        </Row>
+      )}
+    </Sidebar>
+  );
+}

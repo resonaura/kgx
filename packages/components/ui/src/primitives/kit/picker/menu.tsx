@@ -19,6 +19,7 @@ import { useKgxUi } from '../../context.js';
 import { Box, Pressable, ScrollView, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { KgxPopover } from '../../feedback.js';
+import { OptionIcon, type PickerIcon } from './appearance.js';
 import { createSpring } from '../spring.js';
 
 const PICKER_RADIUS_PX = 20;
@@ -221,6 +222,8 @@ export function PickerPopover({
 export interface PickerOptionRowProps {
   readonly id: string;
   readonly label: string;
+  readonly icon?: PickerIcon;
+  readonly compact?: boolean;
   readonly selected: boolean;
   readonly highlighted: boolean;
   readonly disabled?: boolean;
@@ -235,6 +238,8 @@ export interface PickerOptionRowProps {
 export function PickerOptionRow({
   id,
   label,
+  icon,
+  compact,
   selected,
   highlighted,
   disabled,
@@ -266,20 +271,21 @@ export function PickerOptionRow({
           justifyContent: 'between',
           gap: px(10),
           width: pct(100),
-          minHeight: px(32),
-          padding: insets(6, 12),
+          minHeight: px(compact ? 24 : 32),
+          padding: insets(compact ? 3 : 6, 12),
         },
         material: new SolidMaterial(
           highlighted ? colorToken('selectionHighlight') : transparentColor,
         ),
-        corners: corners(14, 'superellipse', 1.4),
+        corners: corners(compact ? 7 : 14, 'superellipse', 1.4),
         border: { width: 0, style: 'none', color: transparentColor },
         opacity: disabled ? 0.38 : 1,
         cursor: disabled ? 'default' : 'pointer',
       })}
     >
+      <OptionIcon icon={icon} />
       <Text
-        size={13.5}
+        size={compact ? 13 : 13.5}
         weight={selected ? 600 : 500}
         tone="primary"
         style={{

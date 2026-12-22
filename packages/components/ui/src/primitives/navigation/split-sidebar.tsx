@@ -26,11 +26,13 @@ export function SplitSidebarColumn({
   open,
   width,
   header,
+  side = 'leading',
   children,
 }: {
   readonly open: boolean;
   readonly width: number;
   readonly header?: React.ReactNode;
+  readonly side?: 'leading' | 'trailing';
   readonly children: React.ReactNode;
 }): React.ReactElement | null {
   const { viewport } = useKgxUi();
@@ -93,7 +95,7 @@ export function SplitSidebarColumn({
         layout: {
           display: 'flex',
           direction: 'row',
-          justifyContent: 'end',
+          justifyContent: side === 'trailing' ? 'start' : 'end',
           alignItems: 'stretch',
           width: px(initialLayer.width ?? width),
           flexShrink: 0,
@@ -121,7 +123,10 @@ export function SplitSidebarColumn({
               width: 0,
               style: 'solid',
               color: transparentColor,
-              sides: { right: { width: 1, color: colorToken('borderSubtle') } },
+              sides:
+                side === 'trailing'
+                  ? { left: { width: 1, color: colorToken('borderSubtle') } }
+                  : { right: { width: 1, color: colorToken('borderSubtle') } },
             },
           }}
         >

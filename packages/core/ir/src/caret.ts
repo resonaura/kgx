@@ -24,7 +24,7 @@ export const DEFAULT_SELECTION_COLOR: ColorValue = colorToken('accent', DEFAULT_
  * CSS strings. Values that are invalid at runtime are ignored, matching the native parser.
  */
 export interface CaretStyleSpec {
-  /** `"glow"` (default) paints a soft halo; `"prismatic"` rotates an iridescent Oklab gradient. */
+  /** `"glow"` adds a soft halo to the default plain bar; `"prismatic"` rotates an iridescent Oklab gradient. */
   readonly variant?: CaretVariant;
   /** Bar colour; falls back to the theme's text colour (native) or accent for prismatic (DOM). */
   readonly color?: ColorValue | string;
@@ -42,7 +42,7 @@ export interface CaretStyleSpec {
   readonly animation?: CaretAnimation;
   /** Full pulse/blink period in milliseconds. Defaults to 1060. */
   readonly periodMs?: number;
-  /** Lowest opacity reached by `pulse`. Defaults to 0.3. */
+  /** Lowest opacity reached by `pulse`. Defaults to 0. */
   readonly minOpacity?: number;
   /** One full prismatic hue rotation in milliseconds. Defaults to 2400. */
   readonly cycleMs?: number;
@@ -78,15 +78,15 @@ export interface ResolvedCaretStyle {
   readonly angle: number;
 }
 
-/** Shared defaults with the native engine: a soft glowing, text-coloured pulse caret. */
+/** Shared defaults with the native engine: a plain, text-coloured pulse caret. */
 export const DEFAULT_CARET_STYLE: ResolvedCaretStyle = Object.freeze({
-  variant: 'glow',
+  variant: 'plain',
   glowRadius: 6,
   glowIntensity: 0.55,
   width: 2,
   animation: 'pulse',
   periodMs: 1060,
-  minOpacity: 0.3,
+  minOpacity: 0,
   cycleMs: 2400,
   hueStart: 240,
   hueSpan: -160,

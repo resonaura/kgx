@@ -16,9 +16,11 @@ import {
   SegmentedControl,
   Select,
   Slider,
+  SliderTick,
   Stack,
   Switch,
 } from '@kgx/ui';
+import { SettingsDemo, browsers } from './settings.js';
 import type { Category } from './types.js';
 
 const fruit = [
@@ -27,9 +29,68 @@ const fruit = [
   { value: 'plum', label: 'Plum' },
 ];
 
+const sizes = ['sm', 'md', 'lg'] as const;
+
+function RangeDemo() {
+  const [values, setValues] = useState([20, 70]);
+  return (
+    <Stack gapPx={20}>
+      <KgxRangeSlider
+        label="Price"
+        in={[0, 100]}
+        step={10}
+        segmented
+        value={values}
+        onChange={setValues}
+        currentValueLabel={'$' + values.join(' – $')}
+        minimumValueLabel="$0"
+        maximumValueLabel="$100"
+      />
+      <Slider label="Playback window" defaultValue={[10, 84]} size="lg" />
+    </Stack>
+  );
+}
 function SliderDemo() {
   const [value, setValue] = useState(40);
-  return <Slider value={value} onChange={setValue} aria-label="Volume" />;
+  return (
+    <Stack gapPx={18}>
+      {sizes.map((size) => (
+        <Slider
+          key={size}
+          size={size}
+          label={'Volume · ' + size}
+          currentValueLabel={value + '%'}
+          value={value}
+          onChange={setValue}
+        />
+      ))}
+      <Slider
+        label="Magnification"
+        in={[0, 1]}
+        defaultValue={0.5}
+        ticks={[SliderTick(0, 'Off'), SliderTick(0.13, 'Small'), SliderTick(1, 'Large')]}
+      />
+      <Slider
+        label="Balance"
+        in={[-4, 4]}
+        step={1}
+        neutralValue={0}
+        defaultValue={-2}
+        segmented
+        tick={(n) =>
+          SliderTick(n, n === -4 ? 'Left' : n === 0 ? 'Center' : n === 4 ? 'Right' : undefined)
+        }
+      />
+      <Slider
+        label="Brightness"
+        in={[0, 100]}
+        enabledBounds={[15, 85]}
+        defaultValue={40}
+        minimumValueLabel="15%"
+        maximumValueLabel="85%"
+      />
+    </Stack>
+  );
 }
 
 function SegmentedDemo() {
@@ -79,8 +140,10 @@ export const selection: Category = {
       contract: 'switch',
       render: () => (
         <Row gapPx={16} wrap>
-          <Switch label="Off" />
-          <Switch label="On" defaultChecked />
+          <Switch label="Auto" defaultChecked />
+          {sizes.map((size) => (
+            <Switch key={size} size={size} label={size} defaultChecked={size !== 'md'} />
+          ))}
           <Switch label="Disabled" disabled />
         </Row>
       ),
@@ -89,7 +152,7 @@ export const selection: Category = {
     {
       name: 'RangeSlider',
       contract: 'slider',
-      render: () => <KgxRangeSlider aria-label="Price" defaultValue={[20, 70]} />,
+      render: () => <RangeDemo />,
     },
     {
       name: 'SegmentedControl',
@@ -100,7 +163,26 @@ export const selection: Category = {
     {
       name: 'Select',
       contract: 'select',
-      render: () => <Select aria-label="Fruit" items={fruit} defaultValue="apple" />,
+      render: () => (
+        <Stack gapPx={14} align="start">
+          {sizes.map((size) => (
+            <Select
+              key={size}
+              size={size}
+              aria-label={'Fruit ' + size}
+              items={fruit}
+              defaultValue="apple"
+            />
+          ))}
+          <Select aria-label="Browser" items={browsers} defaultValue="compass" />
+        </Stack>
+      ),
+    },
+    {
+      name: 'Settings',
+      wide: true,
+      description: 'Grouped controls with labeled ticks, icons, and dependent settings.',
+      render: () => <SettingsDemo />,
     },
     { name: 'KgxSelect', contract: 'select', render: () => <KgxSelectDemo /> },
     {

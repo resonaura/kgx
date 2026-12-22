@@ -178,7 +178,8 @@ export function Glass({
         {!ctx.viewport.reducedTransparency && (
           <GlassRim
             preset={resolvedRadius >= 100 ? 'pill' : 'card'}
-            radiusPx={resolvedRadius}
+            continuous={resolvedStyle.corners?.shape === 'superellipse'}
+            radiusPx={resolvedStyle.corners?.topLeft ?? resolvedRadius}
             opacity={variant === 'clear' ? 0.85 : 0.65}
           />
         )}

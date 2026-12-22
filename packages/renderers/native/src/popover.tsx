@@ -11,6 +11,7 @@ import { styleFor } from './style.js';
 
 export function KgxPopover({
   id,
+  anchorPoint,
   open,
   closing = false,
   placement,
@@ -25,6 +26,7 @@ export function KgxPopover({
   context,
 }: {
   readonly id?: string;
+  readonly anchorPoint?: { readonly x: number; readonly y: number };
   readonly open: boolean;
   readonly closing?: boolean;
   readonly placement: 'top' | 'bottom' | 'left' | 'right';
@@ -185,9 +187,9 @@ export function KgxPopover({
       {trigger}
       {open && (
         <anchored
-          side={effectiveSide}
-          align={align}
-          gap={8}
+          {...(anchorPoint
+            ? { position: anchorPoint, anchor: 'topLeft' as const }
+            : { side: effectiveSide, align, gap: 8 })}
           offset={{ x: 0, y: 0 }}
           fit="snap"
           snapMargin={8}

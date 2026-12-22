@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import type { ControlSize } from '../../tokens/controls.js';
+import type { ColorValue } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { Box, Row, Text } from '../elements.js';
 
@@ -20,7 +22,9 @@ export interface SliderCompoundCtx {
   readonly ratios: readonly number[];
   readonly formatValue: (val: number) => string;
   readonly updateAt: (index: number, next: number, commit: boolean) => void;
-  readonly updateNearest: (ratio: number, commit: boolean) => void;
+  readonly size: ControlSize;
+  readonly accentColor?: ColorValue;
+  readonly onEditingChanged?: (editing: boolean) => void;
 }
 
 export const SliderCompoundContext = React.createContext<SliderCompoundCtx | null>(null);

@@ -19,7 +19,7 @@ export const ICONOIR_ICONS: Readonly<Record<string, IconifyIconData>> = {
     height: 24,
   },
   close: {
-    body: '<g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16.82 20.768L3.753 3.968A.6.6 0 0 1 4.227 3h2.48a.6.6 0 0 1 .473.232l13.067 16.8a.6.6 0 0 1-.474.968h-2.48a.6.6 0 0 1-.473-.232Z"/><path stroke-linecap="round" d="M20 3L4 21"/></g>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 6l12 12M18 6 6 18"/>',
     width: 24,
     height: 24,
   },
@@ -44,7 +44,7 @@ export const ICONOIR_ICONS: Readonly<Record<string, IconifyIconData>> = {
     height: 24,
   },
   'chevrons-up-down': {
-    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13.5 6L10 18.5m-3.5-10L3 12l3.5 3.5m11-7L21 12l-3.5 3.5"/>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m7 9 5-5 5 5M7 15l5 5 5-5"/>',
     width: 24,
     height: 24,
   },
@@ -74,7 +74,7 @@ export const ICONOIR_ICONS: Readonly<Record<string, IconifyIconData>> = {
     height: 24,
   },
   warning: {
-    body: '<g fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M23 10v4"/><path d="M1 16V8a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 9v2m0 4.01l.01-.011"/></g>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0ZM12 9v4m0 4h.01"/>',
     width: 24,
     height: 24,
   },
@@ -94,7 +94,7 @@ export const ICONOIR_ICONS: Readonly<Record<string, IconifyIconData>> = {
     height: 24,
   },
   file: {
-    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4.01l.01-.011M9 3H4v3m0 5v2m16-2v2M15 3h5v3M9 21H4v-3m11 3h5v-3"/>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 13h8M8 17h6"/>',
     width: 24,
     height: 24,
   },
@@ -184,7 +184,7 @@ export const ICONOIR_ICONS: Readonly<Record<string, IconifyIconData>> = {
     height: 24,
   },
   moon: {
-    body: '<g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M7.633 3.067A3.001 3.001 0 1 1 4.017 6.32M22 13.05a3.5 3.5 0 1 0-3 5.914"/><path stroke-linecap="round" stroke-linejoin="round" d="m14.5 8.51l.01-.011M10 17a2 2 0 1 0 0-4a2 2 0 0 0 0 4"/></g>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>',
     width: 24,
     height: 24,
   },

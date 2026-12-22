@@ -14,6 +14,8 @@ export type SemanticIconName =
   | 'chevrons-up-down'
   | 'arrow-up'
   | 'arrow-down'
+  | 'arrow-left'
+  | 'arrow-right'
   | 'search'
   | 'info'
   | 'success'
@@ -21,13 +23,16 @@ export type SemanticIconName =
   | 'danger'
   | 'star'
   | 'upload'
+  | 'download'
   | 'file'
   | 'folder'
   | 'menu'
   | 'external-link'
   | 'panel-left'
   | 'mic'
+  | 'mic-off'
   | 'volume-2'
+  | 'volume-x'
   | 'play'
   | 'pause'
   | 'stop'
@@ -36,6 +41,7 @@ export type SemanticIconName =
   | 'sparkles'
   | 'bot'
   | 'user'
+  | 'users'
   | 'wrench'
   | 'calendar'
   | 'clock'
@@ -47,11 +53,55 @@ export type SemanticIconName =
   | 'eye'
   | 'eye-off'
   | 'filter'
+  | 'list-filter'
   | 'refresh'
   | 'send'
   | 'settings'
   | 'share'
-  | 'link';
+  | 'link'
+  | 'layout-grid'
+  | 'list'
+  | 'columns'
+  | 'gallery'
+  | 'tags'
+  | 'image'
+  | 'pencil'
+  | 'globe'
+  | 'paperclip'
+  | 'circle'
+  | 'loader'
+  | 'shield-alert'
+  | 'shield-check'
+  | 'thumbs-up'
+  | 'thumbs-down'
+  | 'grip-vertical'
+  | 'command'
+  | 'app-window'
+  | 'film'
+  | 'music'
+  | 'monitor'
+  | 'cloud'
+  | 'home'
+  | 'laptop'
+  | 'hard-drive'
+  | 'network'
+  | 'book-open'
+  | 'calculator'
+  | 'chart-column'
+  | 'keyboard'
+  | 'paintbrush'
+  | 'radio'
+  | 'terminal'
+  | 'archive'
+  | 'package'
+  | 'compass'
+  | 'layers'
+  | 'clipboard'
+  | 'bell'
+  | 'flame'
+  | 'mail'
+  | 'lock'
+  | 'palette';
 
 export type BuiltinIconPackId =
   | 'lucide'
@@ -81,6 +131,49 @@ export type BuiltinIconPackId =
 
 export type IconPackId = BuiltinIconPackId | (string & {});
 
+export type IconOptionValue = string | number | boolean;
+
+/** Pack-specific customization values (e.g. Material Symbols `style`/`filled`, Phosphor `weight`, stroke width). */
+export type IconPackOptions = Readonly<Record<string, IconOptionValue | undefined>>;
+
+export interface IconOptionChoice {
+  readonly value: string;
+  readonly label: string;
+}
+
+export interface IconOptionWhen {
+  readonly key: string;
+  readonly equals: IconOptionValue;
+}
+
+export type IconOptionDescriptor =
+  | {
+      readonly kind: 'select';
+      readonly key: string;
+      readonly label: string;
+      readonly defaultValue: string;
+      readonly options: readonly IconOptionChoice[];
+      readonly when?: IconOptionWhen;
+    }
+  | {
+      readonly kind: 'boolean';
+      readonly key: string;
+      readonly label: string;
+      readonly defaultValue: boolean;
+      readonly when?: IconOptionWhen;
+    }
+  | {
+      readonly kind: 'number';
+      readonly key: string;
+      readonly label: string;
+      readonly defaultValue: number;
+      readonly min: number;
+      readonly max: number;
+      readonly step: number;
+      readonly unit?: string;
+      readonly when?: IconOptionWhen;
+    };
+
 export interface IconifyIconData {
   readonly body: string;
   readonly width?: number;
@@ -97,7 +190,11 @@ export interface IconProvider {
   readonly id: IconPackId;
   readonly label: string;
   readonly license?: string;
-  readonly resolve: (name: string) => ResolvedIcon | undefined;
+  /** Pack-specific customization controls exposed to settings panels and Studio. */
+  readonly options?: readonly IconOptionDescriptor[];
+  /** Native stroke width of this pack's 24px stroked icons, used as baseline for strokeWidth scaling. */
+  readonly defaultStrokeWidth?: number;
+  readonly resolve: (name: string, options?: IconPackOptions) => ResolvedIcon | undefined;
 }
 
 export interface IconPackMeta {

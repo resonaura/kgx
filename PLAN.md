@@ -56,6 +56,9 @@ own encryption is approved for this (built from audited primitives; ADR 0007 §6
   `AsyncImage`, `ContentUnavailableView`, `OutlineGroup`, `List`, `ConfirmationDialog`,
   `TimelineView`, `Canvas`, and declarative `Chart` + marks over `@kgx/charts`), integrated into
   the standard `@kgx/ui`, `@kgx/charts`, and Studio categories with zero separate grouping.
+  - [~] K3.14a Platform-sized settings controls, ticked and range sliders, Spotlight, and caret defaults.
+  - [~] K3.14b File browser views, sidebar, folder artwork, window controls, desktop menus and Studio accents.
+  - [~] K3.14c Progressive scroll edges, adaptive accent colors and a typed file manager with a pluggable filesystem.
 
 ## Phase 4 — Compiler, CLI, tooling
 

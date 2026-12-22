@@ -1,0 +1,147 @@
+/* SPDX-License-Identifier: Apache-2.0. */
+import type { HostKeyEvent } from '@kgx/host';
+import type * as React from 'react';
+import { colorToken, type ColorValue } from '@kgx/ir';
+import type { IconifyIconData, SemanticIconName } from '../../icons/types.js';
+import type { MenuEntry } from '../../kit/menu.js';
+
+// Resolve at paint time so theme changes never touch filesystem data.
+export const fileTagColors: Readonly<Record<string, ColorValue>> = {
+  Red: colorToken('hueRed'),
+  Orange: colorToken('hueOrange'),
+  Yellow: colorToken('hueYellow'),
+  Green: colorToken('hueGreen'),
+  Blue: colorToken('hueBlue'),
+  Purple: colorToken('hueViolet'),
+  Gray: colorToken('textSecondary'),
+};
+
+export function tagColorsFor(item: FileItem) {
+  return (
+    item.tagColors ??
+    item.tags?.map((tag) =>
+      Object.hasOwn(fileTagColors, tag) ? (fileTagColors[tag] ?? null) : null,
+    ) ??
+    []
+  );
+}
+
+export const folderTint = (item: FileItem) =>
+  tagColorsFor(item).find((color) => color !== null) ?? item.color;
+
+export type FileItemIcon =
+  SemanticIconName | (string & {}) | IconifyIconData | ((size: number) => React.ReactNode);
+
+export type FileViewMode = 'icons' | 'list' | 'columns' | 'gallery';
+export type FileSortKey =
+  'name' | 'kind' | 'modified' | 'created' | 'opened' | 'added' | 'size' | 'tags';
+export interface FileSort {
+  readonly key: FileSortKey;
+  readonly descending?: boolean;
+}
+
+/** Stable ids must be unique in the tree. An empty children array represents an empty folder. */
+export interface FileItem {
+  readonly id: string;
+  readonly name: string;
+  readonly children?: readonly FileItem[];
+  /** May be known before the directory contents are requested. */
+  readonly childCount?: number;
+  readonly kind?: string;
+  readonly size?: number;
+  /** Milliseconds since the Unix epoch. */
+  readonly modified?: number;
+  readonly created?: number;
+  readonly opened?: number;
+  readonly added?: number;
+  readonly tags?: readonly string[];
+  /** Parallel to tags. A null entry represents an uncolored tag. */
+  readonly tagColors?: readonly (ColorValue | null)[];
+  /** Physical parents for a search result or a virtual collection entry. */
+  readonly ancestors?: readonly FileItem[];
+  readonly virtual?: boolean;
+  readonly color?: ColorValue;
+  readonly icon?: FileItemIcon;
+  readonly badge?: FileItemIcon;
+  readonly info?: Readonly<Record<string, string>>;
+}
+
+export interface FileViewProps {
+  readonly items: readonly FileItem[];
+  readonly mode: FileViewMode;
+  readonly collection?: boolean;
+  readonly onTag?: (item: FileItem) => void;
+  readonly selection?: string | null;
+  readonly onSelectionChange?: (id: string | null) => void;
+  readonly onExpand?: (item: FileItem) => void;
+  readonly onFileKeyDown?: (event: HostKeyEvent, item: FileItem | null) => void;
+  readonly onOpen?: (item: FileItem) => void;
+  readonly sort?: FileSort;
+  readonly onSortChange?: (sort: FileSort) => void;
+  readonly menu?: (item: FileItem) => readonly MenuEntry[];
+  readonly preview?: (item: FileItem) => React.ReactNode;
+  readonly empty?: React.ReactNode;
+}
+
+export const sortLabels: Record<FileSortKey, string> = {
+  name: 'Name',
+  kind: 'Kind',
+  opened: 'Date Last Opened',
+  added: 'Date Added',
+  modified: 'Date Modified',
+  created: 'Date Created',
+  size: 'Size',
+  tags: 'Tags',
+};
+export const fileKind = (item: FileItem) => item.kind ?? (item.children ? 'Folder' : 'Document');
+export function formatSize(size?: number) {
+  if (size === undefined || !Number.isFinite(size) || size < 0) return '–';
+  const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
+  let index = 0;
+  while (size >= 1000 && index < units.length - 1) {
+    size /= 1000;
+    index++;
+  }
+  return String(Number(size.toFixed(index ? 1 : 0))) + ' ' + units[index];
+}
+export function formatDate(stamp?: number) {
+  if (stamp === undefined || !Number.isFinite(new Date(stamp).valueOf())) return '–';
+  return new Date(stamp).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+const names = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+export function sortFiles(
+  files: readonly FileItem[],
+  { key, descending }: FileSort,
+): readonly FileItem[] {
+  const field = (item: FileItem) =>
+    key === 'kind'
+      ? fileKind(item)
+      : key === 'tags'
+        ? (item.tags?.join(', ') ?? '')
+        : (item[key] ?? -1);
+  return [...files].sort((left, right) => {
+    if (key === 'name' && !!left.children !== !!right.children) return left.children ? -1 : 1;
+    const a = field(left),
+      b = field(right);
+    const diff =
+      typeof a === 'number' && typeof b === 'number' ? a - b : names.compare(String(a), String(b));
+    return (diff || names.compare(left.name, right.name)) * (descending ? -1 : 1);
+  });
+}
+export function filePath(items: readonly FileItem[], id?: string | null): FileItem[] {
+  if (id == null) return [];
+  for (const item of items) {
+    if (item.id === id) return [item];
+    if (!item.children) continue;
+    const nested = filePath(item.children, id);
+    if (nested.length) return [item, ...nested];
+  }
+  return [];
+}

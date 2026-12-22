@@ -281,6 +281,10 @@ export function NavigationSplitView({
   content,
   detailHeaderTrailing,
   detail,
+  inspector,
+  inspectorHeader,
+  inspectorOpen = true,
+  inspectorWidth = 280,
   columnVisibility: controlledVis,
   defaultColumnVisibility = 'all',
   onColumnVisibilityChange,
@@ -297,6 +301,10 @@ export function NavigationSplitView({
   readonly content?: React.ReactNode;
   readonly detailHeaderTrailing?: React.ReactNode;
   readonly detail: React.ReactNode;
+  readonly inspector?: React.ReactNode;
+  readonly inspectorHeader?: React.ReactNode;
+  readonly inspectorOpen?: boolean;
+  readonly inspectorWidth?: number;
   readonly columnVisibility?: NavigationSplitVisibility;
   readonly defaultColumnVisibility?: NavigationSplitVisibility;
   readonly onColumnVisibilityChange?: (vis: NavigationSplitVisibility) => void;
@@ -417,6 +425,16 @@ export function NavigationSplitView({
           {detail}
         </Box>
       </Stack>
+      {inspector !== undefined && (
+        <SplitSidebarColumn
+          side="trailing"
+          open={inspectorOpen}
+          width={inspectorWidth}
+          header={inspectorHeader}
+        >
+          {inspector}
+        </SplitSidebarColumn>
+      )}
     </Row>
   );
 }

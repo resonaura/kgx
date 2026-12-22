@@ -1,21 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
-import {
-  colorToken,
-  corners,
-  insets,
-  px,
-  SolidMaterial,
-  transparentColor,
-  type UiStyleSpec,
-} from '@kgx/ir';
+import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { menuContract } from '@kgx/contracts';
-import { useSkin } from '../../../design/skin.js';
+import { SkinRim, useSkin } from '../../../design/skin.js';
 import { composeStyles } from '../../../styles/sheet.js';
 import { useKgxUi } from '../../context.js';
+import { useMenuMetrics } from '../../kit/picker/metrics.js';
+import { createGlassSurfaceMaterial } from '../../../tokens/controls.js';
 import { Box } from '../../elements.js';
 import { useControllable } from '../../kit/controllable.js';
 import {
+  MenuLayer,
   ContextMenu as KitContextMenu,
   type ContextMenuProps as KitContextMenuProps,
 } from '../../kit/context-menu.js';
@@ -127,8 +122,10 @@ export function ContextMenuTrigger({
         cm?.setPoint({ x: ev.clientX, y: ev.clientY });
         cm?.setOpen(true);
       }}
-      onSecondaryPress={() => {
-        if (!cm?.isDisabled) cm?.setOpen(true);
+      onSecondaryPress={(point) => {
+        if (cm?.isDisabled) return;
+        if (point) cm?.setPoint(point);
+        cm?.setOpen(true);
       }}
       style={style}
     >
@@ -148,47 +145,49 @@ export function ContextMenuPopover({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement | null {
-  const { theme, portal } = useKgxUi();
+  const { theme, viewport } = useKgxUi();
+  const { compact, radius } = useMenuMetrics();
+
   const cm = React.useContext(CompoundContextMenuContext);
   const skin = useSkin(menuContract.name);
   if (!cm?.open) return null;
 
-  const node = (
-    <Box
-      onBackdropPress={() => cm.setOpen(false)}
-      style={{
-        layout: { position: 'fixed', inset: insets(0), zIndex: 720 },
-        material: new SolidMaterial(transparentColor),
-      }}
-    >
-      <Box
-        stopPropagation
-        className={className}
-        dataKind="context-menu-popover"
-        style={composeStyles(
-          skin.style(
-            'surface',
-            {
-              layout: {
-                position: 'fixed',
-                inset: { left: px(cm.point.x), top: px(cm.point.y) },
-                minWidth: px(188),
-                padding: insets(4),
-              },
-              material: new SolidMaterial(colorToken('surfaceElevated')),
-              corners: corners(theme.palette.radii.panel),
-              border: { width: 1, style: 'solid', color: colorToken('border') },
+  return (
+    <MenuLayer
+      point={cm.point}
+      className={className}
+      onOpenChange={cm.setOpen}
+      style={composeStyles(
+        skin.style(
+          'surface',
+          {
+            layout: {
+              minWidth: px(188),
+              padding: insets(4),
             },
-            ['overlay', 'surface'],
-          ),
-          style,
-        )}
-      >
-        {children}
-      </Box>
-    </Box>
+            material: compact
+              ? createGlassSurfaceMaterial(theme, {
+                  variant: 'menu',
+                  rimPreset: 'none',
+                  reducedTransparency: viewport.reducedTransparency,
+                })
+              : new SolidMaterial(colorToken('surfaceElevated')),
+            corners: compact
+              ? corners(radius, 'superellipse', 1.4)
+              : corners(theme.palette.radii.panel),
+            border: { width: compact ? 0.5 : 1, style: 'solid', color: colorToken('border') },
+          },
+          ['overlay', 'surface'],
+        ),
+        style,
+      )}
+    >
+      {children}
+      {compact && !viewport.reducedTransparency && (
+        <SkinRim skin={skin} preset="panel" radiusPx={radius} opacity={0.68} />
+      )}
+    </MenuLayer>
   );
-  return <>{portal ? portal(node) : node}</>;
 }
 
 export const ContextMenu = Object.assign(ContextMenuRoot, {

@@ -1,0 +1,223 @@
+/* SPDX-License-Identifier: Apache-2.0. */
+import * as React from 'react';
+import {
+  colorToken,
+  corners,
+  px,
+  insets,
+  pct,
+  SolidMaterial,
+  transparentColor,
+  type UiStyleSpec,
+} from '@kgx/ir';
+import { Box, Pressable, Row, ScrollView, Stack, Text } from '../../elements.js';
+import { KgxIcon } from '../../icons/lucide.js';
+import { Entry, fill, flexible, selection, type View } from './entry.js';
+
+import { fileKind, formatDate, formatSize, sortFiles, sortLabels, type FileItem } from './model.js';
+import { FileIcon, FileTagDots } from './preview.js';
+
+export function FileTable({ view }: { view: View }) {
+  const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
+  const rows: { item: FileItem; depth: number }[] = [];
+  function append(items: readonly FileItem[], depth: number) {
+    for (const item of items) {
+      rows.push({ item, depth });
+      if (item.children && expanded.has(item.id))
+        append(sortFiles(item.children, view.sort), depth + 1);
+    }
+  }
+  append(view.items, 0);
+  const toggle = (item: FileItem) => {
+    const { id } = item;
+    if (!expanded.has(id)) view.onExpand?.(item);
+    const next = new Set(expanded);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setExpanded(next);
+  };
+  const columns = [
+    { key: 'name', width: 0 },
+    { key: 'modified', width: 170 },
+    { key: 'size', width: 78 },
+    { key: 'kind', width: 124 },
+  ] as const;
+  const collectionColumns = [
+    { key: 'name', width: 0 },
+    { key: 'kind', width: 115 },
+    { key: 'opened', width: view.width >= 600 ? 206 : 165 },
+  ] as const;
+  const visible = view.collection
+    ? collectionColumns.slice(0, view.width >= 455 ? 3 : view.width >= 300 ? 2 : 1)
+    : columns.slice(0, view.width >= 620 ? 4 : view.width >= 470 ? 3 : view.width >= 370 ? 2 : 1);
+  const pad = 10;
+  return (
+    <Stack gapPx={0} style={fill}>
+      <Row
+        gapPx={0}
+        style={{
+          layout: { padding: insets(0, pad), height: px(28), flexShrink: 0 },
+          border: {
+            width: 0,
+            style: 'solid',
+            color: transparentColor,
+            sides: { bottom: { width: 1, color: view.colors.separator } },
+          },
+        }}
+      >
+        {visible.map(({ key, width }) => {
+          const current = key === view.sort.key;
+          return (
+            <Pressable
+              key={key}
+              ariaLabel={'Sort by ' + sortLabels[key]}
+              ariaPressed={current}
+              onActivate={() =>
+                view.onSortChange({ key, descending: current && !view.sort.descending })
+              }
+              style={{
+                layout: {
+                  display: 'flex',
+                  direction: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'between',
+                  height: px(16),
+                  ...(width ? { width: px(width), flexShrink: 0 } : { flexGrow: 1 }),
+                  padding: insets(0, 6, 0, width ? 6 : 38),
+                },
+                material: selection(false),
+                border: {
+                  width: 0,
+                  style: 'solid',
+                  color: transparentColor,
+                  sides: { right: { width: 0.5, color: view.colors.separator } },
+                },
+              }}
+            >
+              <Text size={11} weight={current ? 600 : 400} tone={current ? 'primary' : 'secondary'}>
+                {sortLabels[key]}
+              </Text>
+              {current && (
+                <KgxIcon name={view.sort.descending ? 'chevron-down' : 'chevron-up'} size={11} />
+              )}
+            </Pressable>
+          );
+        })}
+      </Row>
+      <ScrollView style={fill} shadowSizePx={0}>
+        <Stack gapPx={0} style={{ layout: { padding: insets(4, pad, 0, pad) } }}>
+          {Array.from(
+            { length: Math.max(rows.length, Math.floor((view.height - 32) / 20)) },
+            (_, index) => {
+              const row = rows[index];
+              const item = row?.item;
+              const active = !!item && item.id === view.selection;
+              const style: UiStyleSpec = {
+                layout: { height: px(20), flexShrink: 0 },
+                corners: corners(6),
+                material: new SolidMaterial(
+                  active ? view.highlight : index % 2 ? view.colors.alternateRow : transparentColor,
+                ),
+              };
+              if (!row || !item) return <Box key={'stripe' + index} ariaHidden style={style} />;
+              return (
+                <Row gapPx={0} style={style} key={item.id}>
+                  <Box
+                    style={{
+                      layout: {
+                        width: px(16 + row.depth * 13),
+                        flexShrink: 0,
+                        display: 'flex',
+                        alignItems: 'end',
+                        direction: 'column',
+                      },
+                    }}
+                  >
+                    {item.children && !view.collection && (
+                      <Pressable
+                        ariaLabel={(expanded.has(item.id) ? 'Collapse ' : 'Expand ') + item.name}
+                        ariaExpanded={expanded.has(item.id)}
+                        onActivate={() => toggle(item)}
+                        style={{
+                          layout: {
+                            width: px(16),
+                            height: px(20),
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            padding: insets(0),
+                          },
+                          material: selection(false),
+                        }}
+                      >
+                        <KgxIcon
+                          name={expanded.has(item.id) ? 'chevron-down' : 'chevron-right'}
+                          size={12}
+                          color={view.ink(active)}
+                        />
+                      </Pressable>
+                    )}
+                  </Box>
+                  <Stack gapPx={0} style={flexible}>
+                    <Entry
+                      view={view}
+                      item={item}
+                      style={{
+                        layout: {
+                          display: 'flex',
+                          direction: 'row',
+                          alignItems: 'center',
+                          width: pct(100),
+                          height: px(20),
+                          padding: insets(0),
+                        },
+                        material: selection(false),
+                      }}
+                    >
+                      <FileIcon item={item} size={14} selected={active} />
+                      <Text
+                        size={13}
+                        style={{
+                          ...flexible,
+                          layout: { ...flexible.layout, margin: insets(0, 6) },
+                          typography: { truncate: true, color: view.ink(active) },
+                        }}
+                      >
+                        {item.name}
+                      </Text>
+                      <FileTagDots item={item} active={active} trailing />
+                      {visible.slice(1).map(({ key, width }) => (
+                        <Text
+                          key={key}
+                          size={12}
+                          style={{
+                            layout: { width: px(width), flexShrink: 0, padding: insets(0, 6) },
+                            typography: {
+                              truncate: true,
+                              align: key === 'size' ? 'right' : 'left',
+                              color: active ? view.ink(true) : colorToken('textSecondary'),
+                            },
+                          }}
+                        >
+                          {key === 'modified'
+                            ? formatDate(item.modified)
+                            : key === 'opened'
+                              ? item.opened === undefined
+                                ? '--'
+                                : formatDate(item.opened)
+                              : key === 'size'
+                                ? formatSize(item.size)
+                                : fileKind(item)}
+                        </Text>
+                      ))}
+                    </Entry>
+                  </Stack>
+                </Row>
+              );
+            },
+          )}
+        </Stack>
+      </ScrollView>
+    </Stack>
+  );
+}

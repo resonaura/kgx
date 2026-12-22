@@ -112,7 +112,21 @@ describe('@kgx/ui unified controls, physics, theme tokens, and cross-host render
     expect(cssVars['--kgx-control-accent']).toBeDefined();
     expect(cssVars['--kgx-tab-selection']).toBeDefined();
 
-    expect(SWITCH_SIZES.md).toMatchObject({
+    expect(SWITCH_SIZES.sm).toMatchObject({
+      width: 36,
+      height: 16,
+      thumbWidth: 21,
+      thumbHeight: 13,
+      pad: 1.5,
+      travel: 12,
+    });
+    expect(SLIDER_SIZES.sm).toMatchObject({
+      height: 16,
+      trackHeight: 6,
+      thumbWidth: 20,
+      thumbHeight: 16,
+    });
+    expect(SWITCH_SIZES.lg).toMatchObject({
       width: 62,
       height: 26,
       thumbWidth: 37,
@@ -120,7 +134,7 @@ describe('@kgx/ui unified controls, physics, theme tokens, and cross-host render
       pad: 2,
       travel: 22.47,
     });
-    expect(SLIDER_SIZES.md).toMatchObject({
+    expect(SLIDER_SIZES.lg).toMatchObject({
       height: 40,
       trackHeight: 6,
       magnifiedTrackHeight: 8,

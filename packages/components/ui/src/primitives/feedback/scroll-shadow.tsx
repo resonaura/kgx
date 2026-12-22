@@ -1,14 +1,26 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
-import type { UiStyleSpec } from '@kgx/ir';
-import { ScrollView } from '../elements.js';
+import {
+  computeScrollShadowTargets,
+  resolveScrollShadowEdges,
+  type ScrollShadowEdge,
+} from '@kgx/host';
+import { px, type UiStyleSpec } from '@kgx/ir';
+import { useKgxUi } from '../context.js';
+import { ProgressiveBlur, ScrollView } from '../media.js';
+import type { ScrollMetrics } from '../scroll/style-split.js';
 
 export type ScrollShadowVisibility = 'auto' | 'top' | 'bottom' | 'left' | 'right' | 'both' | 'none';
 
 export interface ScrollShadowProps {
   readonly id?: string;
   readonly orientation?: 'vertical' | 'horizontal';
+  /** Unsupported backdrop filters and horizontal views fall back to the host fade mask. */
   readonly variant?: 'fade' | 'blur';
+  /** Also fade the content into the underlying surface when using blur. */
+  readonly fade?: boolean;
+  readonly maxRadius?: number;
+  readonly edges?: readonly ScrollShadowEdge[];
   readonly size?: number;
   readonly offset?: number;
   readonly hideScrollBar?: boolean;
@@ -20,51 +32,121 @@ export interface ScrollShadowProps {
   readonly children?: React.ReactNode;
 }
 
-/**
- * Scrollable container with soft edge fade masks over `ScrollView`, emitting edge visibility
- * transitions across DOM, native engine, and React Native.
- */
-export function ScrollShadow({
-  id,
-  orientation = 'vertical',
-  size = 40,
-  offset = 0,
-  hideScrollBar = false,
-  isEnabled = true,
-  visibility: controlledVisibility = 'auto',
-  onVisibilityChange,
-  className,
-  style,
-  children,
-}: ScrollShadowProps): React.ReactElement {
-  const scrollRef = React.useRef<{
-    readonly scrollTop?: number;
-    readonly scrollLeft?: number;
-  } | null>(null);
-  const lastVisRef = React.useRef<ScrollShadowVisibility>(controlledVisibility);
+function Shadows({
+  metrics,
+  settings,
+  blur,
+}: {
+  metrics: ScrollMetrics;
+  settings: ScrollShadowProps;
+  blur: boolean;
+}) {
+  const {
+    orientation = 'vertical',
+    size = 40,
+    offset = 0,
+    maxRadius = 10,
+    edges,
+    onVisibilityChange,
+    visibility = 'auto',
+  } = settings;
+  const { offset: position, contentSize, viewportSize } = metrics[orientation];
+  const enabled = resolveScrollShadowEdges(orientation, edges);
+  const margin = Math.max(0, offset);
+  const { startPx, endPx } = computeScrollShadowTargets({
+    offsetPx: position - margin,
+    maxOffsetPx: contentSize - viewportSize - 2 * margin,
+    sizePx: Math.min(size, viewportSize / (enabled.start && enabled.end ? 2 : 1)),
+    startEnabled: enabled.start,
+    endEnabled: enabled.end,
+  });
+  const horizontal = orientation === 'horizontal';
+  const next =
+    startPx > 0
+      ? endPx > 0
+        ? 'both'
+        : horizontal
+          ? 'left'
+          : 'top'
+      : endPx > 0
+        ? horizontal
+          ? 'right'
+          : 'bottom'
+        : 'none';
+  const last = React.useRef<ScrollShadowVisibility>('auto');
+  React.useEffect(() => {
+    if (visibility !== 'auto' || !onVisibilityChange || viewportSize <= 0 || next === last.current)
+      return;
+    last.current = next;
+    onVisibilityChange(next);
+  }, [visibility, next, viewportSize, onVisibilityChange]);
+  if (!blur) return null;
+  const layer = (edge: 'top' | 'bottom', height: number) =>
+    height > 0 && (
+      <ProgressiveBlur
+        maxRadius={maxRadius}
+        edge={edge}
+        style={{
+          layout: {
+            position: 'absolute',
+            inset: { left: px(0), right: px(0), [edge]: px(0) },
+            height: px(height),
+          },
+          pointerEvents: 'none',
+        }}
+      />
+    );
+  return (
+    <>
+      {layer('top', startPx)}
+      {layer('bottom', endPx)}
+    </>
+  );
+}
 
-  const handleScroll = () => {
-    if (!onVisibilityChange || controlledVisibility !== 'auto') return;
-    const node = scrollRef.current;
-    const pos = orientation === 'horizontal' ? (node?.scrollLeft ?? 0) : (node?.scrollTop ?? 0);
-    const next: ScrollShadowVisibility =
-      pos <= offset ? (orientation === 'horizontal' ? 'right' : 'bottom') : 'both';
-    if (next !== lastVisRef.current) {
-      lastVisRef.current = next;
-      onVisibilityChange(next);
-    }
-  };
-
+/** Visibility selects the permitted edges. Shadow strength follows the measured overflow. */
+export function ScrollShadow(props: ScrollShadowProps): React.ReactElement {
+  const {
+    id,
+    orientation = 'vertical',
+    variant = 'fade',
+    size = 40,
+    hideScrollBar = false,
+    isEnabled = true,
+    visibility = 'auto',
+    className,
+    style,
+    children,
+  } = props;
+  const { viewport, contentHost } = useKgxUi();
+  const allowed =
+    visibility === 'none'
+      ? []
+      : visibility === 'both' || visibility === 'auto'
+        ? props.edges
+        : [visibility];
+  const edges = resolveScrollShadowEdges(orientation, allowed).activeEdges;
+  const active = isEnabled && size > 0 && edges.length > 0;
+  const blur =
+    active &&
+    variant === 'blur' &&
+    orientation === 'vertical' &&
+    !viewport.reducedTransparency &&
+    !!contentHost.renderProgressiveBlur;
   return (
     <ScrollView
       id={id}
-      scrollRef={scrollRef}
       orientation={orientation}
-      shadowSizePx={isEnabled && controlledVisibility !== 'none' ? size : 0}
+      shadowSizePx={active && (!blur || props.fade) ? size : 0}
+      edges={edges}
       hideScrollBar={hideScrollBar}
       className={className}
       style={style}
-      onScroll={handleScroll}
+      renderOverlay={
+        active && (blur || props.onVisibilityChange)
+          ? (metrics) => <Shadows metrics={metrics} settings={{ ...props, edges }} blur={blur} />
+          : undefined
+      }
     >
       {children}
     </ScrollView>

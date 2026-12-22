@@ -195,6 +195,7 @@ function HausToastCard({
 }
 
 export interface KgxPopoverProps {
+  readonly viewportLayer?: boolean;
   readonly id?: string;
   readonly open: boolean;
   readonly closing?: boolean;
@@ -211,6 +212,7 @@ export interface KgxPopoverProps {
 }
 
 export function KgxPopover({
+  viewportLayer,
   id,
   open,
   closing = false,
@@ -245,6 +247,7 @@ export function KgxPopover({
         placementStrategy,
         align,
         className,
+        viewportLayer,
         portal: ctx.portal,
         onOpenChange,
         onResolvedPlacementChange,

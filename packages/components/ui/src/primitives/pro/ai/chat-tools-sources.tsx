@@ -11,7 +11,6 @@ import {
   type BorderSpec,
   type UiStyleSpec,
 } from '@kgx/ir';
-import { Globe, Paperclip } from 'lucide-react';
 import { composeStyles } from '../../../styles/sheet.js';
 import { Box, Pressable, Row, Stack, Text } from '../../elements.js';
 import { KgxCode } from '../../feedback.js';
@@ -132,7 +131,7 @@ function ChatSourcesRoot({
 function ChatSourcesTrigger({ count }: { readonly count?: number }): React.ReactElement {
   const { isOpen, toggle } = React.useContext(ChatSourcesContext);
   return (
-    <Button size="sm" variant="outline" icon={<KgxIcon icon={Globe} size={13} />} onPress={toggle}>
+    <Button size="sm" variant="outline" icon={<KgxIcon name="globe" size={13} />} onPress={toggle}>
       <Row gapPx={5} align="center">
         <Text size={12.5}>{`Sources${count !== undefined ? ` (${count})` : ''}`}</Text>
         <KgxIcon name={isOpen ? 'chevron-up' : 'chevron-down'} size={13} />
@@ -366,7 +365,7 @@ export function ChatAttachment({
         border: subtleBorder(),
       }}
     >
-      <KgxIcon icon={Paperclip} size={13} />
+      <KgxIcon name="paperclip" size={13} />
       <Text size={12.5} weight={500}>
         {name}
       </Text>
@@ -411,7 +410,7 @@ export function ChatAttachmentInput({
     <Button
       size="sm"
       variant="ghost"
-      icon={<KgxIcon icon={Paperclip} size={14} />}
+      icon={<KgxIcon name="paperclip" size={14} />}
       onPress={() =>
         onAddAttachment?.({
           id: `att-${Date.now()}`,

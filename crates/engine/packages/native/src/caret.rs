@@ -72,7 +72,7 @@ pub struct CaretStyle {
 impl Default for CaretStyle {
     fn default() -> Self {
         Self {
-            variant: CaretVariant::Glow,
+            variant: CaretVariant::Plain,
             color: None,
             glow_color: None,
             glow_radius: 6.0,
@@ -81,7 +81,7 @@ impl Default for CaretStyle {
             radius: None,
             animation: CaretAnimation::Pulse,
             period_ms: 1060.0,
-            min_opacity: 0.3,
+            min_opacity: 0.0,
             cycle_ms: 2400.0,
             hue_start: 240.0,
             hue_span: -160.0,
@@ -321,12 +321,13 @@ mod tests {
     #[test]
     fn defaults_match_the_documented_caret() {
         let style = CaretStyle::default();
-        assert_eq!(style.variant, CaretVariant::Glow);
+        assert_eq!(style.variant, CaretVariant::Plain);
+        assert_eq!(style.opacity_at(530.0, false), 0.0);
         assert_eq!(style.animation, CaretAnimation::Pulse);
         assert_eq!(style.width, 2.0);
         assert_eq!(style.resolved_radius(), 1.0);
         assert_eq!(style.glow_intensity, 0.55);
-        assert_eq!(style.min_opacity, 0.3);
+        assert_eq!(style.min_opacity, 0.0);
         assert!(style.needs_continuous_frames(false));
         assert!(!style.needs_continuous_frames(true));
     }
@@ -365,7 +366,7 @@ mod tests {
         assert_eq!(style.radius, Some(1.5));
         assert_eq!(style.animation, CaretAnimation::Blink);
         assert_eq!(style.period_ms, 800.0);
-        assert_eq!(style.min_opacity, 0.3);
+        assert_eq!(style.min_opacity, 0.0);
         assert_eq!(style.cycle_ms, 3000.0);
         assert_eq!(style.hue_start, 330.0);
         assert_eq!(style.hue_span, 120.0);

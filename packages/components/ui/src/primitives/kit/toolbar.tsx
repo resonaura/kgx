@@ -227,11 +227,13 @@ export const KgxToolbar = Toolbar;
 
 export function ToolbarGroup({
   children,
+  heightPx,
   className,
   style,
   size: explicitSize,
 }: {
   readonly children: React.ReactNode;
+  readonly heightPx?: number;
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly size?: ControlSize;
@@ -239,7 +241,7 @@ export function ToolbarGroup({
   const ctx = useKgxUi();
   const skin = useSkin(toolbarContract.name);
   const size = useControlSize(explicitSize, 'md');
-  const height = CONTROL_SIZES[size].height;
+  const height = heightPx ?? CONTROL_SIZES[size].height;
   return (
     <Row
       role="group"

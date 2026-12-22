@@ -58,3 +58,6 @@ export {
   type TabsTabProps,
 } from './tabs.js';
 export * from './stack.js';
+export * from './files/index.js';
+export * from './sidebar.js';
+export * from './sidebar-layout.js';

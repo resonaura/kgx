@@ -134,8 +134,13 @@ function fixRect(element: HTMLElement, left: number, top: number, width: number,
 }
 
 describe('DOM caret overlay appearance', () => {
-  it('resolves the default glow/pulse caret and prismatic gradients', () => {
-    const glow = resolveDomCaretAppearance(context());
+  it('resolves the default plain/pulse caret and prismatic gradients', () => {
+    const plain = resolveDomCaretAppearance(context());
+    expect(plain.variant).toBe('plain');
+    expect(plain.animation).toBe('pulse');
+    expect(plain.boxShadow).toBe('none');
+    expect(plain.minOpacity).toBe(0);
+    const glow = resolveDomCaretAppearance(context({ caret: { variant: 'glow' } }));
     expect(glow.variant).toBe('glow');
     expect(glow.animation).toBe('pulse');
     expect(glow.width).toBe(2);
@@ -209,10 +214,13 @@ describe('DOM caret overlay appearance', () => {
     );
     const originalAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate');
     const animated: Element[] = [];
-    HTMLElement.prototype.animate = function () {
-      animated.push(this);
-      return { finished: Promise.resolve(), cancel() {} } as unknown as Animation;
-    };
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      value(this: HTMLElement) {
+        animated.push(this);
+        return { finished: Promise.resolve(), cancel() {} };
+      },
+    });
     try {
       const input = mounted.container.querySelector<HTMLInputElement>('input');
       expect(input).not.toBeNull();

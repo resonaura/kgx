@@ -5,10 +5,10 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 807; usable from other languages: 788.
-- Props, events and slots: 5655 cross; 194 are TypeScript-only.
+- Components: 842; usable from other languages: 814.
+- Props, events and slots: 6004 cross; 260 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
-- Named types: 261.
+- Named types: 281.
 
 ## TypeScript-only components
 
@@ -16,12 +16,21 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 
 | Component | Package | Required TypeScript-only props |
 | --- | --- | --- |
+| Agenda | @kgx/ui | `date`: an instance of the class CalendarDate; `currentDate`: an instance of the class CalendarDate; `setDate`: the argument d is an instance of the class CalendarDate; `setVisibleStart`: the argument d is an instance of the class CalendarDate; `events`: start: an instance of the class CalendarDateTime; `allDayEvents`: start: an instance of the class CalendarDateTime; `allDayLayout`: event: start: an instance of the class CalendarDateTime; `visibleDays`: an instance of the class CalendarDate; `renderedDays`: an instance of the class CalendarDate; `visibleWeeks`: an instance of the class CalendarDate; `labels`: allDayCount: a function that returns a value; `getEventsForDay`: a result that is start: an instance of the class CalendarDateTime; `getAllEventsForDay`: a result that is start: an instance of the class CalendarDateTime; `getEventLayout`: a function that returns a value; `getMonthRowLayout`: a result that is items: event: start: an instance of the class CalendarDateTime; `getPerCellEvents`: a result that is start: an instance of the class CalendarDateTime; `createEventAt`: the argument date is an instance of the class CalendarDate |
+| AgendaDayColumn | @kgx/ui | `date`: an instance of the class CalendarDate |
+| AgendaDayHeader | @kgx/ui | `date`: an instance of the class CalendarDate |
 | AgendaMonthCell | @kgx/ui | `date`: an instance of the class CalendarDate |
+| AgendaRoot | @kgx/ui | `date`: an instance of the class CalendarDate; `currentDate`: an instance of the class CalendarDate; `setDate`: the argument d is an instance of the class CalendarDate; `setVisibleStart`: the argument d is an instance of the class CalendarDate; `events`: start: an instance of the class CalendarDateTime; `allDayEvents`: start: an instance of the class CalendarDateTime; `allDayLayout`: event: start: an instance of the class CalendarDateTime; `visibleDays`: an instance of the class CalendarDate; `renderedDays`: an instance of the class CalendarDate; `visibleWeeks`: an instance of the class CalendarDate; `labels`: allDayCount: a function that returns a value; `getEventsForDay`: a result that is start: an instance of the class CalendarDateTime; `getAllEventsForDay`: a result that is start: an instance of the class CalendarDateTime; `getEventLayout`: a function that returns a value; `getMonthRowLayout`: a result that is items: event: start: an instance of the class CalendarDateTime; `getPerCellEvents`: a result that is start: an instance of the class CalendarDateTime; `createEventAt`: the argument date is an instance of the class CalendarDate |
 | CalendarCell | @kgx/ui | `date`: an instance of the class CalendarDate |
 | Canvas | @kgx/ui | `onDraw`: the argument ctx is the platform type CanvasRenderingContext2D |
 | ChartSurface | @kgx/charts | `spec`: xAxis: formatTimestamp: a function that returns a value |
 | CustomScrollFrame | @kgx/ui | `renderViewport`: a function that returns a value |
 | DataGrid | @kgx/ui | `columns`: accessorKey: toString: a function that returns a value |
+| FileBrowser | @kgx/ui | `root`: icon: a function that returns a value |
+| FileIcon | @kgx/ui | `item`: icon: a function that returns a value |
+| FilePathBar | @kgx/ui | `items`: icon: a function that returns a value |
+| FilePreview | @kgx/ui | `item`: icon: a function that returns a value |
+| FileView | @kgx/ui | `items`: icon: a function that returns a value |
 | ForEach | @kgx/ui | `children`: a function that returns a value |
 | GeometryReader | @kgx/ui | `children`: a function that returns a value |
 | KeyframeAnimator | @kgx/ui | `children`: a function that returns a value |
@@ -45,10 +54,56 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | Accordion | `onExpandedChange` | the argument keys is the platform type Set |
 | Accordion | `render` | a function that returns a value |
 | Agenda | `onDateChange` | the argument date is an instance of the class CalendarDate |
-| Agenda | `onEventCreate` | the argument draft is start: the platform type Date |
-| Agenda | `onEventMove` | the argument start is the platform type Date |
-| Agenda | `onEventResize` | the argument start is the platform type Date |
+| Agenda | `onEventCreate` | the argument draft is start: an instance of the class CalendarDateTime |
+| Agenda | `onEventMove` | the argument start is an instance of the class CalendarDateTime |
+| Agenda | `onEventResize` | the argument start is an instance of the class CalendarDateTime |
+| Agenda | `labels` | allDayCount: a function that returns a value |
+| Agenda | `date` | an instance of the class CalendarDate |
+| Agenda | `currentDate` | an instance of the class CalendarDate |
+| Agenda | `setDate` | the argument d is an instance of the class CalendarDate |
+| Agenda | `setVisibleStart` | the argument d is an instance of the class CalendarDate |
+| Agenda | `events` | start: an instance of the class CalendarDateTime |
+| Agenda | `allDayEvents` | start: an instance of the class CalendarDateTime |
+| Agenda | `allDayLayout` | event: start: an instance of the class CalendarDateTime |
+| Agenda | `visibleDays` | an instance of the class CalendarDate |
+| Agenda | `renderedDays` | an instance of the class CalendarDate |
+| Agenda | `visibleWeeks` | an instance of the class CalendarDate |
+| Agenda | `getEventsForDay` | a result that is start: an instance of the class CalendarDateTime |
+| Agenda | `getAllEventsForDay` | a result that is start: an instance of the class CalendarDateTime |
+| Agenda | `getEventLayout` | a function that returns a value |
+| Agenda | `getMonthRowLayout` | a result that is items: event: start: an instance of the class CalendarDateTime |
+| Agenda | `getPerCellEvents` | a result that is start: an instance of the class CalendarDateTime |
+| Agenda | `createEventAt` | the argument date is an instance of the class CalendarDate |
+| Agenda | `hitTestMonthCell` | a function that returns a value |
+| Agenda | `registerSwipeTrack` | a function that returns a value |
+| AgendaAllDaySection | `collapsedLabel` | a function that returns a value |
+| AgendaDayColumn | `date` | an instance of the class CalendarDate |
+| AgendaDayHeader | `date` | an instance of the class CalendarDate |
 | AgendaMonthCell | `date` | an instance of the class CalendarDate |
+| AgendaMonthCell | `moreLabel` | a function that returns a value |
+| AgendaRoot | `onDateChange` | the argument date is an instance of the class CalendarDate |
+| AgendaRoot | `onEventCreate` | the argument draft is start: an instance of the class CalendarDateTime |
+| AgendaRoot | `onEventMove` | the argument start is an instance of the class CalendarDateTime |
+| AgendaRoot | `onEventResize` | the argument start is an instance of the class CalendarDateTime |
+| AgendaRoot | `labels` | allDayCount: a function that returns a value |
+| AgendaRoot | `date` | an instance of the class CalendarDate |
+| AgendaRoot | `currentDate` | an instance of the class CalendarDate |
+| AgendaRoot | `setDate` | the argument d is an instance of the class CalendarDate |
+| AgendaRoot | `setVisibleStart` | the argument d is an instance of the class CalendarDate |
+| AgendaRoot | `events` | start: an instance of the class CalendarDateTime |
+| AgendaRoot | `allDayEvents` | start: an instance of the class CalendarDateTime |
+| AgendaRoot | `allDayLayout` | event: start: an instance of the class CalendarDateTime |
+| AgendaRoot | `visibleDays` | an instance of the class CalendarDate |
+| AgendaRoot | `renderedDays` | an instance of the class CalendarDate |
+| AgendaRoot | `visibleWeeks` | an instance of the class CalendarDate |
+| AgendaRoot | `getEventsForDay` | a result that is start: an instance of the class CalendarDateTime |
+| AgendaRoot | `getAllEventsForDay` | a result that is start: an instance of the class CalendarDateTime |
+| AgendaRoot | `getEventLayout` | a function that returns a value |
+| AgendaRoot | `getMonthRowLayout` | a result that is items: event: start: an instance of the class CalendarDateTime |
+| AgendaRoot | `getPerCellEvents` | a result that is start: an instance of the class CalendarDateTime |
+| AgendaRoot | `createEventAt` | the argument date is an instance of the class CalendarDate |
+| AgendaRoot | `hitTestMonthCell` | a function that returns a value |
+| AgendaRoot | `registerSwipeTrack` | a function that returns a value |
 | AsyncImage | `children` | a function that returns a value |
 | Autocomplete | `disabledKeys` | the platform type Iterable |
 | AutocompleteFilter | `filter` | a function that returns a value |
@@ -117,11 +172,27 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | EmojiPickerContent | `renderEmptyState` | a function that returns a value |
 | EmptyState | `render` | a function that returns a value |
 | Fieldset | `render` | a function that returns a value |
+| FileBrowser | `root` | icon: a function that returns a value |
+| FileBrowser | `collections` | icon: a function that returns a value |
+| FileBrowser | `menu` | a function that returns a value |
+| FileBrowser | `onShare` | the argument item is icon: a function that returns a value |
+| FileBrowser | `onTag` | the argument item is icon: a function that returns a value |
+| FileBrowser | `banner` | a function that returns a value |
+| FileBrowser | `onOpen` | the argument item is icon: a function that returns a value |
+| FileBrowser | `preview` | a function that returns a value |
+| FileIcon | `item` | icon: a function that returns a value |
 | FileImporter | `onCompletion` | the argument file is file: the platform type File |
 | FileInput | `onFileChange` | the argument file is the platform type File |
+| FilePathBar | `items` | icon: a function that returns a value |
+| FilePathBar | `onOpen` | the argument item is icon: a function that returns a value |
+| FilePreview | `item` | icon: a function that returns a value |
 | FileTree | `expandedKeys` | the platform type Iterable |
 | FileTree | `defaultExpandedKeys` | the platform type Iterable |
 | FileTree | `onExpandedChange` | the argument keys is the platform type Set |
+| FileView | `items` | icon: a function that returns a value |
+| FileView | `onOpen` | the argument item is icon: a function that returns a value |
+| FileView | `menu` | a function that returns a value |
+| FileView | `preview` | a function that returns a value |
 | ForEach | `id` | the type keyof T |
 | ForEach | `children` | a function that returns a value |
 | Form | `render` | a function that returns a value |
@@ -155,6 +226,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | KgxUiProvider | `contentHost` | renderBox: a function that returns a value |
 | KgxUiProvider | `portal` | a function that returns a value |
 | KgxUiProvider | `haptics` | perform: a method |
+| KgxUiProvider | `router` | an instance of the class KgxRouter |
 | KgxUiThemeScope | `theme` | an instance of the class Theme |
 | KgxXtermTerminal | `terminalRef` | a React Ref |
 | LensOverlay | `controller` | an instance of the class LensController |
@@ -167,6 +239,10 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | Meter | `formatOptions` | the platform type NumberFormatOptions |
 | ModalClose | `render` | a function that returns a value |
 | MultiDatePicker | `onChange` | the argument dates is an instance of the class CalendarDate |
+| NavigationStack | `path` | render: a function that returns a value |
+| NavigationStack | `defaultPath` | render: a function that returns a value |
+| NavigationStack | `onPathChange` | the argument path is render: a function that returns a value |
+| NavigationStack | `resolveDestination` | a result that is render: a function that returns a value |
 | NumberField | `formatOptions` | the platform type NumberFormatOptions |
 | NumberField | `validate` | a function that returns a value |
 | NumberField | `render` | a function that returns a value |
@@ -191,6 +267,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | RangeCalendar | `onFocusChange` | the argument date is an instance of the class CalendarDate |
 | RangeCalendar | `isDateUnavailable` | a function that returns a value |
 | RangeCalendarCell | `date` | an instance of the class CalendarDate |
+| RouterProvider | `router` | an instance of the class KgxRouter |
 | Row | `motionLayerRef` | a React Ref |
 | Row | `boxRef` | a React Ref |
 | ScrollView | `scrollRef` | a React Ref |
@@ -201,8 +278,10 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | Separator | `render` | a function that returns a value |
 | SidebarTrigger | `render` | a function that returns a value |
 | SkinRim | `skin` | design: source: spec: extends: spec: extends: spec: extends: spec: extends: a type nested too deeply |
+| Slider | `tick` | a function that returns a value |
 | Slider | `formatOptions` | the platform type NumberFormatOptions |
 | Slider | `render` | a function that returns a value |
+| Spotlight | `inputRef` | a React RefObject |
 | Stack | `motionLayerRef` | a React Ref |
 | Stack | `boxRef` | a React Ref |
 | Table | `disabledKeys` | the platform type Iterable |

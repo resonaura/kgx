@@ -85,7 +85,7 @@ describe('KgxUiProvider caret and selection resolution', () => {
         hueStart: 200,
         glowRadius: 6,
         periodMs: 1060,
-        minOpacity: 0.3,
+        minOpacity: 0,
         hueSpan: -160,
         saturation: 0.85,
         angle: 180,
@@ -165,8 +165,9 @@ describe('KgxUiProvider caret and selection resolution', () => {
     const mounted = mount(<Probe />);
     try {
       expect(observed?.caret).toMatchObject({
-        variant: 'glow',
+        variant: 'plain',
         animation: 'pulse',
+        minOpacity: 0,
         glowRadius: 6,
         width: 2,
       });

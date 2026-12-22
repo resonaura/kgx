@@ -20,13 +20,14 @@ import type {
   HostVectorProps,
   HostVideoProps,
 } from '@kgx/host';
+import { mergeCaretStyle, type CaretStyleSpec } from '@kgx/ir';
 import { sliderDetent } from '../controls/haptics.js';
 import { MediaComposition } from './composition.js';
 import { useKgxUi } from './context.js';
 import { ForegroundContext } from './text/foreground.js';
 import { resolveColorToCss } from '@kgx/host';
 import { composeStyles } from '../styles/sheet.js';
-import { CustomScrollFrame } from './scroll/scroll-container.js';
+import { CustomScrollFrame, type CustomScrollFrameProps } from './scroll/scroll-container.js';
 import { resolveScrollableAxes } from './scroll/style-split.js';
 
 /** Blurs the content underneath, increasing the radius toward `edge` (`bottom` by default, or `top`). */
@@ -76,8 +77,12 @@ export function RangeInput(props: HostRangeInputProps): React.ReactElement {
 }
 
 /** Platform-neutral text input leaf delegated strictly to `UiHostAdapter`. */
-export function TextInput(props: HostTextInputProps): React.ReactElement {
-  const ctx = useKgxUi();
+export function TextInput({
+  caret,
+  ...props
+}: HostTextInputProps & { readonly caret?: CaretStyleSpec }): React.ReactElement {
+  const parent = useKgxUi();
+  const ctx = caret ? { ...parent, caret: mergeCaretStyle(parent.caret, caret) } : parent;
   if (ctx.contentHost.renderTextInput) return ctx.contentHost.renderTextInput(props, ctx);
   return ctx.host.renderTextInput(props, ctx);
 }
@@ -132,7 +137,10 @@ export function FileInput(props: HostFileInputProps): React.ReactElement {
 }
 
 /** Platform-neutral scrollable viewport wrapped with theme-adapted custom overlay scrollbars. */
-export function ScrollView(props: HostScrollViewProps): React.ReactElement {
+export function ScrollView({
+  renderOverlay,
+  ...props
+}: HostScrollViewProps & Pick<CustomScrollFrameProps, 'renderOverlay'>): React.ReactElement {
   const ctx = useKgxUi();
   const orientation = props.orientation ?? 'vertical';
   const styleAxes = resolveScrollableAxes(props.style, ctx.viewport.width);
@@ -149,6 +157,7 @@ export function ScrollView(props: HostScrollViewProps): React.ReactElement {
       scrollbar={props.scrollbar}
       hideScrollBar={props.hideScrollBar}
       hidden={props.hidden}
+      renderOverlay={renderOverlay}
       externalRef={props.scrollRef}
       onScroll={props.onScroll}
       renderViewport={(viewportRef, viewportStyle, notifyScroll) => {

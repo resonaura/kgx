@@ -10,6 +10,7 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
+import { useMenuMetrics } from '../kit/picker/metrics.js';
 import { menuContract } from '@kgx/contracts';
 import { useSkin } from '../../design/skin.js';
 import { composeStyles } from '../../styles/sheet.js';
@@ -254,6 +255,7 @@ export function DropdownItem({
 }: DropdownItemProps): React.ReactElement {
   const { theme } = useKgxUi();
   const menu = React.useContext(DropdownMenuContext);
+  const { row, compact } = useMenuMetrics();
   const disabled = Boolean(isDisabled || menu?.isDisabled(id));
   const isSelected = Boolean(menu?.isSelected(id));
   const skin = useSkin(menuContract.name, {
@@ -290,11 +292,11 @@ export function DropdownItem({
               justifyContent: 'between',
               gap: px(10),
               width: pct(100),
-              minHeight: px(32),
-              padding: insets(6, 10),
+              minHeight: px(row),
+              padding: insets(compact ? 2 : 6, 10),
             },
             material: new SolidMaterial(transparentColor),
-            corners: corners(Math.max(4, theme.palette.radii.control - 2)),
+            corners: corners(compact ? 7 : Math.max(4, theme.palette.radii.control - 2)),
             border: { width: 0, style: 'none', color: transparentColor },
             typography: {
               size: 13,

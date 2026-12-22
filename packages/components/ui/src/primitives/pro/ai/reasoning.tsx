@@ -11,7 +11,6 @@ import {
   type BorderSpec,
   type UiStyleSpec,
 } from '@kgx/ir';
-import { Circle, Loader2 } from 'lucide-react';
 import { composeStyles } from '../../../styles/sheet.js';
 import { useKgxUi } from '../../context.js';
 import { Box, Pressable, Row, Stack, Text } from '../../elements.js';
@@ -153,7 +152,7 @@ function ChainOfThoughtStep({
         {status === 'complete' ? (
           <KgxIcon name="success" size={14} />
         ) : (
-          <KgxIcon icon={status === 'active' ? Loader2 : Circle} size={14} />
+          <KgxIcon name={status === 'active' ? 'loader' : 'circle'} size={14} />
         )}
       </Box>
       <Stack gapPx={3}>

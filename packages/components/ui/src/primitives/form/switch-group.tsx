@@ -10,9 +10,9 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
-import type { ControlSize } from '../../tokens/controls.js';
+import { SWITCH_SIZES, type ControlSize } from '../../tokens/controls.js';
 import { Box, Pressable, Row, Stack } from '../elements.js';
-import { useControllable } from '../kit/controllable.js';
+import { useControllable, usePlatformControlSize } from '../kit/controllable.js';
 import { KgxSwitch, type SwitchProps as KitSwitchProps } from '../kit/switch.js';
 
 export interface SwitchGroupProps {
@@ -91,7 +91,7 @@ function SwitchRoot(props: CompoundSwitchProps): React.ReactElement {
     disabled,
     isDisabled,
     isReadOnly = false,
-    size = 'md',
+    size: explicitSize,
     'aria-label': ariaLabel,
     className,
     style,
@@ -102,6 +102,7 @@ function SwitchRoot(props: CompoundSwitchProps): React.ReactElement {
     ...rest
   } = props;
 
+  const size = usePlatformControlSize(explicitSize ?? props.controlSize);
   const effDisabled = Boolean(isDisabled ?? disabled ?? groupDisabled);
   const emit = React.useCallback(
     (next: boolean) => {
@@ -184,8 +185,7 @@ export function SwitchControl({
 }): React.ReactElement {
   const ctx = React.useContext(SwitchItemContext);
   const on = Boolean(ctx?.isSelected);
-  const w = ctx?.size === 'lg' ? 46 : ctx?.size === 'sm' ? 32 : 40;
-  const h = ctx?.size === 'lg' ? 26 : ctx?.size === 'sm' ? 18 : 22;
+  const dim = SWITCH_SIZES[ctx?.size ?? 'sm'];
   return (
     <Row
       ariaHidden
@@ -195,7 +195,12 @@ export function SwitchControl({
       dataKind="switch-control"
       style={composeStyles(
         {
-          layout: { width: px(w), height: px(h), padding: insets(2), flexShrink: 0 },
+          layout: {
+            width: px(dim.width),
+            height: px(dim.height),
+            padding: insets(dim.pad),
+            flexShrink: 0,
+          },
           material: new SolidMaterial(on ? colorToken('switchOn') : colorToken('switchTrack')),
           corners: corners(999, 'round'),
           transitionMs: 150,
@@ -218,7 +223,7 @@ export function SwitchThumb({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ctx = React.useContext(SwitchItemContext);
-  const dim = ctx?.size === 'lg' ? 22 : ctx?.size === 'sm' ? 14 : 18;
+  const dim = SWITCH_SIZES[ctx?.size ?? 'sm'];
   return (
     <Box
       ariaHidden
@@ -230,8 +235,8 @@ export function SwitchThumb({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: px(dim),
-            height: px(dim),
+            width: px(dim.thumbWidth),
+            height: px(dim.thumbHeight),
           },
           material: new SolidMaterial(colorToken('card')),
           corners: corners(999, 'round'),

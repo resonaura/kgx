@@ -42,6 +42,7 @@ import {
 } from './controls.js';
 
 export * from './controls.js';
+export * from './system.js';
 
 export const mizuTokens = defineTokens({
   control: {
@@ -69,13 +70,13 @@ export const mizuTokens = defineTokens({
   card: { radius: 24, padding: 22, rimOpacity: 0.46, rimOpacityHovered: 0.68 },
   rim: { buttonGlass: 0.6, buttonPlain: 0.42 },
   caret: {
-    variant: 'glow',
+    variant: 'plain',
     glowRadius: 6,
     glowIntensity: 0.55,
     width: 2,
     animation: 'pulse',
     periodMs: 1060,
-    minOpacity: 0.3,
+    minOpacity: 0,
     cycleMs: 2400,
     hueStart: 240,
     hueSpan: -160,

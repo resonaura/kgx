@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { useMenuMetrics } from './picker/metrics.js';
 import * as React from 'react';
 import { menuContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
@@ -26,6 +27,9 @@ export interface MenuActionItem {
   readonly type?: 'item';
   readonly label: React.ReactNode;
   readonly icon?: React.ReactNode;
+  readonly checked?: boolean;
+  readonly shortcut?: string;
+  readonly submenu?: readonly MenuEntry[];
   readonly destructive?: boolean;
   readonly disabled?: boolean;
   readonly onSelect?: () => void;
@@ -40,19 +44,26 @@ export interface MenuLabelItem {
   readonly label: React.ReactNode;
 }
 
-export type MenuEntry = MenuActionItem | MenuSeparatorItem | MenuLabelItem | 'separator';
+export interface MenuCustomItem {
+  readonly type: 'custom';
+  readonly render: (dismiss: () => void) => React.ReactNode;
+}
+
+export type MenuEntry =
+  MenuCustomItem | MenuActionItem | MenuSeparatorItem | MenuLabelItem | 'separator';
 
 const isActionEntry = (entry: MenuEntry | undefined): entry is MenuActionItem =>
   entry !== undefined &&
   entry !== 'separator' &&
   entry.type !== 'separator' &&
+  entry.type !== 'custom' &&
   entry.type !== 'label';
 
 const pullResistance = (delta: number): number =>
   Math.sign(delta) * 7 * (1 - Math.exp((-Math.abs(delta) * 0.12) / 7));
 
 export function MenuCardRows({
-  items,
+  items: rootItems,
   ariaLabel,
   onChoose,
   onClose,
@@ -62,7 +73,17 @@ export function MenuCardRows({
   readonly onChoose: (item: MenuActionItem) => void;
   readonly onClose: () => void;
 }): React.ReactElement {
-  const hasIcons = items.some((it) => isActionEntry(it) && it.icon != null);
+  const { compact, width, row } = useMenuMetrics();
+  const [parents, setParents] = React.useState<readonly MenuActionItem[]>([]);
+  const parent = parents.at(-1);
+  const items = parent?.submenu ?? rootItems;
+  const checkColumn = items.some((it) => isActionEntry(it) && it.checked !== undefined);
+  const hasIcons =
+    checkColumn || (!compact && items.some((it) => isActionEntry(it) && it.icon != null));
+  const focusMenu = React.useCallback((node: unknown) => {
+    if (node && typeof node === 'object' && 'focus' in node && typeof node.focus === 'function')
+      node.focus({ preventScroll: true });
+  }, []);
   const skin = useSkin(menuContract.name);
   const [activeIndex, setActiveIndex] = React.useState<number>(-1);
   const pullLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
@@ -77,7 +98,33 @@ export function MenuCardRows({
     return out;
   }, [items]);
 
+  const choose = (item: MenuActionItem) => {
+    if (item.disabled) return;
+    if (!item.submenu?.length) {
+      onChoose(item);
+      return;
+    }
+    setParents([...parents, item]);
+    setActiveIndex(-1);
+  };
+  const back = () => {
+    setParents(parents.slice(0, -1));
+    setActiveIndex(-1);
+  };
   const handleKeyDown = (event: HostKeyEvent) => {
+    if (event.key === 'ArrowLeft' && parent) {
+      event.preventDefault();
+      back();
+      return;
+    }
+    if (event.key === 'ArrowRight') {
+      const item = items[activeIndex];
+      if (isActionEntry(item) && item.submenu) {
+        event.preventDefault();
+        choose(item);
+      }
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       onClose();
@@ -105,7 +152,7 @@ export function MenuCardRows({
       const target = items[activeIndex];
       if (isActionEntry(target) && !target.disabled) {
         event.preventDefault();
-        onChoose(target);
+        choose(target);
       }
       return;
     }
@@ -130,6 +177,7 @@ export function MenuCardRows({
 
   return (
     <Box
+      boxRef={focusMenu}
       role="menu"
       ariaLabel={ariaLabel}
       tabIndex={0}
@@ -165,13 +213,37 @@ export function MenuCardRows({
           position: 'relative',
           display: 'flex',
           direction: 'column',
-          minWidth: px(200),
+          minWidth: px(width),
           padding: insets(6),
         },
         selectNone: true,
       }}
     >
+      {parent && (
+        <Pressable
+          ariaLabel="Back"
+          onActivate={back}
+          style={{
+            layout: {
+              display: 'flex',
+              direction: 'row',
+              gap: px(6),
+              alignItems: 'center',
+              minHeight: px(row),
+              padding: insets(0, 8),
+            },
+            material: new SolidMaterial(transparentColor),
+          }}
+        >
+          <KgxIcon name="chevron-left" size={13} />
+          <Text weight={600} size={13}>
+            {parent.label}
+          </Text>
+        </Pressable>
+      )}
       {items.map((item, idx) => {
+        if (item !== 'separator' && item.type === 'custom')
+          return <React.Fragment key={idx}>{item.render(onClose)}</React.Fragment>;
         if (item === 'separator' || item.type === 'separator') {
           return (
             <Divider
@@ -196,7 +268,9 @@ export function MenuCardRows({
         return (
           <Pressable
             key={`item-${idx}`}
-            role="menuitem"
+            role={item.checked !== undefined ? 'menuitemcheckbox' : 'menuitem'}
+            ariaChecked={item.checked}
+            ariaHasPopup={item.submenu ? 'menu' : undefined}
             disabled={item.disabled}
             onPointerEnter={() => {
               if (!item.disabled) setActiveIndex(idx);
@@ -205,7 +279,7 @@ export function MenuCardRows({
               if (activeIndex === idx) setActiveIndex(-1);
             }}
             onActivate={() => {
-              if (!item.disabled) onChoose(item);
+              choose(item);
             }}
             style={skin
               .with({
@@ -217,15 +291,17 @@ export function MenuCardRows({
                   display: 'flex',
                   direction: 'row',
                   alignItems: 'center',
-                  gap: px(10),
+                  gap: px(compact ? 6 : 10),
                   width: pct(100),
-                  minHeight: px(32),
-                  padding: insets(6, 12),
+                  minHeight: px(row),
+                  padding: compact ? insets(2, 10, 2, checkColumn ? 4 : 10) : insets(6, 12),
                 },
                 material: new SolidMaterial(
-                  highlighted ? colorToken('selectionHighlight') : transparentColor,
+                  highlighted
+                    ? colorToken(compact ? 'accent' : 'selectionHighlight')
+                    : transparentColor,
                 ),
-                corners: corners(14, 'superellipse', 1.4),
+                corners: corners(compact ? 7 : 14, 'superellipse', 1.4),
                 border: { width: 0, style: 'none', color: transparentColor },
                 typography: {
                   size: 14,
@@ -237,7 +313,7 @@ export function MenuCardRows({
                 transitionMs: 90,
               })}
           >
-            {hasIcons && (
+            {(hasIcons || item.icon != null) && (
               <Box
                 ariaHidden
                 style={{
@@ -245,26 +321,59 @@ export function MenuCardRows({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: px(20),
+                    width: px(compact ? 14 : 20),
                     height: px(20),
                     flexShrink: 0,
                   },
                 }}
               >
-                {item.icon}
+                {item.checked ? (
+                  <KgxIcon
+                    name="check"
+                    size={13}
+                    strokeWidth={3}
+                    color={highlighted && compact ? colorToken('accentForeground') : undefined}
+                  />
+                ) : (
+                  item.icon
+                )}
               </Box>
             )}
             {typeof item.label === 'string' || typeof item.label === 'number' ? (
               <Text
-                size={14}
+                size={compact ? 13.5 : 14}
                 weight={500}
                 tone={item.destructive ? 'critical' : 'primary'}
-                style={{ pointerEvents: 'none' }}
+                style={{
+                  pointerEvents: 'none',
+                  typography: {
+                    color:
+                      highlighted && compact
+                        ? colorToken('accentForeground')
+                        : colorToken(item.destructive ? 'critical' : 'textPrimary'),
+                  },
+                }}
               >
                 {item.label}
               </Text>
             ) : (
               item.label
+            )}
+            {(item.submenu || item.shortcut) && (
+              <>
+                <Box style={{ layout: { flexGrow: 1 } }} />
+                {item.submenu ? (
+                  <KgxIcon
+                    name="chevron-right"
+                    size={13}
+                    color={highlighted && compact ? colorToken('accentForeground') : undefined}
+                  />
+                ) : (
+                  <Text size={13} tone="secondary">
+                    {item.shortcut}
+                  </Text>
+                )}
+              </>
             )}
           </Pressable>
         );
@@ -304,6 +413,7 @@ export function ActionMenu({
   const skin = useSkin(menuContract.name);
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
   const [morph, setMorph] = React.useState(0);
+  const { radius } = useMenuMetrics();
   const reducedRef = React.useRef(ctx.viewport.reducedMotion);
   reducedRef.current = ctx.viewport.reducedMotion;
 
@@ -327,6 +437,7 @@ export function ActionMenu({
 
   return (
     <KgxPopover
+      viewportLayer
       id={id}
       open={open}
       placement="bottom"
@@ -354,7 +465,7 @@ export function ActionMenu({
               rimPreset: 'none',
               reducedTransparency: ctx.viewport.reducedTransparency,
             }),
-            corners: corners(20, 'superellipse', 1.4),
+            corners: corners(radius, 'superellipse', 1.4),
             border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
             shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
             opacity: morph,
@@ -376,7 +487,7 @@ export function ActionMenu({
           }}
         />
         {!ctx.viewport.reducedTransparency && (
-          <SkinRim skin={skin} preset="panel" radiusPx={20} opacity={0.68} />
+          <SkinRim skin={skin} preset="panel" radiusPx={radius} opacity={0.68} />
         )}
       </Box>
     </KgxPopover>

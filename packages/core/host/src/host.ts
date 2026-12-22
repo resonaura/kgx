@@ -137,7 +137,7 @@ export interface HostBoxProps {
   readonly onScroll?: (event: HostScrollEvent) => void;
   readonly onTouchStart?: (event: HostTouchEvent) => void;
   readonly onTouchMove?: () => void;
-  readonly onSecondaryPress?: () => void;
+  readonly onSecondaryPress?: (point?: { readonly x: number; readonly y: number }) => void;
   readonly onContextMenu?: (event: React.MouseEvent<HTMLElement>) => void;
   readonly onDragStart?: (event: React.DragEvent<HTMLElement>) => void;
   readonly onDragOver?: (event: React.DragEvent<HTMLElement>) => void;
@@ -201,6 +201,8 @@ export interface HostPressableProps {
 }
 
 export interface HostRangeInputProps {
+  /** Distance between a rail endpoint and the center of the thumb at that endpoint. */
+  readonly thumbInset?: number;
   readonly id?: string;
   readonly value: number;
   readonly min: number;
@@ -378,6 +380,9 @@ export interface HostDisclosureProps {
 }
 
 export interface HostPopoverProps {
+  readonly viewportLayer?: boolean;
+  /** Viewport coordinates for pointer-anchored menus. */
+  readonly anchorPoint?: { readonly x: number; readonly y: number };
   readonly id?: string;
   readonly open: boolean;
   readonly closing?: boolean;

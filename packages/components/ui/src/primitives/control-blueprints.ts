@@ -31,7 +31,7 @@ export class SwitchBlueprint implements UiComponent<SwitchBlueprintProps> {
   readonly name = 'KgxSwitch';
 
   build(props: SwitchBlueprintProps, theme: UiTheme): UiNode {
-    const dim = SWITCH_SIZES[props.size ?? 'md'];
+    const dim = SWITCH_SIZES[props.size ?? 'sm'];
     const trackMaterial = props.checked
       ? new SolidMaterial(theme.color('switchOn'))
       : new SolidMaterial(theme.color('switchTrack'));
@@ -111,7 +111,7 @@ export class SliderBlueprint implements UiComponent<SliderBlueprintProps> {
   readonly name = 'KgxSlider';
 
   build(props: SliderBlueprintProps, theme: UiTheme): UiNode {
-    const dim = SLIDER_SIZES[props.size ?? 'md'];
+    const dim = SLIDER_SIZES[props.size ?? 'sm'];
     const min = props.min ?? 0;
     const max = props.max ?? 100;
     const span = Math.max(1e-9, max - min);

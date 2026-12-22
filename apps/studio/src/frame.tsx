@@ -12,8 +12,12 @@ import {
   Box,
   KgxUiProvider,
   Text,
+  type ControlSize,
+  type WindowTint,
   type DesignSource,
+  type DesignSelection,
   type IconPackId,
+  type IconPackOptions,
   type KgxRouter,
 } from '@kgx/ui';
 import type { CaretStyleSpec, ViewportMetrics } from '@kgx/ir';
@@ -24,11 +28,15 @@ const FRAME_ID = 'kgx-studio-wasm-frame';
 
 export interface WasmFrameProps {
   readonly active: boolean;
+  readonly designSelection?: DesignSelection;
   readonly design: DesignSource;
   readonly mode: 'light' | 'dark';
   readonly reducedTransparency: boolean;
   readonly viewport: Partial<ViewportMetrics>;
   readonly iconPack?: IconPackId;
+  readonly iconOptions?: IconPackOptions;
+  readonly controlSize?: ControlSize;
+  readonly windowTint?: WindowTint;
   readonly caret?: CaretStyleSpec;
   readonly router?: KgxRouter;
   readonly children: ReactNode;
@@ -59,10 +67,14 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
       <KgxUiProvider
         contentHost={engine.host}
         design={provider.design}
+        designSelection={provider.designSelection}
         mode={provider.mode}
         reducedTransparency={provider.reducedTransparency}
         viewport={provider.viewport}
         iconPack={provider.iconPack}
+        iconOptions={provider.iconOptions}
+        controlSize={provider.controlSize}
+        windowTint={provider.windowTint}
         caret={provider.caret}
         router={provider.router}
       >
@@ -74,10 +86,14 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
     active,
     children,
     provider.design,
+    provider.designSelection,
     provider.mode,
     provider.reducedTransparency,
     provider.viewport,
     provider.iconPack,
+    provider.iconOptions,
+    provider.controlSize,
+    provider.windowTint,
     provider.caret,
     provider.router,
   ]);

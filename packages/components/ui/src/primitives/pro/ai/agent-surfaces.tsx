@@ -10,11 +10,11 @@ import {
   type BorderSpec,
   type UiStyleSpec,
 } from '@kgx/ir';
-import { CheckCircle2, Circle, Loader2, Minus, ShieldAlert, XCircle } from 'lucide-react';
 import { composeStyles } from '../../../styles/sheet.js';
 import { Box, Row, Stack, Text } from '../../elements.js';
 import { KgxCode } from '../../feedback.js';
 import { KgxIcon } from '../../icons/lucide.js';
+import type { SemanticIconName } from '../../icons/types.js';
 import { ProgressBar } from '../../feedback/progress.js';
 import { KgxSpinner } from '../../spinner.js';
 import { Button } from '../../kit/button.js';
@@ -34,13 +34,13 @@ export interface AgentProgressStep {
   readonly durationMs?: number;
 }
 
-const STEP_ICON = {
-  pending: Circle,
-  running: Loader2,
-  completed: CheckCircle2,
-  error: XCircle,
-  skipped: Minus,
-} as const;
+const STEP_ICON: Readonly<Record<AgentStepStatus, SemanticIconName>> = {
+  pending: 'circle',
+  running: 'loader',
+  completed: 'success',
+  error: 'danger',
+  skipped: 'minus',
+};
 
 const STEP_TONE: Record<AgentStepStatus, ChipColor> = {
   pending: 'default',
@@ -167,7 +167,7 @@ function AgentProgressStepItem({
             },
           }}
         >
-          <KgxIcon icon={STEP_ICON[status]} size={15} />
+          <KgxIcon name={STEP_ICON[status]} size={15} />
         </Box>
         <Stack gapPx={2}>
           <Text size={13} weight={status === 'running' ? 600 : 400}>
@@ -316,7 +316,7 @@ function ApprovalCardHeader({
         <Box
           style={{ typography: { color: colorToken(riskLevel === 'low' ? 'accent' : 'warning') } }}
         >
-          <KgxIcon icon={ShieldAlert} size={16} />
+          <KgxIcon name="shield-alert" size={16} />
         </Box>
         <Text size={14} weight={600}>
           {title}

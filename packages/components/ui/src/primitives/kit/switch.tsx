@@ -22,7 +22,7 @@ import {
 import { useKgxStyles, useKgxUi } from '../context.js';
 import { Box, Pressable, Row, Stack, Text } from '../elements.js';
 import { GlassRim } from '../glass-rim.js';
-import { nowMs, useControlSize, useControllable } from './controllable.js';
+import { nowMs, usePlatformControlSize, useControllable } from './controllable.js';
 import { LensOverlay, useLensController } from './lens-overlay.js';
 import { createSpring, scheduleAfterSpringTick, type Spring } from './spring.js';
 import { SWITCH_LENS_SHADOWS, switchMagneticPosition, unit } from './switch/motion.js';
@@ -38,6 +38,7 @@ export interface SwitchProps {
   readonly disabled?: boolean;
   readonly isDisabled?: boolean;
   readonly size?: ControlSize;
+  readonly controlSize?: ControlSize;
   readonly accentColor?: ColorValue;
   readonly label?: React.ReactNode;
   readonly description?: string;
@@ -59,6 +60,7 @@ export function KgxSwitch({
   disabled,
   isDisabled,
   size: explicitSize,
+  controlSize,
   accentColor,
   label,
   description,
@@ -69,7 +71,7 @@ export function KgxSwitch({
   onCheckedChange,
 }: SwitchProps): React.ReactElement {
   const ctx = useKgxUi();
-  const size = useControlSize(explicitSize, 'md');
+  const size = usePlatformControlSize(explicitSize ?? controlSize);
   const dim = SWITCH_SIZES[size];
   const effectiveDisabled = Boolean(disabled ?? isDisabled);
   const controlledChecked = checkedProp !== undefined ? checkedProp : isSelected;
@@ -90,6 +92,14 @@ export function KgxSwitch({
     accentColor,
   });
 
+  const activeFill = accentColor ?? colorToken('switchOn');
+  const thumbColor = checked
+    ? resolveCapsuleThumbColor(accentColor, ctx.theme)
+    : rgba(255, 255, 255, ctx.theme.mode === 'dark' ? 0.94 : 1);
+  const designed = ctx.design
+    ? designSwitch(ctx.design, checked, new SolidMaterial(thumbColor), THUMB_SHADOWS)
+    : undefined;
+  const lensEnabled = !ctx.viewport.reducedTransparency && (designed?.lens ?? true);
   const trackLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
   const fillLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
   const thumbLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
@@ -145,7 +155,7 @@ export function KgxSwitch({
       top: g.top,
       width: g.width,
       height: g.height,
-      opacity: g.restOpacity,
+      opacity: lensEnabled ? g.restOpacity : 1,
     });
     if (lensController.isActive) {
       lensController.update({
@@ -159,7 +169,7 @@ export function KgxSwitch({
     if (!gestureRef.current && lensController.isActive && v.lift <= 0.008) {
       lensController.hide();
     }
-  }, [computeThumbGeometry, lensController]);
+  }, [computeThumbGeometry, lensController, lensEnabled]);
 
   React.useLayoutEffect(() => {
     const start = latestRef.current.checked ? 1 : 0;
@@ -202,6 +212,9 @@ export function KgxSwitch({
       lift.stop();
     };
   }, [syncCompositor]);
+
+  // Hosts retain motion values after mount, including while the springs are idle.
+  React.useLayoutEffect(syncCompositor, [dim, syncCompositor]);
 
   const mountedCheckedRef = React.useRef(checked);
   React.useLayoutEffect(() => {
@@ -257,17 +270,18 @@ export function KgxSwitch({
         moved: false,
       };
       const g = computeThumbGeometry(valuesRef.current.pos, valuesRef.current.lift);
-      lensController.show({
-        left: g.left,
-        top: g.top,
-        width: g.width,
-        height: g.height,
-        opacity: g.lensOpacity,
-      });
+      if (lensEnabled)
+        lensController.show({
+          left: g.left,
+          top: g.top,
+          width: g.width,
+          height: g.height,
+          opacity: g.lensOpacity,
+        });
       springsRef.current?.lift.tune(680, 48);
-      springsRef.current?.lift.set(1);
+      if (lensEnabled) springsRef.current?.lift.set(1);
     },
-    [computeThumbGeometry, lensController],
+    [computeThumbGeometry, lensController, lensEnabled],
   );
 
   const onPointerMoveEvent = React.useCallback((event: HostSurfacePointerEvent) => {
@@ -319,13 +333,6 @@ export function KgxSwitch({
     [ctx.theme],
   );
 
-  const activeFill = accentColor ?? colorToken('switchOn');
-  const thumbColor = checked
-    ? resolveCapsuleThumbColor(accentColor, ctx.theme)
-    : rgba(255, 255, 255, ctx.theme.mode === 'dark' ? 0.94 : 1);
-  const designed = ctx.design
-    ? designSwitch(ctx.design, checked, new SolidMaterial(thumbColor), THUMB_SHADOWS)
-    : undefined;
   const curV = valuesRef.current;
   const initGeom = computeThumbGeometry(curV.pos, curV.lift);
 
@@ -457,7 +464,7 @@ export function KgxSwitch({
 
         <LensOverlay
           controller={lensController}
-          enabled={!ctx.viewport.reducedTransparency && (designed?.lens ?? true)}
+          enabled={lensEnabled}
           material={lensMaterial}
           corners={corners(999, 'round')}
           shadows={SWITCH_LENS_SHADOWS}

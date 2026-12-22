@@ -6,7 +6,8 @@ import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor }
 import type { HostKeyEvent } from '@kgx/host';
 import { useSkin } from '../design/skin.js';
 import { useKgxUi } from '../primitives/context.js';
-import { Box, Pressable, VectorGraphic } from '../primitives/elements.js';
+import { Box, Pressable } from '../primitives/elements.js';
+import { KgxIcon } from '../primitives/icons/lucide.js';
 import { createGlassSurfaceMaterial } from '../tokens/controls.js';
 
 /** Same shape as a native context-menu entry, so a host's items render here unchanged. */
@@ -38,7 +39,6 @@ type Level = Pick<
   readonly onBack?: () => void;
 };
 
-const CHEVRON_RIGHT = [{ d: 'M6.5 4.5 10 8l-3.5 3.5' }] as const;
 /** Room a submenu needs on the right before it opens to the left instead. */
 const SUBMENU_ROOM = 420;
 
@@ -254,20 +254,7 @@ function MenuLevel({
             >
               {item.label}
               {submenu &&
-                (submenuIcon ?? (
-                  <VectorGraphic
-                    viewWidth={16}
-                    viewHeight={16}
-                    width={13}
-                    height={13}
-                    stroke="currentColor"
-                    strokeWidth={1.75}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    paths={CHEVRON_RIGHT}
-                    ariaHidden
-                  />
-                ))}
+                (submenuIcon ?? <KgxIcon name="chevron-right" size={13} strokeWidth={1.75} />)}
             </Pressable>
             {submenu && openId === item.id && (
               <Box

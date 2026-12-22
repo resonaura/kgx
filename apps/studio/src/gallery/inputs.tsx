@@ -18,6 +18,7 @@ import {
   Stepper,
 } from '@kgx/ui';
 import { parseKgxColor } from '@kgx/ir';
+import { SpotlightDemo } from './settings.js';
 import type { Category } from './types.js';
 
 function TextFieldDemo() {
@@ -60,6 +61,13 @@ export const inputs: Category = {
           <Input aria-label="Disabled" placeholder="Disabled" disabled />
         </Stack>
       ),
+    },
+    {
+      name: 'Spotlight',
+      wide: true,
+      description:
+        'Type to filter, use the arrow keys to move, then press Return to choose or Escape to dismiss.',
+      render: () => <SpotlightDemo />,
     },
     { name: 'SearchField', contract: 'input', render: () => <SearchField placeholder="Search" /> },
     { name: 'TextField', contract: 'input', render: () => <TextFieldDemo /> },

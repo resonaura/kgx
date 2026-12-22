@@ -12,7 +12,8 @@ import type { KgxControlSize } from '../styles/controls.js';
 import { Box, Stack } from './elements.js';
 import { Button, type ButtonProps } from './kit/button.js';
 import { SegmentedControl, type SegmentedControlItem } from './kit/segments.js';
-import { KgxSlider, type SliderProps } from './kit/slider.js';
+import { Slider as KgxSlider } from './form/slider.js';
+import type { SliderProps } from './kit/slider.js';
 import { KgxSwitch, type SwitchProps } from './kit/switch.js';
 
 export type KgxSwitchProps = SwitchProps;

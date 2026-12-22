@@ -5,56 +5,111 @@ import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
 import { useKgxUi } from '../context.js';
 import { Box, VectorGraphic } from '../elements.js';
 import { ForegroundContext } from '../text/foreground.js';
-import { useIconProvider } from './context.js';
+import { useIconOptions, useIconProvider } from './context.js';
+import { resolveIconOptions } from './factories.js';
 import { lucideIconProvider } from './packs/core.js';
-import { extractResolvedIconGeometry, isIconifyIconData } from './svg-parse.js';
-import type { IconSource, ResolvedIcon, SemanticIconName } from './types.js';
+import {
+  extractResolvedIconGeometry,
+  isIconifyIconData,
+  scaleGeometryStrokeWidth,
+} from './svg-parse.js';
+import type { IconPackOptions, IconSource, ResolvedIcon, SemanticIconName } from './types.js';
 
 export interface KgxIconProps {
-  /** Semantic icon name resolved from the active `IconProvider`, or an explicit Lucide/Iconify icon. */
+  /** Semantic icon name resolved from the active `IconProvider`, or an explicit vector icon. */
   readonly icon?: IconSource;
-  /** Semantic icon name shorthand (takes precedence over `icon` when both are omitted/combined). */
+  /** Semantic icon name shorthand (takes precedence over `icon` when both are combined). */
   readonly name?: SemanticIconName | (string & {});
   readonly size?: number;
   readonly strokeWidth?: number;
   readonly color?: ColorValue;
   readonly label?: string;
+  /** Per-icon overrides for pack-specific customization options (e.g. `{ filled: true }` or `{ weight: 'bold' }`). */
+  readonly iconOptions?: IconPackOptions;
 }
 
 function resolveIcon(
   name: string | undefined,
   icon: IconSource | undefined,
   provider: ReturnType<typeof useIconProvider>,
+  options: IconPackOptions,
 ): ResolvedIcon | undefined {
   const key = name ?? (typeof icon === 'string' ? icon : undefined);
   if (key !== undefined) {
-    return provider.resolve(key) ?? lucideIconProvider.resolve(key);
+    return provider.resolve(key, options) ?? lucideIconProvider.resolve(key, options);
   }
   if (icon && typeof icon !== 'string') return icon;
   return undefined;
 }
 
+function computeEffectiveStrokeWidth(
+  propStrokeWidth: number | undefined,
+  options: IconPackOptions,
+  providerDefaultStrokeWidth: number | undefined,
+  size: number,
+): number | undefined {
+  const configured =
+    typeof options.strokeWidth === 'number' && Number.isFinite(options.strokeWidth)
+      ? options.strokeWidth
+      : undefined;
+  const baseline = providerDefaultStrokeWidth ?? 1.85;
+  let width: number | undefined;
+  if (configured !== undefined) {
+    width =
+      propStrokeWidth !== undefined && baseline > 0
+        ? Number(((propStrokeWidth * configured) / baseline).toFixed(2))
+        : configured;
+  } else if (propStrokeWidth !== undefined) {
+    width = propStrokeWidth;
+  } else if (providerDefaultStrokeWidth !== undefined) {
+    width = providerDefaultStrokeWidth;
+  }
+  if (width !== undefined && options.absoluteStrokeWidth === true && size > 0) {
+    width = Number(((width * 24) / size).toFixed(2));
+  }
+  return width;
+}
+
 /**
- * Renders any semantic icon (through the active `IconProvider`), `lucide-react` component,
+ * Renders any semantic icon (through the active `IconProvider`), icon component,
  * or Iconify vector object across DOM, Canvas, WASM, Native, and Mobile hosts.
  */
 export function KgxIcon({
   icon,
   name,
   size = 15,
-  strokeWidth = 1.85,
+  strokeWidth,
   color,
   label,
+  iconOptions,
 }: KgxIconProps): React.ReactElement {
   const ctx = useKgxUi();
   const provider = useIconProvider();
-  const resolved = React.useMemo(() => resolveIcon(name, icon, provider), [icon, name, provider]);
+  const ctxOptions = useIconOptions();
+  const mergedOptions = React.useMemo(
+    () =>
+      iconOptions ? resolveIconOptions(provider, { ...ctxOptions, ...iconOptions }) : ctxOptions,
+    [provider, ctxOptions, iconOptions],
+  );
+  const resolved = React.useMemo(
+    () => resolveIcon(name, icon, provider, mergedOptions),
+    [icon, name, provider, mergedOptions],
+  );
 
   const isDom = ctx.host === DOM_HOST_ADAPTER && !ctx.contentHost.renderVector;
-  const geom = React.useMemo(
-    () => (resolved ? extractResolvedIconGeometry(resolved) : null),
-    [resolved],
+  const configuredStroke = React.useMemo(
+    () =>
+      computeEffectiveStrokeWidth(strokeWidth, mergedOptions, provider.defaultStrokeWidth, size),
+    [strokeWidth, mergedOptions, provider.defaultStrokeWidth, size],
   );
+  const geom = React.useMemo(() => {
+    if (!resolved) return null;
+    const base = extractResolvedIconGeometry(resolved);
+    if (isIconifyIconData(resolved) && configuredStroke !== undefined && base.stroked) {
+      return scaleGeometryStrokeWidth(base, configuredStroke, provider.defaultStrokeWidth);
+    }
+    return base;
+  }, [resolved, configuredStroke, provider.defaultStrokeWidth]);
 
   const wrap = (inner: React.ReactElement): React.ReactElement => {
     const node = (
@@ -82,8 +137,8 @@ export function KgxIcon({
   };
 
   if (resolved && !isIconifyIconData(resolved) && isDom) {
-    const LucideComponent = resolved;
-    return wrap(<LucideComponent size={size} strokeWidth={strokeWidth} aria-hidden />);
+    const IconComponent = resolved;
+    return wrap(<IconComponent size={size} strokeWidth={configuredStroke ?? 1.85} aria-hidden />);
   }
 
   if (!geom) {
@@ -96,7 +151,7 @@ export function KgxIcon({
   const effectiveFill = isIconify ? 'none' : geom.filled ? 'currentColor' : 'none';
   const scaleFactor = geom.viewWidth > 0 ? geom.viewWidth / 24 : 1;
   const effectiveStrokeWidth = geom.stroked
-    ? (geom.defaultStrokeWidth ?? Number((strokeWidth * scaleFactor).toFixed(2)))
+    ? (geom.defaultStrokeWidth ?? Number(((configuredStroke ?? 1.85) * scaleFactor).toFixed(2)))
     : undefined;
 
   return wrap(

@@ -4,7 +4,7 @@ import type { IconifyIconData } from '../types.js';
 /** Majesticons (MIT). */
 export const MAJESTICONS_ICONS: Readonly<Record<string, IconifyIconData>> = {
   check: {
-    body: '<g fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M5 1a4 4 0 0 0-4 4v14a4 4 0 0 0 4 4h14a4 4 0 0 0 4-4V5a4 4 0 0 0-4-4H5zm14.707 6.707a1 1 0 0 0-1.414-1.414L9 15.586l-3.293-3.293a1 1 0 0 0-1.414 1.414l4 4a1 1 0 0 0 1.414 0l10-10z" fill="currentColor"/></g>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.5 12.5 9.5 17.5 19.5 6.5"/>',
     width: 24,
     height: 24,
   },
@@ -44,7 +44,7 @@ export const MAJESTICONS_ICONS: Readonly<Record<string, IconifyIconData>> = {
     height: 24,
   },
   'chevrons-up-down': {
-    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m8 7l-5 5l5 5m8 0l5-5l-5-5"/>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m7 9 5-5 5 5M7 15l5 5 5-5"/>',
     width: 24,
     height: 24,
   },

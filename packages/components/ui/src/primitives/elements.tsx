@@ -87,7 +87,7 @@ export interface BoxProps {
   readonly onPointerEnter?: () => void;
   readonly onPointerLeave?: () => void;
   readonly onLayout?: (size: { readonly width: number; readonly height: number }) => void;
-  readonly onSecondaryPress?: () => void;
+  readonly onSecondaryPress?: (point?: { readonly x: number; readonly y: number }) => void;
   readonly onContextMenu?: (event: React.MouseEvent<HTMLElement>) => void;
   readonly onDragStart?: (event: React.DragEvent<HTMLElement>) => void;
   readonly onDragOver?: (event: React.DragEvent<HTMLElement>) => void;

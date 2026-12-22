@@ -28,7 +28,10 @@ export interface KitModules {
 type Element = ReactNamespace.ReactElement;
 
 /** Named component cases; each is rendered under several provider environments. */
-export function kitCases(m: KitModules): Readonly<Record<string, () => Element>> {
+export function kitCases(
+  m: KitModules,
+  smallSwitch: 'sm' | 'md' = 'sm',
+): Readonly<Record<string, () => Element>> {
   const h = m.React.createElement;
   const { Button, Card, Input, Checkbox, Switch, Modal } = m.ui;
   const noop = () => undefined;
@@ -52,7 +55,7 @@ export function kitCases(m: KitModules): Readonly<Record<string, () => Element>>
     'switch-off': () => h(Switch, { id: 's1', 'aria-label': 'Wi-Fi' }),
     'switch-on': () =>
       h(Switch, { id: 's2', checked: true, label: 'Bluetooth', description: 'On', onChange: noop }),
-    'switch-disabled': () => h(Switch, { id: 's3', disabled: true, size: 'sm' }),
+    'switch-disabled': () => h(Switch, { id: 's3', disabled: true, size: smallSwitch }),
     dialog: () =>
       h(
         Modal,
@@ -108,11 +111,15 @@ export function renderCase(
 }
 
 /** Every case × environment, keyed `case@environment`. */
-export function captureKit(m: KitModules): Record<string, string> {
+export function captureKit(m: KitModules, originalSizes = false): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const [name, element] of Object.entries(kitCases(m))) {
+  // Compare the same physical sizes across the rename. The old 22pt switch
+  // is now md, and the legacy defaults are the current lg controls.
+  const large = new Set(['switch-on', 'switch-off']);
+  for (const [name, element] of Object.entries(kitCases(m, originalSizes ? 'sm' : 'md'))) {
+    const extra = !originalSizes && large.has(name) ? { controlSize: 'lg' } : {};
     for (const [envName, env] of Object.entries(KIT_ENVIRONMENTS)) {
-      out[`${name}@${envName}`] = renderCase(m, element, env);
+      out[`${name}@${envName}`] = renderCase(m, element, env, extra);
     }
   }
   return out;

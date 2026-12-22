@@ -1,28 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import {
-  ArrowBigUp,
-  ArrowBigUpDash,
-  ArrowDown,
-  ArrowDownRight,
-  ArrowLeft,
-  ArrowRight,
-  ArrowRightToLine,
-  ArrowUp,
-  ArrowUpLeft,
-  ChevronsDown,
-  ChevronsUp,
-  ChevronUp,
-  CircleArrowOutUpLeft,
-  Command,
-  CornerDownLeft,
-  Delete,
-  LayoutGrid,
-  Option,
-  Space,
-  type LucideIcon,
-} from 'lucide-react';
-import {
   colorToken,
   corners,
   insets,
@@ -34,9 +12,9 @@ import {
 } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { Box, Heading, Row, Text } from '../elements.js';
-import { useIconProvider } from '../icons/context.js';
+import { useIconOptions, useIconProvider } from '../icons/context.js';
 import { KgxIcon } from '../icons/lucide.js';
-import type { SemanticIconName } from '../icons/types.js';
+import { resolveKbdIcon } from '../icons/packs/kbd.js';
 
 export type KbdKeyName =
   | 'command'
@@ -61,33 +39,31 @@ export type KbdKeyName =
   | 'space';
 
 interface KbdSymbolSpec {
-  readonly icon: LucideIcon;
-  readonly semanticName?: SemanticIconName;
   readonly fallback: string;
   readonly title: string;
 }
 
 const KBD_SYMBOLS: Readonly<Record<KbdKeyName, KbdSymbolSpec>> = {
-  command: { icon: Command, fallback: 'Cmd', title: 'Command' },
-  shift: { icon: ArrowBigUp, fallback: 'Shift', title: 'Shift' },
-  ctrl: { icon: ChevronUp, semanticName: 'chevron-up', fallback: 'Ctrl', title: 'Control' },
-  option: { icon: Option, fallback: 'Opt', title: 'Option' },
-  alt: { icon: Option, fallback: 'Alt', title: 'Alt' },
-  win: { icon: LayoutGrid, fallback: 'Win', title: 'Windows' },
-  enter: { icon: CornerDownLeft, fallback: 'Enter', title: 'Enter' },
-  delete: { icon: Delete, fallback: 'Del', title: 'Delete' },
-  escape: { icon: CircleArrowOutUpLeft, fallback: 'Esc', title: 'Escape' },
-  tab: { icon: ArrowRightToLine, fallback: 'Tab', title: 'Tab' },
-  capslock: { icon: ArrowBigUpDash, fallback: 'Caps', title: 'Caps Lock' },
-  up: { icon: ArrowUp, semanticName: 'arrow-up', fallback: 'Up', title: 'Up' },
-  right: { icon: ArrowRight, fallback: 'Right', title: 'Right' },
-  down: { icon: ArrowDown, semanticName: 'arrow-down', fallback: 'Down', title: 'Down' },
-  left: { icon: ArrowLeft, fallback: 'Left', title: 'Left' },
-  pageup: { icon: ChevronsUp, fallback: 'PgUp', title: 'Page Up' },
-  pagedown: { icon: ChevronsDown, fallback: 'PgDn', title: 'Page Down' },
-  home: { icon: ArrowUpLeft, fallback: 'Home', title: 'Home' },
-  end: { icon: ArrowDownRight, fallback: 'End', title: 'End' },
-  space: { icon: Space, fallback: 'Space', title: 'Space' },
+  command: { fallback: 'Cmd', title: 'Command' },
+  shift: { fallback: 'Shift', title: 'Shift' },
+  ctrl: { fallback: 'Ctrl', title: 'Control' },
+  option: { fallback: 'Opt', title: 'Option' },
+  alt: { fallback: 'Alt', title: 'Alt' },
+  win: { fallback: 'Win', title: 'Windows' },
+  enter: { fallback: 'Enter', title: 'Enter' },
+  delete: { fallback: 'Del', title: 'Delete' },
+  escape: { fallback: 'Esc', title: 'Escape' },
+  tab: { fallback: 'Tab', title: 'Tab' },
+  capslock: { fallback: 'Caps', title: 'Caps Lock' },
+  up: { fallback: 'Up', title: 'Up' },
+  right: { fallback: 'Right', title: 'Right' },
+  down: { fallback: 'Down', title: 'Down' },
+  left: { fallback: 'Left', title: 'Left' },
+  pageup: { fallback: 'PgUp', title: 'Page Up' },
+  pagedown: { fallback: 'PgDn', title: 'Page Down' },
+  home: { fallback: 'Home', title: 'Home' },
+  end: { fallback: 'End', title: 'End' },
+  space: { fallback: 'Space', title: 'Space' },
 };
 
 const UNICODE_TO_KBD_KEY: Readonly<Record<string, KbdKeyName>> = {
@@ -154,11 +130,9 @@ function KbdSymbolIcon({
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
   const provider = useIconProvider();
+  const iconOptions = useIconOptions();
   const spec = KBD_SYMBOLS[keyName];
-  const resolved =
-    provider.resolve(`kbd-${keyName}`) ??
-    (spec.semanticName ? provider.resolve(spec.semanticName) : undefined) ??
-    spec.icon;
+  const resolved = resolveKbdIcon(keyName, provider, iconOptions);
   const label = title ?? spec.title;
   if (!resolved) {
     return (

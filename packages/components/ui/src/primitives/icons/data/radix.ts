@@ -149,7 +149,7 @@ export const RADIX_ICONS: Readonly<Record<string, IconifyIconData>> = {
     height: 15,
   },
   bot: {
-    body: '<path fill="currentColor" d="M8 2a1 1 0 0 1 1 1v11h4.5a.5.5 0 0 1 0 1h-12a.5.5 0 0 1 0-1H6V3a1 1 0 0 1 1-1z"/>',
+    body: '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M7.5 4.5V2.2H5.5M3 5.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Zm2.5 2.5v.8m4-.8v.8M1.5 8.5H3m9 0h1.5"/>',
     width: 15,
     height: 15,
   },

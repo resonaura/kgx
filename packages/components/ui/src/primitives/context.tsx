@@ -43,9 +43,11 @@ import {
   type DesignState,
 } from '../design/resolve.js';
 import { resolveCaretStyleSetting, resolveSelectionColorSetting } from '../design/caret.js';
+import { tintWindowTheme, type WindowTint } from '../tokens/window.js';
+import type { ControlSize } from '../tokens/controls.js';
 import type { HapticPort } from '../controls/haptics.js';
 import { KgxIconProvider } from './icons/context.js';
-import type { IconPackId, IconProvider } from './icons/types.js';
+import type { IconPackId, IconPackOptions, IconProvider } from './icons/types.js';
 
 const DEFAULT_DARK_THEME = createKgxUiTheme('dark');
 const DEFAULT_LIGHT_THEME = createKgxUiTheme('light');
@@ -107,6 +109,8 @@ export interface KgxUiContextValue extends RenderContext, Partial<UiContextExten
   readonly host: UiHostAdapter;
   readonly contentHost: UiContentHost;
   readonly portal?: (node: React.ReactNode) => React.ReactNode;
+  /** Override automatic sizing of switches, sliders and pickers. */
+  readonly controlSize?: ControlSize;
   readonly haptics?: HapticPort;
   readonly domRenderer: ReactDomRenderer;
   readonly nativeRenderer: NativeSceneGraphRenderer;
@@ -220,6 +224,8 @@ export function KgxUiThemeScope({
 }
 
 export interface KgxUiProviderProps {
+  /** Off by default. True uses the accent. A host may pass an explicit wallpaper color. */
+  readonly windowTint?: WindowTint;
   readonly mode?: ThemeMode | 'auto';
   readonly theme?: Theme;
   /**
@@ -244,12 +250,16 @@ export interface KgxUiProviderProps {
   readonly caret?: CaretStyleSpec;
   /** Text selection wash; defaults to design `selection.color`, then the accent at 35% alpha. */
   readonly selectionColor?: ColorValue | string;
+  /** Override automatic sizing of switches, sliders and pickers. */
+  readonly controlSize?: ControlSize;
   readonly haptics?: HapticPort;
   readonly customShaders?: readonly ShaderPassDescriptor[];
   /** Built-in icon pack id or custom `IconProvider` for all semantic UI icons inside this tree. */
   readonly iconPack?: IconPackId | IconProvider;
   /** Alias for `iconPack`. */
   readonly icons?: IconPackId | IconProvider;
+  /** Pack-specific customization options (e.g. Material Symbols `style`/`filled`, Phosphor `weight`, `strokeWidth`). */
+  readonly iconOptions?: IconPackOptions;
   /** Optional shared cross-platform KGX router provided to this UI tree and secondary hosts. */
   readonly router?: KgxRouter;
   readonly children?: React.ReactNode;
@@ -260,6 +270,7 @@ export function KgxUiProvider({
   theme: legacyThemeDefinition = Theme.default,
   design,
   designSelection = EMPTY_DESIGN_SELECTION,
+  windowTint,
   liquidGlass,
   reducedTransparency,
   viewport: viewportOverride,
@@ -271,10 +282,12 @@ export function KgxUiProvider({
   extensions,
   caret,
   selectionColor,
+  controlSize,
   haptics,
   customShaders,
   iconPack,
   icons,
+  iconOptions,
   router,
   children,
 }: KgxUiProviderProps): React.ReactElement {
@@ -353,9 +366,24 @@ export function KgxUiProvider({
       appearance,
       effectiveViewport,
       resolvedLiquidGlass,
+      windowTint,
     );
-  }, [design, designSelection, mode, readDom, autoMode, effectiveViewport, resolvedLiquidGlass]);
-  const themeDefinition = designState ? designState.resolved.definition : legacyThemeDefinition;
+  }, [
+    design,
+    designSelection,
+    mode,
+    readDom,
+    autoMode,
+    effectiveViewport,
+    resolvedLiquidGlass,
+    windowTint,
+  ]);
+  const themeDefinition = React.useMemo(
+    () =>
+      designState?.resolved.definition ??
+      tintWindowTheme(legacyThemeDefinition, effectiveViewport.highContrast ? false : windowTint),
+    [designState, legacyThemeDefinition, effectiveViewport.highContrast, windowTint],
+  );
   const resolvedMode: ThemeMode = designState ? designState.resolved.appearance : legacyMode;
   const resolvedCaret = React.useMemo(
     () => resolveCaretStyleSetting(caret, designState),
@@ -425,6 +453,7 @@ export function KgxUiProvider({
       host,
       contentHost,
       portal,
+      controlSize,
       haptics,
       domRenderer: DOM_RENDERER,
       nativeRenderer: NATIVE_RENDERER,
@@ -445,15 +474,19 @@ export function KgxUiProvider({
     contentHost,
     portal,
     extensions,
+    controlSize,
     haptics,
   ]);
 
   const resolvedIconPack = icons ?? iconPack;
-  const withIcons = resolvedIconPack ? (
-    <KgxIconProvider iconPack={resolvedIconPack}>{children}</KgxIconProvider>
-  ) : (
-    children
-  );
+  const withIcons =
+    resolvedIconPack || iconOptions ? (
+      <KgxIconProvider iconPack={resolvedIconPack} iconOptions={iconOptions}>
+        {children}
+      </KgxIconProvider>
+    ) : (
+      children
+    );
   const content = router ? <RouterProvider router={router}>{withIcons}</RouterProvider> : withIcons;
 
   return (
