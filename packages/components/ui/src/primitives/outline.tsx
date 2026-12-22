@@ -25,6 +25,9 @@ const MEANINGFUL: ReadonlySet<SemanticColorToken> = new Set([
   'info',
 ]);
 
+/** What a coloured rim says as well as a border does. Focus and selection stay with the border. */
+const TONES: ReadonlySet<SemanticColorToken> = new Set(['critical', 'warning', 'success', 'info']);
+
 /** Wider than this a border is a frame somebody asked for, not the edge of a piece of glass. */
 const HAIRLINE_PX = 1.5;
 
@@ -97,6 +100,15 @@ function mapRims(node: React.ReactNode, change: RimChange, depth = 0): React.Rea
   return node;
 }
 
+function hasOwnColour(children: React.ReactNode): boolean {
+  let found = false;
+  mapRims(children, (rim) => {
+    found ||= Boolean(rim.tintColor ?? rim.effectColors);
+    return rim;
+  });
+  return found;
+}
+
 /**
  * Gives the room of the border to the padding, so text stays where it was. A side without padding
  * holds something that reaches the edge, such as a picture, and it goes on reaching it.
@@ -138,7 +150,9 @@ export function singleOutline<
     ctx.viewport.highContrast
   )
     return props;
-  const meaningful = border.color.kind === 'token' && MEANINGFUL.has(border.color.name);
+  const token = border.color.kind === 'token' ? border.color.name : undefined;
+  const meaningful =
+    token !== undefined && MEANINGFUL.has(token) && !(TONES.has(token) && hasOwnColour(children));
   const { width } = border;
   const hue = meaningful ? undefined : hueOf(border.color, ctx);
   const radiusPx = outerRadius(style);

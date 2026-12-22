@@ -4,14 +4,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { colorToken, corners, insets, px, rgba, type BorderSpec } from '@kgx/ir';
-import {
-  Box,
-  FloatingTabBar,
-  GlassRim,
-  Input,
-  KgxUiProvider,
-  TabBar,
-} from '../../src/index.js';
+import { Box, FloatingTabBar, GlassRim, Input, KgxUiProvider, TabBar } from '../../src/index.js';
 
 const edge: BorderSpec = { width: 1, color: colorToken('materialEdge') };
 
@@ -64,6 +57,21 @@ describe('the outline of a glass surface', () => {
     expect(wrong.style).toMatch(/border:1px/);
     const wide = surface({ width: 3, color: rgba(255, 0, 0, 1) });
     expect(wide.style).toMatch(/border:3px/);
+  });
+
+  it('leaves danger to a rim that is already red, and a selection to its border', () => {
+    const key = (name: 'critical' | 'accent') =>
+      renderToStaticMarkup(
+        <KgxUiProvider mode="dark">
+          <Box style={{ border: { width: 1, color: colorToken(name, 0.5) } }}>
+            <GlassRim preset="circle" radiusPx={20} tintColor={colorToken('critical')} />
+          </Box>
+        </KgxUiProvider>,
+      );
+    expect(key('critical')).toContain('data-rim-mode="tint"');
+    expect(key('critical')).not.toMatch(/border:1px/);
+    expect(key('accent')).not.toContain('data-kgx-glass-rim');
+    expect(key('accent')).toMatch(/border:1px/);
   });
 
   it('keeps the border where there is no rim to replace it', () => {
