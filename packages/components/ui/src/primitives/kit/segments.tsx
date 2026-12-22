@@ -25,6 +25,7 @@ import { Box, KgxLink, Pressable, Stack, Text } from '../elements.js';
 import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
 import { LensOverlay } from './lens-overlay.js';
 import { useSlidingLensRail, type LensRailSlot } from './lens-rail.js';
+import { useRailScroll } from './rail/scroll.js';
 
 export interface SegmentChoiceItem<T extends string = string> {
   readonly value: T;
@@ -110,6 +111,14 @@ export function SegmentsEngine<T extends string = string>({
     return items.map((_, idx) => ({ left: idx * uniform, width: uniform }));
   }, [allMeasured, barWidth, defaultSlotWidth, itemWidths, items, tabInset]);
 
+  const naturalWidth = slots.reduce((sum, slot) => sum + slot.width, tabInset * 2);
+  const scroll = useRailScroll({
+    needed: allMeasured ? naturalWidth : 0,
+    available: barWidth,
+    selectedIndex,
+    reducedMotion: ctx.viewport.reducedMotion,
+  });
+
   const commitIndex = React.useCallback(
     (index: number): number | false => {
       const target = items[index];
@@ -134,6 +143,7 @@ export function SegmentsEngine<T extends string = string>({
     growY: segmented ? 16 : hasIcons ? 16 : 20,
     reducedMotion: ctx.viewport.reducedMotion,
     isDisabledAt: (idx) => Boolean(items[idx]?.disabled),
+    scrolled: scroll.offset,
     onCommit: commitIndex,
   });
 
@@ -169,7 +179,11 @@ export function SegmentsEngine<T extends string = string>({
       ariaLabel={ariaLabel}
       className={className}
       dataKind={segmented ? 'segmented' : 'tab-bar'}
-      dataAttrs={hasCustomMaterial ? { 'data-kgx-segment-backdrop': 'glass' } : undefined}
+      boxRef={scroll.barRef}
+      dataAttrs={{
+        ...(hasCustomMaterial ? { 'data-kgx-segment-backdrop': 'glass' } : {}),
+        ...(scroll.active ? { 'data-kgx-scroll-viewport': 'true' } : {}),
+      }}
       style={composeStyles(
         {
           layout: {
@@ -179,7 +193,9 @@ export function SegmentsEngine<T extends string = string>({
             alignItems: 'center',
             height: px(barHeight),
             padding: insets(tabInset),
+            maxWidth: pct(100),
             contain: 'layout style',
+            ...(scroll.active ? { overflowX: 'auto', overflowY: 'hidden' } : {}),
           },
           corners: corners(999, 'round'),
           selectNone: true,
@@ -209,7 +225,12 @@ export function SegmentsEngine<T extends string = string>({
       <Box
         ariaHidden
         style={skin.style('track', {
-          layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
+          layout: {
+            position: 'absolute',
+            inset: scroll.active ? { top: px(0), bottom: px(0), left: px(0) } : insets(0),
+            ...(scroll.active ? { width: px(naturalWidth) } : {}),
+            overflow: 'hidden',
+          },
           material: segmented
             ? backdropGlassMaterial || hasCustomMaterial
               ? new SolidMaterial(transparentColor)
@@ -413,7 +434,10 @@ export function SegmentsEngine<T extends string = string>({
         return (
           <Box
             key={item.value}
-            style={{ layout: { display: 'inline-flex', flexGrow: 1, zIndex: 1 } }}
+            boxRef={selected ? scroll.selectedRef : undefined}
+            style={{
+              layout: { display: 'inline-flex', flexGrow: 1, flexShrink: 0, zIndex: 1 },
+            }}
             onLayout={(sz) => {
               if (sz.width > 0 && Math.abs((itemWidths[index] ?? 0) - sz.width) > 0.5) {
                 setItemWidths((prev) => ({ ...prev, [index]: sz.width }));

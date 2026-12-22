@@ -36,6 +36,8 @@ export interface SlidingLensRailOptions {
   readonly baseLeft?: number;
   readonly baseTop?: number;
   readonly lensOffsetLeft?: number | (() => number);
+  /** How far the bar has scrolled under the pointer, when its slots do not all fit. */
+  readonly scrolled?: () => number;
   readonly lensOffsetTop?: number;
   readonly growX: number;
   readonly growY: number;
@@ -82,6 +84,7 @@ export function useSlidingLensRail({
   growY,
   reducedMotion,
   isDisabledAt,
+  scrolled,
   onCommit,
 }: SlidingLensRailOptions): SlidingLensRailResult {
   const initialSlot = selectedIndex >= 0 ? slots[selectedIndex] : undefined;
@@ -122,8 +125,8 @@ export function useSlidingLensRail({
     pillHeight,
   };
 
-  const latestRef = React.useRef({ slots, selectedIndex, isDisabledAt, onCommit });
-  latestRef.current = { slots, selectedIndex, isDisabledAt, onCommit };
+  const latestRef = React.useRef({ slots, selectedIndex, isDisabledAt, scrolled, onCommit });
+  latestRef.current = { slots, selectedIndex, isDisabledAt, scrolled, onCommit };
 
   const gestureRef = React.useRef<{
     id: number;
@@ -334,7 +337,8 @@ export function useSlidingLensRail({
   const onPointerDownEvent = React.useCallback(
     (event: HostSurfacePointerEvent) => {
       if (event.button !== 0 || gestureRef.current || latestRef.current.slots.length === 0) return;
-      const localX = event.clientX - event.rect.left - padLeft;
+      const scrolled = latestRef.current.scrolled?.() ?? 0;
+      const localX = event.clientX - event.rect.left + scrolled - padLeft;
       const idx = nearestIndexAt(localX);
       const slot = latestRef.current.slots[idx];
       if (idx < 0 || !slot || latestRef.current.isDisabledAt?.(idx)) return;

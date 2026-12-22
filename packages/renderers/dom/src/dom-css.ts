@@ -34,10 +34,15 @@ export function applyTypographyCss(
   if (typography.uppercase) target.textTransform = 'uppercase';
   if (typography.color) target.color = resolveColorToCss(typography.color, theme);
   if (typography.whiteSpace) target.whiteSpace = typography.whiteSpace;
-  if (typography.truncate) {
+  if (typography.truncate || typography.maxLines === 1) {
     target.whiteSpace = 'nowrap';
     target.overflow = 'hidden';
     target.textOverflow = 'ellipsis';
+  } else if (typography.maxLines !== undefined) {
+    target.display = '-webkit-box';
+    target.WebkitBoxOrient = 'vertical';
+    target.WebkitLineClamp = typography.maxLines;
+    target.overflow = 'hidden';
   }
   if (typography.tabularNums) {
     target.fontVariantNumeric = 'tabular-nums';
