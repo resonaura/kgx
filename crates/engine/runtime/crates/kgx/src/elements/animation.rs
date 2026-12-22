@@ -413,6 +413,8 @@ impl<E: IntoElement + 'static> Element for AnimationElement<E> {
                 };
                 (animation_ix, delta, true)
             } else {
+                // The chain may have become shorter since it handed over to this animation.
+                state.animation_ix = state.animation_ix.min(self.animations.len() - 1);
                 let animation_ix = state.animation_ix;
                 let duration = self.animations[animation_ix].duration;
 
@@ -1024,5 +1026,34 @@ mod tests {
 
         assert_eq!(simulate_next_frame(&window, cx), 0);
         assert_eq!(*rendered_deltas.borrow(), vec![0.0]);
+    }
+
+    struct ChainTestView {
+        animations: Vec<Animation>,
+    }
+
+    impl Render for ChainTestView {
+        fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+            div().with_animations("chain", self.animations.clone(), |this, _, _| this)
+        }
+    }
+
+    #[kgx::test]
+    fn test_chain_can_get_shorter_after_a_hand_off(cx: &mut TestAppContext) {
+        let short = || Animation::new(Duration::from_millis(1));
+        let window = cx.open_window(size(px(100.), px(100.)), move |_, _| ChainTestView {
+            animations: vec![short(), short()],
+        });
+        cx.run_until_parked();
+        // Chains go by the clock on the wall.
+        std::thread::sleep(Duration::from_millis(3));
+        simulate_next_frame(&window, cx);
+        window
+            .update(cx, |view, _, cx| {
+                view.animations.truncate(1);
+                cx.notify();
+            })
+            .unwrap();
+        cx.run_until_parked();
     }
 }

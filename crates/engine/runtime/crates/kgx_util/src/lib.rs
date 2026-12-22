@@ -36,6 +36,16 @@ mod shell;
 #[cfg(target_os = "windows")]
 pub use shell::{get_powershell, get_windows_system_shell};
 
+/// The bits of a number with one zero instead of two. `0.0` equals `-0.0`, so what is hashed by its
+/// bits has to be the same for both, or a map does not find an equal key.
+pub fn canonical_float_bits(value: f32) -> u32 {
+    if value == 0.0 {
+        0.0f32.to_bits()
+    } else {
+        value.to_bits()
+    }
+}
+
 pub fn post_inc<T: From<u8> + AddAssign<T> + Copy>(value: &mut T) -> T {
     let prev = *value;
     *value += T::from(1);
