@@ -2754,6 +2754,50 @@ pub struct Image {
     pub id: u64,
 }
 
+/// The most that a still image may take once it is decoded.
+pub(crate) const MAX_DECODED_IMAGE_BYTES: u64 = 512 * 1024 * 1024;
+
+/// The same for one frame of an animation, all of which stay in memory.
+pub(crate) const MAX_DECODED_FRAME_BYTES: u64 = 128 * 1024 * 1024;
+
+/// A file of a few bytes can say that it is an image of many gigabytes. `image` checks that only
+/// in a reader of its own, which is not in use here.
+pub(crate) fn check_decoded_size(
+    decoder: &impl image::ImageDecoder,
+    max_decoded_bytes: u64,
+) -> Result<()> {
+    let (width, height) = decoder.dimensions();
+    let rgba_bytes = (u64::from(width) * u64::from(height)).saturating_mul(4);
+    let required_bytes = decoder.total_bytes().max(rgba_bytes);
+    if required_bytes > max_decoded_bytes {
+        anyhow::bail!(
+            "image of {width}x{height} pixels needs {required_bytes} bytes to decode, \
+             which exceeds the limit of {max_decoded_bytes} bytes"
+        );
+    }
+    Ok(())
+}
+
+/// A frame of a GIF may be larger than its canvas, and the decoder allows that by itself. It holds
+/// the frame and up to two canvases at once.
+pub(crate) fn limit_gif_frames<R: std::io::BufRead + std::io::Seek>(
+    decoder: &mut GifDecoder<R>,
+) -> Result<()> {
+    use image::ImageDecoder as _;
+
+    check_decoded_size(decoder, MAX_DECODED_FRAME_BYTES)?;
+    let (width, height) = decoder.dimensions();
+    let canvas_bytes = (u64::from(width) * u64::from(height)).saturating_mul(4);
+    let mut limits = image::Limits::no_limits();
+    limits.max_alloc = Some(
+        canvas_bytes
+            .saturating_mul(2)
+            .saturating_add(MAX_DECODED_FRAME_BYTES),
+    );
+    decoder.set_limits(limits)?;
+    Ok(())
+}
+
 pub(crate) fn decode_static_image(
     bytes: &[u8],
     format: image::ImageFormat,
@@ -2767,6 +2811,7 @@ pub(crate) fn decode_static_image(
 pub(crate) fn decode_static_image_from_decoder(
     mut decoder: impl image::ImageDecoder,
 ) -> Result<SmallVec<[Frame; 1]>> {
+    check_decoded_size(&decoder, MAX_DECODED_IMAGE_BYTES)?;
     let orientation = decoder
         .orientation()
         .context("reading decoder's orientation")?;
@@ -2845,7 +2890,8 @@ impl Image {
     pub fn to_image_data(&self, svg_renderer: SvgRenderer) -> Result<Arc<RenderImage>> {
         let frames = match self.format {
             ImageFormat::Gif => {
-                let decoder = GifDecoder::new(Cursor::new(&self.bytes))?;
+                let mut decoder = GifDecoder::new(Cursor::new(&self.bytes))?;
+                limit_gif_frames(&mut decoder)?;
                 let mut frames = SmallVec::new();
 
                 for frame in decoder.into_frames() {
@@ -2964,6 +3010,37 @@ impl From<String> for ClipboardString {
 mod image_tests {
     use super::*;
     use std::sync::Arc;
+
+    /// The head of a bitmap that says how large it is, and nothing else.
+    fn bitmap_head(width: u32, height: u32) -> Vec<u8> {
+        let mut bytes = b"BM".to_vec();
+        for field in [54u32, 0, 54, 40, width, height] {
+            bytes.extend(field.to_le_bytes());
+        }
+        bytes.extend([1, 0, 24, 0]);
+        bytes.extend([0; 24]);
+        bytes
+    }
+
+    #[test]
+    fn a_small_file_cannot_ask_for_all_of_the_memory() {
+        let error = decode_static_image(&bitmap_head(60_000, 60_000), image::ImageFormat::Bmp)
+            .err()
+            .expect("an image of ten gigabytes")
+            .to_string();
+        assert!(error.contains("exceeds the limit"), "{error}");
+    }
+
+    #[test]
+    fn a_canvas_of_an_animation_has_a_limit() {
+        let mut gif = b"GIF89a".to_vec();
+        // Its size, a table of two colours, and the start of a frame of one pixel.
+        gif.extend([0xff, 0xff, 0xff, 0xff, 0x80, 0, 0, 0, 0, 0, 1, 1, 1]);
+        gif.extend([b',', 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0, b';']);
+        let mut decoder = GifDecoder::new(Cursor::new(gif)).unwrap();
+        let error = limit_gif_frames(&mut decoder).unwrap_err().to_string();
+        assert!(error.contains("exceeds the limit"), "{error}");
+    }
 
     #[test]
     fn test_image_to_image_data_applies_exif_orientation() {

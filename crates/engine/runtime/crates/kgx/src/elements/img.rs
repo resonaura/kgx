@@ -2,8 +2,12 @@ use crate::{
     AnyElement, AnyImageCache, App, Asset, AssetLogger, Bounds, DefiniteLength, Element, ElementId,
     Entity, GlobalElementId, Hitbox, Image, ImageCache, InspectorElementId, InteractiveElement,
     Interactivity, IntoElement, LayoutId, Length, ObjectFit, Pixels, RenderImage, Resource,
-    SharedString, SharedUri, StyleRefinement, Styled, Task, Window, decode_static_image,
-    decode_static_image_from_decoder, px,
+    SharedString, SharedUri, StyleRefinement, Styled, Task, Window,
+    platform::{
+        MAX_DECODED_FRAME_BYTES, check_decoded_size, decode_static_image,
+        decode_static_image_from_decoder, limit_gif_frames,
+    },
+    px,
 };
 use anyhow::Result;
 
@@ -16,7 +20,6 @@ use image::{
 use scheduler::Instant;
 use smallvec::SmallVec;
 use std::{
-    fs,
     io::{self, Cursor},
     ops::{Deref, DerefMut},
     path::{Path, PathBuf},
@@ -27,6 +30,10 @@ use std::{
 use thiserror::Error;
 
 use super::{Stateful, StatefulInteractiveElement};
+
+mod read;
+
+use read::{MAX_LOCAL_IMAGE_BYTES, MAX_REMOTE_IMAGE_BYTES, fetch_remote_image, read_local_image};
 
 /// The delay before showing the loading state.
 pub const LOADING_DELAY: Duration = Duration::from_millis(200);
@@ -641,28 +648,9 @@ impl Asset for ImageAssetLoader {
         let asset_source = cx.asset_source().clone();
         async move {
             let bytes = match source.clone() {
-                Resource::Path(uri) => fs::read(uri.as_ref())?,
+                Resource::Path(path) => read_local_image(&path, MAX_LOCAL_IMAGE_BYTES)?,
                 Resource::Uri(uri) => {
-                    use anyhow::Context as _;
-                    use futures::AsyncReadExt as _;
-
-                    let mut response = client
-                        .get(uri.as_ref(), ().into(), true)
-                        .await
-                        .with_context(|| format!("loading image asset from {uri:?}"))?;
-                    let mut body = Vec::new();
-                    response.body_mut().read_to_end(&mut body).await?;
-                    if !response.status().is_success() {
-                        let mut body = String::from_utf8_lossy(&body).into_owned();
-                        let first_line = body.lines().next().unwrap_or("").trim_end();
-                        body.truncate(first_line.len());
-                        return Err(ImageCacheError::BadStatus {
-                            uri,
-                            status: response.status(),
-                            body,
-                        });
-                    }
-                    body
+                    fetch_remote_image(client, &uri, MAX_REMOTE_IMAGE_BYTES).await?
                 }
                 Resource::Embedded(path) => {
                     let data = asset_source.load(&path).ok().flatten();
@@ -679,7 +667,8 @@ impl Asset for ImageAssetLoader {
             if let Ok(format) = image::guess_format(&bytes) {
                 let data = match format {
                     ImageFormat::Gif => {
-                        let decoder = GifDecoder::new(Cursor::new(&bytes))?;
+                        let mut decoder = GifDecoder::new(Cursor::new(&bytes))?;
+                        limit_gif_frames(&mut decoder)?;
                         let mut frames = SmallVec::new();
 
                         for frame in decoder.into_frames() {
@@ -711,6 +700,7 @@ impl Asset for ImageAssetLoader {
                         let mut decoder = WebPDecoder::new(Cursor::new(&bytes))?;
 
                         if decoder.has_animation() {
+                            check_decoded_size(&decoder, MAX_DECODED_FRAME_BYTES)?;
                             let _ = decoder.set_background_color(Rgba([0, 0, 0, 0]));
                             let mut frames = SmallVec::new();
 
