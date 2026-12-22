@@ -2,11 +2,11 @@
 import * as React from 'react';
 import { resolveStyleForViewport } from '@kgx/ir';
 import type { KgxUiContextValue } from './context.js';
-import type { HostBoxProps, HostPressableProps } from '@kgx/host';
+import { responsiveWidth, type HostBoxProps, type HostPressableProps } from '@kgx/host';
 import { GlassRim } from './glass-rim.js';
 
 function withRim<T extends HostBoxProps | HostPressableProps>(props: T, ctx: KgxUiContextValue): T {
-  const style = resolveStyleForViewport(props.style ?? {}, ctx.viewport.width);
+  const style = resolveStyleForViewport(props.style ?? {}, responsiveWidth(ctx));
   if (!style.glassRim || ctx.viewport.reducedTransparency) return props;
   const options = typeof style.glassRim === 'object' ? style.glassRim : {};
   const radius = options.radiusPx ?? style.corners?.topLeft;

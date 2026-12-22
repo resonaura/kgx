@@ -9,13 +9,10 @@ import * as React from 'react';
 import { createKgxUiTheme } from '../generated/index.js';
 import {
   sanitizeLiquidGlassSettings,
-  type CaretStyleSpec,
-  type ColorValue,
-  type LiquidGlassSettings,
   type PersistentBarGlassConfig,
   type ViewportMetrics,
 } from '@kgx/ir';
-import { createDefaultShaderRegistry, type ShaderPassDescriptor } from '@kgx/ir';
+import { createDefaultShaderRegistry } from '@kgx/ir';
 import type { ThemeMode, UiNode, UiTheme } from '@kgx/ir';
 import { Theme } from '@kgx/ir';
 import {
@@ -35,19 +32,22 @@ import {
 } from '@kgx/renderer-mobile/compilers';
 import type { KgxStyleSheet, StyleSlotMap } from '../styles/sheet.js';
 import { RouterProvider } from '../router/context.js';
-import type { KgxRouter } from '../router/router.js';
-import {
-  resolveDesign,
-  type DesignSelection,
-  type DesignSource,
-  type DesignState,
-} from '../design/resolve.js';
+import { resolveDesign, type DesignSelection, type DesignState } from '../design/resolve.js';
 import { resolveCaretStyleSetting, resolveSelectionColorSetting } from '../design/caret.js';
-import { tintWindowTheme, type WindowTint } from '../tokens/window.js';
+import { tintWindowTheme } from '../tokens/window.js';
 import type { ControlSize } from '../tokens/controls.js';
 import type { HapticPort } from '../controls/haptics.js';
 import { KgxIconProvider } from './icons/context.js';
-import type { IconPackId, IconPackOptions, IconProvider } from './icons/types.js';
+import type { KgxUiProviderProps } from './provider/props.js';
+import { KgxUiContext } from './provider/context.js';
+
+export type { KgxUiProviderProps } from './provider/props.js';
+import {
+  BROWSER_ADAPTIVE_SOURCE,
+  nextViewportMetrics,
+  readViewportMetrics,
+} from '../adaptive/browser.js';
+import { AdaptiveContext, useProvidedAdaptiveStore } from '../adaptive/context.js';
 
 const DEFAULT_DARK_THEME = createKgxUiTheme('dark');
 const DEFAULT_LIGHT_THEME = createKgxUiTheme('light');
@@ -67,29 +67,6 @@ function readDocumentThemePreference(): ThemeMode | undefined {
 }
 
 const EMPTY_DESIGN_SELECTION: DesignSelection = {};
-
-function readViewportMetrics(): ViewportMetrics {
-  if (typeof document === 'undefined' || typeof window === 'undefined') {
-    return {
-      width: 1440,
-      height: 900,
-      dpr: 2,
-      reducedMotion: false,
-      reducedTransparency: false,
-      highContrast: false,
-    };
-  }
-  const hasMatchMedia = typeof window.matchMedia === 'function';
-  return {
-    width: window.innerWidth || 1440,
-    height: window.innerHeight || 900,
-    dpr: window.devicePixelRatio || 1,
-    reducedMotion: hasMatchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    reducedTransparency:
-      hasMatchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)').matches,
-    highContrast: hasMatchMedia && window.matchMedia('(prefers-contrast: more)').matches,
-  };
-}
 
 /**
  * Application services carried by the UI context (Haus adds its brand-icon port, for example).
@@ -123,8 +100,6 @@ const DEFAULT_SHADER_REGISTRY = createDefaultShaderRegistry();
 const DOM_RENDERER = new ReactDomRenderer();
 const NATIVE_RENDERER = new NativeSceneGraphRenderer();
 const RN_RENDERER = new ReactNativeRenderer();
-
-const KgxUiContext = React.createContext<KgxUiContextValue | null>(null);
 
 export function useKgxUi(): KgxUiContextValue {
   const existing = React.useContext(KgxUiContext);
@@ -223,48 +198,6 @@ export function KgxUiThemeScope({
   return <KgxUiContext.Provider value={value}>{children}</KgxUiContext.Provider>;
 }
 
-export interface KgxUiProviderProps {
-  /** Off by default. True uses the accent. A host may pass an explicit wallpaper color. */
-  readonly windowTint?: WindowTint;
-  readonly mode?: ThemeMode | 'auto';
-  readonly theme?: Theme;
-  /**
-   * KGX theme or preset that styles the kit through component contracts and slots. Its palette
-   * replaces `theme`; appearance follows `mode` (`auto` without a document preference uses the
-   * theme's default). Omit it for the built-in Haus/Mizu skin.
-   */
-  readonly design?: DesignSource;
-  /** Memoize this object: its identity is a dependency of the resolved design. */
-  readonly designSelection?: DesignSelection;
-  readonly liquidGlass?: Partial<LiquidGlassSettings> | PersistentBarGlassConfig;
-  readonly reducedTransparency?: boolean;
-  readonly viewport?: Partial<ViewportMetrics>;
-  readonly viewportWidth?: number;
-  readonly viewportHeight?: number;
-  readonly host?: UiHostAdapter;
-  readonly contentHost?: UiContentHost;
-  readonly portal?: (node: React.ReactNode) => React.ReactNode;
-  /** Memoize this object: its identity is a dependency of the context value. */
-  readonly extensions?: Partial<UiContextExtensions>;
-  /** Caret shape, glow, prismatic gradient and animation; design `caret.*` tokens layer under it. */
-  readonly caret?: CaretStyleSpec;
-  /** Text selection wash; defaults to design `selection.color`, then the accent at 35% alpha. */
-  readonly selectionColor?: ColorValue | string;
-  /** Override automatic sizing of switches, sliders and pickers. */
-  readonly controlSize?: ControlSize;
-  readonly haptics?: HapticPort;
-  readonly customShaders?: readonly ShaderPassDescriptor[];
-  /** Built-in icon pack id or custom `IconProvider` for all semantic UI icons inside this tree. */
-  readonly iconPack?: IconPackId | IconProvider;
-  /** Alias for `iconPack`. */
-  readonly icons?: IconPackId | IconProvider;
-  /** Pack-specific customization options (e.g. Material Symbols `style`/`filled`, Phosphor `weight`, `strokeWidth`). */
-  readonly iconOptions?: IconPackOptions;
-  /** Optional shared cross-platform KGX router provided to this UI tree and secondary hosts. */
-  readonly router?: KgxRouter;
-  readonly children?: React.ReactNode;
-}
-
 export function KgxUiProvider({
   mode = 'auto',
   theme: legacyThemeDefinition = Theme.default,
@@ -276,12 +209,14 @@ export function KgxUiProvider({
   viewport: viewportOverride,
   viewportWidth,
   viewportHeight,
+  adaptive,
   host = DOM_HOST_ADAPTER,
   contentHost = host,
   portal,
   extensions,
   caret,
   selectionColor,
+  overscroll: ownOverscroll,
   controlSize,
   haptics,
   customShaders,
@@ -294,7 +229,9 @@ export function KgxUiProvider({
   const readDom = host === contentHost && host.target === 'react-dom';
   // Document-wide theme variables belong to the outermost provider; nested scopes must not
   // overwrite the page's theme.
-  const outermost = React.useContext(KgxUiContext) === null;
+  const outer = React.useContext(KgxUiContext);
+  const outermost = outer === null;
+  const overscroll = ownOverscroll ?? outer?.overscroll;
   const [viewport, setViewport] = React.useState<ViewportMetrics>(readViewportMetrics);
   const [autoMode, setAutoMode] = React.useState<ThemeMode>(() =>
     readDom && mode === 'auto' ? readDocumentThemeMode() : 'dark',
@@ -304,9 +241,7 @@ export function KgxUiProvider({
     if (!readDom || typeof document === 'undefined' || typeof window === 'undefined')
       return undefined;
     ensureDomResetStyle(document);
-    const onResize = () => setViewport(readViewportMetrics());
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
+    return BROWSER_ADAPTIVE_SOURCE.subscribe(() => setViewport(nextViewportMetrics));
   }, [readDom]);
 
   React.useEffect(() => {
@@ -346,6 +281,12 @@ export function KgxUiProvider({
       ...(reducedTransparency !== undefined ? { reducedTransparency } : {}),
     }),
     [reducedTransparency, viewport, viewportOverride, viewportWidth, viewportHeight],
+  );
+
+  const adaptiveStore = useProvidedAdaptiveStore(
+    adaptive,
+    readDom ? BROWSER_ADAPTIVE_SOURCE : undefined,
+    effectiveViewport,
   );
 
   const resolvedLiquidGlass = React.useMemo<PersistentBarGlassConfig | undefined>(() => {
@@ -441,6 +382,7 @@ export function KgxUiProvider({
       shaderRegistry,
       caret: resolvedCaret,
       selectionColor: resolvedSelection,
+      overscroll,
     };
     return {
       ...extensions,
@@ -465,6 +407,7 @@ export function KgxUiProvider({
     activeTheme,
     resolvedCaret,
     resolvedSelection,
+    overscroll,
     themeDefinition,
     designState,
     resolvedLiquidGlass,
@@ -490,9 +433,11 @@ export function KgxUiProvider({
   const content = router ? <RouterProvider router={router}>{withIcons}</RouterProvider> : withIcons;
 
   return (
-    <KgxUiContext.Provider value={value}>
-      {host === contentHost ? (host.renderShaderDefs?.(shaderRegistry) ?? null) : null}
-      {content}
-    </KgxUiContext.Provider>
+    <AdaptiveContext.Provider value={adaptiveStore}>
+      <KgxUiContext.Provider value={value}>
+        {host === contentHost ? (host.renderShaderDefs?.(shaderRegistry) ?? null) : null}
+        {content}
+      </KgxUiContext.Provider>
+    </AdaptiveContext.Provider>
   );
 }

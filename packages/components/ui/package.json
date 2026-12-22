@@ -102,6 +102,10 @@
         "types": "./dist/primitives/kit/picker/menu.d.ts",
         "default": "./dist/primitives/kit/picker/menu.js"
       },
+      "./router": {
+        "types": "./dist/router/index.d.ts",
+        "default": "./dist/router/index.js"
+      },
       "./web": {
         "types": "./dist/web/index.d.ts",
         "default": "./dist/web/index.js"

@@ -18,6 +18,7 @@ import {
   resolveColorToCss,
   resolveColorToSrgb,
   resolveLengthToPx,
+  responsiveWidth,
   type RenderContext,
   type UiRenderer,
 } from '@kgx/host';
@@ -280,7 +281,7 @@ export class ReactNativeRenderer implements UiRenderer<ReactNativeElementDescrip
   render(node: UiNode, context: RenderContext): ReactNativeElementDescriptor {
     const resolved = resolveStyleForViewport(
       node.style,
-      context.viewport.width,
+      responsiveWidth(context),
       context.theme.palette.breakpoints,
     );
     const material = normalizeMaterialIR(resolved.material);

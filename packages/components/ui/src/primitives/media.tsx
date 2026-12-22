@@ -25,7 +25,7 @@ import { sliderDetent } from '../controls/haptics.js';
 import { MediaComposition } from './composition.js';
 import { useKgxUi } from './context.js';
 import { ForegroundContext } from './text/foreground.js';
-import { resolveColorToCss } from '@kgx/host';
+import { resolveColorToCss, responsiveWidth } from '@kgx/host';
 import { composeStyles } from '../styles/sheet.js';
 import { CustomScrollFrame, type CustomScrollFrameProps } from './scroll/scroll-container.js';
 import { resolveScrollableAxes } from './scroll/style-split.js';
@@ -143,7 +143,7 @@ export function ScrollView({
 }: HostScrollViewProps & Pick<CustomScrollFrameProps, 'renderOverlay'>): React.ReactElement {
   const ctx = useKgxUi();
   const orientation = props.orientation ?? 'vertical';
-  const styleAxes = resolveScrollableAxes(props.style, ctx.viewport.width);
+  const styleAxes = resolveScrollableAxes(props.style, responsiveWidth(ctx));
   const bothPolicy = props.scrollPolicy === 'both' || props.scrollPolicy === 'free';
   const axes = {
     vertical: bothPolicy || orientation === 'vertical' || styleAxes.vertical,

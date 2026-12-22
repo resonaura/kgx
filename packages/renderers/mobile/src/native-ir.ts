@@ -18,6 +18,7 @@ import {
 import {
   resolveColorToRgbaTuple,
   resolveLengthToPx,
+  responsiveWidth,
   type RenderContext,
   type UiRenderer,
 } from '@kgx/host';
@@ -268,7 +269,7 @@ export class NativeSceneGraphRenderer implements UiRenderer<KgxSceneGraphIR> {
 
       const resolved = resolveStyleForViewport(
         node.style,
-        context.viewport.width,
+        responsiveWidth(context),
         context.theme.palette.breakpoints,
       );
       const layout = buildTaffyLayout(resolved.layout, context);

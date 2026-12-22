@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import type { HostBoxProps } from '@kgx/host';
+import { responsiveWidth, type HostBoxProps } from '@kgx/host';
 import type { ScrollbarStyleSpec, ScrollbarVisibility, UiStyleSpec } from '@kgx/ir';
 import { useKgxUi, type KgxUiContextValue } from '../context.js';
 import { renderBoxWithRim } from '../rim.js';
@@ -273,12 +273,16 @@ export function CustomScrollFrame({
 
   const { visibility, spec } = resolveScrollbarConfig(
     style,
-    ctx.viewport.width,
+    responsiveWidth(ctx),
     visibilityProp,
     scrollbarProp,
     hideScrollBar,
   );
-  const { frameStyle, viewportStyle } = splitScrollContainerStyles(style, ctx.viewport.width, axes);
+  const { frameStyle, viewportStyle } = splitScrollContainerStyles(
+    style,
+    responsiveWidth(ctx),
+    axes,
+  );
 
   const syncMetrics = React.useCallback(
     (immediate: boolean, bumpPulse = false) => {
@@ -458,7 +462,7 @@ export function renderScrollableBox(
   if (props.dataAttrs?.['kgx-scroll-viewport'] === 'true') {
     return renderBoxWithRim(props, ctx);
   }
-  const axes = resolveScrollableAxes(props.style, ctx.viewport.width);
+  const axes = resolveScrollableAxes(props.style, responsiveWidth(ctx));
   if (!axes.vertical && !axes.horizontal) {
     return renderBoxWithRim(props, ctx);
   }

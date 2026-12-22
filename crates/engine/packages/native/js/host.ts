@@ -253,6 +253,16 @@ export interface MotionBindDesc {
 
 export type OverscrollBehavior = "auto" | "contain" | "none"
 
+/** How a scroller moves past its edges. Missing values keep the engine's defaults. */
+export interface OverscrollDesc {
+  /** The share of the finger's travel the content follows at the very edge. */
+  resistance?: number
+  /** The farthest the content goes, as a share of the viewport. Zero turns it off. */
+  maxTravel?: number
+  /** The return spring's natural period in seconds. */
+  response?: number
+}
+
 export type ScrollPolicy =
   | "auto"
   | "vertical"
@@ -444,6 +454,7 @@ export interface StyleDesc extends StyleEffects {
   overscrollBehavior?: OverscrollBehavior
   overscrollBehaviorX?: OverscrollBehavior
   overscrollBehaviorY?: OverscrollBehavior
+  overscroll?: OverscrollDesc
   scrollPolicy?: ScrollPolicy
   scrollId?: string
   scrollShadow?: ScrollShadowDesc

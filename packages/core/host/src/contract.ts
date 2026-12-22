@@ -17,6 +17,7 @@ import {
 import type { ShaderRegistry } from '@kgx/ir';
 import type { UiNode, UiTheme } from '@kgx/ir';
 import type { Theme, ThemeAppearance } from '@kgx/ir';
+import type { OverscrollSpec } from './host-scroll.js';
 
 export type RendererTarget = 'react-dom' | 'react-native' | 'native-ir';
 
@@ -28,6 +29,21 @@ export interface RenderContext {
   readonly caret?: CaretStyleSpec;
   /** Text selection wash for this subtree; defaults to the theme accent at 35% alpha. */
   readonly selectionColor?: ColorValue | string;
+  /**
+   * The width `sm`…`2xl` style values answer to inside an adaptive container. It is the start of
+   * the container's breakpoint, so it changes when a style could change and not on every pixel.
+   * Without one, styles answer to the viewport.
+   */
+  readonly responsiveWidth?: number;
+  /** How scroll surfaces in this subtree move past their edges; `false` stops hard. */
+  readonly overscroll?: OverscrollSpec | false;
+}
+
+/** The width responsive style values resolve against. */
+export function responsiveWidth(
+  context: Pick<RenderContext, 'responsiveWidth' | 'viewport'>,
+): number {
+  return context.responsiveWidth ?? context.viewport.width;
 }
 
 /**

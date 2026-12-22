@@ -5,6 +5,8 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+export * from './adaptive.js';
+export * from './adaptive-policy.js';
 export * from './caret.js';
 export * from './color.js';
 export * from './color-input.js';

@@ -28,6 +28,7 @@ import {
   resolveColorToCss,
   resolveColorToSrgb,
   resolveLengthToCss,
+  responsiveWidth,
   type RenderContext,
   type UiRenderer,
 } from '@kgx/host';
@@ -282,7 +283,7 @@ export function compileStyleToReactCss(
 } {
   const resolved = resolveStyleForViewport(
     rawStyle,
-    context.viewport.width,
+    responsiveWidth(context),
     context.theme.palette.breakpoints,
   );
   const css: React.CSSProperties & Record<string, string | number | undefined> = {};

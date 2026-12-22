@@ -610,6 +610,55 @@
       "available": true
     },
     {
+      "name": "AdaptiveContainer",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Measures the room its children have and makes everything adaptive inside answer to it: hooks,\npolicies, and `sm`…`2xl` values in styles.\n\nThe container takes its width from its parent and never from its children. Content that reacts\nto the width therefore cannot change it, which rules out a resize loop. Children stay mounted\nat every size, so drafts, focus and scroll positions survive a rotation or a split.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        },
+        {
+          "name": "extent",
+          "type": {
+            "kind": "ref",
+            "name": "AdaptiveExtent"
+          },
+          "optional": true,
+          "doc": "A known size, for previews and hosts that cannot measure."
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "Agenda",
       "package": "@kgx/ui",
       "aliases": [],
@@ -19363,6 +19412,11 @@
       "methods": [],
       "typescriptOnly": [
         {
+          "name": "renderOverlay",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
           "name": "externalRef",
           "reason": "a React Ref",
           "optional": true
@@ -24483,15 +24537,71 @@
       "doc": "Browses an application-owned tree. File mutations and window commands stay with the host.",
       "props": [
         {
+          "name": "root",
+          "type": {
+            "kind": "ref",
+            "name": "FileItem"
+          },
+          "optional": false
+        },
+        {
+          "name": "directoryPath",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "FileItem"
+            }
+          },
+          "optional": true,
+          "doc": "A provider can supply just the current listing plus its ancestors."
+        },
+        {
+          "name": "backdrop",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "search",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "externalSearch",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
           "name": "locations",
           "type": {
             "kind": "list",
             "item": {
               "kind": "ref",
-              "name": "FileSidebarSection"
+              "name": "NavigationSidebarSection"
             }
           },
           "optional": true
+        },
+        {
+          "name": "collections",
+          "type": {
+            "kind": "map",
+            "value": {
+              "kind": "list",
+              "item": {
+                "kind": "ref",
+                "name": "FileItem"
+              }
+            }
+          },
+          "optional": true,
+          "doc": "Virtual folders (tags, recents, etc.) keyed by sidebar location id."
         },
         {
           "name": "location",
@@ -24579,6 +24689,19 @@
       ],
       "events": [
         {
+          "name": "onSearchChange",
+          "payload": [
+            {
+              "name": "query",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
           "name": "onLocationChange",
           "payload": [
             {
@@ -24606,6 +24729,34 @@
           "optional": true
         },
         {
+          "name": "onShare",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onTag",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
           "name": "onSelectionChange",
           "payload": [
             {
@@ -24620,6 +24771,59 @@
                     "kind": "string"
                   }
                 ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onExpand",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onFileKeyDown",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "ref",
+                    "name": "FileItem"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onOpen",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
               },
               "optional": false
             }
@@ -24650,28 +24854,8 @@
       "methods": [],
       "typescriptOnly": [
         {
-          "name": "root",
-          "reason": "icon: a function that returns a value",
-          "optional": false
-        },
-        {
-          "name": "collections",
-          "reason": "icon: a function that returns a value",
-          "optional": true
-        },
-        {
           "name": "menu",
           "reason": "a function that returns a value",
-          "optional": true
-        },
-        {
-          "name": "onShare",
-          "reason": "the argument item is icon: a function that returns a value",
-          "optional": true
-        },
-        {
-          "name": "onTag",
-          "reason": "the argument item is icon: a function that returns a value",
           "optional": true
         },
         {
@@ -24680,17 +24864,12 @@
           "optional": true
         },
         {
-          "name": "onOpen",
-          "reason": "the argument item is icon: a function that returns a value",
-          "optional": true
-        },
-        {
           "name": "preview",
           "reason": "a function that returns a value",
           "optional": true
         }
       ],
-      "available": false
+      "available": true
     },
     {
       "name": "FileExporter",
@@ -24783,24 +24962,33 @@
       "aliases": [],
       "props": [
         {
+          "name": "item",
+          "type": {
+            "kind": "ref",
+            "name": "FileItem"
+          },
+          "optional": false
+        },
+        {
           "name": "size",
           "type": {
             "kind": "number"
           },
           "optional": false
+        },
+        {
+          "name": "selected",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
         }
       ],
       "events": [],
       "slots": [],
       "methods": [],
-      "typescriptOnly": [
-        {
-          "name": "item",
-          "reason": "icon: a function that returns a value",
-          "optional": false
-        }
-      ],
-      "available": false
+      "typescriptOnly": [],
+      "available": true
     },
     {
       "name": "FileImporter",
@@ -24934,32 +25122,1636 @@
       "available": true
     },
     {
-      "name": "FilePathBar",
+      "name": "FileManager",
       "package": "@kgx/ui",
       "aliases": [],
-      "props": [],
-      "events": [],
-      "slots": [],
+      "doc": "Commands always address stable ids. The host owns permissions, file content and external launches.",
+      "props": [
+        {
+          "name": "selection",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "string"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "sort",
+          "type": {
+            "kind": "ref",
+            "name": "FileSort"
+          },
+          "optional": true
+        },
+        {
+          "name": "backdrop",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "locations",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "NavigationSidebarSection"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "location",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultLocation",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "mode",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "columns",
+              "gallery",
+              "icons",
+              "list"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultMode",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "columns",
+              "gallery",
+              "icons",
+              "list"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "windowControls",
+          "type": {
+            "kind": "ref",
+            "name": "WindowControlsProps"
+          },
+          "optional": true
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "sidebarWidth",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onError",
+          "payload": [
+            {
+              "name": "error",
+              "type": {
+                "kind": "json"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onOperation",
+          "payload": [
+            {
+              "name": "operation",
+              "type": {
+                "kind": "ref",
+                "name": "FileOperation"
+              },
+              "optional": false
+            },
+            {
+              "name": "result",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "ref",
+                    "name": "DirectoryEntry"
+                  },
+                  {
+                    "kind": "record",
+                    "fields": [
+                      {
+                        "name": "parentId",
+                        "type": {
+                          "kind": "union",
+                          "members": [
+                            {
+                              "kind": "string"
+                            },
+                            {
+                              "kind": "null"
+                            }
+                          ]
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "ancestors",
+                        "type": {
+                          "kind": "list",
+                          "item": {
+                            "kind": "ref",
+                            "name": "DirectoryEntry"
+                          }
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "readOnly",
+                        "type": {
+                          "kind": "boolean"
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "shared",
+                        "type": {
+                          "kind": "boolean"
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "inTrash",
+                        "type": {
+                          "kind": "boolean"
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "id",
+                        "type": {
+                          "kind": "string"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "name",
+                        "type": {
+                          "kind": "string"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "kind",
+                        "type": {
+                          "kind": "string"
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "size",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "modified",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": true,
+                        "doc": "Milliseconds since the Unix epoch."
+                      },
+                      {
+                        "name": "created",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "opened",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "added",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "tags",
+                        "type": {
+                          "kind": "list",
+                          "item": {
+                            "kind": "string"
+                          }
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "tagColors",
+                        "type": {
+                          "kind": "list",
+                          "item": {
+                            "kind": "union",
+                            "members": [
+                              {
+                                "kind": "null"
+                              },
+                              {
+                                "kind": "record",
+                                "fields": [
+                                  {
+                                    "name": "kind",
+                                    "type": {
+                                      "kind": "literal",
+                                      "value": "rgba"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "r",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "g",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "b",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "a",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": false
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "record",
+                                "fields": [
+                                  {
+                                    "name": "kind",
+                                    "type": {
+                                      "kind": "literal",
+                                      "value": "oklch"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "l",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "c",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "h",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "a",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": false
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "record",
+                                "fields": [
+                                  {
+                                    "name": "kind",
+                                    "type": {
+                                      "kind": "literal",
+                                      "value": "token"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "name",
+                                    "type": {
+                                      "kind": "ref",
+                                      "name": "SemanticColorToken"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "alpha",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": true
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "record",
+                                "fields": [
+                                  {
+                                    "name": "kind",
+                                    "type": {
+                                      "kind": "literal",
+                                      "value": "mix"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "base",
+                                    "type": {
+                                      "kind": "ref",
+                                      "name": "ColorValue"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "target",
+                                    "type": {
+                                      "kind": "ref",
+                                      "name": "ColorValue"
+                                    },
+                                    "optional": false
+                                  },
+                                  {
+                                    "name": "ratio",
+                                    "type": {
+                                      "kind": "number"
+                                    },
+                                    "optional": false
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "record",
+                                "fields": [
+                                  {
+                                    "name": "kind",
+                                    "type": {
+                                      "kind": "literal",
+                                      "value": "transparent"
+                                    },
+                                    "optional": false
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "record",
+                                "fields": [
+                                  {
+                                    "name": "kind",
+                                    "type": {
+                                      "kind": "literal",
+                                      "value": "current"
+                                    },
+                                    "optional": false
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "optional": true,
+                        "doc": "Parallel to tags. A null entry represents an uncolored tag."
+                      },
+                      {
+                        "name": "color",
+                        "type": {
+                          "kind": "union",
+                          "members": [
+                            {
+                              "kind": "record",
+                              "fields": [
+                                {
+                                  "name": "kind",
+                                  "type": {
+                                    "kind": "literal",
+                                    "value": "rgba"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "r",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "g",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "b",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "a",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": false
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "record",
+                              "fields": [
+                                {
+                                  "name": "kind",
+                                  "type": {
+                                    "kind": "literal",
+                                    "value": "oklch"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "l",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "c",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "h",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "a",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": false
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "record",
+                              "fields": [
+                                {
+                                  "name": "kind",
+                                  "type": {
+                                    "kind": "literal",
+                                    "value": "token"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "name",
+                                  "type": {
+                                    "kind": "ref",
+                                    "name": "SemanticColorToken"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "alpha",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": true
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "record",
+                              "fields": [
+                                {
+                                  "name": "kind",
+                                  "type": {
+                                    "kind": "literal",
+                                    "value": "mix"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "base",
+                                  "type": {
+                                    "kind": "ref",
+                                    "name": "ColorValue"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "target",
+                                  "type": {
+                                    "kind": "ref",
+                                    "name": "ColorValue"
+                                  },
+                                  "optional": false
+                                },
+                                {
+                                  "name": "ratio",
+                                  "type": {
+                                    "kind": "number"
+                                  },
+                                  "optional": false
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "record",
+                              "fields": [
+                                {
+                                  "name": "kind",
+                                  "type": {
+                                    "kind": "literal",
+                                    "value": "transparent"
+                                  },
+                                  "optional": false
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "record",
+                              "fields": [
+                                {
+                                  "name": "kind",
+                                  "type": {
+                                    "kind": "literal",
+                                    "value": "current"
+                                  },
+                                  "optional": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "icon",
+                        "type": {
+                          "kind": "union",
+                          "members": [
+                            {
+                              "kind": "literal",
+                              "value": "app-window"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "archive"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "arrow-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "arrow-left"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "arrow-right"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "arrow-up"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "bell"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "book-open"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "bot"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "calculator"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "calendar"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chart-column"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "check"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevron-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevron-left"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevron-right"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevron-up"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevrons-up-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "circle"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "clipboard"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "clock"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "close"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "cloud"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "columns"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "command"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "compass"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "copy"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "danger"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "download"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "external-link"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "eye"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "eye-off"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "file"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "film"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "filter"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "flame"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "folder"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "gallery"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "globe"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "grip-vertical"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "hard-drive"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "home"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "image"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "info"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "keyboard"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "laptop"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "layers"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "layout-grid"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "link"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "list"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "list-filter"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "loader"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "lock"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "mail"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "menu"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "mic"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "mic-off"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "minus"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "monitor"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "moon"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "more-horizontal"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "music"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "network"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "package"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "paintbrush"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "palette"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "panel-left"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "paperclip"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "pause"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "pencil"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "play"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "plus"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "radio"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "refresh"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "search"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "send"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "settings"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "share"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "shield-alert"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "shield-check"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "sparkles"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "star"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "stop"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "success"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "sun"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "tags"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "terminal"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "thumbs-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "thumbs-up"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "trash"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "trending-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "trending-up"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "upload"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "user"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "users"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "volume-2"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "volume-x"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "warning"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wrench"
+                            },
+                            {
+                              "kind": "ref",
+                              "name": "IconifyIconData"
+                            }
+                          ]
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "badge",
+                        "type": {
+                          "kind": "union",
+                          "members": [
+                            {
+                              "kind": "literal",
+                              "value": "app-window"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "archive"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "arrow-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "arrow-left"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "arrow-right"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "arrow-up"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "bell"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "book-open"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "bot"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "calculator"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "calendar"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chart-column"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "check"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevron-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevron-left"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevron-right"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevron-up"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "chevrons-up-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "circle"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "clipboard"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "clock"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "close"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "cloud"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "columns"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "command"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "compass"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "copy"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "danger"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "download"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "external-link"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "eye"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "eye-off"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "file"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "film"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "filter"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "flame"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "folder"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "gallery"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "globe"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "grip-vertical"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "hard-drive"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "home"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "image"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "info"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "keyboard"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "laptop"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "layers"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "layout-grid"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "link"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "list"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "list-filter"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "loader"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "lock"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "mail"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "menu"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "mic"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "mic-off"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "minus"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "monitor"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "moon"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "more-horizontal"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "music"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "network"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "package"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "paintbrush"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "palette"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "panel-left"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "paperclip"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "pause"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "pencil"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "play"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "plus"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "radio"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "refresh"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "search"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "send"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "settings"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "share"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "shield-alert"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "shield-check"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "sparkles"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "star"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "stop"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "success"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "sun"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "tags"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "terminal"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "thumbs-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "thumbs-up"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "trash"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "trending-down"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "trending-up"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "upload"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "user"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "users"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "volume-2"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "volume-x"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "warning"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wrench"
+                            },
+                            {
+                              "kind": "ref",
+                              "name": "IconifyIconData"
+                            }
+                          ]
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "info",
+                        "type": {
+                          "kind": "map",
+                          "value": {
+                            "kind": "string"
+                          }
+                        },
+                        "optional": true
+                      },
+                      {
+                        "name": "type",
+                        "type": {
+                          "kind": "literal",
+                          "value": "file"
+                        },
+                        "optional": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onSelectionChange",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onSortChange",
+          "payload": [
+            {
+              "name": "sort",
+              "type": {
+                "kind": "ref",
+                "name": "FileSort"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onLocationChange",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onModeChange",
+          "payload": [
+            {
+              "name": "mode",
+              "type": {
+                "kind": "ref",
+                "name": "FileViewMode"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "empty",
+          "optional": true
+        }
+      ],
       "methods": [],
       "typescriptOnly": [
         {
-          "name": "items",
-          "reason": "icon: a function that returns a value",
+          "name": "fileSystem",
+          "reason": "list: a method",
           "optional": false
         },
         {
-          "name": "onOpen",
-          "reason": "the argument item is icon: a function that returns a value",
+          "name": "preview",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
+          "name": "menu",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
+          "name": "banner",
+          "reason": "a function that returns a value",
           "optional": true
         }
       ],
       "available": false
     },
     {
+      "name": "FilePathBar",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "props": [
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "FileItem"
+            }
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onOpen",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "FilePreview",
       "package": "@kgx/ui",
       "aliases": [],
       "props": [
+        {
+          "name": "item",
+          "type": {
+            "kind": "ref",
+            "name": "FileItem"
+          },
+          "optional": false
+        },
         {
           "name": "compact",
           "type": {
@@ -24977,7 +26769,22 @@
           "default": 148
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "onTag",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
       "slots": [
         {
           "name": "children",
@@ -24985,14 +26792,8 @@
         }
       ],
       "methods": [],
-      "typescriptOnly": [
-        {
-          "name": "item",
-          "reason": "icon: a function that returns a value",
-          "optional": false
-        }
-      ],
-      "available": false
+      "typescriptOnly": [],
+      "available": true
     },
     {
       "name": "FileSidebar",
@@ -25005,10 +26806,24 @@
             "kind": "list",
             "item": {
               "kind": "ref",
-              "name": "FileSidebarSection"
+              "name": "NavigationSidebarSection"
             }
           },
           "optional": false
+        },
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "backdrop",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
         },
         {
           "name": "selection",
@@ -25022,8 +26837,7 @@
           "type": {
             "kind": "number"
           },
-          "optional": true,
-          "default": 224
+          "optional": true
         },
         {
           "name": "style",
@@ -25050,6 +26864,14 @@
         }
       ],
       "slots": [
+        {
+          "name": "children",
+          "optional": true
+        },
+        {
+          "name": "footer",
+          "optional": true
+        },
         {
           "name": "header",
           "optional": true
@@ -25458,12 +27280,30 @@
       "aliases": [],
       "props": [
         {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "FileItem"
+            }
+          },
+          "optional": false
+        },
+        {
           "name": "mode",
           "type": {
             "kind": "ref",
             "name": "FileViewMode"
           },
           "optional": false
+        },
+        {
+          "name": "collection",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
         },
         {
           "name": "selection",
@@ -25491,6 +27331,20 @@
       ],
       "events": [
         {
+          "name": "onTag",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
           "name": "onSelectionChange",
           "payload": [
             {
@@ -25505,6 +27359,59 @@
                     "kind": "string"
                   }
                 ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onExpand",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onFileKeyDown",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "ref",
+                    "name": "FileItem"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onOpen",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
               },
               "optional": false
             }
@@ -25535,16 +27442,6 @@
       "methods": [],
       "typescriptOnly": [
         {
-          "name": "items",
-          "reason": "icon: a function that returns a value",
-          "optional": false
-        },
-        {
-          "name": "onOpen",
-          "reason": "the argument item is icon: a function that returns a value",
-          "optional": true
-        },
-        {
           "name": "menu",
           "reason": "a function that returns a value",
           "optional": true
@@ -25555,7 +27452,7 @@
           "optional": true
         }
       ],
-      "available": false
+      "available": true
     },
     {
       "name": "FloatingTOC",
@@ -36943,7 +38840,7 @@
       "aliases": [
         "Icon"
       ],
-      "doc": "Renders any semantic icon (through the active `IconProvider`), `lucide-react` component,\nor Iconify vector object across DOM, Canvas, WASM, Native, and Mobile hosts.",
+      "doc": "Renders any semantic icon (through the active `IconProvider`), icon component,\nor Iconify vector object across DOM, Canvas, WASM, Native, and Mobile hosts.",
       "props": [
         {
           "name": "icon",
@@ -36952,7 +38849,7 @@
             "name": "IconSource"
           },
           "optional": true,
-          "doc": "Semantic icon name resolved from the active `IconProvider`, or an explicit Lucide/Iconify icon."
+          "doc": "Semantic icon name resolved from the active `IconProvider`, or an explicit vector icon."
         },
         {
           "name": "name",
@@ -36961,7 +38858,7 @@
             "name": "SemanticIconName"
           },
           "optional": true,
-          "doc": "Semantic icon name shorthand (takes precedence over `icon` when both are omitted/combined)."
+          "doc": "Semantic icon name shorthand (takes precedence over `icon` when both are combined)."
         },
         {
           "name": "size",
@@ -36976,8 +38873,7 @@
           "type": {
             "kind": "number"
           },
-          "optional": true,
-          "default": 1.85
+          "optional": true
         },
         {
           "name": "color",
@@ -36993,6 +38889,28 @@
             "kind": "string"
           },
           "optional": true
+        },
+        {
+          "name": "iconOptions",
+          "type": {
+            "kind": "map",
+            "value": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "boolean"
+                },
+                {
+                  "kind": "string"
+                },
+                {
+                  "kind": "number"
+                }
+              ]
+            }
+          },
+          "optional": true,
+          "doc": "Per-icon overrides for pack-specific customization options (e.g. `{ filled: true }` or `{ weight: 'bold' }`)."
         }
       ],
       "events": [],
@@ -37005,7 +38923,7 @@
       "name": "KgxIconProvider",
       "package": "@kgx/ui",
       "aliases": [],
-      "doc": "Provides an icon library across all nested KGX components without changing component usage.",
+      "doc": "Provides an icon library and its pack-specific customization options across all nested KGX components.",
       "props": [
         {
           "name": "iconPack",
@@ -37024,6 +38942,28 @@
           },
           "optional": true,
           "doc": "Alias for `iconPack`."
+        },
+        {
+          "name": "iconOptions",
+          "type": {
+            "kind": "map",
+            "value": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "boolean"
+                },
+                {
+                  "kind": "string"
+                },
+                {
+                  "kind": "number"
+                }
+              ]
+            }
+          },
+          "optional": true,
+          "doc": "Pack-specific customization options (e.g. Material Symbols `style`/`filled`, Phosphor `weight`, `strokeWidth`)."
         }
       ],
       "events": [],
@@ -40445,6 +42385,15 @@
       "aliases": [],
       "props": [
         {
+          "name": "windowTint",
+          "type": {
+            "kind": "ref",
+            "name": "WindowTint"
+          },
+          "optional": true,
+          "doc": "Off by default. True uses the accent. A host may pass an explicit wallpaper color."
+        },
+        {
           "name": "mode",
           "type": {
             "kind": "union",
@@ -40658,6 +42607,154 @@
           "optional": true
         },
         {
+          "name": "adaptive",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "window",
+                "type": {
+                  "kind": "ref",
+                  "name": "AdaptiveExtent"
+                },
+                "optional": true,
+                "doc": "The app's window, which may be a part of the screen."
+              },
+              {
+                "name": "density",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "safeArea",
+                "type": {
+                  "kind": "ref",
+                  "name": "AdaptiveInsets"
+                },
+                "optional": true,
+                "doc": "The parts of the container under system bars, notches, rounded corners or TV overscan."
+              },
+              {
+                "name": "keyboard",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true,
+                "doc": "How much of the container's bottom the on-screen keyboard covers."
+              },
+              {
+                "name": "fold",
+                "type": {
+                  "kind": "ref",
+                  "name": "FoldRegion"
+                },
+                "optional": true,
+                "doc": "A fold crossing the container, in the container's coordinates."
+              },
+              {
+                "name": "device",
+                "type": {
+                  "kind": "enum",
+                  "values": [
+                    "browser",
+                    "desktop",
+                    "phone",
+                    "tablet",
+                    "tv",
+                    "watch"
+                  ]
+                },
+                "optional": true
+              },
+              {
+                "name": "shape",
+                "type": {
+                  "kind": "enum",
+                  "values": [
+                    "rect",
+                    "round"
+                  ]
+                },
+                "optional": true
+              },
+              {
+                "name": "textScale",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "locale",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              },
+              {
+                "name": "direction",
+                "type": {
+                  "kind": "enum",
+                  "values": [
+                    "ltr",
+                    "rtl"
+                  ]
+                },
+                "optional": true
+              },
+              {
+                "name": "highContrast",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true
+              },
+              {
+                "name": "reducedMotion",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true
+              },
+              {
+                "name": "reducedTransparency",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true
+              },
+              {
+                "name": "assistive",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true,
+                "doc": "A screen reader or another service is reading the interface."
+              },
+              {
+                "name": "ambient",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true,
+                "doc": "The screen shows a dim, slowly refreshed version of the app, as a watch does at rest."
+              },
+              {
+                "name": "input",
+                "type": {
+                  "kind": "ref",
+                  "name": "InputCapabilities"
+                },
+                "optional": true
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Where the adaptive environment comes from: a platform source, or facts to put over the\npage's own. Memoize it. Nested providers share the outer one unless they name their own."
+        },
+        {
           "name": "extensions",
           "type": {
             "kind": "record",
@@ -40707,6 +42804,24 @@
           "doc": "Text selection wash; defaults to design `selection.color`, then the accent at 35% alpha."
         },
         {
+          "name": "overscroll",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "ref",
+                "name": "OverscrollSpec"
+              },
+              {
+                "kind": "literal",
+                "value": false
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "How scroll surfaces move past their edges; `false` stops hard. Inherited by nested scopes."
+        },
+        {
           "name": "controlSize",
           "type": {
             "kind": "ref",
@@ -40743,6 +42858,28 @@
           },
           "optional": true,
           "doc": "Alias for `iconPack`."
+        },
+        {
+          "name": "iconOptions",
+          "type": {
+            "kind": "map",
+            "value": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "boolean"
+                },
+                {
+                  "kind": "string"
+                },
+                {
+                  "kind": "number"
+                }
+              ]
+            }
+          },
+          "optional": true,
+          "doc": "Pack-specific customization options (e.g. Material Symbols `style`/`filled`, Phosphor `weight`, `strokeWidth`)."
         }
       ],
       "events": [],
@@ -47447,6 +49584,95 @@
         },
         {
           "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "NavigationSidebar",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "props": [
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Navigation"
+        },
+        {
+          "name": "backdrop",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "sections",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "NavigationSidebarSection"
+            }
+          },
+          "optional": true,
+          "default": []
+        },
+        {
+          "name": "selection",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 224
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onSelectionChange",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        },
+        {
+          "name": "footer",
+          "optional": true
+        },
+        {
+          "name": "header",
           "optional": true
         }
       ],
@@ -55977,7 +58203,7 @@
       "name": "ScrollShadow",
       "package": "@kgx/ui",
       "aliases": [],
-      "doc": "Scrollable container with soft edge fade masks over `ScrollView`, emitting edge visibility\ntransitions across DOM, native engine, and React Native.",
+      "doc": "Visibility selects the permitted edges. Shadow strength follows the measured overflow.",
       "props": [
         {
           "name": "id",
@@ -55995,8 +58221,7 @@
               "horizontal"
             ]
           },
-          "optional": true,
-          "default": "vertical"
+          "optional": true
         },
         {
           "name": "variant",
@@ -56007,6 +58232,33 @@
               "blur"
             ]
           },
+          "optional": true,
+          "doc": "Unsupported backdrop filters and horizontal views fall back to the host fade mask."
+        },
+        {
+          "name": "fade",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Also fade the content into the underlying surface when using blur."
+        },
+        {
+          "name": "maxRadius",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "edges",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "ScrollShadowEdge"
+            }
+          },
           "optional": true
         },
         {
@@ -56014,32 +58266,28 @@
           "type": {
             "kind": "number"
           },
-          "optional": true,
-          "default": 40
+          "optional": true
         },
         {
           "name": "offset",
           "type": {
             "kind": "number"
           },
-          "optional": true,
-          "default": 0
+          "optional": true
         },
         {
           "name": "hideScrollBar",
           "type": {
             "kind": "boolean"
           },
-          "optional": true,
-          "default": false
+          "optional": true
         },
         {
           "name": "isEnabled",
           "type": {
             "kind": "boolean"
           },
-          "optional": true,
-          "default": true
+          "optional": true
         },
         {
           "name": "visibility",
@@ -56047,8 +58295,7 @@
             "kind": "ref",
             "name": "ScrollShadowVisibility"
           },
-          "optional": true,
-          "default": "auto"
+          "optional": true
         },
         {
           "name": "className",
@@ -56184,6 +58431,24 @@
           "optional": true
         },
         {
+          "name": "overscroll",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "ref",
+                "name": "OverscrollSpec"
+              },
+              {
+                "kind": "literal",
+                "value": false
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Overrides the provider's `overscroll` for this surface; `false` stops hard at the edges."
+        },
+        {
           "name": "scrollPolicy",
           "type": {
             "kind": "enum",
@@ -56260,6 +58525,11 @@
         {
           "name": "scrollRef",
           "reason": "a React Ref",
+          "optional": true
+        },
+        {
+          "name": "renderOverlay",
+          "reason": "a function that returns a value",
           "optional": true
         }
       ],
@@ -59666,6 +61936,53 @@
       ],
       "methods": [],
       "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "SidebarLayout",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "A window split with a transparent sidebar region and a separately painted detail pane.",
+      "props": [
+        {
+          "name": "sidebar",
+          "type": {
+            "kind": "ref",
+            "name": "NavigationSidebarProps"
+          },
+          "optional": true
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "toolbar",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
       "available": true
     },
     {
@@ -72023,6 +74340,58 @@
         }
       ]
     },
+    "AdaptiveExtent": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        }
+      ]
+    },
+    "AdaptiveInsets": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "top",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "right",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "bottom",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "left",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        }
+      ]
+    },
     "AgendaDateInput": {
       "kind": "union",
       "members": [
@@ -76173,6 +78542,1344 @@
         }
       ]
     },
+    "DirectoryEntry": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "directory"
+          },
+          "optional": false
+        },
+        {
+          "name": "childCount",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "virtual",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "modified",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Milliseconds since the Unix epoch."
+        },
+        {
+          "name": "created",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "opened",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "added",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "tags",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "tagColors",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "null"
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "rgba"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "r",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "g",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "b",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "a",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "oklch"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "l",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "c",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "h",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "a",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "token"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "name",
+                      "type": {
+                        "kind": "ref",
+                        "name": "SemanticColorToken"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "alpha",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": true
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "mix"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "base",
+                      "type": {
+                        "kind": "ref",
+                        "name": "ColorValue"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "target",
+                      "type": {
+                        "kind": "ref",
+                        "name": "ColorValue"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "ratio",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "transparent"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "current"
+                      },
+                      "optional": false
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "optional": true,
+          "doc": "Parallel to tags. A null entry represents an uncolored tag."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "record",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": {
+                      "kind": "literal",
+                      "value": "rgba"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "r",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "g",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "b",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "a",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  }
+                ]
+              },
+              {
+                "kind": "record",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": {
+                      "kind": "literal",
+                      "value": "oklch"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "l",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "c",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "h",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "a",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  }
+                ]
+              },
+              {
+                "kind": "record",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": {
+                      "kind": "literal",
+                      "value": "token"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "name",
+                    "type": {
+                      "kind": "ref",
+                      "name": "SemanticColorToken"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "alpha",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": true
+                  }
+                ]
+              },
+              {
+                "kind": "record",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": {
+                      "kind": "literal",
+                      "value": "mix"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "base",
+                    "type": {
+                      "kind": "ref",
+                      "name": "ColorValue"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "target",
+                    "type": {
+                      "kind": "ref",
+                      "name": "ColorValue"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "ratio",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  }
+                ]
+              },
+              {
+                "kind": "record",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": {
+                      "kind": "literal",
+                      "value": "transparent"
+                    },
+                    "optional": false
+                  }
+                ]
+              },
+              {
+                "kind": "record",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": {
+                      "kind": "literal",
+                      "value": "current"
+                    },
+                    "optional": false
+                  }
+                ]
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "icon",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "literal",
+                "value": "app-window"
+              },
+              {
+                "kind": "literal",
+                "value": "archive"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-down"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-left"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-right"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-up"
+              },
+              {
+                "kind": "literal",
+                "value": "bell"
+              },
+              {
+                "kind": "literal",
+                "value": "book-open"
+              },
+              {
+                "kind": "literal",
+                "value": "bot"
+              },
+              {
+                "kind": "literal",
+                "value": "calculator"
+              },
+              {
+                "kind": "literal",
+                "value": "calendar"
+              },
+              {
+                "kind": "literal",
+                "value": "chart-column"
+              },
+              {
+                "kind": "literal",
+                "value": "check"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-down"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-left"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-right"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-up"
+              },
+              {
+                "kind": "literal",
+                "value": "chevrons-up-down"
+              },
+              {
+                "kind": "literal",
+                "value": "circle"
+              },
+              {
+                "kind": "literal",
+                "value": "clipboard"
+              },
+              {
+                "kind": "literal",
+                "value": "clock"
+              },
+              {
+                "kind": "literal",
+                "value": "close"
+              },
+              {
+                "kind": "literal",
+                "value": "cloud"
+              },
+              {
+                "kind": "literal",
+                "value": "columns"
+              },
+              {
+                "kind": "literal",
+                "value": "command"
+              },
+              {
+                "kind": "literal",
+                "value": "compass"
+              },
+              {
+                "kind": "literal",
+                "value": "copy"
+              },
+              {
+                "kind": "literal",
+                "value": "danger"
+              },
+              {
+                "kind": "literal",
+                "value": "download"
+              },
+              {
+                "kind": "literal",
+                "value": "external-link"
+              },
+              {
+                "kind": "literal",
+                "value": "eye"
+              },
+              {
+                "kind": "literal",
+                "value": "eye-off"
+              },
+              {
+                "kind": "literal",
+                "value": "file"
+              },
+              {
+                "kind": "literal",
+                "value": "film"
+              },
+              {
+                "kind": "literal",
+                "value": "filter"
+              },
+              {
+                "kind": "literal",
+                "value": "flame"
+              },
+              {
+                "kind": "literal",
+                "value": "folder"
+              },
+              {
+                "kind": "literal",
+                "value": "gallery"
+              },
+              {
+                "kind": "literal",
+                "value": "globe"
+              },
+              {
+                "kind": "literal",
+                "value": "grip-vertical"
+              },
+              {
+                "kind": "literal",
+                "value": "hard-drive"
+              },
+              {
+                "kind": "literal",
+                "value": "home"
+              },
+              {
+                "kind": "literal",
+                "value": "image"
+              },
+              {
+                "kind": "literal",
+                "value": "info"
+              },
+              {
+                "kind": "literal",
+                "value": "keyboard"
+              },
+              {
+                "kind": "literal",
+                "value": "laptop"
+              },
+              {
+                "kind": "literal",
+                "value": "layers"
+              },
+              {
+                "kind": "literal",
+                "value": "layout-grid"
+              },
+              {
+                "kind": "literal",
+                "value": "link"
+              },
+              {
+                "kind": "literal",
+                "value": "list"
+              },
+              {
+                "kind": "literal",
+                "value": "list-filter"
+              },
+              {
+                "kind": "literal",
+                "value": "loader"
+              },
+              {
+                "kind": "literal",
+                "value": "lock"
+              },
+              {
+                "kind": "literal",
+                "value": "mail"
+              },
+              {
+                "kind": "literal",
+                "value": "menu"
+              },
+              {
+                "kind": "literal",
+                "value": "mic"
+              },
+              {
+                "kind": "literal",
+                "value": "mic-off"
+              },
+              {
+                "kind": "literal",
+                "value": "minus"
+              },
+              {
+                "kind": "literal",
+                "value": "monitor"
+              },
+              {
+                "kind": "literal",
+                "value": "moon"
+              },
+              {
+                "kind": "literal",
+                "value": "more-horizontal"
+              },
+              {
+                "kind": "literal",
+                "value": "music"
+              },
+              {
+                "kind": "literal",
+                "value": "network"
+              },
+              {
+                "kind": "literal",
+                "value": "package"
+              },
+              {
+                "kind": "literal",
+                "value": "paintbrush"
+              },
+              {
+                "kind": "literal",
+                "value": "palette"
+              },
+              {
+                "kind": "literal",
+                "value": "panel-left"
+              },
+              {
+                "kind": "literal",
+                "value": "paperclip"
+              },
+              {
+                "kind": "literal",
+                "value": "pause"
+              },
+              {
+                "kind": "literal",
+                "value": "pencil"
+              },
+              {
+                "kind": "literal",
+                "value": "play"
+              },
+              {
+                "kind": "literal",
+                "value": "plus"
+              },
+              {
+                "kind": "literal",
+                "value": "radio"
+              },
+              {
+                "kind": "literal",
+                "value": "refresh"
+              },
+              {
+                "kind": "literal",
+                "value": "search"
+              },
+              {
+                "kind": "literal",
+                "value": "send"
+              },
+              {
+                "kind": "literal",
+                "value": "settings"
+              },
+              {
+                "kind": "literal",
+                "value": "share"
+              },
+              {
+                "kind": "literal",
+                "value": "shield-alert"
+              },
+              {
+                "kind": "literal",
+                "value": "shield-check"
+              },
+              {
+                "kind": "literal",
+                "value": "sparkles"
+              },
+              {
+                "kind": "literal",
+                "value": "star"
+              },
+              {
+                "kind": "literal",
+                "value": "stop"
+              },
+              {
+                "kind": "literal",
+                "value": "success"
+              },
+              {
+                "kind": "literal",
+                "value": "sun"
+              },
+              {
+                "kind": "literal",
+                "value": "tags"
+              },
+              {
+                "kind": "literal",
+                "value": "terminal"
+              },
+              {
+                "kind": "literal",
+                "value": "thumbs-down"
+              },
+              {
+                "kind": "literal",
+                "value": "thumbs-up"
+              },
+              {
+                "kind": "literal",
+                "value": "trash"
+              },
+              {
+                "kind": "literal",
+                "value": "trending-down"
+              },
+              {
+                "kind": "literal",
+                "value": "trending-up"
+              },
+              {
+                "kind": "literal",
+                "value": "upload"
+              },
+              {
+                "kind": "literal",
+                "value": "user"
+              },
+              {
+                "kind": "literal",
+                "value": "users"
+              },
+              {
+                "kind": "literal",
+                "value": "volume-2"
+              },
+              {
+                "kind": "literal",
+                "value": "volume-x"
+              },
+              {
+                "kind": "literal",
+                "value": "warning"
+              },
+              {
+                "kind": "literal",
+                "value": "wrench"
+              },
+              {
+                "kind": "ref",
+                "name": "IconifyIconData"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "badge",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "literal",
+                "value": "app-window"
+              },
+              {
+                "kind": "literal",
+                "value": "archive"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-down"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-left"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-right"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-up"
+              },
+              {
+                "kind": "literal",
+                "value": "bell"
+              },
+              {
+                "kind": "literal",
+                "value": "book-open"
+              },
+              {
+                "kind": "literal",
+                "value": "bot"
+              },
+              {
+                "kind": "literal",
+                "value": "calculator"
+              },
+              {
+                "kind": "literal",
+                "value": "calendar"
+              },
+              {
+                "kind": "literal",
+                "value": "chart-column"
+              },
+              {
+                "kind": "literal",
+                "value": "check"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-down"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-left"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-right"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-up"
+              },
+              {
+                "kind": "literal",
+                "value": "chevrons-up-down"
+              },
+              {
+                "kind": "literal",
+                "value": "circle"
+              },
+              {
+                "kind": "literal",
+                "value": "clipboard"
+              },
+              {
+                "kind": "literal",
+                "value": "clock"
+              },
+              {
+                "kind": "literal",
+                "value": "close"
+              },
+              {
+                "kind": "literal",
+                "value": "cloud"
+              },
+              {
+                "kind": "literal",
+                "value": "columns"
+              },
+              {
+                "kind": "literal",
+                "value": "command"
+              },
+              {
+                "kind": "literal",
+                "value": "compass"
+              },
+              {
+                "kind": "literal",
+                "value": "copy"
+              },
+              {
+                "kind": "literal",
+                "value": "danger"
+              },
+              {
+                "kind": "literal",
+                "value": "download"
+              },
+              {
+                "kind": "literal",
+                "value": "external-link"
+              },
+              {
+                "kind": "literal",
+                "value": "eye"
+              },
+              {
+                "kind": "literal",
+                "value": "eye-off"
+              },
+              {
+                "kind": "literal",
+                "value": "file"
+              },
+              {
+                "kind": "literal",
+                "value": "film"
+              },
+              {
+                "kind": "literal",
+                "value": "filter"
+              },
+              {
+                "kind": "literal",
+                "value": "flame"
+              },
+              {
+                "kind": "literal",
+                "value": "folder"
+              },
+              {
+                "kind": "literal",
+                "value": "gallery"
+              },
+              {
+                "kind": "literal",
+                "value": "globe"
+              },
+              {
+                "kind": "literal",
+                "value": "grip-vertical"
+              },
+              {
+                "kind": "literal",
+                "value": "hard-drive"
+              },
+              {
+                "kind": "literal",
+                "value": "home"
+              },
+              {
+                "kind": "literal",
+                "value": "image"
+              },
+              {
+                "kind": "literal",
+                "value": "info"
+              },
+              {
+                "kind": "literal",
+                "value": "keyboard"
+              },
+              {
+                "kind": "literal",
+                "value": "laptop"
+              },
+              {
+                "kind": "literal",
+                "value": "layers"
+              },
+              {
+                "kind": "literal",
+                "value": "layout-grid"
+              },
+              {
+                "kind": "literal",
+                "value": "link"
+              },
+              {
+                "kind": "literal",
+                "value": "list"
+              },
+              {
+                "kind": "literal",
+                "value": "list-filter"
+              },
+              {
+                "kind": "literal",
+                "value": "loader"
+              },
+              {
+                "kind": "literal",
+                "value": "lock"
+              },
+              {
+                "kind": "literal",
+                "value": "mail"
+              },
+              {
+                "kind": "literal",
+                "value": "menu"
+              },
+              {
+                "kind": "literal",
+                "value": "mic"
+              },
+              {
+                "kind": "literal",
+                "value": "mic-off"
+              },
+              {
+                "kind": "literal",
+                "value": "minus"
+              },
+              {
+                "kind": "literal",
+                "value": "monitor"
+              },
+              {
+                "kind": "literal",
+                "value": "moon"
+              },
+              {
+                "kind": "literal",
+                "value": "more-horizontal"
+              },
+              {
+                "kind": "literal",
+                "value": "music"
+              },
+              {
+                "kind": "literal",
+                "value": "network"
+              },
+              {
+                "kind": "literal",
+                "value": "package"
+              },
+              {
+                "kind": "literal",
+                "value": "paintbrush"
+              },
+              {
+                "kind": "literal",
+                "value": "palette"
+              },
+              {
+                "kind": "literal",
+                "value": "panel-left"
+              },
+              {
+                "kind": "literal",
+                "value": "paperclip"
+              },
+              {
+                "kind": "literal",
+                "value": "pause"
+              },
+              {
+                "kind": "literal",
+                "value": "pencil"
+              },
+              {
+                "kind": "literal",
+                "value": "play"
+              },
+              {
+                "kind": "literal",
+                "value": "plus"
+              },
+              {
+                "kind": "literal",
+                "value": "radio"
+              },
+              {
+                "kind": "literal",
+                "value": "refresh"
+              },
+              {
+                "kind": "literal",
+                "value": "search"
+              },
+              {
+                "kind": "literal",
+                "value": "send"
+              },
+              {
+                "kind": "literal",
+                "value": "settings"
+              },
+              {
+                "kind": "literal",
+                "value": "share"
+              },
+              {
+                "kind": "literal",
+                "value": "shield-alert"
+              },
+              {
+                "kind": "literal",
+                "value": "shield-check"
+              },
+              {
+                "kind": "literal",
+                "value": "sparkles"
+              },
+              {
+                "kind": "literal",
+                "value": "star"
+              },
+              {
+                "kind": "literal",
+                "value": "stop"
+              },
+              {
+                "kind": "literal",
+                "value": "success"
+              },
+              {
+                "kind": "literal",
+                "value": "sun"
+              },
+              {
+                "kind": "literal",
+                "value": "tags"
+              },
+              {
+                "kind": "literal",
+                "value": "terminal"
+              },
+              {
+                "kind": "literal",
+                "value": "thumbs-down"
+              },
+              {
+                "kind": "literal",
+                "value": "thumbs-up"
+              },
+              {
+                "kind": "literal",
+                "value": "trash"
+              },
+              {
+                "kind": "literal",
+                "value": "trending-down"
+              },
+              {
+                "kind": "literal",
+                "value": "trending-up"
+              },
+              {
+                "kind": "literal",
+                "value": "upload"
+              },
+              {
+                "kind": "literal",
+                "value": "user"
+              },
+              {
+                "kind": "literal",
+                "value": "users"
+              },
+              {
+                "kind": "literal",
+                "value": "volume-2"
+              },
+              {
+                "kind": "literal",
+                "value": "volume-x"
+              },
+              {
+                "kind": "literal",
+                "value": "warning"
+              },
+              {
+                "kind": "literal",
+                "value": "wrench"
+              },
+              {
+                "kind": "ref",
+                "name": "IconifyIconData"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "info",
+          "type": {
+            "kind": "map",
+            "value": {
+              "kind": "string"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "parentId",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "null"
+              }
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "ancestors",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DirectoryEntry"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "shared",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "inTrash",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        }
+      ]
+    },
     "DrawerPlacement": {
       "kind": "enum",
       "values": [
@@ -76286,7 +79993,7 @@
         "warning"
       ]
     },
-    "FileLocation": {
+    "FileItem": {
       "kind": "record",
       "fields": [
         {
@@ -76297,25 +80004,288 @@
           "optional": false
         },
         {
-          "name": "label",
+          "name": "name",
           "type": {
             "kind": "string"
           },
           "optional": false
         },
         {
-          "name": "icon",
+          "name": "children",
           "type": {
-            "kind": "union",
-            "members": [
-              {
-                "kind": "ref",
-                "name": "IconSource"
-              },
-              {
-                "kind": "node"
-              }
-            ]
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "FileItem"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "childCount",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "May be known before the directory contents are requested."
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "modified",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Milliseconds since the Unix epoch."
+        },
+        {
+          "name": "created",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "opened",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "added",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "tags",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "tagColors",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "null"
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "rgba"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "r",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "g",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "b",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "a",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "oklch"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "l",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "c",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "h",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "a",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "token"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "name",
+                      "type": {
+                        "kind": "ref",
+                        "name": "SemanticColorToken"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "alpha",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": true
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "mix"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "base",
+                      "type": {
+                        "kind": "ref",
+                        "name": "ColorValue"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "target",
+                      "type": {
+                        "kind": "ref",
+                        "name": "ColorValue"
+                      },
+                      "optional": false
+                    },
+                    {
+                      "name": "ratio",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "transparent"
+                      },
+                      "optional": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "record",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": {
+                        "kind": "literal",
+                        "value": "current"
+                      },
+                      "optional": false
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "optional": true,
+          "doc": "Parallel to tags. A null entry represents an uncolored tag."
+        },
+        {
+          "name": "ancestors",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "FileItem"
+            }
+          },
+          "optional": true,
+          "doc": "Physical parents for a search result or a virtual collection entry."
+        },
+        {
+          "name": "virtual",
+          "type": {
+            "kind": "boolean"
           },
           "optional": true
         },
@@ -76328,48 +80298,657 @@
           "optional": true
         },
         {
-          "name": "trailing",
+          "name": "icon",
           "type": {
-            "kind": "node"
+            "kind": "ref",
+            "name": "FileItemIcon"
           },
           "optional": true
         },
         {
-          "name": "disabled",
+          "name": "badge",
           "type": {
-            "kind": "boolean"
+            "kind": "ref",
+            "name": "FileItemIcon"
+          },
+          "optional": true
+        },
+        {
+          "name": "info",
+          "type": {
+            "kind": "map",
+            "value": {
+              "kind": "string"
+            }
           },
           "optional": true
         }
       ]
     },
-    "FileSidebarSection": {
-      "kind": "record",
-      "fields": [
+    "FileItemIcon": {
+      "kind": "union",
+      "members": [
         {
-          "name": "title",
-          "type": {
-            "kind": "string"
-          },
-          "optional": true
+          "kind": "literal",
+          "value": "app-window"
         },
         {
-          "name": "items",
-          "type": {
-            "kind": "list",
-            "item": {
-              "kind": "ref",
-              "name": "FileLocation"
+          "kind": "literal",
+          "value": "archive"
+        },
+        {
+          "kind": "literal",
+          "value": "arrow-down"
+        },
+        {
+          "kind": "literal",
+          "value": "arrow-left"
+        },
+        {
+          "kind": "literal",
+          "value": "arrow-right"
+        },
+        {
+          "kind": "literal",
+          "value": "arrow-up"
+        },
+        {
+          "kind": "literal",
+          "value": "bell"
+        },
+        {
+          "kind": "literal",
+          "value": "book-open"
+        },
+        {
+          "kind": "literal",
+          "value": "bot"
+        },
+        {
+          "kind": "literal",
+          "value": "calculator"
+        },
+        {
+          "kind": "literal",
+          "value": "calendar"
+        },
+        {
+          "kind": "literal",
+          "value": "chart-column"
+        },
+        {
+          "kind": "literal",
+          "value": "check"
+        },
+        {
+          "kind": "literal",
+          "value": "chevron-down"
+        },
+        {
+          "kind": "literal",
+          "value": "chevron-left"
+        },
+        {
+          "kind": "literal",
+          "value": "chevron-right"
+        },
+        {
+          "kind": "literal",
+          "value": "chevron-up"
+        },
+        {
+          "kind": "literal",
+          "value": "chevrons-up-down"
+        },
+        {
+          "kind": "literal",
+          "value": "circle"
+        },
+        {
+          "kind": "literal",
+          "value": "clipboard"
+        },
+        {
+          "kind": "literal",
+          "value": "clock"
+        },
+        {
+          "kind": "literal",
+          "value": "close"
+        },
+        {
+          "kind": "literal",
+          "value": "cloud"
+        },
+        {
+          "kind": "literal",
+          "value": "columns"
+        },
+        {
+          "kind": "literal",
+          "value": "command"
+        },
+        {
+          "kind": "literal",
+          "value": "compass"
+        },
+        {
+          "kind": "literal",
+          "value": "copy"
+        },
+        {
+          "kind": "literal",
+          "value": "danger"
+        },
+        {
+          "kind": "literal",
+          "value": "download"
+        },
+        {
+          "kind": "literal",
+          "value": "external-link"
+        },
+        {
+          "kind": "literal",
+          "value": "eye"
+        },
+        {
+          "kind": "literal",
+          "value": "eye-off"
+        },
+        {
+          "kind": "literal",
+          "value": "file"
+        },
+        {
+          "kind": "literal",
+          "value": "film"
+        },
+        {
+          "kind": "literal",
+          "value": "filter"
+        },
+        {
+          "kind": "literal",
+          "value": "flame"
+        },
+        {
+          "kind": "literal",
+          "value": "folder"
+        },
+        {
+          "kind": "literal",
+          "value": "gallery"
+        },
+        {
+          "kind": "literal",
+          "value": "globe"
+        },
+        {
+          "kind": "literal",
+          "value": "grip-vertical"
+        },
+        {
+          "kind": "literal",
+          "value": "hard-drive"
+        },
+        {
+          "kind": "literal",
+          "value": "home"
+        },
+        {
+          "kind": "literal",
+          "value": "image"
+        },
+        {
+          "kind": "literal",
+          "value": "info"
+        },
+        {
+          "kind": "literal",
+          "value": "keyboard"
+        },
+        {
+          "kind": "literal",
+          "value": "laptop"
+        },
+        {
+          "kind": "literal",
+          "value": "layers"
+        },
+        {
+          "kind": "literal",
+          "value": "layout-grid"
+        },
+        {
+          "kind": "literal",
+          "value": "link"
+        },
+        {
+          "kind": "literal",
+          "value": "list"
+        },
+        {
+          "kind": "literal",
+          "value": "list-filter"
+        },
+        {
+          "kind": "literal",
+          "value": "loader"
+        },
+        {
+          "kind": "literal",
+          "value": "lock"
+        },
+        {
+          "kind": "literal",
+          "value": "mail"
+        },
+        {
+          "kind": "literal",
+          "value": "menu"
+        },
+        {
+          "kind": "literal",
+          "value": "mic"
+        },
+        {
+          "kind": "literal",
+          "value": "mic-off"
+        },
+        {
+          "kind": "literal",
+          "value": "minus"
+        },
+        {
+          "kind": "literal",
+          "value": "monitor"
+        },
+        {
+          "kind": "literal",
+          "value": "moon"
+        },
+        {
+          "kind": "literal",
+          "value": "more-horizontal"
+        },
+        {
+          "kind": "literal",
+          "value": "music"
+        },
+        {
+          "kind": "literal",
+          "value": "network"
+        },
+        {
+          "kind": "literal",
+          "value": "package"
+        },
+        {
+          "kind": "literal",
+          "value": "paintbrush"
+        },
+        {
+          "kind": "literal",
+          "value": "palette"
+        },
+        {
+          "kind": "literal",
+          "value": "panel-left"
+        },
+        {
+          "kind": "literal",
+          "value": "paperclip"
+        },
+        {
+          "kind": "literal",
+          "value": "pause"
+        },
+        {
+          "kind": "literal",
+          "value": "pencil"
+        },
+        {
+          "kind": "literal",
+          "value": "play"
+        },
+        {
+          "kind": "literal",
+          "value": "plus"
+        },
+        {
+          "kind": "literal",
+          "value": "radio"
+        },
+        {
+          "kind": "literal",
+          "value": "refresh"
+        },
+        {
+          "kind": "literal",
+          "value": "search"
+        },
+        {
+          "kind": "literal",
+          "value": "send"
+        },
+        {
+          "kind": "literal",
+          "value": "settings"
+        },
+        {
+          "kind": "literal",
+          "value": "share"
+        },
+        {
+          "kind": "literal",
+          "value": "shield-alert"
+        },
+        {
+          "kind": "literal",
+          "value": "shield-check"
+        },
+        {
+          "kind": "literal",
+          "value": "sparkles"
+        },
+        {
+          "kind": "literal",
+          "value": "star"
+        },
+        {
+          "kind": "literal",
+          "value": "stop"
+        },
+        {
+          "kind": "literal",
+          "value": "success"
+        },
+        {
+          "kind": "literal",
+          "value": "sun"
+        },
+        {
+          "kind": "literal",
+          "value": "tags"
+        },
+        {
+          "kind": "literal",
+          "value": "terminal"
+        },
+        {
+          "kind": "literal",
+          "value": "thumbs-down"
+        },
+        {
+          "kind": "literal",
+          "value": "thumbs-up"
+        },
+        {
+          "kind": "literal",
+          "value": "trash"
+        },
+        {
+          "kind": "literal",
+          "value": "trending-down"
+        },
+        {
+          "kind": "literal",
+          "value": "trending-up"
+        },
+        {
+          "kind": "literal",
+          "value": "upload"
+        },
+        {
+          "kind": "literal",
+          "value": "user"
+        },
+        {
+          "kind": "literal",
+          "value": "users"
+        },
+        {
+          "kind": "literal",
+          "value": "volume-2"
+        },
+        {
+          "kind": "literal",
+          "value": "volume-x"
+        },
+        {
+          "kind": "literal",
+          "value": "warning"
+        },
+        {
+          "kind": "literal",
+          "value": "wrench"
+        },
+        {
+          "kind": "ref",
+          "name": "IconifyIconData"
+        }
+      ]
+    },
+    "FileOperation": {
+      "kind": "union",
+      "members": [
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "enum",
+                "values": [
+                  "createDirectory",
+                  "createFile"
+                ]
+              },
+              "optional": false
+            },
+            {
+              "name": "parentId",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
             }
-          },
-          "optional": false
+          ]
         },
         {
-          "name": "muted",
-          "type": {
-            "kind": "boolean"
-          },
-          "optional": true
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "rename"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "enum",
+                "values": [
+                  "move",
+                  "copy"
+                ]
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "parentId",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "duplicate"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "trash"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "restore"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "emptyTrash"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "setTags"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "tags",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "setShared"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "shared",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ]
         }
       ]
     },
@@ -76406,6 +80985,27 @@
         "tags"
       ]
     },
+    "FileTag": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "ref",
+            "name": "ColorValue"
+          },
+          "optional": true,
+          "doc": "Omit to draw a hollow marker without tinting folders."
+        }
+      ]
+    },
     "FileViewMode": {
       "kind": "enum",
       "values": [
@@ -76413,6 +81013,47 @@
         "gallery",
         "icons",
         "list"
+      ]
+    },
+    "FoldRegion": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "occluding",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false,
+          "doc": "True when nothing can be shown or touched there; false for a crease in a continuous panel."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "x",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "y",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        }
       ]
     },
     "FormStyle": {
@@ -78044,6 +82685,229 @@
         }
       ]
     },
+    "IconOptionChoice": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        }
+      ]
+    },
+    "IconOptionDescriptor": {
+      "kind": "union",
+      "members": [
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "select"
+              },
+              "optional": false
+            },
+            {
+              "name": "key",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "label",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "defaultValue",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "ref",
+                  "name": "IconOptionChoice"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "when",
+              "type": {
+                "kind": "ref",
+                "name": "IconOptionWhen"
+              },
+              "optional": true
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "boolean"
+              },
+              "optional": false
+            },
+            {
+              "name": "key",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "label",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "defaultValue",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            },
+            {
+              "name": "when",
+              "type": {
+                "kind": "ref",
+                "name": "IconOptionWhen"
+              },
+              "optional": true
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "key",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "label",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "defaultValue",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "min",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "max",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "step",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "unit",
+              "type": {
+                "kind": "string"
+              },
+              "optional": true
+            },
+            {
+              "name": "when",
+              "type": {
+                "kind": "ref",
+                "name": "IconOptionWhen"
+              },
+              "optional": true
+            }
+          ]
+        }
+      ]
+    },
+    "IconOptionValue": {
+      "kind": "union",
+      "members": [
+        {
+          "kind": "boolean"
+        },
+        {
+          "kind": "string"
+        },
+        {
+          "kind": "number"
+        }
+      ]
+    },
+    "IconOptionWhen": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "equals",
+          "type": {
+            "kind": "ref",
+            "name": "IconOptionValue"
+          },
+          "optional": false
+        }
+      ]
+    },
     "IconPackId": {
       "kind": "union",
       "members": [
@@ -78150,7 +83014,23 @@
       "members": [
         {
           "kind": "literal",
+          "value": "app-window"
+        },
+        {
+          "kind": "literal",
+          "value": "archive"
+        },
+        {
+          "kind": "literal",
           "value": "arrow-down"
+        },
+        {
+          "kind": "literal",
+          "value": "arrow-left"
+        },
+        {
+          "kind": "literal",
+          "value": "arrow-right"
         },
         {
           "kind": "literal",
@@ -78158,11 +83038,27 @@
         },
         {
           "kind": "literal",
+          "value": "bell"
+        },
+        {
+          "kind": "literal",
+          "value": "book-open"
+        },
+        {
+          "kind": "literal",
           "value": "bot"
         },
         {
           "kind": "literal",
+          "value": "calculator"
+        },
+        {
+          "kind": "literal",
           "value": "calendar"
+        },
+        {
+          "kind": "literal",
+          "value": "chart-column"
         },
         {
           "kind": "literal",
@@ -78190,6 +83086,14 @@
         },
         {
           "kind": "literal",
+          "value": "circle"
+        },
+        {
+          "kind": "literal",
+          "value": "clipboard"
+        },
+        {
+          "kind": "literal",
           "value": "clock"
         },
         {
@@ -78198,11 +83102,31 @@
         },
         {
           "kind": "literal",
+          "value": "cloud"
+        },
+        {
+          "kind": "literal",
+          "value": "columns"
+        },
+        {
+          "kind": "literal",
+          "value": "command"
+        },
+        {
+          "kind": "literal",
+          "value": "compass"
+        },
+        {
+          "kind": "literal",
           "value": "copy"
         },
         {
           "kind": "literal",
           "value": "danger"
+        },
+        {
+          "kind": "literal",
+          "value": "download"
         },
         {
           "kind": "literal",
@@ -78222,7 +83146,15 @@
         },
         {
           "kind": "literal",
+          "value": "film"
+        },
+        {
+          "kind": "literal",
           "value": "filter"
+        },
+        {
+          "kind": "literal",
+          "value": "flame"
         },
         {
           "kind": "literal",
@@ -78230,11 +83162,71 @@
         },
         {
           "kind": "literal",
+          "value": "gallery"
+        },
+        {
+          "kind": "literal",
+          "value": "globe"
+        },
+        {
+          "kind": "literal",
+          "value": "grip-vertical"
+        },
+        {
+          "kind": "literal",
+          "value": "hard-drive"
+        },
+        {
+          "kind": "literal",
+          "value": "home"
+        },
+        {
+          "kind": "literal",
+          "value": "image"
+        },
+        {
+          "kind": "literal",
           "value": "info"
         },
         {
           "kind": "literal",
+          "value": "keyboard"
+        },
+        {
+          "kind": "literal",
+          "value": "laptop"
+        },
+        {
+          "kind": "literal",
+          "value": "layers"
+        },
+        {
+          "kind": "literal",
+          "value": "layout-grid"
+        },
+        {
+          "kind": "literal",
           "value": "link"
+        },
+        {
+          "kind": "literal",
+          "value": "list"
+        },
+        {
+          "kind": "literal",
+          "value": "list-filter"
+        },
+        {
+          "kind": "literal",
+          "value": "loader"
+        },
+        {
+          "kind": "literal",
+          "value": "lock"
+        },
+        {
+          "kind": "literal",
+          "value": "mail"
         },
         {
           "kind": "literal",
@@ -78246,7 +83238,15 @@
         },
         {
           "kind": "literal",
+          "value": "mic-off"
+        },
+        {
+          "kind": "literal",
           "value": "minus"
+        },
+        {
+          "kind": "literal",
+          "value": "monitor"
         },
         {
           "kind": "literal",
@@ -78258,11 +83258,39 @@
         },
         {
           "kind": "literal",
+          "value": "music"
+        },
+        {
+          "kind": "literal",
+          "value": "network"
+        },
+        {
+          "kind": "literal",
+          "value": "package"
+        },
+        {
+          "kind": "literal",
+          "value": "paintbrush"
+        },
+        {
+          "kind": "literal",
+          "value": "palette"
+        },
+        {
+          "kind": "literal",
           "value": "panel-left"
         },
         {
           "kind": "literal",
+          "value": "paperclip"
+        },
+        {
+          "kind": "literal",
           "value": "pause"
+        },
+        {
+          "kind": "literal",
+          "value": "pencil"
         },
         {
           "kind": "literal",
@@ -78271,6 +83299,10 @@
         {
           "kind": "literal",
           "value": "plus"
+        },
+        {
+          "kind": "literal",
+          "value": "radio"
         },
         {
           "kind": "literal",
@@ -78294,6 +83326,14 @@
         },
         {
           "kind": "literal",
+          "value": "shield-alert"
+        },
+        {
+          "kind": "literal",
+          "value": "shield-check"
+        },
+        {
+          "kind": "literal",
           "value": "sparkles"
         },
         {
@@ -78311,6 +83351,22 @@
         {
           "kind": "literal",
           "value": "sun"
+        },
+        {
+          "kind": "literal",
+          "value": "tags"
+        },
+        {
+          "kind": "literal",
+          "value": "terminal"
+        },
+        {
+          "kind": "literal",
+          "value": "thumbs-down"
+        },
+        {
+          "kind": "literal",
+          "value": "thumbs-up"
         },
         {
           "kind": "literal",
@@ -78334,7 +83390,15 @@
         },
         {
           "kind": "literal",
+          "value": "users"
+        },
+        {
+          "kind": "literal",
           "value": "volume-2"
+        },
+        {
+          "kind": "literal",
+          "value": "volume-x"
         },
         {
           "kind": "literal",
@@ -78423,6 +83487,50 @@
           },
           "optional": true
         }
+      ]
+    },
+    "InputCapabilities": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "available",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "InputMethod"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "active",
+          "type": {
+            "kind": "ref",
+            "name": "InputMethod"
+          },
+          "optional": false,
+          "doc": "The method used last, or the platform's usual one before any input."
+        },
+        {
+          "name": "hover",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false,
+          "doc": "Whether resting a pointer over an element without pressing means anything."
+        }
+      ]
+    },
+    "InputMethod": {
+      "kind": "enum",
+      "values": [
+        "gamepad",
+        "keyboard",
+        "pointer",
+        "remote",
+        "rotary",
+        "touch"
       ]
     },
     "ItemCardVariant": {
@@ -79937,6 +85045,182 @@
         "y"
       ]
     },
+    "NavigationLocation": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "icon",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "ref",
+                "name": "IconSource"
+              },
+              {
+                "kind": "node"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "ref",
+            "name": "ColorValue"
+          },
+          "optional": true
+        },
+        {
+          "name": "trailing",
+          "type": {
+            "kind": "node"
+          },
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        }
+      ]
+    },
+    "NavigationSidebarProps": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "children",
+          "type": {
+            "kind": "node"
+          },
+          "optional": true
+        },
+        {
+          "name": "footer",
+          "type": {
+            "kind": "node"
+          },
+          "optional": true
+        },
+        {
+          "name": "backdrop",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "sections",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "NavigationSidebarSection"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "selection",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "onSelectionChange",
+          "type": {
+            "kind": "event",
+            "payload": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": false
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "header",
+          "type": {
+            "kind": "node"
+          },
+          "optional": true
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ]
+    },
+    "NavigationSidebarSection": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "NavigationLocation"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "muted",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        }
+      ]
+    },
     "NavigationSplitVisibility": {
       "kind": "enum",
       "values": [
@@ -80120,6 +85404,64 @@
         "auto",
         "contain",
         "none"
+      ]
+    },
+    "OverscrollDesc": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "resistance",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The share of the finger's travel the content follows at the very edge."
+        },
+        {
+          "name": "maxTravel",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The farthest the content goes, as a share of the viewport. Zero turns it off."
+        },
+        {
+          "name": "response",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The return spring's natural period in seconds."
+        }
+      ]
+    },
+    "OverscrollSpec": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "resistance",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The share of the finger's travel the content follows at the very edge, in `(0, 1]`."
+        },
+        {
+          "name": "maxTravel",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The farthest the content goes, as a share of the viewport, in `[0, 1]`. Zero turns it off."
+        },
+        {
+          "name": "response",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The return spring's natural period in seconds."
+        }
       ]
     },
     "PersistentBarGlassConfig": {
@@ -81078,53 +86420,103 @@
     "SemanticIconName": {
       "kind": "enum",
       "values": [
+        "app-window",
+        "archive",
         "arrow-down",
+        "arrow-left",
+        "arrow-right",
         "arrow-up",
+        "bell",
+        "book-open",
         "bot",
+        "calculator",
         "calendar",
+        "chart-column",
         "check",
         "chevron-down",
         "chevron-left",
         "chevron-right",
         "chevron-up",
         "chevrons-up-down",
+        "circle",
+        "clipboard",
         "clock",
         "close",
+        "cloud",
+        "columns",
+        "command",
+        "compass",
         "copy",
         "danger",
+        "download",
         "external-link",
         "eye",
         "eye-off",
         "file",
+        "film",
         "filter",
+        "flame",
         "folder",
+        "gallery",
+        "globe",
+        "grip-vertical",
+        "hard-drive",
+        "home",
+        "image",
         "info",
+        "keyboard",
+        "laptop",
+        "layers",
+        "layout-grid",
         "link",
+        "list",
+        "list-filter",
+        "loader",
+        "lock",
+        "mail",
         "menu",
         "mic",
+        "mic-off",
         "minus",
+        "monitor",
         "moon",
         "more-horizontal",
+        "music",
+        "network",
+        "package",
+        "paintbrush",
+        "palette",
         "panel-left",
+        "paperclip",
         "pause",
+        "pencil",
         "play",
         "plus",
+        "radio",
         "refresh",
         "search",
         "send",
         "settings",
         "share",
+        "shield-alert",
+        "shield-check",
         "sparkles",
         "star",
         "stop",
         "success",
         "sun",
+        "tags",
+        "terminal",
+        "thumbs-down",
+        "thumbs-up",
         "trash",
         "trending-down",
         "trending-up",
         "upload",
         "user",
+        "users",
         "volume-2",
+        "volume-x",
         "warning",
         "wrench"
       ]
@@ -82464,6 +87856,14 @@
           "optional": true
         },
         {
+          "name": "overscroll",
+          "type": {
+            "kind": "ref",
+            "name": "OverscrollDesc"
+          },
+          "optional": true
+        },
+        {
           "name": "scrollPolicy",
           "type": {
             "kind": "enum",
@@ -83390,6 +88790,14 @@
           "type": {
             "kind": "ref",
             "name": "OverscrollBehavior"
+          },
+          "optional": true
+        },
+        {
+          "name": "overscroll",
+          "type": {
+            "kind": "ref",
+            "name": "OverscrollDesc"
           },
           "optional": true
         },
@@ -87093,6 +92501,186 @@
           },
           "optional": false,
           "doc": "Safe area and on-screen keyboard combined."
+        }
+      ]
+    },
+    "WindowTint": {
+      "kind": "union",
+      "members": [
+        {
+          "kind": "boolean"
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "rgba"
+              },
+              "optional": false
+            },
+            {
+              "name": "r",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "g",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "b",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "a",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "oklch"
+              },
+              "optional": false
+            },
+            {
+              "name": "l",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "c",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "h",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "a",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "token"
+              },
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": {
+                "kind": "ref",
+                "name": "SemanticColorToken"
+              },
+              "optional": false
+            },
+            {
+              "name": "alpha",
+              "type": {
+                "kind": "number"
+              },
+              "optional": true
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "mix"
+              },
+              "optional": false
+            },
+            {
+              "name": "base",
+              "type": {
+                "kind": "ref",
+                "name": "ColorValue"
+              },
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": {
+                "kind": "ref",
+                "name": "ColorValue"
+              },
+              "optional": false
+            },
+            {
+              "name": "ratio",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "transparent"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "kind",
+              "type": {
+                "kind": "literal",
+                "value": "current"
+              },
+              "optional": false
+            }
+          ]
         }
       ]
     }

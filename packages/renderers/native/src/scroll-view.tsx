@@ -22,6 +22,7 @@ import {
   DEFAULT_SCROLL_SHADOW_TRANSITION_MS,
   resolveScrollShadowEdges,
 } from '@kgx/host';
+import { overscrollStyle } from './overscroll.js';
 import { styleFor } from './style.js';
 
 const SMOOTH_SCROLL_MS = 220;
@@ -118,6 +119,7 @@ export function buildKgxScrollViewStyle(
     overscrollBehavior: overscrollBehavior ?? 'contain',
     scrollPolicy: scrollPolicy ?? (orientation === 'horizontal' ? 'horizontal' : 'vertical'),
     scrollId: resolvedScrollId ?? scrollId ?? id,
+    overscroll: overscrollStyle(props.overscroll, context, overscrollBehavior),
     ...(scrollShadow ? { scrollShadow } : {}),
     flexShrink: 1,
   };
