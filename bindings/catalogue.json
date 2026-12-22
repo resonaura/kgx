@@ -19551,6 +19551,20 @@
           "default": 18
         },
         {
+          "name": "layout",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "auto",
+              "columns",
+              "cards"
+            ]
+          },
+          "optional": true,
+          "doc": "`auto` draws rows as cards when the columns do not fit the container. A grid whose rows can\nbe dragged keeps its columns, because cards have nowhere to drop between.",
+          "default": "auto"
+        },
+        {
           "name": "aria-label",
           "type": {
             "kind": "string"

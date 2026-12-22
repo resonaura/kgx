@@ -75,6 +75,11 @@ export interface DataGridProps<T> {
   readonly defaultExpandedKeys?: Iterable<CollectionKey>;
   readonly onExpandedChange?: (keys: Set<CollectionKey>) => void;
   readonly treeIndent?: number;
+  /**
+   * `auto` draws rows as cards when the columns do not fit the container. A grid whose rows can
+   * be dragged keeps its columns, because cards have nowhere to drop between.
+   */
+  readonly layout?: 'auto' | 'columns' | 'cards';
   readonly 'aria-label'?: string;
   readonly className?: string;
   readonly style?: UiStyleSpec;

@@ -8,6 +8,8 @@ import { KgxIcon } from '../../icons/lucide.js';
 import { Checkbox } from '../../form/selection-groups.js';
 import { KgxSpinner } from '../../spinner.js';
 import { useCollectionSelection, type CollectionKey } from '../../collection/selection.js';
+import { useAdaptive } from '../../../adaptive/context.js';
+import { cellContent, DataGridCards, gridWidth } from './data-grid-cards.js';
 import { DataGridHeaderRow } from './data-grid-header.js';
 import {
   flattenTreeRows,
@@ -64,6 +66,7 @@ export function DataGrid<T>({
   defaultExpandedKeys,
   onExpandedChange,
   treeIndent = 18,
+  layout = 'auto',
   'aria-label': ariaLabel = 'Data grid',
   className,
   style,
@@ -102,8 +105,7 @@ export function DataGrid<T>({
 
   const toggleExpand = (key: CollectionKey) => {
     const next = new Set(expandedSet);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
+    if (!next.delete(key)) next.add(key);
     if (controlledExpanded === undefined) setUncontrolledExp(next);
     onExpandedChange?.(next);
   };
@@ -143,8 +145,8 @@ export function DataGrid<T>({
 
   const showCheckboxes = showSelectionCheckboxes ?? selectionMode === 'multiple';
   const allKeys = flatRows.map((r) => r.key);
-  const allSelected =
-    allKeys.length > 0 && allKeys.every((k) => sel.isDisabled(k) || sel.isSelected(k));
+  const chosen = (key: CollectionKey) => sel.isDisabled(key) || sel.isSelected(key);
+  const allSelected = allKeys.length > 0 && allKeys.every(chosen);
 
   const toggleSort = (col: DataGridColumn<T>) => {
     if (!col.allowsSorting) return;
@@ -176,11 +178,32 @@ export function DataGrid<T>({
   };
 
   const firstTreeCol = treeColumn ?? columns[0]?.id;
+  const needed = gridWidth(columns, colWidths, showCheckboxes);
+  const tight = useAdaptive((environment) => environment.container.width < needed);
+  const cards = layout === 'cards' || (layout === 'auto' && tight && !onReorder);
+  const emptyState = (
+    <Box
+      style={{
+        layout: {
+          padding: insets(28),
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+      }}
+    >
+      {renderEmptyState?.() ?? (
+        <Text size={13.5} tone="muted">
+          No rows to display.
+        </Text>
+      )}
+    </Box>
+  );
 
   return (
     <Stack
       id={id}
-      role="grid"
+      role={cards ? 'group' : 'grid'}
       ariaLabel={ariaLabel}
       ariaMultiSelectable={selectionMode === 'multiple' ? true : undefined}
       gapPx={0}
@@ -198,219 +221,226 @@ export function DataGrid<T>({
         style,
       )}
     >
-      <ScrollView orientation="horizontal" style={{ layout: { width: pct(100) } }}>
-        <Stack gapPx={0} style={{ layout: { width: pct(100) } }}>
-          <DataGridHeaderRow
-            columns={columns}
-            colWidths={colWidths}
-            sortDescriptor={sortDescriptor}
-            allowsColumnResize={allowsColumnResize}
-            showCheckboxes={showCheckboxes}
-            allSelected={allSelected}
-            onSelectAll={() => sel.selectAll(allKeys)}
-            onToggleSort={toggleSort}
-            onResizeStart={(col, startX, startW) => {
-              resizeStartRef.current = {
-                id: col.id,
-                startX,
-                startW,
-                min: col.minWidth ?? 60,
-                max: col.maxWidth ?? 640,
-              };
-            }}
-            onResizeMove={(col, clientX) => {
-              const r = resizeStartRef.current;
-              if (!r || r.id !== col.id) return;
-              const nextW = Math.max(r.min, Math.min(r.max, r.startW + (clientX - r.startX)));
-              setColWidths((prev) => {
-                const next = { ...prev, [col.id]: nextW };
-                emitSizes(next, false);
-                return next;
-              });
-            }}
-            onResizeEnd={(col) => {
-              if (resizeStartRef.current?.id === col.id) {
-                resizeStartRef.current = null;
-                emitSizes(colWidths, true);
-              }
-            }}
-          />
-
-          {flatRows.length === 0 ? (
-            <Box
-              style={{
-                layout: {
-                  padding: insets(28),
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                },
+      {cards ? (
+        <DataGridCards
+          columns={columns}
+          rows={flatRows}
+          sortDescriptor={sortDescriptor}
+          showCheckboxes={showCheckboxes}
+          selectable={selectionMode !== 'none'}
+          treeIndent={treeIndent}
+          emptyState={emptyState}
+          isSelected={sel.isSelected}
+          isDisabled={sel.isDisabled}
+          isExpanded={(key) => expandedSet.has(key)}
+          onToggleRow={sel.toggleKey}
+          onToggleExpand={toggleExpand}
+          onToggleSort={toggleSort}
+          onRowAction={onRowAction}
+        />
+      ) : (
+        <ScrollView orientation="horizontal" style={{ layout: { width: pct(100) } }}>
+          <Stack gapPx={0} style={{ layout: { width: pct(100) } }}>
+            <DataGridHeaderRow
+              columns={columns}
+              colWidths={colWidths}
+              sortDescriptor={sortDescriptor}
+              allowsColumnResize={allowsColumnResize}
+              showCheckboxes={showCheckboxes}
+              allSelected={allSelected}
+              onSelectAll={() => sel.selectAll(allKeys)}
+              onToggleSort={toggleSort}
+              onResizeStart={(col, startX, startW) => {
+                resizeStartRef.current = {
+                  id: col.id,
+                  startX,
+                  startW,
+                  min: col.minWidth ?? 60,
+                  max: col.maxWidth ?? 640,
+                };
               }}
-            >
-              {renderEmptyState?.() ?? (
-                <Text size={13.5} tone="muted">
-                  No rows to display.
-                </Text>
-              )}
-            </Box>
-          ) : (
-            flatRows.map(({ row, key, depth, hasChildren }, rowIdx) => {
-              const selected = sel.isSelected(key);
-              const disabled = sel.isDisabled(key);
-              return (
-                <Box
-                  key={String(key)}
-                  role="row"
-                  ariaSelected={selectionMode !== 'none' ? selected : undefined}
-                  ariaExpanded={hasChildren ? expandedSet.has(key) : undefined}
-                  ariaLevel={getChildren ? depth + 1 : undefined}
-                  disabled={disabled}
-                  onPointerDown={() => {
-                    if (onReorder && !disabled) dragKeyRef.current = key;
-                  }}
-                  onPointerUpEvent={() => {
-                    const from = dragKeyRef.current;
-                    dragKeyRef.current = null;
-                    if (from != null && from !== key && onReorder) {
-                      const set = new Set([from]);
-                      const reorderedData = reorderGridTree(
-                        data,
-                        set,
-                        key,
-                        'after',
-                        resolveId,
-                        getChildren,
-                      );
-                      onReorder({
-                        keys: set,
-                        target: { key, dropPosition: 'after' },
-                        reorderedData,
-                      });
-                    }
-                  }}
-                  style={{
-                    layout: {
-                      display: 'flex',
-                      direction: 'row',
-                      alignItems: 'center',
-                      width: pct(100),
-                      minHeight: px(42),
-                    },
-                    material: new SolidMaterial(
-                      selected ? colorToken('selectionHighlight') : transparentColor,
-                    ),
-                    border: {
-                      width: 0,
-                      style: 'solid',
-                      color: transparentColor,
-                      sides: { bottom: { width: 1, color: colorToken('borderSubtle') } },
-                    },
-                    opacity: disabled ? 0.45 : 1,
-                    cursor: disabled ? 'default' : 'pointer',
-                    states: disabled
-                      ? undefined
-                      : { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
-                  }}
-                >
-                  {showCheckboxes && (
+              onResizeMove={(col, clientX) => {
+                const r = resizeStartRef.current;
+                if (!r || r.id !== col.id) return;
+                const nextW = Math.max(r.min, Math.min(r.max, r.startW + (clientX - r.startX)));
+                setColWidths((prev) => {
+                  const next = { ...prev, [col.id]: nextW };
+                  emitSizes(next, false);
+                  return next;
+                });
+              }}
+              onResizeEnd={(col) => {
+                if (resizeStartRef.current?.id === col.id) {
+                  resizeStartRef.current = null;
+                  emitSizes(colWidths, true);
+                }
+              }}
+            />
+
+            {flatRows.length === 0
+              ? emptyState
+              : flatRows.map(({ row, key, depth, hasChildren }, rowIdx) => {
+                  const selected = sel.isSelected(key);
+                  const disabled = sel.isDisabled(key);
+                  return (
                     <Box
-                      stopPropagation
+                      key={String(key)}
+                      role="row"
+                      ariaSelected={selectionMode !== 'none' ? selected : undefined}
+                      ariaExpanded={hasChildren ? expandedSet.has(key) : undefined}
+                      ariaLevel={getChildren ? depth + 1 : undefined}
+                      disabled={disabled}
+                      onPointerDown={() => {
+                        if (onReorder && !disabled) dragKeyRef.current = key;
+                      }}
+                      onPointerUpEvent={() => {
+                        const from = dragKeyRef.current;
+                        dragKeyRef.current = null;
+                        if (from != null && from !== key && onReorder) {
+                          const set = new Set([from]);
+                          const reorderedData = reorderGridTree(
+                            data,
+                            set,
+                            key,
+                            'after',
+                            resolveId,
+                            getChildren,
+                          );
+                          onReorder({
+                            keys: set,
+                            target: { key, dropPosition: 'after' },
+                            reorderedData,
+                          });
+                        }
+                      }}
                       style={{
                         layout: {
-                          width: px(42),
                           display: 'flex',
+                          direction: 'row',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
+                          width: pct(100),
+                          minHeight: px(42),
                         },
+                        material: new SolidMaterial(
+                          selected ? colorToken('selectionHighlight') : transparentColor,
+                        ),
+                        border: {
+                          width: 0,
+                          style: 'solid',
+                          color: transparentColor,
+                          sides: { bottom: { width: 1, color: colorToken('borderSubtle') } },
+                        },
+                        opacity: disabled ? 0.45 : 1,
+                        cursor: disabled ? 'default' : 'pointer',
+                        states: disabled
+                          ? undefined
+                          : { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
                       }}
                     >
-                      <Checkbox
-                        aria-label={`Select row ${String(key)}`}
-                        isSelected={selected}
-                        isDisabled={disabled}
-                        onChange={() => sel.toggleKey(key)}
-                      />
-                    </Box>
-                  )}
-                  {columns.map((col) => {
-                    const w = colWidths[col.id] ?? col.width ?? col.defaultWidth;
-                    const isTreeCol = Boolean(getChildren && col.id === firstTreeCol);
-                    const cellContent = col.cell
-                      ? col.cell(row, rowIdx)
-                      : col.accessorKey
-                        ? String((row as Record<string, unknown>)[col.accessorKey] ?? '')
-                        : null;
-                    return (
-                      <Box
-                        key={col.id}
-                        role="gridcell"
-                        onPress={() => {
-                          if (disabled) return;
-                          if (selectionMode !== 'none') sel.toggleKey(key);
-                          onRowAction?.(key, row);
-                        }}
-                        style={{
-                          layout: {
-                            display: 'flex',
-                            direction: 'row',
-                            alignItems: 'center',
-                            justifyContent:
-                              col.align === 'right'
-                                ? 'end'
-                                : col.align === 'center'
-                                  ? 'center'
-                                  : 'start',
-                            gap: px(6),
-                            padding: insets(10, 12, 10, isTreeCol ? 12 + depth * treeIndent : 12),
-                            ...(w !== undefined
-                              ? { width: px(w), flexShrink: 0 }
-                              : { flexGrow: 1, flexShrink: 1, minWidth: px(col.minWidth ?? 90) }),
-                          },
-                        }}
-                      >
-                        {isTreeCol && hasChildren && (
-                          <Box stopPropagation>
-                            <Pressable
-                              ariaLabel={expandedSet.has(key) ? 'Collapse row' : 'Expand row'}
-                              onActivate={() => toggleExpand(key)}
-                              style={{
-                                layout: {
-                                  width: px(18),
-                                  height: px(18),
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                },
-                                material: new SolidMaterial(transparentColor),
-                                border: { width: 0, style: 'none', color: transparentColor },
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <KgxIcon
-                                name={expandedSet.has(key) ? 'chevron-down' : 'chevron-right'}
-                                size={12}
-                                strokeWidth={1.8}
-                              />
-                            </Pressable>
+                      {showCheckboxes && (
+                        <Box
+                          stopPropagation
+                          style={{
+                            layout: {
+                              width: px(42),
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                            },
+                          }}
+                        >
+                          <Checkbox
+                            aria-label={`Select row ${String(key)}`}
+                            isSelected={selected}
+                            isDisabled={disabled}
+                            onChange={() => sel.toggleKey(key)}
+                          />
+                        </Box>
+                      )}
+                      {columns.map((col) => {
+                        const w = colWidths[col.id] ?? col.width ?? col.defaultWidth;
+                        const isTreeCol = Boolean(getChildren && col.id === firstTreeCol);
+                        const content = cellContent(col, row, rowIdx);
+                        return (
+                          <Box
+                            key={col.id}
+                            role="gridcell"
+                            onPress={() => {
+                              if (disabled) return;
+                              if (selectionMode !== 'none') sel.toggleKey(key);
+                              onRowAction?.(key, row);
+                            }}
+                            style={{
+                              layout: {
+                                display: 'flex',
+                                direction: 'row',
+                                alignItems: 'center',
+                                justifyContent:
+                                  col.align === 'right'
+                                    ? 'end'
+                                    : col.align === 'center'
+                                      ? 'center'
+                                      : 'start',
+                                gap: px(6),
+                                padding: insets(
+                                  10,
+                                  12,
+                                  10,
+                                  isTreeCol ? 12 + depth * treeIndent : 12,
+                                ),
+                                ...(w !== undefined
+                                  ? { width: px(w), flexShrink: 0 }
+                                  : {
+                                      flexGrow: 1,
+                                      flexShrink: 1,
+                                      minWidth: px(col.minWidth ?? 90),
+                                    }),
+                              },
+                            }}
+                          >
+                            {isTreeCol && hasChildren && (
+                              <Box stopPropagation>
+                                <Pressable
+                                  ariaLabel={expandedSet.has(key) ? 'Collapse row' : 'Expand row'}
+                                  onActivate={() => toggleExpand(key)}
+                                  style={{
+                                    layout: {
+                                      width: px(18),
+                                      height: px(18),
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                    },
+                                    material: new SolidMaterial(transparentColor),
+                                    border: { width: 0, style: 'none', color: transparentColor },
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  <KgxIcon
+                                    name={expandedSet.has(key) ? 'chevron-down' : 'chevron-right'}
+                                    size={12}
+                                    strokeWidth={1.8}
+                                  />
+                                </Pressable>
+                              </Box>
+                            )}
+                            {typeof content === 'string' || typeof content === 'number' ? (
+                              <Text size={13.5} tone="primary">
+                                {content}
+                              </Text>
+                            ) : (
+                              content
+                            )}
                           </Box>
-                        )}
-                        {typeof cellContent === 'string' || typeof cellContent === 'number' ? (
-                          <Text size={13.5} tone="primary">
-                            {cellContent}
-                          </Text>
-                        ) : (
-                          cellContent
-                        )}
-                      </Box>
-                    );
-                  })}
-                </Box>
-              );
-            })
-          )}
-        </Stack>
-      </ScrollView>
+                        );
+                      })}
+                    </Box>
+                  );
+                })}
+          </Stack>
+        </ScrollView>
+      )}
 
       {onLoadMore && (
         <Pressable

@@ -26,6 +26,7 @@ import {
   type SurfaceBlueprintProps,
   type UpdateCardBlueprintProps,
 } from './blueprints.js';
+import { useAdaptive } from '../adaptive/context.js';
 import { useKgxUi } from './context.js';
 import { Box, Heading, Row, Stack, Text } from './elements.js';
 import { renderUiNodeThroughHost } from './node-bridge.js';
@@ -176,15 +177,15 @@ export function KgxSplitPane({
   ...rest
 }: KgxSplitPaneProps): React.ReactElement {
   const ctx = useKgxUi();
+  const width = useAdaptive((environment) => environment.container.width);
   const childCount = React.Children.count(children);
   const placeholderNodes = Array.from({ length: Math.max(1, childCount) }, () =>
     SURFACE_BLUEPRINT.build({}, ctx.theme),
   );
-  const node = SPLIT_BLUEPRINT.build(
-    { ...rest, children: placeholderNodes },
-    ctx.theme,
-    ctx.viewport,
-  );
+  const node = SPLIT_BLUEPRINT.build({ ...rest, children: placeholderNodes }, ctx.theme, {
+    ...ctx.viewport,
+    width,
+  });
   return (
     <Box id={node.id} className={className} style={node.style} dataKind="split">
       {children}

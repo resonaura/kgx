@@ -6,7 +6,7 @@ their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
 - Components: 846; usable from other languages: 822.
-- Props, events and slots: 6080 cross; 256 are TypeScript-only.
+- Props, events and slots: 6081 cross; 256 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
 - Named types: 299.
 

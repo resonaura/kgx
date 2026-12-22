@@ -1,0 +1,20 @@
+{
+  "AgendaDayColumn": "Part of Agenda, which passes the day it draws.",
+  "AgendaDayHeader": "Part of Agenda, which passes the day it draws.",
+  "AgendaMonthCell": "Part of Agenda, which passes the day it draws.",
+  "AppLayoutMenuToggle": "Part of AppLayout, which provides the sidebar.",
+  "AppLayoutMobileAside": "Part of AppLayout, which provides the sidebar.",
+  "CalendarCell": "Part of Calendar, which passes the date it draws.",
+  "FileManager": "Needs a file system object. Drawn in test/controls/files.test.tsx.",
+  "KgxColorPicker": "Needs a parsed colour object.",
+  "KgxNodeView": "Needs a scene node object.",
+  "KgxToastRegion": "Needs a toast queue object.",
+  "LensOverlay": "Part of the glass controls, which pass their measured lens.",
+  "ModalClose": "Part of Modal, which provides the dialog.",
+  "ModalTitle": "Part of Modal, which provides the dialog.",
+  "RangeCalendarCell": "Part of RangeCalendar, which passes the date it draws.",
+  "RouterLink": "Needs the app's router.",
+  "Routes": "Needs the app's router.",
+  "SidebarTrigger": "Part of Sidebar, which provides its state.",
+  "SkinRim": "Internal to themed controls, which pass their slot."
+}

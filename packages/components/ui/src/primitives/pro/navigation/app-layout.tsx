@@ -11,7 +11,7 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import { composeStyles } from '../../../styles/sheet.js';
-import { useKgxUi } from '../../context.js';
+import { useAdaptive } from '../../../adaptive/context.js';
 import { Box, Pressable, Row, ScrollView, Stack } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { useControllable } from '../../kit/controllable.js';
@@ -204,7 +204,7 @@ export function AppLayoutMobileAside({
 }: {
   readonly children?: React.ReactNode;
 }): React.ReactElement | null {
-  const { isMobile } = useKgxUi().viewport.width < 768 ? { isMobile: true } : { isMobile: false };
+  const isMobile = useAdaptive((environment) => environment.container.width < 768);
   const layout = React.useContext(AppLayoutContext);
   const sidebar = useSidebar();
   void sidebar;
