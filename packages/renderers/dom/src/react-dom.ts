@@ -11,6 +11,7 @@ import {
   type CornerRadius,
   type LayoutStyle,
   type ShadowSpec,
+  type LengthValue,
 } from '@kgx/ir';
 import { maskToCss, normalizeMaskIR } from '@kgx/ir';
 import type { MaterialIR, RimLightingPass } from '@kgx/ir';
@@ -37,6 +38,23 @@ import {
   supportsSvgBackdropFilter,
   type ResolvedShaderBackdrop,
 } from './shader/index.js';
+
+/**
+ * Equal columns, at most `count`. With a minimum width, columns that would get narrower than it
+ * move to the next line, and the last one left never gets wider than the grid.
+ */
+function gridTracks(
+  count: number,
+  minimum: LengthValue | undefined,
+  gap: LengthValue | undefined,
+): string {
+  const min = String((minimum && resolveLengthToCss(minimum)) ?? '0px');
+  if (min === '0px' || count <= 1) return `repeat(${count}, minmax(${min}, 1fr))`;
+  const gaps = `${count - 1} * ${gap ? resolveLengthToCss(gap) : '0px'}`;
+  // A hair less than a full share, or rounding could drop the last column.
+  const share = `(100% - ${gaps}) / ${count} - 0.1px`;
+  return `repeat(auto-fill, minmax(min(100%, max(${min}, ${share})), 1fr))`;
+}
 
 function buildRimLightShadow(rim: RimLightingPass, theme: UiTheme): string {
   const [r, g, b, a] = resolveColorToSrgb(theme.color('materialRim'), theme);
@@ -91,10 +109,11 @@ function applyLayoutCss(layout: LayoutStyle, target: React.CSSProperties): void 
   if (layout.gridColumns !== undefined) {
     target.display = 'grid';
     if (typeof layout.gridColumns === 'number') {
-      const minTrack = layout.gridMinColumnWidth
-        ? resolveLengthToCss(layout.gridMinColumnWidth)
-        : '0px';
-      target.gridTemplateColumns = `repeat(${layout.gridColumns}, minmax(${minTrack}, 1fr))`;
+      target.gridTemplateColumns = gridTracks(
+        layout.gridColumns,
+        layout.gridMinColumnWidth,
+        layout.columnGap ?? layout.gap,
+      );
     } else {
       target.gridTemplateColumns = layout.gridColumns.map((c) => resolveLengthToCss(c)).join(' ');
     }

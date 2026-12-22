@@ -8,7 +8,7 @@
 import * as React from 'react';
 import { renderPressableWithRim } from './rim.js';
 import { renderScrollableBox } from './scroll/scroll-container.js';
-import { colorToken, insets, pct, px } from '@kgx/ir';
+import { colorToken, insets, px } from '@kgx/ir';
 import type { ColorValue, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
 import type {
   HostBlurEvent,
@@ -207,37 +207,7 @@ export function Row({
   return useContainer({ ...rest, style: merged, dataKind: 'row' }, ctx);
 }
 
-export interface GridProps extends BoxProps {
-  readonly columns?: number;
-  readonly minColumnWidthPx?: number;
-}
-
-/** Grid layout primitive supporting adaptive minimum column widths. */
-export function Grid({
-  columns = 2,
-  minColumnWidthPx = 0,
-  gapPx = 12,
-  paddingPx,
-  style,
-  ...rest
-}: GridProps): React.ReactElement {
-  const ctx = useKgxUi();
-  const merged = composeStyles(
-    {
-      layout: {
-        display: 'grid',
-        gridColumns: columns,
-        gridMinColumnWidth: px(minColumnWidthPx),
-        gap: px(gapPx),
-        width: pct(100),
-        flexShrink: 0,
-        ...(paddingPx !== undefined ? { padding: insets(paddingPx) } : {}),
-      },
-    },
-    style,
-  );
-  return renderScrollableBox({ ...rest, style: merged, dataKind: 'grid' }, ctx);
-}
+export { Grid, type GridProps } from './layout/grid.js';
 
 export interface TextProps {
   readonly id?: string;
