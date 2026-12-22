@@ -281,7 +281,10 @@ impl MetalAtlasState {
         size: Size<DevicePixels>,
         texture_kind: AtlasTextureKind,
     ) -> Option<AtlasTile> {
-        {
+        // The longest side on all modern Apple GPUs. Anything bigger than that crashes in validateWithDevice.
+        const MAX_TEXTURE_SIDE: i32 = 16384;
+        let page = kgx::atlas_page_for(size, MAX_TEXTURE_SIDE)?;
+        if page.shared {
             let textures = match texture_kind {
                 AtlasTextureKind::Monochrome => &mut self.monochrome_textures,
                 AtlasTextureKind::Polychrome => &mut self.polychrome_textures,
@@ -297,25 +300,15 @@ impl MetalAtlasState {
             }
         }
 
-        let texture = self.push_texture(size, texture_kind);
+        let texture = self.push_texture(page.size, texture_kind);
         texture.allocate(size)
     }
 
     fn push_texture(
         &mut self,
-        min_size: Size<DevicePixels>,
+        size: Size<DevicePixels>,
         kind: AtlasTextureKind,
     ) -> &mut MetalAtlasTexture {
-        const DEFAULT_ATLAS_SIZE: Size<DevicePixels> = Size {
-            width: DevicePixels(1024),
-            height: DevicePixels(1024),
-        };
-        // Max texture size on all modern Apple GPUs. Anything bigger than that crashes in validateWithDevice.
-        const MAX_ATLAS_SIZE: Size<DevicePixels> = Size {
-            width: DevicePixels(16384),
-            height: DevicePixels(16384),
-        };
-        let size = min_size.min(&MAX_ATLAS_SIZE).max(&DEFAULT_ATLAS_SIZE);
         let texture_descriptor = metal::TextureDescriptor::new();
         texture_descriptor.set_width(size.width.into());
         texture_descriptor.set_height(size.height.into());
@@ -689,8 +682,8 @@ mod tests {
             height: DevicePixels(64),
         };
         let big = Size {
-            width: DevicePixels(700),
-            height: DevicePixels(700),
+            width: DevicePixels(500),
+            height: DevicePixels(500),
         };
 
         let keeper_key = make_image_key(1, 0);

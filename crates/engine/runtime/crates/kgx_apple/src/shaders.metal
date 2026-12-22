@@ -16,6 +16,7 @@ float4 to_device_position_transformed(float2 unit_vertex, Bounds_ScaledPixels bo
 
 float2 to_tile_position(float2 unit_vertex, AtlasTile tile,
                         constant Size_DevicePixels *atlas_size);
+float2 inside_tile(float2 position, AtlasTile tile, float2 atlas_size);
 float4 distance_from_clip_rect(float2 unit_vertex, Bounds_ScaledPixels bounds,
                                Bounds_ScaledPixels clip_bounds);
 float4 distance_from_clip_rect_transformed(float2 unit_vertex, Bounds_ScaledPixels bounds,
@@ -763,7 +764,11 @@ fragment float4 polychrome_sprite_fragment(
   float4 sample = sprite.nearest_neighbor
                       ? atlas_texture.sample(nearest_neighbor_sampler,
                                              input.tile_position)
-                      : atlas_texture.sample(linear_sampler, input.tile_position);
+                      : atlas_texture.sample(
+                            linear_sampler,
+                            inside_tile(input.tile_position, sprite.tile,
+                                        float2(atlas_texture.get_width(),
+                                               atlas_texture.get_height())));
   float distance =
       quad_sdf(input.position.xy, sprite.bounds, sprite.corner_radii, 0.0);
 
@@ -1079,6 +1084,17 @@ float4 to_device_position_transformed(float2 unit_vertex, Bounds_ScaledPixels bo
   return float4(device_position, 0., 1.);
 }
 
+
+// Images lie edge to edge in the atlas. Past the centers of its outermost texels the linear
+// filter would mix in the neighbour of a tile.
+float2 inside_tile(float2 position, AtlasTile tile, float2 atlas_size) {
+  float2 first =
+      float2(tile.bounds.origin.x, tile.bounds.origin.y) + float2(0.5);
+  float2 last = first +
+                float2(tile.bounds.size.width, tile.bounds.size.height) -
+                float2(1.0);
+  return clamp(position, first / atlas_size, last / atlas_size);
+}
 
 float2 to_tile_position(float2 unit_vertex, AtlasTile tile,
                         constant Size_DevicePixels *atlas_size) {

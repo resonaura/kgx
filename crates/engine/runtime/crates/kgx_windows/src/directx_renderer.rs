@@ -337,11 +337,10 @@ struct DirectXRenderPipelines {
 struct DirectXGlobalElements {
     global_params_buffer: Option<ID3D11Buffer>,
     batch_params_buffer: Option<ID3D11Buffer>,
+    /// Clamps to the edge. A blur tap past the bottom of a target would otherwise wrap to its
+    /// top, and the transparent rows it reads there show the desktop through an edge the blurred
+    /// element touches. An image with a texture of its own would show its other side.
     sampler: Option<ID3D11SamplerState>,
-    /// Clamps to the edge, for filter and compositing passes. A blur tap past the bottom of a
-    /// target would otherwise wrap to its top, and the transparent rows it reads there show the
-    /// desktop through an edge the blurred element touches.
-    filter_sampler: Option<ID3D11SamplerState>,
 }
 
 struct Annotation<'a>(&'a ID3DUserDefinedAnnotation);
@@ -504,9 +503,9 @@ impl DirectXRenderer {
             devices.device.clone(),
             devices.device_context.clone(),
             self.globals
-                .filter_sampler
+                .sampler
                 .as_ref()
-                .context("missing filter sampler")?
+                .context("missing sampler")?
                 .clone(),
             self.globals
                 .batch_params_buffer
@@ -1601,7 +1600,7 @@ impl DirectXRenderer {
         if samples_backdrop && backdrop_srv.is_none() {
             return Ok(());
         }
-        let (device, device_context, filter_sampler, _) = self.pipeline_handles()?;
+        let (device, device_context, sampler, _) = self.pipeline_handles()?;
         let viewport = self
             .resources
             .as_ref()
@@ -1614,7 +1613,7 @@ impl DirectXRenderer {
             [viewport.Width, viewport.Height],
             range.start as u32,
             len as u32,
-            backdrop_srv.as_ref().map(|srv| (srv, &filter_sampler)),
+            backdrop_srv.as_ref().map(|srv| (srv, &sampler)),
         )
     }
 
@@ -1759,7 +1758,9 @@ impl DirectXRenderer {
             return Ok(());
         }
         let devices = self.devices.as_ref().context("devices missing")?;
-        let texture_view = self.atlas.get_texture_view(texture_id);
+        let Some(texture_view) = self.atlas.get_texture_view(texture_id) else {
+            return Ok(());
+        };
         self.pipelines.mono_sprites.draw_range_with_texture(
             &devices.device_context,
             None,
@@ -1785,7 +1786,9 @@ impl DirectXRenderer {
             return Ok(());
         }
         let devices = self.devices.as_ref().context("devices missing")?;
-        let texture_view = self.atlas.get_texture_view(texture_id);
+        let Some(texture_view) = self.atlas.get_texture_view(texture_id) else {
+            return Ok(());
+        };
         let batch_params = self
             .globals
             .batch_params_buffer
@@ -1817,7 +1820,9 @@ impl DirectXRenderer {
             return Ok(());
         }
         let devices = self.devices.as_ref().context("devices missing")?;
-        let texture_view = self.atlas.get_texture_view(texture_id);
+        let Some(texture_view) = self.atlas.get_texture_view(texture_id) else {
+            return Ok(());
+        };
         self.pipelines.poly_sprites.draw_range_with_texture(
             &devices.device_context,
             None,
@@ -2116,14 +2121,12 @@ impl DirectXGlobalElements {
         let global_params_buffer = create_constant_buffer::<GlobalParams>(device)?;
         let batch_params_buffer = create_constant_buffer::<BatchParams>(device)?;
 
-        let sampler = create_sampler(device, D3D11_TEXTURE_ADDRESS_WRAP)?;
-        let filter_sampler = create_sampler(device, D3D11_TEXTURE_ADDRESS_CLAMP)?;
+        let sampler = create_sampler(device)?;
 
         Ok(Self {
             global_params_buffer,
             batch_params_buffer,
             sampler,
-            filter_sampler,
         })
     }
 }
@@ -3607,16 +3610,13 @@ mod dxgi {
     }
 }
 
-/// A linear sampler that treats coordinates outside a texture with `address`.
-fn create_sampler(
-    device: &ID3D11Device,
-    address: D3D11_TEXTURE_ADDRESS_MODE,
-) -> Result<Option<ID3D11SamplerState>> {
+/// A linear sampler that repeats the edge of a texture outside it.
+fn create_sampler(device: &ID3D11Device) -> Result<Option<ID3D11SamplerState>> {
     let desc = D3D11_SAMPLER_DESC {
         Filter: D3D11_FILTER_MIN_MAG_MIP_LINEAR,
-        AddressU: address,
-        AddressV: address,
-        AddressW: address,
+        AddressU: D3D11_TEXTURE_ADDRESS_CLAMP,
+        AddressV: D3D11_TEXTURE_ADDRESS_CLAMP,
+        AddressW: D3D11_TEXTURE_ADDRESS_CLAMP,
         MipLODBias: 0.0,
         MaxAnisotropy: 1,
         ComparisonFunc: D3D11_COMPARISON_ALWAYS,

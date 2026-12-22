@@ -283,6 +283,16 @@ float2 to_tile_position(float2 unit_vertex, AtlasTile tile) {
     return (float2(tile.bounds.origin) + unit_vertex * float2(tile.bounds.size)) / atlas_size;
 }
 
+// Images lie edge to edge in the atlas. Past the centers of its outermost texels the linear
+// filter would mix in the neighbour of a tile.
+float2 inside_tile(float2 position, AtlasTile tile) {
+    float2 atlas_size;
+    t_sprite.GetDimensions(atlas_size.x, atlas_size.y);
+    float2 first = float2(tile.bounds.origin) + 0.5;
+    float2 last = first + float2(tile.bounds.size) - 1.0;
+    return clamp(position, first / atlas_size, last / atlas_size);
+}
+
 // Selects corner radius based on quadrant.
 float pick_corner_radius(float2 center_to_point, Corners corner_radii) {
     if (center_to_point.x < 0.) {
@@ -1328,7 +1338,7 @@ PolychromeSpriteVertexOutput polychrome_sprite_vertex(uint vertex_id: SV_VertexI
 
 float4 polychrome_sprite_fragment(PolychromeSpriteFragmentInput input): SV_Target {
     PolychromeSprite sprite = poly_sprites[input.sprite_id];
-    float4 sample = t_sprite.Sample(s_sprite, input.tile_position);
+    float4 sample = t_sprite.Sample(s_sprite, inside_tile(input.tile_position, sprite.tile));
     if (sprite.nearest_neighbor != 0u) {
         uint width;
         uint height;

@@ -192,6 +192,15 @@ fn to_tile_position(unit_vertex: vec2<f32>, tile: AtlasTile) -> vec2<f32> {
   return (vec2<f32>(tile.bounds.origin) + unit_vertex * vec2<f32>(tile.bounds.size)) / atlas_size;
 }
 
+// Images lie edge to edge in the atlas. Past the centers of its outermost texels the linear
+// filter would mix in the neighbour of a tile.
+fn inside_tile(position: vec2<f32>, tile: AtlasTile) -> vec2<f32> {
+  let atlas_size = vec2<f32>(textureDimensions(t_sprite, 0));
+  let first = vec2<f32>(tile.bounds.origin) + 0.5;
+  let last = first + vec2<f32>(tile.bounds.size) - 1.0;
+  return clamp(position, first / atlas_size, last / atlas_size);
+}
+
 fn distance_from_clip_rect_impl(position: vec2<f32>, clip_bounds: Bounds) -> vec4<f32> {
     let tl = position - clip_bounds.origin;
     let br = clip_bounds.origin + clip_bounds.size - position;
@@ -1348,7 +1357,7 @@ fn vs_poly_sprite(@builtin(vertex_index) vertex_id: u32, @builtin(instance_index
 @fragment
 fn fs_poly_sprite(input: PolySpriteVarying) -> @location(0) vec4<f32> {
     let sprite = load_poly_sprite(input.sprite_id);
-    var sample = textureSample(t_sprite, s_sprite, input.tile_position);
+    var sample = textureSample(t_sprite, s_sprite, inside_tile(input.tile_position, sprite.tile));
     if (sprite.nearest_neighbor != 0u) {
         let dimensions = textureDimensions(t_sprite);
         let coordinates = min(vec2<i32>(input.tile_position * vec2<f32>(dimensions)), vec2<i32>(dimensions) - vec2<i32>(1));

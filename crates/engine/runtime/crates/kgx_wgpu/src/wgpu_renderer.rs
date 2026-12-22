@@ -3571,7 +3571,9 @@ impl WgpuRenderer {
         if range.is_empty() {
             return;
         }
-        let texture_info = self.atlas.get_texture_info(texture_id);
+        let Some(texture_info) = self.atlas.get_texture_info(texture_id) else {
+            return;
+        };
         let texture =
             self.create_texture_bind_group("atlas_texture_bind_group", &texture_info.view);
         pass.set_pipeline(pipeline);
@@ -4377,6 +4379,65 @@ mod tests {
             inner[0] < 15 && inner[1] > 240 && inner[2] < 15,
             "expected green swapped backdrop inside custom shader at (32,32), got {inner:?}"
         );
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn an_enlarged_image_has_nothing_of_its_neighbour() {
+        let viewport = size(DevicePixels(64), DevicePixels(64));
+        let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+        let mut renderer =
+            WgpuRenderer::new_offscreen(&context, viewport).expect("offscreen WGPU renderer");
+        let bounds = Bounds::new(
+            point(ScaledPixels(0.), ScaledPixels(0.)),
+            size(ScaledPixels(64.), ScaledPixels(64.)),
+        );
+        let image = |id: usize, bgra: [u8; 4]| {
+            let key = kgx::AtlasKey::Image(kgx::RenderImageParams {
+                image_id: kgx::ImageId(id),
+                frame_index: 0,
+            });
+            kgx::PlatformAtlas::get_or_insert_with(
+                renderer.sprite_atlas().as_ref(),
+                &key,
+                &mut || {
+                    let size = size(DevicePixels(2), DevicePixels(2));
+                    Ok(Some((size, std::borrow::Cow::Owned(bgra.repeat(4)))))
+                },
+            )
+            .expect("the atlas has room")
+            .expect("the image has pixels")
+        };
+        let red_tile = image(1, [0, 0, 255, 255]);
+        image(2, [255, 0, 0, 255]);
+
+        let mut scene = Scene::default();
+        scene.insert_primitive(PolychromeSprite {
+            order: 0,
+            nearest_neighbor: false.into(),
+            grayscale: false.into(),
+            opacity: 1.,
+            bounds,
+            content_mask: ContentMask { bounds },
+            corner_radii: Corners::default(),
+            tile: red_tile,
+        });
+        scene.finish();
+
+        let mut pixels = vec![0u8; 64 * 64 * 4];
+        renderer
+            .render_to_pixels(&scene, viewport, &mut pixels)
+            .expect("WGPU offscreen render succeeds");
+        for at in 0..64 {
+            for (x, y) in [(at, 0), (at, 63), (0, at), (63, at)] {
+                let offset = (y * 64 + x) * 4;
+                let rgba = &pixels[offset..offset + 4];
+                assert!(
+                    rgba[0] > 250 && rgba[1] < 5 && rgba[2] < 5,
+                    "the edge of a red image is red at ({x}, {y}), got {rgba:?}"
+                );
+            }
+        }
     }
 
     #[cfg(not(target_family = "wasm"))]

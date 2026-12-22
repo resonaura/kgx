@@ -114,12 +114,15 @@ impl WgpuAtlas {
         lock.flush_uploads();
     }
 
-    pub fn get_texture_info(&self, id: AtlasTextureId) -> WgpuTextureInfo {
+    /// The texture `id` stands for, or `None` once every tile in it has been removed. A scene can
+    /// still name such a texture when a cached view replays a paint from before its image was
+    /// dropped, so callers skip those sprites instead of assuming that the texture exists.
+    pub fn get_texture_info(&self, id: AtlasTextureId) -> Option<WgpuTextureInfo> {
         let lock = self.state.lock();
-        let texture = &lock.storage[id];
-        WgpuTextureInfo {
+        let texture = lock.storage.get(id)?;
+        Some(WgpuTextureInfo {
             view: texture.view.clone(),
-        }
+        })
     }
 
     /// Clears all cached textures and tiles, forcing them to be recreated.
@@ -239,38 +242,25 @@ impl WgpuAtlasState {
         size: Size<DevicePixels>,
         texture_kind: AtlasTextureKind,
     ) -> Option<AtlasTile> {
-        {
-            let textures = &mut self.storage[texture_kind];
-
-            if let Some(tile) = textures
+        let page = kgx::atlas_page_for(size, self.max_texture_size as i32)?;
+        if page.shared
+            && let Some(tile) = self.storage[texture_kind]
                 .iter_mut()
                 .rev()
                 .find_map(|texture| texture.allocate(size))
-            {
-                return Some(tile);
-            }
+        {
+            return Some(tile);
         }
 
-        let texture = self.push_texture(size, texture_kind);
+        let texture = self.push_texture(page.size, texture_kind);
         texture.allocate(size)
     }
 
     fn push_texture(
         &mut self,
-        min_size: Size<DevicePixels>,
+        size: Size<DevicePixels>,
         kind: AtlasTextureKind,
     ) -> &mut WgpuAtlasTexture {
-        const DEFAULT_ATLAS_SIZE: Size<DevicePixels> = Size {
-            width: DevicePixels(1024),
-            height: DevicePixels(1024),
-        };
-        let max_texture_size = self.max_texture_size as i32;
-        let max_atlas_size = Size {
-            width: DevicePixels(max_texture_size),
-            height: DevicePixels(max_texture_size),
-        };
-
-        let size = min_size.min(&max_atlas_size).max(&DEFAULT_ATLAS_SIZE);
         let format = match kind {
             AtlasTextureKind::Monochrome => wgpu::TextureFormat::R8Unorm,
             AtlasTextureKind::Subpixel | AtlasTextureKind::Polychrome => self.color_texture_format,
@@ -404,20 +394,6 @@ impl WgpuAtlasStorage {
             .textures
             .get(id.index as usize)
             .and_then(|t| t.as_ref())
-    }
-}
-
-impl ops::Index<AtlasTextureId> for WgpuAtlasStorage {
-    type Output = WgpuAtlasTexture;
-    fn index(&self, id: AtlasTextureId) -> &Self::Output {
-        let textures = match id.kind {
-            AtlasTextureKind::Monochrome => &self.monochrome_textures,
-            AtlasTextureKind::Subpixel => &self.subpixel_textures,
-            AtlasTextureKind::Polychrome => &self.polychrome_textures,
-        };
-        textures[id.index as usize]
-            .as_ref()
-            .expect("texture must exist")
     }
 }
 
@@ -588,8 +564,8 @@ mod tests {
             height: DevicePixels(64),
         };
         let big = Size {
-            width: DevicePixels(700),
-            height: DevicePixels(700),
+            width: DevicePixels(500),
+            height: DevicePixels(500),
         };
 
         let make_key = |image_id: usize| {
@@ -619,6 +595,52 @@ mod tests {
         atlas.remove(&big_key_a);
         let tile_b = insert(&big_key_b, big);
         assert_eq!(tile_b.texture_id, keeper_tile.texture_id);
+        Ok(())
+    }
+
+    #[test]
+    fn a_large_image_leaves_nothing_behind() -> anyhow::Result<()> {
+        let (device, queue) = test_device_and_queue()?;
+        let max = device.limits().max_texture_dimension_2d as i32;
+        let atlas = WgpuAtlas::new(device, queue, wgpu::TextureFormat::Bgra8Unorm);
+        let key = |image_id: usize| {
+            AtlasKey::Image(RenderImageParams {
+                image_id: ImageId(image_id),
+                frame_index: 0,
+            })
+        };
+        let insert = |id: usize, width: i32, height: i32| {
+            let size = Size {
+                width: DevicePixels(width),
+                height: DevicePixels(height),
+            };
+            let bytes = (width.max(0) as usize) * (height.max(0) as usize) * 4;
+            atlas.get_or_insert_with(&key(id), &mut || {
+                Ok(Some((size, Cow::Owned(vec![0u8; bytes]))))
+            })
+        };
+
+        let large = insert(1, 600, 1500)?.context("a tile")?;
+        let small = insert(2, 64, 64)?.context("a tile")?;
+        assert_ne!(small.texture_id, large.texture_id);
+        atlas.remove(&key(1));
+        assert!(atlas.get_texture_info(large.texture_id).is_none());
+        assert!(atlas.get_texture_info(small.texture_id).is_some());
+
+        // Neither of these can have a tile, and trying leaves no texture.
+        for (width, height) in [(max + 1, 1), (0, 10)] {
+            assert!(insert(3, width, height).is_err());
+        }
+        let textures = atlas
+            .state
+            .lock()
+            .storage
+            .polychrome_textures
+            .textures
+            .len();
+        assert_eq!(textures, 2);
+
+        atlas.before_frame();
         Ok(())
     }
 

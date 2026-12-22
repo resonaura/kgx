@@ -1476,6 +1476,42 @@ pub struct AtlasTile {
     pub bounds: Bounds<DevicePixels>,
 }
 
+/// A texture that an atlas makes for a tile that none of its textures has room for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtlasPage {
+    /// The size of the texture.
+    pub size: Size<DevicePixels>,
+    /// Whether other tiles can go in it as well.
+    pub shared: bool,
+}
+
+/// The texture for a tile of `tile`, `None` when no texture can hold it.
+///
+/// Small tiles share square pages. A large one has a texture of exactly its size: in a page it
+/// would leave a strip that glyphs move into, and the first of them that stays keeps the whole
+/// texture after the image is gone.
+pub fn atlas_page_for(tile: Size<DevicePixels>, max_side: i32) -> Option<AtlasPage> {
+    const SHARED_PAGE_SIDE: i32 = 1024;
+    const SHARED_TILE_SIDE: i32 = 512;
+    let (width, height) = (tile.width.0, tile.height.0);
+    if width <= 0 || height <= 0 || width > max_side || height > max_side {
+        return None;
+    }
+    let side = DevicePixels(SHARED_PAGE_SIDE.min(max_side));
+    let shared = width.max(height) <= SHARED_TILE_SIDE.min(side.0);
+    Some(AtlasPage {
+        size: if shared {
+            Size {
+                width: side,
+                height: side,
+            }
+        } else {
+            tile
+        },
+        shared,
+    })
+}
+
 /// Transparent texels kept around every SVG tile so bilinear sampling under
 /// transforms or fractional coordinates never bleeds in an adjacent tile.
 pub const SVG_TILE_PADDING: i32 = 1;
