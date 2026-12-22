@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable } from 'react-native';
 import { hitOutset, type InputCapabilities } from '@kgx/ir';
 import {
@@ -61,7 +61,6 @@ export function NativePressable({
   const [size, setSize] = useState<{ readonly width: number; readonly height: number }>();
   const [focused, setFocused] = useState(false);
   const lastPress = useRef(0);
-  useEffect(() => () => assignRef(props.pressableRef, null), [props.pressableRef]);
 
   const surface = useSurfaceContext(context);
   const resting = nativeStyle(style, surface);

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   Pressable,
   TextInput,
@@ -93,7 +93,6 @@ export function NativeTextInput({
   const { line, around } = lineOf(own, inherited);
   const oneLine =
     own.height === undefined && own.minHeight === undefined ? line + around : own.minHeight;
-  useEffect(() => () => assignRef(inputRef, null), [inputRef]);
   return (
     <TextInput
       ref={(next) => assignRef(inputRef, next)}
@@ -138,7 +137,6 @@ export function NativeTextArea({
   const name = useNameOf(props.id);
   const own = nativeStyle(props.style, context);
   const { line, around } = lineOf(own, inherited);
-  useEffect(() => () => assignRef(textAreaRef, null), [textAreaRef]);
   return (
     <TextInput
       ref={(next) => assignRef(textAreaRef, next)}

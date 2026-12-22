@@ -254,6 +254,30 @@ describe('the React Native host', () => {
     expect(find('#lamp').getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('keeps handing out its elements when a caller writes its ref anew each time', () => {
+    let button: unknown;
+    let field: unknown;
+    const draw = (text: string) =>
+      show(
+        <>
+          {host.renderPressable(
+            { id: 'go', pressableRef: (node: unknown) => void (button = node), children: text },
+            context,
+          )}
+          {host.renderTextInput(
+            { id: 'name', value: text, inputRef: (node: unknown) => void (field = node) },
+            context,
+          )}
+        </>,
+      );
+    draw('one');
+    draw('two');
+    expect(button).toBe(find('#go'));
+    expect(field).toBe(find('#name'));
+    show(null);
+    expect([button, field]).toEqual([null, null]);
+  });
+
   it('hides decoration and inert content from a screen reader', () => {
     show(host.renderBox({ id: 'art', ariaHidden: true, children: 'x' }, context));
     expect(find('#art').getAttribute('aria-hidden')).toBe('true');
