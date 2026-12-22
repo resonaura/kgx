@@ -5,8 +5,8 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 846; usable from other languages: 822.
-- Props, events and slots: 6081 cross; 256 are TypeScript-only.
+- Components: 851; usable from other languages: 827.
+- Props, events and slots: 6189 cross; 260 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
 - Named types: 299.
 
@@ -49,6 +49,8 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | Accordion | `defaultExpandedKeys` | the platform type Iterable |
 | Accordion | `onExpandedChange` | the argument keys is the platform type Set |
 | Accordion | `render` | a function that returns a value |
+| AdaptiveRow | `motionLayerRef` | a React RefObject |
+| AdaptiveRow | `boxRef` | a React RefObject |
 | Agenda | `onDateChange` | the argument date is an instance of the class CalendarDate |
 | Agenda | `onEventCreate` | the argument draft is start: an instance of the class CalendarDateTime |
 | Agenda | `onEventMove` | the argument start is an instance of the class CalendarDateTime |
@@ -279,6 +281,8 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | Table | `disabledKeys` | the platform type Iterable |
 | TableBody | `renderEmptyState` | a function that returns a value |
 | Tabs | `render` | a function that returns a value |
+| TabShellPage | `scrollRef` | a React Ref |
+| TabShellPage | `renderOverlay` | a function that returns a value |
 | TagGroup | `disabledKeys` | the platform type Iterable |
 | TagGroup | `onRemove` | the argument keys is the platform type Set |
 | TagGroupList | `renderEmptyState` | a function that returns a value |

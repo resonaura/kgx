@@ -15,17 +15,17 @@ import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import {
   CONTROL_SIZES,
-  createGlassSurfaceMaterial,
   createLensMaterial,
   createPersistentBarBackdropMaterial,
   type ControlSize,
 } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
 import { Box, KgxLink, Pressable, Stack, Text } from '../elements.js';
-import { GlassWithinContext, useControlSize, useControllable } from './controllable.js';
+import { useControlSize, useControllable } from './controllable.js';
 import { LensOverlay } from './lens-overlay.js';
 import { useSlidingLensRail, type LensRailSlot } from './lens-rail.js';
 import { useRailScroll } from './rail/scroll.js';
+import { SegmentsTrack } from './rail/track.js';
 
 export interface SegmentChoiceItem<T extends string = string> {
   readonly value: T;
@@ -48,6 +48,8 @@ export interface SegmentsEngineProps<T extends string = string> {
   /** Optional Liquid Glass / blur settings override (defaults to `KgxUiProvider.liquidGlass`). */
   readonly liquidGlass?: PersistentBarGlassConfig;
   readonly 'aria-label'?: string;
+  /** `floating` is a bar over a page: denser glass, a dock rim, and places of equal width. */
+  readonly variant?: 'inline' | 'floating';
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly onValueChange?: (value: T) => void;
@@ -63,13 +65,14 @@ export function SegmentsEngine<T extends string = string>({
   backdropBlur = false,
   liquidGlass,
   'aria-label': ariaLabel,
+  variant = 'inline',
   className,
   style,
   onValueChange,
 }: SegmentsEngineProps<T>): React.ReactElement {
   const ctx = useKgxUi();
-  const within = React.useContext(GlassWithinContext);
   const segmented = kind === 'segmented';
+  const floating = !segmented && variant === 'floating';
   const skin = useSkin(segmented ? segmentedContract.name : tabsContract.name);
   const size = useControlSize(explicitSize, 'md');
   const controlDim = CONTROL_SIZES[size];
@@ -210,78 +213,14 @@ export function SegmentsEngine<T extends string = string>({
       onPointerUpEvent={rail.onPointerUpEvent}
       onPointerCancel={rail.onPointerCancel}
     >
-      {backdropGlassMaterial && skin.kind('track') === 'default' && (
-        <Box
-          ariaHidden
-          dataAttrs={{ 'data-kgx-segment-backdrop': 'glass' }}
-          style={{
-            layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
-            material: backdropGlassMaterial,
-            corners: corners(999, 'round'),
-            pointerEvents: 'none',
-          }}
-        />
-      )}
-      <Box
-        ariaHidden
-        style={skin.style('track', {
-          layout: {
-            position: 'absolute',
-            inset: scroll.active ? { top: px(0), bottom: px(0), left: px(0) } : insets(0),
-            ...(scroll.active ? { width: px(naturalWidth) } : {}),
-            overflow: 'hidden',
-          },
-          material: segmented
-            ? backdropGlassMaterial || hasCustomMaterial
-              ? new SolidMaterial(transparentColor)
-              : ctx.theme.mode === 'dark'
-                ? new GradientMaterial(
-                    [
-                      { offset: 0, color: mixColor(transparentColor, colorToken('ink'), 0.11) },
-                      { offset: 1, color: mixColor(transparentColor, colorToken('ink'), 0.055) },
-                    ],
-                    155,
-                    'linear',
-                  )
-                : new SolidMaterial(colorToken(within ? 'glassWithin' : 'segmentTrack'))
-            : createGlassSurfaceMaterial(ctx.theme, {
-                variant: within ? 'within' : 'field',
-                rimPreset: 'none',
-                reducedTransparency: ctx.viewport.reducedTransparency,
-              }),
-          corners: corners(999, 'round'),
-          ...(segmented
-            ? backdropGlassMaterial || hasCustomMaterial || ctx.theme.mode !== 'dark'
-              ? {}
-              : {
-                  shadows: [{ offsetX: 0, offsetY: 1, blurRadius: 4, color: rgba(0, 0, 0, 0.12) }],
-                }
-            : {
-                border: { width: 1, style: 'solid', color: colorToken('materialEdge') },
-                shadows: [
-                  {
-                    offsetX: 0,
-                    offsetY: 1,
-                    blurRadius: 3,
-                    color: rgba(0, 0, 0, ctx.theme.mode === 'dark' ? 0.2 : 0.06),
-                  },
-                ],
-              }),
-          pointerEvents: 'none',
-        })}
-      >
-        {(segmented
-          ? ctx.theme.mode === 'dark' && !backdropGlassMaterial && !hasCustomMaterial
-          : true) && (
-          <SkinRim
-            skin={skin}
-            preset="pill"
-            radiusPx={999}
-            continuous={false}
-            opacity={segmented ? 0.68 : 0.55}
-          />
-        )}
-      </Box>
+      <SegmentsTrack
+        surface={segmented ? 'segmented' : floating ? 'floating' : 'field'}
+        skin={skin}
+        backdrop={backdropGlassMaterial}
+        bare={hasCustomMaterial}
+        liquidGlass={resolvedLiquidGlass}
+        widthPx={scroll.active ? naturalWidth : undefined}
+      />
 
       {rail.shown && (
         <Box
@@ -369,7 +308,15 @@ export function SegmentsEngine<T extends string = string>({
             <Text
               size={10}
               weight={500}
-              style={{ typography: { size: 10, weight: 500, lineHeight: 1.1, color: textColor } }}
+              style={{
+                typography: {
+                  size: 10,
+                  weight: 500,
+                  lineHeight: 1.1,
+                  maxLines: 1,
+                  color: textColor,
+                },
+              }}
             >
               {item.label}
             </Text>
@@ -417,9 +364,9 @@ export function SegmentsEngine<T extends string = string>({
             alignItems: 'center',
             justifyContent: 'center',
             width: pct(100),
-            minWidth: px(segmented ? 64 : hasIcons ? 72 : 76),
+            minWidth: px(floating ? 0 : segmented ? 64 : hasIcons ? 72 : 76),
             height: px(itemHeight),
-            padding: insets(0, segmented ? controlDim.padX : 16),
+            padding: insets(0, segmented ? controlDim.padX : floating ? 3 : 16),
             flexGrow: 1,
           },
           material: new SolidMaterial(rgba(0, 0, 0, 0)),
@@ -436,7 +383,13 @@ export function SegmentsEngine<T extends string = string>({
             key={item.value}
             boxRef={selected ? scroll.selectedRef : undefined}
             style={{
-              layout: { display: 'inline-flex', flexGrow: 1, flexShrink: 0, zIndex: 1 },
+              layout: {
+                display: 'inline-flex',
+                flexGrow: 1,
+                flexShrink: floating ? 1 : 0,
+                zIndex: 1,
+                ...(floating ? { width: px(0), minWidth: px(0) } : {}),
+              },
             }}
             onLayout={(sz) => {
               if (sz.width > 0 && Math.abs((itemWidths[index] ?? 0) - sz.width) > 0.5) {

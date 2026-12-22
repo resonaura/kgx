@@ -84,6 +84,11 @@ export function readScrollLeft(container: unknown): number {
   return isScrollHandle(container) ? container.scrollLeft : 0;
 }
 
+/** Reads how far a DOM scroll element or a KazumiGX scroll handle is scrolled down. */
+export function readScrollTop(container: unknown): number {
+  return isScrollHandle(container) ? container.scrollTop : 0;
+}
+
 /** Assigns a value to either a callback ref or a mutable React ref object. */
 export function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
   if (!ref) return;

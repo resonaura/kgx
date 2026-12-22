@@ -4,3 +4,4 @@ export { AdaptiveContainer, type AdaptiveContainerProps } from './container.js';
 export { useAdaptive, useAdaptiveValue, useBreakpoint } from './context.js';
 export { AdaptiveStore, type AdaptiveFacts, type AdaptiveSource } from './store.js';
 export { BROWSER_ADAPTIVE_SOURCE, BrowserAdaptiveSource } from './browser.js';
+export { AdaptiveRow, useColumns, useNarrow, type AdaptiveRowProps } from './layout.js';

@@ -659,6 +659,627 @@
       "available": true
     },
     {
+      "name": "AdaptiveRow",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "A row, such as a name and a wide control, that becomes a column where both do not fit.",
+      "props": [
+        {
+          "name": "stackBelow",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Below this container width the parts go under each other.",
+          "default": 460
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "semantic",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "article",
+              "aside",
+              "box",
+              "col",
+              "colgroup",
+              "dd",
+              "dl",
+              "dt",
+              "fieldset",
+              "footer",
+              "header",
+              "legend",
+              "list",
+              "listitem",
+              "main",
+              "nav",
+              "ordered-list",
+              "section",
+              "table",
+              "tbody",
+              "td",
+              "th",
+              "thead",
+              "tr"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        },
+        {
+          "name": "surfaceTokens",
+          "type": {
+            "kind": "map",
+            "value": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "string"
+                },
+                {
+                  "kind": "number"
+                }
+              ]
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "motion",
+          "type": {
+            "kind": "ref",
+            "name": "UiMotionSpec"
+          },
+          "optional": true
+        },
+        {
+          "name": "motionLayer",
+          "type": {
+            "kind": "ref",
+            "name": "ImperativeLayerValues"
+          },
+          "optional": true
+        },
+        {
+          "name": "layoutTransition",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "paddingPx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "gapPx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 12
+        },
+        {
+          "name": "role",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "tabIndex",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "hidden",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "inert",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "draggable",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaLabelledBy",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaDescribedBy",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaModal",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaMultiSelectable",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaHidden",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaBusy",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaSelected",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaExpanded",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaLevel",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaLive",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "assertive",
+              "off",
+              "polite"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaSort",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "ascending",
+              "descending",
+              "none",
+              "other"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaKeyShortcuts",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaValueMin",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaValueMax",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaValueNow",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "dataKind",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "dataAttrs",
+          "type": {
+            "kind": "map",
+            "value": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "boolean"
+                },
+                {
+                  "kind": "string"
+                }
+              ]
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "stopPropagation",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "align",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "center",
+              "end",
+              "start",
+              "stretch"
+            ]
+          },
+          "optional": true,
+          "default": "center"
+        },
+        {
+          "name": "justify",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "between",
+              "center",
+              "end",
+              "start"
+            ]
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onBoundsChange",
+          "payload": [
+            {
+              "name": "bounds",
+              "type": {
+                "kind": "ref",
+                "name": "HostBounds"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onPress",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onBackdropPress",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onPointerDown",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onPointerDownEvent",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onPointerMoveEvent",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onPointerUpEvent",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onPointerCancel",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onWheelEvent",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onScroll",
+          "payload": [
+            {
+              "name": "event",
+              "type": {
+                "kind": "ref",
+                "name": "HostScrollEvent"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onTouchStart",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onTouchMove",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onPointerEnter",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onPointerLeave",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onLayout",
+          "payload": [
+            {
+              "name": "size",
+              "type": {
+                "kind": "record",
+                "fields": [
+                  {
+                    "name": "width",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "height",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onSecondaryPress",
+          "payload": [
+            {
+              "name": "point",
+              "type": {
+                "kind": "record",
+                "fields": [
+                  {
+                    "name": "x",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  },
+                  {
+                    "name": "y",
+                    "type": {
+                      "kind": "number"
+                    },
+                    "optional": false
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onContextMenu",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDragStart",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDragOver",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDragEnd",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDrop",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onPointerDownCapture",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onKeyDown",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onFocusCapture",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onBlurCapture",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDragStartCapture",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onDragEndCapture",
+          "payload": [],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "motionLayerRef",
+          "reason": "a React RefObject",
+          "optional": true
+        },
+        {
+          "name": "boxRef",
+          "reason": "a React RefObject",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
       "name": "Agenda",
       "package": "@kgx/ui",
       "aliases": [],
@@ -27469,6 +28090,148 @@
       "available": true
     },
     {
+      "name": "FloatingTabBar",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "The main places of an app in a glass capsule over the bottom of the page. The chosen place has a\npill; under a finger it lifts into a lens that slides over the others.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "value",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "kind": "node"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "icon",
+                  "type": {
+                    "kind": "node"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "href",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "testId",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "disabled",
+                  "type": {
+                    "kind": "boolean"
+                  },
+                  "optional": true
+                }
+              ]
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "null"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultValue",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "null"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "aria-label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "minimized",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Steps back to give the page the attention. It stays readable and keeps its touch size.",
+          "default": false
+        },
+        {
+          "name": "liquidGlass",
+          "type": {
+            "kind": "ref",
+            "name": "PersistentBarGlassConfig"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onValueChange",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "FloatingTOC",
       "package": "@kgx/ui",
       "aliases": [],
@@ -49606,6 +50369,115 @@
       "available": true
     },
     {
+      "name": "NavigationList",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Everything a sidebar would offer, as grouped lists with rows a finger can hit.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "sections",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "title",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "items",
+                  "type": {
+                    "kind": "list",
+                    "item": {
+                      "kind": "record",
+                      "fields": [
+                        {
+                          "name": "value",
+                          "type": {
+                            "kind": "string"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "label",
+                          "type": {
+                            "kind": "string"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "icon",
+                          "type": {
+                            "kind": "node"
+                          },
+                          "optional": true
+                        },
+                        {
+                          "name": "badge",
+                          "type": {
+                            "kind": "union",
+                            "members": [
+                              {
+                                "kind": "string"
+                              },
+                              {
+                                "kind": "number"
+                              }
+                            ]
+                          },
+                          "optional": true
+                        }
+                      ]
+                    }
+                  },
+                  "optional": false
+                }
+              ]
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "idPrefix",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Prefix of the rows' ids, for tests and deep links."
+        }
+      ],
+      "events": [
+        {
+          "name": "onSelect",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "NavigationSidebar",
       "package": "@kgx/ui",
       "aliases": [],
@@ -60001,6 +60873,19 @@
           "optional": true
         },
         {
+          "name": "variant",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "inline",
+              "floating"
+            ]
+          },
+          "optional": true,
+          "doc": "`floating` is a bar over a page: denser glass, a dock rim, and places of equal width.",
+          "default": "inline"
+        },
+        {
           "name": "className",
           "type": {
             "kind": "string"
@@ -67841,6 +68726,332 @@
       "typescriptOnly": [
         {
           "name": "render",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
+      "name": "TabShell",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "props": [
+        {
+          "name": "minimizeOnScroll",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Keeps the bar at full size while the page scrolls."
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "value",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "kind": "node"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "icon",
+                  "type": {
+                    "kind": "node"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "href",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "testId",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "disabled",
+                  "type": {
+                    "kind": "boolean"
+                  },
+                  "optional": true
+                }
+              ]
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "string"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "aria-label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "liquidGlass",
+          "type": {
+            "kind": "ref",
+            "name": "PersistentBarGlassConfig"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onValueChange",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "TabShellPage",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "The scrolling page of a `TabShell`: it runs under the bar, ends clear of it, and tells the bar\nwhich way it moves. Outside a shell it is a plain `ScrollView`, so one page serves both layouts.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "orientation",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "vertical",
+              "horizontal"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "shadowSizePx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "edges",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "ScrollShadowEdge"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "transitionMs",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "hideScrollBar",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "scrollbarVisibility",
+          "type": {
+            "kind": "ref",
+            "name": "ScrollbarVisibility"
+          },
+          "optional": true
+        },
+        {
+          "name": "scrollbar",
+          "type": {
+            "kind": "ref",
+            "name": "ScrollbarStyleSpec"
+          },
+          "optional": true
+        },
+        {
+          "name": "overscrollBehavior",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "auto",
+              "contain",
+              "none"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "overscroll",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "ref",
+                "name": "OverscrollSpec"
+              },
+              {
+                "kind": "literal",
+                "value": false
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Overrides the provider's `overscroll` for this surface; `false` stops hard at the edges."
+        },
+        {
+          "name": "scrollPolicy",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "auto",
+              "vertical",
+              "horizontal",
+              "both",
+              "directionLocked",
+              "free"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "scrollId",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "hidden",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "isEnabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "role",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onScroll",
+          "payload": [],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "scrollRef",
+          "reason": "a React Ref",
+          "optional": true
+        },
+        {
+          "name": "renderOverlay",
           "reason": "a function that returns a value",
           "optional": true
         }
@@ -78516,6 +79727,7 @@
       "kind": "enum",
       "values": [
         "default",
+        "sheet",
         "zoom"
       ]
     },
