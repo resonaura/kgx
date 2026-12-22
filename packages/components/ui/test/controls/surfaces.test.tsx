@@ -70,12 +70,12 @@ it('preserves independent rim settings through composition, interaction and seri
   expect(native(<Box style={composeStyles(style, { glassRim: false })} />).rims).toHaveLength(0);
   expect(native(<Box style={style} />, true).rims).toHaveLength(0);
 });
-it('gives new and legacy cards the neutral server surface and permits a different border without removing the rim', () => {
+it('gives new and legacy cards the neutral server surface with the rim as their only outline, and permits a frame', () => {
   for (const child of [<Card key="card" id="card" />, <KgxCard key="legacy" id="card" />]) {
     const host = native(child);
     const record = host.takeRecords().find((record) => record.node.id === 'card');
     expect(record?.node.paint.fillKind).toBe('solid');
-    expect(record?.node.paint.borderWidthPx).toBe(1);
+    expect(record?.node.paint.borderWidthPx).toBe(0);
     expect(host.rims).toHaveLength(1);
     expect(host.rims[0]?.opacity).toBe(0.46);
   }

@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { singleOutline } from './outline.js';
 import * as React from 'react';
 import type { UiStyleSpec } from '@kgx/ir';
 import { insets } from '@kgx/ir';
@@ -238,6 +239,7 @@ export function KgxPopover({
   }, [open, closing, onOpenChange, ctx.host]);
 
   if (ctx.contentHost.renderPopover) {
+    const surface = singleOutline({ style: surfaceStyle, children }, ctx);
     return ctx.contentHost.renderPopover(
       {
         id,
@@ -252,9 +254,9 @@ export function KgxPopover({
         onOpenChange,
         onResolvedPlacementChange,
         anchorStyle: resolvedAnchorStyle,
-        surfaceStyle,
+        surfaceStyle: surface.style ?? surfaceStyle,
         trigger,
-        children,
+        children: surface.children,
       },
       ctx,
     );

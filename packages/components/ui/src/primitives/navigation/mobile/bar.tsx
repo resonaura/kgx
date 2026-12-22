@@ -17,13 +17,15 @@ import { useKgxUi } from '../../context.js';
 import { Box, Pressable } from '../../elements.js';
 import { GlassRim } from '../../glass-rim.js';
 import { KgxIcon } from '../../icons/lucide.js';
+import { ProgressiveBlur } from '../../media.js';
 import { drop, floatingMaterial } from '../../kit/rail/track.js';
 import { SegmentsEngine } from '../../kit/segments.js';
 import type { TabBarItem } from '../../kit/tabbar.js';
 
 /** Height of the capsule itself. */
 export const FLOATING_TAB_BAR_HEIGHT_PX = 60;
-const FADE_PX = 22;
+/** How far above the capsule the page starts to blur. */
+const FADE_PX = 34;
 /** The same slide a sidebar makes when it opens the pages of one thing. */
 const SLIDE_MS = 320;
 const SLIDE_EASE = [0.22, 1, 0.36, 1] as const;
@@ -151,6 +153,47 @@ function Level({
   );
 }
 
+/**
+ * What the page dissolves in on its way under the bar: blur that grows towards the edge of the
+ * screen, and the colour of the canvas behind it. A top bar has the same, the other way up.
+ */
+function Curtain(): React.ReactElement {
+  const { viewport } = useKgxUi();
+  return (
+    <Box
+      ariaHidden
+      dataKind="floating-tab-bar-curtain"
+      style={{
+        layout: { position: 'absolute', inset: insets(0), zIndex: 0 },
+        pointerEvents: 'none',
+      }}
+    >
+      {!viewport.reducedTransparency && (
+        <ProgressiveBlur
+          edge="bottom"
+          maxRadius={18}
+          start={0}
+          style={{ layout: { position: 'absolute', inset: insets(0) } }}
+        />
+      )}
+      <Box
+        style={{
+          layout: { position: 'absolute', inset: insets(0) },
+          material: new GradientMaterial(
+            [
+              { offset: 0, color: transparentColor },
+              { offset: 0.5, color: colorToken('canvas', 0.5) },
+              { offset: 1, color: colorToken('canvas', 0.94) },
+            ],
+            180,
+            'linear',
+          ),
+        }}
+      />
+    </Box>
+  );
+}
+
 const capsule = { layout: { flexGrow: 1, width: px(0), minWidth: px(0), maxWidth: px(420) } };
 
 /**
@@ -215,22 +258,7 @@ export function FloatingTabBar<T extends string = string>({
         pointerEvents: 'none',
       }}
     >
-      {/* Text that passes the gap under the capsule fades instead of ending at the screen edge. */}
-      <Box
-        ariaHidden
-        style={{
-          layout: { position: 'absolute', inset: insets(0) },
-          material: new GradientMaterial(
-            [
-              { offset: 0, color: transparentColor },
-              { offset: 1, color: colorToken('canvas', 0.82) },
-            ],
-            180,
-            'linear',
-          ),
-          pointerEvents: 'none',
-        }}
-      />
+      <Curtain />
       <Box
         motion={motion}
         style={{

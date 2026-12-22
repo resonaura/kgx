@@ -211,10 +211,10 @@ export function PickerPopover({
             {children}
           </Box>
         </ScrollView>
-        {!ctx.viewport.reducedTransparency && (
-          <SkinRim skin={skin} preset="control" radiusPx={PICKER_RADIUS_PX} opacity={0.14} />
-        )}
       </Box>
+      {!ctx.viewport.reducedTransparency && (
+        <SkinRim skin={skin} preset="control" radiusPx={PICKER_RADIUS_PX} opacity={0.14} />
+      )}
     </KgxPopover>
   );
 }

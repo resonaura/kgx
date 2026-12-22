@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { singleOutline } from '../outline.js';
 import * as React from 'react';
 import { menuContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
@@ -190,6 +191,7 @@ export function MenuLayer({
 }) {
   const ctx = useKgxUi();
   if (ctx.contentHost.renderPopover) {
+    const surface = singleOutline({ style, children }, ctx);
     return ctx.contentHost.renderPopover(
       {
         open: true,
@@ -199,9 +201,9 @@ export function MenuLayer({
         onOpenChange,
         className,
         anchorStyle: { layout: { position: 'absolute', width: px(0), height: px(0) } },
-        surfaceStyle: style,
+        surfaceStyle: surface.style,
         trigger: null,
-        children,
+        children: surface.children,
       },
       ctx,
     );

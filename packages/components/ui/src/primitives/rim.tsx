@@ -4,8 +4,10 @@ import { resolveStyleForViewport } from '@kgx/ir';
 import type { KgxUiContextValue } from './context.js';
 import { responsiveWidth, type HostBoxProps, type HostPressableProps } from '@kgx/host';
 import { GlassRim } from './glass-rim.js';
+import { singleOutline } from './outline.js';
 
-function withRim<T extends HostBoxProps | HostPressableProps>(props: T, ctx: KgxUiContextValue): T {
+function withRim<T extends HostBoxProps | HostPressableProps>(input: T, ctx: KgxUiContextValue): T {
+  const props = singleOutline(input, ctx);
   const style = resolveStyleForViewport(props.style ?? {}, responsiveWidth(ctx));
   if (!style.glassRim || ctx.viewport.reducedTransparency) return props;
   const options = typeof style.glassRim === 'object' ? style.glassRim : {};

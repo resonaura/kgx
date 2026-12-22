@@ -4,9 +4,15 @@ import { useSyncExternalStore, type ComponentType, type Ref } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import type { HostVideoProps } from '@kgx/host';
 
-/** Blurs what is behind it, as `expo-blur` does. `radius` is in logical pixels. */
+/**
+ * Blurs what is behind it, as `expo-blur` does. `radius` is in logical pixels. KGX draws the tint,
+ * the rim and the shadows over it, so it adds none of its own.
+ */
 export interface NativeBackdropProps {
   readonly radius: number;
+  /** A liquid glass surface. A platform with a lens of its own may bend the backdrop here too. */
+  readonly glass: boolean;
+  readonly cornerRadius: number;
   readonly dark: boolean;
   readonly style: StyleProp<ViewStyle>;
 }
