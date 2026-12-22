@@ -68,6 +68,8 @@ export interface HostBlurEvent {
 
 export interface HostKeyEvent {
   readonly key: string;
+  /** The key is held down, and this is not its first event. */
+  readonly repeat?: boolean;
   readonly altKey?: boolean;
   readonly shiftKey?: boolean;
   readonly ctrlKey?: boolean;

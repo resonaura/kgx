@@ -13,6 +13,7 @@ import type { HostScrollViewProps } from './host-scroll.js';
 export type { HostScrollViewProps } from './host-scroll.js';
 import type { GlassRimStyle, ShaderRegistry, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
 import type { HostDialogFrameProps } from './dialog.js';
+import type { HostFocusGroupProps } from './focus-group.js';
 import type { HostPlaceholderProps } from './placeholder.js';
 import type { RenderContext } from './contract.js';
 import type {
@@ -197,6 +198,9 @@ export interface HostPressableProps {
   readonly onSecondaryPress?: () => void;
   readonly onContextMenu?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   readonly onKeyDown?: (event: HostKeyEvent) => void;
+  readonly onKeyUp?: (event: HostKeyEvent) => void;
+  /** The focus begins here when the screen appears, on a system that places it by itself. */
+  readonly preferredFocus?: boolean;
   readonly onPointerEnter?: () => void;
   readonly onPointerLeave?: () => void;
   readonly onPointerDown?: () => void;
@@ -452,6 +456,8 @@ export interface UiHostAdapter extends UiHostExtensions {
   renderPopover?(props: HostPopoverProps, context: RenderContext): React.ReactElement;
   renderGlassRim?(props: HostGlassRimProps, context: RenderContext): React.ReactElement | null;
   renderShaderDefs?(registry: ShaderRegistry): React.ReactElement | null;
+  /** Only where the system walks the focus by itself, as on a TV. */
+  renderFocusGroup?(props: HostFocusGroupProps, context: RenderContext): React.ReactElement;
   subscribeEscape?(onEscape: () => void): () => void;
 }
 
@@ -468,6 +474,7 @@ export type UiContentHost = Pick<
       | 'renderDisclosure'
       | 'renderDivider'
       | 'renderFileInput'
+      | 'renderFocusGroup'
       | 'renderForm'
       | 'renderGlassRim'
       | 'renderHeading'

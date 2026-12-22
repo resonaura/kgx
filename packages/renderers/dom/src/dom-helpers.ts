@@ -12,6 +12,7 @@ import type {
   HostBoxProps,
   HostBoxSemantic,
   HostDataAttrs,
+  HostKeyEvent,
   HostSurfacePointerEvent,
   HostSurfaceTokens,
   HostTextSemantic,
@@ -296,21 +297,7 @@ export function buildDomBoxProps(
     onDragOver: props.onDragOver,
     onDragEnd: props.onDragEnd,
     onDrop: props.onDrop,
-    onKeyDown: props.onKeyDown
-      ? (event: React.KeyboardEvent<HTMLElement>) => {
-          props.onKeyDown?.({
-            key: event.key,
-            altKey: event.altKey,
-            shiftKey: event.shiftKey,
-            ctrlKey: event.ctrlKey,
-            metaKey: event.metaKey,
-            target: event.target,
-            currentTarget: event.currentTarget,
-            preventDefault: () => event.preventDefault(),
-            stopPropagation: () => event.stopPropagation(),
-          });
-        }
-      : undefined,
+    onKeyDown: keyHandler(props.onKeyDown),
     onFocusCapture: props.onFocusCapture,
     onBlurCapture: props.onBlurCapture
       ? (event: React.FocusEvent<HTMLElement>) => {
@@ -352,6 +339,28 @@ export function tagForNodeKind(kind: UiNodeKind, headingLevel?: 1 | 2 | 3 | 4): 
     default:
       return 'div';
   }
+}
+
+/** A keyboard event in the shape that every host reports. */
+export function keyHandler(
+  listener: ((event: HostKeyEvent) => void) | undefined,
+): ((event: React.KeyboardEvent<HTMLElement>) => void) | undefined {
+  return (
+    listener &&
+    ((event) =>
+      listener({
+        key: event.key,
+        repeat: event.repeat,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        target: event.target,
+        currentTarget: event.currentTarget,
+        preventDefault: () => event.preventDefault(),
+        stopPropagation: () => event.stopPropagation(),
+      }))
+  );
 }
 
 export function buildBackdropFilterCss(effect: BackdropEffect): string {

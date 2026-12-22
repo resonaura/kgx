@@ -9,6 +9,7 @@ import { hiddenFromAccessibility } from './host/accessibility.js';
 import { NativeCheckbox, NativeTextArea, NativeTextInput } from './host/fields.js';
 import { NativeProgressiveBlur } from './host/backdrop.js';
 import { NativeImage, NativeVideo } from './host/media.js';
+import { NativeFocusGroup, walksFocus } from './host/focus.js';
 import { NativePopover } from './host/popover.js';
 import { NativePressable } from './host/press.js';
 import { NativeRange } from './host/range.js';
@@ -85,13 +86,27 @@ const LEAVES = {
   ),
   renderVector: (props, context) => <NativeVector props={props} context={context} />,
 } satisfies Required<
-  Omit<UiContentHost, 'nativeInteractiveStates' | 'portal' | 'renderDialogFrame' | HostExtension>
+  Omit<
+    UiContentHost,
+    'nativeInteractiveStates' | 'portal' | 'renderDialogFrame' | 'renderFocusGroup' | HostExtension
+  >
 >;
 
 /** Leaves an app adds by declaration merging are the app's to supply. */
 type HostExtension = keyof import('@kgx/host').UiHostExtensions;
 
-export const REACT_NATIVE_CONTENT_HOST: UiContentHost = { ...LEAVES, portal: nativePortal };
+/** A phone with a keyboard has no focus engine, so there KGX walks the focus as in a browser. */
+const TV: Pick<UiContentHost, 'renderFocusGroup'> = walksFocus
+  ? {
+      renderFocusGroup: (props, context) => <NativeFocusGroup props={props} context={context} />,
+    }
+  : {};
+
+export const REACT_NATIVE_CONTENT_HOST: UiContentHost = {
+  ...LEAVES,
+  ...TV,
+  portal: nativePortal,
+};
 
 /**
  * React Native as the whole platform of a `KgxUiProvider`, for `host` and `contentHost` alike.

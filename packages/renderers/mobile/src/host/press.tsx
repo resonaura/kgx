@@ -26,6 +26,7 @@ interface NativeKeyEvent {
     readonly shiftKey?: boolean;
     readonly ctrlKey?: boolean;
     readonly metaKey?: boolean;
+    readonly repeat?: boolean;
   };
   preventDefault?(): void;
   stopPropagation?(): void;
@@ -33,9 +34,10 @@ interface NativeKeyEvent {
 
 /** A hardware keyboard event in the shape every KGX host reports. */
 export function toHostKeyEvent(event: NativeKeyEvent): HostKeyEvent {
-  const { key = '', altKey, shiftKey, ctrlKey, metaKey } = event.nativeEvent;
+  const { key = '', repeat, altKey, shiftKey, ctrlKey, metaKey } = event.nativeEvent;
   return {
     key,
+    repeat,
     altKey,
     shiftKey,
     ctrlKey,
@@ -115,6 +117,8 @@ export function NativePressable({
       onHoverIn={props.onPointerEnter}
       onHoverOut={props.onPointerLeave}
       onKeyDown={props.onKeyDown ? (event) => props.onKeyDown?.(toHostKeyEvent(event)) : undefined}
+      onKeyUp={props.onKeyUp ? (event) => props.onKeyUp?.(toHostKeyEvent(event)) : undefined}
+      {...(props.preferredFocus ? { hasTVPreferredFocus: true } : {})}
       onFocus={() => {
         setFocused(true);
         props.onFocus?.();

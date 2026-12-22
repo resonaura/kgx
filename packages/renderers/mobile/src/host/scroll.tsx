@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { Children, useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Animated, type HostInstance, type NativeScrollEvent } from 'react-native';
+import { Animated, type HostInstance, type NativeScrollEvent, type ViewProps } from 'react-native';
 import {
   assignRef,
   resolveOverscroll,
@@ -104,9 +104,12 @@ export class NativeScrollHandle implements KgxScrollHandle {
 
 export function NativeScrollView({
   props,
+  around,
   context,
 }: {
   readonly props: HostScrollViewProps;
+  /** What the box that scrolls is besides that: how it reads, which keys it hears. */
+  readonly around?: ViewProps;
   readonly context: RenderContext;
 }): ReactNode {
   const { onScroll, scrollRef } = props;
@@ -176,6 +179,7 @@ export function NativeScrollView({
       nativeID={props.id}
       role={nativeRole(props.role)}
       aria-label={props.ariaLabel}
+      {...around}
       horizontal={horizontal}
       bounces={bounces}
       overScrollMode={bounces ? 'auto' : 'never'}
@@ -186,9 +190,11 @@ export function NativeScrollView({
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={16}
       onScroll={follow}
-      onLayout={({ nativeEvent: { layout } }) => {
-        handle.metrics.width = layout.width;
-        handle.metrics.height = layout.height;
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        handle.metrics.width = width;
+        handle.metrics.height = height;
+        around?.onLayout?.(event);
       }}
       onContentSizeChange={(width, height) => {
         handle.metrics.contentWidth = width;

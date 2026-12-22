@@ -13,51 +13,20 @@ import {
 import { Button } from '@kgx/react/button';
 import { colorToken } from '@kgx/ir';
 import { PressBubble, resolveColorToCss, type RenderContext } from '@kgx/host';
-import type { HostKeyEvent, HostPressableProps } from '@kgx/host';
+import type { HostPressableProps } from '@kgx/host';
 import { assignRef } from '@kgx/host';
 import { textScope } from './text.js';
 import { styleFor } from './style.js';
+import { pressableHandle } from './pressable/handle.js';
 import { useHoverFill } from './pressable/hover.js';
+import { kgxKeyHandler } from './pressable/keys.js';
+
+export { kgxKeyHandler };
 
 function kgxSecondaryHandler(onSecondaryPress?: () => void) {
   if (!onSecondaryPress) return undefined;
   return (event: EventPayload) => {
     if (event.isRightClick || event.button === 2) onSecondaryPress();
-  };
-}
-
-// Normalize the engine's named keys for controls shared with DOM and mobile.
-const namedKeys = new Map([
-  ['up', 'ArrowUp'],
-  ['down', 'ArrowDown'],
-  ['left', 'ArrowLeft'],
-  ['right', 'ArrowRight'],
-  ['enter', 'Enter'],
-  ['escape', 'Escape'],
-  ['space', ' '],
-  ['tab', 'Tab'],
-  ['home', 'Home'],
-  ['end', 'End'],
-  ['pageup', 'PageUp'],
-  ['pagedown', 'PageDown'],
-  ['backspace', 'Backspace'],
-  ['delete', 'Delete'],
-]);
-
-export function kgxKeyHandler(onKeyDown?: (event: HostKeyEvent) => void) {
-  if (!onKeyDown) return undefined;
-  return (event: KeyEvent) => {
-    onKeyDown({
-      key: namedKeys.get(event.key ?? '') ?? event.key ?? '',
-      altKey: event.modifiers?.alt ?? false,
-      shiftKey: event.modifiers?.shift ?? false,
-      ctrlKey: event.modifiers?.ctrl ?? false,
-      metaKey: event.modifiers?.cmd ?? false,
-      target: event.elementId,
-      currentTarget: event.elementId,
-      preventDefault: () => event.preventDefault(),
-      stopPropagation: () => event.stopPropagation(),
-    });
   };
 }
 
@@ -80,6 +49,9 @@ export interface KgxAnimatedPressableProps {
   readonly onActivate?: (info: { source: 'keyboard' | 'pointer' | 'programmatic' }) => void;
   readonly onSecondaryPress?: (event: EventPayload) => void;
   readonly onKeyDown?: (event: KeyEvent) => void;
+  readonly onKeyUp?: (event: KeyEvent) => void;
+  readonly onFocus?: () => void;
+  readonly onBlur?: () => void;
   readonly onPointerEnter?: () => void;
   readonly onPointerLeave?: () => void;
   readonly onPointerDown?: () => void;
@@ -108,6 +80,9 @@ export function KgxAnimatedPressable({
   onActivate,
   onSecondaryPress,
   onKeyDown,
+  onKeyUp,
+  onFocus,
+  onBlur,
   onPointerEnter,
   onPointerLeave,
   onPointerDown,
@@ -287,6 +262,9 @@ export function KgxAnimatedPressable({
       }
       onAuxClick={onSecondaryPress}
       onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
+      onFocus={onFocus}
+      onBlur={onBlur}
       onMouseEnter={() => {
         animateHoverState(true);
         onPointerEnter?.();
@@ -375,12 +353,16 @@ function renderKgxPressable(
     onActivate,
     onSecondaryPress,
     onKeyDown,
+    onKeyUp,
+    onFocus,
+    onBlur,
     onPointerEnter,
     onPointerLeave,
     onPointerDown,
     onPointerUp,
   }: HostPressableProps,
   context: RenderContext,
+  renderer: ReturnType<typeof useKazumiGX>['renderer'],
 ) {
   const resolved = styleFor(style, context);
   const children = textScope(style, content, context);
@@ -394,7 +376,7 @@ function renderKgxPressable(
     ...resolved.focusVisible,
   };
   const forwardRef = pressableRef
-    ? (node: PublicInstance | null) => assignRef(pressableRef, node)
+    ? (node: PublicInstance | null) => assignRef(pressableRef, pressableHandle(node, renderer))
     : undefined;
   const baseStyle: StyleDesc = {
     color: resolveColorToCss(colorToken('textPrimary'), context.theme, false),
@@ -423,6 +405,9 @@ function renderKgxPressable(
         onActivate={onActivate}
         onSecondaryPress={kgxSecondaryHandler(onSecondaryPress)}
         onKeyDown={kgxKeyHandler(onKeyDown)}
+        onKeyUp={kgxKeyHandler(onKeyUp)}
+        onFocus={onFocus}
+        onBlur={onBlur}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
         onPointerDown={onPointerDown}
@@ -448,6 +433,9 @@ function renderKgxPressable(
       }
       onAuxClick={kgxSecondaryHandler(onSecondaryPress)}
       onKeyDown={kgxKeyHandler(onKeyDown)}
+      onKeyUp={kgxKeyHandler(onKeyUp)}
+      onFocus={onFocus}
+      onBlur={onBlur}
       onMouseEnter={onPointerEnter}
       onMouseLeave={onPointerLeave}
       onMouseDown={onPointerDown}
@@ -473,10 +461,11 @@ export function KgxPressable({
   readonly context: RenderContext;
 }) {
   const around = useContext(PressBubble);
-  if (!around) return renderKgxPressable(props, context);
+  const { renderer } = useKazumiGX();
+  if (!around) return renderKgxPressable(props, context, renderer);
   const onActivate: HostPressableProps['onActivate'] = (info) => {
     props.onActivate?.(info);
     if (!props.stopPropagation) around();
   };
-  return renderKgxPressable({ ...props, onActivate }, context);
+  return renderKgxPressable({ ...props, onActivate }, context, renderer);
 }

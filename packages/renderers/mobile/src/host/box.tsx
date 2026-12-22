@@ -3,6 +3,7 @@
 import {
   Children,
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -28,6 +29,7 @@ import {
   assignRef,
   mergeMotionLayerIntoStyle,
   type HostBoxProps,
+  type HostScrollEvent,
   type HostSurfacePointerEvent,
   type RenderContext,
 } from '@kgx/host';
@@ -257,12 +259,7 @@ function BoxView({
             pointer.onLayout?.(event);
           }
         : pointer.onLayout,
-    ...(onKeyDown
-      ? {
-          onKeyDown: (event: Parameters<typeof toHostKeyEvent>[0]) =>
-            onKeyDown(toHostKeyEvent(event)),
-        }
-      : {}),
+    ...keyListener(onKeyDown),
     ...(props.tabIndex === undefined ? {} : { focusable: props.tabIndex >= 0 }),
   };
   const hidden = props.hidden ? ({ display: 'none' } as const) : undefined;
@@ -354,29 +351,57 @@ function LegendBox({ props, context }: BoxViewProps): ReactNode {
   return <BoxView props={props} context={context} />;
 }
 
-const SCROLLS = new Set(['auto', 'scroll']);
+const scrolls = (overflow: string | undefined) => overflow === 'auto' || overflow === 'scroll';
+
+const keyListener = (listener: HostBoxProps['onKeyDown']) =>
+  listener && {
+    onKeyDown: (event: Parameters<typeof toHostKeyEvent>[0]) => listener(toHostKeyEvent(event)),
+  };
+
+/** A box whose content is longer than it. Besides that it is what any other box is. */
+function ScrollBox({
+  props,
+  horizontal,
+  context,
+}: BoxViewProps & { readonly horizontal: boolean }): ReactNode {
+  const { boxRef, onLayout, onScroll } = props;
+  const handle = useRef<HostScrollEvent | null>(null);
+  const attach = useCallback(
+    (node: unknown) => {
+      handle.current = node as HostScrollEvent | null;
+      assignRef(boxRef, node);
+    },
+    [boxRef],
+  );
+  return (
+    <NativeScrollView
+      props={{
+        id: props.id,
+        style: props.style,
+        orientation: horizontal ? 'horizontal' : 'vertical',
+        scrollRef: attach,
+        hidden: props.hidden,
+        onScroll: onScroll && (() => handle.current && onScroll(handle.current)),
+        children: props.children,
+      }}
+      around={{
+        ...boxAccessibility(props),
+        ...keyListener(props.onKeyDown),
+        ...(onLayout ? { onLayout: ({ nativeEvent }) => onLayout(nativeEvent.layout) } : {}),
+      }}
+      context={context}
+    />
+  );
+}
 
 export function NativeBox({ props, context }: BoxViewProps): ReactNode {
   const layout = props.style?.layout;
-  const scrollsX = SCROLLS.has(layout?.overflowX ?? layout?.overflow ?? '');
-  const scrollsY = SCROLLS.has(layout?.overflowY ?? layout?.overflow ?? '');
-  if (scrollsX || scrollsY) {
-    return (
-      <NativeScrollView
-        props={{
-          id: props.id,
-          style: props.style,
-          orientation: scrollsY ? 'vertical' : 'horizontal',
-          scrollRef: props.boxRef,
-          role: props.role,
-          ariaLabel: props.ariaLabel,
-          hidden: props.hidden,
-          children: props.children,
-        }}
-        context={context}
-      />
-    );
+  if (scrolls(layout?.overflowX ?? layout?.overflow)) {
+    const both = scrolls(layout?.overflowY ?? layout?.overflow);
+    return <ScrollBox props={props} horizontal={!both} context={context} />;
   }
+  if (scrolls(layout?.overflowY ?? layout?.overflow))
+    return <ScrollBox props={props} horizontal={false} context={context} />;
   if (props.motionLayerRef) return <ImperativeBox props={props} context={context} />;
   if (props.motion?.repeat === 'Infinity' && !context.viewport.reducedMotion) {
     return (

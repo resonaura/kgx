@@ -347,6 +347,8 @@ export interface PressableProps {
   readonly onSecondaryPress?: () => void;
   readonly onContextMenu?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   readonly onKeyDown?: (event: HostKeyEvent) => void;
+  readonly onKeyUp?: (event: HostKeyEvent) => void;
+  readonly preferredFocus?: boolean;
   readonly onPointerEnter?: () => void;
   readonly onPointerLeave?: () => void;
   readonly onFocus?: () => void;

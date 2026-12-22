@@ -39,6 +39,7 @@ import {
   collectDataAttrs,
   mergeSurfaceStyle,
   TEXT_SEMANTIC_TAG,
+  keyHandler,
 } from './dom-helpers.js';
 import {
   DomCheckbox,
@@ -228,18 +229,8 @@ export class DomHostAdapter implements UiHostAdapter {
             : undefined
         }
         onDoubleClick={props.disabled ? undefined : props.onDoublePress}
-        onKeyDown={
-          props.onKeyDown
-            ? (event) =>
-                props.onKeyDown?.({
-                  key: event.key,
-                  target: event.target,
-                  currentTarget: event.currentTarget,
-                  preventDefault: () => event.preventDefault(),
-                  stopPropagation: () => event.stopPropagation(),
-                })
-            : undefined
-        }
+        onKeyDown={keyHandler(props.onKeyDown)}
+        onKeyUp={keyHandler(props.onKeyUp)}
         onClick={
           props.disabled
             ? undefined

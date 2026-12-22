@@ -9,6 +9,7 @@
 
 export * from './bubble.js';
 export * from './dialog.js';
+export * from './focus-group.js';
 export * from './contract.js';
 export * from './host.js';
 export * from './host-events.js';

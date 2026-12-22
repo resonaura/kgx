@@ -46,6 +46,7 @@ export {
 } from './form/slider.js';
 export * from './date/index.js';
 export * from './navigation/index.js';
+export * from './remote/index.js';
 export * from './display/index.js';
 export * from './color/index.js';
 export * from './overlay/index.js';
