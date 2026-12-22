@@ -10,13 +10,27 @@ import { nativeStyle } from './style.js';
 const ASPECT = { cover: 'xMidYMid slice', contain: 'xMidYMid meet', fill: 'none' } as const;
 const SVG = /^data:image\/svg\+xml((?:;[\w=-]+)*),/i;
 
+/** A drawing scales as a picture does only when it says what its own size is. */
+function withViewBox(xml: string): string {
+  const root = /<svg\b[^>]*>/i.exec(xml)?.[0];
+  if (!root || /\sviewBox=/i.test(root)) return xml;
+  const [width, height] = ['width', 'height'].map(
+    (name) => new RegExp(`\\s${name}=["']([\\d.]+)(?:px)?["']`, 'i').exec(root)?.[1],
+  );
+  return width && height
+    ? xml.replace(root, root.replace(/^<svg/i, `<svg viewBox="0 0 ${width} ${height}"`))
+    : xml;
+}
+
 /** The drawing inside a data address. The platforms' own image views do not read SVG. */
 function svgOf(src: string | undefined): string | undefined {
   const head = src && SVG.exec(src);
   if (!head) return undefined;
   const body = src.slice(head[0].length);
   try {
-    return head[1]?.endsWith(';base64') ? globalThis.atob(body) : decodeURIComponent(body);
+    return withViewBox(
+      head[1]?.endsWith(';base64') ? globalThis.atob(body) : decodeURIComponent(body),
+    );
   } catch {
     return undefined;
   }

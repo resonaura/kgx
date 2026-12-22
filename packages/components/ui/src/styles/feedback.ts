@@ -7,6 +7,7 @@
 
 import { clampLength, colorToken, corners, insets, pct, px, rgba, vw } from '@kgx/ir';
 import { BackdropMaterial, LiquidGlassMaterial, SolidMaterial } from '@kgx/ir';
+import type { UiStyleSpec, UiTheme } from '@kgx/ir';
 import { defineStyleSheet } from './sheet.js';
 
 export type KgxToastTone = 'default' | 'success' | 'warning' | 'danger';
@@ -99,6 +100,28 @@ export const toastStyles = defineStyleSheet('toast', (theme, tone: KgxToastTone)
   };
 });
 
+/** What a layer over the page is made of, whether the popover or its content draws it. */
+export const layerSurface = (
+  theme: UiTheme,
+): Required<Pick<UiStyleSpec, 'material' | 'corners' | 'border'>> => ({
+  material: new BackdropMaterial(
+    {
+      blurRadius: theme.palette.blur.lg,
+      saturation: 1.35,
+      tintColor: theme.color('surfaceElevated'),
+    },
+    { fallbackColor: theme.color('surfaceElevated') },
+  ),
+  corners: corners(14, 'superellipse', 1.4),
+  border: { width: 1, style: 'solid', color: colorToken('materialEdge') },
+});
+
+/** For a card inside such a layer, which is the only surface that shows. */
+export const INSIDE_LAYER: UiStyleSpec = {
+  material: new SolidMaterial(rgba(0, 0, 0, 0)),
+  border: { width: 0, style: 'none', color: rgba(0, 0, 0, 0) },
+};
+
 export const popoverStyles = defineStyleSheet(
   'popover',
   (theme, placement: 'top' | 'bottom' | 'left' | 'right') => {
@@ -135,16 +158,7 @@ export const popoverStyles = defineStyleSheet(
                   ? { left: px(8) }
                   : { top: px(8) },
         },
-        material: new BackdropMaterial(
-          {
-            blurRadius: theme.palette.blur.lg,
-            saturation: 1.35,
-            tintColor: theme.color('surfaceElevated'),
-          },
-          { fallbackColor: theme.color('surfaceElevated') },
-        ),
-        corners: corners(14, 'superellipse', 1.4),
-        border: { width: 1, style: 'solid', color: colorToken('materialEdge') },
+        ...layerSurface(theme),
         typography: { color: colorToken('textPrimary') },
         shadows: [
           {

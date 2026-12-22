@@ -13,6 +13,7 @@ import {
 import { useMenuMetrics } from '../kit/picker/metrics.js';
 import { menuContract } from '@kgx/contracts';
 import { useSkin } from '../../design/skin.js';
+import { layerSurface } from '../../styles/feedback.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { Box, Pressable, Stack, Text } from '../elements.js';
@@ -78,6 +79,7 @@ function DropdownRoot({
         open={open}
         placement={placement}
         className={className}
+        bare
         style={style}
         onOpenChange={setOpen}
         trigger={triggerNode ?? null}
@@ -153,9 +155,7 @@ export function DropdownPopover({
           'surface',
           {
             layout: { minWidth: px(188), padding: insets(4) },
-            material: new SolidMaterial(colorToken('surfaceElevated')),
-            corners: corners(theme.palette.radii.panel),
-            border: { width: 1, style: 'solid', color: colorToken('border') },
+            ...layerSurface(theme),
           },
           ['overlay', 'surface'],
         ),
@@ -418,7 +418,13 @@ export function DropdownSubmenuTrigger({
       onPointerLeave={() => setSubOpen(false)}
       style={{ layout: { position: 'relative', width: pct(100) } }}
     >
-      <KgxPopover open={subOpen} placement="right" onOpenChange={setSubOpen} trigger={triggerNode}>
+      <KgxPopover
+        open={subOpen}
+        placement="right"
+        bare
+        onOpenChange={setSubOpen}
+        trigger={triggerNode}
+      >
         {subPopover}
       </KgxPopover>
     </Box>

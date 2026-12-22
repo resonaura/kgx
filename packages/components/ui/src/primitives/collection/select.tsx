@@ -3,6 +3,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { selectContract } from '@kgx/contracts';
 import { useSkin } from '../../design/skin.js';
+import { layerSurface } from '../../styles/feedback.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { CONTROL_SIZES, type ControlSize } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
@@ -248,6 +249,7 @@ function CompoundSelect<T extends string>(props: CompoundSelectProps<T>) {
             <KgxPopover
               open={open}
               placement="bottom"
+              bare
               onOpenChange={setOpen}
               trigger={
                 triggerNode ?? (
@@ -447,9 +449,7 @@ export function SelectPopover({
       style={composeStyles(
         {
           layout: { minWidth: px(200), maxHeight: px(280), overflow: 'auto', padding: insets(4) },
-          material: new SolidMaterial(colorToken('surfaceElevated')),
-          corners: corners(theme.palette.radii.panel),
-          border: { width: 1, style: 'solid', color: colorToken('border') },
+          ...layerSurface(theme),
         },
         style,
       )}

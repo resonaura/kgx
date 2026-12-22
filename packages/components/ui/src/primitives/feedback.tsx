@@ -7,15 +7,20 @@
 
 import { singleOutline } from './outline.js';
 import * as React from 'react';
-import type { UiStyleSpec } from '@kgx/ir';
-import { insets } from '@kgx/ir';
+import { insets, px, type UiStyleSpec } from '@kgx/ir';
 import type {
   HostCodeProps,
   HostDisclosureProps,
   HostFormProps,
   HostTextAreaProps,
 } from '@kgx/host';
-import { codeStyles, popoverStyles, toastStyles, type KgxToastTone } from '../styles/feedback.js';
+import {
+  codeStyles,
+  INSIDE_LAYER,
+  popoverStyles,
+  toastStyles,
+  type KgxToastTone,
+} from '../styles/feedback.js';
 import { fieldStyles } from '../styles/overlays.js';
 import { composeStyles } from '../styles/sheet.js';
 import { useKgxStyles, useKgxUi } from './context.js';
@@ -195,6 +200,11 @@ function HausToastCard({
   );
 }
 
+const BARE: UiStyleSpec = {
+  ...INSIDE_LAYER,
+  layout: { padding: insets(0), minWidth: px(0), gap: px(0) },
+};
+
 export interface KgxPopoverProps {
   readonly viewportLayer?: boolean;
   readonly id?: string;
@@ -202,6 +212,11 @@ export interface KgxPopoverProps {
   readonly closing?: boolean;
   readonly placement?: 'top' | 'bottom' | 'left' | 'right';
   readonly placementStrategy?: 'flip' | 'more-space';
+  /**
+   * The content draws the surface itself, as that of a compound menu or select does. One surface
+   * inside another shows two outlines, so only the shadow and the place are left here.
+   */
+  readonly bare?: boolean;
   readonly align?: 'start' | 'center' | 'end';
   readonly className?: string;
   readonly anchorStyle?: UiStyleSpec;
@@ -219,6 +234,7 @@ export function KgxPopover({
   closing = false,
   placement = 'bottom',
   placementStrategy,
+  bare = false,
   align,
   className,
   anchorStyle,
@@ -231,7 +247,7 @@ export function KgxPopover({
   const ctx = useKgxUi();
   const styles = useKgxStyles(popoverStyles, placement);
   const resolvedAnchorStyle = composeStyles(styles.anchor, anchorStyle);
-  const surfaceStyle = composeStyles(styles.surface, style);
+  const surfaceStyle = composeStyles(styles.surface, bare ? BARE : undefined, style);
 
   React.useEffect(() => {
     if (!open || closing) return undefined;

@@ -29,7 +29,7 @@ interface Scope {
 
 /** What views hand down, as a page does through CSS, and whether this text is inside another. */
 const ScopeContext = createContext<Scope>({ text: undefined, row: false, cell: false });
-const InsideText = createContext(false);
+export const InsideText = createContext(false);
 
 /** Always in the tree, so a view that gains a text colour keeps the state of its children. */
 export function TextScope({

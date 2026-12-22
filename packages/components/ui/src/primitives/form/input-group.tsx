@@ -250,6 +250,7 @@ export function InputGroupInput({
   return (
     <TextInput
       id={id ?? field?.id}
+      placeholderColor={colorToken('textMuted')}
       name={name ?? field?.name}
       inputType={type}
       value={local}
@@ -344,6 +345,7 @@ export function InputGroupTextArea({
   return (
     <TextArea
       id={id ?? field?.id}
+      placeholderColor={colorToken('textMuted')}
       name={name ?? field?.name}
       value={local}
       placeholder={placeholder}

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
-import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { colorToken, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { layerSurface } from '../../styles/feedback.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { Box, Heading } from '../elements.js';
@@ -90,6 +91,7 @@ function PopoverRoot(props: CompoundPopoverProps): React.ReactElement {
         open={open}
         placement={placement}
         className={className}
+        bare
         style={style}
         onOpenChange={setOpen}
         trigger={triggerNode ?? null}
@@ -141,9 +143,7 @@ export function PopoverContent({
       style={composeStyles(
         {
           layout: { padding: insets(10), minWidth: px(180) },
-          material: new SolidMaterial(colorToken('surfaceElevated')),
-          corners: corners(theme.palette.radii.panel),
-          border: { width: 1, style: 'solid', color: colorToken('border') },
+          ...layerSurface(theme),
         },
         style,
       )}

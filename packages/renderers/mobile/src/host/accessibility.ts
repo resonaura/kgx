@@ -53,6 +53,7 @@ const ROLES = new Set<string>([
   'rowgroup',
   'rowheader',
   'scrollbar',
+  'search',
   'searchbox',
   'separator',
   'slider',

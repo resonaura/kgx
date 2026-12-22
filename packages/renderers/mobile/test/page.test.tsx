@@ -172,6 +172,11 @@ describe('styles', () => {
     expect(image.match(/%/g)).toHaveLength(9);
   });
 
+  it('has dashed borders', () => {
+    const border = { width: 1, style: 'dashed', color: rgba(255, 0, 0, 1) } as const;
+    expect(compile({ border })).toMatchObject({ borderStyle: 'dashed', borderWidth: 1 });
+  });
+
   it('tints glass as thinly as its material, and covers what it cannot blur', () => {
     const glass = {
       material: new BackdropMaterial({
@@ -211,6 +216,12 @@ describe('drawings', () => {
       ),
     );
     expect(find('[data-svg]').dataset.svg).toBe('<svg id="q"/>');
+  });
+
+  it('fit such a picture by its own size when it does not say how it scales', () => {
+    const src = `data:image/svg+xml;base64,${btoa('<svg width="320px" height="180"/>')}`;
+    show(host.renderImage({ src, alt: 'Q' }, context));
+    expect(find('[data-svg]').dataset.svg).toContain('viewBox="0 0 320 180"');
   });
 });
 

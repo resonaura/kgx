@@ -12,6 +12,7 @@ import {
 } from '@kgx/ir';
 import { inputContract } from '@kgx/contracts';
 import { useSkin } from '../../design/skin.js';
+import { layerSurface } from '../../styles/feedback.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { CONTROL_SIZES, type ControlSize } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
@@ -242,6 +243,7 @@ export function ComboBoxRoot({
             <KgxPopover
               open={open}
               placement="bottom"
+              bare
               onOpenChange={setOpen}
               trigger={
                 inputNode ?? (
@@ -434,9 +436,7 @@ export function ComboBoxPopover({
       style={composeStyles(
         {
           layout: { minWidth: px(220), maxHeight: px(280), overflow: 'auto', padding: insets(4) },
-          material: new SolidMaterial(colorToken('surfaceElevated')),
-          corners: corners(theme.palette.radii.panel),
-          border: { width: 1, style: 'solid', color: colorToken('border') },
+          ...layerSurface(theme),
         },
         style,
       )}

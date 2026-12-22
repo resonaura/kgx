@@ -69,6 +69,7 @@ export interface ReactNativeStyleSheet {
   aspectRatio?: number;
   backgroundColor?: string;
   borderWidth?: number;
+  borderStyle?: 'dashed' | 'dotted';
   borderColor?: string;
   borderTopWidth?: number;
   borderRightWidth?: number;
@@ -300,6 +301,7 @@ export class ReactNativeRenderer implements UiRenderer<ReactNativeElementDescrip
     }
     if (resolved.border && resolved.border.style !== 'none' && resolved.border.width > 0) {
       style.borderWidth = resolved.border.width;
+      if (resolved.border.style !== 'solid') style.borderStyle = resolved.border.style;
       style.borderColor = resolveColorToCss(resolved.border.color, context.theme, false);
     }
     if (resolved.border?.sides && resolved.border.style !== 'none') {

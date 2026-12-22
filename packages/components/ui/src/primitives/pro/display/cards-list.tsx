@@ -10,6 +10,7 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
+import { layerSurface } from '../../../styles/feedback.js';
 import { composeStyles } from '../../../styles/sheet.js';
 import { useKgxUi } from '../../context.js';
 import { Box, Pressable, Stack, Text } from '../../elements.js';
@@ -342,6 +343,7 @@ function HoverCardRoot({
       <KgxPopover
         open={open}
         placement={placement}
+        bare
         onOpenChange={setOpen}
         trigger={triggerNode ?? null}
       >
@@ -396,9 +398,7 @@ export function HoverCardContent({
       style={composeStyles(
         {
           layout: { width: px(280), padding: insets(14) },
-          material: new SolidMaterial(colorToken('surfaceElevated')),
-          corners: corners(theme.palette.radii.panel),
-          border: { width: 1, style: 'solid', color: colorToken('border') },
+          ...layerSurface(theme),
         },
         style,
       )}

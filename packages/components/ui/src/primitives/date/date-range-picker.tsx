@@ -3,6 +3,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { inputContract } from '@kgx/contracts';
 import { useSkin } from '../../design/skin.js';
+import { INSIDE_LAYER } from '../../styles/feedback.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { CONTROL_SIZES, type ControlSize } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
@@ -258,6 +259,7 @@ export function DateRangePickerPopover({
     >
       {children ?? (
         <RangeCalendar
+          style={INSIDE_LAYER}
           value={drp?.value}
           minValue={drp?.minValue}
           maxValue={drp?.maxValue}

@@ -12,7 +12,14 @@ import type {
 } from '@kgx/host';
 import { useNativePorts } from './ports.js';
 import { nativeStyle, splitInherited } from './style.js';
-import { NativeText, TextScope, useInheritedText, ViewChildren } from './text.js';
+import {
+  InsideText,
+  LINE_HEIGHT,
+  NativeText,
+  TextScope,
+  useInheritedText,
+  ViewChildren,
+} from './text.js';
 
 const SubmitContext = createContext<(() => void) | undefined>(undefined);
 
@@ -84,12 +91,19 @@ export function NativeCode({
   readonly context: RenderContext;
 }): ReactNode {
   const inherited = useInheritedText(context);
+  const between = useContext(InsideText);
   const { box, text } = splitInherited(nativeStyle(props.style, context));
   const code = (
     <Text
       selectable
       aria-label={props.ariaLabel}
-      style={[inherited, { fontFamily: context.theme.palette.fontFamilies.mono }, text]}
+      style={[
+        inherited,
+        { fontFamily: context.theme.palette.fontFamilies.mono },
+        // Next to other views it is a line of its own, as high as any other text of its size.
+        !props.block && !between && { lineHeight: LINE_HEIGHT * (text?.fontSize ?? 16) },
+        text,
+      ]}
     >
       {props.children}
     </Text>
@@ -100,7 +114,7 @@ export function NativeCode({
       {code}
     </ScrollView>
   ) : (
-    <View nativeID={props.id} style={[box, inLine(box)]}>
+    <View nativeID={props.id} style={[box, between && inLine(box)]}>
       {code}
     </View>
   );

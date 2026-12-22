@@ -10,6 +10,7 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
+import { layerSurface } from '../../../styles/feedback.js';
 import { composeStyles } from '../../../styles/sheet.js';
 import type { ControlSize } from '../../../tokens/controls.js';
 import { useKgxUi } from '../../context.js';
@@ -126,6 +127,7 @@ function EmojiPickerRoot({
         <KgxPopover
           open={open}
           placement={placement}
+          bare
           onOpenChange={setOpen}
           trigger={
             triggerNode ?? (
@@ -215,9 +217,7 @@ export function EmojiPickerPopover({
       style={composeStyles(
         {
           layout: { width: px(280), padding: insets(10) },
-          material: new SolidMaterial(colorToken('surfaceElevated')),
-          corners: corners(theme.palette.radii.panel),
-          border: { width: 1, style: 'solid', color: colorToken('border') },
+          ...layerSurface(theme),
         },
         style,
       )}
