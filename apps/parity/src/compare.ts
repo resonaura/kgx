@@ -5,6 +5,12 @@ import type { Difference, Shown, TextBox } from './types.ts';
 /** What passes without a record: rasterization, not layout. */
 export const LIMITS: Difference = { pixels: 0.01, height: 1, text: 1.5, semantics: 0 };
 
+/**
+ * The engine has another rasterizer for letters, and the places of texts are those of boxes. It
+ * lays everything out in whole pixels of the screen, so each row may add a part of one.
+ */
+export const ENGINE_LIMITS: Difference = { pixels: 0.035, height: 3, text: 3, semantics: 0 };
+
 export const passes = (found: Difference, limits: Difference = LIMITS): boolean =>
   found.pixels <= limits.pixels &&
   found.height <= limits.height &&
@@ -15,23 +21,89 @@ const apart = (a: TextBox, b: TextBox): number =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 /**
+ * The same for a text of which only the box is known and not the letters: wherever they are in it,
+ * they begin, end or have their middle where the box does.
+ */
+function apartInBox(letters: TextBox, box: TextBox): number {
+  const sides = [0, 0.5, 1].map((part) =>
+    Math.abs(letters.x + letters.width * part - box.x - box.width * part),
+  );
+  const middle = letters.y + letters.height / 2 - box.y - box.height / 2;
+  return Math.max(Math.min(...sides), Math.abs(middle));
+}
+
+/**
  * How far text moved between two pictures of one scene. A text is matched with the nearest one of
  * the same words, since a layer comes at another place of the page in each renderer. A text that
  * only one picture has is as bad as one that left the screen.
  */
-export function textOffset(expected: readonly TextBox[], actual: readonly TextBox[]): number {
+export function compareTexts(
+  expected: readonly TextBox[],
+  actual: readonly TextBox[],
+  boxes = false,
+): { readonly offset: number; readonly lines: readonly string[] } {
+  const distance = boxes ? apartInBox : apart;
   const rest = [...actual];
+  const lines: string[] = [];
   let worst = 0;
-  for (const box of expected) {
-    const same = rest.filter((other) => other.text === box.text);
-    if (same.length === 0) return 999;
-    const nearest = same.reduce((best, other) =>
-      apart(box, other) < apart(box, best) ? other : best,
+  let missing = false;
+  for (const letters of expected) {
+    const nearest = placesOf(letters.text, rest, boxes).reduce<Place | undefined>(
+      (best, place) =>
+        !best || distance(letters, place.box) < distance(letters, best.box) ? place : best,
+      undefined,
     );
-    rest.splice(rest.indexOf(nearest), 1);
-    worst = Math.max(worst, apart(box, nearest));
+    if (!nearest) {
+      missing = true;
+      lines.push(`- text "${letters.text}"`);
+      continue;
+    }
+    rest.splice(nearest.from, nearest.count);
+    const moved = distance(letters, nearest.box);
+    if (moved > LIMITS.text) lines.push(`~ text "${letters.text}" moved by ${moved.toFixed(1)}`);
+    worst = Math.max(worst, moved);
   }
-  return rest.length > 0 ? 999 : Math.round(worst * 10) / 10;
+  // The engine names a text also when a page would hide it, and then the picture tells them apart.
+  if (!boxes) for (const { text } of rest) lines.push(`+ text "${text}"`);
+  return {
+    offset: missing || (!boxes && rest.length > 0) ? 999 : Math.round(worst * 10) / 10,
+    lines,
+  };
+}
+
+interface Place {
+  readonly from: number;
+  readonly count: number;
+  readonly box: TextBox;
+}
+
+/**
+ * Where these words are. The engine lays a line with something among its words out word by word,
+ * so there they may be several texts in a row, and it is given the capitals that a page only shows.
+ */
+function placesOf(text: string, texts: readonly TextBox[], inPieces: boolean): Place[] {
+  if (!inPieces)
+    return texts.flatMap((box, from) => (box.text === text ? [{ from, count: 1, box }] : []));
+  const letters = (words: string) => words.replace(/\s+/g, '').toLowerCase();
+  const wanted = letters(text);
+  return texts.flatMap((_, from) => {
+    let found = '';
+    for (let count = 1; from + count <= texts.length; count++) {
+      const pieces = texts.slice(from, from + count);
+      found += letters(pieces.at(-1)?.text ?? '');
+      if (found === wanted) return [{ from, count, box: around(text, pieces) }];
+      if (!wanted.startsWith(found)) return [];
+    }
+    return [];
+  });
+}
+
+function around(text: string, boxes: readonly TextBox[]): TextBox {
+  const x = Math.min(...boxes.map((box) => box.x));
+  const y = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.width));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  return { text, x, y, width: right - x, height: bottom - y };
 }
 
 /**

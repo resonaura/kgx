@@ -1,12 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { writeFileSync } from 'node:fs';
-import { passes } from './compare.ts';
+import { ENGINE_LIMITS, LIMITS, passes } from './compare.ts';
 import type { Difference, Known, Result } from './types.ts';
 
 /** A name for files and for `known.json`. */
-export const sceneName = ({ id, width, mode, state }: Omit<Result, 'difference' | 'error'>) =>
-  `${id.replaceAll(/[^a-zA-Z0-9]+/g, '-')}.${width}.${mode}${state === 'open' ? '.open' : ''}`;
+export const sceneName = ({
+  renderer,
+  id,
+  width,
+  mode,
+  state,
+}: Omit<Result, 'difference' | 'error'>) =>
+  [id.replaceAll(/[^a-zA-Z0-9]+/g, '-'), renderer, width, mode, state === 'open' && 'open']
+    .filter(Boolean)
+    .join('.');
+
+const limitsOf = ({ renderer }: Result) => (renderer === 'native' ? ENGINE_LIMITS : LIMITS);
 
 /** Two runs of one scene differ a little. Worse than known means worse than that. */
 const worse = (known: Difference): Difference => ({
@@ -53,7 +63,7 @@ export function report(
       lines.push(`BROKEN ${name}: ${result.error}`);
       continue;
     }
-    if (passes(difference)) {
+    if (passes(difference, limitsOf(result))) {
       same++;
       if (before) lines.push(`FIXED ${name}: take it out of known.json with --record`);
       continue;

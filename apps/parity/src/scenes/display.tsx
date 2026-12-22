@@ -28,6 +28,7 @@ import {
   ProgressBar,
   ProgressCircle,
   Row,
+  SafeAreaTaken,
   Spinner,
   Stack,
   Surface,
@@ -260,7 +261,9 @@ export const display: readonly Specimen[] = [
         <BuiltBadge />
         <Box style={{ layout: { position: 'relative', height: px(60) } }}>
           <GlassLayer radiusPx={16} />
-          <Text>On glass</Text>
+          <Box style={{ layout: { position: 'relative' } }}>
+            <Text>On glass</Text>
+          </Box>
         </Box>
         <Surface variant="secondary">
           <Text>On a surface</Text>
@@ -273,6 +276,9 @@ export const display: readonly Specimen[] = [
         <KeyframeAnimator initialValue={{ y: 0 }} keyframes={[{ y: 4 }]}>
           {() => <Text>Moves on a trigger</Text>}
         </KeyframeAnimator>
+        <SafeAreaTaken edges={['top']}>
+          <Text>Under a bar that keeps clear of the notch</Text>
+        </SafeAreaTaken>
         <TouchBarProvider>
           <Text>With a Touch Bar where there is one</Text>
         </TouchBarProvider>

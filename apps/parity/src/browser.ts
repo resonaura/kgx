@@ -6,7 +6,7 @@ import { createServer, type Server } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import type { PageApi, Scene, Shown } from './types.ts';
+import type { PageApi, Renderer, Scene, Shown } from './types.ts';
 
 const TYPES: Readonly<Record<string, string>> = {
   '.html': 'text/html',
@@ -35,16 +35,27 @@ export async function serve(directory: string): Promise<{ server: Server; url: s
 }
 
 /** `CHROME_PATH`, or the Chrome or Chromium that Playwright finds on this machine. */
+/** Pixels of the screen in one of the page, as on a phone and on a Mac. */
+const SCALE = 2;
+
 export const launch = (): Promise<Browser> => {
   const executablePath = process.env.CHROME_PATH;
   return chromium.launch({
     ...(executablePath ? { executablePath } : { channel: 'chrome' }),
-    args: ['--font-render-hinting=none', '--force-color-profile=srgb'],
+    args: [
+      '--font-render-hinting=none',
+      '--force-color-profile=srgb',
+      // Only with a screen that is so by itself, and not by emulation, are there half pixels.
+      `--force-device-scale-factor=${SCALE}`,
+    ],
   });
 };
 
 /** Specimens that show a layer over the page once their button is pressed. */
 const LAYER = /Modal|Dialog|Drawer|Sheet|Popover|Dropdown|Command|Toast|Menu|Cover|Tip/;
+
+/** Time that a scene gets: as much on the page's clock as any entrance takes, in a few steps. */
+const [ROUNDS, STEP_MS, FRAME_MS] = [4, 350, 20];
 
 const NOON = new Date('2026-06-15T12:00:00Z');
 
@@ -56,7 +67,8 @@ export interface Point {
 export interface Capture {
   readonly shown: Shown;
   readonly image: string;
-  readonly semantics: string;
+  /** What a screen reader is told. The engine tells the system, and nothing to the page. */
+  readonly semantics: string | undefined;
 }
 
 declare const kgxParity: PageApi;
@@ -65,16 +77,18 @@ declare const kgxParity: PageApi;
 export class ParityPage {
   private readonly page: Page;
   private readonly url: string;
+  private readonly renderer: Renderer;
 
-  private constructor(page: Page, url: string) {
+  private constructor(page: Page, url: string, renderer: Renderer) {
     this.page = page;
     this.url = url;
+    this.renderer = renderer;
   }
 
-  static async open(browser: Browser, url: string): Promise<ParityPage> {
+  static async open(browser: Browser, url: string, renderer: Renderer): Promise<ParityPage> {
     const context = await browser.newContext({
       viewport: { width: 1000, height: 900 },
-      deviceScaleFactor: 2,
+      deviceScaleFactor: SCALE,
       reducedMotion: 'reduce',
       timezoneId: 'UTC',
       locale: 'en-US',
@@ -85,9 +99,16 @@ export class ParityPage {
       const supports = CSS.supports.bind(CSS) as (...query: string[]) => boolean;
       CSS.supports = (...query: string[]) =>
         !query.some((part) => part.startsWith('url(')) && supports(...query);
+      // Chrome says how many pixels of the real screen an element has, and not of the emulated one.
+      Object.defineProperty(ResizeObserverEntry.prototype, 'devicePixelContentBoxSize', {
+        get(this: ResizeObserverEntry) {
+          const { width, height } = this.contentRect;
+          return [{ inlineSize: width * devicePixelRatio, blockSize: height * devicePixelRatio }];
+        },
+      });
     });
     const page = await context.newPage();
-    const parity = new ParityPage(page, url);
+    const parity = new ParityPage(page, url, renderer);
     page.on('pageerror', (error) => (parity.failure ??= error));
     await parity.reload();
     return parity;
@@ -97,32 +118,45 @@ export class ParityPage {
     await this.page.clock.install({ time: NOON });
     await this.page.goto(this.url);
     await this.page.waitForFunction(() => 'kgxParity' in globalThis);
+    if (this.renderer === 'native') await this.page.evaluate(() => kgxParity.start());
+    // Until here time goes on by itself. From here it goes only when `settle` says so.
+    await this.page.clock.pauseAt(new Date(NOON.getTime() + 60_000));
   }
 
   list(): Promise<string[]> {
     return this.page.evaluate(() => kgxParity.list());
   }
 
-  async show(scene: Scene): Promise<void> {
+  async show(scene: Omit<Scene, 'renderer'>): Promise<void> {
     this.failure = undefined;
     // Where the last press was, the pointer would light up whatever comes there now.
     await this.page.mouse.move(0, 899);
     // A specimen with a clock shows the same time on both sides, however long the last ones took.
     await this.page.clock.setSystemTime(NOON);
     await this.page.setViewportSize({ width: Math.max(scene.width, 320), height: 900 });
-    await this.page.evaluate((next) => kgxParity.show(next), scene);
+    await this.page.evaluate((next) => kgxParity.show(next), {
+      ...scene,
+      renderer: this.renderer,
+    });
     await this.settle();
   }
 
+  /** Lets effects, measurements and entrances run, on the page's own clock. */
   private async settle(): Promise<void> {
-    // Effects, measurements and entrances run on the page's own clock.
-    await this.page.clock.runFor(700);
-    // Pictures and fonts load in real time, whatever the page's clock says.
-    await this.page.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
-    });
-    await this.page.clock.runFor(700);
+    const engine = this.renderer === 'native';
+    for (let round = 0; round < (engine ? 2 * ROUNDS : ROUNDS); round++) {
+      // Pictures, fonts, frames of the browser and answers of an observer come in real time.
+      await this.page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(
+          [...document.images].map((image) => image.decode().catch(() => undefined)),
+        );
+      });
+      await this.page.waitForTimeout(FRAME_MS);
+      // The engine paints its whole window for every frame, so it gets a few long ones.
+      if (engine) await this.page.clock.fastForward(STEP_MS / 2);
+      else await this.page.clock.runFor(STEP_MS);
+    }
   }
 
   private failure: Error | undefined;
@@ -142,24 +176,35 @@ export class ParityPage {
 
   /** Presses like a finger at this place. */
   async press({ x, y }: Point): Promise<void> {
-    await this.page.mouse.move(x, y);
-    await this.page.mouse.down();
-    await this.page.clock.runFor(60);
-    await this.page.mouse.up();
-    // A finger that has left does not stay over the button as a mouse would.
-    await this.page.mouse.move(0, 899);
+    if (this.renderer === 'native')
+      await this.page.evaluate(([left, top]) => kgxParity.press(left, top), [x, y] as const);
+    else {
+      await this.page.mouse.move(x, y);
+      await this.page.mouse.down();
+      await this.page.clock.runFor(60);
+      await this.page.mouse.up();
+      // A finger that has left does not stay over the button as a mouse would.
+      await this.page.mouse.move(0, 899);
+    }
     await this.settle();
   }
 
   async capture(whole: boolean): Promise<Capture> {
     // A specimen that threw leaves an empty page, and its picture would be waited for in vain.
     if (this.failure) throw this.failure;
-    const target = whole ? this.page : this.page.locator('#stage');
-    const image = await target.screenshot({ animations: 'disabled', caret: 'hide' });
+    const shown = await this.page.evaluate(() => kgxParity.measure());
+    const engine = this.renderer === 'native';
+    const size = { x: 0, y: 0, width: shown.width, height: Math.max(1, Math.ceil(shown.height)) };
+    const quiet = { animations: 'disabled', caret: 'hide' } as const;
+    const image = whole
+      ? await this.page.screenshot(quiet)
+      : engine
+        ? await this.page.screenshot({ ...quiet, clip: size, fullPage: true })
+        : await this.page.locator('#stage').screenshot(quiet);
     return {
-      shown: await this.page.evaluate(() => kgxParity.measure()),
+      shown,
       image: image.toString('base64'),
-      semantics: await this.page.locator('body').ariaSnapshot(),
+      semantics: engine ? undefined : await this.page.locator('body').ariaSnapshot(),
     };
   }
 }

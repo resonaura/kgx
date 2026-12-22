@@ -14,6 +14,14 @@
         position: relative;
         display: inline-block;
       }
+      #engine {
+        position: absolute;
+        inset: 0 auto auto 0;
+        visibility: hidden;
+      }
+      body[data-renderer='native'] #engine {
+        visibility: visible;
+      }
       /* A phone draws continuous corners itself (`borderCurve`). Its stand-in here cannot. */
       * {
         corner-shape: round !important;
@@ -26,6 +34,7 @@
   </head>
   <body>
     <div id="stage"></div>
+    <div id="engine"></div>
     <script type="module" src="./src/page.tsx"></script>
   </body>
 </html>

@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-/** One specimen of the Studio gallery at a time, drawn by the renderer that the runner asks for. */
+/** One scene at a time, drawn by the renderer that the runner asks for. */
 
-import { createElement, type ReactNode } from 'react';
+import { createElement, Fragment, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import * as ui from '@kgx/ui';
-import { colorToken, insets, pct, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
-import { Box, KgxUiProvider, type AdaptiveFacts } from '@kgx/ui';
+import { colorToken, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { Box, KgxUiProvider, type AdaptiveFacts, type KgxUiProviderProps } from '@kgx/ui';
 import { mizu } from '@kgx/theme-mizu';
 import {
   nativePortal,
@@ -18,8 +18,10 @@ import {
 } from '@kgx/renderer-mobile';
 import { categories } from '../../studio/src/gallery/index.js';
 import type { Specimen } from '../../studio/src/gallery/types.js';
+import { PAGE, startEngine, type Engine } from './engine.js';
 import { parts } from './scenes/index.js';
-import type { PageApi, Shown } from './types.js';
+import type { PageApi, Scene, Shown } from './types.js';
+import './fonts.css';
 
 function Backdrop({ radius, cornerRadius }: NativeBackdropProps): ReactNode {
   return createElement('div', {
@@ -95,54 +97,117 @@ document.addEventListener('mousedown', (event) => {
   if (!field && document.body.dataset.renderer === 'mobile') event.preventDefault();
 });
 
+const element = (id: string): HTMLElement => {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`The page has no #${id}`);
+  return found;
+};
+
+/** The scene as the application of a phone or of a desktop would have it. */
+function scene(
+  { id, width, mode, height = 900 }: Scene,
+  renderer: Partial<KgxUiProviderProps>,
+): ReactNode {
+  const specimen = specimens.get(id);
+  if (!specimen) throw new Error(`No specimen ${id}`);
+  return (
+    <KgxUiProvider
+      design={mizu}
+      mode={mode}
+      viewportWidth={width}
+      viewportHeight={900}
+      viewport={{ reducedMotion: true }}
+      adaptive={facts(width)}
+      {...renderer}
+    >
+      {renderer.contentHost ? (
+        // The root of a window fills it, and what is fixed to the window is placed in the root.
+        <Box style={{ layout: { width: pct(100), height: px(height) } }}>
+          <Box id={PAGE} style={page}>
+            {specimen.render()}
+          </Box>
+        </Box>
+      ) : (
+        <Box style={page}>{specimen.render()}</Box>
+      )}
+    </KgxUiProvider>
+  );
+}
+
+function textsOf(node: Node): Shown['texts'] {
+  const texts: Shown['texts'][number][] = [];
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  for (let each = walker.nextNode(); each; each = walker.nextNode()) {
+    const parent = each.parentElement;
+    // React has a node for each part of `Step {number}`, and they are one text.
+    if (!parent || each.previousSibling instanceof Text) continue;
+    let last = each;
+    while (last.nextSibling instanceof Text) last = last.nextSibling;
+    const range = document.createRange();
+    range.setStartBefore(each);
+    range.setEndAfter(last);
+    const text = range.toString().trim();
+    if (!text || parent.closest('script,style,svg,[aria-hidden="true"]')) continue;
+    if (!parent.checkVisibility({ opacityProperty: true })) continue;
+    const { x, y, width, height } = range.getBoundingClientRect();
+    const box = { x, y, width, height };
+    if (width > 0 && height > 0 && !scrolledAway(box, parent)) texts.push({ text, ...box });
+  }
+  return texts;
+}
+
+/** Whether all of a text is outside of a box that cuts off what does not fit in it. */
+function scrolledAway(text: Omit<Shown['texts'][number], 'text'>, element: Element): boolean {
+  for (let box: Element | null = element; box && box !== document.body; box = box.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(box);
+    const { left, top, right, bottom } = box.getBoundingClientRect();
+    if (overflowX !== 'visible' && (text.x >= right || text.x + text.width <= left)) return true;
+    if (overflowY !== 'visible' && (text.y >= bottom || text.y + text.height <= top)) return true;
+  }
+  return false;
+}
+
+let engine: Engine | undefined;
+let turn = 0;
+
 const api: PageApi = {
   list: () => [...specimens.keys()],
-  show({ id, width, mode, renderer }) {
-    const stage = document.getElementById('stage');
-    const specimen = specimens.get(id);
-    if (!stage || !specimen) throw new Error(`No specimen ${id}`);
+  async start() {
+    engine = await startEngine(element('engine'));
+  },
+  show(next) {
+    const { id, width, renderer, height = 900 } = next;
+    const stage = element('stage');
     root?.unmount();
+    root = undefined;
     stage.replaceChildren();
     stage.style.width = `${width}px`;
-    root = createRoot(stage);
     shown = id;
-    const native = renderer === 'mobile';
     document.body.dataset.renderer = renderer;
-    const environment = facts(width);
-    flushSync(() =>
-      root?.render(
-        <KgxUiProvider
-          design={mizu}
-          mode={mode}
-          viewportWidth={width}
-          viewportHeight={900}
-          viewport={{ reducedMotion: true }}
-          adaptive={environment}
-          {...(native ? { host: REACT_NATIVE_HOST, portal: nativePortal } : {})}
-        >
-          <Box style={page}>{specimen.render()}</Box>
-        </KgxUiProvider>,
-      ),
-    );
+    if (renderer === 'native') {
+      const frame = element('engine');
+      frame.style.width = `${width}px`;
+      frame.style.height = `${height}px`;
+      if (!engine) throw new Error('The engine is not running');
+      // With a key of its own nothing of the scene before it is left, such as an open menu.
+      const { host } = engine;
+      engine.render(<Fragment key={turn++}>{scene(next, { contentHost: host })}</Fragment>);
+      return;
+    }
+    root = createRoot(stage);
+    const views = { host: REACT_NATIVE_HOST, portal: nativePortal };
+    flushSync(() => root?.render(scene(next, renderer === 'mobile' ? views : {})));
   },
   measure(): Shown {
-    const stage = document.getElementById('stage');
-    if (!stage || !root) throw new Error('Nothing is shown');
-    const texts: Shown['texts'][number][] = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const text = node.textContent?.trim();
-      const parent = node.parentElement;
-      if (!text || !parent || parent.closest('script,style,svg,[aria-hidden="true"]')) continue;
-      if (!parent.checkVisibility({ opacityProperty: true })) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const { x, y, width, height } = range.getBoundingClientRect();
-      if (width > 0 && height > 0) texts.push({ text, x, y, width, height });
+    if (document.body.dataset.renderer === 'native' && engine) {
+      const { height, texts } = engine.measure();
+      return { id: shown, width: element('engine').clientWidth, height, texts, components: [] };
     }
-    const { width, height } = stage.getBoundingClientRect();
-    return { id: shown, width, height, texts, components: mounted(root) };
+    if (!root) throw new Error('Nothing is shown');
+    const { width, height } = element('stage').getBoundingClientRect();
+    return { id: shown, width, height, texts: textsOf(document.body), components: mounted(root) };
   },
+  press: (x, y) => engine?.press(x, y),
 };
 
 // It is loaded on the first use, which takes real time that the page's clock does not see.

@@ -1,128 +1,261 @@
 {
-  "inputs-FileInput.390.dark": {
-    "pixels": 0.3166,
+  "inputs-FileInput.mobile.390.dark": {
+    "pixels": 0.3125,
     "height": 21.6,
     "text": 999,
     "semantics": 0,
     "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
   },
-  "inputs-FileInput.900.light": {
-    "pixels": 0.3065,
+  "inputs-FileInput.native.390.dark": {
+    "pixels": 0.0405,
+    "height": 0.1,
+    "text": 0,
+    "semantics": 0,
+    "reason": "The bare control of the platform: a browser writes its own words on it, and the engine gets a button with the name of the field."
+  },
+  "inputs-FileInput.mobile.900.light": {
+    "pixels": 0.2982,
     "height": 21.6,
     "text": 999,
     "semantics": 0,
     "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
   },
-  "navigation-Disclosure.390.dark": {
+  "navigation-TabShell.native.390.dark": {
+    "pixels": 0.0432,
+    "height": 0,
+    "text": 0.3,
+    "semantics": 0,
+    "reason": "The colours of these tiles are outside of sRGB. A browser mixes them as they are and cuts them off after that, which shows as an edge across the tile; the engine cuts them off first."
+  },
+  "navigation-Disclosure.mobile.390.dark": {
     "pixels": 0,
     "height": 0,
     "text": 0,
     "semantics": 2,
     "reason": "A browser has one element for this, which says that it is a group. A phone gets a button that says whether it is open."
   },
-  "navigation-Disclosure.900.light": {
+  "navigation-Disclosure.mobile.900.light": {
     "pixels": 0,
     "height": 0,
     "text": 0,
     "semantics": 2,
     "reason": "A browser has one element for this, which says that it is a group. A phone gets a button that says whether it is open."
   },
-  "forms-controls-InputOTP.390.dark": {
+  "effects-GlassRim-glass-rim-shader-.mobile.900.light": {
+    "pixels": 0.0115,
+    "height": 0,
+    "text": 0,
+    "semantics": 0,
+    "reason": "The canvas of React Native Web lies between two pixels of the screen here, and the bright line of the shader falls on both of them."
+  },
+  "media-Canvas-WebGL2-shader.native.390.dark": {
+    "pixels": 0.2301,
+    "height": 0,
+    "text": 0,
+    "semantics": 0,
+    "reason": "The shader never stands still, and the engine is at another moment of it: its frames are longer."
+  },
+  "forms-controls-InputOTP.mobile.390.dark": {
     "pixels": 0,
     "height": 0,
     "text": 0,
     "semantics": 12,
     "reason": "A place of the code opens the keyboard of the one real field. There is no role for a field on a phone that is not one, so it is a button there."
   },
-  "forms-controls-InputOTP.900.light": {
+  "forms-controls-InputOTP.mobile.900.light": {
     "pixels": 0,
     "height": 0,
     "text": 0,
     "semantics": 12,
     "reason": "A place of the code opens the keyboard of the one real field. There is no role for a field on a phone that is not one, so it is a button there."
   },
-  "dates-colors-Calendar.390.dark": {
-    "pixels": 0.0362,
+  "forms-controls-Picker.native.390.dark": {
+    "pixels": 0.0041,
+    "height": 0,
+    "text": 68,
+    "semantics": 0,
+    "reason": "The engine names the place of a row before it is turned into the drum. The pictures are the same."
+  },
+  "forms-controls-Picker.native.900.light": {
+    "pixels": 0.0016,
+    "height": 0,
+    "text": 68,
+    "semantics": 0,
+    "reason": "The engine names the place of a row before it is turned into the drum. The pictures are the same."
+  },
+  "dates-colors-Calendar.mobile.390.dark": {
+    "pixels": 0.0335,
     "height": 0,
     "text": 89.1,
     "semantics": 0,
     "reason": "In a browser the days do not fill a calendar wider than they need, and on a phone they do. The browser is wrong; the calendar is being reworked."
   },
-  "dates-colors-Calendar.900.light": {
-    "pixels": 0.0189,
+  "dates-colors-Calendar.mobile.900.light": {
+    "pixels": 0.0177,
     "height": 0,
     "text": 562.7,
     "semantics": 0,
     "reason": "In a browser the days do not fill a calendar wider than they need, and on a phone they do. The browser is wrong; the calendar is being reworked."
   },
-  "dates-colors-RangeCalendar.390.dark": {
-    "pixels": 0.0311,
+  "dates-colors-RangeCalendar.mobile.390.dark": {
+    "pixels": 0.0286,
     "height": 0,
     "text": 89.1,
     "semantics": 0,
     "reason": "In a browser the days do not fill a calendar wider than they need, and on a phone they do. The browser is wrong; the calendar is being reworked."
   },
-  "dates-colors-RangeCalendar.900.light": {
-    "pixels": 0.0144,
+  "dates-colors-RangeCalendar.mobile.900.light": {
+    "pixels": 0.0132,
     "height": 0,
     "text": 562.7,
     "semantics": 0,
     "reason": "In a browser the days do not fill a calendar wider than they need, and on a phone they do. The browser is wrong; the calendar is being reworked."
   },
-  "display-feedback-Kbd.390.dark": {
+  "display-feedback-Kbd.mobile.390.dark": {
     "pixels": 0.0003,
     "height": 0,
     "text": 0,
     "semantics": 5,
     "reason": "On a phone the keys of a shortcut are one element with the whole name, so the drawings of the keys are not elements of their own."
   },
-  "display-feedback-Kbd.900.light": {
+  "display-feedback-Kbd.mobile.900.light": {
     "pixels": 0,
     "height": 0,
     "text": 0,
     "semantics": 5,
     "reason": "On a phone the keys of a shortcut are one element with the whole name, so the drawings of the keys are not elements of their own."
   },
-  "parts-forms-CheckboxInput.390.dark": {
-    "pixels": 0.399,
-    "height": 20,
-    "text": 0,
+  "nav-overlays-Sheet-Compound-.native.390.dark.open": {
+    "pixels": 0.0049,
+    "height": 0.2,
+    "text": 4.8,
     "semantics": 0,
-    "reason": "The bare control under a styled one: a browser shows nothing until a component styles it, and a phone draws a box."
+    "reason": "The largest height is a part of a box that has no height of its own. A browser then has no limit, and the engine takes a part of what came out."
   },
-  "parts-forms-CheckboxInput.900.light": {
-    "pixels": 0.3908,
-    "height": 20,
-    "text": 0,
+  "nav-overlays-Sheet-Compound-.native.900.light.open": {
+    "pixels": 0.0011,
+    "height": 0.1,
+    "text": 3.3,
     "semantics": 0,
-    "reason": "The bare control under a styled one: a browser shows nothing until a component styles it, and a phone draws a box."
+    "reason": "The largest height is a part of a box that has no height of its own. A browser then has no limit, and the engine takes a part of what came out."
   },
-  "parts-forms-DropZone-with-the-picker-of-the-platform.390.dark": {
-    "pixels": 0.3156,
-    "height": 21.6,
-    "text": 999,
-    "semantics": 2,
-    "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
+  "data-views-Agenda.native.390.dark": {
+    "pixels": 0.006,
+    "height": 0,
+    "text": 6.3,
+    "semantics": 0,
+    "reason": "The engine names the place of an hour before it is moved up by half its height. The pictures are the same."
   },
-  "parts-forms-DropZone-with-the-picker-of-the-platform.900.light": {
-    "pixels": 0.306,
-    "height": 21.6,
-    "text": 999,
-    "semantics": 2,
-    "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
-  },
-  "parts-forms-DropZone-parts.390.dark": {
+  "data-views-Agenda.native.900.light": {
     "pixels": 0.0039,
     "height": 0,
-    "text": 0,
-    "semantics": 2,
-    "reason": "The invisible picker over the button: a browser names it itself, in its own words."
+    "text": 6.3,
+    "semantics": 0,
+    "reason": "The engine names the place of an hour before it is moved up by half its height. The pictures are the same."
   },
-  "parts-forms-DropZone-parts.900.light": {
-    "pixels": 0.0006,
+  "ai-components-ChatLoader.native.390.dark": {
+    "pixels": 0.0438,
+    "height": 0.2,
+    "text": 0.4,
+    "semantics": 0,
+    "reason": "The dots never stand still, and the engine is at another moment of them: its frames are longer."
+  },
+  "ai-components-CodeBlock.native.390.dark": {
+    "pixels": 0.0287,
+    "height": 0.8,
+    "text": 5.4,
+    "semantics": 0,
+    "reason": "Each coloured piece of a line is a box of whole pixels of the screen, so a long line is some pixels longer."
+  },
+  "ai-components-CodeBlock.native.900.light": {
+    "pixels": 0.016,
+    "height": 0.8,
+    "text": 5.4,
+    "semantics": 0,
+    "reason": "Each coloured piece of a line is a box of whole pixels of the screen, so a long line is some pixels longer."
+  },
+  "ai-components-Markdown.mobile.390.dark": {
+    "pixels": 0.0189,
+    "height": 1,
+    "text": 1,
+    "semantics": 0,
+    "reason": "A piece of code among words is a view in React Native. It stands on the line as a whole, which is a pixel higher for it."
+  },
+  "ai-components-Markdown.mobile.900.light": {
+    "pixels": 0.0137,
+    "height": 1,
+    "text": 1,
+    "semantics": 0,
+    "reason": "A piece of code among words is a view in React Native. It stands on the line as a whole, which is a pixel higher for it."
+  },
+  "parts-forms-CheckboxInput.mobile.390.dark": {
+    "pixels": 0.3988,
+    "height": 20,
+    "text": 0,
+    "semantics": 0,
+    "reason": "The bare control under a styled one: a browser shows nothing until a component styles it, and a phone draws a box."
+  },
+  "parts-forms-CheckboxInput.native.390.dark": {
+    "pixels": 0.4196,
+    "height": 22.5,
+    "text": 0,
+    "semantics": 0,
+    "reason": "The bare control has no look of its own in a browser once its appearance is reset. The engine gets the box of the kit."
+  },
+  "parts-forms-CheckboxInput.mobile.900.light": {
+    "pixels": 0.3907,
+    "height": 20,
+    "text": 0,
+    "semantics": 0,
+    "reason": "The bare control under a styled one: a browser shows nothing until a component styles it, and a phone draws a box."
+  },
+  "parts-forms-CheckboxInput.native.900.light": {
+    "pixels": 0.4188,
+    "height": 22.5,
+    "text": 0,
+    "semantics": 0,
+    "reason": "The bare control has no look of its own in a browser once its appearance is reset. The engine gets the box of the kit."
+  },
+  "parts-forms-DropZone-with-the-picker-of-the-platform.mobile.390.dark": {
+    "pixels": 0.3116,
+    "height": 21.6,
+    "text": 999,
+    "semantics": 2,
+    "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
+  },
+  "parts-forms-DropZone-with-the-picker-of-the-platform.mobile.900.light": {
+    "pixels": 0.2979,
+    "height": 21.6,
+    "text": 999,
+    "semantics": 2,
+    "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
+  },
+  "parts-forms-DropZone-parts.mobile.390.dark": {
+    "pixels": 0,
     "height": 0,
     "text": 0,
     "semantics": 2,
     "reason": "The invisible picker over the button: a browser names it itself, in its own words."
+  },
+  "parts-forms-DropZone-parts.mobile.900.light": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 2,
+    "reason": "The invisible picker over the button: a browser names it itself, in its own words."
+  },
+  "parts-overlays-Opened-KgxDialog.native.900.light": {
+    "pixels": 0.1406,
+    "height": 0,
+    "text": 0.4,
+    "semantics": 0,
+    "reason": "The blur behind the layer takes in what is around the scene, which is a page here and an empty window there."
+  },
+  "parts-overlays-Opened-overlay-of-the-kit.native.900.light": {
+    "pixels": 0.1406,
+    "height": 0,
+    "text": 0.3,
+    "semantics": 0,
+    "reason": "The blur behind the layer takes in what is around the scene, which is a page here and an empty window there."
   }
 }

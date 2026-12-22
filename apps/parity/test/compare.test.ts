@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { describe, expect, it } from 'vitest';
-import { passes, semanticDifference, textOffset } from '../src/compare.ts';
+import { compareTexts, passes, semanticDifference } from '../src/compare.ts';
 import { comparePixels, type Picture } from '../src/pixels.ts';
 import { decodePng, encodePng } from '../src/png.ts';
 import { report } from '../src/report.ts';
@@ -26,12 +26,34 @@ function picture(width: number, height: number, white: readonly (readonly [numbe
 describe('places of texts', () => {
   it('matches equal words by where they are, in whatever order the page has them', () => {
     const expected = [text('Apple', 10, 10), text('Apple', 10, 60)];
-    expect(textOffset(expected, [text('Apple', 10, 61), text('Apple', 10, 10)])).toBe(1);
+    expect(compareTexts(expected, [text('Apple', 10, 61), text('Apple', 10, 10)]).offset).toBe(1);
+  });
+
+  it('takes a box for its letters when they begin, end or are in the middle of it', () => {
+    const box = { ...text('Save', 0, 0), width: 200, height: 20 };
+    const centred = { ...text('Save', 80, 2) };
+    expect(compareTexts([centred], [box], true).offset).toBe(0);
+    expect(compareTexts([centred], [box]).offset).toBe(80);
+  });
+
+  it('finds words that the engine laid out one by one, in capitals and over two lines', () => {
+    const passed = { ...text('Passed with 0 errors.', 10, 10), width: 90, height: 40 };
+    const words = [
+      text('Passed ', 10, 10),
+      text('WITH ', 60, 10),
+      text('0 ', 60, 10),
+      text('errors.', 10, 34),
+    ];
+    expect(compareTexts([passed], words, true).offset).toBe(0);
+    expect(compareTexts([passed], words).offset).toBe(999);
   });
 
   it('does not forgive a text that only one side has', () => {
-    expect(textOffset([text('Save', 0, 0)], [])).toBe(999);
-    expect(textOffset([], [text('Save', 0, 0)])).toBe(999);
+    expect(compareTexts([text('Save', 0, 0)], [])).toEqual({
+      offset: 999,
+      lines: ['- text "Save"'],
+    });
+    expect(compareTexts([], [text('Save', 0, 0)]).offset).toBe(999);
   });
 });
 
@@ -81,9 +103,15 @@ describe('what a screen reader says', () => {
 describe('a run', () => {
   const same = { pixels: 0, height: 0, text: 0, semantics: 0 };
   const moved = { ...same, height: 12 };
-  const scene = { id: 'forms/Input', width: 390, mode: 'dark', state: 'rest' } as const;
-  const name = 'forms-Input.390.dark';
-  const run = (found: Partial<Result>, known: Record<string, Known> = {}) =>
+  const scene = {
+    renderer: 'mobile',
+    id: 'forms/Input',
+    width: 390,
+    mode: 'dark',
+    state: 'rest',
+  } as const;
+  const name = 'forms-Input.mobile.390.dark';
+  const run = (found: Pick<Result, 'difference' | 'error'>, known: Record<string, Known> = {}) =>
     report([{ ...scene, ...found }], known);
 
   it('passes what is the same, and what is known with a reason and no worse', () => {

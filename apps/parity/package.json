@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Renders every Studio specimen with two renderers and compares them.",
+  "description": "Renders every Studio specimen with all renderers and compares them.",
   "scripts": {
     "compare": "node src/run.ts",
     "typecheck": "tsc -p tsconfig.json"
@@ -12,7 +12,10 @@
   "dependencies": {
     "@kgx/host": "workspace:*",
     "@kgx/ir": "workspace:*",
+    "@kgx/react": "workspace:*",
+    "@kgx/renderer-canvas": "workspace:*",
     "@kgx/renderer-mobile": "workspace:*",
+    "@kgx/renderer-native": "workspace:*",
     "@kgx/theme-mizu": "workspace:*",
     "@kgx/ui": "workspace:*",
     "react": "^19.3.1",

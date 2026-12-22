@@ -83,7 +83,7 @@ jobs:
 
   parity:
     needs: wasm
-    name: React Native views compared with the browser's
+    name: React Native views and the engine compared with the browser
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1

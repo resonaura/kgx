@@ -43,7 +43,8 @@ export function writeCoverage(seen: ReadonlySet<string>, summary: Summary): void
 
 Written by \`pnpm parity\`; do not edit. Scenes are specimens of the Studio gallery at 390 pixels
 in dark and at 900 in light, at rest and with their first menu or dialog open. The browser
-renderer is the reference. The other side is the React Native renderer over react-native-web.
+renderer is the reference. Compared with it are the React Native renderer over react-native-web,
+and KGX Native: the engine itself, compiled to WebAssembly, with its own layout, text and shaders.
 
 - Scenes: ${summary.scenes}. The same: ${summary.same}. Known to differ: ${summary.different}. Broken: ${summary.broken}.
 - Components of \`@kgx/ui\`: ${all.length}. Drawn by a scene: ${drawn.length}.

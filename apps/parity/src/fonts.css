@@ -1,0 +1,24 @@
+/*
+ * The fonts that the engine carries, under the names that the themes ask for first. So all
+ * renderers measure the same letters, on every machine that runs this.
+ */
+@font-face {
+  font-family: '-apple-system';
+  font-weight: 400;
+  src: url('../../../crates/engine/runtime/assets/fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf');
+}
+@font-face {
+  font-family: '-apple-system';
+  font-weight: 600;
+  src: url('../../../crates/engine/runtime/assets/fonts/ibm-plex-sans/IBMPlexSans-SemiBold.ttf');
+}
+@font-face {
+  font-family: 'SF Mono';
+  font-weight: 400;
+  src: url('../../../crates/engine/runtime/assets/fonts/lilex/Lilex-Regular.ttf');
+}
+@font-face {
+  font-family: 'SF Mono';
+  font-weight: 700;
+  src: url('../../../crates/engine/runtime/assets/fonts/lilex/Lilex-Bold.ttf');
+}

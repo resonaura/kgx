@@ -1,12 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-export type Renderer = 'dom' | 'mobile';
+/** The browser, which the others are compared with, React Native's views, and KGX's own engine. */
+export type Renderer = 'dom' | 'mobile' | 'native';
 
 export interface Scene {
   readonly id: string;
   readonly width: number;
   readonly mode: 'light' | 'dark';
   readonly renderer: Renderer;
+  /** How high the window of the engine is, which cannot show more than fits in it. */
+  readonly height?: number;
 }
 
 export interface TextBox {
@@ -29,8 +32,12 @@ export interface Shown {
 /** What the page offers the runner, as `globalThis.kgxParity`. */
 export interface PageApi {
   list(): string[];
+  /** Starts the engine, which takes time that a clock standing still does not give. */
+  start(): Promise<void>;
   show(scene: Scene): void;
   measure(): Shown;
+  /** A finger on the engine's canvas, whose elements the page does not know. */
+  press(x: number, y: number): void;
 }
 
 export interface Difference {
@@ -50,6 +57,7 @@ export interface Known extends Difference {
 }
 
 export interface Result {
+  readonly renderer: Exclude<Renderer, 'dom'>;
   readonly id: string;
   readonly width: number;
   readonly mode: Scene['mode'];
