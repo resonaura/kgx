@@ -10,8 +10,8 @@ use crate::Inspector;
 use crate::profiler;
 use crate::{
     Action, AnyDrag, AnyElement, AnyImageCache, AnyTooltip, AnyView, App, AppContext, Arena, Asset,
-    AsyncWindowContext, AtlasTile, AvailableSpace, Backdrop, Background, BorderStyle, Bounds,
-    BoxShadow, Capslock, Context, Corners, CursorHideMode, CursorStyle, Decorations, DevicePixels,
+    AsyncWindowContext, AtlasTile, AvailableSpace, Backdrop, BackdropTone, Background,
+    BorderStyle, Bounds, BoxShadow, Capslock, Context, Corners, CursorHideMode, CursorStyle, Decorations, DevicePixels,
     DispatchActionListener, DispatchNodeId, DispatchTree, DisplayId, Edges, Effect, Entity,
     EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId,
     GpuSpecs, Hsla, InputHandler, IsZero, KeyBinding, KeyContext, KeyDownEvent, KeyEvent,
@@ -5258,11 +5258,12 @@ impl Window {
         corner_radii: Corners<Pixels>,
         corner_smoothing: f32,
         blur: Pixels,
+        tone: BackdropTone,
     ) {
         self.invalidator.debug_assert_paint();
 
         let opacity = self.element_opacity();
-        if blur <= Pixels::ZERO || opacity <= 0.0 {
+        if (blur <= Pixels::ZERO && tone == BackdropTone::default()) || opacity <= 0.0 {
             return;
         }
 
@@ -5279,11 +5280,12 @@ impl Window {
         self.next_frame.scene.insert_primitive(Backdrop {
             order: 0,
             corner_smoothing,
-            blur: blur.0 * scale_factor,
+            blur: blur.0.max(0.0) * scale_factor,
             opacity,
             bounds,
             content_mask,
             corner_radii: corner_radii.scale(scale_factor),
+            tone,
         });
     }
 

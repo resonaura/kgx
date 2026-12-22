@@ -1462,6 +1462,9 @@ impl Scene {
                 b.order.hash(&mut hasher);
                 hash_f32(&mut hasher, b.corner_smoothing);
                 hash_f32(&mut hasher, b.blur);
+                hash_f32(&mut hasher, b.tone.saturation);
+                hash_f32(&mut hasher, b.tone.brightness);
+                hash_f32(&mut hasher, b.tone.contrast);
                 hash_f32(&mut hasher, b.opacity);
                 hash_bounds_sp(&mut hasher, b.bounds);
                 hash_bounds_sp(&mut hasher, b.content_mask.bounds);
@@ -2443,6 +2446,37 @@ mod layer_filter_tests {
     }
 
     #[test]
+    fn a_batch_of_backdrops_has_one_blur_and_none_behind_another() {
+        let mask = ContentMask {
+            bounds: rect(0.0, 0.0, 1000.0, 800.0),
+        };
+        let batches = |backdrops: &[(f32, Bounds<ScaledPixels>)]| {
+            let mut scene = Scene::default();
+            for (blur, bounds) in backdrops {
+                scene.insert_primitive(Backdrop {
+                    blur: *blur,
+                    opacity: 1.0,
+                    bounds: *bounds,
+                    content_mask: mask,
+                    ..Default::default()
+                });
+            }
+            scene.finish();
+            scene
+                .batches()
+                .map(|batch| match batch {
+                    PrimitiveBatch::Backdrops(range) => range.len(),
+                    _ => 0,
+                })
+                .collect::<Vec<_>>()
+        };
+        let (left, right) = (rect(0.0, 0.0, 100.0, 100.0), rect(200.0, 0.0, 100.0, 100.0));
+        assert_eq!(batches(&[(8.0, left), (8.0, right)]), [2]);
+        assert_eq!(batches(&[(8.0, left), (20.0, right)]), [1, 1]);
+        assert_eq!(batches(&[(8.0, left), (8.0, rect(50.0, 50.0, 100.0, 100.0))]), [1, 1]);
+    }
+
+    #[test]
     fn backdrop_underneath_digest_tracks_only_overlapping_lower_primitives() {
         crate::set_incremental_rendering_enabled(Some(true));
         let vp_mask = ContentMask {
@@ -2833,12 +2867,15 @@ impl<'a> Iterator for BatchIterator<'a> {
             PrimitiveKind::Backdrop => {
                 let backdrops_start = self.backdrops_start;
                 let mut backdrops_end = backdrops_start + 1;
-                self.backdrops_iter.next();
-                while self
-                    .backdrops_iter
-                    .next_if(|backdrop| (backdrop.order, batch_kind) < max_order_and_kind)
-                    .is_some()
-                {
+                let first = self.backdrops_iter.next().copied().unwrap_or_default();
+                // A batch is blurred once, so all of it has one blur and none of it is behind another.
+                let mut batch = vec![first.bounds];
+                while let Some(backdrop) = self.backdrops_iter.next_if(|backdrop| {
+                    (backdrop.order, batch_kind) < max_order_and_kind
+                        && backdrop.blur.to_bits() == first.blur.to_bits()
+                        && !batch.iter().any(|bounds| bounds.intersects(&backdrop.bounds))
+                }) {
+                    batch.push(backdrop.bounds);
                     backdrops_end += 1;
                 }
                 self.backdrops_start = backdrops_end;
@@ -3067,6 +3104,31 @@ impl PrimitiveBatch {
     }
 }
 
+/// What happens to the colours of a blurred backdrop, as in CSS. One leaves them as they are.
+#[derive(Debug, Copy, Clone, PartialEq, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[repr(C)]
+pub struct BackdropTone {
+    /// Zero is grey, and more than one is more colourful.
+    pub saturation: f32,
+    /// How much light there is.
+    pub brightness: f32,
+    /// How far colours are from the middle grey.
+    pub contrast: f32,
+    /// Keeps the size a multiple of what every shading language aligns to.
+    pub pad: f32,
+}
+
+impl Default for BackdropTone {
+    fn default() -> Self {
+        Self {
+            saturation: 1.0,
+            brightness: 1.0,
+            contrast: 1.0,
+            pad: 0.0,
+        }
+    }
+}
+
 #[derive(Default, Debug, Copy, Clone)]
 #[repr(C)]
 #[expect(missing_docs)]
@@ -3081,6 +3143,7 @@ pub struct Backdrop {
     pub bounds: Bounds<ScaledPixels>,
     pub content_mask: ContentMask<ScaledPixels>,
     pub corner_radii: Corners<ScaledPixels>,
+    pub tone: BackdropTone,
 }
 
 impl From<Backdrop> for Primitive {

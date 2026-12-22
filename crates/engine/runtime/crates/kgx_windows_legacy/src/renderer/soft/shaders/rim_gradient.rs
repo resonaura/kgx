@@ -10,7 +10,7 @@
 
 use kgx::ShaderQuad;
 
-use crate::renderer::shaders::GlassRimMotion;
+use crate::renderer::shaders::{GlassRimMotion, gradient_radii};
 use crate::renderer::soft::color::{oklab_to_srgb, srgb_to_oklab};
 
 use super::{
@@ -26,6 +26,7 @@ pub(super) struct GradientPrep {
     dy: f32,
     inv_denom: f32,
     use_oklab: bool,
+    radii: [f32; 2],
     oklab_stops: [[f32; 3]; 4],
 }
 
@@ -52,6 +53,7 @@ impl GradientPrep {
             dy,
             inv_denom,
             use_oklab,
+            radii: gradient_radii(quad),
             oklab_stops,
         }
     }
@@ -100,12 +102,11 @@ pub(super) fn shade_gradient(
     let stop_count = quad.params[6];
     let cx = quad.params[8];
     let cy = quad.params[9];
-    let rx = quad.params[10].max(1e-4);
-    let ry = quad.params[11].max(1e-4);
+    let [rx, ry] = prep.radii;
 
     let t = if mode < 0.5 {
         (((uv_x - 0.5) * prep.dx + (uv_y - 0.5) * prep.dy) * prep.inv_denom + 0.5).clamp(0.0, 1.0)
-    } else if mode < 1.5 {
+    } else if mode < 1.5 || mode > 2.5 {
         hypot2((uv_x - cx) / rx, (uv_y - cy) / ry).clamp(0.0, 1.0)
     } else {
         let angle = (uv_x - cx).atan2(-(uv_y - cy)) - angle_rad;

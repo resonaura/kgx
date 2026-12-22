@@ -25,6 +25,9 @@ fn shade(input: ShaderInput) -> vec4<f32> {
         t = clamp(dot(input.position - input.size * 0.5, dir) / denom + 0.5, 0.0, 1.0);
     } else if mode < 1.5 {
         t = clamp(length((input.uv - center) / radii), 0.0, 1.0);
+    } else if mode > 2.5 {
+        let corner = max(center, vec2<f32>(1.0) - center) * input.size;
+        t = clamp(length((input.uv - center) * input.size) / max(length(corner), 1e-4), 0.0, 1.0);
     } else {
         let delta = input.uv - center;
         let angle = atan2(delta.x, -delta.y) - angle_rad;

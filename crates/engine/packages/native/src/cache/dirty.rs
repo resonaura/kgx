@@ -123,6 +123,7 @@ fn layout_fields_differ(a: &StyleDesc, b: &StyleDesc) -> bool {
 
 fn backdrop_fields_differ(a: &StyleDesc, b: &StyleDesc) -> bool {
     a.backdrop_blur != b.backdrop_blur
+        || a.backdrop_tone != b.backdrop_tone
         || a.liquid_glass != b.liquid_glass
         || a.blur != b.blur
         || a.mask != b.mask

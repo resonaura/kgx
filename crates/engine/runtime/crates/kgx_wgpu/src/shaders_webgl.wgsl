@@ -227,7 +227,7 @@ fn read_vec4_f32(cursor: ptr<function, InstanceCursor>) -> vec4<f32> {
 }
 
 fn load_backdrop(instance_id: u32) -> Backdrop {
-    var cursor = instance_cursor(instance_id * 16u);
+    var cursor = instance_cursor(instance_id * 20u);
     return Backdrop(
         read_word(&cursor),
         read_f32(&cursor),
@@ -236,6 +236,10 @@ fn load_backdrop(instance_id: u32) -> Backdrop {
         read_bounds(&cursor),
         read_bounds(&cursor),
         read_corners(&cursor),
+        read_f32(&cursor),
+        read_f32(&cursor),
+        read_f32(&cursor),
+        read_f32(&cursor),
     );
 }
 

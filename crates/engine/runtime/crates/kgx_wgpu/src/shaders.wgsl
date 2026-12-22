@@ -1418,6 +1418,21 @@ struct Backdrop {
     bounds: Bounds,
     content_mask: Bounds,
     corner_radii: Corners,
+    saturation: f32,
+    brightness: f32,
+    contrast: f32,
+    pad: f32,
+}
+
+// Colours of a premultiplied sample after CSS' saturate(), brightness() and contrast(), which
+// keep to what can be shown one after another.
+fn backdrop_tone(sampled: vec4<f32>, saturation: f32, brightness: f32, contrast: f32) -> vec4<f32> {
+    let most = vec3<f32>(sampled.a);
+    let grey = vec3<f32>(dot(sampled.rgb, vec3<f32>(0.2126, 0.7152, 0.0722)));
+    var color = clamp(mix(grey, sampled.rgb, saturation), vec3<f32>(0.0), most);
+    color = clamp(color * brightness, vec3<f32>(0.0), most);
+    color = clamp((color - most * 0.5) * contrast + most * 0.5, vec3<f32>(0.0), most);
+    return vec4<f32>(color, sampled.a);
 }
 
 struct BackdropVarying {
@@ -1459,7 +1474,8 @@ fn fs_backdrop(input: BackdropVarying) -> @location(0) vec4<f32> {
     let distance = quad_sdf(position, backdrop.bounds, backdrop.corner_radii, backdrop.corner_smoothing);
     let coverage = saturate(0.5 - distance);
 
-    return sampled * coverage * backdrop.opacity;
+    let toned = backdrop_tone(sampled, backdrop.saturation, backdrop.brightness, backdrop.contrast);
+    return toned * coverage * backdrop.opacity;
 }
 
 /// The hole the blurred copy lands in: alpha alone, blended so the destination keeps `1 - k`

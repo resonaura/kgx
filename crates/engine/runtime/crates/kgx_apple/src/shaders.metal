@@ -1397,6 +1397,17 @@ vertex BackdropVertexOutput backdrop_vertex(
 // covers; over a see-through window they are not, and laying it over left `a + a(1 - a)`
 // where the window asked for `a`. The mix is two draws over one instance buffer:
 // `backdrop_punch_fragment` for `dst *= (1 - k)`, then this one, added on top.
+// Colours of a premultiplied sample after CSS' saturate(), brightness() and contrast(), which
+// keep to what can be shown one after another.
+float4 backdrop_tone(float4 sampled, float saturation, float brightness, float contrast) {
+  float3 most = float3(sampled.a);
+  float3 grey = float3(dot(sampled.rgb, float3(0.2126, 0.7152, 0.0722)));
+  float3 color = clamp(mix(grey, sampled.rgb, saturation), float3(0.0), most);
+  color = clamp(color * brightness, float3(0.0), most);
+  color = clamp((color - most * 0.5) * contrast + most * 0.5, float3(0.0), most);
+  return float4(color, sampled.a);
+}
+
 fragment float4 backdrop_fragment(
     BackdropFragmentInput input [[stage_in]],
     constant Backdrop *backdrops [[buffer(FilterInputIndex_Backdrops)]],
@@ -1412,7 +1423,9 @@ fragment float4 backdrop_fragment(
   float distance = quad_sdf(position, backdrop.bounds, backdrop.corner_radii, backdrop.corner_smoothing);
   float coverage = saturate(0.5 - distance);
 
-  return sampled * coverage * backdrop.opacity;
+  float4 toned = backdrop_tone(sampled, backdrop.tone.saturation, backdrop.tone.brightness,
+                               backdrop.tone.contrast);
+  return toned * coverage * backdrop.opacity;
 }
 
 // The hole the blurred copy lands in: alpha alone, blended so what it covers keeps `1 - k` of

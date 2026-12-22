@@ -10,7 +10,7 @@
 
 #![allow(dead_code)]
 
-use super::asm::{MASK_ALL, MASK_W, MASK_X, MASK_XY, MASK_Y, MASK_Z, MASK_ZW, ShaderAsm, ShaderProfile, c, o_c0, r, rd, s, swiz};
+use super::asm::{MASK_ALL, MASK_W, MASK_X, MASK_XY, MASK_XYZ, MASK_Y, MASK_Z, MASK_ZW, ShaderAsm, ShaderProfile, c, o_c0, r, rd, s, swiz};
 use super::shaders_prim::emit_rounded_rect_sdf;
 
 /// 5-tap Dual-Kawase downsample blur (`c0 = (du, dv, 0, 0)` where `du = offset / src_w`).
@@ -80,7 +80,8 @@ pub(crate) fn build_ps_kawase_up(profile: ShaderProfile) -> Vec<u32> {
     a.finish()
 }
 
-/// Blurred backdrop composite with rounded-rect SDF clip (`ps_2_0` / `ps_3_0`).
+/// Blurred backdrop composite with rounded-rect SDF clip (`ps_2_0` / `ps_3_0`). The colour of the
+/// quad is `(saturation, brightness, contrast, opacity)`, as in CSS.
 pub(crate) fn build_ps_backdrop(profile: ShaderProfile) -> Vec<u32> {
     let mut a = ShaderAsm::new(profile);
     for slot in [0, 1, 2, 4] {
@@ -88,11 +89,17 @@ pub(crate) fn build_ps_backdrop(profile: ShaderProfile) -> Vec<u32> {
     }
     a.dcl_2d(0);
     a.def(30, 0.5, 0.0, 1.0, 1e-4);
+    a.def(29, 0.2126, 0.7152, 0.0722, 0.0);
     let t0 = a.ps_in(0);
     let t1 = a.ps_in(1);
     let t2 = a.ps_in(2);
     let t4 = a.ps_in(4);
     a.texld(rd(6, MASK_ALL), t1, s(0));
+    a.dp3(rd(7, MASK_W), r(6), c(29));
+    a.lrp(rd(7, MASK_XYZ).sat(), t2.x(), r(6), r(7).w());
+    a.mul(rd(7, MASK_XYZ).sat(), r(7), t2.y());
+    a.sub(rd(7, MASK_XYZ), r(7), c(30).x());
+    a.mad(rd(6, MASK_XYZ).sat(), r(7), t2.z(), c(30).x());
     emit_rounded_rect_sdf(&mut a, t0, t1, t4, c(30), 5);
     a.sub(rd(5, MASK_Y).sat(), c(30).x(), r(5).x());
     a.mul(rd(6, MASK_W).sat(), t2.w(), r(5).y());

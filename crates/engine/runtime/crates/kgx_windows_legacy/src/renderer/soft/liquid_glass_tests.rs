@@ -386,6 +386,7 @@ fn backdrop_primitive_and_layer_effect_corner_clip_work() {
         },
         content_mask: full_mask(120.0, 80.0),
         corner_radii: Corners::all(ScaledPixels(12.0)),
+        tone: Default::default(),
     });
 
     // LayerEffect with rounded corner clip containing an unrounded bright cyan quad

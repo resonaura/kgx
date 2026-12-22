@@ -155,8 +155,11 @@ export interface RadialGradientBackground {
   stops: LinearGradientStop[]
   centerX?: number
   centerY?: number
+  /** Parts of the width and of the height. */
   radiusX?: number
   radiusY?: number
+  /** `circle` reaches to the farthest corner, whatever the shape of the box and the radii. */
+  shape?: "circle" | "ellipse"
   colorSpace?: "srgb" | "oklab"
 }
 
@@ -421,6 +424,8 @@ export interface StyleDesc extends StyleEffects {
   glow?: GlowDesc
   blur?: number
   backdropBlur?: number
+  /** Colours of what is behind, as in CSS `saturate()`, `brightness()` and `contrast()`. */
+  backdropTone?: { saturation?: number; brightness?: number; contrast?: number }
   transform?: TransformDesc
   transformOrigin?: TransformOriginDesc
   mask?: MaskDesc

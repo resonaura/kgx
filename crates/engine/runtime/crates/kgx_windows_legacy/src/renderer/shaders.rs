@@ -127,6 +127,21 @@ fn kf2(a: f32, b: f32, t: f32, ta: f32, tb: f32) -> f32 {
     a + (b - a) * u
 }
 
+/// The radii of a radial gradient in parts of the box. A circle (mode 3) reaches to the farthest
+/// corner in pixels, so its two parts differ in a box that is not square.
+pub(crate) fn gradient_radii(quad: &ShaderQuad) -> [f32; 2] {
+    if quad.params[4] <= 2.5 {
+        return [quad.params[10].max(1e-4), quad.params[11].max(1e-4)];
+    }
+    let (width, height) = (quad.bounds.size.width.0, quad.bounds.size.height.0);
+    let far = |center: f32| center.max(1.0 - center);
+    let radius = (far(quad.params[8]) * width).hypot(far(quad.params[9]) * height);
+    [
+        (radius / width.max(1e-4)).max(1e-4),
+        (radius / height.max(1e-4)).max(1e-4),
+    ]
+}
+
 pub(crate) fn eval_glass_rim_motion(quad: &ShaderQuad) -> GlassRimMotion {
     let mode = quad.params[5].round() as i32;
     let motion_id = quad.params[6].round() as i32;

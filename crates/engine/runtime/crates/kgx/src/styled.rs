@@ -633,6 +633,12 @@ pub trait Styled: Sized {
         self
     }
 
+    /// Changes the colours of whatever is painted behind this element.
+    fn backdrop_tone(mut self, tone: crate::BackdropTone) -> Self {
+        self.style().backdrop_tone = Some(tone);
+        self
+    }
+
     /// Sets the font weight of this element
     ///
     /// This value cascades to its child elements.

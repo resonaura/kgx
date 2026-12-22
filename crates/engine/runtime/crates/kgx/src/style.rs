@@ -5,8 +5,8 @@ use std::{
 };
 
 use crate::{
-    AbsoluteLength, App, Background, BackgroundTag, BorderStyle, Bounds, ContentMask, Corners,
-    CornersRefinement, CursorStyle, DefiniteLength, DevicePixels, Edges, EdgesRefinement, Font,
+    AbsoluteLength, App, BackdropTone, Background, BackgroundTag, BorderStyle, Bounds, ContentMask,
+    Corners, CornersRefinement, CursorStyle, DefiniteLength, DevicePixels, Edges, EdgesRefinement, Font,
     FontFallbacks, FontFeatures, FontStyle, FontWeight, GridLocation, Hsla, Length, Pixels, Point,
     PointRefinement, Rgba, SharedString, Size, SizeRefinement, Styled, TextRun, Window, black, phi,
     point, px, quad, rems, size,
@@ -311,6 +311,9 @@ pub struct Style {
 
     /// Blur whatever is painted behind this element
     pub backdrop_blur: Option<Pixels>,
+
+    /// Change the colours of what is painted behind this element
+    pub backdrop_tone: Option<BackdropTone>,
 
     /// Draw this element and its subtree offscreen, and put the result through these effects
     pub filter: LayerFilter,
@@ -1025,8 +1028,10 @@ impl Style {
 
         window.paint_drop_shadows(bounds, corner_radii, smoothing, &box_shadow);
 
-        if let Some(blur) = self.backdrop_blur {
-            window.paint_backdrop(bounds, corner_radii, smoothing, blur);
+        if self.backdrop_blur.is_some() || self.backdrop_tone.is_some() {
+            let blur = self.backdrop_blur.unwrap_or(px(0.));
+            let tone = self.backdrop_tone.unwrap_or_default();
+            window.paint_backdrop(bounds, corner_radii, smoothing, blur, tone);
         }
 
         let background_color = self.background.as_ref().and_then(Fill::color);
@@ -1185,6 +1190,7 @@ impl Default for Style {
             shadow_pulse: None,
             border_colors: None,
             backdrop_blur: None,
+            backdrop_tone: None,
             filter: LayerFilter::default(),
             scroll_fade: None,
             outline: None,

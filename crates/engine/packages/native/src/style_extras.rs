@@ -2,6 +2,7 @@
 //! border colours and inherited text shadows.
 
 use crate::color::parse_color_rgba;
+use crate::compositor::shadow_deviation;
 use crate::style::StyleDesc;
 
 /// Per-side colours when any `border*Color` longhand is set. A side left out takes
@@ -45,7 +46,7 @@ pub(crate) fn text_shadows(style: &StyleDesc) -> Option<Vec<kgx::TextShadow>> {
                         kgx::px(shadow.offset_x as f32),
                         kgx::px(shadow.offset_y as f32),
                     ),
-                    blur_radius: kgx::px(shadow.blur_radius.max(0.0) as f32),
+                    blur_radius: shadow_deviation(shadow.blur_radius),
                 })
             })
             .collect(),

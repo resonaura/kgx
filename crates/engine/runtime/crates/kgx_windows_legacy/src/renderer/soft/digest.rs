@@ -174,6 +174,9 @@ pub(crate) fn compute_scene_signature(
         h.mix_u32(b.order);
         h.mix_f32(b.corner_smoothing);
         h.mix_f32(b.blur);
+        h.mix_f32(b.tone.saturation);
+        h.mix_f32(b.tone.brightness);
+        h.mix_f32(b.tone.contrast);
         h.mix_f32(b.opacity);
         h.mix_bounds(b.bounds);
         h.mix_bounds(b.content_mask.bounds);

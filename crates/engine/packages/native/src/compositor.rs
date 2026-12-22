@@ -10,7 +10,7 @@ use rustc_hash::{FxHashMap, FxHasher};
 use crate::color::parse_color_rgba;
 use crate::style::{
     BackgroundValue, BoxShadowValues, CustomShaderDesc, GlowDesc, GradientValue,
-    LinearGradientStopValue, LiquidGlassDesc, StyleDesc, TransformDesc,
+    LinearGradientStopValue, LiquidGlassDesc, RadialShape, StyleDesc, TransformDesc,
 };
 
 const LIQUID_GLASS_KGX_WGSL: &str = include_str!("shaders/liquid-glass.wgsl");
@@ -241,6 +241,11 @@ fn push_glow_shadows(glow: &GlowDesc, out: &mut Vec<kgx::BoxShadow>) {
     }
 }
 
+/// The standard deviation of a shadow with this blur, which in CSS is half of it.
+pub(crate) fn shadow_deviation(blur_radius: f64) -> kgx::Pixels {
+    kgx::px(blur_radius.max(0.0) as f32 / 2.0)
+}
+
 fn build_box_shadows(values: &BoxShadowValues, shadows: &mut Vec<kgx::BoxShadow>) {
     for shadow in values.as_slice() {
         let Some(color) = parse_color_rgba(&shadow.color) else {
@@ -251,7 +256,7 @@ fn build_box_shadows(values: &BoxShadowValues, shadows: &mut Vec<kgx::BoxShadow>
             kgx::px(shadow.offset_y as f32),
             color.into(),
         )
-        .blur_radius(kgx::px(shadow.blur_radius.max(0.0) as f32))
+        .blur_radius(shadow_deviation(shadow.blur_radius))
         .spread_radius(kgx::px(shadow.spread_radius as f32));
         shadows.push(if shadow.inset { built.inset() } else { built });
     }
@@ -278,6 +283,18 @@ pub(crate) fn apply_compositor_styles<E: kgx::Styled>(mut el: E, style: &StyleDe
         if blur.is_finite() && blur > 0.0 {
             el = el.backdrop_blur(kgx::px((blur as f32).clamp(0.0, 96.0)));
         }
+    }
+    if let Some(tone) = style.backdrop_tone {
+        let part = |value: Option<f64>| match value {
+            Some(value) if value.is_finite() => (value as f32).clamp(0.0, 4.0),
+            _ => 1.0,
+        };
+        el = el.backdrop_tone(kgx::BackdropTone {
+            saturation: part(tone.saturation),
+            brightness: part(tone.brightness),
+            contrast: part(tone.contrast),
+            ..Default::default()
+        });
     }
     if let Some(blur) = style.blur {
         if blur.is_finite() && blur > 0.0 {
@@ -385,9 +402,11 @@ fn gradient_parts(
                 center_y,
                 radius_x,
                 radius_y,
+                shape,
                 color_space,
             } => (
-                1.0f32,
+                // Only the shader knows the size of the box, and so how far its corner is.
+                if *shape == Some(RadialShape::Circle) { 3.0f32 } else { 1.0f32 },
                 0.0f32,
                 stops.as_slice(),
                 color_space.as_deref(),
@@ -679,6 +698,34 @@ mod tests {
         assert!(grad_prog.to_msl().is_ok());
         #[cfg(target_os = "windows")]
         assert!(grad_prog.to_hlsl().is_ok());
+    }
+
+    #[test]
+    fn a_shadow_is_as_soft_as_in_css() {
+        let style: StyleDesc = serde_json::from_value(serde_json::json!({
+            "boxShadow": { "offsetX": 0, "offsetY": 6, "blurRadius": 24, "spreadRadius": 0, "color": "#000" },
+        }))
+        .unwrap();
+        assert_eq!(collect_box_shadows(&style)[0].blur_radius, kgx::px(12.0));
+    }
+
+    #[test]
+    fn a_circle_leaves_its_size_to_the_shader() {
+        let mode = |shape: serde_json::Value| {
+            let gradient: GradientValue = serde_json::from_value(serde_json::json!({
+                "type": "radial-gradient",
+                "shape": shape,
+                "stops": [
+                    { "color": "#f00", "position": 0 },
+                    { "color": "#00f", "position": 1 },
+                ],
+            }))
+            .unwrap();
+            build_gradient_instances(&gradient, &StyleDesc::default())[0].1.params[4]
+        };
+        assert_eq!(mode("circle".into()), 3.0);
+        assert_eq!(mode("ellipse".into()), 1.0);
+        assert_eq!(mode(serde_json::Value::Null), 1.0);
     }
 
     #[test]

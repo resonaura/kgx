@@ -296,3 +296,29 @@ fn glass_rim_progressive_blur_and_oklab_gradient_vm_outputs_are_accurate() {
         assert!(other.color_out[3] > 0.99, "{profile:?}: {:?}", other.color_out);
     }
 }
+
+#[test]
+fn a_backdrop_has_the_colours_that_css_gives_it() {
+    let sample = |_: f32, _: f32| -> [f32; 4] { [0.8, 0.4, 0.2, 1.0] };
+    for profile in [ShaderProfile::Ps20, ShaderProfile::Ps30] {
+        let bytecode = build_ps_backdrop(profile);
+        let toned = |saturation: f32, brightness: f32, contrast: f32| {
+            let mut vm = VmState::new(&sample);
+            vm.inputs[0] = [0.5, 0.5, 40.0, 40.0];
+            vm.inputs[1] = [0.5, 0.5, 80.0, 80.0];
+            vm.inputs[2] = [saturation, brightness, contrast, 1.0];
+            vm.execute(&bytecode);
+            vm.color_out
+        };
+        let near = |color: [f32; 4], expected: [f32; 3]| {
+            assert!(
+                color.iter().zip(expected).all(|(got, want)| (got - want).abs() < 2e-3),
+                "{profile:?}: {color:?} instead of {expected:?}"
+            );
+        };
+        near(toned(1.0, 1.0, 1.0), [0.8, 0.4, 0.2]);
+        near(toned(0.0, 1.0, 1.0), [0.4706, 0.4706, 0.4706]);
+        near(toned(1.0, 0.5, 1.0), [0.4, 0.2, 0.1]);
+        near(toned(1.0, 1.0, 2.0), [1.0, 0.3, 0.0]);
+    }
+}

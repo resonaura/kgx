@@ -11,7 +11,7 @@
 use std::sync::Arc;
 
 use collections::FxHashMap;
-use kgx::{Backdrop, Bounds, ScaledPixels};
+use kgx::{Backdrop, BackdropTone, Bounds, ScaledPixels};
 #[cfg(not(feature = "target-win95"))]
 use rayon::prelude::*;
 
@@ -388,6 +388,16 @@ fn box_blur_vertical(src: &[u8], dst: &mut [u8], w: usize, h: usize, radius: usi
     }
 }
 
+/// Colours after CSS' `saturate()`, `brightness()` and `contrast()`.
+fn toned(rgb: [f32; 3], tone: &BackdropTone) -> [f32; 3] {
+    let grey = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    rgb.map(|channel| {
+        let color = (grey + (channel - grey) * tone.saturation).clamp(0.0, 1.0);
+        let color = (color * tone.brightness).clamp(0.0, 1.0);
+        ((color - 0.5) * tone.contrast + 0.5).clamp(0.0, 1.0)
+    })
+}
+
 /// Rasterizes a KGX `Backdrop` primitive (blurred frosted backdrop behind an element).
 pub(crate) fn rasterize_backdrop(
     backdrop: &Backdrop,
@@ -416,7 +426,8 @@ pub(crate) fn rasterize_backdrop(
     let stride = (fb_w as usize) * 4;
     let opacity = backdrop.opacity.clamp(0.0, 1.0);
     let op_u8 = u8_from_norm(opacity);
-    let direct_1x = captured.scale_div == 1 && captured.width > 0 && captured.height > 0;
+    let plain = backdrop.tone == BackdropTone::default();
+    let direct_1x = plain && captured.scale_div == 1 && captured.width > 0 && captured.height > 0;
 
     let y0 = clip.y0 as usize;
     let y1 = clip.y1 as usize;
@@ -468,7 +479,11 @@ pub(crate) fn rasterize_backdrop(
                 );
             } else {
                 let sample = captured.sample_screen_rgba(px, py);
-                blend_bgra_over(dst, sample[0], sample[1], sample[2], opacity * cov);
+                let mut rgb = [sample[0], sample[1], sample[2]];
+                if !plain {
+                    rgb = toned(rgb, &backdrop.tone);
+                }
+                blend_bgra_over(dst, rgb[0], rgb[1], rgb[2], opacity * cov);
             }
         }
     };

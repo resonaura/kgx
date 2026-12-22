@@ -244,6 +244,23 @@ pub struct LinearGradientStopValue {
     pub position: f64,
 }
 
+/// Colours of what is behind an element, as in CSS' `saturate()`, `brightness()` and `contrast()`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackdropToneDesc {
+    pub saturation: Option<f64>,
+    pub brightness: Option<f64>,
+    pub contrast: Option<f64>,
+}
+
+/// `Circle` reaches to the farthest corner in pixels, and `Ellipse` has the radii it is given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RadialShape {
+    Circle,
+    Ellipse,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum GradientValue {
@@ -265,6 +282,7 @@ pub enum GradientValue {
         radius_x: Option<f64>,
         #[serde(rename = "radiusY")]
         radius_y: Option<f64>,
+        shape: Option<RadialShape>,
         #[serde(rename = "colorSpace")]
         color_space: Option<String>,
     },
@@ -475,6 +493,7 @@ pub struct StyleDesc {
     pub blur: Option<f64>,
     /// Backdrop blur in logical pixels (`0` or omitted = none).
     pub backdrop_blur: Option<f64>,
+    pub backdrop_tone: Option<BackdropToneDesc>,
     pub transform: Option<TransformDesc>,
     pub transform_origin: Option<TransformOriginDesc>,
     pub mask: Option<MaskDesc>,
@@ -613,6 +632,7 @@ impl StyleDesc {
         self.background_color.is_some()
             || self.background.is_some()
             || self.backdrop_blur.is_some_and(|b| b > 0.0)
+            || self.backdrop_tone.is_some()
             || self
                 .liquid_glass
                 .as_ref()

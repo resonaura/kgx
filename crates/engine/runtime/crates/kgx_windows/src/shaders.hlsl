@@ -1361,6 +1361,10 @@ struct Backdrop {
     Bounds bounds;
     Bounds content_mask;
     Corners corner_radii;
+    float saturation;
+    float brightness;
+    float contrast;
+    float pad;
 };
 
 struct BackdropVertexOutput {
@@ -1394,6 +1398,18 @@ BackdropVertexOutput backdrop_vertex(uint vertex_id: SV_VertexID, uint instance_
 // covers; over a see-through window laying it over left `a + a(1 - a)` where the window asked
 // for `a`. The mix is two draws over one instance buffer: `backdrop_punch_fragment` for
 // `dst *= (1 - k)`, then this one, added on top.
+// Colours of a premultiplied sample after CSS' saturate(), brightness() and contrast(), which
+// keep to what can be shown one after another.
+float4 backdrop_tone(float4 sampled, float saturation, float brightness, float contrast) {
+    float3 none = float3(0.0, 0.0, 0.0);
+    float3 most = sampled.aaa;
+    float luma = dot(sampled.rgb, float3(0.2126, 0.7152, 0.0722));
+    float3 color = clamp(lerp(float3(luma, luma, luma), sampled.rgb, saturation), none, most);
+    color = clamp(color * brightness, none, most);
+    color = clamp((color - most * 0.5) * contrast + most * 0.5, none, most);
+    return float4(color, sampled.a);
+}
+
 float4 backdrop_fragment(BackdropFragmentInput input): SV_Target {
     Backdrop backdrop = backdrops[input.backdrop_id];
     float2 position = input.position.xy;
@@ -1401,7 +1417,8 @@ float4 backdrop_fragment(BackdropFragmentInput input): SV_Target {
     float distance = quad_sdf(position, backdrop.bounds, backdrop.corner_radii, backdrop.corner_smoothing);
     float coverage = saturate(0.5 - distance);
 
-    return sampled * coverage * backdrop.opacity;
+    float4 toned = backdrop_tone(sampled, backdrop.saturation, backdrop.brightness, backdrop.contrast);
+    return toned * coverage * backdrop.opacity;
 }
 
 // The hole the blurred copy lands in: alpha alone, blended so what it covers keeps `1 - k` of

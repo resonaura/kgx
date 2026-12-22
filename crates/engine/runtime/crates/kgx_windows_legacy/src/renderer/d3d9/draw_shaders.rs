@@ -15,7 +15,7 @@ use windows::Win32::Graphics::Direct3D9::{IDirect3DPixelShader9, IDirect3DSurfac
 
 use crate::renderer::shaders::{
     BackdropCacheKey, HausShaderKind, bounds_to_bits, canonical_f32_bits, classify_shader,
-    eval_glass_rim_motion,
+    eval_glass_rim_motion, gradient_radii,
 };
 
 use super::device::QuadVertex;
@@ -90,7 +90,7 @@ impl D3d9Renderer {
                     bd.bounds.size.width.0 * inv_w,
                     bd.bounds.size.height.0 * inv_h,
                 ],
-                color0: [1.0, 1.0, 1.0, bd.opacity],
+                color0: [bd.tone.saturation, bd.tone.brightness, bd.tone.contrast, bd.opacity],
                 radii: [
                     bd.corner_radii.top_left.0,
                     bd.corner_radii.top_right.0,
@@ -213,12 +213,8 @@ impl D3d9Renderer {
                     let mut consts = [[0.0f32; 4]; 14];
                     consts[0] = [sq.params[0], sq.params[1], sq.params[2], sq.params[3]];
                     consts[1] = [sq.params[4], ang, sq.params[6], sq.params[7]];
-                    consts[2] = [
-                        sq.params[8],
-                        sq.params[9],
-                        1.0 / sq.params[10].max(1e-4),
-                        1.0 / sq.params[11].max(1e-4),
-                    ];
+                    let [rx, ry] = gradient_radii(sq);
+                    consts[2] = [sq.params[8], sq.params[9], 1.0 / rx, 1.0 / ry];
                     // More than four stops are drawn in parts, each up to the first pixel of the next.
                     let (from, to) = (sq.params[13], sq.params[14]);
                     consts[3] = if to > from {
