@@ -38,6 +38,7 @@
     "@kgx/ir": "workspace:*"
   },
   "devDependencies": {
+    "@kgx/ui": "workspace:*",
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",

@@ -14,6 +14,9 @@ export function useViewingUnit(): number {
   return useAdaptive(viewingUnit);
 }
 
+/** Where the system tells of presses and not of keys, a held button repeats as fast as this. */
+const REPEAT_MS = 130;
+
 const FOCUS_SCALE = 1.06;
 const isSelect = (key: string) => key === 'Enter' || key === ' ' || key === 'Select';
 
@@ -61,7 +64,9 @@ export function RemoteItem({
   onFocus,
   children,
 }: RemoteItemProps): React.ReactElement {
-  const { theme, viewport } = useKgxUi();
+  const { theme, viewport, contentHost } = useKgxUi();
+  // A TV's system walks the focus and tells of presses and holds, so the keys would count twice.
+  const system = contentHost.renderFocusGroup !== undefined;
   const unit = useViewingUnit();
   const scope = React.useContext(RemoteScopeContext);
   const node = React.useRef<unknown>(null);
@@ -101,6 +106,20 @@ export function RemoteItem({
     if (onHold && pressed) onPress();
   };
 
+  const repeating = React.useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const again = React.useRef(onPress);
+  again.current = onPress;
+  const rest = () => clearInterval(repeating.current);
+  React.useEffect(() => rest, []);
+  React.useEffect(() => {
+    if (disabled) rest();
+  }, [disabled]);
+  const repeat = () => {
+    rest();
+    again.current();
+    repeating.current = setInterval(() => again.current(), REPEAT_MS);
+  };
+
   const corner = (radius ?? 14) * unit;
   const ring = Math.max(2, 2.5 * unit);
   const outline = { offsetX: 0, offsetY: 0, blurRadius: 0 };
@@ -118,9 +137,10 @@ export function RemoteItem({
       preferredFocus={preferred}
       pressableRef={(next: unknown) => void (node.current = next)}
       onActivate={onPress}
-      onSecondaryPress={onHold}
-      onKeyDown={down}
-      onKeyUp={up}
+      onSecondaryPress={system && repeats ? repeat : onHold}
+      onPointerUp={system && repeats ? rest : undefined}
+      onKeyDown={system ? undefined : down}
+      onKeyUp={system ? undefined : up}
       onFocus={() => {
         setFocused(true);
         scope?.arrived(stop);
@@ -128,6 +148,7 @@ export function RemoteItem({
       }}
       onBlur={() => {
         press.current = 'up';
+        rest();
         setFocused(false);
       }}
       style={composeStyles(

@@ -1,10 +1,21 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { BackHandler } from 'react-native';
+import * as ReactNative from 'react-native';
+
+/** Part of `react-native-tvos`. The Menu button of an Apple TV leaves the app until it is asked for. */
+interface MenuKey {
+  enableTVMenuKey(): void;
+  disableTVMenuKey(): void;
+}
+
+const menuKey = (): MenuKey | undefined =>
+  ReactNative.Platform.isTV && 'TVEventControl' in ReactNative
+    ? (Reflect.get(ReactNative, 'TVEventControl') as MenuKey | undefined)
+    : undefined;
 
 /**
  * What closes when the person goes back: the last thing opened first. On Android that is the system
- * button or gesture, on iOS the two-finger escape of VoiceOver.
+ * button or gesture, on iOS the two-finger escape of VoiceOver, on a TV a button of the remote.
  */
 export class BackStack {
   private readonly entries: { readonly close: () => void }[] = [];
@@ -14,13 +25,18 @@ export class BackStack {
   add(close: () => void): () => void {
     const entry = { close };
     this.entries.push(entry);
-    this.subscription ??= BackHandler.addEventListener('hardwareBackPress', this.fire);
+    if (!this.subscription) {
+      this.subscription = ReactNative.BackHandler.addEventListener('hardwareBackPress', this.fire);
+      menuKey()?.enableTVMenuKey();
+    }
     return () => {
       const index = this.entries.indexOf(entry);
       if (index >= 0) this.entries.splice(index, 1);
       if (this.entries.length > 0) return;
       this.subscription?.remove();
       this.subscription = undefined;
+      // Nothing is left to close, so the button leaves the app, as Apple asks for.
+      menuKey()?.disableTVMenuKey();
     };
   }
 
