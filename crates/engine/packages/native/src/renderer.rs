@@ -6408,6 +6408,9 @@ fn wrap_portal_typography(
                 wrapper = wrapper.line_height(kgx::px(lh as f32));
             }
         }
+        if let Some(spacing) = style.letter_spacing.filter(|spacing| spacing.is_finite()) {
+            wrapper = wrapper.letter_spacing(kgx::px(spacing as f32));
+        }
         match style.text_align.as_deref() {
             Some("center") => wrapper = wrapper.text_center(),
             Some("right") => wrapper = wrapper.text_right(),
@@ -7275,7 +7278,8 @@ pub(crate) fn wire_primary_click<E: kgx::StatefulInteractiveElement>(
             press_down.borrow_mut().record_press(id);
         }
     })
-    .on_mouse_up(kgx::MouseButton::Left, move |mouse_event, window, cx| {
+    // The box around may follow the pointer, and what is in it can still be pressed.
+    .on_mouse_release(kgx::MouseButton::Left, move |mouse_event, window, cx| {
         if !press_up.borrow().was_pressed(id) {
             return;
         }
@@ -8578,17 +8582,17 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
         _ => {}
     }
     if !is_sticky {
-        if let Some(top) = style.top {
-            el = el.top(kgx::px(top as f32));
+        if let Some(ref top) = style.top {
+            el = el.top(top.length());
         }
-        if let Some(right) = style.right {
-            el = el.right(kgx::px(right as f32));
+        if let Some(ref right) = style.right {
+            el = el.right(right.length());
         }
-        if let Some(bottom) = style.bottom {
-            el = el.bottom(kgx::px(bottom as f32));
+        if let Some(ref bottom) = style.bottom {
+            el = el.bottom(bottom.length());
         }
-        if let Some(left) = style.left {
-            el = el.left(kgx::px(left as f32));
+        if let Some(ref left) = style.left {
+            el = el.left(left.length());
         }
     }
     if let Some(ratio) = style.aspect_ratio {
@@ -8647,6 +8651,9 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
         if line_height > 0.0 {
             el = el.line_height(kgx::px(line_height as f32));
         }
+    }
+    if let Some(spacing) = style.letter_spacing.filter(|spacing| spacing.is_finite()) {
+        el = el.letter_spacing(kgx::px(spacing as f32));
     }
     if let Some(radius) = style.border_radius {
         el = el.rounded(kgx::px(radius as f32));

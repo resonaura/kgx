@@ -43,10 +43,10 @@ pub(crate) fn apply_scalar_property(style: &mut StyleDesc, property: &str, value
         "width" => style.width = Some(DimensionValue::Pixels(value.max(0.0))),
         "height" => style.height = Some(DimensionValue::Pixels(value.max(0.0))),
         "opacity" => style.opacity = Some(value.clamp(0.0, 1.0)),
-        "top" => style.top = Some(value),
-        "right" => style.right = Some(value),
-        "bottom" => style.bottom = Some(value),
-        "left" => style.left = Some(value),
+        "top" => style.top = Some(DimensionValue::Pixels(value)),
+        "right" => style.right = Some(DimensionValue::Pixels(value)),
+        "bottom" => style.bottom = Some(DimensionValue::Pixels(value)),
+        "left" => style.left = Some(DimensionValue::Pixels(value)),
         "borderRadius" => style.border_radius = Some(value.max(0.0)),
         "blur" => style.blur = Some(value.max(0.0)),
         "backdropBlur" => style.backdrop_blur = Some(value.max(0.0)),
@@ -136,16 +136,16 @@ impl MotionStyle {
             style.opacity = Some(value.clamp(0.0, 1.0));
         }
         if let Some(value) = self.top {
-            style.top = Some(value);
+            style.top = Some(DimensionValue::Pixels(value));
         }
         if let Some(value) = self.right {
-            style.right = Some(value);
+            style.right = Some(DimensionValue::Pixels(value));
         }
         if let Some(value) = self.bottom {
-            style.bottom = Some(value);
+            style.bottom = Some(DimensionValue::Pixels(value));
         }
         if let Some(value) = self.left {
-            style.left = Some(value);
+            style.left = Some(DimensionValue::Pixels(value));
         }
         if let Some(value) = self.border_radius {
             style.border_radius = Some(value.max(0.0));

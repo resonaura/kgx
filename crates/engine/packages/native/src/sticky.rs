@@ -32,11 +32,16 @@ impl StickyInsets {
         if style.position.as_deref() != Some("sticky") {
             return None;
         }
+        let inset = |side: &Option<crate::style::DimensionValue>| {
+            side.as_ref()
+                .and_then(|side| side.pixels())
+                .map(|side| side as f32)
+        };
         Some(Self {
-            top: style.top.map(|v| v as f32),
-            right: style.right.map(|v| v as f32),
-            bottom: style.bottom.map(|v| v as f32),
-            left: style.left.map(|v| v as f32),
+            top: inset(&style.top),
+            right: inset(&style.right),
+            bottom: inset(&style.bottom),
+            left: inset(&style.left),
         })
     }
 

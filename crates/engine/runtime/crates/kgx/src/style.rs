@@ -649,6 +649,9 @@ pub struct TextStyle {
 
     /// Shadows painted under the glyphs; the first is painted on top, as in CSS.
     pub shadows: Vec<TextShadow>,
+
+    /// The room added after every character; negative room brings them closer
+    pub letter_spacing: Pixels,
 }
 
 impl Default for TextStyle {
@@ -671,6 +674,7 @@ impl Default for TextStyle {
             text_align: TextAlign::default(),
             line_clamp: None,
             shadows: Vec::new(),
+            letter_spacing: px(0.),
         }
     }
 }
@@ -740,6 +744,7 @@ impl TextStyle {
             background_color: self.background_color,
             underline: self.underline,
             strikethrough: self.strikethrough,
+            letter_spacing: self.letter_spacing,
         }
     }
 }

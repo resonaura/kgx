@@ -303,6 +303,25 @@ impl Default for DimensionValue {
     }
 }
 
+impl DimensionValue {
+    /// The distance in pixels, where it does not depend on the size of the box around.
+    pub fn pixels(&self) -> Option<f64> {
+        match self {
+            DimensionValue::Pixels(value) => Some(*value),
+            DimensionValue::Percentage(_) | DimensionValue::Auto => None,
+        }
+    }
+
+    /// The same as a length of the layout.
+    pub fn length(&self) -> kgx::Length {
+        match self {
+            DimensionValue::Pixels(value) => kgx::px(*value as f32).into(),
+            DimensionValue::Percentage(value) => kgx::relative(*value as f32).into(),
+            DimensionValue::Auto => kgx::Length::Auto,
+        }
+    }
+}
+
 impl<'de> Deserialize<'de> for DimensionValue {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
@@ -417,10 +436,10 @@ pub struct StyleDesc {
 
     // Position
     pub position: Option<String>,
-    pub top: Option<f64>,
-    pub right: Option<f64>,
-    pub bottom: Option<f64>,
-    pub left: Option<f64>,
+    pub top: Option<DimensionValue>,
+    pub right: Option<DimensionValue>,
+    pub bottom: Option<DimensionValue>,
+    pub left: Option<DimensionValue>,
 
     // Background & Colors
     pub background: Option<BackgroundValue>,
@@ -479,6 +498,8 @@ pub struct StyleDesc {
     pub font_weight: Option<FontWeightValue>,
     pub text_align: Option<String>,
     pub line_height: Option<f64>,
+    /// The room after every character, in pixels.
+    pub letter_spacing: Option<f64>,
     pub white_space: Option<String>,
     pub text_overflow: Option<String>,
     pub line_clamp: Option<f64>,
@@ -726,6 +747,19 @@ mod tests {
             background_color: Some(fill.to_owned()),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_side_is_a_distance_or_a_part_of_the_box_around() {
+        let style: StyleDesc =
+            serde_json::from_str(r#"{"top":"25%","left":-8,"right":"auto"}"#).unwrap();
+        let length = |side: &Option<DimensionValue>| side.as_ref().map(DimensionValue::length);
+        assert_eq!(length(&style.top), Some(kgx::relative(0.25).into()));
+        assert_eq!(length(&style.left), Some(kgx::px(-8.0).into()));
+        assert_eq!(length(&style.right), Some(kgx::Length::Auto));
+        assert_eq!(length(&style.bottom), None);
+        assert_eq!(style.left.and_then(|side| side.pixels()), Some(-8.0));
+        assert_eq!(style.top.and_then(|side| side.pixels()), None);
     }
 
     #[test]

@@ -187,6 +187,43 @@ impl LineLayout {
         (left, right)
     }
 
+    /// How far under the top of a line of this height its letters stand. As in a browser that is a
+    /// whole number of pixels of the screen, so the letters are equally sharp in every line.
+    pub(crate) fn baseline(&self, line_height: Pixels, scale_factor: f32) -> Pixels {
+        let ascent = (self.ascent.0 * scale_factor).round();
+        let descent = (self.descent.0 * scale_factor).round();
+        let leading = line_height.0 * scale_factor - ascent - descent;
+        px((ascent + (leading / 2.).floor()) / scale_factor)
+    }
+
+    /// The width of the widest piece that wrapping does not break: the least width the text can
+    /// have without a break inside a word. The breaks are those of `compute_wrap_boundaries`.
+    pub(crate) fn longest_word(&self, text: &str) -> Pixels {
+        let mut widest = px(0.);
+        let mut start: Option<Pixels> = None;
+        let mut end = px(0.);
+        let mut before = ['\0'; 2];
+        let glyphs = self.runs.iter().flat_map(|run| run.glyphs.iter());
+        let mut glyphs = glyphs.peekable();
+        while let Some(glyph) = glyphs.next() {
+            let ch = text[glyph.index..].chars().next().unwrap_or(' ');
+            let next_x = glyphs.peek().map_or(self.width, |next| next.position.x);
+            if ch != ' ' && ch != '\n' {
+                match start {
+                    Some(from) if LineWrapper::breaks_before(before, ch) => {
+                        widest = widest.max(end - from);
+                        start = Some(glyph.position.x);
+                    }
+                    Some(_) => {}
+                    None => start = Some(glyph.position.x),
+                }
+                end = next_x;
+            }
+            before = [before[1], ch];
+        }
+        start.map_or(widest, |from| widest.max(end - from))
+    }
+
     fn compute_wrap_boundaries(
         &self,
         text: &str,
@@ -202,7 +239,7 @@ impl LineLayout {
             glyph_ix: 0,
         };
         let mut last_boundary_x = px(0.);
-        let mut prev_ch = '\0';
+        let mut before = ['\0'; 2];
         let mut glyphs = self
             .runs
             .iter()
@@ -226,16 +263,9 @@ impl LineLayout {
 
             // Here is very similar to `LineWrapper::wrap_line` to determine text wrapping,
             // but there are some differences, so we have to duplicate the code here.
-            if LineWrapper::is_word_char(ch) {
-                if prev_ch == ' ' && ch != ' ' && first_non_whitespace_ix.is_some() {
-                    last_candidate_ix = Some(boundary);
-                    last_candidate_x = x;
-                }
-            } else {
-                if ch != ' ' && first_non_whitespace_ix.is_some() {
-                    last_candidate_ix = Some(boundary);
-                    last_candidate_x = x;
-                }
+            if first_non_whitespace_ix.is_some() && LineWrapper::breaks_before(before, ch) {
+                last_candidate_ix = Some(boundary);
+                last_candidate_x = x;
             }
 
             if ch != ' ' && first_non_whitespace_ix.is_none() {
@@ -245,7 +275,8 @@ impl LineLayout {
             let next_x = glyphs.peek().map_or(self.width, |(_, _, x)| *x);
             let width = next_x - last_boundary_x;
 
-            if width > wrap_width && boundary > last_boundary {
+            // A space past the end of a line hangs there, as in CSS. It begins no line of its own.
+            if width > wrap_width && boundary > last_boundary && ch != ' ' {
                 // When used line_clamp, we should limit the number of lines.
                 if let Some(max_lines) = max_lines
                     && boundaries.len() >= max_lines.saturating_sub(1)
@@ -262,7 +293,7 @@ impl LineLayout {
                 }
                 boundaries.push(last_boundary);
             }
-            prev_ch = ch;
+            before = [before[1], ch];
         }
 
         boundaries
@@ -712,6 +743,7 @@ impl LineLayoutCache {
             let mut layout = self
                 .platform_text_system
                 .layout_line(&text, font_size, runs);
+            apply_letter_spacing(&mut layout, runs);
 
             if let Some(force_width) = force_width {
                 apply_force_width_to_layout(&mut layout, force_width);
@@ -861,6 +893,7 @@ impl LineLayoutCache {
         let mut layout = self
             .platform_text_system
             .layout_line(&text, font_size, runs);
+        apply_letter_spacing(&mut layout, runs);
 
         if let Some(force_width) = force_width {
             apply_force_width_to_layout(&mut layout, force_width);
@@ -881,6 +914,35 @@ impl LineLayoutCache {
         current_frame.used_lines_by_hash.push(key);
         layout
     }
+}
+
+/// Adds the room after each character that its run asks for. As in CSS it also comes after the last
+/// one, and glyphs of one character stay together.
+fn apply_letter_spacing(layout: &mut LineLayout, runs: &[FontRun]) {
+    if runs.iter().all(|run| run.letter_spacing == px(0.)) {
+        return;
+    }
+    let spacing_at = |index: usize| {
+        let mut end = 0;
+        runs.iter()
+            .find(|run| {
+                end += run.len;
+                index < end
+            })
+            .map_or(px(0.), |run| run.letter_spacing)
+    };
+    let mut shift = px(0.);
+    let mut previous = None;
+    for glyph in layout.runs.iter_mut().flat_map(|run| run.glyphs.iter_mut()) {
+        if let Some(index) = previous
+            && index != glyph.index
+        {
+            shift += spacing_at(index);
+        }
+        glyph.position.x += shift;
+        previous = Some(glyph.index);
+    }
+    layout.width += shift + previous.map_or(px(0.), spacing_at);
 }
 
 // Combining marks (e.g. Thai vowel signs, Arabic diacritics) are shaped by
@@ -919,6 +981,7 @@ fn apply_force_width_to_layout(layout: &mut LineLayout, force_width: Pixels) {
 pub struct FontRun {
     pub len: usize,
     pub font_id: FontId,
+    pub letter_spacing: Pixels,
 }
 
 trait AsCacheKeyRef {
@@ -1095,6 +1158,107 @@ mod tests {
             .iter()
             .map(|g| f32::from(g.position.x))
             .collect()
+    }
+
+    #[test]
+    fn letter_spacing_follows_every_character() {
+        let run = |len: usize, letter_spacing: f32| FontRun {
+            len,
+            font_id: FontId(0),
+            letter_spacing: px(letter_spacing),
+        };
+        let places = |indices: &[usize], runs: &[FontRun]| {
+            let mut layout = make_layout(
+                indices
+                    .iter()
+                    .enumerate()
+                    .map(|(ix, index)| glyph_at(ix as f32 * 10., *index))
+                    .collect(),
+            );
+            layout.width = px(indices.len() as f32 * 10.);
+            apply_letter_spacing(&mut layout, runs);
+            let mut places: Vec<f32> = layout.runs[0]
+                .glyphs
+                .iter()
+                .map(|glyph| glyph.position.x.0)
+                .collect();
+            places.push(layout.width.0);
+            places
+        };
+        assert_eq!(places(&[0, 1, 2], &[run(3, 0.)]), [0., 10., 20., 30.]);
+        assert_eq!(places(&[0, 1, 2], &[run(3, 2.)]), [0., 12., 24., 36.]);
+        assert_eq!(places(&[0, 1, 2], &[run(3, -1.)]), [0., 9., 18., 27.]);
+        // Each run has its own, and a mark stays on its letter.
+        assert_eq!(
+            places(&[0, 1, 2], &[run(1, 2.), run(2, 0.)]),
+            [0., 12., 22., 32.]
+        );
+        assert_eq!(places(&[0, 0, 2], &[run(3, 2.)]), [0., 10., 22., 34.]);
+        assert_eq!(places(&[], &[run(0, 2.)]), [0.]);
+    }
+
+    #[test]
+    fn the_baseline_is_on_a_whole_pixel() {
+        // IBM Plex Sans at 13 pixels, in a line of 18.2.
+        let mut layout = make_layout(Vec::new());
+        layout.ascent = px(13.325);
+        layout.descent = px(3.575);
+        assert_eq!(layout.baseline(px(18.2), 1.), px(13.));
+        assert_eq!(layout.baseline(px(19.), 1.), px(14.));
+        // A line may be less high than its letters.
+        assert_eq!(layout.baseline(px(12.), 1.), px(10.));
+        // The same line on a screen with two pixels for each, and with one and a half.
+        assert_eq!(layout.baseline(px(18.2), 2.), px(14.));
+        assert_eq!(layout.baseline(px(18.2), 1.5), px(14.));
+    }
+
+    #[test]
+    fn longest_word_is_the_widest_piece_that_never_breaks() {
+        // Every letter is ten pixels wide.
+        let longest = |text: &str| {
+            let mut layout = make_layout(
+                text.char_indices()
+                    .enumerate()
+                    .map(|(ix, (index, _))| glyph_at(ix as f32 * 10., index))
+                    .collect(),
+            );
+            layout.width = px(text.chars().count() as f32 * 10.);
+            layout.longest_word(text)
+        };
+        assert_eq!(longest(""), px(0.));
+        assert_eq!(longest("   "), px(0.));
+        assert_eq!(longest("Turn off the lights"), px(60.));
+        // The space at the end of a line hangs, and what follows a word stays with it.
+        assert_eq!(longest("a kitchen, "), px(80.));
+        // Where `compute_wrap_boundaries` may break, the pieces are apart.
+        assert_eq!(longest("rooms/kitchen"), px(80.));
+        assert_eq!(longest("Кухня и зал"), px(50.));
+        // A hyphen in a word ends a line, and a minus stays with its number.
+        assert_eq!(longest("volume-2"), px(70.));
+        assert_eq!(longest("from -40"), px(40.));
+        for text in [
+            "Turn off the lights",
+            "rooms/kitchen",
+            "a kitchen, ",
+            "volume-up",
+        ] {
+            let mut layout = make_layout(
+                text.char_indices()
+                    .enumerate()
+                    .map(|(ix, (index, _))| glyph_at(ix as f32 * 10., index))
+                    .collect(),
+            );
+            layout.width = px(text.len() as f32 * 10.);
+            let width = layout.longest_word(text);
+            for boundary in layout.compute_wrap_boundaries(text, width, None) {
+                let index = layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index;
+                let before = text[..index].chars().next_back().unwrap_or(' ');
+                assert!(
+                    before == ' ' || before == '-' || text[index..].starts_with('/'),
+                    "{text} at {index}"
+                );
+            }
+        }
     }
 
     #[test]

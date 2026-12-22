@@ -18,6 +18,7 @@ pub struct LineWrapper {
     text_system: Arc<TextSystem>,
     pub(crate) font_id: FontId,
     pub(crate) font_size: Pixels,
+    letter_spacing: Pixels,
     cached_ascii_char_widths: [Option<Pixels>; 128],
     cached_other_char_widths: HashMap<char, Pixels>,
 }
@@ -31,6 +32,7 @@ impl LineWrapper {
             text_system,
             font_id,
             font_size,
+            letter_spacing: px(0.),
             cached_ascii_char_widths: [None; 128],
             cached_other_char_widths: HashMap::default(),
         }
@@ -48,7 +50,7 @@ impl LineWrapper {
         let mut last_candidate_ix = 0;
         let mut last_candidate_width = px(0.);
         let mut last_wrap_ix = 0;
-        let mut prev_c = '\0';
+        let mut before = ['\0'; 2];
         let mut index = 0;
         let mut candidates = fragments
             .iter()
@@ -58,31 +60,23 @@ impl LineWrapper {
             for candidate in candidates.by_ref() {
                 let ix = index;
                 index += candidate.len_utf8();
-                let mut new_prev_c = prev_c;
+                let mut new_before = before;
                 let item_width = match candidate {
                     WrapBoundaryCandidate::Char { character: c } => {
                         if c == '\n' {
                             continue;
                         }
 
-                        if Self::is_word_char(c) {
-                            if prev_c == ' ' && c != ' ' && first_non_whitespace_ix.is_some() {
-                                last_candidate_ix = ix;
-                                last_candidate_width = width;
-                            }
-                        } else {
-                            // CJK may not be space separated, e.g.: `Hello world你好世界`
-                            if c != ' ' && first_non_whitespace_ix.is_some() {
-                                last_candidate_ix = ix;
-                                last_candidate_width = width;
-                            }
+                        if first_non_whitespace_ix.is_some() && Self::breaks_before(before, c) {
+                            last_candidate_ix = ix;
+                            last_candidate_width = width;
                         }
 
                         if c != ' ' && first_non_whitespace_ix.is_none() {
                             first_non_whitespace_ix = Some(ix);
                         }
 
-                        new_prev_c = c;
+                        new_before = [before[1], c];
 
                         self.width_for_char(c)
                     }
@@ -90,7 +84,7 @@ impl LineWrapper {
                         width: element_width,
                         ..
                     } => {
-                        if prev_c == ' ' && first_non_whitespace_ix.is_some() {
+                        if before[1] == ' ' && first_non_whitespace_ix.is_some() {
                             last_candidate_ix = ix;
                             last_candidate_width = width;
                         }
@@ -128,7 +122,7 @@ impl LineWrapper {
                     return Some(Boundary::new(last_wrap_ix, indent.unwrap_or(0)));
                 }
 
-                prev_c = new_prev_c;
+                before = new_before;
             }
 
             None
@@ -253,6 +247,7 @@ impl LineWrapper {
         runs: &'a [TextRun],
         truncate_from: TruncateFrom,
     ) -> (SharedString, Cow<'a, [TextRun]>) {
+        self.letter_spacing = runs.first().map_or(px(0.), |run| run.letter_spacing);
         if truncate_from == TruncateFrom::Middle {
             if let Some((front_end_ix, back_start_ix)) =
                 self.should_truncate_line_middle(&line, truncate_width, truncation_affix)
@@ -316,6 +311,7 @@ impl LineWrapper {
         runs: &'a [TextRun],
         truncate_from: TruncateFrom,
     ) -> (SharedString, Cow<'a, [TextRun]>) {
+        self.letter_spacing = runs.first().map_or(px(0.), |run| run.letter_spacing);
         if max_lines <= 1 || truncate_from == TruncateFrom::Start {
             return self.truncate_line(
                 text,
@@ -340,7 +336,7 @@ impl LineWrapper {
         let mut last_candidate_ix = 0usize;
         let mut last_candidate_width = px(0.);
         let mut last_wrap_ix = 0usize;
-        let mut prev_c = '\0';
+        let mut before = ['\0'; 2];
         let mut indent: Option<u32> = None;
         let mut truncate_ix = 0usize;
 
@@ -369,7 +365,7 @@ impl LineWrapper {
                 last_candidate_ix = 0;
                 last_candidate_width = px(0.);
                 last_wrap_ix = ix + 1;
-                prev_c = '\0';
+                before = ['\0'; 2];
                 indent = None;
                 truncate_ix = ix + 1;
                 continue;
@@ -377,12 +373,7 @@ impl LineWrapper {
 
             let char_width = self.width_for_char(c);
 
-            if Self::is_word_char(c) {
-                if prev_c == ' ' && first_non_whitespace_ix.is_some() {
-                    last_candidate_ix = ix;
-                    last_candidate_width = width;
-                }
-            } else if c != ' ' && first_non_whitespace_ix.is_some() {
+            if first_non_whitespace_ix.is_some() && Self::breaks_before(before, c) {
                 last_candidate_ix = ix;
                 last_candidate_width = width;
             }
@@ -438,7 +429,7 @@ impl LineWrapper {
                 }
             }
 
-            prev_c = c;
+            before = [before[1], c];
         }
 
         // Text fits within max_lines without truncation.
@@ -447,6 +438,19 @@ impl LineWrapper {
 
     /// Any character in this list should be treated as a word character,
     /// meaning it can be part of a word that should not be wrapped.
+    /// Whether a line may end before `c`, which comes after the two characters `before`.
+    #[inline]
+    pub(crate) fn breaks_before(before: [char; 2], c: char) -> bool {
+        match before {
+            _ if c == ' ' => false,
+            [_, ' '] => true,
+            // As in a browser a hyphen in a word ends a line, and a minus stays with its number.
+            [first, '-'] if first.is_alphanumeric() && c.is_alphanumeric() => true,
+            // CJK may not be space separated, e.g.: `Hello world你好世界`
+            _ => !Self::is_word_char(c),
+        }
+    }
+
     pub(crate) fn is_word_char(c: char) -> bool {
         // ASCII alphanumeric characters, for English, numbers: `Hello123`, etc.
         c.is_ascii_alphanumeric() ||
@@ -491,6 +495,11 @@ impl LineWrapper {
 
     #[inline(always)]
     fn width_for_char(&mut self, c: char) -> Pixels {
+        self.letter_spacing + self.bare_width_for_char(c)
+    }
+
+    #[inline(always)]
+    fn bare_width_for_char(&mut self, c: char) -> Pixels {
         if (c as u32) < 128 {
             if let Some(cached_width) = self.cached_ascii_char_widths[c as usize] {
                 cached_width

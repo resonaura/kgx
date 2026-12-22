@@ -832,6 +832,36 @@ impl TextLayout {
                     None
                 };
 
+                // Asked for the least room it needs, a text that wraps has that of its longest
+                // word, as in CSS. With that of the whole line it would never give up room in a
+                // row, and neither would any box around it.
+                if known_dimensions.width.is_none()
+                    && available_space.width == crate::AvailableSpace::MinContent
+                    && text_style.white_space == WhiteSpace::Normal
+                    && text_style.text_overflow.is_none()
+                {
+                    let shape = |wrap_width| {
+                        let text = text.clone();
+                        let clamp = text_style.line_clamp;
+                        window
+                            .text_system()
+                            .shape_text(text, font_size, runs, wrap_width, clamp)
+                            .log_err()
+                    };
+                    let width = shape(None)
+                        .iter()
+                        .flatten()
+                        .map(|line| line.unwrapped_layout.longest_word(&line.text))
+                        .fold(px(0.), Pixels::max);
+                    let width = room_for(width);
+                    let height = shape(Some(width))
+                        .iter()
+                        .flatten()
+                        .map(|line| line.size(line_height).height)
+                        .fold(px(0.), |sum, height| sum + height);
+                    return Size { width, height };
+                }
+
                 let (truncate_width, truncation_affix, truncate_from) =
                     if let Some(text_overflow) = text_style.text_overflow.clone() {
                         let width = known_dimensions.width.or(match available_space.width {
@@ -954,7 +984,7 @@ impl TextLayout {
                 for line in &lines {
                     let line_size = line.size(line_height);
                     size.height += line_size.height;
-                    size.width = size.width.max(line_size.width).ceil();
+                    size.width = size.width.max(room_for(line_size.width));
                 }
 
                 element_state.0.borrow_mut().show(TextLayoutInner {
@@ -1501,6 +1531,16 @@ impl IntoElement for InteractiveText {
     }
 }
 
+/// The width a text asks for. Like the layout units of a browser it is counted in 64ths of a pixel,
+/// so texts in a row stand as close as their letters do, and not up to a pixel apart. It is a little
+/// more than the letters need, or a rounding error on the way back would break the last word off.
+fn room_for(width: Pixels) -> Pixels {
+    if width <= px(0.) {
+        return px(0.);
+    }
+    px((width.0 * 64. + 0.5).ceil() / 64.)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1514,6 +1554,50 @@ mod tests {
         let _ = div().child("String".to_string());
         let _ = div().child(Cow::Borrowed("Cow"));
         let _ = div().child(SharedString::from("SharedString"));
+    }
+
+    #[test]
+    fn a_text_asks_for_little_more_than_its_letters() {
+        assert_eq!(super::room_for(px(0.)), px(0.));
+        for width in [0.01, 12.984375, 83.2, 1024.999] {
+            let room = super::room_for(px(width)).0;
+            assert!(room > width && room - width < 0.03, "{width} {room}");
+        }
+    }
+
+    #[crate::test]
+    fn a_text_in_a_row_breaks_before_its_neighbour_leaves(cx: &mut crate::TestAppContext) {
+        use crate::{InteractiveElement as _, ParentElement as _, Styled as _, div, point, size};
+
+        let cx = cx.add_empty_window();
+        let row = |text: &'static str| {
+            div()
+                .flex()
+                .flex_row()
+                .w(px(200.))
+                .child(div().debug_selector(|| "words".into()).child(text))
+                .child(
+                    div()
+                        .debug_selector(|| "switch".into())
+                        .flex_shrink_0()
+                        .w(px(50.))
+                        .h(px(20.)),
+                )
+        };
+        let space = size(px(200.), px(200.));
+        cx.draw(point(px(0.), px(0.)), space, |_, _| {
+            row("Synchronize the themes of all the rooms of the house")
+        });
+        assert_eq!(cx.debug_bounds("switch").unwrap().right(), px(200.));
+        assert!(cx.debug_bounds("words").unwrap().size.height > px(40.));
+
+        // A word is never broken for that, and stays as wide as it is.
+        cx.draw(point(px(0.), px(0.)), space, |_, _| {
+            row("Donaudampfschifffahrtsgesellschaft")
+        });
+        let words = cx.debug_bounds("words").unwrap();
+        assert!(words.size.width > px(150.), "{words:?}");
+        assert!(words.size.height < px(40.), "{words:?}");
     }
 
     #[test]

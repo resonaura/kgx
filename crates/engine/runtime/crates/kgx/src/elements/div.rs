@@ -226,6 +226,26 @@ impl Interactivity {
             }));
     }
 
+    /// Bind the given callback to the release of the given button over this element, during the
+    /// bubble phase. Unlike [`Self::on_mouse_up`] it is also called while another element has the
+    /// pointer, so a button is pressed also inside of something that follows the pointer.
+    /// The imperative API equivalent to [`InteractiveElement::on_mouse_release`].
+    pub fn on_mouse_release(
+        &mut self,
+        button: MouseButton,
+        listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
+    ) {
+        self.mouse_up_listeners
+            .push(Box::new(move |event, phase, hitbox, window, cx| {
+                if phase == DispatchPhase::Bubble
+                    && event.button == button
+                    && (hitbox.is_hovered(window) || hitbox.is_under_pointer(window))
+                {
+                    (listener)(event, window, cx)
+                }
+            }));
+    }
+
     /// Bind the given callback to the mouse up event for any button, during the capture phase.
     /// The imperative API equivalent to [`InteractiveElement::capture_any_mouse_up`].
     ///
@@ -946,6 +966,18 @@ pub trait InteractiveElement: Sized {
         listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.interactivity().on_mouse_up(button, listener);
+        self
+    }
+
+    /// Bind the given callback to the release of the given button over this element, during the
+    /// bubble phase, also while another element has the pointer.
+    /// The fluent API equivalent to [`Interactivity::on_mouse_release`].
+    fn on_mouse_release(
+        mut self,
+        button: MouseButton,
+        listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.interactivity().on_mouse_release(button, listener);
         self
     }
 
@@ -6119,6 +6151,56 @@ mod tests {
             events.borrow().as_slice(),
             ["down", "handle-move", "handle-up"]
         );
+    }
+
+    struct CapturedPressView {
+        events: Rc<RefCell<Vec<&'static str>>>,
+    }
+
+    impl Render for CapturedPressView {
+        fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+            let log = |name: &'static str| {
+                let events = self.events.clone();
+                move |_: &MouseUpEvent, _: &mut Window, _: &mut App| events.borrow_mut().push(name)
+            };
+            div().size_full().child(
+                div()
+                    .id("lens")
+                    .w(px(80.))
+                    .h(px(40.))
+                    .capture_pointer()
+                    .on_mouse_up(MouseButton::Left, log("lens-up"))
+                    .child(
+                        div()
+                            .id("button")
+                            .size_full()
+                            .on_mouse_up(MouseButton::Left, log("button-up"))
+                            .on_mouse_release(MouseButton::Left, log("button-release")),
+                    ),
+            )
+        }
+    }
+
+    #[kgx::test]
+    fn a_button_is_released_inside_of_what_follows_the_pointer(cx: &mut TestAppContext) {
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let (_view, cx) = cx.add_window_view({
+            let events = events.clone();
+            move |_, _| CapturedPressView { events }
+        });
+        let inside = point(px(10.), px(10.));
+        cx.simulate_mouse_down(inside, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(inside, MouseButton::Left, Modifiers::none());
+        assert_eq!(events.borrow().as_slice(), ["button-release", "lens-up"]);
+
+        events.borrow_mut().clear();
+        cx.simulate_mouse_down(inside, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(
+            point(px(200.), px(10.)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        assert_eq!(events.borrow().as_slice(), ["lens-up"]);
     }
 
     #[kgx::test]

@@ -814,6 +814,7 @@ fn clip_font_runs(font_runs: &[FontRun], range: Range<usize>) -> SmallVec<[FontR
             clipped.push(FontRun {
                 len: end - start,
                 font_id: run.font_id,
+                letter_spacing: run.letter_spacing,
             });
         }
     }
@@ -1112,6 +1113,7 @@ mod tests {
         let runs = [FontRun {
             len: text.len(),
             font_id,
+            letter_spacing: kgx::px(0.),
         }];
         Ok(text_system.layout_line(text, kgx::px(14.0), &runs))
     }
@@ -1221,10 +1223,12 @@ mod tests {
             FontRun {
                 len: "ab\u{001c}\u{05d0}".len(),
                 font_id,
+                letter_spacing: kgx::px(0.),
             },
             FontRun {
                 len: "\u{05d1}".len(),
                 font_id,
+                letter_spacing: kgx::px(0.),
             },
         ];
         let layout = text_system.layout_line(text, kgx::px(14.0), &runs);
@@ -1278,10 +1282,12 @@ mod tests {
             FontRun {
                 len: 3,
                 font_id: fid(1),
+                letter_spacing: kgx::px(0.),
             },
             FontRun {
                 len: 4,
                 font_id: fid(2),
+                letter_spacing: kgx::px(0.),
             },
         ];
 
@@ -1291,11 +1297,13 @@ mod tests {
             &[
                 FontRun {
                     len: 1,
-                    font_id: fid(1)
+                    font_id: fid(1),
+                    letter_spacing: kgx::px(0.),
                 },
                 FontRun {
                     len: 2,
-                    font_id: fid(2)
+                    font_id: fid(2),
+                    letter_spacing: kgx::px(0.),
                 },
             ]
         );
@@ -1303,7 +1311,8 @@ mod tests {
             clip_font_runs(&runs, 3..7).as_slice(),
             &[FontRun {
                 len: 4,
-                font_id: fid(2)
+                font_id: fid(2),
+                letter_spacing: kgx::px(0.),
             }]
         );
         assert!(clip_font_runs(&runs, 5..5).is_empty());

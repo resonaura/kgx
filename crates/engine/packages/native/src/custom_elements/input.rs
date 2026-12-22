@@ -1711,6 +1711,7 @@ impl TextEditorState {
                 wavy: false,
             }),
             strikethrough: None,
+            letter_spacing: style.letter_spacing,
         };
         let runs = match self.marked_range.as_ref() {
             Some(marked) if !is_placeholder => {

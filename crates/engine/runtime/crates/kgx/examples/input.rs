@@ -469,12 +469,14 @@ impl Element for TextElement {
             background_color: None,
             underline: None,
             strikethrough: None,
+            letter_spacing: px(0.),
         };
         let runs = if let Some(marked_range) = input.marked_range.as_ref() {
             vec![
                 TextRun {
                     len: marked_range.start,
-                    ..run.clone()
+                    ..run.clone(),
+                    letter_spacing: px(0.),
                 },
                 TextRun {
                     len: marked_range.end - marked_range.start,
@@ -483,11 +485,13 @@ impl Element for TextElement {
                         thickness: px(1.0),
                         wavy: false,
                     }),
-                    ..run.clone()
+                    ..run.clone(),
+                    letter_spacing: px(0.),
                 },
                 TextRun {
                     len: display_text.len() - marked_range.end,
-                    ..run
+                    ..run,
+                    letter_spacing: px(0.),
                 },
             ]
             .into_iter()

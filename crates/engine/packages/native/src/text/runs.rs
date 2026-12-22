@@ -23,6 +23,7 @@ pub fn plain_runs(text: &str, font: &Font, color: Hsla) -> Vec<TextRun> {
         background_color: None,
         underline: None,
         strikethrough: None,
+        letter_spacing: kgx::px(0.),
     }]
 }
 
@@ -43,6 +44,7 @@ pub fn runs_for_spans(
         background_color: None,
         underline: None,
         strikethrough: None,
+        letter_spacing: kgx::px(0.),
     };
     let mut runs = Vec::with_capacity(spans.len() * 2 + 1);
     let mut at = 0usize;

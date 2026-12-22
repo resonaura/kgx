@@ -143,6 +143,7 @@ pub fn flatten_runs(runs: &[InlineRun], theme: &Theme, base_weight: FontWeight) 
                 thickness: px(1.0),
                 color: Some(theme.text_muted),
             }),
+            letter_spacing: px(0.),
         });
     }
 

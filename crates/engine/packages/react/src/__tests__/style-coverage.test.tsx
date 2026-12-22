@@ -55,6 +55,26 @@ describeNative("style props reach the renderer", () => {
     )
   })
 
+  it("applies letterSpacing", () => {
+    const words = (letterSpacing?: number) => (
+      <div style={{ display: "flex", backgroundColor: "#101010", height: "100%" }}>
+        <text style={{ fontSize: 20, color: "#ffffff", letterSpacing }}>apart</text>
+      </div>
+    )
+    comparePixels("letter-spacing", words(), words(4))
+  })
+
+  it("places a box by a part of the one around it", () => {
+    const thumb = (left: string) => (
+      <div style={{ position: "relative", width: 400, height: 20, backgroundColor: "#101010" }}>
+        <div
+          style={{ position: "absolute", left, width: 20, height: 20, backgroundColor: "#7c86ff" }}
+        />
+      </div>
+    )
+    comparePixels("percent-left", thumb("0%"), thumb("50%"))
+  })
+
   it("applies width and background to a <text> node", () => {
     comparePixels(
       "text-box",

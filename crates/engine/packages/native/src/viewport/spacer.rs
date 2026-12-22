@@ -155,25 +155,17 @@ pub(crate) fn placeholder_style(desc: Option<&StyleDesc>, size: Size<Pixels>) ->
         if s.position.as_deref() == Some("absolute") {
             style.position = Position::Absolute;
         }
-        if let Some(v) = s.top {
-            style.inset.top = Length::Definite(DefiniteLength::Absolute(AbsoluteLength::Pixels(
-                px(v as f32),
-            )));
+        if let Some(ref top) = s.top {
+            style.inset.top = top.length();
         }
-        if let Some(v) = s.right {
-            style.inset.right = Length::Definite(DefiniteLength::Absolute(AbsoluteLength::Pixels(
-                px(v as f32),
-            )));
+        if let Some(ref right) = s.right {
+            style.inset.right = right.length();
         }
-        if let Some(v) = s.bottom {
-            style.inset.bottom = Length::Definite(DefiniteLength::Absolute(
-                AbsoluteLength::Pixels(px(v as f32)),
-            ));
+        if let Some(ref bottom) = s.bottom {
+            style.inset.bottom = bottom.length();
         }
-        if let Some(v) = s.left {
-            style.inset.left = Length::Definite(DefiniteLength::Absolute(AbsoluteLength::Pixels(
-                px(v as f32),
-            )));
+        if let Some(ref left) = s.left {
+            style.inset.left = left.length();
         }
         style.align_self = match s.align_self.as_deref() {
             Some("flex-start" | "start") => Some(AlignSelf::FlexStart),

@@ -417,6 +417,7 @@ impl Element for EditorText {
                 background_color: None,
                 underline: None,
                 strikethrough: None,
+                letter_spacing: px(0.),
             };
             vec![
                 window
@@ -435,6 +436,7 @@ impl Element for EditorText {
                         background_color: None,
                         underline: None,
                         strikethrough: None,
+                        letter_spacing: px(0.),
                     };
                     window
                         .text_system()

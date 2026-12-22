@@ -135,6 +135,7 @@ fn renders_cosmic_text_glyphs_and_polychrome_sprites_through_software_atlas() {
         &[FontRun {
             len: "Haus XP".len(),
             font_id,
+            letter_spacing: px(0.),
         }],
     );
     assert!(!line.runs.is_empty());

@@ -1650,7 +1650,7 @@ mod tests {
             3,
             Arc::new(StyleDesc {
                 position: Some("sticky".to_string()),
-                top: Some(0.0),
+                top: Some(crate::style::DimensionValue::Pixels(0.0)),
                 ..Default::default()
             }),
         );

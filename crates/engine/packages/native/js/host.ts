@@ -393,10 +393,10 @@ export interface StyleDesc extends StyleEffects {
   marginLeft?: number
 
   position?: string
-  top?: number
-  right?: number
-  bottom?: number
-  left?: number
+  top?: DimensionValue
+  right?: DimensionValue
+  bottom?: DimensionValue
+  left?: DimensionValue
 
   background?: string | GradientBackground
   backgroundColor?: string
@@ -443,6 +443,8 @@ export interface StyleDesc extends StyleEffects {
   fontWeight?: string | number
   textAlign?: string
   lineHeight?: number
+  /** The room after every character, in pixels. */
+  letterSpacing?: number
   whiteSpace?: "normal" | "nowrap"
   textOverflow?: "ellipsis" | "ellipsis-start"
   lineClamp?: number
