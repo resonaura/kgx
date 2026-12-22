@@ -48,6 +48,7 @@ export {
   SelectClearButton,
   SelectPopover,
   type CompoundSelectProps,
+  type SingleSelectProps,
 } from './select.js';
 export {
   ComboBox,

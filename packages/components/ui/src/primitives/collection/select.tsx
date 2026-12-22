@@ -55,6 +55,22 @@ export interface CompoundSelectProps<T extends string = string> extends Omit<
   readonly children?: React.ReactNode;
 }
 
+/** One value from a list of items: the callback always gets a value. */
+export interface SingleSelectProps<T extends string = string> extends Omit<
+  CompoundSelectProps<T>,
+  'items' | 'value' | 'defaultValue' | 'onChange' | 'multiple' | 'selectionMode' | 'children'
+> {
+  readonly items: KitSelectProps<T>['items'];
+  readonly value?: T | null;
+  readonly defaultValue?: T | null;
+  readonly multiple?: false;
+  readonly selectionMode?: 'single';
+  readonly onChange?: (value: T) => void;
+  readonly children?: undefined;
+}
+
+function SelectRoot<T extends string = string>(props: SingleSelectProps<T>): React.ReactElement;
+function SelectRoot<T extends string = string>(props: CompoundSelectProps<T>): React.ReactElement;
 function SelectRoot<T extends string = string>(props: CompoundSelectProps<T>): React.ReactElement {
   if (props.items !== undefined && props.children === undefined) {
     const flatProps: KitSelectProps<T> = {
@@ -79,7 +95,10 @@ function SelectRoot<T extends string = string>(props: CompoundSelectProps<T>): R
       style: props.style,
       onChange: props.onChange ? (v) => props.onChange?.(v) : undefined,
       onValueChange: props.onValueChange,
-      onMultiChange: props.onMultiChange,
+      onMultiChange: (values) => {
+        props.onMultiChange?.(values);
+        props.onChange?.(values);
+      },
       onOpenChange: props.onOpenChange,
     };
     return <KitSelect {...flatProps} />;
