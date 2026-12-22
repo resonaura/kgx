@@ -17,13 +17,6 @@ import { useKgxUi } from '../context.js';
 
 export type SkeletonAnimationType = 'shimmer' | 'pulse' | 'none';
 
-declare module '../context.js' {
-  interface UiContextExtensions {
-    /** Shared default for loading placeholders; individual Skeleton props take precedence. */
-    readonly skeletonAnimationType?: SkeletonAnimationType;
-  }
-}
-
 export interface SkeletonProps {
   readonly id?: string;
   readonly className?: string;

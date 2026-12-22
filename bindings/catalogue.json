@@ -60106,18 +60106,7 @@
               ]
             }
           },
-          "optional": true
-        },
-        {
-          "name": "selectionMode",
-          "type": {
-            "kind": "enum",
-            "values": [
-              "single",
-              "multiple"
-            ]
-          },
-          "optional": true
+          "optional": false
         },
         {
           "name": "value",
@@ -60126,12 +60115,6 @@
             "members": [
               {
                 "kind": "string"
-              },
-              {
-                "kind": "list",
-                "item": {
-                  "kind": "string"
-                }
               },
               {
                 "kind": "null"
@@ -60149,12 +60132,6 @@
                 "kind": "string"
               },
               {
-                "kind": "list",
-                "item": {
-                  "kind": "string"
-                }
-              },
-              {
                 "kind": "null"
               }
             ]
@@ -60162,48 +60139,25 @@
           "optional": true
         },
         {
-          "name": "isOpen",
+          "name": "multiple",
           "type": {
-            "kind": "boolean"
+            "kind": "literal",
+            "value": false
           },
           "optional": true
         },
         {
-          "name": "isDisabled",
+          "name": "selectionMode",
           "type": {
-            "kind": "boolean"
+            "kind": "literal",
+            "value": "single"
           },
           "optional": true
         },
         {
-          "name": "isRequired",
+          "name": "children",
           "type": {
-            "kind": "boolean"
-          },
-          "optional": true
-        },
-        {
-          "name": "isInvalid",
-          "type": {
-            "kind": "boolean"
-          },
-          "optional": true
-        },
-        {
-          "name": "fullWidth",
-          "type": {
-            "kind": "boolean"
-          },
-          "optional": true
-        },
-        {
-          "name": "variant",
-          "type": {
-            "kind": "enum",
-            "values": [
-              "primary",
-              "secondary"
-            ]
+            "kind": "null"
           },
           "optional": true
         },
@@ -60218,13 +60172,6 @@
           "name": "name",
           "type": {
             "kind": "string"
-          },
-          "optional": true
-        },
-        {
-          "name": "multiple",
-          "type": {
-            "kind": "boolean"
           },
           "optional": true
         },
@@ -60335,6 +60282,52 @@
             "name": "UiStyleSpec"
           },
           "optional": true
+        },
+        {
+          "name": "isOpen",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "isDisabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "isRequired",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "isInvalid",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "fullWidth",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "variant",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "primary",
+              "secondary"
+            ]
+          },
+          "optional": true
         }
       ],
       "events": [
@@ -60344,30 +60337,11 @@
             {
               "name": "value",
               "type": {
-                "kind": "union",
-                "members": [
-                  {
-                    "kind": "null"
-                  },
-                  {
-                    "kind": "string"
-                  },
-                  {
-                    "kind": "list",
-                    "item": {
-                      "kind": "string"
-                    }
-                  }
-                ]
+                "kind": "string"
               },
               "optional": false
             }
           ],
-          "optional": true
-        },
-        {
-          "name": "onClear",
-          "payload": [],
           "optional": true
         },
         {
@@ -60411,14 +60385,14 @@
             }
           ],
           "optional": true
-        }
-      ],
-      "slots": [
+        },
         {
-          "name": "children",
+          "name": "onClear",
+          "payload": [],
           "optional": true
         }
       ],
+      "slots": [],
       "methods": [],
       "typescriptOnly": [
         {

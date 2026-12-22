@@ -37,6 +37,7 @@ import { resolveCaretStyleSetting, resolveSelectionColorSetting } from '../desig
 import { tintWindowTheme } from '../tokens/window.js';
 import type { ControlSize } from '../tokens/controls.js';
 import type { HapticPort } from '../controls/haptics.js';
+import type { SkeletonAnimationType } from './feedback/skeleton.js';
 import { KgxIconProvider } from './icons/context.js';
 import type { KgxUiProviderProps } from './provider/props.js';
 import { KgxUiContext } from './provider/context.js';
@@ -71,9 +72,13 @@ const EMPTY_DESIGN_SELECTION: DesignSelection = {};
 /**
  * Application services carried by the UI context (Haus adds its brand-icon port, for example).
  * Augment it with declaration merging and pass values through `KgxUiProvider`'s `extensions`;
- * they are spread onto the context value, so `useKgxUi().<name>` reads them directly.
+ * they are spread onto the context value, so `useKgxUi().<name>` reads them directly. The kit's own
+ * entry is declared here: an augmentation inside the package hides the application's in some builds.
  */
-export interface UiContextExtensions {}
+export interface UiContextExtensions {
+  /** Shared default for loading placeholders; individual Skeleton props take precedence. */
+  readonly skeletonAnimationType?: SkeletonAnimationType;
+}
 
 export interface KgxUiContextValue extends RenderContext, Partial<UiContextExtensions> {
   readonly themeDefinition: Theme;
