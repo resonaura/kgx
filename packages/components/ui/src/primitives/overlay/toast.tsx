@@ -142,7 +142,7 @@ export function ToastProvider({
     </Stack>
   );
 
-  return <>{ctx.portal ? ctx.portal(region) : region}</>;
+  return <>{ctx.portal ? ctx.portal(region, { modal: false }) : region}</>;
 }
 
 export interface ToastProps {

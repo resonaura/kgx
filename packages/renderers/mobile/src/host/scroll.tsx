@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { Children, useEffect, useMemo, type ReactNode } from 'react';
-import { ScrollView, type HostInstance } from 'react-native';
+import { Children, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Animated, type HostInstance, type NativeScrollEvent } from 'react-native';
 import {
   assignRef,
   resolveOverscroll,
@@ -12,8 +12,9 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { nativeRole } from './accessibility.js';
+import { ScrollSurfaceContext, type ScrollSurface } from './sticky.js';
 import { nativeStyle, splitContent, splitInherited } from './style.js';
-import { TextScope, ViewChildren } from './text.js';
+import { TextScope, useShrink, ViewChildren } from './text.js';
 
 interface Metrics {
   x: number;
@@ -118,26 +119,64 @@ export function NativeScrollView({
   }, [scrollRef, handle]);
 
   const horizontal = props.orientation === 'horizontal';
+  const surface = useMemo<ScrollSurface>(
+    () => ({
+      horizontal,
+      offset: new Animated.Value(0),
+      content: () => handle.node?.getInnerViewRef?.() ?? null,
+      canPan: () =>
+        horizontal
+          ? handle.scrollWidth > handle.clientWidth + 1
+          : handle.scrollHeight > handle.clientHeight + 1,
+    }),
+    [handle, horizontal],
+  );
   const { box, text } = splitInherited(nativeStyle(props.style, context));
   const { frame, content } = splitContent(box);
+  const shrink = useShrink(props.style, box);
   // Both platforms have edge physics that readers know. KGX only says whether they run.
   const bounces =
     resolveOverscroll(props.overscroll, context.overscroll, {
       reducedMotion,
       behavior: props.overscrollBehavior,
     }) !== false;
+  const report = useRef<(event: NativeScrollEvent) => void>(undefined);
+  report.current = ({ contentOffset, layoutMeasurement, contentSize }) => {
+    // iOS reports the bounce as an offset past the edge. Components read positions.
+    const limit = (value: number, extent: number, viewport: number) =>
+      Math.min(Math.max(0, value), Math.max(0, extent - viewport));
+    Object.assign(handle.metrics, {
+      x: limit(contentOffset.x, contentSize.width, layoutMeasurement.width),
+      y: limit(contentOffset.y, contentSize.height, layoutMeasurement.height),
+      width: layoutMeasurement.width,
+      height: layoutMeasurement.height,
+      contentWidth: contentSize.width,
+      contentHeight: contentSize.height,
+    });
+    onScroll?.();
+  };
+  const follow = useMemo(
+    () =>
+      Animated.event<NativeScrollEvent>(
+        [{ nativeEvent: { contentOffset: { [horizontal ? 'x' : 'y']: surface.offset } } }],
+        {
+          useNativeDriver: true,
+          listener: ({ nativeEvent }) => report.current?.(nativeEvent),
+        },
+      ),
+    [horizontal, surface],
+  );
   const indicator = !(props.hideScrollBar || props.scrollbarVisibility === 'hidden');
 
   return (
-    <ScrollView
-      ref={(node) => {
+    <Animated.ScrollView
+      ref={(node: ScrollNode | null) => {
         handle.node = node;
       }}
       nativeID={props.id}
       role={nativeRole(props.role)}
       aria-label={props.ariaLabel}
       horizontal={horizontal}
-      scrollEnabled={props.isEnabled !== false}
       bounces={bounces}
       overScrollMode={bounces ? 'auto' : 'never'}
       directionalLockEnabled={props.scrollPolicy !== 'both' && props.scrollPolicy !== 'free'}
@@ -146,20 +185,7 @@ export function NativeScrollView({
       showsVerticalScrollIndicator={!horizontal && indicator}
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={16}
-      onScroll={({ nativeEvent: { contentOffset, layoutMeasurement, contentSize } }) => {
-        // iOS reports the bounce as an offset past the edge. Components read positions.
-        const limit = (value: number, extent: number, viewport: number) =>
-          Math.min(Math.max(0, value), Math.max(0, extent - viewport));
-        Object.assign(handle.metrics, {
-          x: limit(contentOffset.x, contentSize.width, layoutMeasurement.width),
-          y: limit(contentOffset.y, contentSize.height, layoutMeasurement.height),
-          width: layoutMeasurement.width,
-          height: layoutMeasurement.height,
-          contentWidth: contentSize.width,
-          contentHeight: contentSize.height,
-        });
-        onScroll?.();
-      }}
+      onScroll={follow}
       onLayout={({ nativeEvent: { layout } }) => {
         handle.metrics.width = layout.width;
         handle.metrics.height = layout.height;
@@ -168,7 +194,7 @@ export function NativeScrollView({
         handle.metrics.contentWidth = width;
         handle.metrics.contentHeight = height;
       }}
-      style={[frame, props.hidden ? { display: 'none' } : undefined]}
+      style={[frame, shrink, props.hidden ? { display: 'none' } : undefined]}
       contentContainerStyle={[
         // A single child of a sideways scroller fills the viewport, as it does on the web.
         horizontal
@@ -181,8 +207,10 @@ export function NativeScrollView({
       ]}
     >
       <TextScope style={text}>
-        <ViewChildren context={context}>{props.children}</ViewChildren>
+        <ScrollSurfaceContext.Provider value={surface}>
+          <ViewChildren context={context}>{props.children}</ViewChildren>
+        </ScrollSurfaceContext.Provider>
       </TextScope>
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }

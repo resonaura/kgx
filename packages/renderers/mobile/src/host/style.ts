@@ -110,6 +110,10 @@ function liveLayout(layout: LayoutStyle): Values {
   const hidden = [layout.overflow, layout.overflowX, layout.overflowY];
   return {
     ...(layout.display === 'none' ? { display: 'none' } : {}),
+    // Its inset says where it holds while the page scrolls. It rests where the page puts it.
+    ...(layout.position === 'sticky'
+      ? { top: undefined, right: undefined, bottom: undefined, left: undefined }
+      : {}),
     // A view that clips on one axis clips on both. Scrolling is a ScrollView's work, not a style's.
     ...(hidden.some((value) => value !== undefined && value !== 'visible')
       ? { overflow: 'hidden' }

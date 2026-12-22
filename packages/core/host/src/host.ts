@@ -379,6 +379,12 @@ export interface HostDisclosureProps {
   readonly children?: React.ReactNode;
 }
 
+/** Draws a node over the app. What is not modal leaves the page under it in reach. */
+export type PortalPort = (
+  node: React.ReactNode,
+  options?: { readonly modal?: boolean },
+) => React.ReactNode;
+
 export interface HostPopoverProps {
   readonly viewportLayer?: boolean;
   /** Viewport coordinates for pointer-anchored menus. */
@@ -390,7 +396,7 @@ export interface HostPopoverProps {
   readonly placementStrategy?: 'flip' | 'more-space';
   readonly align?: 'start' | 'center' | 'end';
   readonly className?: string;
-  readonly portal?: (node: React.ReactNode) => React.ReactNode;
+  readonly portal?: PortalPort;
   readonly onOpenChange: (open: boolean) => void;
   readonly onResolvedPlacementChange?: (placement: 'top' | 'bottom' | 'left' | 'right') => void;
   readonly anchorStyle: UiStyleSpec;

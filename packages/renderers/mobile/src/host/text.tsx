@@ -2,13 +2,15 @@
 
 import {
   Children,
+  cloneElement,
   createContext,
   Fragment,
   isValidElement,
   useContext,
   type ReactNode,
 } from 'react';
-import { Text, type TextStyle } from 'react-native';
+import { Text, type TextStyle, type ViewStyle } from 'react-native';
+import type { UiStyleSpec } from '@kgx/ir';
 import type { HostHeadingProps, HostTextProps, RenderContext } from '@kgx/host';
 import { hiddenFromAccessibility, nativeRole } from './accessibility.js';
 import { nativeStyle, rootTextStyle } from './style.js';
@@ -16,24 +18,70 @@ import { nativeStyle, rootTextStyle } from './style.js';
 /** The line height the browser reset gives every page, as a multiple of the font size. */
 const LINE_HEIGHT = 1.4;
 
-/** Text style handed down by the views above, and whether this text is already inside another. */
-const InheritedText = createContext<TextStyle | undefined>(undefined);
+interface Scope {
+  readonly text: TextStyle | undefined;
+  /** The parent lays its children out side by side. */
+  readonly row: boolean;
+}
+
+/** What views hand down, as a page does through CSS, and whether this text is inside another. */
+const ScopeContext = createContext<Scope>({ text: undefined, row: false });
 const InsideText = createContext(false);
 
+/** Always in the tree, so a view that gains a text colour keeps the state of its children. */
 export function TextScope({
   style,
+  row = false,
   children,
 }: {
   readonly style: TextStyle | undefined;
+  readonly row?: boolean;
   readonly children?: ReactNode;
 }): ReactNode {
-  const outer = useContext(InheritedText);
-  if (!style) return children;
-  return <InheritedText.Provider value={{ ...outer, ...style }}>{children}</InheritedText.Provider>;
+  const outer = useContext(ScopeContext).text;
+  const text = style ? { ...outer, ...style } : outer;
+  return <ScopeContext.Provider value={{ text, row }}>{children}</ScopeContext.Provider>;
 }
 
 export function useInheritedText(context: RenderContext): TextStyle {
-  return { ...rootTextStyle(context), ...useContext(InheritedText) };
+  return { ...rootTextStyle(context), ...useContext(ScopeContext).text };
+}
+
+/**
+ * Lets a view give up room the way it does in a browser. There every item shrinks to its content;
+ * here none does unless told, and then without that limit. So a view next to others shrinks when
+ * its width is not fixed, and one under others only when its style says its height may go to zero.
+ */
+export function useShrink(style: UiStyleSpec | undefined, box: ViewStyle): ViewStyle | undefined {
+  const { row } = useContext(ScopeContext);
+  const layout = style?.layout;
+  if (layout?.flexShrink !== undefined || layout?.position === 'absolute') return undefined;
+  const gives = row ? typeof box.width !== 'number' : box.minHeight === 0;
+  return gives ? { flexShrink: 1 } : undefined;
+}
+
+/** A control keeps the room its label needs, unless it was asked to fill the row. */
+export function useControlShrink(
+  style: UiStyleSpec | undefined,
+  box: ViewStyle,
+): ViewStyle | undefined {
+  const shrink = useShrink(style, box);
+  const fills = !!style?.layout?.flexGrow || box.minWidth === 0 || typeof box.width === 'string';
+  return fills ? shrink : undefined;
+}
+
+export const isRow = (box: ViewStyle): boolean =>
+  box.flexDirection === 'row' || box.flexDirection === 'row-reverse';
+
+const CONTEXTS: readonly unknown[] = [Symbol.for('react.context'), Symbol.for('react.provider')];
+
+function isContext(type: unknown): boolean {
+  return (
+    typeof type === 'object' &&
+    type !== null &&
+    '$$typeof' in type &&
+    CONTEXTS.includes(type.$$typeof)
+  );
 }
 
 /** Bare strings are text in a browser and a crash inside a native view, so they get a `Text`. */
@@ -68,6 +116,15 @@ export function ViewChildren({
         <ViewChildren key={child.key} context={context}>
           {child.props.children}
         </ViewChildren>,
+      );
+    } else if (isValidElement<{ readonly children?: ReactNode }>(child) && isContext(child.type)) {
+      // A provider draws nothing itself, so a bare string inside it still lands in this view.
+      parts.push(
+        cloneElement(
+          child,
+          undefined,
+          <ViewChildren context={context}>{child.props.children}</ViewChildren>,
+        ),
       );
     } else parts.push(child);
   }

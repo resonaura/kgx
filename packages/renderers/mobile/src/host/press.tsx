@@ -11,7 +11,7 @@ import {
 } from '@kgx/host';
 import { pressableAccessibility } from './accessibility.js';
 import { nativeStyle, splitInherited, stateStyle } from './style.js';
-import { TextScope, ViewChildren } from './text.js';
+import { isRow, TextScope, useControlShrink, ViewChildren } from './text.js';
 
 const DOUBLE_PRESS_MS = 300;
 const TOUCH: InputCapabilities = { available: ['touch'], active: 'touch', hover: false };
@@ -59,6 +59,7 @@ export function NativePressable({
   useEffect(() => () => assignRef(props.pressableRef, null), [props.pressableRef]);
 
   const resting = nativeStyle(style, context);
+  const shrink = useControlShrink(style, resting);
   const states = style?.states;
   const activate = () => {
     if (onDoublePress) {
@@ -121,6 +122,7 @@ export function NativePressable({
       style={({ pressed, hovered }: { readonly pressed: boolean; readonly hovered?: boolean }) =>
         splitInherited({
           ...resting,
+          ...shrink,
           ...(hovered && !disabled ? stateStyle(states?.hover, context) : {}),
           ...(focused && !disabled ? stateStyle(states?.focus, context) : {}),
           ...(pressed && !disabled ? stateStyle(states?.pressed, context) : {}),
@@ -131,6 +133,7 @@ export function NativePressable({
     >
       {({ pressed, hovered }: { readonly pressed: boolean; readonly hovered?: boolean }) => (
         <TextScope
+          row={isRow(resting)}
           style={
             splitInherited({
               ...resting,

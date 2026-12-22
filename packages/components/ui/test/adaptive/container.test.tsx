@@ -9,6 +9,7 @@ import { navigationPanes, SolidMaterial, colorToken, px } from '@kgx/ir';
 import {
   AdaptiveContainer,
   BrowserAdaptiveSource,
+  SafeAreaTaken,
   KgxUiProvider,
   Box,
   useAdaptive,
@@ -223,6 +224,27 @@ describe('adaptive containers', () => {
     });
     source.update({ keyboard: 340 });
     expect(seen.inner).toMatchObject({ keyboard: 340 });
+  });
+
+  it('leaves out an edge that a neighbour keeps clear, also after a rotation', () => {
+    const source = new Source({ safeArea: { top: 20, right: 0, bottom: 10, left: 59 } });
+    const Insets = () => {
+      const { top, left } = useAdaptive((environment) => environment.safeArea);
+      return <i data-kind="insets">{`${top} ${left}`}</i>;
+    };
+    act(() =>
+      root.render(
+        <KgxUiProvider {...window} adaptive={source}>
+          <SafeAreaTaken edges={['left']}>
+            <Insets />
+          </SafeAreaTaken>
+        </KgxUiProvider>,
+      ),
+    );
+    const text = () => container.querySelector('[data-kind="insets"]')?.textContent;
+    expect(text()).toBe('20 0');
+    source.update({ safeArea: { top: 59, right: 0, bottom: 34, left: 7 } });
+    expect(text()).toBe('59 0');
   });
 
   it('polls for a position only while something at the edges makes one matter', () => {

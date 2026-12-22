@@ -5,7 +5,7 @@ import { createDefaultShaderRegistry, DEFAULT_VIEWPORT, px, Theme } from '@kgx/i
 import { compileStyleToReactCss } from '../src/react-dom.js';
 
 const context = {
-  theme: Theme.default,
+  theme: Theme.default.forAppearance('dark'),
   viewport: DEFAULT_VIEWPORT,
   shaderRegistry: createDefaultShaderRegistry(),
 };

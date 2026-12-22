@@ -38,9 +38,11 @@ export function NativeImage({
       accessible={!props.ariaHidden && Boolean(props.alt)}
       aria-hidden={props.ariaHidden || !props.alt}
       alt={props.alt}
-      onLoad={({ nativeEvent: { source } }) =>
-        props.onLoad?.({ width: source.width, height: source.height })
-      }
+      onLoad={({ nativeEvent }) => {
+        // Declared as always there; the web implementation leaves it out.
+        const source = nativeEvent.source as { width: number; height: number } | undefined;
+        props.onLoad?.({ width: source?.width ?? 0, height: source?.height ?? 0 });
+      }}
       style={[
         nativeStyle(props.style, context) as ImageStyle,
         shadow ? { filter: shadow } : undefined,

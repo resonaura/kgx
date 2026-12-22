@@ -172,7 +172,7 @@ export function KgxToastRegion({
     </Box>
   );
 
-  return <>{ctx.portal ? ctx.portal(region) : region}</>;
+  return <>{ctx.portal ? ctx.portal(region, { modal: false }) : region}</>;
 }
 
 function HausToastCard({

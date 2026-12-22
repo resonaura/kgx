@@ -50,7 +50,9 @@ export function useProvidedAdaptiveStore(
   return own ? store : outer;
 }
 
-function isSource(value: AdaptiveSource | AdaptiveFacts | undefined): value is AdaptiveSource {
+export function isSource(
+  value: AdaptiveSource | AdaptiveFacts | undefined,
+): value is AdaptiveSource {
   return value !== undefined && 'subscribe' in value;
 }
 

@@ -11,7 +11,7 @@ import type {
   ThemeMode,
   ViewportMetrics,
 } from '@kgx/ir';
-import type { OverscrollSpec, UiContentHost, UiHostAdapter } from '@kgx/host';
+import type { OverscrollSpec, UiContentHost, UiHostAdapter, PortalPort } from '@kgx/host';
 import type { AdaptiveFacts, AdaptiveSource } from '../../adaptive/store.js';
 import type { HapticPort } from '../../controls/haptics.js';
 import type { DesignSelection, DesignSource } from '../../design/resolve.js';
@@ -46,7 +46,7 @@ export interface KgxUiProviderProps {
   readonly adaptive?: AdaptiveSource | AdaptiveFacts;
   readonly host?: UiHostAdapter;
   readonly contentHost?: UiContentHost;
-  readonly portal?: (node: React.ReactNode) => React.ReactNode;
+  readonly portal?: PortalPort;
   /** Memoize this object: its identity is a dependency of the context value. */
   readonly extensions?: Partial<UiContextExtensions>;
   /** Caret shape, glow, prismatic gradient and animation; design `caret.*` tokens layer under it. */

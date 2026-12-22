@@ -20,6 +20,7 @@ import {
   resolveSelectionCssColor,
   resolveThemeCssVariables,
   type RenderContext,
+  type PortalPort,
 } from '@kgx/host';
 import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
 import { ensureDomResetStyle } from '@kgx/renderer-dom';
@@ -43,12 +44,9 @@ import type { KgxUiProviderProps } from './provider/props.js';
 import { KgxUiContext } from './provider/context.js';
 
 export type { KgxUiProviderProps } from './provider/props.js';
-import {
-  BROWSER_ADAPTIVE_SOURCE,
-  nextViewportMetrics,
-  readViewportMetrics,
-} from '../adaptive/browser.js';
+import { BROWSER_ADAPTIVE_SOURCE, readViewportMetrics } from '../adaptive/browser.js';
 import { AdaptiveContext, useProvidedAdaptiveStore } from '../adaptive/context.js';
+import { useProviderViewport } from '../adaptive/viewport.js';
 
 const DEFAULT_DARK_THEME = createKgxUiTheme('dark');
 const DEFAULT_LIGHT_THEME = createKgxUiTheme('light');
@@ -90,7 +88,7 @@ export interface KgxUiContextValue extends RenderContext, Partial<UiContextExten
   readonly design?: DesignState;
   readonly host: UiHostAdapter;
   readonly contentHost: UiContentHost;
-  readonly portal?: (node: React.ReactNode) => React.ReactNode;
+  readonly portal?: PortalPort;
   /** Override automatic sizing of switches, sliders and pickers. */
   readonly controlSize?: ControlSize;
   readonly haptics?: HapticPort;
@@ -237,16 +235,13 @@ export function KgxUiProvider({
   const outer = React.useContext(KgxUiContext);
   const outermost = outer === null;
   const overscroll = ownOverscroll ?? outer?.overscroll;
-  const [viewport, setViewport] = React.useState<ViewportMetrics>(readViewportMetrics);
+  const viewport = useProviderViewport(readDom, adaptive);
   const [autoMode, setAutoMode] = React.useState<ThemeMode>(() =>
     readDom && mode === 'auto' ? readDocumentThemeMode() : 'dark',
   );
 
   React.useEffect(() => {
-    if (!readDom || typeof document === 'undefined' || typeof window === 'undefined')
-      return undefined;
-    ensureDomResetStyle(document);
-    return BROWSER_ADAPTIVE_SOURCE.subscribe(() => setViewport(nextViewportMetrics));
+    if (readDom && typeof document !== 'undefined') ensureDomResetStyle(document);
   }, [readDom]);
 
   React.useEffect(() => {

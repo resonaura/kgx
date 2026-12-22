@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { StyleSheet, View } from 'react-native';
-import type { UiContentHost } from '@kgx/host';
+import type { UiContentHost, UiHostAdapter } from '@kgx/host';
 import { NativeCanvas } from './canvas/index.js';
 import { NativeBox } from './host/box.js';
 import { hiddenFromAccessibility } from './host/accessibility.js';
@@ -22,6 +22,7 @@ import {
 } from './host/structure.js';
 import { nativeStyle } from './host/style.js';
 import { NativeText } from './host/text.js';
+import { BACK_STACK } from './host/back.js';
 import { NativeVector } from './host/vector.js';
 
 export {
@@ -31,13 +32,16 @@ export {
   type NativePorts,
   type NativeVideoProps,
 } from './host/ports.js';
+export { NativeAdaptiveSource } from './host/adaptive.js';
+export { BACK_STACK } from './host/back.js';
+export { nativePortal } from './host/portal.js';
 export { useNativeSubmit } from './host/structure.js';
 
 /**
  * Every leaf of the component library as native views. A leaf left out would fall back to the
  * browser's renderer and crash, so `satisfies` keeps the list complete.
  */
-export const REACT_NATIVE_CONTENT_HOST = {
+const LEAVES = {
   renderBox: (props, context) => <NativeBox props={props} context={context} />,
   renderText: (props, context) => <NativeText props={props} context={context} />,
   renderHeading: (props, context) => <NativeText props={props} context={context} heading />,
@@ -79,7 +83,19 @@ export const REACT_NATIVE_CONTENT_HOST = {
   renderVector: (props, context) => <NativeVector props={props} context={context} />,
 } satisfies Required<
   Omit<UiContentHost, 'nativeInteractiveStates' | 'renderDialogFrame' | HostExtension>
-> as UiContentHost;
+>;
 
 /** Leaves an app adds by declaration merging are the app's to supply. */
 type HostExtension = keyof import('@kgx/host').UiHostExtensions;
+
+export const REACT_NATIVE_CONTENT_HOST: UiContentHost = LEAVES;
+
+/**
+ * React Native as the whole platform of a `KgxUiProvider`, for `host` and `contentHost` alike.
+ * With only the leaves, a dialog would still ask the browser for its Escape key.
+ */
+export const REACT_NATIVE_HOST: UiHostAdapter = {
+  ...LEAVES,
+  target: 'react-native',
+  subscribeEscape: (onEscape) => BACK_STACK.add(onEscape),
+};
