@@ -5,12 +5,20 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { IDENTITY, type Matrix } from './paint.js';
+
 export interface CanvasGradientLike {
+  readonly kind: 'linear' | 'radial' | 'conic';
   readonly id: string;
   readonly x0: number;
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
+  /** Radii of the two circles of a radial gradient. */
+  readonly r0?: number;
+  readonly r1?: number;
+  /** Where a conic gradient starts, in radians from the x axis. */
+  readonly startAngle?: number;
   readonly stops: Array<{ readonly offset: number; readonly color: string }>;
   addColorStop(offset: number, color: string): void;
 }
@@ -26,7 +34,9 @@ export interface Canvas2dDrawState {
   textAlign: 'left' | 'right' | 'center' | 'start' | 'end';
   textBaseline: 'top' | 'hanging' | 'middle' | 'alphabetic' | 'ideographic' | 'bottom';
   lineDash: readonly number[];
-  transform: string;
+  matrix: Matrix;
+  /** Name of the clip that applies, if any. */
+  clip?: string;
 }
 
 export function createDefaultCanvas2dState(): Canvas2dDrawState {
@@ -41,7 +51,7 @@ export function createDefaultCanvas2dState(): Canvas2dDrawState {
     textAlign: 'start',
     textBaseline: 'alphabetic',
     lineDash: [],
-    transform: '',
+    matrix: IDENTITY,
   };
 }
 

@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   View,
   type GestureResponderEvent,
@@ -15,7 +15,7 @@ import {
 import { SvgXml } from 'react-native-svg';
 import type { HostCanvasProps, HostSurfacePointerEvent } from '@kgx/host';
 import { assignRef } from '@kgx/host';
-import { ReactNativeCanvas2dElement } from './canvas-2d.js';
+import { ReactNativeCanvas2dElement } from './element.js';
 import {
   resolveReactNativeGlView,
   type ExpoGlContextLike,
@@ -74,8 +74,8 @@ export function NativeCanvas({
     };
   }, [wantsWebGl]);
 
-  // Mount Canvas 2D surface immediately when `contextKind` is `'2d'` or unspecified.
-  useEffect(() => {
+  // Before the layout effects of the component that draws, as a browser's canvas is there by then.
+  useLayoutEffect(() => {
     if (wantsWebGl) return;
     const el = new ReactNativeCanvas2dElement(
       propsRef.current.width ?? boundsRef.current.width,

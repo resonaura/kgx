@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { SvgXml } from 'react-native-svg';
-import { buildKgxSvgSource, type HostVectorProps, type RenderContext } from '@kgx/host';
+import { buildKgxSvgSource, toSrgbCss, type HostVectorProps, type RenderContext } from '@kgx/host';
 import { nativeRole } from './accessibility.js';
 import { nativeStyle } from './style.js';
 import { useInheritedText } from './text.js';
@@ -17,10 +17,13 @@ export function NativeVector({
 }): ReactNode {
   const inherited = useInheritedText(context);
   const { width, height, stroke, ariaHidden, ariaLabel, role } = props;
-  const color = String(stroke && stroke !== 'currentColor' ? stroke : inherited.color);
+  // A filled drawing has no stroke, and its colour is still that of the text.
+  const painted = stroke && stroke !== 'currentColor' && stroke !== 'none';
+  const color = toSrgbCss(String(painted ? stroke : inherited.color));
   // The shared source paints `currentColor` black, for renderers that tint the finished shape.
   const source = buildKgxSvgSource(props) ?? props.rawSvgMarkup ?? null;
-  const xml = props.preserveColors ? source : (source?.replaceAll('"#000"', `"${color}"`) ?? null);
+  const drawn = props.preserveColors ? source : source?.replaceAll('"#000"', `"${color}"`);
+  const xml = drawn ? toSrgbCss(drawn) : null;
   return (
     <SvgXml
       xml={xml}

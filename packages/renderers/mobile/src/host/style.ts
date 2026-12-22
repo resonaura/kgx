@@ -1,13 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { TextStyle, ViewStyle } from 'react-native';
+import type { BoxShadowValue, TextStyle, ViewStyle } from 'react-native';
 import {
   colorToken,
   normalizeMaterialIR,
   resolveStyleForViewport,
   UiNode,
-  type GradientMaterialIR,
+  type BackdropMaterialIR,
   type LayoutStyle,
+  type ShaderMaterialIR,
   type ShadowSpec,
   type TypographyStyle,
   type UiInteractiveStateStyle,
@@ -15,13 +16,18 @@ import {
 } from '@kgx/ir';
 import {
   resolveColorToCss,
+  resolveColorToSrgb,
   resolveLengthToPx,
   responsiveWidth,
   type RenderContext,
 } from '@kgx/host';
 import { ReactNativeRenderer } from '../react-native.js';
+import { gradient } from './paint/gradient.js';
 
 const compiler = new ReactNativeRenderer();
+
+/** What a page starts with. */
+const ROOT_FONT_SIZE = 16;
 
 /** The text properties CSS inherits and React Native does not pass from a view to its text. */
 const INHERITED = [
@@ -49,7 +55,7 @@ function omit(values: Values, keys: readonly string[]): Values {
   return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)));
 }
 
-function boxShadow(shadows: readonly ShadowSpec[], context: RenderContext): ViewStyle['boxShadow'] {
+function boxShadow(shadows: readonly ShadowSpec[], context: RenderContext): BoxShadowValue[] {
   return shadows.map((shadow) => ({
     offsetX: shadow.offsetX,
     offsetY: shadow.offsetY,
@@ -60,24 +66,52 @@ function boxShadow(shadows: readonly ShadowSpec[], context: RenderContext): View
   }));
 }
 
-/** The same CSS gradient the DOM renderer writes, which React Native parses itself. */
-function gradient(material: GradientMaterialIR, context: RenderContext): string {
-  const stops = material.stops
-    .map(
-      (stop) =>
-        `${resolveColorToCss(stop.color, context.theme, false)} ${Math.round(stop.offset * 100)}%`,
-    )
-    .join(', ');
-  if (material.gradientType === 'linear')
-    return `linear-gradient(${material.angleDeg}deg, ${stops})`;
-  const { centerX = 0.5, centerY = 0.5, shape = 'circle' } = material.radial ?? {};
-  return `radial-gradient(${shape} at ${centerX * 100}% ${centerY * 100}%, ${stops})`;
+/** Light on the upper edge of glass, which a browser without a lens draws the same way. */
+function edgeLight(style: UiStyleSpec, { theme, viewport }: RenderContext): BoxShadowValue[] {
+  const ir = normalizeMaterialIR(style.material);
+  const rim = ir?.kind === 'backdrop' || ir?.kind === 'shader' ? ir.rimLighting : undefined;
+  if (!rim || viewport.reducedTransparency) return [];
+  const [r, g, b, a] = resolveColorToSrgb(theme.color('materialRim'), theme);
+  const alpha = Number(Math.max(0, Math.min(1, a * rim.specularIntensity)).toFixed(3));
+  return [
+    {
+      inset: true,
+      offsetX: 0,
+      offsetY: 1,
+      blurRadius: Math.max(1, rim.diffuseDepth),
+      spreadDistance: 0,
+      color: `rgba(${r}, ${g}, ${b}, ${alpha})`,
+    },
+  ];
+}
+
+/**
+ * The colour glass has over what it blurs: a tint, as thin as the material says. Without a blur
+ * behind it the tint covers nearly everything, or text on it could not be read.
+ */
+function glassTint(ir: BackdropMaterialIR | ShaderMaterialIR, context: RenderContext): string {
+  const { theme, viewport } = context;
+  const lens = ir.kind === 'shader' ? ir.passes[0]?.uniforms : undefined;
+  const tint = lens?.tintColor?.type === 'color' ? lens.tintColor.value : ir.backdrop?.tintColor;
+  const [r, g, b, a] = resolveColorToSrgb(tint ?? ir.fallbackColor, theme);
+  // A lens says how strong its tint is. Other glass says it only for a colour that covers.
+  const strength =
+    lens?.tintOpacity?.type === 'f32'
+      ? lens.tintOpacity.value
+      : a >= 0.99
+        ? (ir.backdrop?.tintOpacity ?? a)
+        : a;
+  const alpha = viewport.reducedTransparency ? Math.max(a, 0.94) : strength;
+  return `rgba(${r}, ${g}, ${b}, ${Number(Math.max(0, Math.min(1, alpha)).toFixed(3))})`;
 }
 
 function material(style: UiStyleSpec | UiInteractiveStateStyle, context: RenderContext): Values {
   const ir = normalizeMaterialIR(style.material);
-  if (ir?.kind !== 'gradient') return {};
-  return { backgroundColor: undefined, backgroundImage: gradient(ir, context) };
+  if (ir?.kind === 'gradient')
+    return { backgroundColor: undefined, backgroundImage: gradient(ir, context) };
+  if (ir?.kind === 'backdrop' || ir?.kind === 'shader')
+    return { backgroundColor: glassTint(ir, context) };
+  return {};
 }
 
 function transform(spec: UiStyleSpec['transform']): Values {
@@ -105,10 +139,33 @@ function transform(spec: UiStyleSpec['transform']): Values {
   return steps.length > 0 ? { transform: steps, ...origin } : origin;
 }
 
+const SIDES = ['top', 'right', 'bottom', 'left'] as const;
+
 /** Layout the compiled descriptor leaves out because only a live view can honour it. */
-function liveLayout(layout: LayoutStyle): Values {
+function liveLayout(layout: LayoutStyle, { viewport }: RenderContext): Values {
   const hidden = [layout.overflow, layout.overflowX, layout.overflowY];
+  const { inset, margin, padding, width, alignSelf } = layout;
+  const relative = Object.fromEntries(
+    SIDES.flatMap((side) => {
+      const name = side.charAt(0).toUpperCase() + side.slice(1);
+      return [
+        [side, inset?.[side]],
+        [`margin${name}`, margin?.[side]],
+        [`padding${name}`, padding?.[side]],
+      ] as const;
+    })
+      .map(([key, length]) => [key, resolveLengthToPx(length, viewport)] as const)
+      // The compiled descriptor has the lengths in pixels. Views also know these.
+      .filter(([, length]) => typeof length === 'string'),
+  );
   return {
+    ...relative,
+    // A view is as wide as its parent unless its place in it says otherwise.
+    ...(width?.unit === 'min-content' && !alignSelf ? { alignSelf: 'flex-start' } : {}),
+    // A grid of one cell places its child along both axes, as a row does with these two values.
+    ...(layout.display === 'grid' && layout.gridColumns === undefined && !layout.direction
+      ? { flexDirection: 'row' }
+      : {}),
     ...(layout.display === 'none' ? { display: 'none' } : {}),
     // Its inset says where it holds while the page scrolls. It rests where the page puts it.
     ...(layout.position === 'sticky'
@@ -121,8 +178,14 @@ function liveLayout(layout: LayoutStyle): Values {
   };
 }
 
-function typographyExtras(typography: TypographyStyle): Values {
-  return typography.tabularNums ? { fontVariant: ['tabular-nums'] } : {};
+function typographyExtras({ lineHeight, size, tabularNums }: TypographyStyle): Values {
+  return {
+    ...(tabularNums ? { fontVariant: ['tabular-nums'] } : {}),
+    // A line may be a fraction of a pixel high. Rounding every line moves the text under it.
+    ...(lineHeight !== undefined && lineHeight <= 4
+      ? { lineHeight: lineHeight * (size ?? ROOT_FONT_SIZE) }
+      : {}),
+  };
 }
 
 /** Compiles a style for a live React Native view. */
@@ -137,10 +200,11 @@ export function nativeStyle(
   );
   const compiled = compiler.render(new UiNode({ kind: 'box', style: resolved }), context);
   const base: Values = { ...compiled.style };
+  const shadows = [...boxShadow(resolved.shadows ?? [], context), ...edgeLight(resolved, context)];
   return {
     ...(resolved.shadows ? omit(base, LEGACY_SHADOW) : base),
-    ...(resolved.shadows ? { boxShadow: boxShadow(resolved.shadows, context) } : {}),
-    ...(resolved.layout ? liveLayout(resolved.layout) : {}),
+    ...(resolved.shadows || shadows.length > 0 ? { boxShadow: shadows } : {}),
+    ...(resolved.layout ? liveLayout(resolved.layout, context) : {}),
     ...material(resolved, context),
     ...(resolved.typography ? typographyExtras(resolved.typography) : {}),
     ...transform(resolved.transform),
@@ -183,7 +247,7 @@ export function rootTextStyle(context: RenderContext): TextStyle {
   return {
     color: resolveColorToCss(colorToken('textPrimary'), context.theme, false),
     fontFamily: context.theme.palette.fontFamilies.sans,
-    fontSize: 16,
+    fontSize: ROOT_FONT_SIZE,
   };
 }
 

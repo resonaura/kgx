@@ -10,6 +10,9 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { pressableAccessibility } from './accessibility.js';
+import { NativeBackdrop, useSurfaceContext } from './backdrop.js';
+import { PressBubble, useBubble } from './bubble.js';
+import { RoomScope, useKeepsWidth } from './layout/room.js';
 import { nativeStyle, splitInherited, stateStyle } from './style.js';
 import { isRow, TextScope, useControlShrink, ViewChildren } from './text.js';
 
@@ -58,8 +61,16 @@ export function NativePressable({
   const lastPress = useRef(0);
   useEffect(() => () => assignRef(props.pressableRef, null), [props.pressableRef]);
 
-  const resting = nativeStyle(style, context);
+  const surface = useSurfaceContext(context);
+  const resting = nativeStyle(style, surface);
   const shrink = useControlShrink(style, resting);
+  useKeepsWidth(
+    shrink || resting.position === 'absolute'
+      ? undefined
+      : typeof resting.width === 'number'
+        ? resting.width
+        : size?.width,
+  );
   const states = style?.states;
   const activate = () => {
     if (onDoublePress) {
@@ -70,6 +81,7 @@ export function NativePressable({
     }
     props.onActivate?.({ source: 'touch' });
   };
+  const press = useBubble(activate, props.stopPropagation) ?? activate;
   // Small controls keep their painted size and answer to a finger beside them.
   const outset = size ? hitOutset(size, { input: TOUCH }) : undefined;
 
@@ -96,7 +108,7 @@ export function NativePressable({
             : { width: layout.width, height: layout.height },
         )
       }
-      onPress={activate}
+      onPress={press}
       onLongPress={onSecondaryPress ? () => onSecondaryPress() : undefined}
       onPressIn={props.onPointerDown}
       onPressOut={props.onPointerUp}
@@ -123,11 +135,11 @@ export function NativePressable({
         splitInherited({
           ...resting,
           ...shrink,
-          ...(hovered && !disabled ? stateStyle(states?.hover, context) : {}),
-          ...(focused && !disabled ? stateStyle(states?.focus, context) : {}),
-          ...(pressed && !disabled ? stateStyle(states?.pressed, context) : {}),
-          ...(props.ariaSelected ? stateStyle(states?.selected, context) : {}),
-          ...(disabled ? stateStyle(states?.disabled, context) : {}),
+          ...(hovered && !disabled ? stateStyle(states?.hover, surface) : {}),
+          ...(focused && !disabled ? stateStyle(states?.focus, surface) : {}),
+          ...(pressed && !disabled ? stateStyle(states?.pressed, surface) : {}),
+          ...(props.ariaSelected ? stateStyle(states?.selected, surface) : {}),
+          ...(disabled ? stateStyle(states?.disabled, surface) : {}),
         }).box
       }
     >
@@ -137,14 +149,19 @@ export function NativePressable({
           style={
             splitInherited({
               ...resting,
-              ...(hovered && !disabled ? stateStyle(states?.hover, context) : {}),
-              ...(pressed && !disabled ? stateStyle(states?.pressed, context) : {}),
-              ...(props.ariaSelected ? stateStyle(states?.selected, context) : {}),
-              ...(disabled ? stateStyle(states?.disabled, context) : {}),
+              ...(hovered && !disabled ? stateStyle(states?.hover, surface) : {}),
+              ...(pressed && !disabled ? stateStyle(states?.pressed, surface) : {}),
+              ...(props.ariaSelected ? stateStyle(states?.selected, surface) : {}),
+              ...(disabled ? stateStyle(states?.disabled, surface) : {}),
             }).text
           }
         >
-          <ViewChildren context={context}>{props.children}</ViewChildren>
+          <NativeBackdrop style={style} context={context} />
+          <PressBubble.Provider value={press}>
+            <RoomScope room={null}>
+              <ViewChildren context={context}>{props.children}</ViewChildren>
+            </RoomScope>
+          </PressBubble.Provider>
         </TextScope>
       )}
     </Pressable>

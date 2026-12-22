@@ -7,6 +7,8 @@ import {
   View,
   type KeyboardTypeOptions,
   type TextInputProps,
+  type TextStyle,
+  type ViewStyle,
 } from 'react-native';
 import {
   assignRef,
@@ -19,9 +21,11 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { colorToken } from '@kgx/ir';
+import { nativeRole } from './accessibility.js';
+import { useNameOf } from './labels.js';
 import { toHostKeyEvent } from './press.js';
 import { nativeStyle } from './style.js';
-import { NativeText, useInheritedText } from './text.js';
+import { LINE_HEIGHT, NativeText, useInheritedText } from './text.js';
 
 function keyboard(props: HostTextInputProps): KeyboardTypeOptions {
   switch (props.inputMode ?? props.inputType) {
@@ -62,6 +66,16 @@ function useColors(props: Pick<HostTextInputProps, 'placeholderColor'>, context:
   };
 }
 
+/** How high a line of a field is, and how much its padding and border take around the text. */
+function lineOf(own: ViewStyle & TextStyle, inherited: TextStyle) {
+  const size = own.fontSize ?? inherited.fontSize ?? 16;
+  const edge = (value: unknown) => (typeof value === 'number' ? value : 0);
+  return {
+    line: own.lineHeight ?? size * LINE_HEIGHT,
+    around: edge(own.paddingTop) + edge(own.paddingBottom) + 2 * edge(own.borderWidth),
+  };
+}
+
 export function NativeTextInput({
   props,
   context,
@@ -71,14 +85,23 @@ export function NativeTextInput({
 }): ReactNode {
   const { inputRef } = props;
   const inherited = useInheritedText(context);
+  const name = useNameOf(props.id);
+  const role = nativeRole(props.role) ?? (props.inputType === 'search' ? 'searchbox' : undefined);
   const literal = LITERAL.has(props.inputType ?? 'text');
+  const own = nativeStyle(props.style, context);
+  // As high as one line of its text, with the room around it, whatever the font calls a line.
+  const { line, around } = lineOf(own, inherited);
+  const oneLine =
+    own.height === undefined && own.minHeight === undefined ? line + around : own.minHeight;
   useEffect(() => () => assignRef(inputRef, null), [inputRef]);
   return (
     <TextInput
       ref={(next) => assignRef(inputRef, next)}
       nativeID={props.id}
-      aria-label={props.ariaLabel}
+      {...(role && role !== 'none' ? { role } : {})}
+      aria-label={props.ariaLabel ?? name}
       aria-disabled={props.disabled}
+      aria-expanded={props.ariaExpanded}
       accessibilityHint={props.ariaInvalid ? 'Invalid value' : undefined}
       value={props.value}
       placeholder={props.placeholder}
@@ -98,7 +121,7 @@ export function NativeTextInput({
       onFocus={props.onFocus}
       onBlur={props.onBlur}
       onKeyPress={props.onKeyDown ? (event) => props.onKeyDown?.(toHostKeyEvent(event)) : undefined}
-      style={[inherited, { padding: 0 }, nativeStyle(props.style, context)]}
+      style={[inherited, { padding: 0 }, own, { minHeight: oneLine }]}
     />
   );
 }
@@ -112,15 +135,15 @@ export function NativeTextArea({
 }): ReactNode {
   const { textAreaRef } = props;
   const inherited = useInheritedText(context);
+  const name = useNameOf(props.id);
   const own = nativeStyle(props.style, context);
-  const fontSize = own.fontSize ?? inherited.fontSize ?? 14;
-  const line = own.lineHeight ?? Math.round(fontSize * 1.4);
+  const { line, around } = lineOf(own, inherited);
   useEffect(() => () => assignRef(textAreaRef, null), [textAreaRef]);
   return (
     <TextInput
       ref={(next) => assignRef(textAreaRef, next)}
       nativeID={props.id}
-      aria-label={props.ariaLabel}
+      aria-label={props.ariaLabel ?? name}
       aria-disabled={props.disabled}
       accessibilityHint={props.customValidity || undefined}
       multiline
@@ -131,7 +154,7 @@ export function NativeTextArea({
       spellCheck={props.spellCheck}
       onChangeText={props.onChange}
       textAlignVertical="top"
-      style={[inherited, { minHeight: line * (props.rows ?? 3) }, own]}
+      style={[inherited, { lineHeight: line, minHeight: line * (props.rows ?? 4) + around }, own]}
     />
   );
 }

@@ -2,9 +2,25 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { Image, View, type ImageStyle } from 'react-native';
-import type { HostImageProps, HostVideoProps, RenderContext } from '@kgx/host';
+import { toSrgbCss, type HostImageProps, type HostVideoProps, type RenderContext } from '@kgx/host';
+import { SvgXml } from 'react-native-svg';
 import { useNativePorts } from './ports.js';
 import { nativeStyle } from './style.js';
+
+const ASPECT = { cover: 'xMidYMid slice', contain: 'xMidYMid meet', fill: 'none' } as const;
+const SVG = /^data:image\/svg\+xml((?:;[\w=-]+)*),/i;
+
+/** The drawing inside a data address. The platforms' own image views do not read SVG. */
+function svgOf(src: string | undefined): string | undefined {
+  const head = src && SVG.exec(src);
+  if (!head) return undefined;
+  const body = src.slice(head[0].length);
+  try {
+    return head[1]?.endsWith(';base64') ? globalThis.atob(body) : decodeURIComponent(body);
+  } catch {
+    return undefined;
+  }
+}
 
 const FIT = { cover: 'cover', contain: 'contain', fill: 'stretch' } as const;
 
@@ -17,11 +33,26 @@ export function NativeImage({
 }): ReactNode {
   const { dropShadow } = props;
   const shadow = dropShadow
-    ? `drop-shadow(${dropShadow.offsetX}px ${dropShadow.offsetY}px ${dropShadow.blurRadius}px ${dropShadow.color})`
+    ? `drop-shadow(${dropShadow.offsetX}px ${dropShadow.offsetY}px ${dropShadow.blurRadius}px ${toSrgbCss(dropShadow.color)})`
     : undefined;
   const { onVisualSample } = props;
   // Pixels are not readable here. Saying so once lets a component use its own fallback colours.
   useEffect(() => onVisualSample?.(null), [onVisualSample, props.src]);
+  const vector = svgOf(props.src);
+  if (vector)
+    return (
+      <SvgXml
+        xml={vector}
+        width="100%"
+        height="100%"
+        preserveAspectRatio={ASPECT[props.objectFit ?? 'cover']}
+        accessible={!props.ariaHidden && Boolean(props.alt)}
+        accessibilityLabel={props.alt}
+        role={props.alt ? 'img' : undefined}
+        importantForAccessibility={props.ariaHidden || !props.alt ? 'no-hide-descendants' : 'auto'}
+        style={[{ overflow: 'hidden' }, nativeStyle(props.style, context)]}
+      />
+    );
   return (
     <Image
       nativeID={props.id}

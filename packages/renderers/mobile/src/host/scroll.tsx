@@ -12,7 +12,7 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { nativeRole } from './accessibility.js';
-import { ScrollSurfaceContext, type ScrollSurface } from './sticky.js';
+import { ScrollSurfaceContext, type ScrollSurface } from './layout/sticky.js';
 import { nativeStyle, splitContent, splitInherited } from './style.js';
 import { TextScope, useShrink, ViewChildren } from './text.js';
 

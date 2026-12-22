@@ -56,7 +56,7 @@ export interface UiRenderer<TOutput> {
 }
 
 /** Converts an OKLCH color to sRGB `[0..255, 0..255, 0..255, 0..1]`. */
-function oklchToSrgb(
+export function oklchToSrgb(
   l: number,
   c: number,
   hDeg: number,
@@ -167,6 +167,19 @@ export function resolveColorToCss(
     return `rgb(${r}, ${g}, ${b})`;
   }
   return `rgba(${r}, ${g}, ${b}, ${Number(a.toFixed(3))})`;
+}
+
+const OKLCH = /oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/g;
+
+/**
+ * The same CSS with every `oklch()` colour written as `rgb()`, for a platform that reads only
+ * that. Shared components write colours for a browser, also into drawings and shadows.
+ */
+export function toSrgbCss(css: string): string {
+  return css.replace(OKLCH, (_, l: string, c: string, h: string, alpha = '1') => {
+    const [r, g, b, a] = oklchToSrgb(Number(l), Number(c), Number(h), Number(alpha));
+    return a >= 0.999 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${Number(a.toFixed(3))})`;
+  });
 }
 
 /**

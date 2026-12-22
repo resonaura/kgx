@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { ReactNativeCanvas2dElement } from '../src/canvas/canvas-2d.js';
+import { ReactNativeCanvas2dElement } from '../src/canvas/element.js';
 import type { ExpoGlContextLike } from '../src/canvas/expo-gl.js';
 import { ReactNativeWebGLCanvas } from '../src/canvas/webgl-canvas.js';
 describe('React Native Canvas adapters (expo-gl WebGL2 + SvgXml 2D)', () => {
@@ -75,5 +75,31 @@ describe('React Native Canvas adapters (expo-gl WebGL2 + SvgXml 2D)', () => {
     expect(lastSvg).toContain('<path ');
     expect(lastSvg).toContain('Haus Audio');
     canvas2d.dispose();
+  });
+
+  it('reads and sets what a context has only as itself', () => {
+    class Context {
+      [name: string]: unknown;
+      endFrameEXP = () => undefined;
+      #space = 'srgb';
+      get drawingBufferWidth() {
+        return this.#space.length;
+      }
+      get drawingBufferHeight() {
+        return 2;
+      }
+      get drawingBufferColorSpace() {
+        return this.#space;
+      }
+      set drawingBufferColorSpace(next: string) {
+        this.#space = next;
+      }
+    }
+    const raw = new Context();
+    const context = new ReactNativeWebGLCanvas(raw, 4, 2).getContext('webgl2');
+    if (!context) throw new Error('no context');
+    Reflect.set(context, 'drawingBufferColorSpace', 'display-p3');
+    expect(raw.drawingBufferColorSpace).toBe('display-p3');
+    expect(context.drawingBufferWidth).toBe(10);
   });
 });

@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useSyncExternalStore,
   type ComponentType,
   type ReactNode,
@@ -50,6 +51,18 @@ function useBackdrop(): ComponentType<NativeBackdropProps> | undefined {
   const inside = useContext(InsideSource);
   const found = useSyncExternalStore(subscribe, hasSource, hasSource);
   return Source && (inside || !found) ? undefined : Backdrop;
+}
+
+/** The context to compile a surface's style in: without a blur to put behind it, glass is solid. */
+export function useSurfaceContext(context: RenderContext): RenderContext {
+  const blurred = useBackdrop() !== undefined || context.viewport.reducedTransparency;
+  return useMemo(
+    () =>
+      blurred
+        ? context
+        : { ...context, viewport: { ...context.viewport, reducedTransparency: true } },
+    [blurred, context],
+  );
 }
 
 /** The blur a surface asks for behind itself, when the app supplied a view that can do it. */

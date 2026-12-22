@@ -15,6 +15,8 @@ import {
   type PopoverRect,
   type RenderContext,
 } from '@kgx/host';
+import { NativeBackdrop, useSurfaceContext } from './backdrop.js';
+import { PressBubble } from './bubble.js';
 import { nativeStyle, splitInherited } from './style.js';
 import { TextScope, ViewChildren } from './text.js';
 
@@ -73,7 +75,7 @@ export function NativePopover({
     if (placement) onResolvedPlacementChange?.(placement);
   }, [placement, onResolvedPlacementChange]);
 
-  const { box, text } = splitInherited(nativeStyle(props.surfaceStyle, context));
+  const { box, text } = splitInherited(nativeStyle(props.surfaceStyle, useSurfaceContext(context)));
   const close = () => onOpenChange(false);
   return (
     <>
@@ -108,6 +110,11 @@ export function NativePopover({
               top: position?.top ?? 0,
               right: undefined,
               bottom: undefined,
+              // The distance to the trigger is part of the place.
+              marginTop: 0,
+              marginRight: 0,
+              marginBottom: 0,
+              marginLeft: 0,
               maxWidth: viewport.width - 16,
               maxHeight: viewport.height - 16,
               // Measured first, shown once it is in place.
@@ -116,7 +123,11 @@ export function NativePopover({
           ]}
         >
           <TextScope style={text}>
-            <ViewChildren context={context}>{props.children}</ViewChildren>
+            <NativeBackdrop style={props.surfaceStyle} context={context} />
+            {/* What is in the popover is not part of the trigger. */}
+            <PressBubble.Provider value={null}>
+              <ViewChildren context={context}>{props.children}</ViewChildren>
+            </PressBubble.Provider>
           </TextScope>
         </View>
       </Modal>

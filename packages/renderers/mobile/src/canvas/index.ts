@@ -5,11 +5,8 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-export {
-  ReactNativeCanvas2dContext,
-  ReactNativeCanvas2dElement,
-  type CanvasGradientLike,
-} from './canvas-2d.js';
+export { ReactNativeCanvas2dContext, type CanvasGradientLike } from './canvas-2d.js';
+export { ReactNativeCanvas2dElement } from './element.js';
 export {
   registerReactNativeGlView,
   resolveReactNativeGlView,

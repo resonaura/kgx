@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native';
 import type {
   HostCodeProps,
   HostDisclosureProps,
@@ -30,7 +30,7 @@ export function NativeForm({
 }): ReactNode {
   return (
     <SubmitContext.Provider value={props.onSubmit}>
-      <View nativeID={props.id} role="form" style={nativeStyle(props.style, context)}>
+      <View nativeID={props.id} style={nativeStyle(props.style, context)}>
         <ViewChildren context={context}>{props.children}</ViewChildren>
       </View>
     </SubmitContext.Provider>
@@ -68,6 +68,14 @@ export function NativeLink({
   );
 }
 
+/** Code between words does not push the lines apart: its padding is over the space of the line. */
+function inLine({ paddingTop, paddingBottom }: ViewStyle): ViewStyle {
+  return {
+    marginTop: typeof paddingTop === 'number' ? -paddingTop : 0,
+    marginBottom: typeof paddingBottom === 'number' ? -paddingBottom : 0,
+  };
+}
+
 export function NativeCode({
   props,
   context,
@@ -92,7 +100,7 @@ export function NativeCode({
       {code}
     </ScrollView>
   ) : (
-    <View nativeID={props.id} style={box}>
+    <View nativeID={props.id} style={[box, inLine(box)]}>
       {code}
     </View>
   );
@@ -115,7 +123,8 @@ export function NativeDisclosure({
           setOpen(!open);
           props.onToggle?.(!open);
         }}
-        style={{ minHeight: 44, justifyContent: 'center' }}
+        // As tall as its words, as elsewhere, and as easy to hit as a finger needs.
+        hitSlop={{ top: 11, bottom: 11 }}
       >
         <ViewChildren context={context}>{props.summary}</ViewChildren>
       </Pressable>

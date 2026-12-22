@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { toSrgbCss } from '@kgx/host';
 import {
   createDefaultCanvas2dState,
   escapeXml,
@@ -14,9 +15,18 @@ import {
   type Canvas2dDrawState,
   type CanvasGradientLike,
 } from './svg-helpers.js';
-import type { ReactNativeCanvasRect } from './webgl-canvas.js';
+import { conicWedges, IDENTITY, multiply, radialStops } from './paint.js';
 
 export type { CanvasGradientLike } from './svg-helpers.js';
+
+/** What the context needs to know about the canvas it belongs to. */
+interface Surface {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Drawings can share a page, where a name of a paint has to be the only one. */
+let nextId = 1;
 
 /**
  * Vector-backed HTML5 Canvas 2D context for React Native.
@@ -28,10 +38,9 @@ export class ReactNativeCanvas2dContext {
   private pathParts: string[] = [];
   private shapes: string[] = [];
   private defs: string[] = [];
-  private nextGradId = 1;
 
   constructor(
-    readonly canvas: ReactNativeCanvas2dElement,
+    readonly canvas: Surface,
     private readonly onMutate: () => void,
   ) {}
 
@@ -39,14 +48,14 @@ export class ReactNativeCanvas2dContext {
     return this.state.fillStyle;
   }
   set fillStyle(v: string | CanvasGradientLike) {
-    this.state.fillStyle = v;
+    this.state.fillStyle = typeof v === 'string' ? toSrgbCss(v) : v;
   }
 
   get strokeStyle(): string | CanvasGradientLike {
     return this.state.strokeStyle;
   }
   set strokeStyle(v: string | CanvasGradientLike) {
-    this.state.strokeStyle = v;
+    this.state.strokeStyle = typeof v === 'string' ? toSrgbCss(v) : v;
   }
 
   get lineWidth(): number {
@@ -107,25 +116,34 @@ export class ReactNativeCanvas2dContext {
     if (prev) this.state = prev;
   }
 
+  transform(a: number, b: number, c: number, d: number, e: number, f: number): void {
+    this.state.matrix = multiply(this.state.matrix, [a, b, c, d, e, f]);
+  }
+
   translate(x: number, y: number): void {
-    this.state.transform = `${this.state.transform} translate(${fmt(x)} ${fmt(y)})`.trim();
+    this.transform(1, 0, 0, 1, x, y);
   }
 
   scale(x: number, y: number): void {
-    this.state.transform = `${this.state.transform} scale(${fmt(x)} ${fmt(y)})`.trim();
+    this.transform(x, 0, 0, y, 0, 0);
   }
 
   rotate(radians: number): void {
-    this.state.transform =
-      `${this.state.transform} rotate(${fmt((radians * 180) / Math.PI)})`.trim();
+    const [sin, cos] = [Math.sin(radians), Math.cos(radians)];
+    this.transform(cos, sin, -sin, cos, 0, 0);
   }
 
   setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void {
-    this.state.transform = `matrix(${fmt(a)} ${fmt(b)} ${fmt(c)} ${fmt(d)} ${fmt(e)} ${fmt(f)})`;
+    this.state.matrix = [a, b, c, d, e, f];
   }
 
   resetTransform(): void {
-    this.state.transform = '';
+    this.state.matrix = IDENTITY;
+  }
+
+  getTransform(): Record<'a' | 'b' | 'c' | 'd' | 'e' | 'f', number> {
+    const [a, b, c, d, e, f] = this.state.matrix;
+    return { a, b, c, d, e, f };
   }
 
   setLineDash(segments: readonly number[]): void {
@@ -137,24 +155,51 @@ export class ReactNativeCanvas2dContext {
   }
 
   createLinearGradient(x0: number, y0: number, x1: number, y1: number): CanvasGradientLike {
-    const id = `kgx-rn-g-${this.nextGradId++}`;
-    const stops: Array<{ readonly offset: number; readonly color: string }> = [];
-    const grad: CanvasGradientLike = {
-      id,
-      x0,
-      y0,
-      x1,
-      y1,
-      stops,
-      addColorStop: (offset: number, color: string) => {
-        stops.push({ offset: Math.max(0, Math.min(1, offset)), color });
-      },
-    };
-    return grad;
+    return this.gradient({ kind: 'linear', x0, y0, x1, y1 });
   }
 
+  createRadialGradient(
+    x0: number,
+    y0: number,
+    r0: number,
+    x1: number,
+    y1: number,
+    r1: number,
+  ): CanvasGradientLike {
+    return this.gradient({ kind: 'radial', x0, y0, r0, x1, y1, r1 });
+  }
+
+  createConicGradient(startAngle: number, x: number, y: number): CanvasGradientLike {
+    return this.gradient({ kind: 'conic', x0: x, y0: y, x1: x, y1: y, startAngle });
+  }
+
+  private gradient(
+    shape: Omit<CanvasGradientLike, 'id' | 'stops' | 'addColorStop'>,
+  ): CanvasGradientLike {
+    const stops: CanvasGradientLike['stops'] = [];
+    return {
+      ...shape,
+      id: `kgx-rn-g-${nextId++}`,
+      stops,
+      addColorStop: (offset, color) => {
+        stops.push({ offset: Math.max(0, Math.min(1, offset)), color: toSrgbCss(color) });
+      },
+    };
+  }
+
+  /** Forgets what was drawn when all of the canvas is cleared, in whatever units it is asked. */
   clearRect(x: number, y: number, w: number, h: number): void {
-    if (x <= 0 && y <= 0 && w >= this.canvas.width && h >= this.canvas.height) {
+    const [a, b, c, d, e, f] = this.state.matrix;
+    const { width, height } = this.canvas;
+    // Half a pixel is lost to rounding when a size is not a whole number of points.
+    const covers =
+      b === 0 &&
+      c === 0 &&
+      a * x + e <= 0.5 &&
+      d * y + f <= 0.5 &&
+      a * (x + w) + e >= width - 1 &&
+      d * (y + h) + f >= height - 1;
+    if (covers) {
       this.shapes = [];
       this.defs = [];
     }
@@ -162,6 +207,17 @@ export class ReactNativeCanvas2dContext {
   }
 
   fillRect(x: number, y: number, w: number, h: number): void {
+    const { fillStyle } = this.state;
+    if (typeof fillStyle !== 'string' && fillStyle.kind === 'conic') {
+      const outline = `M${fmt(x)} ${fmt(y)}h${fmt(w)}v${fmt(h)}h${fmt(-w)}Z`;
+      this.fillConic(fillStyle, outline, [
+        [x, y],
+        [x + w, y],
+        [x, y + h],
+        [x + w, y + h],
+      ]);
+      return;
+    }
     const paint = this.resolvePaint(this.state.fillStyle);
     this.shapes.push(
       `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="${paint}"${this.commonAttrs()} />`,
@@ -254,6 +310,57 @@ export class ReactNativeCanvas2dContext {
     );
   }
 
+  ellipse(
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    rotation: number,
+    startAngle: number,
+    endAngle: number,
+    ccw = false,
+  ): void {
+    const turn = (rotation * 180) / Math.PI;
+    const at = (angle: number): string => {
+      const [x, y] = [Math.cos(angle) * rx, Math.sin(angle) * ry];
+      const [cos, sin] = [Math.cos(rotation), Math.sin(rotation)];
+      return `${fmt(cx + x * cos - y * sin)} ${fmt(cy + x * sin + y * cos)}`;
+    };
+    const full = Math.abs(endAngle - startAngle) >= Math.PI * 2 - 1e-4;
+    // An arc cannot end where it began, so a whole ellipse is two halves.
+    const stops = full ? [startAngle, startAngle + Math.PI, startAngle] : [startAngle, endAngle];
+    const large = !full && Math.abs(endAngle - startAngle) > Math.PI ? 1 : 0;
+    const arcs = stops
+      .slice(1)
+      .map((angle) => `A${fmt(rx)} ${fmt(ry)} ${fmt(turn)} ${large} ${ccw ? 0 : 1} ${at(angle)}`);
+    this.pathParts.push(`${this.pathParts.length === 0 ? 'M' : 'L'}${at(startAngle)}`, ...arcs);
+  }
+
+  /** What is drawn from now on shows only inside the current path, until `restore`. */
+  clip(): void {
+    const id = `kgx-rn-c-${nextId++}`;
+    const outer = this.state.clip ? ` clip-path="url(#${this.state.clip})"` : '';
+    this.defs.push(
+      `<clipPath id="${id}"${outer}><path d="${this.pathParts.join(' ')}"${this.transformAttr()} /></clipPath>`,
+    );
+    this.state.clip = id;
+  }
+
+  /** SVG has no gradient around a point, so thin wedges of one colour each stand in for it. */
+  private fillConic(
+    style: CanvasGradientLike,
+    outline: string,
+    corners: readonly (readonly [number, number])[],
+  ): void {
+    const reach = Math.max(...corners.map(([x, y]) => Math.hypot(x - style.x0, y - style.y0)));
+    const id = `kgx-rn-c-${nextId++}`;
+    this.defs.push(`<clipPath id="${id}"><path d="${outline}" /></clipPath>`);
+    this.shapes.push(
+      `<g${this.commonAttrs()}><g clip-path="url(#${id})">${conicWedges(style, reach)}</g></g>`,
+    );
+    this.onMutate();
+  }
+
   fill(): void {
     if (this.pathParts.length === 0) return;
     const paint = this.resolvePaint(this.state.fillStyle);
@@ -316,11 +423,14 @@ export class ReactNativeCanvas2dContext {
 
   private resolvePaint(style: string | CanvasGradientLike): string {
     if (typeof style === 'string') return escapeXml(style);
-    const stopsXml = style.stops
+    const stops = style.kind === 'radial' ? radialStops(style) : style.stops;
+    const stopsXml = stops
       .map((s) => `<stop offset="${fmt(s.offset * 100)}%" stop-color="${escapeXml(s.color)}" />`)
       .join('');
     this.defs.push(
-      `<linearGradient id="${style.id}" gradientUnits="userSpaceOnUse" x1="${fmt(style.x0)}" y1="${fmt(style.y0)}" x2="${fmt(style.x1)}" y2="${fmt(style.y1)}">${stopsXml}</linearGradient>`,
+      style.kind === 'radial'
+        ? `<radialGradient id="${style.id}" gradientUnits="userSpaceOnUse" cx="${fmt(style.x1)}" cy="${fmt(style.y1)}" r="${fmt(style.r1 ?? 0)}" fx="${fmt(style.x0)}" fy="${fmt(style.y0)}">${stopsXml}</radialGradient>`
+        : `<linearGradient id="${style.id}" gradientUnits="userSpaceOnUse" x1="${fmt(style.x0)}" y1="${fmt(style.y0)}" x2="${fmt(style.x1)}" y2="${fmt(style.y1)}">${stopsXml}</linearGradient>`,
     );
     return `url(#${style.id})`;
   }
@@ -335,124 +445,14 @@ export class ReactNativeCanvas2dContext {
 
   private commonAttrs(): string {
     const alpha = this.state.globalAlpha < 1 ? ` opacity="${fmt(this.state.globalAlpha)}"` : '';
-    const tf = this.state.transform ? ` transform="${this.state.transform}"` : '';
-    return `${alpha}${tf}`;
-  }
-}
-
-type Listener = (event: Record<string, unknown>) => void;
-
-export class ReactNativeCanvas2dElement {
-  readonly tagName = 'CANVAS';
-  readonly nodeName = 'CANVAS';
-  readonly style: Record<string, string> = { width: '', height: '', display: 'block' };
-
-  private _width: number;
-  private _height: number;
-  private layoutRect: ReactNativeCanvasRect;
-  private ctx2d: ReactNativeCanvas2dContext | null = null;
-  private readonly listeners = new Map<string, Set<Listener>>();
-  private flushScheduled = false;
-  private disposed = false;
-
-  constructor(
-    width: number,
-    height: number,
-    private readonly onSvgFrame: (svgXml: string) => void,
-  ) {
-    this._width = Math.max(1, Math.round(width || 300));
-    this._height = Math.max(1, Math.round(height || 150));
-    this.layoutRect = {
-      x: 0,
-      y: 0,
-      left: 0,
-      top: 0,
-      right: this._width,
-      bottom: this._height,
-      width: this._width,
-      height: this._height,
-    };
+    const clip = this.state.clip ? ` clip-path="url(#${this.state.clip})"` : '';
+    return `${alpha}${clip}${this.transformAttr()}`;
   }
 
-  get width(): number {
-    return this._width;
-  }
-  set width(value: number) {
-    this._width = Math.max(1, Math.round(Number(value) || 1));
-  }
-
-  get height(): number {
-    return this._height;
-  }
-  set height(value: number) {
-    this._height = Math.max(1, Math.round(Number(value) || 1));
-  }
-
-  get clientWidth(): number {
-    return this.layoutRect.width || this._width;
-  }
-  get clientHeight(): number {
-    return this.layoutRect.height || this._height;
-  }
-
-  getContext(contextId: string): ReactNativeCanvas2dContext | null {
-    if (this.disposed || contextId !== '2d') return null;
-    if (!this.ctx2d) {
-      this.ctx2d = new ReactNativeCanvas2dContext(this, () => this.scheduleFlush());
-    }
-    return this.ctx2d;
-  }
-
-  getBoundingClientRect(): ReactNativeCanvasRect {
-    return this.layoutRect;
-  }
-
-  setLayoutBounds(x: number, y: number, width: number, height: number): void {
-    const w = Math.max(1, width);
-    const h = Math.max(1, height);
-    this.layoutRect = { x, y, left: x, top: y, right: x + w, bottom: y + h, width: w, height: h };
-  }
-
-  addEventListener(type: string, listener: Listener): void {
-    let set = this.listeners.get(type);
-    if (!set) {
-      set = new Set();
-      this.listeners.set(type, set);
-    }
-    set.add(listener);
-  }
-
-  removeEventListener(type: string, listener: Listener): void {
-    this.listeners.get(type)?.delete(listener);
-  }
-
-  dispatchEvent(event: Record<string, unknown> & { readonly type: string }): boolean {
-    const set = this.listeners.get(event.type);
-    if (!set) return true;
-    for (const fn of set) fn(event);
-    return true;
-  }
-
-  present(): void {
-    if (this.disposed || !this.ctx2d) return;
-    this.onSvgFrame(this.ctx2d.toSvgMarkup());
-  }
-
-  flush(): void {
-    this.present();
-  }
-
-  dispose(): void {
-    this.disposed = true;
-    this.listeners.clear();
-  }
-
-  private scheduleFlush(): void {
-    if (this.disposed || this.flushScheduled) return;
-    this.flushScheduled = true;
-    queueMicrotask(() => {
-      this.flushScheduled = false;
-      this.present();
-    });
+  private transformAttr(): string {
+    const { matrix } = this.state;
+    return matrix.every((value, index) => value === IDENTITY[index])
+      ? ''
+      : ` transform="matrix(${matrix.map((value) => Number(value.toFixed(4))).join(' ')})"`;
   }
 }

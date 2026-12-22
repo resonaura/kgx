@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { Children, isValidElement, type ReactNode } from 'react';
 import type { AccessibilityProps, Role, ViewProps } from 'react-native';
 import type { HostBoxProps, HostBoxSemantic, HostPressableProps } from '@kgx/host';
 
@@ -129,10 +130,37 @@ export function hiddenFromAccessibility(hidden: boolean | undefined): Accessibil
     : {};
 }
 
+/** Roles of one thing, whatever it is drawn with. */
+const SINGLE: ReadonlySet<Role> = new Set<Role>([
+  'img',
+  'meter',
+  'progressbar',
+  'separator',
+  'slider',
+  'spinbutton',
+  'scrollbar',
+  'button',
+  'link',
+  'checkbox',
+  'radio',
+  'switch',
+  'tab',
+  'menuitem',
+  'option',
+  'treeitem',
+]);
+
+const hasElements = (children: ReactNode): boolean =>
+  Children.toArray(children).some((child) => isValidElement(child));
+
 /** The accessibility of a plain view. It is one element only when it says something itself. */
 export function boxAccessibility(props: HostBoxProps): ViewProps {
   const role = nativeRole(props.role) ?? (props.semantic && SEMANTIC_ROLES[props.semantic]);
-  const speaks = props.ariaLabel !== undefined || props.ariaValueNow !== undefined;
+  // One element says everything inside it as one thing, and hides the controls that are there. So
+  // only what is a thing in itself becomes one. A list or a group with a name stays a container.
+  const speaks =
+    props.ariaValueNow !== undefined ||
+    (props.ariaLabel !== undefined && (role ? SINGLE.has(role) : !hasElements(props.children)));
   return {
     ...(role ? { role } : {}),
     ...(speaks ? { accessible: true } : {}),
@@ -151,7 +179,9 @@ export function boxAccessibility(props: HostBoxProps): ViewProps {
 
 /** The accessibility of something that can be pressed. */
 export function pressableAccessibility(props: HostPressableProps): ViewProps {
-  const role = nativeRole(props.role) ?? 'button';
+  const known = nativeRole(props.role);
+  // Something to press with no role of its own here, such as a place in a code, is a button.
+  const role = known && known !== 'none' ? known : 'button';
   // React Native has no pressed state. A toggle reads as selected, as platform toggles do.
   const selected = props.ariaSelected ?? props.ariaPressed ?? isCurrent(props.ariaCurrent);
   return {

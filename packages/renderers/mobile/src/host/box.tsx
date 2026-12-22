@@ -2,7 +2,9 @@
 
 import {
   Children,
+  createContext,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -30,13 +32,17 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { boxAccessibility } from './accessibility.js';
-import { BackdropSource, NativeBackdrop } from './backdrop.js';
+import { BackdropSource, NativeBackdrop, useSurfaceContext } from './backdrop.js';
+import { useBounds } from './layout/bounds.js';
+import { PressBubble, useBubble } from './bubble.js';
+import { wordsOf } from './labels.js';
 import { PeriodicMotionBox, useImperativeMotion, type AnimatedViewStyle } from './motion.js';
 import { toHostKeyEvent } from './press.js';
+import { RoomScope, useKeepsWidth, useRoom } from './layout/room.js';
 import { NativeScrollView } from './scroll.js';
-import { ScrollSurfaceContext, useSticky } from './sticky.js';
+import { ScrollSurfaceContext, useSticky } from './layout/sticky.js';
 import { gridTracks, nativeStyle, splitInherited } from './style.js';
-import { isRow, TextScope, useShrink, ViewChildren } from './text.js';
+import { isRow, TextScope, useKeepsContent, useShrink, ViewChildren } from './text.js';
 import { useTransition } from './transition.js';
 
 interface BoxViewProps {
@@ -185,13 +191,15 @@ function GridChildren({
         child === null || child === undefined || typeof child === 'boolean' ? null : (
           // Rounding down leaves a hair free, so a row never wraps one cell early.
           <View style={{ width: width > 0 ? Math.floor(cell * 100) / 100 : `${100 / count}%` }}>
-            {child}
+            <TextScope cell>{child}</TextScope>
           </View>
         ),
       )}
     </View>
   );
 }
+
+const numeric = (value: unknown): number => (typeof value === 'number' ? value : 0);
 
 function BoxView({
   props,
@@ -201,11 +209,26 @@ function BoxView({
   useLayoutTransition(props.layoutTransition, context.viewport.reducedMotion);
   const pointer = useSurfacePointer(props);
   const merged = animated ? props.style : mergeMotionLayerIntoStyle(props.style, props.motionLayer);
-  const { box, text } = splitInherited(nativeStyle(merged, context));
+  const { box, text } = splitInherited(nativeStyle(merged, useSurfaceContext(context)));
   const shrink = useShrink(props.style, box);
+  const { layout } = props.style ?? {};
+  const keeps = useKeepsContent(props.style, box);
+  const [taken, setTaken] = useState<number>();
+  const fixed = typeof box.width === 'number' ? box.width : keeps ? taken : undefined;
+  const inFlow = box.position !== 'absolute' && !props.hidden;
+  const { minWidth, room } = useRoom({
+    shrinks: Boolean(shrink?.flexShrink) && box.minWidth === undefined,
+    closed:
+      fixed !== undefined || keeps || !inFlow || box.overflow === 'hidden' || box.minWidth === 0,
+    row: isRow(box) && !layout?.wrap?.startsWith('wrap'),
+    gap: numeric(box.columnGap ?? box.gap),
+    around: numeric(box.paddingLeft) + numeric(box.paddingRight) + 2 * numeric(box.borderWidth),
+  });
+  useKeepsWidth(inFlow && !shrink?.flexShrink ? fixed : undefined);
   const { reducedMotion } = context.viewport;
   const moved = useTransition(animated ? undefined : props.motion, box, reducedMotion);
   const sticky = useSticky(props.style?.layout, context);
+  const bounds = useBounds(props.onBoundsChange);
   const live = [
     ...(animated ? [animated] : []),
     ...(props.motion && !animated ? [moved] : []),
@@ -221,13 +244,16 @@ function BoxView({
     ...pointer.handlers,
     ref: ((node: HostInstance | null) => {
       sticky.attach(node);
+      bounds.attach(node);
       assignRef(boxRef, node);
     }) as Ref<HostInstance>,
     nativeID: props.id,
     onLayout:
-      props.style?.layout?.position === 'sticky'
+      props.style?.layout?.position === 'sticky' || props.onBoundsChange || keeps
         ? (event: LayoutChangeEvent) => {
+            if (keeps) setTaken(event.nativeEvent.layout.width);
             sticky.onLayout();
+            bounds.measure();
             pointer.onLayout?.(event);
           }
         : pointer.onLayout,
@@ -258,16 +284,25 @@ function BoxView({
       )}
     </TextScope>
   );
-  const content = props.backdropSource ? <BackdropSource>{inner}</BackdropSource> : inner;
+  const bubble = useBubble(props.disabled ? undefined : onPress, props.stopPropagation);
+  const content = (
+    <PressBubble.Provider value={bubble}>
+      <RoomScope room={room}>
+        {props.backdropSource ? <BackdropSource>{inner}</BackdropSource> : inner}
+      </RoomScope>
+    </PressBubble.Provider>
+  );
   const presses =
     Boolean(onPress || onSecondaryPress) && Object.keys(pointer.handlers).length === 0;
   return presses ? (
     <PressSurface
       moves={moves.current}
       {...shared}
-      role={shared.role ?? 'button'}
+      // A box that hears presses is often around the button they are for. Without a role or a name
+      // of its own it is not one more button for a screen reader, as in a browser.
+      accessible={Boolean(shared.role ?? props.ariaLabel)}
       disabled={props.disabled}
-      onPress={onPress}
+      onPress={onPress && (bubble ?? onPress)}
       onLongPress={
         onSecondaryPress
           ? ({ nativeEvent }: GestureResponderEvent) =>
@@ -276,7 +311,7 @@ function BoxView({
       }
       onHoverIn={props.onPointerEnter}
       onHoverOut={props.onPointerLeave}
-      style={[box, shrink, live, hidden]}
+      style={[box, shrink, minWidth === undefined ? undefined : { minWidth }, live, hidden]}
     >
       {content}
     </PressSurface>
@@ -286,7 +321,7 @@ function BoxView({
       {...shared}
       onPointerEnter={props.onPointerEnter}
       onPointerLeave={props.onPointerLeave}
-      style={[box, shrink, live, hidden, inert]}
+      style={[box, shrink, minWidth === undefined ? undefined : { minWidth }, live, hidden, inert]}
     >
       {content}
     </Surface>
@@ -295,6 +330,28 @@ function BoxView({
 
 function ImperativeBox({ props, context }: BoxViewProps): ReactNode {
   return <BoxView props={props} context={context} animated={useImperativeMotion(props)} />;
+}
+
+/** Hears what the legend of a group says, which a screen reader wants as the name of the group. */
+const LegendContext = createContext<((words: string) => void) | null>(null);
+
+function FieldsetBox({ props, context }: BoxViewProps): ReactNode {
+  const [name, setName] = useState('');
+  return (
+    <LegendContext.Provider value={setName}>
+      <BoxView
+        props={{ ...props, ariaLabel: props.ariaLabel ?? (name || undefined) }}
+        context={context}
+      />
+    </LegendContext.Provider>
+  );
+}
+
+function LegendBox({ props, context }: BoxViewProps): ReactNode {
+  const name = useContext(LegendContext);
+  const words = wordsOf(props.children);
+  useEffect(() => name?.(words), [name, words]);
+  return <BoxView props={props} context={context} />;
 }
 
 const SCROLLS = new Set(['auto', 'scroll']);
@@ -328,5 +385,7 @@ export function NativeBox({ props, context }: BoxViewProps): ReactNode {
       </PeriodicMotionBox>
     );
   }
+  if (props.semantic === 'fieldset') return <FieldsetBox props={props} context={context} />;
+  if (props.semantic === 'legend') return <LegendBox props={props} context={context} />;
   return <BoxView props={props} context={context} />;
 }

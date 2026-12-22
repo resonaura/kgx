@@ -11,7 +11,7 @@ import { NativeImage, NativeVideo } from './host/media.js';
 import { NativePopover } from './host/popover.js';
 import { NativePressable } from './host/press.js';
 import { NativeRange } from './host/range.js';
-import { NativeGlassRim } from './host/rim.js';
+import { NativeGlassRim } from './host/paint/rim.js';
 import { NativeScrollView } from './host/scroll.js';
 import { NativeSelect } from './host/select.js';
 import {

@@ -29,7 +29,9 @@ function createThreeCompatibleExpoGl(
   canvas: ReactNativeWebGLCanvas,
 ): ExpoGlContextLike {
   return new Proxy(rawGl, {
-    get(target, prop, receiver) {
+    // The context works only as itself, so its own properties are read and set on it.
+    set: (target, prop, value) => Reflect.set(target, prop, value),
+    get(target, prop) {
       if (prop === 'canvas') return canvas;
       if (prop === 'pixelStorei') {
         return (pname: number, param: number | boolean) => {
@@ -53,7 +55,7 @@ function createThreeCompatibleExpoGl(
           return result ?? { rangeMin: 127, rangeMax: 127, precision: 23 };
         };
       }
-      const value = Reflect.get(target, prop, receiver) as unknown;
+      const value = Reflect.get(target, prop) as unknown;
       if (typeof value === 'function') {
         return (...args: unknown[]) =>
           (value as (...params: unknown[]) => unknown).apply(target, args);

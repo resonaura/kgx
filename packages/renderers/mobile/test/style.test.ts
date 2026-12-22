@@ -18,7 +18,7 @@ import type { RenderContext } from '@kgx/host';
 vi.mock('react-native', async () => import('react-native-web'));
 
 const { nativeStyle } = await import('../src/host/style.js');
-const { encodePng } = await import('../src/host/png.js');
+const { encodePng } = await import('../src/host/paint/png.js');
 
 const context: RenderContext = {
   theme: Theme.default.forAppearance('dark'),
