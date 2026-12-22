@@ -102,19 +102,23 @@ export interface BoxProps {
   readonly children?: React.ReactNode;
 }
 
-function withForeground(
+/**
+ * Hands a colour to the text inside. The provider is there even without a colour: one that comes
+ * with a hover or a press must not mount the element again, because a finger that goes down on one
+ * element and up on another never clicks.
+ */
+function useForegroundScope(
   color: ColorValue | undefined,
   element: React.ReactElement,
 ): React.ReactElement {
-  return color !== undefined ? (
-    <ForegroundContext.Provider value={color}>{element}</ForegroundContext.Provider>
-  ) : (
-    element
+  const inherited = React.useContext(ForegroundContext);
+  return (
+    <ForegroundContext.Provider value={color ?? inherited}>{element}</ForegroundContext.Provider>
   );
 }
 
-function renderContainer(props: HostBoxProps, ctx: KgxUiContextValue): React.ReactElement {
-  return withForeground(props.style?.typography?.color, renderScrollableBox(props, ctx));
+function useContainer(props: HostBoxProps, ctx: KgxUiContextValue): React.ReactElement {
+  return useForegroundScope(props.style?.typography?.color, renderScrollableBox(props, ctx));
 }
 
 /** Universal container primitive styled purely through TypeScript `UiStyleSpec`. */
@@ -137,7 +141,7 @@ export function Box({
       : undefined,
     style,
   );
-  return renderContainer({ ...rest, style: merged, dataKind }, ctx);
+  return useContainer({ ...rest, style: merged, dataKind }, ctx);
 }
 
 export interface StackProps extends BoxProps {
@@ -168,7 +172,7 @@ export function Stack({
     },
     style,
   );
-  return renderContainer({ ...rest, style: merged, dataKind: 'stack' }, ctx);
+  return useContainer({ ...rest, style: merged, dataKind: 'stack' }, ctx);
 }
 
 export interface RowProps extends StackProps {
@@ -200,7 +204,7 @@ export function Row({
     },
     style,
   );
-  return renderContainer({ ...rest, style: merged, dataKind: 'row' }, ctx);
+  return useContainer({ ...rest, style: merged, dataKind: 'row' }, ctx);
 }
 
 export interface GridProps extends BoxProps {
@@ -402,7 +406,7 @@ function StateTrackedPressable({
     ? resolveInteractiveStyle(style, { hovered, pressed, focused, disabled, selected })
     : undefined;
 
-  return withForeground(
+  return useForegroundScope(
     resolvedStyle?.typography?.color,
     renderPressableWithRim(
       {
@@ -450,6 +454,18 @@ function StateTrackedPressable({
   );
 }
 
+/** Leaves hover, press and focus to the host, which has them as styles of its own. */
+function NativePressable(props: PressableProps): React.ReactElement {
+  const ctx = useKgxUi();
+  const style = props.style
+    ? resolveInteractiveStyle(props.style, { disabled: props.disabled, selected: props.selected })
+    : undefined;
+  return useForegroundScope(
+    style?.typography?.color,
+    renderPressableWithRim({ ...props, style }, ctx),
+  );
+}
+
 /**
  * Interactive pressable primitive with automatic hover/pressed/focus/disabled state
  * evaluation directly from pure TypeScript `UiStyleSpec.states`.
@@ -462,24 +478,7 @@ export function Pressable(input: PressableProps): React.ReactElement {
   const rimStates = Object.values(props.style?.states ?? {}).some(
     (state) => state?.glassRim !== undefined,
   );
-  if (ctx.contentHost.nativeInteractiveStates && !rimStates) {
-    const resolvedStyle = props.style
-      ? resolveInteractiveStyle(props.style, {
-          disabled: props.disabled,
-          selected: props.selected,
-        })
-      : undefined;
-    return withForeground(
-      resolvedStyle?.typography?.color,
-      renderPressableWithRim(
-        {
-          ...props,
-          style: resolvedStyle,
-        },
-        ctx,
-      ),
-    );
-  }
+  if (ctx.contentHost.nativeInteractiveStates && !rimStates) return <NativePressable {...props} />;
   return <StateTrackedPressable {...props} />;
 }
 
