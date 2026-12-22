@@ -1,0 +1,190 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { useEffect, type ReactNode } from 'react';
+import {
+  Pressable,
+  TextInput,
+  View,
+  type KeyboardTypeOptions,
+  type TextInputProps,
+} from 'react-native';
+import {
+  assignRef,
+  resolveCaretCssColor,
+  resolveColorToCss,
+  resolveSelectionCssColor,
+  type HostCheckboxProps,
+  type HostTextAreaProps,
+  type HostTextInputProps,
+  type RenderContext,
+} from '@kgx/host';
+import { colorToken } from '@kgx/ir';
+import { toHostKeyEvent } from './press.js';
+import { nativeStyle } from './style.js';
+import { NativeText, useInheritedText } from './text.js';
+
+function keyboard(props: HostTextInputProps): KeyboardTypeOptions {
+  switch (props.inputMode ?? props.inputType) {
+    case 'tel':
+      return 'phone-pad';
+    case 'url':
+      return 'url';
+    case 'email':
+      return 'email-address';
+    case 'numeric':
+      return 'number-pad';
+    case 'decimal':
+    case 'number':
+      return 'decimal-pad';
+    default:
+      return 'default';
+  }
+}
+
+/** Identifiers, addresses and secrets must not be corrected or capitalized by the keyboard. */
+const LITERAL = new Set(['password', 'email', 'url', 'number', 'color']);
+
+function capitalize(value: string | undefined, literal: boolean): TextInputProps['autoCapitalize'] {
+  if (value === 'words' || value === 'characters' || value === 'none') return value;
+  if (value === 'off') return 'none';
+  return literal ? 'none' : 'sentences';
+}
+
+function useColors(props: Pick<HostTextInputProps, 'placeholderColor'>, context: RenderContext) {
+  return {
+    placeholderTextColor: resolveColorToCss(
+      props.placeholderColor ?? colorToken('textMuted'),
+      context.theme,
+      false,
+    ),
+    cursorColor: resolveCaretCssColor(context.caret, context.theme, false),
+    selectionColor: resolveSelectionCssColor(context.selectionColor, context.theme, false),
+  };
+}
+
+export function NativeTextInput({
+  props,
+  context,
+}: {
+  readonly props: HostTextInputProps;
+  readonly context: RenderContext;
+}): ReactNode {
+  const { inputRef } = props;
+  const inherited = useInheritedText(context);
+  const literal = LITERAL.has(props.inputType ?? 'text');
+  useEffect(() => () => assignRef(inputRef, null), [inputRef]);
+  return (
+    <TextInput
+      ref={(next) => assignRef(inputRef, next)}
+      nativeID={props.id}
+      aria-label={props.ariaLabel}
+      aria-disabled={props.disabled}
+      accessibilityHint={props.ariaInvalid ? 'Invalid value' : undefined}
+      value={props.value}
+      placeholder={props.placeholder}
+      {...useColors(props, context)}
+      editable={!props.disabled && !props.readOnly}
+      maxLength={props.maxLength}
+      autoFocus={props.autoFocus}
+      autoCapitalize={capitalize(props.autoCapitalize, literal)}
+      autoCorrect={!literal && props.spellCheck !== false}
+      spellCheck={!literal && props.spellCheck !== false}
+      autoComplete={props.autoComplete as TextInputProps['autoComplete']}
+      secureTextEntry={props.inputType === 'password'}
+      keyboardType={keyboard(props)}
+      returnKeyType={props.inputType === 'search' ? 'search' : 'done'}
+      onChangeText={props.onChange}
+      onSubmitEditing={props.onSubmit}
+      onFocus={props.onFocus}
+      onBlur={props.onBlur}
+      onKeyPress={props.onKeyDown ? (event) => props.onKeyDown?.(toHostKeyEvent(event)) : undefined}
+      style={[inherited, { padding: 0 }, nativeStyle(props.style, context)]}
+    />
+  );
+}
+
+export function NativeTextArea({
+  props,
+  context,
+}: {
+  readonly props: HostTextAreaProps;
+  readonly context: RenderContext;
+}): ReactNode {
+  const { textAreaRef } = props;
+  const inherited = useInheritedText(context);
+  const own = nativeStyle(props.style, context);
+  const fontSize = own.fontSize ?? inherited.fontSize ?? 14;
+  const line = own.lineHeight ?? Math.round(fontSize * 1.4);
+  useEffect(() => () => assignRef(textAreaRef, null), [textAreaRef]);
+  return (
+    <TextInput
+      ref={(next) => assignRef(textAreaRef, next)}
+      nativeID={props.id}
+      aria-label={props.ariaLabel}
+      aria-disabled={props.disabled}
+      accessibilityHint={props.customValidity || undefined}
+      multiline
+      value={props.value}
+      placeholder={props.placeholder}
+      {...useColors(props, context)}
+      editable={!props.disabled && !props.readOnly}
+      spellCheck={props.spellCheck}
+      onChangeText={props.onChange}
+      textAlignVertical="top"
+      style={[inherited, { minHeight: line * (props.rows ?? 3) }, own]}
+    />
+  );
+}
+
+/** The bare checkbox leaf. The kit's Checkbox draws its own and does not come through here. */
+export function NativeCheckbox({
+  props,
+  context,
+}: {
+  readonly props: HostCheckboxProps;
+  readonly context: RenderContext;
+}): ReactNode {
+  const color = (token: 'accent' | 'materialEdge') =>
+    resolveColorToCss(colorToken(token), context.theme, false);
+  const marked = props.checked || props.indeterminate;
+  return (
+    <Pressable
+      nativeID={props.id}
+      role="checkbox"
+      aria-label={props.ariaLabel}
+      aria-checked={props.indeterminate ? 'mixed' : props.checked}
+      aria-disabled={props.disabled ?? false}
+      disabled={props.disabled}
+      hitSlop={12}
+      onPress={() => props.onChange?.(!props.checked)}
+      style={[
+        {
+          width: 20,
+          height: 20,
+          borderRadius: 6,
+          borderWidth: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderColor: marked ? color('accent') : color('materialEdge'),
+          backgroundColor: marked ? color('accent') : 'transparent',
+          opacity: props.disabled ? 0.5 : 1,
+        },
+        nativeStyle(props.style, context),
+      ]}
+    >
+      {marked ? (
+        <View aria-hidden>
+          <NativeText
+            props={{
+              children: props.indeterminate ? '–' : '✓',
+              style: {
+                typography: { size: 13, weight: 700, color: colorToken('accentForeground') },
+              },
+            }}
+            context={context}
+          />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
