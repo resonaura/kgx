@@ -11,8 +11,23 @@ use smol_str::SmolStr;
 /// A shared string is an immutable string that can be cheaply cloned in KGX
 /// tasks. Essentially an abstraction over an `Arc<str>` and `&'static str`,
 /// currently backed by a [`SmolStr`].
-#[derive(Eq, PartialEq, PartialOrd, Ord, Hash, Clone)]
+#[derive(Eq, PartialOrd, Ord, Clone)]
 pub struct SharedString(SmolStr);
+
+impl PartialEq for SharedString {
+    fn eq(&self, other: &Self) -> bool {
+        // Clones of one text are common, since a view gives its elements the same label in every
+        // frame, and they need not be read to tell that they are equal.
+        let (this, that) = (self.as_str(), other.as_str());
+        (this.as_ptr() == that.as_ptr() && this.len() == that.len()) || self.0 == other.0
+    }
+}
+
+impl std::hash::Hash for SharedString {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.0.hash(state);
+    }
+}
 
 impl std::ops::Deref for SharedString {
     type Target = str;

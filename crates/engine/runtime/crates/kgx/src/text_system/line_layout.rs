@@ -1345,6 +1345,29 @@ mod tests {
     }
 
     #[test]
+    fn a_shaped_line_shares_its_text_with_the_cache() {
+        let text_system = crate::WindowTextSystem::new(Arc::new(crate::TextSystem::new(Arc::new(
+            crate::NoopTextSystem,
+        ))));
+        // Too long to be kept inside of the string itself.
+        let text = SharedString::from("The lights in the kitchen are on since this morning");
+        let runs = [crate::TextRun {
+            len: text.len(),
+            font: crate::font("Inter"),
+            color: crate::black(),
+            background_color: None,
+            underline: None,
+            strikethrough: None,
+            letter_spacing: px(0.),
+        }];
+
+        text_system.shape_line(text.clone(), px(14.), &runs, None);
+        let frame = text_system.line_layout_cache.current_frame.read();
+        let (key, _) = frame.lines.iter().next().expect("the line is kept");
+        assert_eq!(key.text.as_ptr(), text.as_ptr());
+    }
+
+    #[test]
     fn test_wrap_ignores_the_sign_of_a_zero_wrap_width_in_the_cache() {
         let runs = [FontRun {
             len: 2,
