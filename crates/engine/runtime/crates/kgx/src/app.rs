@@ -749,6 +749,7 @@ pub struct App {
     pub(crate) mode: KgxMode,
     pub(crate) cursor_hide_mode: CursorHideMode,
     pub(crate) reduce_motion: bool,
+    pub(crate) overscroll_tuning: crate::OverscrollTuning,
     /// Origin of the shared clock that phase-locks synced repeating animations.
     pub(crate) synced_animation_epoch: Instant,
     /// Whether the app was created by [`Application::new_inaccessible`]. No
@@ -852,6 +853,7 @@ impl App {
                 quitting: false,
                 cursor_hide_mode: CursorHideMode::default(),
                 reduce_motion: false,
+                overscroll_tuning: crate::OverscrollTuning::default(),
                 synced_animation_epoch,
                 accessibility_force_disabled: false,
 
@@ -1046,6 +1048,16 @@ impl App {
     /// be rendered in a static state instead of animating.
     pub fn reduce_motion(&self) -> bool {
         self.reduce_motion
+    }
+
+    /// How scroll surfaces move past their edges unless a surface says otherwise.
+    pub fn overscroll_tuning(&self) -> crate::OverscrollTuning {
+        self.overscroll_tuning
+    }
+
+    /// Sets how scroll surfaces move past their edges by default. A theme sets this once.
+    pub fn set_overscroll_tuning(&mut self, tuning: crate::OverscrollTuning) {
+        self.overscroll_tuning = tuning.sanitized();
     }
 
     /// Sets whether non-essential animations (e.g. loading spinners) should be

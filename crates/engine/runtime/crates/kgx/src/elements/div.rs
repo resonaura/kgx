@@ -22,10 +22,11 @@ use crate::{
     HitboxId, InspectorElementId, IntoElement, IsZero, KeyContext, KeyDownEvent, KeyUpEvent,
     KeyboardButton, KeyboardClickEvent, LayerFilter, LayoutId, ModifiersChangedEvent, MouseButton,
     MouseClickEvent, MouseDownEvent, MouseExitEvent, MouseMoveEvent, MousePressureEvent,
-    MouseUpEvent, OngoingScroll, Overflow, OverscrollBehavior, ParentElement, PinchEvent, Pixels,
-    Point, Render, ScrollFadeStyle, ScrollPolicy, ScrollWheelEvent, SharedString, Size, Style,
-    StyleRefinement, Styled, Task, TooltipId, Visibility, Window, WindowControlArea, point, px,
-    size,
+    MouseUpEvent, OngoingScroll, Overflow, Overscroll, OverscrollBehavior, OverscrollOffer,
+    OverscrollPull, ParentElement, PinchEvent, Pixels, Point, Render, ScrollFadeStyle,
+    ScrollPolicy, ScrollWheelEvent, SharedString, Size, Style, StyleRefinement, Styled, Task,
+    TooltipId, TouchPhase, Visibility, Window, WindowControlArea, point, px, release_overscroll,
+    sample_overscroll, size,
 };
 use collections::HashMap;
 use kgx_util::ResultExt;
@@ -2101,6 +2102,7 @@ pub struct Interactivity {
     pub(crate) scroll_offset: Option<Rc<RefCell<Point<Pixels>>>>,
     pub(crate) scroll_max: Option<Rc<RefCell<Option<Point<Pixels>>>>>,
     pub(crate) ongoing_scroll: Option<Rc<RefCell<OngoingScroll>>>,
+    pub(crate) overscroll: Option<Rc<RefCell<Overscroll>>>,
     pub(crate) group: Option<SharedString>,
     /// The base style of the element, before any modifications are applied
     /// by focus, active, etc.
@@ -2248,6 +2250,7 @@ impl Interactivity {
                     self.scroll_offset = Some(scroll_handle_state.offset.clone());
                     self.scroll_max = Some(scroll_handle_state.cached_max_offset.clone());
                     self.ongoing_scroll = Some(scroll_handle_state.ongoing_scroll.clone());
+                    self.overscroll = Some(scroll_handle_state.overscroll.clone());
                 } else if (self.base_style.overflow.x == Some(Overflow::Scroll)
                     || self.base_style.overflow.y == Some(Overflow::Scroll))
                     && let Some(element_state) = element_state.as_mut()
@@ -2268,6 +2271,12 @@ impl Interactivity {
                         element_state
                             .ongoing_scroll
                             .get_or_insert_with(|| Rc::new(RefCell::new(OngoingScroll::default())))
+                            .clone(),
+                    );
+                    self.overscroll = Some(
+                        element_state
+                            .overscroll
+                            .get_or_insert_with(Rc::default)
                             .clone(),
                     );
                 }
@@ -2481,7 +2490,7 @@ impl Interactivity {
         bounds: Bounds<Pixels>,
         style: &Style,
         window: &mut Window,
-        _cx: &mut App,
+        cx: &mut App,
     ) -> Point<Pixels> {
         fn round_to_two_decimals(pixels: Pixels) -> Pixels {
             const ROUNDING_FACTOR: f32 = 100.0;
@@ -2532,7 +2541,12 @@ impl Interactivity {
                 *cached_max.borrow_mut() = Some(scroll_max);
             }
 
-            *scroll_offset
+            let offset = *scroll_offset;
+            drop(scroll_offset);
+            offset
+                + self.overscroll.as_ref().map_or(Point::default(), |overscroll| {
+                    sample_overscroll(overscroll, style.overscroll_tuning, window, cx)
+                })
         } else {
             Point::default()
         }
@@ -3504,6 +3518,8 @@ impl Interactivity {
         if let Some(scroll_offset) = self.scroll_offset.clone() {
             let scroll_max = self.scroll_max.clone();
             let ongoing_scroll = self.ongoing_scroll.clone();
+            let overscroll = self.overscroll.clone();
+            let overscroll_tuning = style.overscroll_tuning;
             let overflow = style.overflow;
             let allow_concurrent_scroll = style.allow_concurrent_scroll;
             let restrict_scroll_to_axis = style.restrict_scroll_to_axis;
@@ -3513,7 +3529,19 @@ impl Interactivity {
             let hitbox = hitbox.clone();
             let current_view = window.current_view();
             window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
-                if phase == DispatchPhase::Bubble && hitbox.should_handle_scroll(window) {
+                let now = cx.background_executor().now();
+                if phase == DispatchPhase::Capture {
+                    if let Some(overscroll) = &overscroll {
+                        release_overscroll(overscroll, event.touch_phase, current_view, now, cx);
+                    }
+                    return;
+                }
+                if hitbox.should_handle_scroll(window) {
+                    if event.touch_phase == TouchPhase::Started
+                        && let Some(overscroll) = &overscroll
+                    {
+                        overscroll.borrow_mut().track_phase(TouchPhase::Started, now);
+                    }
                     let mut delta = window
                         .remaining_scroll_delta()
                         .unwrap_or_else(|| event.delta.pixel_delta(line_height));
@@ -3585,19 +3613,86 @@ impl Interactivity {
                     let old_scroll_offset = *scroll_offset;
                     let cached_max = scroll_max.as_ref().and_then(|cell| *cell.borrow());
 
+                    // A stretch held by the finger is given back before the content moves.
+                    let mut content_delta = point(delta_x, delta_y);
+                    if precise && let Some(overscroll) = &overscroll {
+                        let mut overscroll = overscroll.borrow_mut();
+                        overscroll
+                            .set_tuning(overscroll_tuning.unwrap_or(cx.overscroll_tuning()));
+                        for (axis, delta) in [
+                            (Axis::Horizontal, &mut content_delta.x),
+                            (Axis::Vertical, &mut content_delta.y),
+                        ] {
+                            if !delta.is_zero() {
+                                overscroll.note_input(axis, *delta, now);
+                                *delta = overscroll.unwind(axis, *delta, now);
+                            }
+                        }
+                    }
+                    let unwound = point(delta_x - content_delta.x, delta_y - content_delta.y);
+
                     let (next_x, next_y) = if let Some(max) = cached_max {
                         (
-                            (old_scroll_offset.x + delta_x).clamp(-max.x, Pixels::ZERO),
-                            (old_scroll_offset.y + delta_y).clamp(-max.y, Pixels::ZERO),
+                            (old_scroll_offset.x + content_delta.x).clamp(-max.x, Pixels::ZERO),
+                            (old_scroll_offset.y + content_delta.y).clamp(-max.y, Pixels::ZERO),
                         )
                     } else {
-                        (old_scroll_offset.x + delta_x, old_scroll_offset.y + delta_y)
+                        (
+                            old_scroll_offset.x + content_delta.x,
+                            old_scroll_offset.y + content_delta.y,
+                        )
                     };
                     scroll_offset.x = next_x;
                     scroll_offset.y = next_y;
 
-                    let actual_x = next_x - old_scroll_offset.x;
-                    let actual_y = next_y - old_scroll_offset.y;
+                    let actual_x = unwound.x + next_x - old_scroll_offset.x;
+                    let actual_y = unwound.y + next_y - old_scroll_offset.y;
+
+                    if let (Some(overscroll), Some(max)) = (&overscroll, cached_max) {
+                        let feedback = precise && !cx.reduce_motion();
+                        // Input moved here from the other axis scrolls but does not stretch.
+                        for (axis, max, gesture, delta, actual, extent, behavior) in [
+                            (
+                                Axis::Horizontal,
+                                max.x,
+                                delta.x,
+                                delta_x,
+                                actual_x,
+                                hitbox.bounds.size.width,
+                                overscroll_behavior.x,
+                            ),
+                            (
+                                Axis::Vertical,
+                                max.y,
+                                delta.y,
+                                delta_y,
+                                actual_y,
+                                hitbox.bounds.size.height,
+                                overscroll_behavior.y,
+                            ),
+                        ] {
+                            if delta.is_zero() || gesture.is_zero() || max.is_zero() {
+                                continue;
+                            }
+                            let leftover = delta - actual;
+                            let stretches = feedback
+                                && !leftover.is_zero()
+                                && behavior != OverscrollBehavior::None;
+                            window.offer_overscroll(
+                                axis,
+                                stretches.then(|| OverscrollOffer {
+                                    overscroll: overscroll.clone(),
+                                    pull: OverscrollPull {
+                                        axis,
+                                        delta,
+                                        leftover,
+                                        extent,
+                                    },
+                                    view: current_view,
+                                }),
+                            );
+                        }
+                    }
 
                     let consumed_x = if delta_x.is_zero() {
                         Pixels::ZERO
@@ -3637,7 +3732,7 @@ impl Interactivity {
                     };
                     window.consume_scroll_delta(point(consumed_x, consumed_y), clear_cross);
 
-                    if *scroll_offset != old_scroll_offset {
+                    if *scroll_offset != old_scroll_offset || !unwound.is_zero() {
                         cx.notify(current_view);
                     }
                 }
@@ -3880,6 +3975,7 @@ pub struct InteractiveElementState {
     pub(crate) scroll_offset: Option<Rc<RefCell<Point<Pixels>>>>,
     pub(crate) scroll_max: Option<Rc<RefCell<Option<Point<Pixels>>>>>,
     ongoing_scroll: Option<Rc<RefCell<OngoingScroll>>>,
+    overscroll: Option<Rc<RefCell<Overscroll>>>,
     scroll_fade_state: Option<Rc<RefCell<ScrollFadeAnimState>>>,
     pub(crate) active_tooltip: Option<Rc<RefCell<Option<ActiveTooltip>>>>,
 }
@@ -4562,6 +4658,7 @@ struct ScrollHandleState {
     offset: Rc<RefCell<Point<Pixels>>>,
     cached_max_offset: Rc<RefCell<Option<Point<Pixels>>>>,
     ongoing_scroll: Rc<RefCell<OngoingScroll>>,
+    overscroll: Rc<RefCell<Overscroll>>,
     bounds: Bounds<Pixels>,
     max_offset: Point<Pixels>,
     child_bounds: Vec<Bounds<Pixels>>,
@@ -4604,6 +4701,19 @@ impl ScrollHandle {
     /// Get the current scroll offset.
     pub fn offset(&self) -> Point<Pixels> {
         *self.0.borrow().offset.borrow()
+    }
+
+    /// Where the content is painted: the offset plus any displacement past an edge. Read this to
+    /// place something against the content on screen, and [`Self::offset`] for the position.
+    pub fn visual_offset(&self) -> Point<Pixels> {
+        self.offset() + self.0.borrow().overscroll.borrow().displacement()
+    }
+
+    /// Whether the content is displaced past an edge or on its way back.
+    pub fn is_overscrolling(&self) -> bool {
+        let state = self.0.borrow();
+        let overscroll = state.overscroll.borrow();
+        overscroll.is_displaced() || overscroll.is_animating()
     }
 
     /// Get the maximum scroll offset.
@@ -4687,6 +4797,7 @@ impl ScrollHandle {
         let Some(active_item) = state.active_item else {
             return;
         };
+        state.overscroll.borrow_mut().cancel();
 
         let active_item = match state.child_bounds.get(active_item.index) {
             Some(bounds) => {
@@ -4733,6 +4844,7 @@ impl ScrollHandle {
     pub fn scroll_to_bottom(&self) {
         let mut state = self.0.borrow_mut();
         state.scroll_to_bottom = true;
+        state.overscroll.borrow_mut().cancel();
     }
 
     /// Returns whether an unresolved `scroll_to_item` or `scroll_to_bottom` request is pending.
@@ -4747,6 +4859,7 @@ impl ScrollHandle {
     pub fn set_offset(&self, mut position: Point<Pixels>) {
         let state = self.0.borrow();
         *state.offset.borrow_mut() = position;
+        state.overscroll.borrow_mut().cancel();
     }
 
     /// Get the logical scroll top, based on a child index and a pixel offset.

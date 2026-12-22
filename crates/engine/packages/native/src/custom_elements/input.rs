@@ -13,10 +13,10 @@ use std::ops::Range;
 use std::time::Duration;
 
 use kgx::{
-    actions, div, fill, point, prelude::*, px, relative, size, App, Bounds, ClipboardItem, Context,
+    actions, div, fill, point, prelude::*, px, relative, size, App, Axis, Bounds, ClipboardItem, Context,
     CursorStyle, DispatchPhase, ElementInputHandler, Entity, EntityInputHandler, FocusHandle,
     GlobalElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, PaintQuad, Pixels, Point, ScrollWheelEvent, SharedString, Style, TextRun,
+    MouseUpEvent, OverscrollHandle, PaintQuad, Pixels, Point, ScrollWheelEvent, SharedString, Style, TextRun,
     TextStyle, UTF16Selection, UnderlineStyle, Window, WrappedLine,
 };
 use unicode_segmentation::UnicodeSegmentation;
@@ -576,6 +576,8 @@ impl CustomElement for TextEditorElement {
                     drag_generation: 0,
                     drag_autoscroll_active: false,
                     scroll_top: 0.0,
+                    overscroll: OverscrollHandle::default(),
+                    displacement: 0.0,
                     scroll_left: 0.0,
                     follow_cursor: true,
                     last_lines: Vec::new(),
@@ -913,6 +915,9 @@ struct TextEditorState {
     drag_generation: u64,
     drag_autoscroll_active: bool,
     scroll_top: f32,
+    overscroll: OverscrollHandle,
+    /// How far the lines are painted past an edge in this frame.
+    displacement: f32,
     scroll_left: f32,
     follow_cursor: bool,
     last_lines: Vec<WrappedLine>,
@@ -979,6 +984,7 @@ impl TextEditorState {
         self.selection_reversed = false;
         self.marked_range = None;
         self.scroll_top = 0.0;
+        self.overscroll.cancel();
         self.scroll_left = 0.0;
         self.follow_cursor = true;
         self.reset_blink(cx);
@@ -1467,7 +1473,7 @@ impl TextEditorState {
         };
         self.index_for_point(point(
             position.x - bounds.left() + px(self.scroll_left),
-            position.y - bounds.top() + px(self.scroll_top),
+            position.y - bounds.top() + px(self.scroll_top - self.displacement),
         ))
     }
 
@@ -1608,16 +1614,26 @@ impl TextEditorState {
         if max_scroll == 0.0 {
             return;
         }
-        let delta = f32::from(event.delta.pixel_delta(self.line_height).y);
-        let next = (self.scroll_top - delta).clamp(0.0, max_scroll);
-        if next == self.scroll_top {
-            if delta != 0.0 {
+        let delta = event.delta.pixel_delta(self.line_height).y;
+        let next = -f32::from(self.overscroll.scroll(
+            event,
+            Axis::Vertical,
+            delta,
+            px(-self.scroll_top),
+            px(max_scroll),
+            px(viewport_height),
+            cx,
+        ));
+        if next == self.scroll_top && !self.overscroll.is_overscrolling() {
+            if delta != px(0.0) {
                 cx.stop_propagation();
             }
             return;
         }
-        self.scroll_top = next;
-        self.follow_cursor = false;
+        if next != self.scroll_top {
+            self.scroll_top = next;
+            self.follow_cursor = false;
+        }
         cx.stop_propagation();
         cx.notify();
     }
@@ -1911,7 +1927,7 @@ impl EntityInputHandler for TextEditorState {
         Some(caret_rect(
             point(
                 bounds.left() + start.x - px(self.scroll_left),
-                bounds.top() + start.y - px(self.scroll_top),
+                bounds.top() + start.y - px(self.scroll_top - self.displacement),
             ),
             self.line_height,
         ))
@@ -2135,17 +2151,18 @@ impl kgx::Element for EditorTextElement {
         _: Option<&kgx::InspectorElementId>,
         bounds: Bounds<Pixels>,
         _: &mut (),
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> EditorPrepaint {
-        self.input.update(cx, |input, _| {
+        self.input.update(cx, |input, cx| {
             input.last_bounds = Some(bounds);
             input.clamp_scroll(f32::from(bounds.size.width), f32::from(bounds.size.height));
+            input.displacement = f32::from(input.overscroll.sample(window, cx).y);
         });
         let input = self.input.read(cx);
         let origin = point(
             bounds.left() - px(input.scroll_left),
-            bounds.top() - px(input.scroll_top),
+            bounds.top() - px(input.scroll_top - input.displacement),
         );
         let mut selection = Vec::new();
         let mut caret_origin = None;
@@ -2230,6 +2247,7 @@ impl kgx::Element for EditorTextElement {
                 window.invalidate_character_coordinates();
             }
         }
+        self.input.read(cx).overscroll.clone().listen(window);
         let input = self.input.clone();
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
             if phase == DispatchPhase::Bubble && event.pressed_button == Some(MouseButton::Left) {
@@ -2267,7 +2285,7 @@ impl kgx::Element for EditorTextElement {
                     std::mem::take(&mut input.last_lines),
                     input.line_height,
                     input.font_size,
-                    input.scroll_top,
+                    input.scroll_top - input.displacement,
                     input.scroll_left,
                     display,
                     masked_count,

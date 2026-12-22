@@ -8,10 +8,12 @@
 //! If all of your elements are the same height, see [`crate::UniformList`] for a simpler API
 
 use crate::{
-    AnyElement, App, AvailableSpace, Bounds, ContentMask, DispatchPhase, Edges, Element, EntityId,
-    FocusHandle, GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId, InteractiveElement,
-    Interactivity, IntoElement, Overflow, Pixels, Point, ScrollDelta, ScrollWheelEvent, Size,
-    StatefulInteractiveElement, Style, StyleRefinement, Styled, Window, point, px, size,
+    AnyElement, App, AvailableSpace, Axis, Bounds, ContentMask, DispatchPhase, Edges, Element,
+    EntityId, FocusHandle, GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId,
+    InteractiveElement, Interactivity, IntoElement, IsZero, Overflow, Overscroll,
+    OverscrollBehavior, OverscrollOffer, OverscrollPull, Pixels, Point, ScrollDelta,
+    ScrollWheelEvent, Size, StatefulInteractiveElement, Style, StyleRefinement, Styled, TouchPhase,
+    Window, point, px, release_overscroll, sample_overscroll, size,
 };
 use collections::VecDeque;
 use refineable::Refineable as _;
@@ -75,6 +77,7 @@ struct StateInner {
     measuring_behavior: ListMeasuringBehavior,
     pending_scroll: Option<PendingScroll>,
     follow_state: FollowState,
+    overscroll: Rc<RefCell<Overscroll>>,
 }
 
 /// Deferred scroll adjustment applied after the scroll-top item has been remeasured.
@@ -334,6 +337,7 @@ impl ListState {
             measuring_behavior: ListMeasuringBehavior::default(),
             pending_scroll: None,
             follow_state: FollowState::default(),
+            overscroll: Rc::default(),
         })));
         this.splice(0..0, item_count);
         this
@@ -369,6 +373,7 @@ impl ListState {
             state.logical_scroll_top = None;
             state.pending_scroll = None;
             state.scrollbar_drag_start_height = None;
+            state.overscroll.borrow_mut().cancel();
             state.items.summary().count
         };
 
@@ -611,6 +616,7 @@ impl ListState {
     /// growing (e.g. during streaming).
     pub fn scroll_to_end(&self) {
         let state = &mut *self.0.borrow_mut();
+        state.overscroll.borrow_mut().cancel();
         let item_count = state.items.summary().count;
         state.pending_scroll = None;
         state.logical_scroll_top = Some(ListOffset {
@@ -674,6 +680,7 @@ impl ListState {
     /// position while items of unknown height are spliced in above it.
     pub fn scroll_to(&self, mut scroll_top: ListOffset) {
         let state = &mut *self.0.borrow_mut();
+        state.overscroll.borrow_mut().cancel();
         let item_count = state.items.summary().count;
         if scroll_top.item_ix >= item_count {
             scroll_top.item_ix = item_count;
@@ -691,6 +698,7 @@ impl ListState {
     /// Scroll the list to the given item, such that the item is fully visible.
     pub fn scroll_to_reveal_item(&self, ix: usize) {
         let state = &mut *self.0.borrow_mut();
+        state.overscroll.borrow_mut().cancel();
 
         let mut scroll_top = state.logical_scroll_top();
         let height = state
@@ -780,6 +788,11 @@ impl ListState {
     /// Set the offset from the scrollbar
     pub fn set_offset_from_scrollbar(&self, point: Point<Pixels>) {
         self.0.borrow_mut().set_offset_from_scrollbar(point);
+    }
+
+    /// How far the rows are displaced past an edge as of the last frame.
+    pub fn overscroll_displacement(&self) -> Pixels {
+        self.0.borrow().overscroll.borrow().displacement().y
     }
 
     /// Returns the maximum scroll offset according to the items we have measured.
@@ -954,9 +967,7 @@ impl StateInner {
             return px(0.);
         }
 
-        let padding = self.last_padding.unwrap_or_default();
-        let scroll_max =
-            (self.items.summary().height + padding.top + padding.bottom - height).max(px(0.));
+        let scroll_max = self.scroll_range(height);
         let old_scroll_top = self.scroll_top(scroll_top);
         let new_scroll_top = (old_scroll_top - delta.y)
             .max(px(0.))
@@ -1004,6 +1015,26 @@ impl StateInner {
 
         cx.notify(current_view);
         consumed_y
+    }
+
+    /// How far the list can scroll in a viewport of `height`, from the rows measured so far.
+    fn scroll_range(&self, height: Pixels) -> Pixels {
+        let padding = self.last_padding.unwrap_or_default();
+        (self.items.summary().height + padding.top + padding.bottom - height).max(px(0.))
+    }
+
+    /// Whether a scroll that moved the rows by `leftover` too much has really run out of rows.
+    /// Rows below that were never measured hold less height than they will take, so the far end
+    /// they suggest is not one to bounce at.
+    fn is_edge(&self, leftover: Pixels) -> bool {
+        if leftover > px(0.) {
+            return true;
+        }
+        let mut cursor = self.items.cursor::<ListItemSummary>(());
+        cursor.seek(&Count(self.logical_scroll_top().item_ix), Bias::Right);
+        let below: ListItemSummary =
+            cursor.summary(&Count(self.items.summary().count), Bias::Right);
+        below.unrendered_count == 0
     }
 
     fn logical_scroll_top(&self) -> ListOffset {
@@ -1322,6 +1353,7 @@ impl StateInner {
         &mut self,
         bounds: Bounds<Pixels>,
         padding: Edges<Pixels>,
+        displacement: Pixels,
         autoscroll: bool,
         render_item: &mut RenderItemFn,
         window: &mut Window,
@@ -1353,6 +1385,7 @@ impl StateInner {
             if bounds.size.height > padding.top + padding.bottom {
                 let mut item_origin = bounds.origin + Point::new(padding.left, padding.top);
                 item_origin.y -= layout_response.scroll_top.offset_in_item;
+                item_origin.y += displacement;
                 for item in &mut layout_response.item_layouts {
                     window.with_content_mask(Some(ContentMask { bounds }), |window| {
                         item.element.prepaint_at(item_origin, window, cx);
@@ -1439,6 +1472,7 @@ impl StateInner {
     // Scrollbar support
 
     fn set_offset_from_scrollbar(&mut self, point: Point<Pixels>) {
+        self.overscroll.borrow_mut().cancel();
         let Some(bounds) = self.last_layout_bounds else {
             return;
         };
@@ -1646,16 +1680,36 @@ impl Element for List {
             state.measuring_behavior.reset();
         }
 
-        let layout =
-            match state.prepaint_items(bounds, padding, true, &mut self.render_item, window, cx) {
-                Ok(layout) => layout,
-                Err(autoscroll_request) => {
-                    state.logical_scroll_top = Some(autoscroll_request);
-                    state
-                        .prepaint_items(bounds, padding, false, &mut self.render_item, window, cx)
-                        .unwrap()
-                }
-            };
+        let displacement =
+            sample_overscroll(&state.overscroll, style.overscroll_tuning, window, cx).y;
+        // Rows that ask to be revealed answer with where they are on screen. A list on its way
+        // back from an edge is about to show them anyway, so it does not chase itself.
+        let autoscroll = displacement.is_zero();
+        let layout = match state.prepaint_items(
+            bounds,
+            padding,
+            displacement,
+            autoscroll,
+            &mut self.render_item,
+            window,
+            cx,
+        ) {
+            Ok(layout) => layout,
+            Err(autoscroll_request) => {
+                state.logical_scroll_top = Some(autoscroll_request);
+                state
+                    .prepaint_items(
+                        bounds,
+                        padding,
+                        displacement,
+                        false,
+                        &mut self.render_item,
+                        window,
+                        cx,
+                    )
+                    .unwrap()
+            }
+        };
 
         state.last_layout_bounds = Some(bounds);
         state.last_padding = Some(padding);
@@ -1684,9 +1738,22 @@ impl Element for List {
         let scroll_top = prepaint.layout.scroll_top;
         let hitbox_id = prepaint.hitbox.id;
         let mut accumulated_scroll_delta = ScrollDelta::default();
+        let mut style = Style::default();
+        style.refine(&self.style);
+        let behavior = style.overscroll_behavior.y;
+        let tuning = style.overscroll_tuning;
         window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
-            if phase == DispatchPhase::Bubble && hitbox_id.should_handle_scroll(window) {
-                if window.locked_scroll_axis() == Some(crate::Axis::Horizontal) {
+            let now = cx.background_executor().now();
+            let overscroll = list_state.0.borrow().overscroll.clone();
+            if phase == DispatchPhase::Capture {
+                release_overscroll(&overscroll, event.touch_phase, current_view, now, cx);
+                return;
+            }
+            if hitbox_id.should_handle_scroll(window) {
+                if event.touch_phase == TouchPhase::Started {
+                    overscroll.borrow_mut().track_phase(TouchPhase::Started, now);
+                }
+                if window.locked_scroll_axis() == Some(Axis::Horizontal) {
                     return;
                 }
                 let remaining = window.remaining_scroll_delta();
@@ -1698,18 +1765,62 @@ impl Element for List {
                 if pixel_delta.y.abs() <= px(0.0) {
                     return;
                 }
-                let consumed_y = list_state.0.borrow_mut().scroll(
-                    &scroll_top,
-                    height,
-                    pixel_delta,
-                    current_view,
-                    window,
-                    cx,
-                );
+                let delta = pixel_delta.y;
+                let precise = event.delta.precise();
+                if precise {
+                    let mut overscroll = overscroll.borrow_mut();
+                    overscroll.set_tuning(tuning.unwrap_or(cx.overscroll_tuning()));
+                    overscroll.note_input(Axis::Vertical, delta, now);
+                    pixel_delta.y = overscroll.unwind(Axis::Vertical, delta, now);
+                }
+                let unwound = delta - pixel_delta.y;
+                let mut consumed_y = unwound;
+                if pixel_delta.y.is_zero() {
+                    cx.notify(current_view);
+                } else {
+                    consumed_y += list_state.0.borrow_mut().scroll(
+                        &scroll_top,
+                        height,
+                        pixel_delta,
+                        current_view,
+                        window,
+                        cx,
+                    );
+                }
+                let leftover = delta - consumed_y;
+                let (scrolls, at_edge) = {
+                    let state = list_state.0.borrow();
+                    (
+                        !state.reset && !state.scroll_range(height).is_zero(),
+                        !leftover.is_zero() && state.is_edge(leftover),
+                    )
+                };
+                if scrolls {
+                    let stretches = precise
+                        && at_edge
+                        && !cx.reduce_motion()
+                        && behavior != OverscrollBehavior::None;
+                    window.offer_overscroll(
+                        Axis::Vertical,
+                        stretches.then(|| OverscrollOffer {
+                            overscroll,
+                            pull: OverscrollPull {
+                                axis: Axis::Vertical,
+                                delta,
+                                leftover,
+                                extent: height,
+                            },
+                            view: current_view,
+                        }),
+                    );
+                }
+                if behavior != OverscrollBehavior::Auto {
+                    consumed_y = delta;
+                }
                 if consumed_y != px(0.) {
                     window.consume_scroll_delta(
                         point(px(0.), consumed_y),
-                        Some(crate::Axis::Vertical),
+                        Some(Axis::Vertical),
                     );
                 }
             }

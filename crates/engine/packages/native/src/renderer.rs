@@ -7054,6 +7054,7 @@ fn build_virtual_list(
         ))));
     if let Some(style) = element.style.as_deref() {
         list = apply_styles(list, style);
+        apply_overscroll(list.style(), style);
     }
     let list = apply_accessibility(list, element.custom_props(), None).into_any_element();
     match element
@@ -7423,18 +7424,7 @@ pub(crate) fn build_host_container(
             }
         }
 
-        let ob_default = style.overscroll_behavior.as_deref();
-        if ob_default.is_some()
-            || style.overscroll_behavior_x.is_some()
-            || style.overscroll_behavior_y.is_some()
-        {
-            if let Some(val) = style.overscroll_behavior_x.as_deref().or(ob_default) {
-                el.style().overscroll_behavior.x = Some(parse_overscroll_behavior(Some(val)));
-            }
-            if let Some(val) = style.overscroll_behavior_y.as_deref().or(ob_default) {
-                el.style().overscroll_behavior.y = Some(parse_overscroll_behavior(Some(val)));
-            }
-        }
+        apply_overscroll(el.style(), style);
 
         // Attach a persistent ScrollHandle when scrolling is enabled.
         // The handle persists across renders (stored in KazumiGXView::scroll_handles)
@@ -7968,6 +7958,19 @@ pub(crate) fn build_host_container(
     built
 }
 
+fn apply_overscroll(refinement: &mut kgx::StyleRefinement, style: &StyleDesc) {
+    let both = style.overscroll_behavior.as_deref();
+    if let Some(value) = style.overscroll_behavior_x.as_deref().or(both) {
+        refinement.overscroll_behavior.x = Some(parse_overscroll_behavior(Some(value)));
+    }
+    if let Some(value) = style.overscroll_behavior_y.as_deref().or(both) {
+        refinement.overscroll_behavior.y = Some(parse_overscroll_behavior(Some(value)));
+    }
+    if let Some(overscroll) = &style.overscroll {
+        refinement.overscroll_tuning = Some(overscroll.tuning());
+    }
+}
+
 fn parse_overscroll_behavior(value: Option<&str>) -> kgx::OverscrollBehavior {
     match value {
         Some("contain") => kgx::OverscrollBehavior::Contain,
@@ -8023,7 +8026,7 @@ fn scroll_state_and_shadow_overlay(
             if shadow.enabled {
                 crate::scroll_shadow::paint_scroll_shadows(
                     window,
-                    bounds.origin - offset,
+                    bounds.origin - handle.visual_offset(),
                     bounds.size,
                     shadow,
                     opacities,
@@ -8151,7 +8154,7 @@ fn scrollbar_overlay(handle: kgx::ScrollHandle, thumbs: ThumbStyle) -> kgx::AnyE
             let offset = handle.offset();
             paint_scrollbars(
                 window,
-                bounds.origin - offset,
+                bounds.origin - handle.visual_offset(),
                 bounds.size,
                 handle.max_offset(),
                 offset,

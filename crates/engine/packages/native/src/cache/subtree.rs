@@ -258,7 +258,8 @@ pub(crate) fn compute_scoped_scroll_hashes(
         let Some(handle) = handles.get(&id) else {
             continue;
         };
-        let off = handle.offset();
+        // Painted content follows the visual offset, so a bounce at a fixed position is motion too.
+        let off = handle.visual_offset();
         let b = handle.bounds();
         let pending = handle.has_pending_scroll();
         let ox = f32::from(off.x).to_bits();

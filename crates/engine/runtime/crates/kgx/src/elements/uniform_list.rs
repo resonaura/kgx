@@ -385,7 +385,11 @@ impl Element for UniformList {
             content_size,
             window,
             cx,
-            |_style, mut scroll_offset, hitbox, window, cx| {
+            |_style, painted_offset, hitbox, window, cx| {
+                // Which rows exist follows the position; where they are painted also follows
+                // the displacement past an edge.
+                let mut scroll_offset = *shared_scroll_offset.borrow();
+                let displacement = painted_offset - scroll_offset;
                 let y_flipped = if let Some(scroll_handle) = &self.scroll_handle {
                     let scroll_state = scroll_handle.0.borrow();
                     scroll_state.y_flipped
@@ -494,6 +498,7 @@ impl Element for UniformList {
                         for (mut item, ix) in items.into_iter().zip(visible_range.clone()) {
                             let item_origin = padded_bounds.origin
                                 + scroll_offset
+                                + displacement
                                 + point(Pixels::ZERO, item_height * ix);
 
                             let available_width = if can_scroll_horizontally {
@@ -510,8 +515,10 @@ impl Element for UniformList {
                             frame_state.items.push(item);
                         }
 
-                        let bounds =
-                            Bounds::new(padded_bounds.origin + scroll_offset, padded_bounds.size);
+                        let bounds = Bounds::new(
+                            padded_bounds.origin + scroll_offset + displacement,
+                            padded_bounds.size,
+                        );
                         for decoration in &self.decorations {
                             let mut decoration = decoration.as_ref().compute(
                                 visible_range.clone(),

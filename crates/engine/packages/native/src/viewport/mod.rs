@@ -225,7 +225,7 @@ impl ViewportCache {
         culling_allowed: bool,
     ) -> ActiveScrollClip {
         let handle_bounds = handle.bounds();
-        let own_offset = handle.offset();
+        let own_offset = handle.visual_offset();
 
         let (live_vp, handles_vec, cumulative_offset) = match outer_clip {
             Some(outer) => {

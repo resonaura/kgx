@@ -9,6 +9,31 @@ pub enum FontWeightValue {
     Str(String),
 }
 
+/// How a scroller moves past its edges.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverscrollDesc {
+    /// The share of the finger's travel the content follows at the very edge.
+    pub resistance: Option<f64>,
+    /// The farthest the content goes, as a share of the viewport. Zero turns it off.
+    pub max_travel: Option<f64>,
+    /// The spring's natural period in seconds.
+    pub response: Option<f64>,
+}
+
+impl OverscrollDesc {
+    pub(crate) fn tuning(&self) -> kgx::OverscrollTuning {
+        let default = kgx::OverscrollTuning::default();
+        let pick = |value: Option<f64>, default: f32| value.map_or(default, |value| value as f32);
+        kgx::OverscrollTuning {
+            resistance: pick(self.resistance, default.resistance),
+            max_travel: pick(self.max_travel, default.max_travel),
+            response: pick(self.response, default.response),
+        }
+        .sanitized()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScrollShadowDesc {
@@ -467,6 +492,8 @@ pub struct StyleDesc {
     pub overscroll_behavior: Option<String>,
     pub overscroll_behavior_x: Option<String>,
     pub overscroll_behavior_y: Option<String>,
+    /// How this scroller moves past its edges; missing values keep the theme's.
+    pub overscroll: Option<OverscrollDesc>,
     /// `"auto" | "vertical" | "horizontal" | "both" | "directionLocked" | "free"`
     pub scroll_policy: Option<String>,
     /// Stable native scroll controller identifier for zero-JS-roundtrip shared scroll state.

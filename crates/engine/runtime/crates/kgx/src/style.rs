@@ -221,6 +221,8 @@ pub struct Style {
     /// How this scroll container behaves at scroll boundaries along each axis.
     #[refineable]
     pub overscroll_behavior: Point<OverscrollBehavior>,
+    /// How this container moves past its edges, overriding [`App::overscroll_tuning`](crate::App::overscroll_tuning).
+    pub overscroll_tuning: Option<crate::OverscrollTuning>,
     /// Optional explicit scroll axis / chaining policy overriding defaults from `overflow`.
     pub scroll_policy: Option<ScrollPolicy>,
 
@@ -1145,6 +1147,7 @@ impl Default for Style {
                 x: OverscrollBehavior::Auto,
                 y: OverscrollBehavior::Auto,
             },
+            overscroll_tuning: None,
             scroll_policy: None,
             scrollbar_width: AbsoluteLength::default(),
             position: Position::Relative,

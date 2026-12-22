@@ -67,7 +67,7 @@ impl ViewportRecordTarget {
     pub(crate) fn record(&self, painted_bounds: Bounds<Pixels>) {
         let mut offset = Point::default();
         for handle in self.scroll_handles.iter() {
-            offset += handle.offset();
+            offset += handle.visual_offset();
         }
         let content_origin = painted_bounds.origin - offset;
         let content_box = Bounds {

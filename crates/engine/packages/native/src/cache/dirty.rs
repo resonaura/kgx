@@ -143,6 +143,7 @@ fn hit_test_fields_differ(a: &StyleDesc, b: &StyleDesc) -> bool {
         || a.overscroll_behavior != b.overscroll_behavior
         || a.overscroll_behavior_x != b.overscroll_behavior_x
         || a.overscroll_behavior_y != b.overscroll_behavior_y
+        || a.overscroll != b.overscroll
         || a.scroll_policy != b.scroll_policy
         || a.scroll_id != b.scroll_id
 }

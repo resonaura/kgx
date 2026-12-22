@@ -17,7 +17,7 @@ use crate::{
     GpuSpecs, Hsla, InputHandler, IsZero, KeyBinding, KeyContext, KeyDownEvent, KeyEvent,
     KeyListener, Keystroke, KeystrokeEvent, LayerFilter, LayoutId, LineLayoutIndex, Modifiers,
     ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent, MouseUpEvent,
-    Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler,
+    OverscrollOffer, Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler,
     PlatformWindow, Point, PolychromeSprite, Priority, PromptButton, PromptLevel, Quad, Render,
     RenderGlyphParams, RenderImage, RenderImageParams, RenderSvgParams, Replay, ResizeEdge,
     SHADER_FLAG_CUSTOM_SHAPE_ALPHA, SHADER_FLAG_SAMPLES_BACKDROP, SMOOTH_SVG_SCALE_FACTOR,
@@ -1515,6 +1515,8 @@ pub struct Window {
     ongoing_scroll_gesture: crate::OngoingScroll,
     scroll_dispatch_delta: Option<Point<Pixels>>,
     scroll_dispatch_precise: bool,
+    /// The surface that takes what is left of a scroll at the end of its chain, along each axis.
+    overscroll_offers: [Option<OverscrollOffer>; 2],
     scroll_hover_suppressed: bool,
     active_paint_transform_depth: u32,
     last_input_modality: InputModality,
@@ -2255,6 +2257,7 @@ impl Window {
             ongoing_scroll_gesture: crate::OngoingScroll::default(),
             scroll_dispatch_delta: None,
             scroll_dispatch_precise: false,
+            overscroll_offers: [None, None],
             scroll_hover_suppressed: false,
             active_paint_transform_depth: 0,
             last_input_modality: InputModality::Mouse,
@@ -6867,7 +6870,28 @@ impl Window {
         }
     }
 
+    /// Decides what happens to scroll input left over along `axis`, replacing the decision of
+    /// the containers inside this one. The outermost container that scrolls along the axis
+    /// speaks last, so a chained scroll bounces where the chain ends.
+    pub(crate) fn offer_overscroll(&mut self, axis: crate::Axis, offer: Option<OverscrollOffer>) {
+        let index = match axis {
+            crate::Axis::Horizontal => 0,
+            crate::Axis::Vertical => 1,
+        };
+        self.overscroll_offers[index] = offer;
+    }
+
+    fn settle_overscroll_offers(&mut self, cx: &mut App) {
+        for offer in mem::take(&mut self.overscroll_offers).into_iter().flatten() {
+            let now = cx.background_executor().now();
+            if offer.overscroll.borrow_mut().absorb(offer.pull, now) {
+                cx.notify(offer.view);
+            }
+        }
+    }
+
     fn dispatch_mouse_event(&mut self, event: &dyn Any, cx: &mut App) {
+        self.overscroll_offers = [None, None];
         if let Some(scroll_event) = event.downcast_ref::<crate::ScrollWheelEvent>() {
             let raw_delta = scroll_event.delta.pixel_delta(self.line_height());
             let precise = scroll_event.delta.precise();
@@ -6927,6 +6951,7 @@ impl Window {
         self.scroll_dispatch_delta = None;
         self.scroll_dispatch_precise = false;
         self.rendered_frame.mouse_listeners = mouse_listeners;
+        self.settle_overscroll_offers(cx);
 
         if cx.has_active_drag() {
             if event.is::<MouseMoveEvent>() {

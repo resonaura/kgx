@@ -33,6 +33,7 @@ mod inspector;
 mod interactive;
 mod key_dispatch;
 mod keymap;
+mod overscroll;
 mod path_builder;
 mod platform;
 pub mod prelude;
@@ -135,6 +136,10 @@ pub use inspector::*;
 pub use interactive::*;
 use key_dispatch::*;
 pub use keymap::*;
+pub use overscroll::{Overscroll, OverscrollHandle, OverscrollTuning};
+pub(crate) use overscroll::{
+    OverscrollOffer, OverscrollPull, release_overscroll, sample_overscroll,
+};
 pub use kgx_shared_string::*;
 pub use kgx_util::arc_cow::ArcCow;
 pub use path_builder::*;
