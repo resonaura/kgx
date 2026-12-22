@@ -270,6 +270,7 @@ fn glass_rim_progressive_blur_and_oklab_gradient_vm_outputs_are_accurate() {
         vm.inputs[1] = [0.5, 0.5, 80.0, 80.0];
         vm.consts[0] = [0.0, 0.5, 1.0, 1.0];
         vm.consts[1] = [0.0, std::f32::consts::FRAC_PI_2, 3.0, 1.0];
+        vm.consts[3] = [1.0, 2.0, 1.0, -1.0];
         vm.consts[4] = [0.628, 0.225, 0.126, 1.0];
         vm.consts[5] = [0.80, -0.20, 0.15, 1.0];
         vm.consts[6] = [0.45, -0.03, -0.31, 1.0];
@@ -282,5 +283,16 @@ fn glass_rim_progressive_blur_and_oklab_gradient_vm_outputs_are_accurate() {
             "{profile:?}: midpoint of R->G->B Oklab gradient must be green-dominant: {:?}",
             vm.color_out
         );
+
+        // The part of a longer gradient that begins at 0.6 has nothing in the middle.
+        let mut other = VmState::new(&backdrop);
+        other.inputs = vm.inputs;
+        other.consts = vm.consts;
+        other.consts[3] = [-0.6, 2.0, 1.0, -1.0];
+        other.execute(&ps);
+        assert_eq!(other.color_out[3], 0.0, "{profile:?}");
+        other.consts[3] = [-0.4, 0.6, 1.0, -1.0];
+        other.execute(&ps);
+        assert!(other.color_out[3] > 0.99, "{profile:?}: {:?}", other.color_out);
     }
 }

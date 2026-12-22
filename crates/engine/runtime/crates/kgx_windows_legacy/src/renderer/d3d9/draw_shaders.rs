@@ -207,7 +207,8 @@ impl D3d9Renderer {
                 HausShaderKind::Gradient => {
                     let use_oklab = sq.params[7] > 0.5;
                     let ang = sq.params[5];
-                    let (dx, dy) = (ang.sin(), -ang.cos());
+                    // In pixels, not in parts of the box, or the angle would lean with its shape.
+                    let (dx, dy) = (ang.sin() * b.size.width.0, -ang.cos() * b.size.height.0);
                     let denom = (dx.abs() + dy.abs()).max(1e-4);
                     let mut consts = [[0.0f32; 4]; 14];
                     consts[0] = [sq.params[0], sq.params[1], sq.params[2], sq.params[3]];
@@ -218,6 +219,13 @@ impl D3d9Renderer {
                         1.0 / sq.params[10].max(1e-4),
                         1.0 / sq.params[11].max(1e-4),
                     ];
+                    // More than four stops are drawn in parts, each up to the first pixel of the next.
+                    let (from, to) = (sq.params[13], sq.params[14]);
+                    consts[3] = if to > from {
+                        [-from, to - 1e-5, 1.0, -1.0]
+                    } else {
+                        [1.0, 2.0, 1.0, -1.0]
+                    };
                     for i in 0..4 {
                         consts[4 + i] = if use_oklab {
                             srgb_to_oklab_rgba(sq.colors[i])

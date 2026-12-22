@@ -22,6 +22,7 @@ use super::shaders_prim::emit_rounded_rect_sdf;
 /// - `c0 = (p0, p1, p2, p3)`
 /// - `c1 = (mode, angle_rad, stop_count, use_oklab)`
 /// - `c2 = (center_x, center_y, inv_rx, inv_ry)`
+/// - `c3 = (-from, to, 1.0, -1.0)`: the part of `t` that this instance has the pixels of
 /// - `c4..c7 = stop colors 0..3` (pre-converted to Oklab on CPU when `use_oklab` is true!)
 /// - `c9 = (log_w, log_h, scale_factor, opacity)`
 /// - `c10 = (tl_r, tr_r, br_r, bl_r)` (device px)
@@ -112,6 +113,11 @@ pub(crate) fn build_ps_gradient(profile: ShaderProfile, oklab: bool) -> Vec<u32>
         a.pow(rd(7, MASK_Y).sat(), r(9).y(), c(27).w());
         a.pow(rd(7, MASK_Z).sat(), r(9).z(), c(27).w());
     }
+
+    // (t - from, to - t); outside of the part one of them is below zero, and nothing is painted.
+    a.mad(rd(6, MASK_XY), r(5).x(), c(3).swz(swiz(2, 3, 2, 3)), c(3));
+    a.min(rd(6, MASK_X), r(6).x(), r(6).y());
+    a.cmp(rd(7, MASK_W), r(6).x(), r(7).w(), c(26).y());
 
     // Rounded-rect AA mask (uses r0..r4, outputs sdf into r5.y)
     if !oklab || profile == ShaderProfile::Ps30 {

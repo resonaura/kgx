@@ -339,20 +339,34 @@ pub(crate) fn apply_compositor_styles<E: kgx::Styled>(mut el: E, style: &StyleDe
     el
 }
 
-fn sample_four_stops(stops: &[LinearGradientStopValue]) -> Vec<&LinearGradientStopValue> {
-    if stops.len() <= 4 {
-        return stops.iter().collect();
+/// The stops of a gradient in runs of four, which is what one shader instance holds. A run begins at
+/// the stop the one before it ended with, so together they draw every stop there is.
+fn stop_runs(stops: &[LinearGradientStopValue]) -> Vec<&[LinearGradientStopValue]> {
+    let mut runs = Vec::new();
+    let mut start = 0;
+    loop {
+        let end = (start + 4).min(stops.len());
+        runs.push(&stops[start..end]);
+        if end == stops.len() {
+            return runs;
+        }
+        start = end - 1;
     }
-    let last = stops.len() - 1;
-    let i1 = (last / 3).max(1);
-    let i2 = ((last * 2) / 3).max(i1 + 1).min(last - 1);
-    vec![&stops[0], &stops[i1], &stops[i2], &stops[last]]
 }
 
-fn build_gradient_instance(
+/// A gradient as the shader instances that draw it. Each paints its own part of the gradient, and no
+/// pixel belongs to two of them.
+fn build_gradient_instances(
     gradient: &GradientValue,
     style: &StyleDesc,
-) -> Option<(kgx::Shader, kgx::ShaderInstance)> {
+) -> Vec<(kgx::Shader, kgx::ShaderInstance)> {
+    gradient_parts(gradient, style).unwrap_or_default()
+}
+
+fn gradient_parts(
+    gradient: &GradientValue,
+    style: &StyleDesc,
+) -> Option<Vec<(kgx::Shader, kgx::ShaderInstance)>> {
     let (mode, angle_deg, stops, color_space, center_x, center_y, radius_x, radius_y) =
         match gradient {
             GradientValue::LinearGradient {
@@ -404,28 +418,43 @@ fn build_gradient_instance(
     }
 
     let shader = gradient_shader()?;
-    let sampled = sample_four_stops(stops);
-    let mut instance = kgx::ShaderInstance::default()
-        .corner_smoothing(style.corner_smoothing.unwrap_or(0.0) as f32);
-    for (idx, stop) in sampled.iter().enumerate() {
-        let color = parse_color_rgba(&stop.color)?;
-        instance.colors[idx] = color.into();
-        instance.params[idx] = (stop.position as f32).clamp(0.0, 1.0);
-    }
     let use_oklab = match color_space {
         Some("oklab") => 1.0,
         _ => 0.0,
     };
-    instance.params[4] = mode;
-    instance.params[5] = angle_deg.to_radians();
-    instance.params[6] = sampled.len() as f32;
-    instance.params[7] = use_oklab;
-    instance.params[8] = center_x;
-    instance.params[9] = center_y;
-    instance.params[10] = radius_x;
-    instance.params[11] = radius_y;
-    instance.params[12] = style.corner_smoothing.unwrap_or(0.0) as f32;
-    Some((shader, instance))
+    let runs = stop_runs(stops);
+    let last = runs.len() - 1;
+    let mut parts = Vec::with_capacity(runs.len());
+    for (part, run) in runs.into_iter().enumerate() {
+        let mut instance = kgx::ShaderInstance::default()
+            .corner_smoothing(style.corner_smoothing.unwrap_or(0.0) as f32);
+        for (idx, stop) in run.iter().enumerate() {
+            let color = parse_color_rgba(&stop.color)?;
+            instance.colors[idx] = color.into();
+            instance.params[idx] = (stop.position as f32).clamp(0.0, 1.0);
+        }
+        instance.params[4] = mode;
+        instance.params[5] = angle_deg.to_radians();
+        instance.params[6] = run.len() as f32;
+        instance.params[7] = use_oklab;
+        instance.params[8] = center_x;
+        instance.params[9] = center_y;
+        instance.params[10] = radius_x;
+        instance.params[11] = radius_y;
+        instance.params[12] = style.corner_smoothing.unwrap_or(0.0) as f32;
+        // The first part also colours what is before its stops, and the last what is after them.
+        instance.params[13] = if part == 0 { -1.0 } else { instance.params[0] };
+        instance.params[14] = if part == last {
+            2.0
+        } else {
+            instance.params[run.len() - 1]
+        };
+        if instance.params[14] <= instance.params[13] {
+            continue;
+        }
+        parts.push((shader, instance));
+    }
+    Some(parts)
 }
 
 pub(crate) fn build_liquid_glass_instance(
@@ -549,7 +578,7 @@ pub(crate) fn resolve_background_shaders(style: &StyleDesc) -> Option<Box<[Resol
     let mut resolved = Vec::new();
     if style.background_color.is_none() {
         if let Some(BackgroundValue::Gradient(ref gradient)) = style.background {
-            if let Some((shader, instance)) = build_gradient_instance(gradient, style) {
+            for (shader, instance) in build_gradient_instances(gradient, style) {
                 resolved.push(ResolvedBackgroundShader {
                     shader,
                     instance,
@@ -601,7 +630,7 @@ pub(crate) fn apply_background_shaders<E: kgx::InteractiveElement>(
 ) -> E {
     if style.background_color.is_none() {
         if let Some(BackgroundValue::Gradient(ref gradient)) = style.background {
-            if let Some((shader, instance)) = build_gradient_instance(gradient, style) {
+            for (shader, instance) in build_gradient_instances(gradient, style) {
                 el = el.paint_background_shader(shader, instance);
             }
         }
@@ -650,6 +679,39 @@ mod tests {
         assert!(grad_prog.to_msl().is_ok());
         #[cfg(target_os = "windows")]
         assert!(grad_prog.to_hlsl().is_ok());
+    }
+
+    #[test]
+    fn a_gradient_keeps_all_its_stops() {
+        let style = |count: usize| {
+            let stops = (0..count)
+                .map(|ix| {
+                    let position = ix as f64 / (count - 1) as f64;
+                    format!(r##"{{"color":"#ff00{ix:02x}","position":{position}}}"##)
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            serde_json::from_str::<StyleDesc>(&format!(
+                r##"{{"background":{{"type":"linear-gradient","angle":90,"stops":[{stops}]}}}}"##
+            ))
+            .unwrap()
+        };
+        for (count, parts) in [(3, 1), (4, 1), (5, 2), (7, 2), (8, 3)] {
+            let style = style(count);
+            let Some(BackgroundValue::Gradient(ref gradient)) = style.background else {
+                panic!("a gradient");
+            };
+            let built = build_gradient_instances(gradient, &style);
+            assert_eq!(built.len(), parts, "{count} stops");
+            assert_eq!(built[0].1.params[13], -1.0);
+            assert_eq!(built[parts - 1].1.params[14], 2.0);
+            for pair in built.windows(2) {
+                assert_eq!(pair[0].1.params[14], pair[1].1.params[13]);
+                assert_eq!(pair[0].1.colors[3], pair[1].1.colors[0]);
+            }
+            let drawn: f32 = built.iter().map(|(_, part)| part.params[6] - 1.0).sum();
+            assert_eq!(drawn, (count - 1) as f32);
+        }
     }
 
     #[test]

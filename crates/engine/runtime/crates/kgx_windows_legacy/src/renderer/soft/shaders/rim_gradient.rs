@@ -32,8 +32,9 @@ pub(super) struct GradientPrep {
 impl GradientPrep {
     pub(super) fn new(quad: &ShaderQuad) -> Self {
         let angle_rad = quad.params[5];
-        let dx = angle_rad.sin();
-        let dy = -angle_rad.cos();
+        // In pixels, not in parts of the box, or the angle would lean with the shape of the box.
+        let dx = angle_rad.sin() * quad.bounds.size.width.0;
+        let dy = -angle_rad.cos() * quad.bounds.size.height.0;
         let inv_denom = 1.0 / (dx.abs() + dy.abs()).max(1e-4);
         let use_oklab = quad.params[7] > 0.5;
         let oklab_stops = if use_oklab {
@@ -61,6 +62,8 @@ impl GradientPrep {
         let a = quad.colors[i0];
         let b = quad.colors[i1];
         let alpha = a[3] + (b[3] - a[3]) * t;
+        // As in CSS a colour counts by how much of it is seen, so nothing fades through grey.
+        let t = if alpha > 1e-4 { t * b[3] / alpha } else { t };
         if self.use_oklab {
             let la = self.oklab_stops[i0];
             let lb = self.oklab_stops[i1];
@@ -108,6 +111,12 @@ pub(super) fn shade_gradient(
         let angle = (uv_x - cx).atan2(-(uv_y - cy)) - angle_rad;
         fract(angle / std::f32::consts::TAU)
     };
+
+    // A gradient of more than four stops is drawn in parts, and this one has only its own pixels.
+    let (from, to) = (quad.params[13], quad.params[14]);
+    if to > from && (t < from || t >= to) {
+        return [0.0; 4];
+    }
 
     let p0 = quad.params[0];
     let p1 = quad.params[1];

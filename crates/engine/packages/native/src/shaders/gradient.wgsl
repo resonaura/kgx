@@ -1,9 +1,12 @@
 
 fn haus_grad_mix_stop(a: vec4<f32>, b: vec4<f32>, t: f32, use_oklab: bool) -> vec4<f32> {
+    // As in CSS a colour counts by how much of it is seen, so nothing fades through grey.
+    let alpha = mix(a.a, b.a, t);
+    let seen = select(t, t * b.a / alpha, alpha > 1e-4);
     if use_oklab {
-        return vec4<f32>(mix_oklab(a.rgb, b.rgb, t), mix(a.a, b.a, t));
+        return vec4<f32>(mix_oklab(a.rgb, b.rgb, seen), alpha);
     }
-    return mix(a, b, t);
+    return vec4<f32>(mix(a.rgb, b.rgb, seen), alpha);
 }
 
 fn shade(input: ShaderInput) -> vec4<f32> {
@@ -17,14 +20,23 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     var t = 0.0;
     if mode < 0.5 {
         let dir = vec2<f32>(sin(angle_rad), -cos(angle_rad));
-        let denom = max(abs(dir.x) + abs(dir.y), 1e-4);
-        t = clamp(dot(input.uv - vec2<f32>(0.5), dir) / denom + 0.5, 0.0, 1.0);
+        // In pixels, not in parts of the box, or the angle would lean with the shape of the box.
+        let denom = max(dot(abs(dir), input.size), 1e-4);
+        t = clamp(dot(input.position - input.size * 0.5, dir) / denom + 0.5, 0.0, 1.0);
     } else if mode < 1.5 {
         t = clamp(length((input.uv - center) / radii), 0.0, 1.0);
     } else {
         let delta = input.uv - center;
         let angle = atan2(delta.x, -delta.y) - angle_rad;
         t = fract(angle / 6.28318530718);
+    }
+
+    // A gradient of more than four stops is drawn in parts. This one has the pixels from its first
+    // stop to its last. One that says nothing of it has them all.
+    let from_t = input.params[3].y;
+    let to_t = input.params[3].z;
+    if to_t > from_t && (t < from_t || t >= to_t) {
+        return vec4<f32>(0.0);
     }
 
     let p0 = input.params[0].x;
