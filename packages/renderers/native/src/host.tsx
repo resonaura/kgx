@@ -58,17 +58,15 @@ function kgxMotionEase(ease: UiMotionEase | undefined): MotionEase | undefined {
   return Array.isArray(ease) ? [ease[0], ease[1], ease[2], ease[3]] : (ease as MotionEase);
 }
 
-function kgxMotionValue(value: UiMotionValue, scale = 1): MotionTargetValue {
-  if (typeof value === 'number') return value * scale;
-  return value.map((item) => (typeof item === 'number' ? item * scale : item));
-}
+const kgxMotionValue = (value: UiMotionValue): MotionTargetValue =>
+  typeof value === 'number' ? value : [...value];
 
 function kgxMotionInitial(initial: UiMotionSpec['initial']): MotionStyle | false | undefined {
   if (initial === undefined) return false;
   if (initial === false) return false;
   return {
     ...initial,
-    ...(initial.blur !== undefined ? { blur: initial.blur * 0.5 } : {}),
+    ...(initial.blur !== undefined ? { blur: initial.blur } : {}),
   };
 }
 
@@ -82,7 +80,7 @@ function kgxMotionTarget(animate: UiMotionTarget): MotionTargetStyle {
   if (animate.scaleX !== undefined) out.scaleX = kgxMotionValue(animate.scaleX);
   if (animate.scaleY !== undefined) out.scaleY = kgxMotionValue(animate.scaleY);
   if (animate.rotate !== undefined) out.rotate = kgxMotionValue(animate.rotate);
-  if (animate.blur !== undefined) out.blur = kgxMotionValue(animate.blur, 0.5);
+  if (animate.blur !== undefined) out.blur = kgxMotionValue(animate.blur);
   return out;
 }
 
@@ -95,7 +93,6 @@ function kgxStaticMotionStyle(motion: UiMotionSpec): MotionStyle {
     }
     return undefined;
   };
-  const endBlur = end(motion.animate.blur);
   return {
     opacity: end(motion.animate.opacity),
     left: end(motion.animate.left),
@@ -105,7 +102,7 @@ function kgxStaticMotionStyle(motion: UiMotionSpec): MotionStyle {
     scaleX: end(motion.animate.scaleX),
     scaleY: end(motion.animate.scaleY),
     rotate: end(motion.animate.rotate),
-    blur: endBlur !== undefined ? endBlur * 0.5 : undefined,
+    blur: end(motion.animate.blur),
   };
 }
 

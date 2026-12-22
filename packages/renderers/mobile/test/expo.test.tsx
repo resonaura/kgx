@@ -7,7 +7,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  BlurMaterial,
+  BackdropMaterial,
   createDefaultShaderRegistry,
   DEFAULT_VIEWPORT,
   Theme,
@@ -114,7 +114,7 @@ const views = (kind: string) => [...document.querySelectorAll<HTMLElement>(`[dat
 const propsOf = (element: HTMLElement | undefined): Record<string, unknown> =>
   JSON.parse(element?.dataset.props ?? '{}') as Record<string, unknown>;
 
-const blur: UiStyleSpec = { material: new BlurMaterial({ radius: 15 }) };
+const blur: UiStyleSpec = { material: new BackdropMaterial({ blurRadius: 15 }) };
 
 describe('glass on a phone', () => {
   it('is blurred by the system, with a tint no heavier than it must be', async () => {

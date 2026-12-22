@@ -93,6 +93,7 @@ export function renderKgxDialogFrame(
     ...(backdropStyle.backdropBlur !== undefined
       ? { backdropBlur: backdropStyle.backdropBlur }
       : {}),
+    ...(backdropStyle.backdropTone ? { backdropTone: backdropStyle.backdropTone } : {}),
   };
   const panelInnerStyle = {
     ...panelStyle,

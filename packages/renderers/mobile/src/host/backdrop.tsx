@@ -75,13 +75,10 @@ export function NativeBackdrop({
 }): ReactNode {
   const Backdrop = useBackdrop();
   const material = normalizeMaterialIR(style?.material);
-  const radius = !material
-    ? 0
-    : material.kind === 'blur'
-      ? material.blur.radius
-      : material.kind === 'backdrop' || material.kind === 'shader'
-        ? (material.backdrop?.blurRadius ?? 0)
-        : 0;
+  const radius =
+    material?.kind === 'backdrop' || material?.kind === 'shader'
+      ? (material.backdrop?.blurRadius ?? 0)
+      : 0;
   if (!Backdrop || radius <= 0 || context.viewport.reducedTransparency) return null;
   const { corners } = style ?? {};
   return (

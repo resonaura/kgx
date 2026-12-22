@@ -107,11 +107,13 @@ function glassTint(ir: BackdropMaterialIR | ShaderMaterialIR, context: RenderCon
 
 function material(style: UiStyleSpec | UiInteractiveStateStyle, context: RenderContext): Values {
   const ir = normalizeMaterialIR(style.material);
-  if (ir?.kind === 'gradient')
-    return { backgroundColor: undefined, backgroundImage: gradient(ir, context) };
   if (ir?.kind === 'backdrop' || ir?.kind === 'shader')
     return { backgroundColor: glassTint(ir, context) };
-  return {};
+  // The box itself is out of focus. Android can draw that since version 12, and iOS leaves it out.
+  const soft = ir?.blur && ir.blur.radius > 0 ? { filter: `blur(${ir.blur.radius}px)` } : {};
+  if (ir?.kind === 'gradient')
+    return { backgroundColor: undefined, backgroundImage: gradient(ir, context), ...soft };
+  return soft;
 }
 
 function transform(spec: UiStyleSpec['transform']): Values {

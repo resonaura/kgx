@@ -15,6 +15,7 @@ import {
 import {
   normalizeMaterialIR,
   UiNode,
+  type BackdropEffect,
   type UiInteractiveStateStyle,
   type UiStyleSpec,
 } from '@kgx/ir';
@@ -36,6 +37,7 @@ interface MaterialResolution {
   readonly background?: StyleDesc['background'];
   readonly backgroundColor?: string;
   readonly backdropBlur?: number;
+  readonly backdropTone?: StyleDesc['backdropTone'];
   readonly blur?: number;
   readonly cornerSmoothing?: number;
   readonly liquidGlass?: LiquidGlassDesc;
@@ -162,6 +164,17 @@ function resolveTintCss(
   return `rgba(${r}, ${g}, ${b}, ${Number(Math.max(0, Math.min(1, alpha)).toFixed(3))})`;
 }
 
+/** Colours of what is behind the glass, when it changes them. */
+function backdropTone({
+  saturation = 1,
+  brightness = 1,
+  contrast = 1,
+}: BackdropEffect): Pick<StyleDesc, 'backdropTone'> {
+  return saturation === 1 && brightness === 1 && contrast === 1
+    ? {}
+    : { backdropTone: { saturation, brightness, contrast } };
+}
+
 function resolveMaterial(
   style: UiStyleSpec | undefined,
   context: RenderContext,
@@ -171,7 +184,7 @@ function resolveMaterial(
 
   switch (material.kind) {
     case 'solid':
-      return material.blur ? { blur: material.blur.radius * 0.5 } : {};
+      return material.blur ? { blur: material.blur.radius } : {};
     case 'gradient': {
       const srgbStops = material.stops.map((stop) => ({
         position: stop.offset,
@@ -199,16 +212,15 @@ function resolveMaterial(
       });
       if (stops.length < 2) return {};
       const gradientBlur =
-        material.blur && material.blur.radius > 0 ? material.blur.radius * 0.5 : undefined;
+        material.blur && material.blur.radius > 0 ? material.blur.radius : undefined;
       if (material.gradientType === 'radial') {
         const centerX = material.radial?.centerX ?? 0.5;
         const centerY = material.radial?.centerY ?? 0.5;
-        const radiusX =
-          material.radial?.radiusX ??
-          (material.radial ? Math.max(centerX, 1 - centerX) * Math.SQRT2 : 0.5);
-        const radiusY =
-          material.radial?.radiusY ??
-          (material.radial ? Math.max(centerY, 1 - centerY) * Math.SQRT2 : 0.5);
+        const circle =
+          (material.radial?.shape ?? (material.radial ? 'ellipse' : 'circle')) === 'circle';
+        // To the farthest corner, as in CSS. The size of the box is known to the engine only.
+        const radiusX = material.radial?.radiusX ?? Math.max(centerX, 1 - centerX) * Math.SQRT2;
+        const radiusY = material.radial?.radiusY ?? Math.max(centerY, 1 - centerY) * Math.SQRT2;
         return {
           clearBackgroundColor: true,
           ...(gradientBlur !== undefined ? { blur: gradientBlur } : {}),
@@ -217,8 +229,7 @@ function resolveMaterial(
             stops,
             centerX,
             centerY,
-            radiusX,
-            radiusY,
+            ...(circle ? { shape: 'circle' as const } : { radiusX, radiusY }),
           },
         };
       }
@@ -234,7 +245,7 @@ function resolveMaterial(
         backgroundColor: material.tint
           ? resolveTintCss(material.tint, material.opacity, context)
           : undefined,
-        backdropBlur: material.blur.radius * 0.5,
+        blur: material.blur.radius,
       };
     case 'backdrop':
       if (context.viewport.reducedTransparency) {
@@ -250,7 +261,8 @@ function resolveMaterial(
           material.backdrop.tintOpacity,
           context,
         ),
-        backdropBlur: material.backdrop.blurRadius * 0.5,
+        backdropBlur: material.backdrop.blurRadius,
+        ...backdropTone(material.backdrop),
       };
     case 'shader': {
       const resolved = resolveShaderBackdrop(material, style?.corners, context);
@@ -261,7 +273,7 @@ function resolveMaterial(
           cornerSmoothing: resolved.cornerSmoothing,
           liquidGlass: {
             enabled: lg.enabled,
-            blurRadius: lg.blurRadius * 0.5,
+            blurRadius: lg.blurRadius,
             ...(lg.cornerRadius !== undefined ? { cornerRadius: lg.cornerRadius } : {}),
             ...(lg.bevelWidth !== undefined ? { bevelWidth: lg.bevelWidth } : {}),
             ior: lg.ior,
@@ -287,7 +299,7 @@ function resolveMaterial(
             label: resolved.shaderId,
             wgsl: resolved.wgsl,
             samplesBackdrop: resolved.samplesBackdrop,
-            backdropBlurRadius: resolved.blurRadius > 0 ? resolved.blurRadius * 0.5 : undefined,
+            backdropBlurRadius: resolved.blurRadius > 0 ? resolved.blurRadius : undefined,
             params: [...resolved.params],
             colors: [...resolved.colorCss],
           },
@@ -301,7 +313,8 @@ function resolveMaterial(
               material.backdrop.tintOpacity,
               context,
             ),
-            backdropBlur: material.backdrop.blurRadius * 0.5,
+            backdropBlur: material.backdrop.blurRadius,
+            ...backdropTone(material.backdrop),
           }
         : {};
     }
@@ -410,6 +423,7 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
       : {}),
     ...(material.background ? { background: material.background } : {}),
     ...(material.backdropBlur !== undefined ? { backdropBlur: material.backdropBlur } : {}),
+    ...(material.backdropTone ? { backdropTone: material.backdropTone } : {}),
     ...(material.blur !== undefined ? { blur: material.blur } : {}),
     ...(material.liquidGlass ? { liquidGlass: material.liquidGlass } : {}),
     ...(material.shader ? { shader: material.shader } : {}),

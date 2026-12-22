@@ -215,9 +215,9 @@ describe('Combobox and Select Liquid Glass, ScrollShadow, adaptive placement, an
       { liquidGlass: minimalGlass },
     );
     const minCtx = makeRenderCtx('dark', minimalGlass);
-    expect(styleFor(minimalBtn.buttons[0]!.style, minCtx).liquidGlass?.blurRadius).toBe(1);
+    expect(styleFor(minimalBtn.buttons[0]!.style, minCtx).liquidGlass?.blurRadius).toBe(2);
     expect(styleFor(minimalSelect.popovers[0]!.surfaceStyle, minCtx).liquidGlass?.blurRadius).toBe(
-      6,
+      12,
     );
 
     const domSelectHtml = renderToStaticMarkup(
