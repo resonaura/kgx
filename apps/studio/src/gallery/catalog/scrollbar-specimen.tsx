@@ -84,7 +84,7 @@ function ScrollbarDemo() {
       </Row>
 
       <Row gapPx={14} wrap align="stretch">
-        <Stack gapPx={6} style={{ layout: { flexGrow: 1, minWidth: px(240) } }}>
+        <Stack gapPx={6} style={{ layout: { width: px(0), flexGrow: 1, minWidth: px(240) } }}>
           <Text size={12} weight={600} tone="muted">
             Vertical ScrollView ({visibility})
           </Text>
@@ -124,7 +124,7 @@ function ScrollbarDemo() {
           </ScrollView>
         </Stack>
 
-        <Stack gapPx={6} style={{ layout: { flexGrow: 1, minWidth: px(240) } }}>
+        <Stack gapPx={6} style={{ layout: { width: px(0), flexGrow: 1, minWidth: px(240) } }}>
           <Text size={12} weight={600} tone="muted">
             2D Overflow Box (style.layout.overflow = auto)
           </Text>

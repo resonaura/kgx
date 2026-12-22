@@ -66,6 +66,8 @@ export function Surface({
               padding: insets(variant === 'transparent' ? 0 : 12),
             },
             material,
+            // In a part of the page with another theme the words are of the colour of that theme.
+            typography: { color: colorToken('textPrimary') },
             corners: corners(theme.palette.radii.card),
             ...(variant !== 'transparent'
               ? { border: { width: 1, style: 'solid', color: colorToken('borderSubtle') } }

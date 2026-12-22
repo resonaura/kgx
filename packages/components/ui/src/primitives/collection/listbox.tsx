@@ -401,7 +401,7 @@ export function ListBoxHeader({
         size={11.5}
         weight={600}
         tone="muted"
-        style={{ typography: { uppercase: true, letterSpacing: 0.4 } }}
+        style={{ typography: { uppercase: true, letterSpacing: 0.04 } }}
       >
         {children}
       </Text>

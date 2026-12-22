@@ -204,8 +204,9 @@ export function ResizablePanel({
           layout: {
             display: 'flex',
             direction: 'column',
-            width: horizontal ? pct(sizePct) : pct(100),
-            height: horizontal ? pct(100) : pct(sizePct),
+            // As high as the row, also where that has the height of what is in it.
+            alignSelf: 'stretch',
+            ...(horizontal ? { width: pct(sizePct) } : { height: pct(sizePct) }),
             overflow: 'hidden',
             minWidth: px(0),
             minHeight: px(0),
@@ -270,8 +271,8 @@ export function ResizableHandle({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: horizontal ? px(6) : pct(100),
-            height: horizontal ? pct(100) : px(6),
+            alignSelf: 'stretch',
+            ...(horizontal ? { width: px(6) } : { height: px(6) }),
             flexShrink: 0,
           },
           material: new SolidMaterial(colorToken('borderSubtle')),

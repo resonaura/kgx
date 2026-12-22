@@ -1,6 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import {
+  autoLength,
+  colorToken,
+  corners,
+  insets,
+  pct,
+  px,
+  SolidMaterial,
+  type UiStyleSpec,
+} from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { Box, Pressable, Row, Stack, Text } from '../elements.js';
@@ -58,7 +67,7 @@ function SplitViewImpl({
       <Resizable
         orientation={orientation}
         onLayout={onLayout}
-        style={{ layout: { width: pct(100) } }}
+        style={{ layout: { width: pct(100), height: autoLength } }}
       >
         {panes.map((pane, idx) => (
           <React.Fragment key={React.isValidElement(pane) && pane.key != null ? pane.key : idx}>

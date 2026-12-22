@@ -349,7 +349,7 @@ export function TableColumn({
               padding: insets(8, 12),
               ...(explicitW !== undefined
                 ? { width: px(explicitW), flexShrink: 0 }
-                : { flexGrow: 1, flexShrink: 1, minWidth: px(minWidth) }),
+                : { width: px(0), flexGrow: 1, flexShrink: 1, minWidth: px(minWidth) }),
             },
           },
           style,

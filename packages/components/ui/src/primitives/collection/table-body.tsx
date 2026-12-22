@@ -188,6 +188,8 @@ export function TableCell({
             direction: 'row',
             alignItems: 'center',
             justifyContent: align === 'right' ? 'end' : align === 'center' ? 'center' : 'start',
+            // Equal shares of the row, whatever is in them, so the cells stand under their column.
+            width: px(0),
             flexGrow: 1,
             flexShrink: 1,
             minWidth: px(80),

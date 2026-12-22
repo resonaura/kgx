@@ -460,13 +460,9 @@ function NativeDisclosureFallback(props: HostDisclosureProps): React.ReactElemen
     props.onToggle?.(next);
   };
   return (
-    <Stack id={props.id} gapPx={6} className={props.className} style={props.style}>
+    <Stack id={props.id} gapPx={0} className={props.className} style={props.style}>
       <Pressable role="button" ariaExpanded={open} onPress={toggle}>
-        {typeof props.summary === 'string' ? (
-          <Text weight={600}>{`${open ? '▾' : '▸'} ${props.summary}`}</Text>
-        ) : (
-          props.summary
-        )}
+        {typeof props.summary === 'string' ? <Text>{props.summary}</Text> : props.summary}
       </Pressable>
       {open ? props.children : null}
     </Stack>

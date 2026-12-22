@@ -280,7 +280,7 @@ export function Section({
         size={compact ? 13 : 11.5}
         weight={600}
         tone={compact ? 'primary' : 'muted'}
-        style={{ typography: { letterSpacing: compact ? 0 : 0.4 } }}
+        style={{ typography: { letterSpacing: compact ? 0 : 0.04 } }}
       >
         {header}
       </Text>

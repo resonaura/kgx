@@ -394,7 +394,7 @@ export function KgxUiProvider({
       design: designState,
       host,
       contentHost,
-      portal,
+      portal: portal ?? contentHost.portal,
       controlSize,
       haptics,
       domRenderer: DOM_RENDERER,

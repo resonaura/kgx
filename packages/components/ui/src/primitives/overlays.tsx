@@ -150,7 +150,7 @@ export function KgxDialog({
 }: KgxDialogProps): React.ReactElement | null {
   const ctx = useKgxUi();
   const styles = useKgxStyles(dialogStyles, { size, backdrop });
-  const fit = useSheetFit(size !== 'cover' && !ctx.contentHost.renderDialogFrame);
+  const fit = useSheetFit(size !== 'cover');
   const motionPreset: DialogMotionPreset = fit
     ? 'sheet'
     : (motion ?? (size === 'cover' ? 'zoom' : 'default'));
@@ -186,12 +186,12 @@ export function KgxDialog({
                 size={10.5}
                 weight={700}
                 tone="muted"
-                style={{ typography: { size: 10.5, weight: 700, letterSpacing: 0.7 } }}
+                style={{ typography: { size: 10.5, weight: 700, letterSpacing: 0.07 } }}
               >
                 {eyebrow}
               </Text>
             )}
-            <Heading level={2} className="modal__heading">
+            <Heading level={2} size={20} className="modal__heading">
               {title}
             </Heading>
             {subtitle && (
@@ -280,8 +280,8 @@ export function KgxDialog({
         title,
         onClose: requestClose,
         closing,
-        motion: motionPreset === 'sheet' ? 'default' : motionPreset,
-        backdrop: styles.backdrop,
+        motion: motionPreset,
+        backdrop: fit ? composeStyles(styles.backdrop, fit.backdrop) : styles.backdrop,
         panel,
         children: content,
       },

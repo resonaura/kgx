@@ -394,7 +394,11 @@ function ModalHeading({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   return (
-    <Heading level={2} className={['modal__heading', className].filter(Boolean).join(' ')}>
+    <Heading
+      level={2}
+      size={20}
+      className={['modal__heading', className].filter(Boolean).join(' ')}
+    >
       {children}
     </Heading>
   );
