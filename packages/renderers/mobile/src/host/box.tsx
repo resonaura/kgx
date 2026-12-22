@@ -30,7 +30,7 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { boxAccessibility } from './accessibility.js';
-import { NativeBackdrop } from './media.js';
+import { BackdropSource, NativeBackdrop } from './backdrop.js';
 import { PeriodicMotionBox, useImperativeMotion, type AnimatedViewStyle } from './motion.js';
 import { toHostKeyEvent } from './press.js';
 import { NativeScrollView } from './scroll.js';
@@ -241,7 +241,7 @@ function BoxView({
   };
   const hidden = props.hidden ? ({ display: 'none' } as const) : undefined;
   const inert = props.inert || props.disabled ? ({ pointerEvents: 'none' } as const) : undefined;
-  const content = (
+  const inner = (
     <TextScope style={text} row={isRow(box)}>
       <NativeBackdrop style={merged} context={context} />
       {props.onBackdropPress && (
@@ -258,6 +258,7 @@ function BoxView({
       )}
     </TextScope>
   );
+  const content = props.backdropSource ? <BackdropSource>{inner}</BackdropSource> : inner;
   const presses =
     Boolean(onPress || onSecondaryPress) && Object.keys(pointer.handlers).length === 0;
   return presses ? (

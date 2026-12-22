@@ -17,6 +17,12 @@
       "react-native": "./src/compilers.ts",
       "development": "./src/compilers.ts",
       "default": "./dist/compilers.js"
+    },
+    "./expo": {
+      "types": "./src/expo.tsx",
+      "react-native": "./src/expo.tsx",
+      "development": "./src/expo.tsx",
+      "default": "./dist/expo.js"
     }
   },
   "files": [
@@ -35,7 +41,10 @@
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
+    "expo-blur": "~58.0.7",
     "expo-gl": "~58.0.4",
+    "expo-glass-effect": "~58.0.6",
+    "expo-video": "~58.0.14",
     "happy-dom": "^21.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -45,13 +54,25 @@
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
+    "expo-blur": ">=58",
     "expo-gl": ">=58",
+    "expo-glass-effect": ">=58",
+    "expo-video": ">=58",
     "react": ">=19",
     "react-native": ">=0.88",
     "react-native-svg": ">=15"
   },
   "peerDependenciesMeta": {
+    "expo-blur": {
+      "optional": true
+    },
     "expo-gl": {
+      "optional": true
+    },
+    "expo-glass-effect": {
+      "optional": true
+    },
+    "expo-video": {
       "optional": true
     },
     "react-native": {
@@ -72,6 +93,10 @@
       "./compilers": {
         "types": "./dist/compilers.d.ts",
         "default": "./dist/compilers.js"
+      },
+      "./expo": {
+        "types": "./dist/expo.d.ts",
+        "default": "./dist/expo.js"
       }
     }
   }

@@ -44,6 +44,8 @@ export interface BoxProps {
   readonly motionLayer?: ImperativeLayerValues;
   readonly motionLayerRef?: React.Ref<HostMotionLayerHandle>;
   readonly layoutTransition?: string;
+  /** Glass beside this box shows it blurred. See `HostBoxProps.backdropSource`. */
+  readonly backdropSource?: boolean;
   readonly paddingPx?: number;
   readonly gapPx?: number;
   readonly role?: string;

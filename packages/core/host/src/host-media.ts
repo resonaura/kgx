@@ -295,6 +295,8 @@ export interface HostVideoProps {
   readonly surfaceTokens?: HostMediaSurfaceTokens;
   readonly dataAttrs?: HostMediaDataAttrs;
   readonly src?: string;
+  /** Sent with every request for `src`, on a platform whose player can. A browser's cannot. */
+  readonly headers?: Readonly<Record<string, string>>;
   /** Native frames are pulled until the surface unmounts or its source changes. */
   readonly frameSource?: (
     signal: AbortSignal,

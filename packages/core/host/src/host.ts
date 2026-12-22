@@ -99,6 +99,11 @@ export interface HostBoxProps {
   readonly motionLayer?: ImperativeLayerValues;
   readonly motionLayerRef?: React.Ref<HostMotionLayerHandle>;
   readonly layoutTransition?: string;
+  /**
+   * Glass beside this box shows it blurred. Most platforms blur whatever is behind a view. Android
+   * blurs a picture of one view, so a layout with glass over a page names the page.
+   */
+  readonly backdropSource?: boolean;
   readonly role?: string;
   readonly title?: string;
   readonly tabIndex?: number;

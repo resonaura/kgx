@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useSyncExternalStore, type ComponentType, type Ref } from 'react';
+import { useSyncExternalStore, type ComponentType, type ReactNode, type Ref } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import type { HostVideoProps } from '@kgx/host';
 
@@ -15,6 +15,11 @@ export interface NativeBackdropProps {
   readonly cornerRadius: number;
   readonly dark: boolean;
   readonly style: StyleProp<ViewStyle>;
+}
+
+export interface NativeBackdropSourceProps {
+  readonly style: StyleProp<ViewStyle>;
+  readonly children: ReactNode;
 }
 
 /** Plays a video in place, as `expo-video` does. */
@@ -34,6 +39,11 @@ export interface NativeFile {
  */
 export interface NativePorts {
   readonly Backdrop?: ComponentType<NativeBackdropProps>;
+  /**
+   * Set where `Backdrop` cannot see what is behind it and blurs a picture of one view instead, as
+   * on Android. It wraps that view. Glass inside the view keeps its solid fallback.
+   */
+  readonly BackdropSource?: ComponentType<NativeBackdropSourceProps>;
   readonly Video?: ComponentType<NativeVideoProps>;
   readonly pickFile?: (accept: string | undefined) => Promise<NativeFile | null>;
 }

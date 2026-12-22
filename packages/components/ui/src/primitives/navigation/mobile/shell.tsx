@@ -72,7 +72,11 @@ function TabShellRoot<T extends string = string>({
           material: new SolidMaterial(colorToken('canvas')),
         }}
       >
-        <Box semantic="main" style={{ layout: { width: pct(100), height: pct(100) } }}>
+        <Box
+          semantic="main"
+          backdropSource
+          style={{ layout: { width: pct(100), height: pct(100) } }}
+        >
           {children}
         </Box>
         {!typing && <FloatingTabBar<T> {...bar} minimized={minimized} />}

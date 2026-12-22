@@ -6,7 +6,8 @@ import { NativeCanvas } from './canvas/index.js';
 import { NativeBox } from './host/box.js';
 import { hiddenFromAccessibility } from './host/accessibility.js';
 import { NativeCheckbox, NativeTextArea, NativeTextInput } from './host/fields.js';
-import { NativeImage, NativeProgressiveBlur, NativeVideo } from './host/media.js';
+import { NativeProgressiveBlur } from './host/backdrop.js';
+import { NativeImage, NativeVideo } from './host/media.js';
 import { NativePopover } from './host/popover.js';
 import { NativePressable } from './host/press.js';
 import { NativeRange } from './host/range.js';
@@ -28,6 +29,7 @@ import { NativeVector } from './host/vector.js';
 export {
   registerReactNativePorts,
   type NativeBackdropProps,
+  type NativeBackdropSourceProps,
   type NativeFile,
   type NativePorts,
   type NativeVideoProps,
