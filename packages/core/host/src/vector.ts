@@ -45,7 +45,8 @@ export function buildKgxSvgSource(
     Boolean(props.paths?.length) ||
     Boolean(props.circles?.length) ||
     Boolean(props.rects?.length) ||
-    Boolean(props.lines?.length);
+    Boolean(props.lines?.length) ||
+    Boolean(props.texts?.length);
   if (!hasShapes) return undefined;
 
   const vx = props.viewX ?? 0;
@@ -170,6 +171,22 @@ export function buildKgxSvgSource(
       .filter(Boolean)
       .join(' ');
     parts.push(`<circle ${attrs}/>`);
+  }
+  for (const text of props.texts ?? []) {
+    const attrs = [
+      `x="${text.x}"`,
+      `y="${text.y}"`,
+      `font-family="sans-serif"`,
+      `font-size="${text.size ?? 16}"`,
+      text.weight ? `font-weight="${text.weight}"` : '',
+      text.anchor ? `text-anchor="${text.anchor}"` : '',
+      `fill="${escapeAttr(normalizePaint(text.fill ?? 'currentColor', '#000'))}"`,
+      // The stroke of the whole drawing would make the letters bold.
+      'stroke="none"',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    parts.push(`<text ${attrs}>${escapeAttr(text.content)}</text>`);
   }
 
   const preserve = props.preserveAspectRatio

@@ -148,11 +148,22 @@ export interface HostVectorCircle {
   readonly groupClassName?: string;
 }
 
+/**
+ * A word that is part of a drawing, such as the number in the middle of a gauge. It scales with
+ * the drawing and keeps its place in it to a fraction of a pixel, which text laid out over a
+ * drawing does not.
+ */
 export interface HostVectorText {
   readonly x: number;
+  /** The line the letters stand on. */
   readonly y: number;
   readonly content: string;
   readonly className?: string;
+  /** Size of the font, in units of the drawing. */
+  readonly size?: number;
+  readonly weight?: 400 | 500 | 600 | 700;
+  readonly fill?: string;
+  readonly anchor?: 'start' | 'middle' | 'end';
 }
 
 export interface HostVectorGradient {

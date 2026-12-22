@@ -344,7 +344,18 @@ export function DomVector({
       {afterGroupPaths.map((p, idx) => renderPathElement(p, idx, props.fill, props.stroke))}
       {circlesNode}
       {props.texts?.map((t, idx) => (
-        <text key={`t-${idx}`} x={t.x} y={t.y} className={t.className}>
+        <text
+          key={`t-${idx}`}
+          x={t.x}
+          y={t.y}
+          className={t.className}
+          fontSize={t.size}
+          fontWeight={t.weight}
+          textAnchor={t.anchor}
+          {...(t.size === undefined && t.fill === undefined
+            ? {}
+            : { fill: t.fill ?? 'currentColor', stroke: 'none' })}
+        >
           {t.content}
         </text>
       ))}
