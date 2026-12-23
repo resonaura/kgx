@@ -1288,6 +1288,172 @@
       "available": true
     },
     {
+      "name": "AdaptiveScope",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "A window inside of the window, for previews, tests and pictures of an app in an app. What is in\nhere lays itself out for the window, the edges, the input and the device of `facts`, and for the\nsurrounding ones where `facts` says nothing. It draws nothing itself.",
+      "props": [
+        {
+          "name": "facts",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "window",
+                "type": {
+                  "kind": "ref",
+                  "name": "AdaptiveExtent"
+                },
+                "optional": true,
+                "doc": "The app's window, which may be a part of the screen."
+              },
+              {
+                "name": "density",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "safeArea",
+                "type": {
+                  "kind": "ref",
+                  "name": "AdaptiveInsets"
+                },
+                "optional": true,
+                "doc": "The parts of the container under system bars, notches, rounded corners or TV overscan."
+              },
+              {
+                "name": "keyboard",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true,
+                "doc": "How much of the container's bottom the on-screen keyboard covers."
+              },
+              {
+                "name": "fold",
+                "type": {
+                  "kind": "ref",
+                  "name": "FoldRegion"
+                },
+                "optional": true,
+                "doc": "A fold crossing the container, in the container's coordinates."
+              },
+              {
+                "name": "device",
+                "type": {
+                  "kind": "enum",
+                  "values": [
+                    "browser",
+                    "desktop",
+                    "phone",
+                    "tablet",
+                    "tv",
+                    "watch"
+                  ]
+                },
+                "optional": true
+              },
+              {
+                "name": "shape",
+                "type": {
+                  "kind": "enum",
+                  "values": [
+                    "rect",
+                    "round"
+                  ]
+                },
+                "optional": true
+              },
+              {
+                "name": "textScale",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "locale",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              },
+              {
+                "name": "direction",
+                "type": {
+                  "kind": "enum",
+                  "values": [
+                    "ltr",
+                    "rtl"
+                  ]
+                },
+                "optional": true
+              },
+              {
+                "name": "highContrast",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true
+              },
+              {
+                "name": "reducedMotion",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true
+              },
+              {
+                "name": "reducedTransparency",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true
+              },
+              {
+                "name": "assistive",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true,
+                "doc": "A screen reader or another service is reading the interface."
+              },
+              {
+                "name": "ambient",
+                "type": {
+                  "kind": "boolean"
+                },
+                "optional": true,
+                "doc": "The screen shows a dim, slowly refreshed version of the app, as a watch does at rest."
+              },
+              {
+                "name": "input",
+                "type": {
+                  "kind": "ref",
+                  "name": "InputCapabilities"
+                },
+                "optional": true
+              }
+            ]
+          },
+          "optional": false,
+          "doc": "What is different in here. Keep the object while nothing in it changes."
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "Agenda",
       "package": "@kgx/ui",
       "aliases": [],
@@ -86201,6 +86367,18 @@
             ]
           },
           "optional": true
+        },
+        {
+          "name": "writingDirection",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "ltr",
+              "rtl"
+            ]
+          },
+          "optional": true,
+          "doc": "Which way text runs from here on, and with it where a row begins. A page or an app has one of\nthe system; this is for a part of it. KGX Native lays everything out from left to right."
         },
         {
           "name": "wrap",

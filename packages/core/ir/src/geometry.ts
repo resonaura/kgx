@@ -414,6 +414,11 @@ export interface ScrollbarStyleSpec {
 export interface LayoutStyle {
   readonly display?: 'flex' | 'inline-flex' | 'grid' | 'block' | 'none';
   readonly direction?: 'row' | 'column' | 'row-reverse' | 'column-reverse';
+  /**
+   * Which way text runs from here on, and with it where a row begins. A page or an app has one of
+   * the system; this is for a part of it. KGX Native lays everything out from left to right.
+   */
+  readonly writingDirection?: 'ltr' | 'rtl';
   readonly wrap?: 'nowrap' | 'wrap' | 'wrap-reverse';
   readonly alignItems?: 'start' | 'center' | 'end' | 'stretch' | 'baseline';
   readonly alignSelf?: 'auto' | 'start' | 'center' | 'end' | 'stretch';

@@ -40,6 +40,7 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
+import { PreviewWindowFrame } from './device.js';
 import type { Category } from './gallery/index.js';
 import {
   OVERVIEW,
@@ -130,7 +131,7 @@ function SpecimenPage({
 
       <Separator />
 
-      <Box style={{ layout: { width: pct(100) } }}>{specimen.render()}</Box>
+      <PreviewWindowFrame>{specimen.render()}</PreviewWindowFrame>
     </Stack>
   );
 }

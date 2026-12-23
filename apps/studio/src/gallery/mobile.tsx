@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   colorToken,
   corners,
@@ -14,6 +14,7 @@ import {
 import {
   AdaptiveContainer,
   AdaptiveRow,
+  AdaptiveScope,
   Box,
   Grid,
   Heading,
@@ -24,6 +25,7 @@ import {
   TabShell,
   Text,
   useColumns,
+  type AdaptiveFacts,
 } from '@kgx/ui';
 import type { Specimen } from './types.js';
 
@@ -39,6 +41,7 @@ const hues = [28, 62, 145, 205, 262, 320, 12, 96, 230, 290];
 
 /** A window of its own size, so what is inside adapts to it and not to Studio. */
 function Device({ extent, children }: { extent: AdaptiveExtent; children: ReactNode }) {
+  const facts = useMemo<AdaptiveFacts>(() => ({ window: extent, device: 'phone' }), [extent]);
   return (
     <Box
       style={{
@@ -53,7 +56,9 @@ function Device({ extent, children }: { extent: AdaptiveExtent; children: ReactN
         border: { width: 1, style: 'solid', color: colorToken('border') },
       }}
     >
-      <AdaptiveContainer extent={extent}>{children}</AdaptiveContainer>
+      <AdaptiveScope facts={facts}>
+        <AdaptiveContainer extent={extent}>{children}</AdaptiveContainer>
+      </AdaptiveScope>
     </Box>
   );
 }

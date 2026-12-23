@@ -39,6 +39,7 @@ import * as chrome from './chrome.js';
 import { useStudioAccent } from './accent.js';
 import { IconPackControl, useStudioIcons } from './icons.js';
 import { DefaultSize } from './size.js';
+import { PreviewWindowControls, PreviewWindowProvider } from './device.js';
 import { CaretControls } from './caret.js';
 import { WindowChromeControls } from './window.js';
 import { WasmFrame } from './frame.js';
@@ -210,6 +211,7 @@ export function StudioShell({
         />
         <Checkbox label="Reduce motion" checked={reducedMotion} onChange={onReducedMotionChange} />
       </Stack>
+      <PreviewWindowControls />
       {onWindowChromeChange ? (
         <WindowChromeControls value={windowChrome} onChange={onWindowChromeChange} />
       ) : null}
@@ -217,51 +219,53 @@ export function StudioShell({
     </Stack>
   );
   return (
-    <Stack gapPx={0} align="stretch" style={chrome.page}>
-      <Box style={chrome.stage}>
-        <NavigationSplitView
-          id="studio-split-view"
-          columnVisibility={columnVisibility}
-          onColumnVisibilityChange={onColumnVisibilityChange}
-          sidebarWidth={256}
-          minHeight={0}
-          detailPadding={0}
-          style={chrome.split}
-          sidebarHeader={<PreviewSidebarSearch nav={nav} />}
-          sidebar={<PreviewSidebar nav={nav} />}
-          detailHeaderTrailing={
-            <Row align="center" gapPx={8}>
-              <SegmentedControl<Renderer>
-                aria-label="Renderer"
-                size="sm"
-                value={renderer}
-                onChange={onRendererChange}
-                items={[
-                  { value: 'dom', label: 'DOM' },
-                  { value: 'wasm', label: 'KazumiGX · WASM' },
-                ]}
-              />
-              <Button size="sm" onPress={() => setInspectorOpen(!inspectorOpen)}>
-                Inspector
-              </Button>
-            </Row>
-          }
-          inspector={
-            <ModalControlSizeContext.Provider value="sm">
-              {inspector}
-            </ModalControlSizeContext.Provider>
-          }
-          inspectorOpen={inspectorOpen}
-          inspectorWidth={300}
-          inspectorHeader={
-            <Text size={13} weight={600}>
-              Studio
-            </Text>
-          }
-          detail={<PreviewDetail nav={nav} />}
-        />
-      </Box>
-    </Stack>
+    <PreviewWindowProvider>
+      <Stack gapPx={0} align="stretch" style={chrome.page}>
+        <Box style={chrome.stage}>
+          <NavigationSplitView
+            id="studio-split-view"
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={onColumnVisibilityChange}
+            sidebarWidth={256}
+            minHeight={0}
+            detailPadding={0}
+            style={chrome.split}
+            sidebarHeader={<PreviewSidebarSearch nav={nav} />}
+            sidebar={<PreviewSidebar nav={nav} />}
+            detailHeaderTrailing={
+              <Row align="center" gapPx={8}>
+                <SegmentedControl<Renderer>
+                  aria-label="Renderer"
+                  size="sm"
+                  value={renderer}
+                  onChange={onRendererChange}
+                  items={[
+                    { value: 'dom', label: 'DOM' },
+                    { value: 'wasm', label: 'KazumiGX · WASM' },
+                  ]}
+                />
+                <Button size="sm" onPress={() => setInspectorOpen(!inspectorOpen)}>
+                  Inspector
+                </Button>
+              </Row>
+            }
+            inspector={
+              <ModalControlSizeContext.Provider value="sm">
+                {inspector}
+              </ModalControlSizeContext.Provider>
+            }
+            inspectorOpen={inspectorOpen}
+            inspectorWidth={300}
+            inspectorHeader={
+              <Text size={13} weight={600}>
+                Studio
+              </Text>
+            }
+            detail={<PreviewDetail nav={nav} />}
+          />
+        </Box>
+      </Stack>
+    </PreviewWindowProvider>
   );
 }
 

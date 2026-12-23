@@ -81,6 +81,7 @@ function applyLayoutCss(layout: LayoutStyle, target: React.CSSProperties): void 
     if (!layout.direction) target.flexDirection = 'column';
   }
   if (layout.direction) target.flexDirection = layout.direction;
+  if (layout.writingDirection) target.direction = layout.writingDirection;
   if (layout.wrap) target.flexWrap = layout.wrap;
   if (layout.alignItems) {
     target.alignItems =

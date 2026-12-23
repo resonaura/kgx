@@ -35,6 +35,7 @@ export type ReactNativePrimitiveType =
 
 export interface ReactNativeStyleSheet {
   flexDirection?: 'row' | 'column' | 'row-reverse' | 'column-reverse';
+  direction?: 'ltr' | 'rtl';
   flexWrap?: 'nowrap' | 'wrap' | 'wrap-reverse';
   alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
   justifyContent?:
@@ -143,6 +144,7 @@ function applyNativeLayout(
 ): void {
   const { viewport } = context;
   if (layout.direction) target.flexDirection = layout.direction;
+  if (layout.writingDirection) target.direction = layout.writingDirection;
   if (layout.wrap) target.flexWrap = layout.wrap;
   if (layout.alignItems) {
     target.alignItems =
