@@ -1,0 +1,55 @@
+# The watch parts of KGX, which no other job compiles: the SwiftUI and the Compose components of
+# `@kgx/watch`, and the example that uses them on both.
+name: Watch
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'packages/renderers/watch/**'
+      - 'examples/timers/watch/**'
+      - '.github/workflows/watch.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wear:
+    name: Wear OS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5.0.2
+        with:
+          gradle-version: '9.4.1'
+      - run: gradle -p examples/timers/watch/wear assembleDebug testDebugUnitTest --no-daemon
+
+  watchos:
+    name: watchOS
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Find a watch simulator
+        run: |
+          id=$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[] | select(.key | contains("watchOS")) | .value[]] | last | .udid // empty')
+          if [ -z "$id" ]; then echo "::error::This machine has no watch simulator"; exit 1; fi
+          echo "WATCH=$id" >> "$GITHUB_ENV"
+      - name: Test the components
+        working-directory: packages/renderers/watch/apple
+        run: xcodebuild test -scheme KgxWatch -destination "platform=watchOS Simulator,id=$WATCH"
+      - name: Test the example
+        working-directory: examples/timers/watch/apple
+        run: xcodebuild test -scheme KgxTimers -destination "platform=watchOS Simulator,id=$WATCH"

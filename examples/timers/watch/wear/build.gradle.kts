@@ -7,7 +7,7 @@ plugins {
 
 android {
   namespace = "dev.kazumigx.timers"
-  compileSdk = 37
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
   defaultConfig { minSdk = 30 }
   buildFeatures { compose = true }
 }
@@ -16,7 +16,7 @@ dependencies {
   implementation(project(":kgx-watch"))
   implementation("androidx.activity:activity-compose:1.12.0")
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-  testImplementation(kotlin("test"))
+  testImplementation(kotlin("test-junit"))
 }
 
 tasks.withType<Test>().configureEach {

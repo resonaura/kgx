@@ -28,3 +28,8 @@ bindings/**/obj/
 .env*
 !.env.example
 *.tsbuildinfo
+
+# What Gradle builds of the watch parts.
+examples/**/wear/.gradle/
+examples/**/wear/build/
+packages/renderers/watch/android/build/
