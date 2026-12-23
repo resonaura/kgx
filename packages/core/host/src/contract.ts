@@ -130,6 +130,18 @@ export function resolveColorToSrgb(
   }
 }
 
+/** How much of what is behind glass a person still sees who asked for less transparency. */
+const SOLID_GLASS = 0.94;
+
+/**
+ * The colour of glass for a person who asked for less transparency: its tint, nearly opaque. The
+ * same in every renderer, because a tint that stays thin over nothing blurred cannot be read on.
+ */
+export function solidGlassCss(color: ColorValue, theme: UiTheme): string {
+  const [r, g, b, a] = resolveColorToSrgb(color, theme);
+  return `rgba(${r}, ${g}, ${b}, ${Number(Math.max(a, SOLID_GLASS).toFixed(3))})`;
+}
+
 /**
  * Resolves any `ColorValue` into normalized `[r, g, b, a]` (`0..1` float32 tuple)
  * for Rust `wgpu` / C++ Skia shader uniforms and vertex buffers.

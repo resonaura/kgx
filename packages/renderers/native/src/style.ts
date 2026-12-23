@@ -22,6 +22,7 @@ import {
 import {
   resolveColorToCss,
   resolveColorToSrgb,
+  solidGlassCss,
   resolveSelectionCssColor,
   type RenderContext,
 } from '@kgx/host';
@@ -251,7 +252,10 @@ function resolveMaterial(
       if (context.viewport.reducedTransparency) {
         return {
           clearBackgroundColor: true,
-          backgroundColor: resolveColorToCss(material.fallbackColor, context.theme, false),
+          backgroundColor: solidGlassCss(
+            material.backdrop.tintColor ?? material.fallbackColor,
+            context.theme,
+          ),
         };
       }
       return {
@@ -265,6 +269,15 @@ function resolveMaterial(
         ...backdropTone(material.backdrop),
       };
     case 'shader': {
+      if (context.viewport.reducedTransparency) {
+        return {
+          clearBackgroundColor: true,
+          backgroundColor: solidGlassCss(
+            material.backdrop?.tintColor ?? material.fallbackColor,
+            context.theme,
+          ),
+        };
+      }
       const resolved = resolveShaderBackdrop(material, style?.corners, context);
       if (resolved?.liquidGlass) {
         const lg = resolved.liquidGlass;

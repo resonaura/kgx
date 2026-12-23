@@ -28,6 +28,7 @@ import {
 import {
   resolveColorToCss,
   resolveColorToSrgb,
+  solidGlassCss,
   resolveLengthToCss,
   responsiveWidth,
   type RenderContext,
@@ -246,7 +247,7 @@ function applyMaterialCss(
           ? `rgba(${r}, ${g}, ${b}, ${Number(Math.max(0, Math.min(1, tintOpacity)).toFixed(3))})`
           : resolveColorToCss(tintColor, theme);
       if (viewport.reducedTransparency) {
-        target.backgroundColor = `rgba(${r}, ${g}, ${b}, ${Math.max(a, 0.94)})`;
+        target.backgroundColor = solidGlassCss(tintColor, theme);
       } else {
         target.backgroundColor = backgroundColor;
         const bf = buildBackdropFilterCss(material.backdrop);
@@ -263,8 +264,7 @@ function applyMaterialCss(
       if (!resolvedShader) return {};
       if (viewport.reducedTransparency) {
         const tintColor = material.backdrop?.tintColor ?? material.fallbackColor;
-        const [r, g, b, a] = resolveColorToSrgb(tintColor, theme);
-        target.backgroundColor = `rgba(${r}, ${g}, ${b}, ${Math.max(a, 0.95)})`;
+        target.backgroundColor = solidGlassCss(tintColor, theme);
         return { shaderId: resolvedShader.shaderId };
       }
       target.backgroundColor = resolvedShader.fallbackBackgroundColor;

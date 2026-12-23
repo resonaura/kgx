@@ -494,5 +494,7 @@ export type UiContentHost = Pick<
     readonly nativeInteractiveStates?: boolean;
     /** How this host draws over the whole window, unless the app has a way of its own. */
     readonly portal?: PortalPort;
+    /** A popover is a window of its own that takes the keyboard, so a field that lists goes into it. */
+    readonly popoverTakesKeyboard?: boolean;
     renderDialogFrame?(props: HostDialogFrameProps, context: RenderContext): React.ReactElement;
   };

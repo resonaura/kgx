@@ -366,9 +366,7 @@ function renderKgxPressable(
 ) {
   const resolved = styleFor(style, context);
   const children = textScope(style, content, context);
-  const nativeHover = disabled
-    ? undefined
-    : (resolved.hover ?? (style ? undefined : { backgroundColor: '#32333e' }));
+  const nativeHover = disabled ? undefined : resolved.hover;
   const nativeActive = disabled ? undefined : resolved.active;
   const nativeFocusVisible = {
     outlineColor: '#9bb6ff',
