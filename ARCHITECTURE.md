@@ -64,6 +64,8 @@ is no longer needed.
   expanded CSS, and Sass warnings and errors refer to the input.
 - **`@kgx/haptics`, `@kgx/touchbar`** — platform services from Haus. App-visible Touch Bar
   names come from `configureTouchBar`; native class and module names are KGX-named.
+- **`@kgx/watch`** — the kit on a wrist: the same few controls in SwiftUI for watchOS and in
+  Compose for Wear OS, and the tokens of a theme written into Swift and Kotlin.
 - **`@kgx/platform-materials`** — native window materials for any desktop host: AppKit
   Liquid Glass/vibrancy (`koffi`), Windows 11 DWM / Windows 10 acrylic, Linux Blur My Shell, KWin,
   Hyprland and YuzuOS. Depends on no host or Electron: Windows paths take a `NativeWindow`

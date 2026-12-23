@@ -1022,6 +1022,22 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/renderers/watch:
+    dependencies:
+      '@kgx/theme':
+        specifier: workspace:*
+        version: link:../../core/theme
+    devDependencies:
+      '@kgx/theme-base':
+        specifier: workspace:*
+        version: link:../../themes/base
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/themes/aero:
     dependencies:
       '@kgx/contracts':
