@@ -27,7 +27,8 @@ export interface SidebarLayoutProps {
 
 /** A window split with a transparent sidebar region and a separately painted detail pane. */
 export function SidebarLayout({ sidebar, toolbar, children, height, style }: SidebarLayoutProps) {
-  const { theme } = useKgxUi();
+  const { theme, design } = useKgxUi();
+  const framed = design?.resolved.component('window').slot('frame').state === 'bound';
   const colors = resolveWindowColors(theme);
   const [width, setWidth] = React.useState(830);
   const [reveal, toggle] = React.useState(false);
@@ -59,7 +60,7 @@ export function SidebarLayout({ sidebar, toolbar, children, height, style }: Sid
           material: new SolidMaterial(
             visible && sidebar.backdrop ? transparentColor : colors.content,
           ),
-          corners: corners(17, 'superellipse', 1.4),
+          corners: framed ? corners(theme.palette.radii.panel) : corners(17, 'superellipse', 1.4),
           border: { width: 1, style: 'solid', color: colorToken('materialEdge') },
         },
         style,

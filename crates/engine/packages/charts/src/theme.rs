@@ -226,8 +226,7 @@ const EMBEDDED_FAMILIES: &[&str] = &[
     include_str!("../themes/classic.json"),
     include_str!("../themes/luna.json"),
     include_str!("../themes/metro.json"),
-    include_str!("../themes/heroui.json"),
-    include_str!("../themes/shadcn.json"),
+    include_str!("../themes/silk.json"),
 ];
 
 fn catalog() -> &'static ThemeCatalog {

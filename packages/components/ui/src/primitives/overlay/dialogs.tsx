@@ -37,31 +37,8 @@ import {
 } from '../kit/modal.js';
 import type { AlertStatus } from '../feedback/alert.js';
 import type { BackdropVariant } from './drawer.js';
+import { DialogCompoundContext, MODAL_WIDTH, type DialogCompoundCtx } from './dialog/context.js';
 import type { OverlayState } from './state.js';
-
-interface DialogCompoundCtx {
-  readonly open: boolean;
-  readonly shown: boolean;
-  readonly progress: number;
-  readonly setOpen: (open: boolean) => void;
-  readonly size: 'xs' | 'sm' | 'md' | 'lg' | 'cover' | 'full';
-  readonly placement: 'auto' | 'top' | 'center' | 'bottom';
-  readonly variant: BackdropVariant;
-  readonly isDismissable: boolean;
-  readonly isKeyboardDismissDisabled: boolean;
-  readonly status?: AlertStatus;
-}
-
-const DialogCompoundContext = React.createContext<DialogCompoundCtx | null>(null);
-
-const MODAL_WIDTH: Readonly<Record<DialogCompoundCtx['size'], number | undefined>> = {
-  xs: 320,
-  sm: 400,
-  md: 480,
-  lg: 640,
-  cover: undefined,
-  full: undefined,
-};
 
 function hasCompoundBackdrop(children: React.ReactNode): boolean {
   let found = false;
@@ -381,8 +358,15 @@ export function DialogHeading({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const title = useSkin(dialogContract.name).style('title', {});
   return (
-    <Heading level={3} size={17} weight={600} className={className} style={style}>
+    <Heading
+      level={3}
+      size={17}
+      weight={600}
+      className={className}
+      style={composeStyles(title, style)}
+    >
       {children}
     </Heading>
   );

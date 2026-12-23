@@ -3,6 +3,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Row, Stack } from '../elements.js';
 import { useControllable } from '../kit/controllable.js';
 import {
@@ -129,6 +130,7 @@ function CalendarRoot({
   children,
 }: CalendarProps): React.ReactElement {
   const { theme } = useKgxUi();
+  const retro = useRetroLook();
   const [uncontrolledDates, setUncontrolledDates] = React.useState<readonly CalendarDate[]>(() =>
     normalizeSelection(defaultValue),
   );
@@ -235,17 +237,26 @@ function CalendarRoot({
         className={className}
         dataKind="calendar"
         style={composeStyles(
-          {
-            layout: { padding: insets(12), minWidth: px(252) },
-            material: new SolidMaterial(colorToken('card')),
-            corners: corners(theme.palette.radii.card),
-            border: {
-              width: 1,
-              style: 'solid',
-              color: isInvalid ? colorToken('critical') : colorToken('border'),
-            },
-            opacity: isDisabled ? 0.55 : 1,
-          },
+          retro
+            ? {
+                layout: { padding: insets(retro.kind === 'classic' ? 6 : 10), minWidth: px(252) },
+                ...retro.panelSurface,
+                ...(isInvalid
+                  ? { border: { width: 1, style: 'solid', color: colorToken('critical') } }
+                  : {}),
+                opacity: isDisabled ? 0.55 : 1,
+              }
+            : {
+                layout: { padding: insets(12), minWidth: px(252) },
+                material: new SolidMaterial(colorToken('card')),
+                corners: corners(theme.palette.radii.card),
+                border: {
+                  width: 1,
+                  style: 'solid',
+                  color: isInvalid ? colorToken('critical') : colorToken('border'),
+                },
+                opacity: isDisabled ? 0.55 : 1,
+              },
           style,
         )}
       >

@@ -13,6 +13,7 @@ import {
 import type { HostKeyEvent } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Grid, Pressable, Stack, Text } from '../elements.js';
 import { CalendarContext } from './calendar-context.js';
 import { buildMonthCells, CalendarDate, today, type NormalizedDateRange } from './model.js';
@@ -122,6 +123,7 @@ export function RangeCalendarCell({
   readonly children?: React.ReactNode | ((state: RangeCalendarCellRenderProps) => React.ReactNode);
 }): React.ReactElement {
   const { theme } = useKgxUi();
+  const retro = useRetroLook();
   const cal = React.useContext(CalendarContext);
   const rangeCtx = React.useContext(RangeContext);
   const monthCtx = React.useContext(RangeMonthContext);
@@ -206,11 +208,21 @@ export function RangeCalendarCell({
                 : transparentColor,
           ),
           corners: corners(
-            isEndpoint ? theme.palette.radii.control : isSelected ? 4 : theme.palette.radii.control,
+            retro
+              ? retro.radii.control
+              : isEndpoint
+                ? theme.palette.radii.control
+                : isSelected
+                  ? 4
+                  : theme.palette.radii.control,
           ),
           border:
             isToday && !isEndpoint
-              ? { width: 1, style: 'solid', color: colorToken('accent') }
+              ? {
+                  width: retro?.kind === 'metro' ? 2 : 1,
+                  style: 'solid',
+                  color: colorToken('accent'),
+                }
               : { width: 0, style: 'none', color: transparentColor },
           opacity: isDisabled ? 0.32 : isOutsideMonth ? 0.45 : 1,
           cursor: isDisabled ? 'default' : 'pointer',

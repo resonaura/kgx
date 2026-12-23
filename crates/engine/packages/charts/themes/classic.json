@@ -5,13 +5,14 @@
       "slug": "classic-95-light",
       "aliases": [
         "classic-95",
-        "classic:95"
+        "classic:95",
+        "rivet-pewter"
       ],
       "data": {
         "schemaVersion": 1,
         "id": "classic",
-        "name": "Classic",
-        "family": "base",
+        "name": "Retro Rivet",
+        "family": "classic",
         "variant": "95",
         "appearance": "light",
         "paletteId": "standard",
@@ -85,13 +86,13 @@
           },
           "background": {
             "rgba": [
-              248,
-              248,
-              248,
+              192,
+              192,
+              192,
               1
             ],
-            "hex": "#f8f8f8",
-            "css": "rgb(248, 248, 248)"
+            "hex": "#c0c0c0",
+            "css": "rgb(192, 192, 192)"
           },
           "border": {
             "rgba": [
@@ -245,23 +246,23 @@
           },
           "controlAccent": {
             "rgba": [
-              51,
-              100,
-              219,
+              0,
+              0,
+              128,
               1
             ],
-            "hex": "#3364db",
-            "css": "rgb(51, 100, 219)"
+            "hex": "#000080",
+            "css": "rgb(0, 0, 128)"
           },
           "controlBorderActive": {
             "rgba": [
-              9,
-              9,
-              9,
-              0.2
+              128,
+              128,
+              128,
+              1
             ],
-            "hex": "#09090933",
-            "css": "rgba(9, 9, 9, 0.2)"
+            "hex": "#808080",
+            "css": "rgb(128, 128, 128)"
           },
           "controlFill": {
             "rgba": [
@@ -317,11 +318,11 @@
             "rgba": [
               0,
               0,
-              0,
-              0.4
+              128,
+              1
             ],
-            "hex": "#00000066",
-            "css": "rgba(0, 0, 0, 0.4)"
+            "hex": "#000080",
+            "css": "rgb(0, 0, 128)"
           },
           "glassClear": {
             "rgba": [
@@ -385,13 +386,13 @@
           },
           "glassRegular": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.6
+              192,
+              192,
+              192,
+              1
             ],
-            "hex": "#ffffff99",
-            "css": "rgba(255, 255, 255, 0.6)"
+            "hex": "#c0c0c0",
+            "css": "rgb(192, 192, 192)"
           },
           "glassRegularActive": {
             "rgba": [
@@ -405,13 +406,13 @@
           },
           "glassSidebar": {
             "rgba": [
-              227,
-              227,
-              227,
-              0.6
+              192,
+              192,
+              192,
+              1
             ],
-            "hex": "#e3e3e399",
-            "css": "rgba(227, 227, 227, 0.6)"
+            "hex": "#c0c0c0",
+            "css": "rgb(192, 192, 192)"
           },
           "glassWithin": {
             "rgba": [
@@ -625,13 +626,13 @@
           },
           "placeholder": {
             "rgba": [
-              0,
-              0,
-              0,
-              0.5
+              128,
+              128,
+              128,
+              1
             ],
-            "hex": "#00000080",
-            "css": "rgba(0, 0, 0, 0.5)"
+            "hex": "#808080",
+            "css": "rgb(128, 128, 128)"
           },
           "segmentLabel": {
             "rgba": [
@@ -755,13 +756,13 @@
           },
           "surfaceElevated": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.92
+              192,
+              192,
+              192,
+              1
             ],
-            "hex": "#ffffffeb",
-            "css": "rgba(255, 255, 255, 0.92)"
+            "hex": "#c0c0c0",
+            "css": "rgb(192, 192, 192)"
           },
           "surfaceHover": {
             "rgba": [
@@ -785,13 +786,13 @@
           },
           "switchOn": {
             "rgba": [
-              51,
-              100,
-              219,
+              0,
+              0,
+              128,
               1
             ],
-            "hex": "#3364db",
-            "css": "rgb(51, 100, 219)"
+            "hex": "#000080",
+            "css": "rgb(0, 0, 128)"
           },
           "switchTrack": {
             "rgba": [
@@ -1063,6 +1064,16 @@
               "sm": 10
             }
           },
+          "desktop": {
+            "explorer": "classic",
+            "folder": "pixel",
+            "folderTint": 16766308,
+            "taskCardBody": -1,
+            "taskCardHeader": -1,
+            "taskCardInk": -1,
+            "taskPaneBottom": -1,
+            "taskPaneTop": -1
+          },
           "focus": {
             "width": 2
           },
@@ -1076,13 +1087,16 @@
       "slug": "classic-98-light",
       "aliases": [
         "classic-98",
-        "classic:98"
+        "classic:98",
+        "rivet",
+        "rivet:light",
+        "rivet-mist"
       ],
       "data": {
         "schemaVersion": 1,
         "id": "classic",
-        "name": "Classic",
-        "family": "base",
+        "name": "Retro Rivet",
+        "family": "classic",
         "variant": "98",
         "appearance": "light",
         "paletteId": "standard",
@@ -1156,13 +1170,13 @@
           },
           "background": {
             "rgba": [
-              248,
-              248,
-              248,
+              192,
+              192,
+              192,
               1
             ],
-            "hex": "#f8f8f8",
-            "css": "rgb(248, 248, 248)"
+            "hex": "#c0c0c0",
+            "css": "rgb(192, 192, 192)"
           },
           "border": {
             "rgba": [
@@ -1316,23 +1330,23 @@
           },
           "controlAccent": {
             "rgba": [
-              51,
-              100,
-              219,
+              0,
+              0,
+              128,
               1
             ],
-            "hex": "#3364db",
-            "css": "rgb(51, 100, 219)"
+            "hex": "#000080",
+            "css": "rgb(0, 0, 128)"
           },
           "controlBorderActive": {
             "rgba": [
-              9,
-              9,
-              9,
-              0.2
+              128,
+              128,
+              128,
+              1
             ],
-            "hex": "#09090933",
-            "css": "rgba(9, 9, 9, 0.2)"
+            "hex": "#808080",
+            "css": "rgb(128, 128, 128)"
           },
           "controlFill": {
             "rgba": [
@@ -1388,11 +1402,11 @@
             "rgba": [
               0,
               0,
-              0,
-              0.4
+              128,
+              1
             ],
-            "hex": "#00000066",
-            "css": "rgba(0, 0, 0, 0.4)"
+            "hex": "#000080",
+            "css": "rgb(0, 0, 128)"
           },
           "glassClear": {
             "rgba": [
@@ -1456,13 +1470,13 @@
           },
           "glassRegular": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.6
+              192,
+              192,
+              192,
+              1
             ],
-            "hex": "#ffffff99",
-            "css": "rgba(255, 255, 255, 0.6)"
+            "hex": "#c0c0c0",
+            "css": "rgb(192, 192, 192)"
           },
           "glassRegularActive": {
             "rgba": [
@@ -1476,13 +1490,13 @@
           },
           "glassSidebar": {
             "rgba": [
-              227,
-              227,
-              227,
-              0.6
+              192,
+              192,
+              192,
+              1
             ],
-            "hex": "#e3e3e399",
-            "css": "rgba(227, 227, 227, 0.6)"
+            "hex": "#c0c0c0",
+            "css": "rgb(192, 192, 192)"
           },
           "glassWithin": {
             "rgba": [
@@ -1696,13 +1710,13 @@
           },
           "placeholder": {
             "rgba": [
-              0,
-              0,
-              0,
-              0.5
+              128,
+              128,
+              128,
+              1
             ],
-            "hex": "#00000080",
-            "css": "rgba(0, 0, 0, 0.5)"
+            "hex": "#808080",
+            "css": "rgb(128, 128, 128)"
           },
           "segmentLabel": {
             "rgba": [
@@ -1826,13 +1840,13 @@
           },
           "surfaceElevated": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.92
+              192,
+              192,
+              192,
+              1
             ],
-            "hex": "#ffffffeb",
-            "css": "rgba(255, 255, 255, 0.92)"
+            "hex": "#c0c0c0",
+            "css": "rgb(192, 192, 192)"
           },
           "surfaceHover": {
             "rgba": [
@@ -1856,13 +1870,13 @@
           },
           "switchOn": {
             "rgba": [
-              51,
-              100,
-              219,
+              0,
+              0,
+              128,
               1
             ],
-            "hex": "#3364db",
-            "css": "rgb(51, 100, 219)"
+            "hex": "#000080",
+            "css": "rgb(0, 0, 128)"
           },
           "switchTrack": {
             "rgba": [
@@ -2134,6 +2148,16 @@
               "sm": 10
             }
           },
+          "desktop": {
+            "explorer": "classic",
+            "folder": "pixel",
+            "folderTint": 16766308,
+            "taskCardBody": -1,
+            "taskCardHeader": -1,
+            "taskCardInk": -1,
+            "taskPaneBottom": -1,
+            "taskPaneTop": -1
+          },
           "focus": {
             "width": 2
           },
@@ -2149,13 +2173,14 @@
         "classic",
         "classic:light",
         "classic-2000",
-        "classic:2000"
+        "classic:2000",
+        "rivet-slate"
       ],
       "data": {
         "schemaVersion": 1,
         "id": "classic",
-        "name": "Classic",
-        "family": "base",
+        "name": "Retro Rivet",
+        "family": "classic",
         "variant": "2000",
         "appearance": "light",
         "paletteId": "standard",
@@ -2229,13 +2254,13 @@
           },
           "background": {
             "rgba": [
-              250,
-              248,
-              246,
+              212,
+              208,
+              200,
               1
             ],
-            "hex": "#faf8f6",
-            "css": "rgb(250, 248, 246)"
+            "hex": "#d4d0c8",
+            "css": "rgb(212, 208, 200)"
           },
           "border": {
             "rgba": [
@@ -2389,23 +2414,23 @@
           },
           "controlAccent": {
             "rgba": [
-              42,
-              108,
-              201,
+              10,
+              36,
+              106,
               1
             ],
-            "hex": "#2a6cc9",
-            "css": "rgb(42, 108, 201)"
+            "hex": "#0a246a",
+            "css": "rgb(10, 36, 106)"
           },
           "controlBorderActive": {
             "rgba": [
-              10,
-              9,
-              8,
-              0.2
+              128,
+              128,
+              128,
+              1
             ],
-            "hex": "#0a090833",
-            "css": "rgba(10, 9, 8, 0.2)"
+            "hex": "#808080",
+            "css": "rgb(128, 128, 128)"
           },
           "controlFill": {
             "rgba": [
@@ -2459,13 +2484,13 @@
           },
           "focusRing": {
             "rgba": [
-              0,
-              0,
-              0,
-              0.4
+              10,
+              36,
+              106,
+              1
             ],
-            "hex": "#00000066",
-            "css": "rgba(0, 0, 0, 0.4)"
+            "hex": "#0a246a",
+            "css": "rgb(10, 36, 106)"
           },
           "glassClear": {
             "rgba": [
@@ -2529,13 +2554,13 @@
           },
           "glassRegular": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.6
+              212,
+              208,
+              200,
+              1
             ],
-            "hex": "#ffffff99",
-            "css": "rgba(255, 255, 255, 0.6)"
+            "hex": "#d4d0c8",
+            "css": "rgb(212, 208, 200)"
           },
           "glassRegularActive": {
             "rgba": [
@@ -2549,13 +2574,13 @@
           },
           "glassSidebar": {
             "rgba": [
-              229,
-              226,
-              223,
-              0.6
+              212,
+              208,
+              200,
+              1
             ],
-            "hex": "#e5e2df99",
-            "css": "rgba(229, 226, 223, 0.6)"
+            "hex": "#d4d0c8",
+            "css": "rgb(212, 208, 200)"
           },
           "glassWithin": {
             "rgba": [
@@ -2769,13 +2794,13 @@
           },
           "placeholder": {
             "rgba": [
-              0,
-              0,
-              0,
-              0.5
+              128,
+              128,
+              128,
+              1
             ],
-            "hex": "#00000080",
-            "css": "rgba(0, 0, 0, 0.5)"
+            "hex": "#808080",
+            "css": "rgb(128, 128, 128)"
           },
           "segmentLabel": {
             "rgba": [
@@ -2899,13 +2924,13 @@
           },
           "surfaceElevated": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.92
+              212,
+              208,
+              200,
+              1
             ],
-            "hex": "#ffffffeb",
-            "css": "rgba(255, 255, 255, 0.92)"
+            "hex": "#d4d0c8",
+            "css": "rgb(212, 208, 200)"
           },
           "surfaceHover": {
             "rgba": [
@@ -2929,13 +2954,13 @@
           },
           "switchOn": {
             "rgba": [
-              42,
-              108,
-              201,
+              10,
+              36,
+              106,
               1
             ],
-            "hex": "#2a6cc9",
-            "css": "rgb(42, 108, 201)"
+            "hex": "#0a246a",
+            "css": "rgb(10, 36, 106)"
           },
           "switchTrack": {
             "rgba": [
@@ -3207,6 +3232,16 @@
               "sm": 10
             }
           },
+          "desktop": {
+            "explorer": "classic",
+            "folder": "pixel",
+            "folderTint": 16766308,
+            "taskCardBody": -1,
+            "taskCardHeader": -1,
+            "taskCardInk": -1,
+            "taskPaneBottom": -1,
+            "taskPaneTop": -1
+          },
           "focus": {
             "width": 2
           },
@@ -3219,13 +3254,17 @@
     {
       "slug": "classic-dark",
       "aliases": [
-        "classic:dark"
+        "classic:dark",
+        "classic-98-dark",
+        "classic:98:dark",
+        "rivet:dark",
+        "rivet-mist:dark"
       ],
       "data": {
         "schemaVersion": 1,
         "id": "classic",
-        "name": "Classic",
-        "family": "base",
+        "name": "Retro Rivet",
+        "family": "classic",
         "variant": "98",
         "appearance": "dark",
         "paletteId": "standard",
@@ -3239,33 +3278,33 @@
         "colors": {
           "accent": {
             "rgba": [
-              102,
-              158,
-              255,
+              28,
+              28,
+              69,
               1
             ],
-            "hex": "#669eff",
-            "css": "rgb(102, 158, 255)"
+            "hex": "#1c1c45",
+            "css": "rgb(28, 28, 69)"
           },
           "accentForeground": {
             "rgba": [
-              10,
-              10,
-              10,
-              1
-            ],
-            "hex": "#0a0a0a",
-            "css": "rgb(10, 10, 10)"
-          },
-          "accentHover": {
-            "rgba": [
-              120,
-              178,
+              255,
+              255,
               255,
               1
             ],
-            "hex": "#78b2ff",
-            "css": "rgb(120, 178, 255)"
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "accentHover": {
+            "rgba": [
+              32,
+              87,
+              133,
+              1
+            ],
+            "hex": "#205785",
+            "css": "rgb(32, 87, 133)"
           },
           "backdrop": {
             "rgba": [
@@ -3299,53 +3338,53 @@
           },
           "background": {
             "rgba": [
-              0,
-              0,
-              0,
+              11,
+              55,
+              57,
               1
             ],
-            "hex": "#000000",
-            "css": "rgb(0, 0, 0)"
+            "hex": "#0b3739",
+            "css": "rgb(11, 55, 57)"
           },
           "border": {
             "rgba": [
-              38,
-              38,
-              38,
+              29,
+              29,
+              29,
               1
             ],
-            "hex": "#262626",
-            "css": "rgb(38, 38, 38)"
+            "hex": "#1d1d1d",
+            "css": "rgb(29, 29, 29)"
           },
           "borderSubtle": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.08
+              89,
+              89,
+              89,
+              1
             ],
-            "hex": "#ffffff14",
-            "css": "rgba(255, 255, 255, 0.08)"
+            "hex": "#595959",
+            "css": "rgb(89, 89, 89)"
           },
           "canvas": {
             "rgba": [
-              0,
-              0,
-              0,
+              11,
+              55,
+              57,
               1
             ],
-            "hex": "#000000",
-            "css": "rgb(0, 0, 0)"
+            "hex": "#0b3739",
+            "css": "rgb(11, 55, 57)"
           },
           "card": {
             "rgba": [
-              20,
-              20,
-              20,
+              53,
+              53,
+              53,
               1
             ],
-            "hex": "#141414",
-            "css": "rgb(20, 20, 20)"
+            "hex": "#353535",
+            "css": "rgb(53, 53, 53)"
           },
           "chart1": {
             "rgba": [
@@ -3459,33 +3498,33 @@
           },
           "controlAccent": {
             "rgba": [
-              102,
-              158,
-              255,
+              28,
+              28,
+              69,
               1
             ],
-            "hex": "#669eff",
-            "css": "rgb(102, 158, 255)"
+            "hex": "#1c1c45",
+            "css": "rgb(28, 28, 69)"
           },
           "controlBorderActive": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.26
+              145,
+              145,
+              145,
+              1
             ],
-            "hex": "#ffffff42",
-            "css": "rgba(255, 255, 255, 0.26)"
+            "hex": "#919191",
+            "css": "rgb(145, 145, 145)"
           },
           "controlFill": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.08
+              53,
+              53,
+              53,
+              1
             ],
-            "hex": "#ffffff14",
-            "css": "rgba(255, 255, 255, 0.08)"
+            "hex": "#353535",
+            "css": "rgb(53, 53, 53)"
           },
           "controlFillActive": {
             "rgba": [
@@ -3529,13 +3568,13 @@
           },
           "focusRing": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.5
+              250,
+              250,
+              250,
+              1
             ],
-            "hex": "#ffffff80",
-            "css": "rgba(255, 255, 255, 0.5)"
+            "hex": "#fafafa",
+            "css": "rgb(250, 250, 250)"
           },
           "glassClear": {
             "rgba": [
@@ -3599,13 +3638,13 @@
           },
           "glassRegular": {
             "rgba": [
-              34,
-              34,
-              34,
-              0.62
+              23,
+              23,
+              23,
+              1
             ],
-            "hex": "#2222229e",
-            "css": "rgba(34, 34, 34, 0.62)"
+            "hex": "#171717",
+            "css": "rgb(23, 23, 23)"
           },
           "glassRegularActive": {
             "rgba": [
@@ -3619,13 +3658,13 @@
           },
           "glassSidebar": {
             "rgba": [
-              13,
-              13,
-              13,
-              0.62
+              23,
+              23,
+              23,
+              1
             ],
-            "hex": "#0d0d0d9e",
-            "css": "rgba(13, 13, 13, 0.62)"
+            "hex": "#171717",
+            "css": "rgb(23, 23, 23)"
           },
           "glassWithin": {
             "rgba": [
@@ -3769,13 +3808,13 @@
           },
           "ink": {
             "rgba": [
-              244,
-              244,
-              244,
+              255,
+              255,
+              255,
               1
             ],
-            "hex": "#f4f4f4",
-            "css": "rgb(244, 244, 244)"
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
           },
           "materialBottom": {
             "rgba": [
@@ -3789,23 +3828,23 @@
           },
           "materialEdge": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.08
+              4,
+              4,
+              4,
+              1
             ],
-            "hex": "#ffffff14",
-            "css": "rgba(255, 255, 255, 0.08)"
+            "hex": "#040404",
+            "css": "rgb(4, 4, 4)"
           },
           "materialRim": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.14
+              148,
+              148,
+              148,
+              1
             ],
-            "hex": "#ffffff24",
-            "css": "rgba(255, 255, 255, 0.14)"
+            "hex": "#949494",
+            "css": "rgb(148, 148, 148)"
           },
           "materialShadow": {
             "rgba": [
@@ -3839,13 +3878,13 @@
           },
           "placeholder": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.66
+              208,
+              208,
+              208,
+              1
             ],
-            "hex": "#ffffffa8",
-            "css": "rgba(255, 255, 255, 0.66)"
+            "hex": "#d0d0d0",
+            "css": "rgb(208, 208, 208)"
           },
           "segmentLabel": {
             "rgba": [
@@ -3919,13 +3958,13 @@
           },
           "soft": {
             "rgba": [
-              31,
-              31,
-              31,
+              23,
+              23,
+              23,
               1
             ],
-            "hex": "#1f1f1f",
-            "css": "rgb(31, 31, 31)"
+            "hex": "#171717",
+            "css": "rgb(23, 23, 23)"
           },
           "success": {
             "rgba": [
@@ -3949,13 +3988,13 @@
           },
           "surface": {
             "rgba": [
-              20,
-              20,
-              20,
+              53,
+              53,
+              53,
               1
             ],
-            "hex": "#141414",
-            "css": "rgb(20, 20, 20)"
+            "hex": "#353535",
+            "css": "rgb(53, 53, 53)"
           },
           "surfaceActive": {
             "rgba": [
@@ -3969,13 +4008,13 @@
           },
           "surfaceElevated": {
             "rgba": [
-              31,
-              31,
-              31,
-              0.92
+              53,
+              53,
+              53,
+              1
             ],
-            "hex": "#1f1f1feb",
-            "css": "rgba(31, 31, 31, 0.92)"
+            "hex": "#353535",
+            "css": "rgb(53, 53, 53)"
           },
           "surfaceHover": {
             "rgba": [
@@ -3989,23 +4028,23 @@
           },
           "surfaceSecondary": {
             "rgba": [
-              27,
-              27,
-              27,
+              23,
+              23,
+              23,
               1
             ],
-            "hex": "#1b1b1b",
-            "css": "rgb(27, 27, 27)"
+            "hex": "#171717",
+            "css": "rgb(23, 23, 23)"
           },
           "switchOn": {
             "rgba": [
-              102,
-              158,
-              255,
+              28,
+              28,
+              69,
               1
             ],
-            "hex": "#669eff",
-            "css": "rgb(102, 158, 255)"
+            "hex": "#1c1c45",
+            "css": "rgb(28, 28, 69)"
           },
           "switchTrack": {
             "rgba": [
@@ -4039,33 +4078,33 @@
           },
           "textMuted": {
             "rgba": [
-              155,
-              155,
-              155,
+              208,
+              208,
+              208,
               1
             ],
-            "hex": "#9b9b9b",
-            "css": "rgb(155, 155, 155)"
+            "hex": "#d0d0d0",
+            "css": "rgb(208, 208, 208)"
           },
           "textPrimary": {
             "rgba": [
-              244,
-              244,
-              244,
+              255,
+              255,
+              255,
               1
             ],
-            "hex": "#f4f4f4",
-            "css": "rgb(244, 244, 244)"
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
           },
           "textSecondary": {
             "rgba": [
-              201,
-              201,
-              201,
+              208,
+              208,
+              208,
               1
             ],
-            "hex": "#c9c9c9",
-            "css": "rgb(201, 201, 201)"
+            "hex": "#d0d0d0",
+            "css": "rgb(208, 208, 208)"
           },
           "warning": {
             "rgba": [
@@ -4196,65 +4235,65 @@
           "card": {
             "color": {
               "rgba": [
-                20,
-                20,
-                20,
+                53,
+                53,
+                53,
                 1
               ],
-              "hex": "#141414",
-              "css": "rgb(20, 20, 20)"
+              "hex": "#353535",
+              "css": "rgb(53, 53, 53)"
             },
             "kind": "solid"
           },
           "control": {
             "color": {
               "rgba": [
-                20,
-                20,
-                20,
+                53,
+                53,
+                53,
                 1
               ],
-              "hex": "#141414",
-              "css": "rgb(20, 20, 20)"
+              "hex": "#353535",
+              "css": "rgb(53, 53, 53)"
             },
             "kind": "solid"
           },
           "field": {
             "color": {
               "rgba": [
-                27,
-                27,
-                27,
+                23,
+                23,
+                23,
                 1
               ],
-              "hex": "#1b1b1b",
-              "css": "rgb(27, 27, 27)"
+              "hex": "#171717",
+              "css": "rgb(23, 23, 23)"
             },
             "kind": "solid"
           },
           "overlay": {
             "color": {
               "rgba": [
-                20,
-                20,
-                20,
+                53,
+                53,
+                53,
                 1
               ],
-              "hex": "#141414",
-              "css": "rgb(20, 20, 20)"
+              "hex": "#353535",
+              "css": "rgb(53, 53, 53)"
             },
             "kind": "solid"
           },
           "surface": {
             "color": {
               "rgba": [
-                20,
-                20,
-                20,
+                53,
+                53,
+                53,
                 1
               ],
-              "hex": "#141414",
-              "css": "rgb(20, 20, 20)"
+              "hex": "#353535",
+              "css": "rgb(53, 53, 53)"
             },
             "kind": "solid"
           }
@@ -4276,6 +4315,2178 @@
               "md": 12,
               "sm": 10
             }
+          },
+          "desktop": {
+            "explorer": "classic",
+            "folder": "pixel",
+            "folderTint": 16766308,
+            "taskCardBody": -1,
+            "taskCardHeader": -1,
+            "taskCardInk": -1,
+            "taskPaneBottom": -1,
+            "taskPaneTop": -1
+          },
+          "focus": {
+            "width": 2
+          },
+          "hitTarget": {
+            "min": 24
+          }
+        }
+      }
+    },
+    {
+      "slug": "classic-95-dark",
+      "aliases": [
+        "classic:95:dark",
+        "rivet-pewter:dark"
+      ],
+      "data": {
+        "schemaVersion": 1,
+        "id": "classic",
+        "name": "Retro Rivet",
+        "family": "classic",
+        "variant": "95",
+        "appearance": "dark",
+        "paletteId": "standard",
+        "materialPolicy": "solid",
+        "overlayPolicy": "plain",
+        "densityId": "comfortable",
+        "density": {
+          "scale": 1,
+          "minHitTarget": 24
+        },
+        "colors": {
+          "accent": {
+            "rgba": [
+              28,
+              28,
+              69,
+              1
+            ],
+            "hex": "#1c1c45",
+            "css": "rgb(28, 28, 69)"
+          },
+          "accentForeground": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "accentHover": {
+            "rgba": [
+              32,
+              87,
+              133,
+              1
+            ],
+            "hex": "#205785",
+            "css": "rgb(32, 87, 133)"
+          },
+          "backdrop": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.56
+            ],
+            "hex": "#0000008f",
+            "css": "rgba(0, 0, 0, 0.56)"
+          },
+          "backdropDim": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.68
+            ],
+            "hex": "#000000ad",
+            "css": "rgba(0, 0, 0, 0.68)"
+          },
+          "backdropFallback": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.62
+            ],
+            "hex": "#0000009e",
+            "css": "rgba(0, 0, 0, 0.62)"
+          },
+          "background": {
+            "rgba": [
+              11,
+              55,
+              57,
+              1
+            ],
+            "hex": "#0b3739",
+            "css": "rgb(11, 55, 57)"
+          },
+          "border": {
+            "rgba": [
+              29,
+              29,
+              29,
+              1
+            ],
+            "hex": "#1d1d1d",
+            "css": "rgb(29, 29, 29)"
+          },
+          "borderSubtle": {
+            "rgba": [
+              89,
+              89,
+              89,
+              1
+            ],
+            "hex": "#595959",
+            "css": "rgb(89, 89, 89)"
+          },
+          "canvas": {
+            "rgba": [
+              11,
+              55,
+              57,
+              1
+            ],
+            "hex": "#0b3739",
+            "css": "rgb(11, 55, 57)"
+          },
+          "card": {
+            "rgba": [
+              53,
+              53,
+              53,
+              1
+            ],
+            "hex": "#353535",
+            "css": "rgb(53, 53, 53)"
+          },
+          "chart1": {
+            "rgba": [
+              102,
+              158,
+              255,
+              1
+            ],
+            "hex": "#669eff",
+            "css": "rgb(102, 158, 255)"
+          },
+          "chart2": {
+            "rgba": [
+              247,
+              126,
+              50,
+              1
+            ],
+            "hex": "#f77e32",
+            "css": "rgb(247, 126, 50)"
+          },
+          "chart3": {
+            "rgba": [
+              164,
+              175,
+              0,
+              1
+            ],
+            "hex": "#a4af00",
+            "css": "rgb(164, 175, 0)"
+          },
+          "chart4": {
+            "rgba": [
+              191,
+              133,
+              248,
+              1
+            ],
+            "hex": "#bf85f8",
+            "css": "rgb(191, 133, 248)"
+          },
+          "chart5": {
+            "rgba": [
+              0,
+              194,
+              204,
+              1
+            ],
+            "hex": "#00c2cc",
+            "css": "rgb(0, 194, 204)"
+          },
+          "chart6": {
+            "rgba": [
+              252,
+              113,
+              132,
+              1
+            ],
+            "hex": "#fc7184",
+            "css": "rgb(252, 113, 132)"
+          },
+          "chart7": {
+            "rgba": [
+              220,
+              149,
+              0,
+              1
+            ],
+            "hex": "#dc9500",
+            "css": "rgb(220, 149, 0)"
+          },
+          "chart8": {
+            "rgba": [
+              0,
+              196,
+              124,
+              1
+            ],
+            "hex": "#00c47c",
+            "css": "rgb(0, 196, 124)"
+          },
+          "chartAxis": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.15
+            ],
+            "hex": "#ffffff26",
+            "css": "rgba(255, 255, 255, 0.15)"
+          },
+          "chartCrosshair": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.34
+            ],
+            "hex": "#ffffff57",
+            "css": "rgba(255, 255, 255, 0.34)"
+          },
+          "chartGrid": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.08
+            ],
+            "hex": "#ffffff14",
+            "css": "rgba(255, 255, 255, 0.08)"
+          },
+          "controlAccent": {
+            "rgba": [
+              28,
+              28,
+              69,
+              1
+            ],
+            "hex": "#1c1c45",
+            "css": "rgb(28, 28, 69)"
+          },
+          "controlBorderActive": {
+            "rgba": [
+              145,
+              145,
+              145,
+              1
+            ],
+            "hex": "#919191",
+            "css": "rgb(145, 145, 145)"
+          },
+          "controlFill": {
+            "rgba": [
+              53,
+              53,
+              53,
+              1
+            ],
+            "hex": "#353535",
+            "css": "rgb(53, 53, 53)"
+          },
+          "controlFillActive": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.15
+            ],
+            "hex": "#ffffff26",
+            "css": "rgba(255, 255, 255, 0.15)"
+          },
+          "controlFillHover": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.14
+            ],
+            "hex": "#ffffff24",
+            "css": "rgba(255, 255, 255, 0.14)"
+          },
+          "critical": {
+            "rgba": [
+              239,
+              68,
+              68,
+              1
+            ],
+            "hex": "#ef4444",
+            "css": "rgb(239, 68, 68)"
+          },
+          "criticalForeground": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "focusRing": {
+            "rgba": [
+              250,
+              250,
+              250,
+              1
+            ],
+            "hex": "#fafafa",
+            "css": "rgb(250, 250, 250)"
+          },
+          "glassClear": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.12
+            ],
+            "hex": "#ffffff1f",
+            "css": "rgba(255, 255, 255, 0.12)"
+          },
+          "glassClearActive": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.24
+            ],
+            "hex": "#ffffff3d",
+            "css": "rgba(255, 255, 255, 0.24)"
+          },
+          "glassField": {
+            "rgba": [
+              88,
+              88,
+              88,
+              0.35
+            ],
+            "hex": "#58585859",
+            "css": "rgba(88, 88, 88, 0.35)"
+          },
+          "glassFieldActive": {
+            "rgba": [
+              116,
+              116,
+              116,
+              0.4
+            ],
+            "hex": "#74747466",
+            "css": "rgba(116, 116, 116, 0.4)"
+          },
+          "glassLens": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.055
+            ],
+            "hex": "#ffffff0e",
+            "css": "rgba(255, 255, 255, 0.055)"
+          },
+          "glassLensDrop": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.28
+            ],
+            "hex": "#00000047",
+            "css": "rgba(0, 0, 0, 0.28)"
+          },
+          "glassRegular": {
+            "rgba": [
+              23,
+              23,
+              23,
+              1
+            ],
+            "hex": "#171717",
+            "css": "rgb(23, 23, 23)"
+          },
+          "glassRegularActive": {
+            "rgba": [
+              56,
+              56,
+              56,
+              0.62
+            ],
+            "hex": "#3838389e",
+            "css": "rgba(56, 56, 56, 0.62)"
+          },
+          "glassSidebar": {
+            "rgba": [
+              23,
+              23,
+              23,
+              1
+            ],
+            "hex": "#171717",
+            "css": "rgb(23, 23, 23)"
+          },
+          "glassWithin": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.09
+            ],
+            "hex": "#ffffff17",
+            "css": "rgba(255, 255, 255, 0.09)"
+          },
+          "glassWithinActive": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.17
+            ],
+            "hex": "#ffffff2b",
+            "css": "rgba(255, 255, 255, 0.17)"
+          },
+          "hueAmber": {
+            "rgba": [
+              245,
+              142,
+              2,
+              1
+            ],
+            "hex": "#f58e02",
+            "css": "rgb(245, 142, 2)"
+          },
+          "hueBlue": {
+            "rgba": [
+              65,
+              166,
+              255,
+              1
+            ],
+            "hex": "#41a6ff",
+            "css": "rgb(65, 166, 255)"
+          },
+          "hueCyan": {
+            "rgba": [
+              0,
+              191,
+              211,
+              1
+            ],
+            "hex": "#00bfd3",
+            "css": "rgb(0, 191, 211)"
+          },
+          "hueGreen": {
+            "rgba": [
+              62,
+              189,
+              109,
+              1
+            ],
+            "hex": "#3ebd6d",
+            "css": "rgb(62, 189, 109)"
+          },
+          "hueOrange": {
+            "rgba": [
+              249,
+              123,
+              64,
+              1
+            ],
+            "hex": "#f97b40",
+            "css": "rgb(249, 123, 64)"
+          },
+          "hueRed": {
+            "rgba": [
+              252,
+              88,
+              82,
+              1
+            ],
+            "hex": "#fc5852",
+            "css": "rgb(252, 88, 82)"
+          },
+          "hueRose": {
+            "rgba": [
+              238,
+              105,
+              166,
+              1
+            ],
+            "hex": "#ee69a6",
+            "css": "rgb(238, 105, 166)"
+          },
+          "hueTeal": {
+            "rgba": [
+              0,
+              193,
+              159,
+              1
+            ],
+            "hex": "#00c19f",
+            "css": "rgb(0, 193, 159)"
+          },
+          "hueViolet": {
+            "rgba": [
+              154,
+              143,
+              255,
+              1
+            ],
+            "hex": "#9a8fff",
+            "css": "rgb(154, 143, 255)"
+          },
+          "hueYellow": {
+            "rgba": [
+              229,
+              174,
+              0,
+              1
+            ],
+            "hex": "#e5ae00",
+            "css": "rgb(229, 174, 0)"
+          },
+          "info": {
+            "rgba": [
+              6,
+              159,
+              249,
+              1
+            ],
+            "hex": "#069ff9",
+            "css": "rgb(6, 159, 249)"
+          },
+          "infoForeground": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "ink": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "materialBottom": {
+            "rgba": [
+              25,
+              25,
+              25,
+              0.8
+            ],
+            "hex": "#191919cc",
+            "css": "rgba(25, 25, 25, 0.8)"
+          },
+          "materialEdge": {
+            "rgba": [
+              4,
+              4,
+              4,
+              1
+            ],
+            "hex": "#040404",
+            "css": "rgb(4, 4, 4)"
+          },
+          "materialRim": {
+            "rgba": [
+              148,
+              148,
+              148,
+              1
+            ],
+            "hex": "#949494",
+            "css": "rgb(148, 148, 148)"
+          },
+          "materialShadow": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.3
+            ],
+            "hex": "#0000004d",
+            "css": "rgba(0, 0, 0, 0.3)"
+          },
+          "materialTop": {
+            "rgba": [
+              60,
+              60,
+              60,
+              0.78
+            ],
+            "hex": "#3c3c3cc7",
+            "css": "rgba(60, 60, 60, 0.78)"
+          },
+          "offline": {
+            "rgba": [
+              111,
+              111,
+              111,
+              1
+            ],
+            "hex": "#6f6f6f",
+            "css": "rgb(111, 111, 111)"
+          },
+          "placeholder": {
+            "rgba": [
+              208,
+              208,
+              208,
+              1
+            ],
+            "hex": "#d0d0d0",
+            "css": "rgb(208, 208, 208)"
+          },
+          "segmentLabel": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "segmentThumb": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.15
+            ],
+            "hex": "#ffffff26",
+            "css": "rgba(255, 255, 255, 0.15)"
+          },
+          "segmentTrack": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.075
+            ],
+            "hex": "#ffffff13",
+            "css": "rgba(255, 255, 255, 0.075)"
+          },
+          "selectionHighlight": {
+            "rgba": [
+              235,
+              235,
+              245,
+              0.13
+            ],
+            "hex": "#ebebf521",
+            "css": "rgba(235, 235, 245, 0.13)"
+          },
+          "separator": {
+            "rgba": [
+              235,
+              235,
+              245,
+              0.16
+            ],
+            "hex": "#ebebf529",
+            "css": "rgba(235, 235, 245, 0.16)"
+          },
+          "shadow": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.6
+            ],
+            "hex": "#00000099",
+            "css": "rgba(0, 0, 0, 0.6)"
+          },
+          "sliderRail": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.12
+            ],
+            "hex": "#ffffff1f",
+            "css": "rgba(255, 255, 255, 0.12)"
+          },
+          "soft": {
+            "rgba": [
+              23,
+              23,
+              23,
+              1
+            ],
+            "hex": "#171717",
+            "css": "rgb(23, 23, 23)"
+          },
+          "success": {
+            "rgba": [
+              16,
+              185,
+              129,
+              1
+            ],
+            "hex": "#10b981",
+            "css": "rgb(16, 185, 129)"
+          },
+          "successForeground": {
+            "rgba": [
+              10,
+              10,
+              10,
+              1
+            ],
+            "hex": "#0a0a0a",
+            "css": "rgb(10, 10, 10)"
+          },
+          "surface": {
+            "rgba": [
+              53,
+              53,
+              53,
+              1
+            ],
+            "hex": "#353535",
+            "css": "rgb(53, 53, 53)"
+          },
+          "surfaceActive": {
+            "rgba": [
+              48,
+              48,
+              48,
+              1
+            ],
+            "hex": "#303030",
+            "css": "rgb(48, 48, 48)"
+          },
+          "surfaceElevated": {
+            "rgba": [
+              53,
+              53,
+              53,
+              1
+            ],
+            "hex": "#353535",
+            "css": "rgb(53, 53, 53)"
+          },
+          "surfaceHover": {
+            "rgba": [
+              38,
+              38,
+              38,
+              1
+            ],
+            "hex": "#262626",
+            "css": "rgb(38, 38, 38)"
+          },
+          "surfaceSecondary": {
+            "rgba": [
+              23,
+              23,
+              23,
+              1
+            ],
+            "hex": "#171717",
+            "css": "rgb(23, 23, 23)"
+          },
+          "switchOn": {
+            "rgba": [
+              28,
+              28,
+              69,
+              1
+            ],
+            "hex": "#1c1c45",
+            "css": "rgb(28, 28, 69)"
+          },
+          "switchTrack": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.16
+            ],
+            "hex": "#ffffff29",
+            "css": "rgba(255, 255, 255, 0.16)"
+          },
+          "tabSelection": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.145
+            ],
+            "hex": "#ffffff25",
+            "css": "rgba(255, 255, 255, 0.145)"
+          },
+          "tabWell": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.25
+            ],
+            "hex": "#00000040",
+            "css": "rgba(0, 0, 0, 0.25)"
+          },
+          "textMuted": {
+            "rgba": [
+              208,
+              208,
+              208,
+              1
+            ],
+            "hex": "#d0d0d0",
+            "css": "rgb(208, 208, 208)"
+          },
+          "textPrimary": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "textSecondary": {
+            "rgba": [
+              208,
+              208,
+              208,
+              1
+            ],
+            "hex": "#d0d0d0",
+            "css": "rgb(208, 208, 208)"
+          },
+          "warning": {
+            "rgba": [
+              245,
+              158,
+              11,
+              1
+            ],
+            "hex": "#f59e0b",
+            "css": "rgb(245, 158, 11)"
+          },
+          "warningForeground": {
+            "rgba": [
+              10,
+              10,
+              10,
+              1
+            ],
+            "hex": "#0a0a0a",
+            "css": "rgb(10, 10, 10)"
+          }
+        },
+        "chartSeries": [
+          {
+            "rgba": [
+              102,
+              158,
+              255,
+              1
+            ],
+            "hex": "#669eff",
+            "css": "rgb(102, 158, 255)"
+          },
+          {
+            "rgba": [
+              247,
+              126,
+              50,
+              1
+            ],
+            "hex": "#f77e32",
+            "css": "rgb(247, 126, 50)"
+          },
+          {
+            "rgba": [
+              164,
+              175,
+              0,
+              1
+            ],
+            "hex": "#a4af00",
+            "css": "rgb(164, 175, 0)"
+          },
+          {
+            "rgba": [
+              191,
+              133,
+              248,
+              1
+            ],
+            "hex": "#bf85f8",
+            "css": "rgb(191, 133, 248)"
+          },
+          {
+            "rgba": [
+              0,
+              194,
+              204,
+              1
+            ],
+            "hex": "#00c2cc",
+            "css": "rgb(0, 194, 204)"
+          },
+          {
+            "rgba": [
+              252,
+              113,
+              132,
+              1
+            ],
+            "hex": "#fc7184",
+            "css": "rgb(252, 113, 132)"
+          },
+          {
+            "rgba": [
+              220,
+              149,
+              0,
+              1
+            ],
+            "hex": "#dc9500",
+            "css": "rgb(220, 149, 0)"
+          },
+          {
+            "rgba": [
+              0,
+              196,
+              124,
+              1
+            ],
+            "hex": "#00c47c",
+            "css": "rgb(0, 196, 124)"
+          }
+        ],
+        "fontFamilies": {
+          "sans": "\"MS Sans Serif\", \"Microsoft Sans Serif\", Tahoma, Arial, sans-serif",
+          "mono": "\"Courier New\", monospace",
+          "display": "\"MS Sans Serif\", Tahoma, sans-serif"
+        },
+        "radii": {
+          "control": 0,
+          "field": 0,
+          "inset": 0,
+          "card": 0,
+          "panel": 0,
+          "pill": 0
+        },
+        "blur": {
+          "sm": 0,
+          "md": 0,
+          "lg": 0,
+          "glass": 0
+        },
+        "overlay": {
+          "scrim": null
+        },
+        "materials": {
+          "card": {
+            "color": {
+              "rgba": [
+                53,
+                53,
+                53,
+                1
+              ],
+              "hex": "#353535",
+              "css": "rgb(53, 53, 53)"
+            },
+            "kind": "solid"
+          },
+          "control": {
+            "color": {
+              "rgba": [
+                53,
+                53,
+                53,
+                1
+              ],
+              "hex": "#353535",
+              "css": "rgb(53, 53, 53)"
+            },
+            "kind": "solid"
+          },
+          "field": {
+            "color": {
+              "rgba": [
+                23,
+                23,
+                23,
+                1
+              ],
+              "hex": "#171717",
+              "css": "rgb(23, 23, 23)"
+            },
+            "kind": "solid"
+          },
+          "overlay": {
+            "color": {
+              "rgba": [
+                53,
+                53,
+                53,
+                1
+              ],
+              "hex": "#353535",
+              "css": "rgb(53, 53, 53)"
+            },
+            "kind": "solid"
+          },
+          "surface": {
+            "color": {
+              "rgba": [
+                53,
+                53,
+                53,
+                1
+              ],
+              "hex": "#353535",
+              "css": "rgb(53, 53, 53)"
+            },
+            "kind": "solid"
+          }
+        },
+        "tokens": {
+          "control": {
+            "fontSize": {
+              "lg": 14,
+              "md": 13,
+              "sm": 13
+            },
+            "height": {
+              "lg": 40,
+              "md": 32,
+              "sm": 28
+            },
+            "paddingX": {
+              "lg": 14,
+              "md": 12,
+              "sm": 10
+            }
+          },
+          "desktop": {
+            "explorer": "classic",
+            "folder": "pixel",
+            "folderTint": 16766308,
+            "taskCardBody": -1,
+            "taskCardHeader": -1,
+            "taskCardInk": -1,
+            "taskPaneBottom": -1,
+            "taskPaneTop": -1
+          },
+          "focus": {
+            "width": 2
+          },
+          "hitTarget": {
+            "min": 24
+          }
+        }
+      }
+    },
+    {
+      "slug": "classic-2000-dark",
+      "aliases": [
+        "classic:2000:dark",
+        "rivet-slate:dark"
+      ],
+      "data": {
+        "schemaVersion": 1,
+        "id": "classic",
+        "name": "Retro Rivet",
+        "family": "classic",
+        "variant": "2000",
+        "appearance": "dark",
+        "paletteId": "standard",
+        "materialPolicy": "solid",
+        "overlayPolicy": "plain",
+        "densityId": "comfortable",
+        "density": {
+          "scale": 1,
+          "minHitTarget": 24
+        },
+        "colors": {
+          "accent": {
+            "rgba": [
+              31,
+              40,
+              62,
+              1
+            ],
+            "hex": "#1f283e",
+            "css": "rgb(31, 40, 62)"
+          },
+          "accentForeground": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "accentHover": {
+            "rgba": [
+              54,
+              88,
+              135,
+              1
+            ],
+            "hex": "#365887",
+            "css": "rgb(54, 88, 135)"
+          },
+          "backdrop": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.56
+            ],
+            "hex": "#0000008f",
+            "css": "rgba(0, 0, 0, 0.56)"
+          },
+          "backdropDim": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.68
+            ],
+            "hex": "#000000ad",
+            "css": "rgba(0, 0, 0, 0.68)"
+          },
+          "backdropFallback": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.62
+            ],
+            "hex": "#0000009e",
+            "css": "rgba(0, 0, 0, 0.62)"
+          },
+          "background": {
+            "rgba": [
+              22,
+              33,
+              57,
+              1
+            ],
+            "hex": "#162139",
+            "css": "rgb(22, 33, 57)"
+          },
+          "border": {
+            "rgba": [
+              29,
+              29,
+              29,
+              1
+            ],
+            "hex": "#1d1d1d",
+            "css": "rgb(29, 29, 29)"
+          },
+          "borderSubtle": {
+            "rgba": [
+              89,
+              89,
+              89,
+              1
+            ],
+            "hex": "#595959",
+            "css": "rgb(89, 89, 89)"
+          },
+          "canvas": {
+            "rgba": [
+              22,
+              33,
+              57,
+              1
+            ],
+            "hex": "#162139",
+            "css": "rgb(22, 33, 57)"
+          },
+          "card": {
+            "rgba": [
+              57,
+              56,
+              51,
+              1
+            ],
+            "hex": "#393833",
+            "css": "rgb(57, 56, 51)"
+          },
+          "chart1": {
+            "rgba": [
+              97,
+              164,
+              255,
+              1
+            ],
+            "hex": "#61a4ff",
+            "css": "rgb(97, 164, 255)"
+          },
+          "chart2": {
+            "rgba": [
+              245,
+              126,
+              75,
+              1
+            ],
+            "hex": "#f57e4b",
+            "css": "rgb(245, 126, 75)"
+          },
+          "chart3": {
+            "rgba": [
+              175,
+              171,
+              0,
+              1
+            ],
+            "hex": "#afab00",
+            "css": "rgb(175, 171, 0)"
+          },
+          "chart4": {
+            "rgba": [
+              181,
+              139,
+              249,
+              1
+            ],
+            "hex": "#b58bf9",
+            "css": "rgb(181, 139, 249)"
+          },
+          "chart5": {
+            "rgba": [
+              0,
+              194,
+              192,
+              1
+            ],
+            "hex": "#00c2c0",
+            "css": "rgb(0, 194, 192)"
+          },
+          "chart6": {
+            "rgba": [
+              246,
+              117,
+              145,
+              1
+            ],
+            "hex": "#f67591",
+            "css": "rgb(246, 117, 145)"
+          },
+          "chart7": {
+            "rgba": [
+              224,
+              146,
+              0,
+              1
+            ],
+            "hex": "#e09200",
+            "css": "rgb(224, 146, 0)"
+          },
+          "chart8": {
+            "rgba": [
+              62,
+              193,
+              115,
+              1
+            ],
+            "hex": "#3ec173",
+            "css": "rgb(62, 193, 115)"
+          },
+          "chartAxis": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.15
+            ],
+            "hex": "#ffffff26",
+            "css": "rgba(255, 255, 255, 0.15)"
+          },
+          "chartCrosshair": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.34
+            ],
+            "hex": "#ffffff57",
+            "css": "rgba(255, 255, 255, 0.34)"
+          },
+          "chartGrid": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.08
+            ],
+            "hex": "#ffffff14",
+            "css": "rgba(255, 255, 255, 0.08)"
+          },
+          "controlAccent": {
+            "rgba": [
+              31,
+              40,
+              62,
+              1
+            ],
+            "hex": "#1f283e",
+            "css": "rgb(31, 40, 62)"
+          },
+          "controlBorderActive": {
+            "rgba": [
+              145,
+              145,
+              145,
+              1
+            ],
+            "hex": "#919191",
+            "css": "rgb(145, 145, 145)"
+          },
+          "controlFill": {
+            "rgba": [
+              57,
+              56,
+              51,
+              1
+            ],
+            "hex": "#393833",
+            "css": "rgb(57, 56, 51)"
+          },
+          "controlFillActive": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.15
+            ],
+            "hex": "#ffffff26",
+            "css": "rgba(255, 255, 255, 0.15)"
+          },
+          "controlFillHover": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.14
+            ],
+            "hex": "#ffffff24",
+            "css": "rgba(255, 255, 255, 0.14)"
+          },
+          "critical": {
+            "rgba": [
+              239,
+              68,
+              68,
+              1
+            ],
+            "hex": "#ef4444",
+            "css": "rgb(239, 68, 68)"
+          },
+          "criticalForeground": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "focusRing": {
+            "rgba": [
+              250,
+              250,
+              250,
+              1
+            ],
+            "hex": "#fafafa",
+            "css": "rgb(250, 250, 250)"
+          },
+          "glassClear": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.12
+            ],
+            "hex": "#ffffff1f",
+            "css": "rgba(255, 255, 255, 0.12)"
+          },
+          "glassClearActive": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.24
+            ],
+            "hex": "#ffffff3d",
+            "css": "rgba(255, 255, 255, 0.24)"
+          },
+          "glassField": {
+            "rgba": [
+              89,
+              88,
+              86,
+              0.35
+            ],
+            "hex": "#59585659",
+            "css": "rgba(89, 88, 86, 0.35)"
+          },
+          "glassFieldActive": {
+            "rgba": [
+              118,
+              116,
+              114,
+              0.4
+            ],
+            "hex": "#76747266",
+            "css": "rgba(118, 116, 114, 0.4)"
+          },
+          "glassLens": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.055
+            ],
+            "hex": "#ffffff0e",
+            "css": "rgba(255, 255, 255, 0.055)"
+          },
+          "glassLensDrop": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.28
+            ],
+            "hex": "#00000047",
+            "css": "rgba(0, 0, 0, 0.28)"
+          },
+          "glassRegular": {
+            "rgba": [
+              22,
+              21,
+              20,
+              1
+            ],
+            "hex": "#161514",
+            "css": "rgb(22, 21, 20)"
+          },
+          "glassRegularActive": {
+            "rgba": [
+              58,
+              55,
+              52,
+              0.62
+            ],
+            "hex": "#3a37349e",
+            "css": "rgba(58, 55, 52, 0.62)"
+          },
+          "glassSidebar": {
+            "rgba": [
+              22,
+              21,
+              20,
+              1
+            ],
+            "hex": "#161514",
+            "css": "rgb(22, 21, 20)"
+          },
+          "glassWithin": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.09
+            ],
+            "hex": "#ffffff17",
+            "css": "rgba(255, 255, 255, 0.09)"
+          },
+          "glassWithinActive": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.17
+            ],
+            "hex": "#ffffff2b",
+            "css": "rgba(255, 255, 255, 0.17)"
+          },
+          "hueAmber": {
+            "rgba": [
+              245,
+              142,
+              2,
+              1
+            ],
+            "hex": "#f58e02",
+            "css": "rgb(245, 142, 2)"
+          },
+          "hueBlue": {
+            "rgba": [
+              65,
+              166,
+              255,
+              1
+            ],
+            "hex": "#41a6ff",
+            "css": "rgb(65, 166, 255)"
+          },
+          "hueCyan": {
+            "rgba": [
+              0,
+              191,
+              211,
+              1
+            ],
+            "hex": "#00bfd3",
+            "css": "rgb(0, 191, 211)"
+          },
+          "hueGreen": {
+            "rgba": [
+              62,
+              189,
+              109,
+              1
+            ],
+            "hex": "#3ebd6d",
+            "css": "rgb(62, 189, 109)"
+          },
+          "hueOrange": {
+            "rgba": [
+              249,
+              123,
+              64,
+              1
+            ],
+            "hex": "#f97b40",
+            "css": "rgb(249, 123, 64)"
+          },
+          "hueRed": {
+            "rgba": [
+              252,
+              88,
+              82,
+              1
+            ],
+            "hex": "#fc5852",
+            "css": "rgb(252, 88, 82)"
+          },
+          "hueRose": {
+            "rgba": [
+              238,
+              105,
+              166,
+              1
+            ],
+            "hex": "#ee69a6",
+            "css": "rgb(238, 105, 166)"
+          },
+          "hueTeal": {
+            "rgba": [
+              0,
+              193,
+              159,
+              1
+            ],
+            "hex": "#00c19f",
+            "css": "rgb(0, 193, 159)"
+          },
+          "hueViolet": {
+            "rgba": [
+              154,
+              143,
+              255,
+              1
+            ],
+            "hex": "#9a8fff",
+            "css": "rgb(154, 143, 255)"
+          },
+          "hueYellow": {
+            "rgba": [
+              229,
+              174,
+              0,
+              1
+            ],
+            "hex": "#e5ae00",
+            "css": "rgb(229, 174, 0)"
+          },
+          "info": {
+            "rgba": [
+              6,
+              159,
+              249,
+              1
+            ],
+            "hex": "#069ff9",
+            "css": "rgb(6, 159, 249)"
+          },
+          "infoForeground": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "ink": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "materialBottom": {
+            "rgba": [
+              27,
+              25,
+              23,
+              0.8
+            ],
+            "hex": "#1b1917cc",
+            "css": "rgba(27, 25, 23, 0.8)"
+          },
+          "materialEdge": {
+            "rgba": [
+              4,
+              4,
+              4,
+              1
+            ],
+            "hex": "#040404",
+            "css": "rgb(4, 4, 4)"
+          },
+          "materialRim": {
+            "rgba": [
+              148,
+              148,
+              148,
+              1
+            ],
+            "hex": "#949494",
+            "css": "rgb(148, 148, 148)"
+          },
+          "materialShadow": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.3
+            ],
+            "hex": "#0000004d",
+            "css": "rgba(0, 0, 0, 0.3)"
+          },
+          "materialTop": {
+            "rgba": [
+              61,
+              59,
+              57,
+              0.78
+            ],
+            "hex": "#3d3b39c7",
+            "css": "rgba(61, 59, 57, 0.78)"
+          },
+          "offline": {
+            "rgba": [
+              111,
+              110,
+              109,
+              1
+            ],
+            "hex": "#6f6e6d",
+            "css": "rgb(111, 110, 109)"
+          },
+          "placeholder": {
+            "rgba": [
+              208,
+              208,
+              208,
+              1
+            ],
+            "hex": "#d0d0d0",
+            "css": "rgb(208, 208, 208)"
+          },
+          "segmentLabel": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "segmentThumb": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.15
+            ],
+            "hex": "#ffffff26",
+            "css": "rgba(255, 255, 255, 0.15)"
+          },
+          "segmentTrack": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.075
+            ],
+            "hex": "#ffffff13",
+            "css": "rgba(255, 255, 255, 0.075)"
+          },
+          "selectionHighlight": {
+            "rgba": [
+              235,
+              235,
+              245,
+              0.13
+            ],
+            "hex": "#ebebf521",
+            "css": "rgba(235, 235, 245, 0.13)"
+          },
+          "separator": {
+            "rgba": [
+              235,
+              235,
+              245,
+              0.16
+            ],
+            "hex": "#ebebf529",
+            "css": "rgba(235, 235, 245, 0.16)"
+          },
+          "shadow": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.6
+            ],
+            "hex": "#00000099",
+            "css": "rgba(0, 0, 0, 0.6)"
+          },
+          "sliderRail": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.12
+            ],
+            "hex": "#ffffff1f",
+            "css": "rgba(255, 255, 255, 0.12)"
+          },
+          "soft": {
+            "rgba": [
+              22,
+              21,
+              20,
+              1
+            ],
+            "hex": "#161514",
+            "css": "rgb(22, 21, 20)"
+          },
+          "success": {
+            "rgba": [
+              16,
+              185,
+              129,
+              1
+            ],
+            "hex": "#10b981",
+            "css": "rgb(16, 185, 129)"
+          },
+          "successForeground": {
+            "rgba": [
+              10,
+              10,
+              10,
+              1
+            ],
+            "hex": "#0a0a0a",
+            "css": "rgb(10, 10, 10)"
+          },
+          "surface": {
+            "rgba": [
+              57,
+              56,
+              51,
+              1
+            ],
+            "hex": "#393833",
+            "css": "rgb(57, 56, 51)"
+          },
+          "surfaceActive": {
+            "rgba": [
+              51,
+              48,
+              44,
+              1
+            ],
+            "hex": "#33302c",
+            "css": "rgb(51, 48, 44)"
+          },
+          "surfaceElevated": {
+            "rgba": [
+              57,
+              56,
+              51,
+              1
+            ],
+            "hex": "#393833",
+            "css": "rgb(57, 56, 51)"
+          },
+          "surfaceHover": {
+            "rgba": [
+              41,
+              38,
+              35,
+              1
+            ],
+            "hex": "#292623",
+            "css": "rgb(41, 38, 35)"
+          },
+          "surfaceSecondary": {
+            "rgba": [
+              22,
+              21,
+              20,
+              1
+            ],
+            "hex": "#161514",
+            "css": "rgb(22, 21, 20)"
+          },
+          "switchOn": {
+            "rgba": [
+              31,
+              40,
+              62,
+              1
+            ],
+            "hex": "#1f283e",
+            "css": "rgb(31, 40, 62)"
+          },
+          "switchTrack": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.16
+            ],
+            "hex": "#ffffff29",
+            "css": "rgba(255, 255, 255, 0.16)"
+          },
+          "tabSelection": {
+            "rgba": [
+              255,
+              255,
+              255,
+              0.145
+            ],
+            "hex": "#ffffff25",
+            "css": "rgba(255, 255, 255, 0.145)"
+          },
+          "tabWell": {
+            "rgba": [
+              0,
+              0,
+              0,
+              0.25
+            ],
+            "hex": "#00000040",
+            "css": "rgba(0, 0, 0, 0.25)"
+          },
+          "textMuted": {
+            "rgba": [
+              208,
+              208,
+              208,
+              1
+            ],
+            "hex": "#d0d0d0",
+            "css": "rgb(208, 208, 208)"
+          },
+          "textPrimary": {
+            "rgba": [
+              255,
+              255,
+              255,
+              1
+            ],
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "textSecondary": {
+            "rgba": [
+              208,
+              208,
+              208,
+              1
+            ],
+            "hex": "#d0d0d0",
+            "css": "rgb(208, 208, 208)"
+          },
+          "warning": {
+            "rgba": [
+              245,
+              158,
+              11,
+              1
+            ],
+            "hex": "#f59e0b",
+            "css": "rgb(245, 158, 11)"
+          },
+          "warningForeground": {
+            "rgba": [
+              10,
+              10,
+              10,
+              1
+            ],
+            "hex": "#0a0a0a",
+            "css": "rgb(10, 10, 10)"
+          }
+        },
+        "chartSeries": [
+          {
+            "rgba": [
+              97,
+              164,
+              255,
+              1
+            ],
+            "hex": "#61a4ff",
+            "css": "rgb(97, 164, 255)"
+          },
+          {
+            "rgba": [
+              245,
+              126,
+              75,
+              1
+            ],
+            "hex": "#f57e4b",
+            "css": "rgb(245, 126, 75)"
+          },
+          {
+            "rgba": [
+              175,
+              171,
+              0,
+              1
+            ],
+            "hex": "#afab00",
+            "css": "rgb(175, 171, 0)"
+          },
+          {
+            "rgba": [
+              181,
+              139,
+              249,
+              1
+            ],
+            "hex": "#b58bf9",
+            "css": "rgb(181, 139, 249)"
+          },
+          {
+            "rgba": [
+              0,
+              194,
+              192,
+              1
+            ],
+            "hex": "#00c2c0",
+            "css": "rgb(0, 194, 192)"
+          },
+          {
+            "rgba": [
+              246,
+              117,
+              145,
+              1
+            ],
+            "hex": "#f67591",
+            "css": "rgb(246, 117, 145)"
+          },
+          {
+            "rgba": [
+              224,
+              146,
+              0,
+              1
+            ],
+            "hex": "#e09200",
+            "css": "rgb(224, 146, 0)"
+          },
+          {
+            "rgba": [
+              62,
+              193,
+              115,
+              1
+            ],
+            "hex": "#3ec173",
+            "css": "rgb(62, 193, 115)"
+          }
+        ],
+        "fontFamilies": {
+          "sans": "\"MS Sans Serif\", \"Microsoft Sans Serif\", Tahoma, Arial, sans-serif",
+          "mono": "\"Courier New\", monospace",
+          "display": "\"MS Sans Serif\", Tahoma, sans-serif"
+        },
+        "radii": {
+          "control": 0,
+          "field": 0,
+          "inset": 0,
+          "card": 0,
+          "panel": 0,
+          "pill": 0
+        },
+        "blur": {
+          "sm": 0,
+          "md": 0,
+          "lg": 0,
+          "glass": 0
+        },
+        "overlay": {
+          "scrim": null
+        },
+        "materials": {
+          "card": {
+            "color": {
+              "rgba": [
+                57,
+                56,
+                51,
+                1
+              ],
+              "hex": "#393833",
+              "css": "rgb(57, 56, 51)"
+            },
+            "kind": "solid"
+          },
+          "control": {
+            "color": {
+              "rgba": [
+                57,
+                56,
+                51,
+                1
+              ],
+              "hex": "#393833",
+              "css": "rgb(57, 56, 51)"
+            },
+            "kind": "solid"
+          },
+          "field": {
+            "color": {
+              "rgba": [
+                22,
+                21,
+                20,
+                1
+              ],
+              "hex": "#161514",
+              "css": "rgb(22, 21, 20)"
+            },
+            "kind": "solid"
+          },
+          "overlay": {
+            "color": {
+              "rgba": [
+                57,
+                56,
+                51,
+                1
+              ],
+              "hex": "#393833",
+              "css": "rgb(57, 56, 51)"
+            },
+            "kind": "solid"
+          },
+          "surface": {
+            "color": {
+              "rgba": [
+                57,
+                56,
+                51,
+                1
+              ],
+              "hex": "#393833",
+              "css": "rgb(57, 56, 51)"
+            },
+            "kind": "solid"
+          }
+        },
+        "tokens": {
+          "control": {
+            "fontSize": {
+              "lg": 14,
+              "md": 13,
+              "sm": 13
+            },
+            "height": {
+              "lg": 40,
+              "md": 32,
+              "sm": 28
+            },
+            "paddingX": {
+              "lg": 14,
+              "md": 12,
+              "sm": 10
+            }
+          },
+          "desktop": {
+            "explorer": "classic",
+            "folder": "pixel",
+            "folderTint": 16766308,
+            "taskCardBody": -1,
+            "taskCardHeader": -1,
+            "taskCardInk": -1,
+            "taskPaneBottom": -1,
+            "taskPaneTop": -1
           },
           "focus": {
             "width": 2

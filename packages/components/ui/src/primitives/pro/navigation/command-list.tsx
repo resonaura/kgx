@@ -11,6 +11,7 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import { composeStyles } from '../../../styles/sheet.js';
+import { useRetroLook } from '../../../tokens/retro.js';
 import { Box, Pressable, Row, ScrollView, Stack, Text } from '../../elements.js';
 import { Separator } from '../../layout/separator.js';
 import type { BackdropVariant } from '../../overlay/drawer.js';
@@ -156,6 +157,7 @@ export function CommandItem({
   const autoId = React.useId();
   const id = explicitId ?? autoId;
   const cmd = React.useContext(CommandContext);
+  const retro = useRetroLook();
   const label = textValue ?? (typeof children === 'string' ? children : id);
   const visible = !cmd || cmd.filter(label, cmd.inputValue, keywords);
   const active = cmd?.activeId === id;
@@ -171,6 +173,7 @@ export function CommandItem({
   }, [cmd, id, invoke, isDisabled, visible]);
 
   if (!visible) return null;
+  const activeInk = retro ? retro.selectionInk(active) : colorToken('textPrimary');
 
   return (
     <Pressable
@@ -183,27 +186,50 @@ export function CommandItem({
       onPointerEnter={() => cmd?.setActiveId(id)}
       onActivate={invoke}
       style={composeStyles(
-        {
-          layout: {
-            display: 'flex',
-            direction: 'row',
-            alignItems: 'center',
-            justifyContent: 'between',
-            gap: px(10),
-            width: pct(100),
-            padding: insets(8, 10),
-          },
-          material: new SolidMaterial(active ? colorToken('selectionHighlight') : transparentColor),
-          corners: corners(8),
-          border: { width: 0, style: 'none', color: transparentColor },
-          opacity: isDisabled ? 0.45 : 1,
-          cursor: isDisabled ? 'default' : 'pointer',
-        },
+        retro
+          ? {
+              layout: {
+                display: 'flex',
+                direction: 'row',
+                alignItems: 'center',
+                justifyContent: 'between',
+                gap: px(8),
+                width: pct(100),
+                padding: insets(retro.kind === 'classic' ? 4 : 7, 10),
+              },
+              ...retro.selectionStyle(active),
+              typography: { color: activeInk },
+              opacity: isDisabled ? 0.45 : 1,
+              cursor: isDisabled ? 'default' : 'pointer',
+              transitionMs: retro.motion.transitionMs,
+            }
+          : {
+              layout: {
+                display: 'flex',
+                direction: 'row',
+                alignItems: 'center',
+                justifyContent: 'between',
+                gap: px(10),
+                width: pct(100),
+                padding: insets(8, 10),
+              },
+              material: new SolidMaterial(
+                active ? colorToken('selectionHighlight') : transparentColor,
+              ),
+              corners: corners(8),
+              border: { width: 0, style: 'none', color: transparentColor },
+              opacity: isDisabled ? 0.45 : 1,
+              cursor: isDisabled ? 'default' : 'pointer',
+            },
         style,
       )}
     >
       {typeof children === 'string' || typeof children === 'number' ? (
-        <Text size={13.5} weight={500} tone="primary">
+        <Text
+          size={retro?.kind === 'classic' ? 12 : 13.5}
+          weight={500}
+          style={{ typography: { color: activeInk } }}
+        >
           {children}
         </Text>
       ) : (

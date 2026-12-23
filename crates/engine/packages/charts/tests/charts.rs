@@ -14,7 +14,7 @@ use kgx_charts::{
 #[test]
 fn embedded_theme_catalog_loads_all_families_and_mizu_default() {
     let list = ThemeData::list_builtins();
-    assert_eq!(list.len(), 30);
+    assert_eq!(list.len(), 32);
 
     let mizu_dark = ThemeData::mizu_dark();
     assert_eq!(mizu_dark.id, "mizu");
@@ -34,17 +34,25 @@ fn embedded_theme_catalog_loads_all_families_and_mizu_default() {
         "mizu:ocean",
         "base",
         "aero",
-        "aero:dark",
+        "aero-vista",
+        "aero-seven",
+        "aero-dark",
         "classic-95",
         "classic-2000",
         "luna-blue",
         "luna-olive",
         "metro",
-        "heroui",
-        "shadcn",
+        "silk",
+        "rivet",
+        "meadow",
+        "frutiger-aero",
+        "mosaic",
     ] {
         let loaded = ThemeData::builtin(name, None).unwrap();
         assert_eq!(loaded.schema_version, 1);
+        for mode in ["light", "dark"] {
+            assert_eq!(ThemeData::builtin(name, Some(mode)).unwrap().appearance, mode);
+        }
     }
 
     let roundtrip = ThemeData::from_json(&mizu_dark.to_json().unwrap()).unwrap();

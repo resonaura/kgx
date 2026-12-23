@@ -37,6 +37,8 @@ const inset = (x: number, y: number, blur: number, spread: number, color: ColorV
   ({ offsetX: x, offsetY: y, blurRadius: blur, spreadRadius: spread, color, inset: true }) as const;
 
 const fill = colorToken('controlFill');
+const hover = colorToken('controlFillHover');
+const active = colorToken('controlFillActive');
 
 /** A 1 px solid border with one colour per side. */
 function sides(top: string, right: string, bottom: string, left: string): BorderSpec {
@@ -68,20 +70,20 @@ export const SEVEN = {
     [0.45, mixColor(fill, black, 7 / 242)],
     [1, mixColor(fill, black, 35 / 242)],
   ),
-  restShadows: [inset(0, 0, 0, 1, hex('#ffffff', 0.8))] as readonly ShadowSpec[],
+  restShadows: [inset(0, 0, 0, 1, colorToken('materialRim'))] as readonly ShadowSpec[],
   hover: stops(
-    [0, hex('#eaf6fd')],
-    [0.45, hex('#eaf6fd')],
-    [0.45, hex('#bee6fd')],
-    [1, hex('#a7d9f5')],
+    [0, hover],
+    [0.45, hover],
+    [0.45, mixColor(hover, active, 0.5)],
+    [1, mixColor(hover, active, 0.8)],
   ),
   hoverBorder: hex('#3c7fb1'),
   pressed: stops(
-    [0, hex('#e5f4fc')],
-    [0.3, hex('#c4e5f6')],
-    [0.5, hex('#c4e5f6')],
-    [0.5, hex('#98d1ef')],
-    [1, hex('#68b3db')],
+    [0, hover],
+    [0.3, mixColor(hover, active, 0.45)],
+    [0.5, mixColor(hover, active, 0.45)],
+    [0.5, active],
+    [1, mixColor(active, colorToken('accent'), 0.35)],
   ),
   pressedBorder: hex('#6d91ab'),
   pressedShadows: [

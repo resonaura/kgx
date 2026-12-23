@@ -43667,6 +43667,15 @@
           "doc": "Override automatic sizing of switches, sliders and pickers."
         },
         {
+          "name": "windowChrome",
+          "type": {
+            "kind": "ref",
+            "name": "WindowChromeSettings"
+          },
+          "optional": true,
+          "doc": "Optional global window chrome customization: button style (`theme` | `traffic-lights` |\n`classic`), traffic light look (`glass` | `flat` | `aqua`), and titlebar placement.\nOmit to preserve each theme's built-in chrome (including Mizu)."
+        },
+        {
           "name": "customShaders",
           "type": {
             "kind": "list",
@@ -53817,6 +53826,13 @@
             }
           },
           "optional": true
+        },
+        {
+          "name": "preferredFocus",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
         }
       ],
       "events": [
@@ -53863,6 +53879,14 @@
         },
         {
           "name": "onKeyDown",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
+        },
+        {
+          "name": "onKeyUp",
           "payload": [],
           "omitted": [
             "event"
@@ -57366,6 +57390,736 @@
       "slots": [],
       "methods": [],
       "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "RemoteButton",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "iconOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Shows the icon alone. The label is still said.",
+          "default": false
+        },
+        {
+          "name": "tone",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "plain",
+              "filled",
+              "danger"
+            ]
+          },
+          "optional": true,
+          "default": "plain"
+        },
+        {
+          "name": "preferred",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "repeats",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "wide",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onPress",
+          "payload": [],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "icon",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
+      "name": "RemoteItem",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Something the remote can be on: a card, a button, a tab. The one with the focus is seen across a\nroom by its light outline, its size and its shadow, so not by colour alone. A button that is held\ndown presses once.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "role",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaPressed",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaSelected",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "preferred",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Has the focus when its scope appears.",
+          "default": false
+        },
+        {
+          "name": "lifts",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Grows when it has the focus. On, unless there is no room for that.",
+          "default": true
+        },
+        {
+          "name": "repeats",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Holding the button presses again and again, as in a volume control.",
+          "default": false
+        },
+        {
+          "name": "radius",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onPress",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onHold",
+          "payload": [],
+          "optional": true,
+          "doc": "The button is held, which a remote has instead of a second one."
+        },
+        {
+          "name": "onFocus",
+          "payload": [],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "RemotePanel",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Controls that open beside the page, which stays in sight. The remote stays inside until Back\ncloses it, and then the focus is where it was.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "detail",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onClose",
+          "payload": [],
+          "optional": false,
+          "doc": "Back on the remote, or Escape."
+        }
+      ],
+      "slots": [
+        {
+          "name": "children",
+          "optional": false
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "RemoteScope",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "A part of the screen that a remote walks with its arrows. It remembers where the focus was, so\ncoming back leads there. On a TV the system does the walking, and elsewhere the arrow keys do.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "trap",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "The arrows stay inside, as in a dialog.",
+          "default": false
+        },
+        {
+          "name": "modal",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Takes the focus when it appears, and gives it back to the scope around it when it goes.",
+          "default": false
+        },
+        {
+          "name": "ariaHidden",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onFocusWithin",
+          "payload": [],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "scopeRef",
+          "reason": "a React Ref",
+          "optional": true
+        },
+        {
+          "name": "onLeave",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
+      "name": "RemoteSection",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Cards under a title. A row follows the focus sideways, and a grid goes on downwards.",
+      "props": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "layout",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "row",
+              "grid"
+            ]
+          },
+          "optional": true,
+          "doc": "Cards beside one another in a row that moves, or in as many rows as they need.",
+          "default": "grid"
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": false
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "RemoteShell",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "An app on a TV: tabs at the top and one page under them, clear of the edges that a TV may cut\noff. Back leads from the page to its tab, and from there out of the app.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "tabs",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "value",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                }
+              ]
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "tabsLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onChange",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        }
+      ],
+      "slots": [
+        {
+          "name": "status",
+          "optional": true,
+          "doc": "Beside the tabs: the name of the home, whether it is reachable."
+        },
+        {
+          "name": "overlay",
+          "optional": true,
+          "doc": "Lies over everything, with a `RemotePanel` in it."
+        },
+        {
+          "name": "children",
+          "optional": false
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "onBack",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
+      "name": "RemoteStepper",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "A value that is changed step by step with two buttons, which can be held.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "min",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "max",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "step",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 1
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "lessLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "moreLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onChange",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false,
+          "doc": "Each step, as fast as the person presses. Whoever sends it on may join a few into one."
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "format",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
+      "name": "RemoteText",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Words in the sizes of a screen across the room.",
+      "props": [
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "In viewing units. Under 11 nobody reads it from a sofa."
+        },
+        {
+          "name": "weight",
+          "type": {
+            "kind": "enum",
+            "values": [
+              400,
+              500,
+              600,
+              700
+            ]
+          },
+          "optional": true,
+          "default": 500
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "ref",
+            "name": "ColorValue"
+          },
+          "optional": true
+        },
+        {
+          "name": "lines",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 1
+        },
+        {
+          "name": "heading",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": false
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "RemoteTile",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "A device, a scene or a room as a card to be read and pressed from a sofa.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "detail",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "What it is doing now, in words: colour alone says nothing to many."
+        },
+        {
+          "name": "active",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "It is on, open or playing.",
+          "default": false
+        },
+        {
+          "name": "dimmed",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "It is known to be out of date or out of reach.",
+          "default": false
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "preferred",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 162
+        }
+      ],
+      "events": [
+        {
+          "name": "onPress",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onHold",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onFocus",
+          "payload": [],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "icon",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
       "available": true
     },
     {
@@ -74704,6 +75458,89 @@
       "available": true
     },
     {
+      "name": "Window",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "In-app frame. The owner maps control callbacks to the host or its own workspace state.",
+      "props": [
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        },
+        {
+          "name": "titleBarStyle",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "aria-label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "titleId",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "controls",
+          "type": {
+            "kind": "ref",
+            "name": "WindowControlsProps"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        },
+        {
+          "name": "footer",
+          "optional": true
+        },
+        {
+          "name": "toolbar",
+          "optional": true
+        },
+        {
+          "name": "title",
+          "optional": false
+        },
+        {
+          "name": "icon",
+          "optional": true
+        },
+        {
+          "name": "actions",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "WindowControls",
       "package": "@kgx/ui",
       "aliases": [],
@@ -74717,12 +75554,38 @@
           "default": true
         },
         {
+          "name": "closeOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
           "name": "zoomed",
           "type": {
             "kind": "boolean"
           },
           "optional": true,
           "default": false
+        },
+        {
+          "name": "variant",
+          "type": {
+            "kind": "ref",
+            "name": "WindowButtonStyle"
+          },
+          "optional": true,
+          "doc": "Optional per-control override for the button style. Defaults to provider `windowChrome`."
+        },
+        {
+          "name": "trafficLightStyle",
+          "type": {
+            "kind": "ref",
+            "name": "TrafficLightStyle"
+          },
+          "optional": true,
+          "doc": "Optional per-control override for the traffic light look. Defaults to provider `windowChrome`."
         }
       ],
       "events": [
@@ -74743,6 +75606,207 @@
         }
       ],
       "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "WindowDialog",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Controlled or uncontrolled confirmation window. All dismiss paths are cancellations.",
+      "props": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "confirmLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "OK"
+        },
+        {
+          "name": "cancelLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Cancel"
+        },
+        {
+          "name": "destructive",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "confirmDisabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "open",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultOpen",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "closeButton",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "dismissible",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "lg",
+              "md",
+              "sm"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "aria-label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onConfirm",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onCancel",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onOpenChange",
+          "payload": [
+            {
+              "name": "open",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [
+        {
+          "name": "action",
+          "optional": true
+        },
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "WindowTitleBar",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "props": [
+        {
+          "name": "titleId",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "controls",
+          "type": {
+            "kind": "ref",
+            "name": "WindowControlsProps"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "title",
+          "optional": false
+        },
+        {
+          "name": "icon",
+          "optional": true
+        },
+        {
+          "name": "actions",
+          "optional": true
+        }
+      ],
       "methods": [],
       "typescriptOnly": [],
       "available": true
@@ -87202,7 +88266,8 @@
           "type": {
             "kind": "number"
           },
-          "optional": true
+          "optional": true,
+          "doc": "Parts of the width and of the height."
         },
         {
           "name": "radiusY",
@@ -87210,6 +88275,18 @@
             "kind": "number"
           },
           "optional": true
+        },
+        {
+          "name": "shape",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "circle",
+              "ellipse"
+            ]
+          },
+          "optional": true,
+          "doc": "`circle` reaches to the farthest corner, whatever the shape of the box and the radii."
         },
         {
           "name": "colorSpace",
@@ -88900,28 +89977,60 @@
         {
           "name": "top",
           "type": {
-            "kind": "number"
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
           },
           "optional": true
         },
         {
           "name": "right",
           "type": {
-            "kind": "number"
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
           },
           "optional": true
         },
         {
           "name": "bottom",
           "type": {
-            "kind": "number"
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
           },
           "optional": true
         },
         {
           "name": "left",
           "type": {
-            "kind": "number"
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
           },
           "optional": true
         },
@@ -89099,6 +90208,37 @@
           "optional": true
         },
         {
+          "name": "backdropTone",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "saturation",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "brightness",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "contrast",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Colours of what is behind, as in CSS `saturate()`, `brightness()` and `contrast()`."
+        },
+        {
           "name": "transform",
           "type": {
             "kind": "ref",
@@ -89243,6 +90383,14 @@
             "kind": "number"
           },
           "optional": true
+        },
+        {
+          "name": "letterSpacing",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The room after every character, in pixels."
         },
         {
           "name": "whiteSpace",
@@ -89858,28 +91006,32 @@
         {
           "name": "top",
           "type": {
-            "kind": "number"
+            "kind": "ref",
+            "name": "DimensionValue"
           },
           "optional": true
         },
         {
           "name": "right",
           "type": {
-            "kind": "number"
+            "kind": "ref",
+            "name": "DimensionValue"
           },
           "optional": true
         },
         {
           "name": "bottom",
           "type": {
-            "kind": "number"
+            "kind": "ref",
+            "name": "DimensionValue"
           },
           "optional": true
         },
         {
           "name": "left",
           "type": {
-            "kind": "number"
+            "kind": "ref",
+            "name": "DimensionValue"
           },
           "optional": true
         },
@@ -90049,6 +91201,37 @@
           "optional": true
         },
         {
+          "name": "backdropTone",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "saturation",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "brightness",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "contrast",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Colours of what is behind, as in CSS `saturate()`, `brightness()` and `contrast()`."
+        },
+        {
           "name": "transform",
           "type": {
             "kind": "ref",
@@ -90193,6 +91376,14 @@
             "kind": "number"
           },
           "optional": true
+        },
+        {
+          "name": "letterSpacing",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The room after every character, in pixels."
         },
         {
           "name": "whiteSpace",
@@ -90998,6 +92189,14 @@
         "left",
         "right",
         "top"
+      ]
+    },
+    "TrafficLightStyle": {
+      "kind": "enum",
+      "values": [
+        "aqua",
+        "flat",
+        "glass"
       ]
     },
     "TransformDesc": {
@@ -93869,11 +95068,66 @@
         "wed"
       ]
     },
+    "WindowButtonPlacement": {
+      "kind": "enum",
+      "values": [
+        "leading",
+        "theme",
+        "trailing"
+      ]
+    },
+    "WindowButtonStyle": {
+      "kind": "enum",
+      "values": [
+        "classic",
+        "theme",
+        "traffic-lights"
+      ]
+    },
+    "WindowChromeSettings": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "buttons",
+          "type": {
+            "kind": "ref",
+            "name": "WindowButtonStyle"
+          },
+          "optional": true,
+          "doc": "Which window caption controls to render. `'theme'` follows the active theme."
+        },
+        {
+          "name": "trafficLights",
+          "type": {
+            "kind": "ref",
+            "name": "TrafficLightStyle"
+          },
+          "optional": true,
+          "doc": "Visual style for traffic lights: `'glass'` (modern), `'flat'` (classic macOS), or `'aqua'`."
+        },
+        {
+          "name": "placement",
+          "type": {
+            "kind": "ref",
+            "name": "WindowButtonPlacement"
+          },
+          "optional": true,
+          "doc": "Side of the titlebar where window buttons appear. `'theme'` follows the resolved style."
+        }
+      ]
+    },
     "WindowControlsProps": {
       "kind": "record",
       "fields": [
         {
           "name": "active",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "closeOnly",
           "type": {
             "kind": "boolean"
           },
@@ -93909,6 +95163,24 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "variant",
+          "type": {
+            "kind": "ref",
+            "name": "WindowButtonStyle"
+          },
+          "optional": true,
+          "doc": "Optional per-control override for the button style. Defaults to provider `windowChrome`."
+        },
+        {
+          "name": "trafficLightStyle",
+          "type": {
+            "kind": "ref",
+            "name": "TrafficLightStyle"
+          },
+          "optional": true,
+          "doc": "Optional per-control override for the traffic light look. Defaults to provider `windowChrome`."
         }
       ]
     },

@@ -7,7 +7,6 @@
 import {
   buttonContract,
   cardContract,
-  checkboxContract,
   dialogContract,
   inputContract,
   windowContract,
@@ -77,12 +76,12 @@ export const classicButtonRecipe = defineRecipe({
     material: new SolidMaterial(face),
     corners: square,
     shadows: raised,
-    typography: { fontFamily: 'sans', size: 11, weight: 400 },
+    typography: { fontFamily: 'sans', size: 11, weight: 400, color: colorToken('textPrimary') },
     cursor: 'default',
     selectNone: true,
     states: {
       pressed: { shadows: sunken, transform: { translateX: 1, translateY: 1 } },
-      focus: { border: { width: 1, style: 'dotted', color: darkShadow } },
+      focus: { border: { width: 1, style: 'dotted', color: colorToken('focusRing') } },
       disabled: { textColor: shadow },
     },
   },
@@ -110,7 +109,9 @@ const titlebar = (from: ColorValue, to: ColorValue) =>
 
 export const classic = extendTheme(base, {
   id: 'classic',
-  name: 'Classic',
+  name: 'Retro Rivet',
+  family: 'classic',
+  tokens: { desktop: { folder: 'pixel', folderTint: 0xffd564, explorer: 'classic' } },
   geometry: {
     radii: { control: 0, field: 0, inset: 0, card: 0, panel: 0, pill: 0 },
     blur: { sm: 0, md: 0, lg: 0, glass: 0 },
@@ -161,15 +162,6 @@ export const classic = extendTheme(base, {
         decoration: slot.disabled,
       },
     }),
-    ...defineComponentRecipe(checkboxContract, {
-      slots: {
-        box: slot.style({
-          material: new SolidMaterial(well),
-          shadows: sunken,
-          corners: square,
-        }),
-      },
-    }),
     ...defineComponentRecipe(dialogContract, {
       slots: {
         surface: slot.style({ shadows: raised, corners: square }),
@@ -178,8 +170,22 @@ export const classic = extendTheme(base, {
     }),
     ...defineComponentRecipe(windowContract, {
       slots: {
-        frame: slot.style({ material: new SolidMaterial(face), shadows: raised, corners: square }),
+        controls: slot.style({
+          layout: { width: px(16), height: px(14) },
+          material: new SolidMaterial(face),
+          corners: square,
+          shadows: raised,
+          typography: { color: colorToken('textPrimary') },
+          states: { pressed: { shadows: sunken, transform: { translateX: 1, translateY: 1 } } },
+        }),
+        frame: slot.style({
+          material: new SolidMaterial(face),
+          shadows: raised,
+          corners: square,
+          border: { width: 1, style: 'solid', color: darkShadow },
+        }),
         titlebar: titlebar(title, title),
+        caption: slot.style({ typography: { weight: 700, size: 11, color: titleText } }),
         decoration: slot.disabled,
       },
     }),
@@ -222,19 +228,19 @@ export const classic = extendTheme(base, {
 
 export const classic95 = defineThemePreset({
   id: 'classic-95',
-  name: 'Classic 95',
+  name: 'Pewter',
   theme: classic,
   selection: { variant: '95' },
 });
 export const classic98 = defineThemePreset({
   id: 'classic-98',
-  name: 'Classic 98',
+  name: 'Mist',
   theme: classic,
   selection: { variant: '98' },
 });
 export const classic2000 = defineThemePreset({
   id: 'classic-2000',
-  name: 'Classic 2000',
+  name: 'Slate',
   theme: classic,
   selection: { variant: '2000' },
 });

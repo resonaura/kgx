@@ -19,7 +19,7 @@ import { classic } from '@kgx/theme-classic';
 import { luna } from '@kgx/theme-luna';
 import { metro } from '@kgx/theme-metro';
 import { mizu } from '@kgx/theme-mizu';
-import { shadcn } from '@kgx/theme-shadcn';
+import { silk } from '@kgx/theme-silk';
 import { resolveTheme, type KgxTheme } from '@kgx/theme';
 import {
   Box,
@@ -256,8 +256,8 @@ describe('Custom theme-aware overlay scrollbar', () => {
       ['classic', classic, 0],
       ['metro', metro, 0],
       ['luna', luna, 3],
-      ['aero', aero, 999],
-      ['shadcn', shadcn, 999],
+      ['aero', aero, 3],
+      ['silk', silk, 999],
       ['mizu', mizu, 999],
     ];
 

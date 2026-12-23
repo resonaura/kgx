@@ -15,6 +15,9 @@ import {
   Row,
   Text,
   WindowControls,
+  Window,
+  WindowTitleBar,
+  WindowDialog,
   type FileItem,
   type FileTag,
   type FileSidebarSection,
@@ -279,19 +282,110 @@ function LayoutDemo() {
 }
 function LightsDemo() {
   const [status, setStatus] = useState('Active');
+  const actions = {
+    onClose: () => setStatus('Closed'),
+    onMinimize: () => setStatus('Minimized'),
+    onZoom: () => setStatus(status === 'Zoomed' ? 'Active' : 'Zoomed'),
+    zoomed: status === 'Zoomed',
+  };
   return (
-    <Row gapPx={20}>
-      <WindowControls
-        onClose={() => setStatus('Closed')}
-        onMinimize={() => setStatus('Minimized')}
-        onZoom={() => setStatus(status === 'Zoomed' ? 'Active' : 'Zoomed')}
-        zoomed={status === 'Zoomed'}
-      />
-      <Text size={13}>{status}</Text>
-    </Row>
+    <Stack gapPx={12}>
+      <Row gapPx={20} align="center">
+        <WindowControls {...actions} />
+        <Text size={13}>{status}</Text>
+      </Row>
+      <Row wrap gapPx={20} align="center">
+        {(['glass', 'flat', 'aqua'] as const).map((style) => (
+          <Row key={style} gapPx={8} align="center">
+            <WindowControls {...actions} variant="traffic-lights" trafficLightStyle={style} />
+            <Text size={11.5} tone="muted">
+              {style}
+            </Text>
+          </Row>
+        ))}
+        <Row gapPx={8} align="center">
+          <WindowControls {...actions} variant="classic" />
+          <Text size={11.5} tone="muted">
+            standard
+          </Text>
+        </Row>
+      </Row>
+    </Stack>
+  );
+}
+function WindowDemo() {
+  const [state, setState] = useState<'normal' | 'zoom' | 'minimized' | 'closed'>('normal');
+  const [dialog, setDialog] = useState(false);
+  const restore = () => setState('normal');
+  if (state === 'closed' || state === 'minimized')
+    return (
+      <Button onClick={restore}>{state === 'closed' ? 'Open window' : 'Restore window'}</Button>
+    );
+  return (
+    <Window
+      title="Project files"
+      height={state === 'zoom' ? 310 : 180}
+      controls={{
+        onMinimize: () => setState('minimized'),
+        onClose: () => setState('closed'),
+        onZoom: () => (state === 'normal' ? setState('zoom') : restore()),
+        zoomed: state === 'zoom',
+      }}
+    >
+      <Stack
+        gapPx={16}
+        style={{
+          layout: { padding: { top: px(16), left: px(16), right: px(16), bottom: px(16) } },
+        }}
+      >
+        <Row gapPx={12}>
+          <FolderIcon size={52} filled />
+          <Text>Workspace</Text>
+        </Row>
+        <Button size="sm" variant="filled" onClick={() => setDialog(true)}>
+          Close project…
+        </Button>
+      </Stack>
+      <WindowDialog
+        title="Close project?"
+        open={dialog}
+        onOpenChange={setDialog}
+        confirmLabel="Close project"
+        onConfirm={() => setState('closed')}
+      >
+        <Text>You can reopen this project from the workspace.</Text>
+      </WindowDialog>
+    </Window>
+  );
+}
+function ConfirmationDemo() {
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState('Open dialog');
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{status}</Button>
+      <WindowDialog
+        title="Save changes?"
+        open={open}
+        onOpenChange={setOpen}
+        confirmLabel="Save"
+        onConfirm={() => setStatus('Saved · open again')}
+        onCancel={() => setStatus('Cancelled · open again')}
+      >
+        <Text>Save the changes to your workspace before closing?</Text>
+      </WindowDialog>
+    </>
   );
 }
 export const fileSpecimens: Specimen[] = [
+  { name: 'Window', wide: true, contract: 'window', render: () => <WindowDemo /> },
+  {
+    name: 'WindowTitleBar',
+    wide: true,
+    contract: 'window',
+    render: () => <WindowTitleBar title="Project files" controls={{}} />,
+  },
+  { name: 'WindowDialog', contract: 'dialog', render: () => <ConfirmationDemo /> },
   { name: 'SidebarLayout', wide: true, render: () => <LayoutDemo /> },
   { name: 'FileManager', wide: true, render: () => <FilesDemo /> },
   { name: 'FileBrowser', wide: true, render: () => <FilesDemo /> },

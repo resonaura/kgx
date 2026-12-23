@@ -8,10 +8,10 @@ import androidx.compose.ui.unit.sp
 
 /** The theme `base`. */
 public val StandardWatchTheme: WatchTheme = WatchTheme(
-  accent = Color(0xFFE4E4E4),
-  accentForeground = Color(0xFF090909),
-  textPrimary = Color(0xFFF4F4F4),
-  textSecondary = Color(0xFFC9C9C9),
+  accent = Color(0xFFD5DFEA),
+  accentForeground = Color(0xFF111922),
+  textPrimary = Color(0xFFF0F3F7),
+  textSecondary = Color(0xFFB2BCCB),
   success = Color(0xFF10B981),
   warning = Color(0xFFF59E0B),
   critical = Color(0xFFEF4444),

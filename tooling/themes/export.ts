@@ -31,11 +31,10 @@ import {
   classic95,
   classic98,
 } from '../../packages/themes/classic/dist/index.js';
-import { heroui } from '../../packages/themes/heroui/dist/index.js';
+import { silk } from '../../packages/themes/silk/dist/index.js';
 import { luna, lunaBlue, lunaOlive, lunaSilver } from '../../packages/themes/luna/dist/index.js';
 import { metro } from '../../packages/themes/metro/dist/index.js';
 import { mizu } from '../../packages/themes/mizu/dist/index.js';
-import { shadcn } from '../../packages/themes/shadcn/dist/index.js';
 
 export interface ExportedThemeEntry {
   readonly slug: string;
@@ -126,10 +125,37 @@ export function buildExportedThemeFamilies(): readonly ExportedThemeFamilyFile[]
     {
       family: 'aero',
       entries: [
-        entryFromPreset('aero-seven-light', ['aero', 'aero:light', 'aero-seven'], aeroSeven),
-        entryFromPreset('aero-vista-light', ['aero-vista', 'aero:vista'], aeroVista),
-        entryFromPreset('aero-dark', ['aero:dark'], aeroDark),
-        entryFromTheme('aero-vista-dark', ['aero:vista:dark'], aero, {
+        entryFromPreset(
+          'aero-seven-light',
+          [
+            'aero',
+            'aero:light',
+            'aero-seven',
+            'frutiger-aero',
+            'frutiger-aero:light',
+            'frutiger-aero-sky',
+          ],
+          aeroSeven,
+        ),
+        entryFromPreset(
+          'aero-vista-light',
+          ['aero-vista', 'aero:vista', 'frutiger-aero-lagoon'],
+          aeroVista,
+        ),
+        entryFromPreset('aero-dark', ['frutiger-aero-dusk', 'frutiger-aero-dusk:dark'], aeroDark),
+        entryFromPreset(
+          'aero-dusk-light',
+          ['aero-dark:light', 'frutiger-aero-dusk:light'],
+          aeroDark,
+          { appearance: 'light' },
+        ),
+        entryFromPreset(
+          'aero-seven-dark',
+          ['aero:dark', 'frutiger-aero:dark', 'frutiger-aero-sky:dark'],
+          aeroSeven,
+          { appearance: 'dark' },
+        ),
+        entryFromTheme('aero-vista-dark', ['aero:vista:dark', 'frutiger-aero-lagoon:dark'], aero, {
           variant: 'vista',
           appearance: 'dark',
         }),
@@ -138,14 +164,36 @@ export function buildExportedThemeFamilies(): readonly ExportedThemeFamilyFile[]
     {
       family: 'classic',
       entries: [
-        entryFromPreset('classic-95-light', ['classic-95', 'classic:95'], classic95),
-        entryFromPreset('classic-98-light', ['classic-98', 'classic:98'], classic98),
+        entryFromPreset(
+          'classic-95-light',
+          ['classic-95', 'classic:95', 'rivet-pewter'],
+          classic95,
+        ),
+        entryFromPreset(
+          'classic-98-light',
+          ['classic-98', 'classic:98', 'rivet', 'rivet:light', 'rivet-mist'],
+          classic98,
+        ),
         entryFromPreset(
           'classic-2000-light',
-          ['classic', 'classic:light', 'classic-2000', 'classic:2000'],
+          ['classic', 'classic:light', 'classic-2000', 'classic:2000', 'rivet-slate'],
           classic2000,
         ),
-        entryFromTheme('classic-dark', ['classic:dark'], classic, { appearance: 'dark' }),
+        entryFromTheme(
+          'classic-dark',
+          ['classic:dark', 'classic-98-dark', 'classic:98:dark', 'rivet:dark', 'rivet-mist:dark'],
+          classic,
+          { appearance: 'dark' },
+        ),
+        entryFromPreset('classic-95-dark', ['classic:95:dark', 'rivet-pewter:dark'], classic95, {
+          appearance: 'dark',
+        }),
+        entryFromPreset(
+          'classic-2000-dark',
+          ['classic:2000:dark', 'rivet-slate:dark'],
+          classic2000,
+          { appearance: 'dark' },
+        ),
       ],
     },
     {
@@ -153,41 +201,60 @@ export function buildExportedThemeFamilies(): readonly ExportedThemeFamilyFile[]
       entries: [
         entryFromPreset(
           'luna-blue-light',
-          ['luna', 'luna:light', 'luna-blue', 'luna:blue'],
+          [
+            'luna',
+            'luna:light',
+            'luna-blue',
+            'luna:blue',
+            'meadow',
+            'meadow:light',
+            'meadow-azure',
+          ],
           lunaBlue,
         ),
-        entryFromPreset('luna-olive-light', ['luna-olive', 'luna:olive'], lunaOlive),
-        entryFromPreset('luna-silver-light', ['luna-silver', 'luna:silver'], lunaSilver),
-        entryFromTheme('luna-dark', ['luna:dark'], luna, { appearance: 'dark' }),
+        entryFromPreset(
+          'luna-olive-light',
+          ['luna-olive', 'luna:olive', 'meadow-olive'],
+          lunaOlive,
+        ),
+        entryFromPreset(
+          'luna-silver-light',
+          ['luna-silver', 'luna:silver', 'meadow-silver'],
+          lunaSilver,
+        ),
+        entryFromTheme(
+          'luna-dark',
+          ['luna:dark', 'luna-blue-dark', 'luna:blue:dark', 'meadow:dark', 'meadow-azure:dark'],
+          luna,
+          { appearance: 'dark' },
+        ),
+        entryFromPreset('luna-olive-dark', ['luna:olive:dark', 'meadow-olive:dark'], lunaOlive, {
+          appearance: 'dark',
+        }),
+        entryFromPreset(
+          'luna-silver-dark',
+          ['luna:silver:dark', 'meadow-silver:dark'],
+          lunaSilver,
+          { appearance: 'dark' },
+        ),
       ],
     },
     {
       family: 'metro',
       entries: [
-        entryFromTheme('metro-dark', ['metro', 'metro:dark'], metro, { appearance: 'dark' }),
-        entryFromTheme('metro-light', ['metro:light'], metro, { appearance: 'light' }),
-      ],
-    },
-    {
-      family: 'heroui',
-      entries: [
-        entryFromTheme('heroui-light', ['heroui', 'heroui:light'], heroui, { appearance: 'light' }),
-        entryFromTheme('heroui-dark', ['heroui:dark'], heroui, { appearance: 'dark' }),
-      ],
-    },
-    {
-      family: 'shadcn',
-      entries: [
-        entryFromTheme('shadcn-light', ['shadcn', 'shadcn:light'], shadcn, { appearance: 'light' }),
-        entryFromTheme('shadcn-dark', ['shadcn:dark'], shadcn, { appearance: 'dark' }),
-        entryFromTheme('shadcn-slate-dark', ['shadcn:slate:dark'], shadcn, {
-          palette: 'slate',
+        entryFromTheme('metro-dark', ['metro', 'metro:dark', 'mosaic', 'mosaic:dark'], metro, {
           appearance: 'dark',
         }),
-        entryFromTheme('shadcn-stone-light', ['shadcn:stone:light'], shadcn, {
-          palette: 'stone',
+        entryFromTheme('metro-light', ['metro:light', 'mosaic:light'], metro, {
           appearance: 'light',
         }),
+      ],
+    },
+    {
+      family: 'silk',
+      entries: [
+        entryFromTheme('silk-light', ['silk', 'silk:light'], silk, { appearance: 'light' }),
+        entryFromTheme('silk-dark', ['silk:dark'], silk, { appearance: 'dark' }),
       ],
     },
   ];

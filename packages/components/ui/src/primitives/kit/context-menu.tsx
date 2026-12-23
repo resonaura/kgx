@@ -13,10 +13,11 @@ import { colorToken, corners, insets, px } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box } from '../elements.js';
 import { useMenuMetrics } from './picker/metrics.js';
 import { MenuCardRows, type MenuEntry } from './menu.js';
-import { createSpring } from './spring.js';
+import { themedEntranceTransform, useThemedPresence } from './popup/motion.js';
 
 export interface ContextMenuProps {
   readonly id?: string;
@@ -40,11 +41,12 @@ export function ContextMenu({
   children,
 }: ContextMenuProps): React.ReactElement {
   const ctx = useKgxUi();
+  const retro = useRetroLook();
   const { radius, row } = useMenuMetrics();
   const skin = useSkin(menuContract.name);
   const [open, setOpen] = React.useState(false);
   const [point, setPoint] = React.useState({ x: 80, y: 80 });
-  const [morph, setMorph] = React.useState(0);
+  const { progress: morph, profile } = useThemedPresence(open, ctx.viewport.reducedMotion);
   const holdTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartRef = React.useRef({ x: 0, y: 0 });
   const lastPointerRef = React.useRef({ x: 120, y: 120 });
@@ -62,24 +64,12 @@ export function ContextMenu({
     updateOpen(true);
   };
   React.useEffect(() => {
-    if (!open) {
-      setMorph(0);
-      return undefined;
-    }
-    const spring = createSpring(
-      0,
-      600,
-      46,
-      (v) => setMorph(Number(Math.max(0, Math.min(1, v)).toFixed(3))),
-      () => ctx.viewport.reducedMotion,
-    );
-    spring.set(1);
+    if (!open) return undefined;
     const unsub = ctx.host.subscribeEscape?.(() => updateOpen(false));
     return () => {
-      spring.stop();
       unsub?.();
     };
-  }, [ctx.host, ctx.viewport.reducedMotion, open, updateOpen]);
+  }, [ctx.host, open, updateOpen]);
 
   const cancelTouchHold = () => {
     if (holdTimerRef.current !== null) {
@@ -93,27 +83,40 @@ export function ContextMenu({
     <MenuLayer
       point={point}
       onOpenChange={updateOpen}
-      style={skin.style(
-        'surface',
-        {
-          layout: {
-            padding: insets(0),
-            maxHeight: px(Math.max(row, ctx.viewport.height - 16)),
-            overflow: 'auto',
-          },
-          material: createGlassSurfaceMaterial(ctx.theme, {
-            variant: 'menu',
-            rimPreset: 'none',
-            reducedTransparency: ctx.viewport.reducedTransparency,
-          }),
-          corners: corners(radius, 'superellipse', 1.4),
-          border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-          shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
-          opacity: morph,
-          transform: { scale: Number((0.86 + 0.14 * morph).toFixed(3)) },
-        },
-        ['overlay', 'surface'],
-      )}
+      style={
+        retro
+          ? {
+              layout: {
+                padding: insets(0),
+                maxHeight: px(Math.max(row, ctx.viewport.height - 16)),
+                overflow: 'auto',
+              },
+              ...retro.menuSurface,
+              opacity: profile?.mode === 'instant' ? 1 : morph,
+              transform: themedEntranceTransform(morph, profile, 0.86),
+            }
+          : skin.style(
+              'surface',
+              {
+                layout: {
+                  padding: insets(0),
+                  maxHeight: px(Math.max(row, ctx.viewport.height - 16)),
+                  overflow: 'auto',
+                },
+                material: createGlassSurfaceMaterial(ctx.theme, {
+                  variant: 'menu',
+                  rimPreset: 'none',
+                  reducedTransparency: ctx.viewport.reducedTransparency,
+                }),
+                corners: corners(radius, 'superellipse', 1.4),
+                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
+                opacity: morph,
+                transform: { scale: Number((0.86 + 0.14 * morph).toFixed(3)) },
+              },
+              ['overlay', 'surface'],
+            )
+      }
     >
       <MenuCardRows
         items={items}
@@ -124,7 +127,7 @@ export function ContextMenu({
           item.onSelect?.();
         }}
       />
-      {!ctx.viewport.reducedTransparency && (
+      {!retro && !ctx.viewport.reducedTransparency && (
         <SkinRim skin={skin} preset="panel" radiusPx={radius} opacity={0.68} />
       )}
     </MenuLayer>

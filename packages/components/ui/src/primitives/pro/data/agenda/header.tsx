@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { insets, type UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../../../styles/sheet.js';
+import { useRetroLook } from '../../../../tokens/retro.js';
 import { Heading, Row } from '../../../elements.js';
 import { KgxIcon } from '../../../icons/lucide.js';
 import { Button } from '../../../kit/button.js';
@@ -19,6 +20,7 @@ export function AgendaHeader({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const retro = useRetroLook();
   const compact = ag?.isCompact ?? false;
   return (
     <Row
@@ -29,11 +31,17 @@ export function AgendaHeader({
       className={className}
       dataAttrs={{ slot: 'agenda-header' }}
       style={composeStyles(
-        {
-          layout: {
-            padding: compact ? insets(12, 12, 4, 12) : insets(16, 16, 4, 16),
-          },
-        },
+        retro
+          ? {
+              layout: { padding: compact ? insets(6, 10) : insets(8, 12) },
+              ...retro.headerBar,
+              typography: { color: retro.headerTextColor },
+            }
+          : {
+              layout: {
+                padding: compact ? insets(12, 12, 4, 12) : insets(16, 16, 4, 16),
+              },
+            },
         style,
       )}
     >
@@ -52,21 +60,35 @@ export function AgendaHeading({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const retro = useRetroLook();
   const d = ag?.date ?? today();
   const label = ag?.heading ?? formatMonthHeading(d.year, d.month, ag?.locale);
   const compact = ag?.isCompact ?? false;
   return (
     <Heading
       level={2}
-      size={compact ? 14 : 20}
-      weight={500}
-      tone="primary"
+      size={compact ? 14 : retro?.kind === 'classic' ? 14 : 20}
+      weight={
+        retro?.kind === 'classic'
+          ? 700
+          : retro?.kind === 'metro' || retro?.kind === 'acryl'
+            ? 400
+            : retro?.kind === 'fluent'
+              ? 600
+              : 500
+      }
       className={className}
       dataAttrs={{ slot: 'agenda-heading' }}
       style={composeStyles(
         {
           layout: { flexGrow: 1 },
-          typography: { tabularNums: true },
+          typography: {
+            tabularNums: true,
+            ...(retro ? { color: retro.headerTextColor } : {}),
+            ...(retro?.kind === 'metro' || retro?.kind === 'acryl' || retro?.kind === 'fluent'
+              ? { fontFamily: 'display' }
+              : {}),
+          },
         },
         style,
       )}

@@ -12,6 +12,7 @@ import {
 } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Grid, Pressable, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { CalendarContext } from './calendar-context.js';
@@ -28,6 +29,7 @@ export function CalendarYearPickerTrigger({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const cal = React.useContext(CalendarContext);
+  const retro = useRetroLook();
   return (
     <Pressable
       ariaExpanded={cal?.yearPickerOpen}
@@ -42,10 +44,10 @@ export function CalendarYearPickerTrigger({
             direction: 'row',
             alignItems: 'center',
             gap: px(4),
-            padding: insets(4, 8),
+            padding: insets(retro?.kind === 'classic' ? 2 : 4, 8),
           },
           material: new SolidMaterial(transparentColor),
-          corners: corners(8),
+          corners: corners(retro ? retro.radii.control : 8),
           border: { width: 0, style: 'none', color: transparentColor },
           cursor: 'pointer',
           states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
@@ -76,16 +78,27 @@ export function CalendarYearPickerTriggerIndicator({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const cal = React.useContext(CalendarContext);
+  const retro = useRetroLook();
   return (
     <Box
       ariaHidden
       className={className}
       style={composeStyles(
-        { transform: cal?.yearPickerOpen ? { rotateDeg: 180 } : undefined, transitionMs: 140 },
+        {
+          transform: cal?.yearPickerOpen ? { rotateDeg: 180 } : undefined,
+          transitionMs: retro ? retro.motion.transitionMs : 140,
+        },
         style,
       )}
     >
-      {children ?? <KgxIcon name="chevron-down" size={13} strokeWidth={1.8} />}
+      {children ?? (
+        <KgxIcon
+          name="chevron-down"
+          size={13}
+          strokeWidth={1.8}
+          color={retro ? retro.headerTextColor : undefined}
+        />
+      )}
     </Box>
   );
 }

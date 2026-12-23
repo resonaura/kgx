@@ -97,10 +97,10 @@ describe('extended kit under KGX themes', () => {
   });
 
   it('Classic bevels wells and panels and selects in navy', () => {
-    for (const name of ['progress', 'stepper', 'select-closed', 'slider', 'segmented']) {
+    for (const name of ['progress', 'stepper', 'select-closed', 'slider', 'segmented', 'sidebar']) {
       expect(render(name, classic, 'light'), name).toContain(SUNKEN);
     }
-    for (const name of ['sidebar', 'toolbar-group', 'sheet', 'menu-open', 'select-open']) {
+    for (const name of ['sheet', 'menu-open', 'select-open']) {
       expect(render(name, classic, 'light'), name).toContain(RAISED);
     }
     for (const name of ['progress', 'sidebar', 'select-open']) {
@@ -158,8 +158,8 @@ describe('input placeholder slot', () => {
     expect(out).toContain('--kgx-placeholder:rgb(9, 8, 7)');
   });
 
-  it('leaves the host default without a binding', () => {
-    expect(render('input-basic', base)).not.toContain('kgx-placeholder');
+  it('leaves the host default without a theme, and binds the placeholder of the base theme', () => {
+    expect(render('input-basic', base)).toContain('data-kgx-placeholder=""');
     expect(renderCase(m, cases['input-basic']!, { mode: 'dark' })).not.toContain('kgx-placeholder');
   });
 });

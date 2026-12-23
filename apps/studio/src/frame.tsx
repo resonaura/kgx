@@ -13,6 +13,7 @@ import {
   KgxUiProvider,
   Text,
   type ControlSize,
+  type WindowChromeSettings,
   type WindowTint,
   type DesignSource,
   type DesignSelection,
@@ -37,6 +38,7 @@ export interface WasmFrameProps {
   readonly iconOptions?: IconPackOptions;
   readonly controlSize?: ControlSize;
   readonly windowTint?: WindowTint;
+  readonly windowChrome?: WindowChromeSettings;
   readonly caret?: CaretStyleSpec;
   readonly router?: KgxRouter;
   readonly children: ReactNode;
@@ -75,6 +77,7 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
         iconOptions={provider.iconOptions}
         controlSize={provider.controlSize}
         windowTint={provider.windowTint}
+        windowChrome={provider.windowChrome}
         caret={provider.caret}
         router={provider.router}
       >
@@ -94,6 +97,7 @@ export function WasmFrame({ active, children, ...provider }: WasmFrameProps) {
     provider.iconOptions,
     provider.controlSize,
     provider.windowTint,
+    provider.windowChrome,
     provider.caret,
     provider.router,
   ]);

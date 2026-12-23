@@ -36,6 +36,7 @@ import { RouterProvider } from '../router/context.js';
 import { resolveDesign, type DesignSelection, type DesignState } from '../design/resolve.js';
 import { resolveCaretStyleSetting, resolveSelectionColorSetting } from '../design/caret.js';
 import { tintWindowTheme } from '../tokens/window.js';
+import type { WindowChromeSettings } from '../tokens/chrome.js';
 import type { ControlSize } from '../tokens/controls.js';
 import type { HapticPort } from '../controls/haptics.js';
 import type { SkeletonAnimationType } from './feedback/skeleton.js';
@@ -92,6 +93,8 @@ export interface KgxUiContextValue extends RenderContext, Partial<UiContextExten
   readonly portal?: PortalPort;
   /** Override automatic sizing of switches, sliders and pickers. */
   readonly controlSize?: ControlSize;
+  /** Optional global window chrome customization (button style, traffic light look, placement). */
+  readonly windowChrome?: WindowChromeSettings;
   readonly haptics?: HapticPort;
   readonly domRenderer: ReactDomRenderer;
   readonly nativeRenderer: NativeSceneGraphRenderer;
@@ -222,6 +225,7 @@ export function KgxUiProvider({
   selectionColor,
   overscroll: ownOverscroll,
   controlSize,
+  windowChrome,
   haptics,
   customShaders,
   iconPack,
@@ -397,6 +401,7 @@ export function KgxUiProvider({
       contentHost,
       portal: overWindow(portal ?? contentHost.portal),
       controlSize,
+      windowChrome,
       haptics,
       domRenderer: DOM_RENDERER,
       nativeRenderer: NATIVE_RENDERER,
@@ -419,6 +424,7 @@ export function KgxUiProvider({
     portal,
     extensions,
     controlSize,
+    windowChrome,
     haptics,
   ]);
 

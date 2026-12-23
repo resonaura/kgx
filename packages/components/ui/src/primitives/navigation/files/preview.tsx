@@ -13,6 +13,7 @@ import {
 import { Box, Pressable, Row, ScrollView, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { normalizeSystemIcon } from '../../layout/style-context.js';
+import { readToken } from '@kgx/theme';
 import { FolderIcon } from './folder.js';
 import { useKgxUi } from '../../context.js';
 import { resolveWindowColors } from '../../../tokens/window.js';
@@ -142,7 +143,8 @@ export function FileIcon({
   readonly size: number;
   readonly selected?: boolean;
 }) {
-  const { theme } = useKgxUi();
+  const { theme, design } = useKgxUi();
+  const desktop = design && readToken(design.resolved.tokens, 'desktop.folder');
   const colors = resolveWindowColors(theme);
   const tint = folderTint(item) ?? (selected ? colors.selectedIcon : colors.folder);
   const ink = selected ? buttonInk(colors.selection, theme) : colorToken('textSecondary');
@@ -169,7 +171,11 @@ export function FileIcon({
         />
       );
     return (
-      <FolderIcon size={size} color={tint} filled={(item.childCount ?? item.children.length) > 0}>
+      <FolderIcon
+        size={size}
+        color={desktop ? folderTint(item) : tint}
+        filled={(item.childCount ?? item.children.length) > 0}
+      >
         {badgeNode}
       </FolderIcon>
     );

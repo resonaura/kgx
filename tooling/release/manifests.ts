@@ -19,8 +19,6 @@ import { join } from 'node:path';
 
 export const REGISTRY = 'https://npm.rsnra.com/';
 const ROOT = new URL('../../', import.meta.url).pathname;
-/** Themes being removed (K6.1): never published. */
-const EXCLUDED = new Set(['@kgx/theme-shadcn', '@kgx/theme-heroui']);
 
 interface Conditions {
   [condition: string]: string | Conditions;
@@ -112,7 +110,6 @@ function main(argv: readonly string[]): number {
   for (const dir of packageDirs()) {
     const file = join(dir, 'package.json');
     const manifest = JSON.parse(readFileSync(file, 'utf8')) as Manifest;
-    if (EXCLUDED.has(manifest.name)) continue;
     if (arg === '--check') {
       if (manifest.private || manifest.publishConfig?.registry !== REGISTRY) {
         console.error(`${manifest.name}: not publishable (${dir})`);

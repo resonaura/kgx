@@ -4,6 +4,7 @@ import { colorToken, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir
 import { layerSurface } from '../../styles/feedback.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Heading } from '../elements.js';
 import { KgxPopover } from '../feedback.js';
 import { useControllable } from '../kit/controllable.js';
@@ -136,15 +137,18 @@ export function PopoverContent({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const { theme } = useKgxUi();
+  const retro = useRetroLook();
   return (
     <Box
       className={className}
       dataKind="popover-content"
       style={composeStyles(
-        {
-          layout: { padding: insets(10), minWidth: px(180) },
-          ...layerSurface(theme),
-        },
+        retro
+          ? {
+              layout: { padding: insets(retro.kind === 'classic' ? 6 : 10), minWidth: px(180) },
+              ...retro.panelSurface,
+            }
+          : { layout: { padding: insets(10), minWidth: px(180) }, ...layerSurface(theme) },
         style,
       )}
     >

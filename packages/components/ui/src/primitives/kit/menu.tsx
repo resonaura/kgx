@@ -9,19 +9,21 @@ import { useMenuMetrics } from './picker/metrics.js';
 import * as React from 'react';
 import { menuContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, pct, px, transparentColor } from '@kgx/ir';
+import { colorToken, corners, insets, px, transparentColor } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
-import type { HostKeyEvent, HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
+import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Divider, Pressable, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { KgxPopover } from '../feedback.js';
 import { Button } from './button.js';
 import { nowMs, useControllable } from './controllable.js';
-import { createSpring } from './spring.js';
+import { themedEntranceTransform, useThemedPresence } from './popup/motion.js';
+import { menuPullHandlers, menuRowBase } from './popup/menu.js';
 
 export interface MenuActionItem {
   readonly type?: 'item';
@@ -59,9 +61,6 @@ const isActionEntry = (entry: MenuEntry | undefined): entry is MenuActionItem =>
   entry.type !== 'custom' &&
   entry.type !== 'label';
 
-const pullResistance = (delta: number): number =>
-  Math.sign(delta) * 7 * (1 - Math.exp((-Math.abs(delta) * 0.12) / 7));
-
 export function MenuCardRows({
   items: rootItems,
   ariaLabel,
@@ -85,25 +84,18 @@ export function MenuCardRows({
       node.focus({ preventScroll: true });
   }, []);
   const skin = useSkin(menuContract.name);
+  const retro = useRetroLook();
   const [activeIndex, setActiveIndex] = React.useState<number>(-1);
   const pullLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
   const dragRef = React.useRef<{ id: number; x: number; y: number } | null>(null);
   const typedRef = React.useRef({ buf: '', at: -Infinity });
-
-  const enabledIndices = React.useMemo(() => {
-    const out: number[] = [];
-    items.forEach((it, i) => {
-      if (isActionEntry(it) && !it.disabled) out.push(i);
-    });
-    return out;
-  }, [items]);
-
+  const enabledIndices = React.useMemo(
+    () => items.flatMap((it, i) => (isActionEntry(it) && !it.disabled ? [i] : [])),
+    [items],
+  );
   const choose = (item: MenuActionItem) => {
     if (item.disabled) return;
-    if (!item.submenu?.length) {
-      onChoose(item);
-      return;
-    }
+    if (!item.submenu?.length) return onChoose(item);
     setParents([...parents, item]);
     setActiveIndex(-1);
   };
@@ -184,37 +176,14 @@ export function MenuCardRows({
       motionLayer={{ x: 0, y: 0, scale: 1 }}
       motionLayerRef={pullLayerRef}
       onKeyDown={handleKeyDown}
-      onPointerDownEvent={(ev: HostSurfacePointerEvent) => {
-        if (ev.button !== 0) return;
-        dragRef.current = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
-        pullLayerRef.current?.set({ scale: 1.02 });
-      }}
-      onPointerMoveEvent={(ev: HostSurfacePointerEvent) => {
-        const g = dragRef.current;
-        if (!g || ev.pointerId !== g.id) return;
-        pullLayerRef.current?.set({
-          x: Number(pullResistance(ev.clientX - g.x).toFixed(2)),
-          y: Number(pullResistance(ev.clientY - g.y).toFixed(2)),
-          scale: 1.02,
-        });
-      }}
-      onPointerUpEvent={() => {
-        dragRef.current = null;
-        pullLayerRef.current?.set({ x: 0, y: 0, scale: 1 });
-        pullLayerRef.current?.settle?.();
-      }}
-      onPointerCancel={() => {
-        dragRef.current = null;
-        pullLayerRef.current?.set({ x: 0, y: 0, scale: 1 });
-        pullLayerRef.current?.settle?.();
-      }}
+      {...menuPullHandlers(Boolean(retro), pullLayerRef, dragRef)}
       style={{
         layout: {
           position: 'relative',
           display: 'flex',
           direction: 'column',
           minWidth: px(width),
-          padding: insets(6),
+          padding: insets(retro ? 2 : 6),
         },
         selectNone: true,
       }}
@@ -248,10 +217,14 @@ export function MenuCardRows({
           return (
             <Divider
               key={`sep-${idx}`}
-              style={skin.style('separator', {
-                layout: { margin: insets(6, 10) },
-                material: new SolidMaterial(colorToken('separator')),
-              })}
+              style={
+                retro
+                  ? composeStyles({ layout: { margin: insets(3, 2) } }, retro.menuSeparator)
+                  : skin.style('separator', {
+                      layout: { margin: insets(6, 10) },
+                      material: new SolidMaterial(colorToken('separator')),
+                    })
+              }
             />
           );
         }
@@ -265,6 +238,12 @@ export function MenuCardRows({
           );
         }
         const highlighted = activeIndex === idx;
+        const retroInk = retro
+          ? ((highlighted ? retro.menuItemActive.typography?.color : undefined) ??
+            retro.menuItem.typography?.color ??
+            colorToken('textPrimary'))
+          : undefined;
+        const retroSize = retro?.menuItem.typography?.size ?? (compact ? 13.5 : 14);
         return (
           <Pressable
             key={`item-${idx}`}
@@ -281,37 +260,40 @@ export function MenuCardRows({
             onActivate={() => {
               choose(item);
             }}
-            style={skin
-              .with({
-                tone: item.destructive ? 'critical' : 'neutral',
-                state: highlighted ? 'active' : 'idle',
-              })
-              .style('item', {
-                layout: {
-                  display: 'flex',
-                  direction: 'row',
-                  alignItems: 'center',
-                  gap: px(compact ? 6 : 10),
-                  width: pct(100),
-                  minHeight: px(row),
-                  padding: compact ? insets(2, 10, 2, checkColumn ? 4 : 10) : insets(6, 12),
-                },
-                material: new SolidMaterial(
-                  highlighted
-                    ? colorToken(compact ? 'accent' : 'selectionHighlight')
-                    : transparentColor,
-                ),
-                corners: corners(compact ? 7 : 14, 'superellipse', 1.4),
-                border: { width: 0, style: 'none', color: transparentColor },
-                typography: {
-                  size: 14,
-                  weight: 500,
-                  color: item.destructive ? colorToken('critical') : colorToken('textPrimary'),
-                },
-                opacity: item.disabled ? 0.38 : 1,
-                cursor: item.disabled ? 'default' : 'pointer',
-                transitionMs: 90,
-              })}
+            style={
+              retro
+                ? composeStyles(
+                    {
+                      ...menuRowBase(true, row, checkColumn, item.disabled),
+                      material: new SolidMaterial(transparentColor),
+                    },
+                    composeStyles(retro.menuItem, highlighted ? retro.menuItemActive : undefined),
+                  )
+                : skin
+                    .with({
+                      tone: item.destructive ? 'critical' : 'neutral',
+                      state: highlighted ? 'active' : 'idle',
+                    })
+                    .style('item', {
+                      ...menuRowBase(compact, row, checkColumn, item.disabled),
+                      material: new SolidMaterial(
+                        highlighted
+                          ? colorToken(compact ? 'accent' : 'selectionHighlight')
+                          : transparentColor,
+                      ),
+                      corners: corners(compact ? 7 : 14, 'superellipse', 1.4),
+                      border: { width: 0, style: 'none', color: transparentColor },
+                      typography: {
+                        size: 14,
+                        weight: 500,
+                        color: item.destructive
+                          ? colorToken('critical')
+                          : colorToken('textPrimary'),
+                      },
+                      opacity: item.disabled ? 0.38 : 1,
+                      transitionMs: 90,
+                    })
+            }
           >
             {(hasIcons || item.icon != null) && (
               <Box
@@ -332,7 +314,10 @@ export function MenuCardRows({
                     name="check"
                     size={13}
                     strokeWidth={3}
-                    color={highlighted && compact ? colorToken('accentForeground') : undefined}
+                    color={
+                      retroInk ??
+                      (highlighted && compact ? colorToken('accentForeground') : undefined)
+                    }
                   />
                 ) : (
                   item.icon
@@ -341,16 +326,20 @@ export function MenuCardRows({
             )}
             {typeof item.label === 'string' || typeof item.label === 'number' ? (
               <Text
-                size={compact ? 13.5 : 14}
-                weight={500}
+                size={retro ? retroSize : compact ? 13.5 : 14}
+                weight={retro ? (retro.menuItem.typography?.weight ?? 400) : 500}
                 tone={item.destructive ? 'critical' : 'primary'}
                 style={{
                   pointerEvents: 'none',
                   typography: {
-                    color:
-                      highlighted && compact
+                    color: item.destructive
+                      ? highlighted && retro?.kind === 'classic'
                         ? colorToken('accentForeground')
-                        : colorToken(item.destructive ? 'critical' : 'textPrimary'),
+                        : colorToken('critical')
+                      : (retroInk ??
+                        (highlighted && compact
+                          ? colorToken('accentForeground')
+                          : colorToken('textPrimary'))),
                   },
                 }}
               >
@@ -366,10 +355,19 @@ export function MenuCardRows({
                   <KgxIcon
                     name="chevron-right"
                     size={13}
-                    color={highlighted && compact ? colorToken('accentForeground') : undefined}
+                    color={
+                      retroInk ??
+                      (highlighted && compact ? colorToken('accentForeground') : undefined)
+                    }
                   />
                 ) : (
-                  <Text size={13} tone="secondary">
+                  <Text
+                    size={retro ? Math.max(11, retroSize - 1) : 13}
+                    tone="secondary"
+                    style={
+                      retroInk && highlighted ? { typography: { color: retroInk } } : undefined
+                    }
+                  >
                     {item.shortcut}
                   </Text>
                 )}
@@ -411,27 +409,10 @@ export function ActionMenu({
 }: ActionMenuProps): React.ReactElement {
   const ctx = useKgxUi();
   const skin = useSkin(menuContract.name);
+  const retro = useRetroLook();
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
-  const [morph, setMorph] = React.useState(0);
   const { radius } = useMenuMetrics();
-  const reducedRef = React.useRef(ctx.viewport.reducedMotion);
-  reducedRef.current = ctx.viewport.reducedMotion;
-
-  React.useEffect(() => {
-    if (!open) {
-      setMorph(0);
-      return undefined;
-    }
-    const spring = createSpring(
-      0,
-      600,
-      46,
-      (v) => setMorph(Number(Math.max(0, Math.min(1, v)).toFixed(3))),
-      () => reducedRef.current,
-    );
-    spring.set(1);
-    return () => spring.stop();
-  }, [open]);
+  const { progress: morph, profile } = useThemedPresence(open, ctx.viewport.reducedMotion);
 
   const defaultIcon = <KgxIcon name="more-horizontal" size={16} strokeWidth={1.8} />;
 
@@ -456,23 +437,30 @@ export function ActionMenu({
         )
       }
       style={composeStyles(
-        skin.style(
-          'surface',
-          {
-            layout: { padding: insets(0), overflow: 'hidden' },
-            material: createGlassSurfaceMaterial(ctx.theme, {
-              variant: 'menu',
-              rimPreset: 'none',
-              reducedTransparency: ctx.viewport.reducedTransparency,
-            }),
-            corners: corners(radius, 'superellipse', 1.4),
-            border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-            shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
-            opacity: morph,
-            transform: { scale: Number((0.78 + 0.22 * morph).toFixed(3)) },
-          },
-          ['overlay', 'surface'],
-        ),
+        retro
+          ? {
+              layout: { padding: insets(0), overflow: 'hidden' },
+              ...retro.menuSurface,
+              opacity: profile?.mode === 'instant' ? 1 : morph,
+              transform: themedEntranceTransform(morph, profile, 0.78),
+            }
+          : skin.style(
+              'surface',
+              {
+                layout: { padding: insets(0), overflow: 'hidden' },
+                material: createGlassSurfaceMaterial(ctx.theme, {
+                  variant: 'menu',
+                  rimPreset: 'none',
+                  reducedTransparency: ctx.viewport.reducedTransparency,
+                }),
+                corners: corners(radius, 'superellipse', 1.4),
+                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
+                opacity: morph,
+                transform: { scale: Number((0.78 + 0.22 * morph).toFixed(3)) },
+              },
+              ['overlay', 'surface'],
+            ),
         style,
       )}
     >
@@ -486,7 +474,7 @@ export function ActionMenu({
             item.onSelect?.();
           }}
         />
-        {!ctx.viewport.reducedTransparency && (
+        {!retro && !ctx.viewport.reducedTransparency && (
           <SkinRim skin={skin} preset="panel" radiusPx={radius} opacity={0.68} />
         )}
       </Box>

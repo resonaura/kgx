@@ -5,10 +5,10 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 852; usable from other languages: 828.
-- Props, events and slots: 6202 cross; 260 are TypeScript-only.
+- Components: 864; usable from other languages: 840.
+- Props, events and slots: 6320 cross; 266 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
-- Named types: 301.
+- Named types: 305.
 
 ## TypeScript-only components
 
@@ -259,6 +259,12 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | RangeCalendar | `onFocusChange` | the argument date is an instance of the class CalendarDate |
 | RangeCalendar | `isDateUnavailable` | a function that returns a value |
 | RangeCalendarCell | `date` | an instance of the class CalendarDate |
+| RemoteButton | `icon` | a function that returns a value |
+| RemoteScope | `scopeRef` | a React Ref |
+| RemoteScope | `onLeave` | a function that returns a value |
+| RemoteShell | `onBack` | a function that returns a value |
+| RemoteStepper | `format` | a function that returns a value |
+| RemoteTile | `icon` | a function that returns a value |
 | RouterProvider | `router` | an instance of the class KgxRouter |
 | Row | `motionLayerRef` | a React Ref |
 | Row | `boxRef` | a React Ref |

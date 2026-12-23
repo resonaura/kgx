@@ -16,6 +16,10 @@ import { useKgxUi } from '../context.js';
 import { Box, Heading, Row, ScrollView, Stack } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { GlassRim } from '../glass-rim.js';
+import { windowContract } from '@kgx/contracts';
+import { useSkin } from '../../design/skin.js';
+import { resolveWindowChrome } from '../../tokens/chrome.js';
+import { WindowTitleBar } from '../navigation/window.js';
 import { designDialog, dialogTitleStyle } from '../../design/dialog.js';
 import { DecorationLayer } from '../../design/layer.js';
 import { useModalSpringPresence } from './alert.js';
@@ -220,6 +224,7 @@ function ModalRoot({
   children,
 }: ModalProps): React.ReactElement | null {
   const ctx = useKgxUi();
+  const windowSkin = useSkin(windowContract.name);
   const autoId = React.useId();
   const baseId = id ?? autoId;
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
@@ -237,9 +242,22 @@ function ModalRoot({
   const customFooter = list.find((n) => isPart(n, ModalFooter));
   const customBody = list.find((n) => isPart(n, ModalBody));
 
+  const windowChromeResolved = resolveWindowChrome(
+    ctx.windowChrome,
+    windowSkin.kind('controls') === 'skin',
+  );
+  const useWindowTitleBar =
+    windowChromeResolved.useSkinControls || ctx.windowChrome?.buttons === 'classic';
   const header =
     customHeader ??
-    (title != null || closeButton || action != null ? (
+    (useWindowTitleBar && (title != null || closeButton || action != null) ? (
+      <WindowTitleBar
+        title={title}
+        titleId={baseId + '-title'}
+        actions={action}
+        controls={closeButton ? { closeOnly: true, onClose: () => setOpen(false) } : undefined}
+      />
+    ) : title != null || closeButton || action != null ? (
       <ModalHeader>
         {action != null && closeButton ? <ModalClose /> : null}
         {title != null ? <ModalTitle>{title}</ModalTitle> : <Box />}

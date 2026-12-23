@@ -188,6 +188,7 @@ export function SegmentsEngine<T extends string = string>({
     onPointerCancel: rail.onPointerCancel,
   };
 
+  const trackCorners = skin.style('track', {}).corners ?? corners(999, 'round');
   const choices = (
     <>
       {rail.shown && (
@@ -362,7 +363,7 @@ export function SegmentsEngine<T extends string = string>({
             contain: 'layout style',
             ...(railed ? { width: pct(100) } : {}),
           },
-          corners: corners(999, 'round'),
+          corners: trackCorners,
           selectNone: true,
         },
         style,

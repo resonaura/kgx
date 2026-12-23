@@ -3,6 +3,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Text } from '../elements.js';
 import { useControllable } from '../kit/controllable.js';
 
@@ -186,6 +187,7 @@ export function TooltipContent({
   children,
 }: TooltipContentProps): React.ReactElement | null {
   const { theme } = useKgxUi();
+  const retro = useRetroLook();
   const tip = React.useContext(TooltipContext);
   if (!tip?.isOpen || tip.isDisabled) return null;
   const placement = explicitPlacement ?? tip.placement;
@@ -210,30 +212,46 @@ export function TooltipContent({
       onPointerEnter={() => tip.openSoon()}
       onPointerLeave={() => tip.closeSoon()}
       style={composeStyles(
-        {
-          layout: {
-            ...posStyle,
-            display: 'inline-flex',
-            direction: 'column',
-            alignItems: 'center',
-            padding: insets(6, 10),
-            maxWidth: px(280),
-          },
-          material: new SolidMaterial(colorToken('surfaceElevated')),
-          corners: corners(Math.min(10, theme.palette.radii.control)),
-          border: { width: 1, style: 'solid', color: colorToken('border') },
-          typography: {
-            size: 12,
-            weight: 500,
-            color: colorToken('textPrimary'),
-            whiteSpace: 'nowrap',
-          },
-        },
+        retro
+          ? {
+              layout: {
+                ...posStyle,
+                display: 'inline-flex',
+                direction: 'column',
+                alignItems: 'center',
+                padding: insets(retro.kind === 'classic' ? 3 : 5, 8),
+                maxWidth: px(280),
+              },
+              ...retro.tooltipSurface,
+            }
+          : {
+              layout: {
+                ...posStyle,
+                display: 'inline-flex',
+                direction: 'column',
+                alignItems: 'center',
+                padding: insets(6, 10),
+                maxWidth: px(280),
+              },
+              material: new SolidMaterial(colorToken('surfaceElevated')),
+              corners: corners(Math.min(10, theme.palette.radii.control)),
+              border: { width: 1, style: 'solid', color: colorToken('border') },
+              typography: {
+                size: 12,
+                weight: 500,
+                color: colorToken('textPrimary'),
+                whiteSpace: 'nowrap',
+              },
+            },
         style,
       )}
     >
       {typeof children === 'string' || typeof children === 'number' ? (
-        <Text size={12} weight={500} tone="primary">
+        <Text
+          size={retro?.kind === 'classic' ? 11 : 12}
+          weight={retro ? 400 : 500}
+          style={retro ? { typography: { color: retro.tooltipTextColor } } : undefined}
+        >
           {children}
         </Text>
       ) : (

@@ -119,3 +119,55 @@ export function resolveWindowChromeSafeArea(
     bottomInsetPx: safeBottom,
   };
 }
+
+/**
+ * Global window chrome customization. Every field defaults to `'theme'` / `'glass'` so omitting
+ * `windowChrome` preserves each theme's built-in appearance (including Mizu).
+ */
+export type WindowButtonStyle = 'theme' | 'traffic-lights' | 'classic';
+export type TrafficLightStyle = 'glass' | 'flat' | 'aqua';
+export type WindowButtonPlacement = 'theme' | 'leading' | 'trailing';
+
+export interface WindowChromeSettings {
+  /** Which window caption controls to render. `'theme'` follows the active theme. */
+  readonly buttons?: WindowButtonStyle;
+  /** Visual style for traffic lights: `'glass'` (modern), `'flat'` (classic macOS), or `'aqua'`. */
+  readonly trafficLights?: TrafficLightStyle;
+  /** Side of the titlebar where window buttons appear. `'theme'` follows the resolved style. */
+  readonly placement?: WindowButtonPlacement;
+}
+
+export interface ResolvedWindowChrome {
+  readonly buttons: 'traffic-lights' | 'classic';
+  readonly trafficLights: TrafficLightStyle;
+  readonly leading: boolean;
+  /** True when `classic` buttons should draw the active theme's skinned `window.controls` slot. */
+  readonly useSkinControls: boolean;
+}
+
+export function resolveWindowChrome(
+  settings: WindowChromeSettings | undefined,
+  themeUsesSkinControls: boolean,
+): ResolvedWindowChrome {
+  const buttons: 'traffic-lights' | 'classic' =
+    settings?.buttons === 'traffic-lights'
+      ? 'traffic-lights'
+      : settings?.buttons === 'classic'
+        ? 'classic'
+        : themeUsesSkinControls
+          ? 'classic'
+          : 'traffic-lights';
+  const trafficLights: TrafficLightStyle = settings?.trafficLights ?? 'glass';
+  const leading =
+    settings?.placement === 'leading'
+      ? true
+      : settings?.placement === 'trailing'
+        ? false
+        : buttons === 'traffic-lights';
+  return {
+    buttons,
+    trafficLights,
+    leading,
+    useSkinControls: buttons === 'classic' && themeUsesSkinControls,
+  };
+}

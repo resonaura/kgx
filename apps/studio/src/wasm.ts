@@ -54,32 +54,71 @@ async function boot(frame: HTMLElement): Promise<WasmPreview> {
   };
 }
 
+/** Background tabs can suspend animation frames for minutes. Charge only visible time
+ * and probe once more on resume before reporting a genuine graphics startup timeout. */
+function waitForStartup<T>(probe: () => T | undefined, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let remaining = 10_000;
+    let visibleSince: number | undefined;
+    let frame: number | undefined;
+    function cleanup() {
+      document.removeEventListener('visibilitychange', visibilityChanged);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    }
+    function poll() {
+      frame = undefined;
+      if (visibleSince === undefined) return;
+      try {
+        const result = probe();
+        if (result !== undefined) {
+          cleanup();
+          resolve(result);
+          return;
+        }
+        if (performance.now() - visibleSince >= remaining) throw new Error(message);
+        frame = requestAnimationFrame(poll);
+      } catch (error) {
+        cleanup();
+        reject(error);
+      }
+    }
+    function visibilityChanged() {
+      if (document.visibilityState === 'hidden') {
+        if (visibleSince !== undefined) remaining -= performance.now() - visibleSince;
+        visibleSince = undefined;
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        frame = undefined;
+      } else if (visibleSince === undefined) {
+        visibleSince = performance.now();
+        frame = requestAnimationFrame(poll);
+      }
+    }
+    document.addEventListener('visibilitychange', visibilityChanged);
+    if (document.visibilityState !== 'hidden') {
+      visibleSince = performance.now();
+      poll();
+    }
+  });
+}
+
 /** Wait until async WebGPU/WebGL2 graphics startup finishes and `WEB_WINDOW` is open. */
-async function waitForWindow(
-  renderer: { setWindowTitle(title: string): void },
-  title: string,
-): Promise<void> {
-  const deadline = performance.now() + 10_000;
-  while (performance.now() < deadline) {
+function waitForWindow(renderer: { setWindowTitle(title: string): void }, title: string) {
+  return waitForStartup(() => {
     try {
       renderer.setWindowTitle(title);
-      return;
+      return true;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       if (!message.includes('window is not ready')) throw error;
-      await new Promise(requestAnimationFrame);
+      return undefined;
     }
-  }
-  throw new Error('The KazumiGX engine window did not become ready.');
+  }, 'The KazumiGX engine window did not become ready.');
 }
 
 /** Find the surviving canvas appended to <body> by the engine once its window has opened. */
-async function engineCanvas(before: ReadonlySet<Element>): Promise<HTMLCanvasElement> {
-  const deadline = performance.now() + 10_000;
-  while (performance.now() < deadline) {
+function engineCanvas(before: ReadonlySet<Element>): Promise<HTMLCanvasElement> {
+  return waitForStartup(() => {
     const canvas = [...document.querySelectorAll('body > canvas')].find((c) => !before.has(c));
-    if (canvas instanceof HTMLCanvasElement) return canvas;
-    await new Promise(requestAnimationFrame);
-  }
-  throw new Error('The KazumiGX engine did not create its canvas.');
+    return canvas instanceof HTMLCanvasElement ? canvas : undefined;
+  }, 'The KazumiGX engine did not create its canvas.');
 }

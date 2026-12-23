@@ -16,6 +16,7 @@ import type { AdaptiveFacts, AdaptiveSource } from '../../adaptive/store.js';
 import type { HapticPort } from '../../controls/haptics.js';
 import type { DesignSelection, DesignSource } from '../../design/resolve.js';
 import type { KgxRouter } from '../../router/router.js';
+import type { WindowChromeSettings } from '../../tokens/chrome.js';
 import type { ControlSize } from '../../tokens/controls.js';
 import type { WindowTint } from '../../tokens/window.js';
 import type { UiContextExtensions } from '../context.js';
@@ -57,6 +58,12 @@ export interface KgxUiProviderProps {
   readonly overscroll?: OverscrollSpec | false;
   /** Override automatic sizing of switches, sliders and pickers. */
   readonly controlSize?: ControlSize;
+  /**
+   * Optional global window chrome customization: button style (`theme` | `traffic-lights` |
+   * `classic`), traffic light look (`glass` | `flat` | `aqua`), and titlebar placement.
+   * Omit to preserve each theme's built-in chrome (including Mizu).
+   */
+  readonly windowChrome?: WindowChromeSettings;
   readonly haptics?: HapticPort;
   readonly customShaders?: readonly ShaderPassDescriptor[];
   /** Built-in icon pack id or custom `IconProvider` for all semantic UI icons inside this tree. */

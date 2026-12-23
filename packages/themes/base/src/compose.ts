@@ -39,6 +39,12 @@ export interface KitLooks {
   readonly fill: SlotBinding;
   /** Raised knobs: slider and switch thumbs, the segmented indicator. */
   readonly knob: SlotBinding;
+  readonly switchTrack?: SlotBinding;
+  readonly switchThumb?: SlotBinding;
+  readonly sliderThumb?: SlotBinding;
+  readonly indicator?: SlotBinding;
+  readonly sidebar?: SlotBinding;
+  readonly rail?: SlotBinding;
   /** The selected tab. Defaults to `knob`. */
   readonly tab?: SlotBinding;
   /** Hoverable rows and stepper buttons. */
@@ -80,11 +86,20 @@ export function composeKit(looks: KitLooks) {
         : {}),
     }),
     ...defineComponentRecipe(switchContract, {
-      slots: { track: looks.trough, thumb: looks.knob, ...off },
+      slots: {
+        track: looks.switchTrack ?? looks.trough,
+        thumb: looks.switchThumb ?? looks.knob,
+        ...off,
+      },
       variantSlots: { state: { on: { track: looks.switchOn ?? looks.fill } } },
     }),
     ...defineComponentRecipe(sliderContract, {
-      slots: { rail: looks.trough, fill: looks.fill, thumb: looks.knob, ...off },
+      slots: {
+        rail: looks.rail ?? looks.trough,
+        fill: looks.fill,
+        thumb: looks.sliderThumb ?? looks.knob,
+        ...off,
+      },
     }),
     ...defineComponentRecipe(progressContract, {
       slots: { track: looks.trough, fill: looks.fill },
@@ -97,7 +112,12 @@ export function composeKit(looks: KitLooks) {
       },
     }),
     ...defineComponentRecipe(segmentedContract, {
-      slots: { track: looks.trough, indicator: looks.knob, segment: looks.item, ...off },
+      slots: {
+        track: looks.trough,
+        indicator: looks.indicator ?? looks.knob,
+        segment: looks.item,
+        ...off,
+      },
     }),
     ...defineComponentRecipe(tabsContract, {
       slots: { track: looks.trough, indicator: tab, segment: looks.item, ...off },
@@ -117,7 +137,12 @@ export function composeKit(looks: KitLooks) {
     }),
     ...defineComponentRecipe(toolbarContract, { slots: { group: looks.bar, ...off } }),
     ...defineComponentRecipe(sidebarContract, {
-      slots: { surface: looks.bar, item: looks.item, separator: looks.separator, ...off },
+      slots: {
+        surface: looks.sidebar ?? looks.bar,
+        item: looks.item,
+        separator: looks.separator,
+        ...off,
+      },
       variantSlots: { state: { active: { item: looks.picked } } },
     }),
     ...defineComponentRecipe(scrollbarContract, {

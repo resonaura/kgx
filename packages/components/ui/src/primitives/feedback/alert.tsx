@@ -13,6 +13,7 @@ import {
 } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Row, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 
@@ -46,6 +47,7 @@ function AlertRoot({
   children,
 }: AlertProps): React.ReactElement {
   const { theme } = useKgxUi();
+  const retro = useRetroLook();
   const tone = STATUS_TOKEN[status];
   const bg =
     status === 'default'
@@ -67,12 +69,52 @@ function AlertRoot({
         dataKind="alert"
         dataAttrs={{ status }}
         style={composeStyles(
-          {
-            layout: { padding: insets(12, 14) },
-            material: new SolidMaterial(bg),
-            corners: corners(theme.palette.radii.card),
-            border: { width: 1, style: 'solid', color: borderColor },
-          },
+          retro
+            ? {
+                layout: { padding: insets(retro.kind === 'classic' ? 8 : 11, 14) },
+                ...retro.panelSurface,
+                ...(retro.kind === 'metro'
+                  ? {
+                      material: new SolidMaterial(bg),
+                      border: {
+                        width: 0,
+                        style: 'solid',
+                        color: colorToken(tone),
+                        sides: { left: { width: 4, color: colorToken(tone) } },
+                      },
+                    }
+                  : retro.kind === 'acryl'
+                    ? {
+                        material: new SolidMaterial(bg),
+                        shadows: [],
+                        corners: corners(0),
+                        border: {
+                          width: 1,
+                          style: 'solid',
+                          color: borderColor,
+                          sides: { left: { width: 2, color: colorToken(tone) } },
+                        },
+                      }
+                    : retro.kind === 'fluent'
+                      ? {
+                          material: new SolidMaterial(bg),
+                          shadows: [],
+                          corners: corners(4),
+                          border: { width: 1, style: 'solid', color: borderColor },
+                        }
+                      : retro.kind === 'classic'
+                        ? {}
+                        : {
+                            material: new SolidMaterial(bg),
+                            border: { width: 1, style: 'solid', color: borderColor },
+                          }),
+              }
+            : {
+                layout: { padding: insets(12, 14) },
+                material: new SolidMaterial(bg),
+                corners: corners(theme.palette.radii.card),
+                border: { width: 1, style: 'solid', color: borderColor },
+              },
           style,
         )}
       >
