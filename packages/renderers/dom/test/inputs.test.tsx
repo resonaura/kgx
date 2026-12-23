@@ -14,7 +14,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import { resolveDomCaretAppearance } from '../src/dom-caret-style.js';
-import { DomTextArea, DomTextInput } from '../src/dom-inputs.js';
+import { DomRangeInput, DomTextArea, DomTextInput } from '../src/dom-inputs.js';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -308,5 +308,52 @@ describe('DOM caret overlay appearance', () => {
     } finally {
       mounted.unmount();
     }
+  });
+});
+
+describe('a slider that is dragged', () => {
+  const drag = () => {
+    const heard: string[] = [];
+    const tell = (name: string) => (value?: number) =>
+      void heard.push(value === undefined ? name : `${name} ${value}`);
+    const props = {
+      min: 0,
+      max: 100,
+      step: 1,
+      value: 40,
+      onPressStart: tell('start'),
+      onPressEnd: tell('end'),
+      onChange: tell('change'),
+      onChangeEnd: tell('settled'),
+    };
+    const mounted = mount(<DomRangeInput props={props} />);
+    const input = mounted.container.querySelector('input');
+    if (!input) throw new Error('No slider');
+    input.getBoundingClientRect = () => new DOMRect(0, 0, 200, 20);
+    const fire = (type: string, clientX: number) =>
+      act(
+        () =>
+          void input.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX }),
+          ),
+      );
+    return { heard, fire, unmount: mounted.unmount };
+  };
+
+  it('settles once, where it is let go', () => {
+    const { heard, fire, unmount } = drag();
+    fire('pointerdown', 100);
+    fire('pointermove', 120);
+    fire('pointerup', 160);
+    expect(heard).toEqual(['start', 'change 50', 'change 60', 'end', 'change 80', 'settled 80']);
+    unmount();
+  });
+
+  it('goes back and settles nothing when the system takes the finger away', () => {
+    const { heard, fire, unmount } = drag();
+    fire('pointerdown', 100);
+    fire('pointercancel', 160);
+    expect(heard).toEqual(['start', 'change 50', 'end', 'change 40']);
+    unmount();
   });
 });

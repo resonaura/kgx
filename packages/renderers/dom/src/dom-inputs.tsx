@@ -437,7 +437,8 @@ export function DomRangeInput({
       onPointerCancel={(event) => {
         if (dragStartRef.current === null) return;
         const previous = dragStartRef.current;
-        finishDrag(event.currentTarget, previous);
+        finishDrag(event.currentTarget);
+        props.onChange?.(previous);
       }}
       onBlur={(event) => {
         if (keyboard.current) {

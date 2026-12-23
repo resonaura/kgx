@@ -11,6 +11,8 @@ import type { HostTextProps, HostHeadingProps } from './typography.js';
 export type { HostTextProps, HostHeadingProps } from './typography.js';
 import type { HostScrollViewProps } from './host-scroll.js';
 export type { HostScrollViewProps } from './host-scroll.js';
+import type { HostRangeInputProps } from './host-range.js';
+export type { HostRangeInputProps } from './host-range.js';
 import type { GlassRimStyle, ShaderRegistry, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
 import type { HostDialogFrameProps } from './dialog.js';
 import type { HostFocusGroupProps } from './focus-group.js';
@@ -208,22 +210,6 @@ export interface HostPressableProps {
   readonly onFocus?: () => void;
   readonly onBlur?: () => void;
   readonly children?: React.ReactNode;
-}
-
-export interface HostRangeInputProps {
-  /** Distance between a rail endpoint and the center of the thumb at that endpoint. */
-  readonly thumbInset?: number;
-  readonly id?: string;
-  readonly value: number;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
-  readonly disabled?: boolean;
-  readonly ariaLabel?: string;
-  readonly onPressStart?: () => void;
-  readonly onPressEnd?: () => void;
-  readonly onChange?: (value: number) => void;
-  readonly onChangeEnd?: (value: number) => void;
 }
 
 export interface HostTextInputProps extends HostPlaceholderProps {
