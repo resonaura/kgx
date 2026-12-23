@@ -9,7 +9,8 @@ group = "dev.kazumigx"
 
 android {
   namespace = "dev.kazumigx.watch"
-  compileSdk = 37
+  // Compose 1.13 asks everything that uses it for this one.
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
   defaultConfig { minSdk = 30 }
   buildFeatures { compose = true }
 }
