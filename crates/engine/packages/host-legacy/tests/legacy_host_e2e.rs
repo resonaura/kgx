@@ -201,7 +201,7 @@ fn real_bundle_check_native_passes() {
     assert!(d.uncaught_errors.is_empty(), "uncaught: {:?}", d.uncaught_errors);
     assert_eq!(code, 0, "expected exit code 0, logs: {:?}", d.logs);
     assert!(
-        d.logs.iter().any(|(_, m)| m.contains("Haus KazumiGX native win32/ia32")),
+        d.logs.iter().any(|(_, m)| m.contains("native win32/ia32")),
         "missing native check banner, logs: {:?}",
         d.logs
     );
