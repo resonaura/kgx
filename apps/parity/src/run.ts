@@ -221,24 +221,25 @@ async function runCondition(
   }
 }
 
-/** A browser magnifies the whole page. A phone makes the text larger, and it has to fit. */
-async function runLarge({ others }: Pages, place: Place): Promise<void> {
-  const mobile = others.find(({ renderer }) => renderer === 'mobile');
-  if (!mobile) return;
-  const { page } = mobile;
-  const result = { ...place, renderer: 'mobile', state: 'large' } as const;
-  await check(result, page, async () => {
-    await page.show(place);
-    const usual = new Set((await page.capture(false)).shown.spilled);
-    await page.show({ ...place, condition: 'large' });
-    const { shown, image } = await page.capture(false);
-    const spilled = shown.spilled.filter((text) => !usual.has(text));
-    if (spilled.length > 0 || options.pictures) {
-      writeFileSync(resolve(out, `${sceneName(result)}.actual.png`), Buffer.from(image, 'base64'));
-      writeFileSync(resolve(out, `${sceneName(result)}.words.txt`), `${spilled.join('\n')}\n`);
-    }
-    return { pixels: 0, height: 0, text: 0, semantics: spilled.length };
-  });
+/** A person makes the text larger, on a phone or in a browser, and it has to fit. */
+async function runLarge({ dom, others }: Pages, place: Place): Promise<void> {
+  const mobile = others.filter(({ renderer }) => renderer === 'mobile');
+  for (const { renderer, page } of [{ renderer: 'dom' as const, page: dom }, ...mobile]) {
+    const result = { ...place, renderer, state: 'large' } as const;
+    await check(result, page, async () => {
+      await page.show(place);
+      const usual = new Set((await page.capture(false)).shown.spilled);
+      await page.show({ ...place, condition: 'large' });
+      const { shown, image } = await page.capture(false);
+      const spilled = shown.spilled.filter((text) => !usual.has(text));
+      if (spilled.length > 0 || options.pictures) {
+        const file = resolve(out, sceneName(result));
+        writeFileSync(`${file}.actual.png`, Buffer.from(image, 'base64'));
+        writeFileSync(`${file}.words.txt`, `${spilled.join('\n')}\n`);
+      }
+      return { pixels: 0, height: 0, text: 0, semantics: spilled.length };
+    });
+  }
 }
 
 /** Texts of a picture that are past its sides, and how often each text is on it. */

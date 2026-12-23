@@ -202,7 +202,9 @@ const api: PageApi = {
     stage.style.width = `${width}px`;
     shown = id;
     document.body.dataset.renderer = renderer;
-    setTextScale(next.condition === 'large' ? LARGE : 1);
+    const large = next.condition === 'large';
+    setTextScale(large ? LARGE : 1);
+    document.documentElement.style.fontSize = large && renderer === 'dom' ? `${LARGE * 100}%` : '';
     if (renderer === 'native') {
       const frame = element('engine');
       frame.style.width = `${width}px`;
