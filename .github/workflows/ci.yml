@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/compositor]
   pull_request:
 
 permissions:
@@ -198,6 +198,13 @@ jobs:
         run: |
           node scripts/cargo.ts crates/engine/runtime test -p kgx_wgpu --lib \
             --features kgx/test-support
+      - name: Compositor tests with real Wayland clients, on a software Vulkan driver
+        # The driver only imports dma-bufs when it can open this device; the tests make theirs there.
+        run: |
+          sudo chmod 666 /dev/udmabuf
+          node scripts/cargo.ts crates/engine/runtime test -p kgx_compositor
+        env:
+          KGX_REQUIRE_DMABUF: '1'
       - name: Charts, C ABI, and Rust SDK crate tests
         run: |
           node scripts/cargo.ts crates/engine/packages/charts test

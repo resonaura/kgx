@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
 
 //! dma-bufs of a client in the picture. The kernel makes them from ordinary memory
-//! (`/dev/udmabuf`), so this needs no GPU, but it does need a Vulkan driver that imports them.
+//! (`/dev/udmabuf`), so this needs no GPU, but it does need a Vulkan driver that imports them. Mesa's
+//! software driver does when it can open that device.
 //!
 //! Without the device or such a driver there is nothing to test. The tests say so and pass, except
 //! with `KGX_REQUIRE_DMABUF` set, which CI does.
