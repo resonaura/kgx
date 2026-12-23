@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use kgx_native::EventPayload;
 use haus_desktop_legacy::bundle::{load_bundle_from_path, load_embedded_bundle};
-use haus_desktop_legacy::js::{HostConfig, LegacyJsHost};
+use haus_desktop_legacy::js::{HostConfig, JS_MEMORY_LIMIT, LegacyJsHost};
 
 struct TempTestDir(PathBuf);
 
@@ -215,6 +215,11 @@ fn real_bundle_mounts_willow_house_preview_and_handles_click() {
     host.eval_bundle(&bundle).expect("eval real bundle");
     // Pump enough ticks for React 19 initial mount + effects + demo timers.
     host.run_steps(40, 2).expect("pump preview mount");
+    let used = host.js_memory();
+    assert!(
+        used > 0 && used < JS_MEMORY_LIMIT / 3 * 2,
+        "the app started with {used} of {JS_MEMORY_LIMIT} bytes, and near the limit it hangs"
+    );
 
     let diag = host.diagnostics();
     {
