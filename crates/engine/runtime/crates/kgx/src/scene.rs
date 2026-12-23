@@ -3429,6 +3429,20 @@ impl From<PolychromeSprite> for Primitive {
     }
 }
 
+/// What the alpha channel of a [`PaintSurface`] texture means.
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[repr(u32)]
+pub enum SurfaceAlpha {
+    /// The colours are not multiplied with alpha.
+    #[default]
+    Straight = 0,
+    /// The colours are already multiplied with alpha, as in the buffers of Wayland clients.
+    Premultiplied = 1,
+    /// The channel holds nothing of use; the texture is opaque.
+    Opaque = 2,
+}
+
 #[derive(Clone)]
 #[allow(missing_docs)]
 pub struct PaintSurface {
@@ -3443,6 +3457,8 @@ pub struct PaintSurface {
     pub texture: std::sync::Arc<dyn std::any::Any + Send + Sync>,
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     pub texture_size: Size<crate::DevicePixels>,
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub alpha: SurfaceAlpha,
 }
 
 impl std::fmt::Debug for PaintSurface {

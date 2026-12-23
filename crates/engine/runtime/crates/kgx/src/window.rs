@@ -6056,6 +6056,7 @@ impl Window {
             content_mask,
             texture,
             texture_size,
+            alpha: crate::SurfaceAlpha::Straight,
         });
     }
 

@@ -745,7 +745,7 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
 
 - [~] K10.1 Surfaces fit for windows: each surface of a frame at its own place (done; the test runs in
   the Linux job), then corners, opacity, transforms, premultiplied alpha and damage of `PaintSurface`.
-- [ ] K10.2 `kgx_compositor` headless: Smithay, `xdg-shell`, shared-memory and dma-buf buffers, one
+- [~] K10.2 `kgx_compositor` headless: Smithay, `xdg-shell`, shared-memory and dma-buf buffers, one
       real client on a picture in CI.
 - [ ] K10.3 Nested in a window: keyboard, pointer, focus, popups, moving and resizing windows.
 - [ ] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.

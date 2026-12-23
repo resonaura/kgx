@@ -120,6 +120,8 @@ impl From<Bounds<ScaledPixels>> for PodBounds {
 struct SurfaceParams {
     bounds: PodBounds,
     content_mask: PodBounds,
+    alpha: u32,
+    pad: [u32; 3],
 }
 
 #[repr(C)]
@@ -1491,7 +1493,7 @@ impl WgpuRenderer {
             &layouts.instances,
             Some(&layouts.texture),
             wgpu::PrimitiveTopology::TriangleStrip,
-            &[Some(premultiplied_target)],
+            &[Some(premultiplied_target.clone())],
             1,
             &shader_module,
         );
@@ -1652,7 +1654,7 @@ impl WgpuRenderer {
             &layouts.surfaces,
             None,
             wgpu::PrimitiveTopology::TriangleStrip,
-            &[Some(color_target.clone())],
+            &[Some(premultiplied_target)],
             1,
             &shader_module,
         );
@@ -3289,6 +3291,8 @@ impl WgpuRenderer {
             let params = SurfaceParams {
                 bounds: surface.bounds.into(),
                 content_mask: surface.content_mask.bounds.into(),
+                alpha: surface.alpha as u32,
+                pad: [0; 3],
             };
 
             // A buffer for each surface: writes to a shared one all land before the pass runs, and
@@ -4331,16 +4335,22 @@ mod tests {
         };
 
         let mut scene = Scene::default();
-        for (left, colour) in [(0., [255, 0, 0, 255]), (32., [0, 255, 0, 255])] {
+        for (left, top, colour) in [
+            (0., 0., [255, 0, 0, 255]),
+            (32., 0., [0, 255, 0, 255]),
+            // Half transparent, with a colour that is not multiplied.
+            (32., 40., [0, 0, 255, 128]),
+        ] {
             scene.insert_primitive(kgx::PaintSurface {
                 order: 0,
                 bounds: Bounds::new(
-                    point(ScaledPixels(left), ScaledPixels(0.)),
+                    point(ScaledPixels(left), ScaledPixels(top)),
                     size(ScaledPixels(32.), ScaledPixels(64.)),
                 ),
                 content_mask: mask,
                 texture: filled(colour),
                 texture_size: size(DevicePixels(1), DevicePixels(1)),
+                alpha: kgx::SurfaceAlpha::Straight,
             });
         }
         scene.finish();
@@ -4349,12 +4359,15 @@ mod tests {
         renderer
             .render_to_pixels(&scene, viewport, &mut pixels)
             .expect("WGPU offscreen render succeeds");
-        let pixel = |x: usize| {
-            let offset = (32 * 64 + x) * 4;
+        let pixel = |x: usize, y: usize| {
+            let offset = (y * 64 + x) * 4;
             [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
         };
-        assert_eq!(pixel(16), [255, 0, 0], "the first window");
-        assert_eq!(pixel(48), [0, 255, 0], "the second window");
+        assert_eq!(pixel(16, 32), [255, 0, 0], "the first window");
+        assert_eq!(pixel(48, 32), [0, 255, 0], "the second window");
+        let [red, green, blue] = pixel(48, 50);
+        assert_eq!(red, 0);
+        assert!(green.abs_diff(127) <= 1 && blue.abs_diff(128) <= 1);
     }
 
     #[cfg(not(target_family = "wasm"))]

@@ -160,8 +160,27 @@ impl WgpuContext {
             force_fallback_adapter: false,
         }))
         .context("no GPU adapter available for offscreen rendering")?;
-        let (device, queue, dual_source_blending, color_texture_format) =
-            kgx::block_on(Self::create_device(&adapter))?;
+        Self::with_device(instance, adapter, |adapter, descriptor| {
+            kgx::block_on(adapter.request_device(descriptor))
+                .map_err(|error| anyhow::anyhow!("Failed to create wgpu device: {error}"))
+        })
+    }
+
+    /// Creates a context with no window surface on a device the caller opens, for hosts that need
+    /// more of the device than wgpu asks for, such as the import of dma-bufs. `open` has to
+    /// return a device made from the descriptor it is given.
+    #[cfg(not(target_family = "wasm"))]
+    pub fn with_device(
+        instance: wgpu::Instance,
+        adapter: wgpu::Adapter,
+        open: impl FnOnce(
+            &wgpu::Adapter,
+            &wgpu::DeviceDescriptor<'static>,
+        ) -> anyhow::Result<(wgpu::Device, wgpu::Queue)>,
+    ) -> anyhow::Result<Self> {
+        let (descriptor, dual_source_blending) = Self::device_descriptor(&adapter);
+        let color_texture_format = Self::select_color_texture_format(&adapter)?;
+        let (device, queue) = open(&adapter, &descriptor)?;
 
         let device_lost = Arc::new(AtomicBool::new(false));
         device.set_device_lost_callback({
@@ -284,9 +303,8 @@ impl WgpuContext {
         Ok(PreparedWebGraphics { context, surface })
     }
 
-    async fn create_device(
-        adapter: &wgpu::Adapter,
-    ) -> anyhow::Result<(wgpu::Device, wgpu::Queue, bool, TextureFormat)> {
+    /// The device KGX asks an adapter for, and whether it has dual-source blending.
+    fn device_descriptor(adapter: &wgpu::Adapter) -> (wgpu::DeviceDescriptor<'static>, bool) {
         let dual_source_blending = adapter
             .features()
             .contains(wgpu::Features::DUAL_SOURCE_BLENDING);
@@ -301,7 +319,6 @@ impl WgpuContext {
             );
         }
 
-        let color_atlas_texture_format = Self::select_color_texture_format(adapter)?;
         #[cfg(target_family = "wasm")]
         let required_limits = if adapter.get_info().backend == wgpu::Backend::Gl {
             wgpu::Limits::downlevel_webgl2_defaults()
@@ -317,15 +334,24 @@ impl WgpuContext {
             .using_resolution(adapter.limits())
             .using_alignment(adapter.limits());
 
+        let descriptor = wgpu::DeviceDescriptor {
+            label: Some("kgx_device"),
+            required_features,
+            required_limits,
+            memory_hints: wgpu::MemoryHints::MemoryUsage,
+            trace: wgpu::Trace::Off,
+            experimental_features: wgpu::ExperimentalFeatures::disabled(),
+        };
+        (descriptor, dual_source_blending)
+    }
+
+    async fn create_device(
+        adapter: &wgpu::Adapter,
+    ) -> anyhow::Result<(wgpu::Device, wgpu::Queue, bool, TextureFormat)> {
+        let (descriptor, dual_source_blending) = Self::device_descriptor(adapter);
+        let color_atlas_texture_format = Self::select_color_texture_format(adapter)?;
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor {
-                label: Some("kgx_device"),
-                required_features,
-                required_limits,
-                memory_hints: wgpu::MemoryHints::MemoryUsage,
-                trace: wgpu::Trace::Off,
-                experimental_features: wgpu::ExperimentalFeatures::disabled(),
-            })
+            .request_device(&descriptor)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to create wgpu device: {e}"))?;
 

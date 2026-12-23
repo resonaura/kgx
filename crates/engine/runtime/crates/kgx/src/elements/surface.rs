@@ -211,6 +211,7 @@ mod tests {
                 },
                 texture: Arc::clone(&texture),
                 texture_size: size(DevicePixels(64), DevicePixels(64)),
+                alpha: crate::SurfaceAlpha::Straight,
             });
             assert_eq!(scene.surfaces.len(), 1);
             assert!(

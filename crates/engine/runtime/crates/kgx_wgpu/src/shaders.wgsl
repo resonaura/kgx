@@ -1385,6 +1385,11 @@ fn fs_poly_sprite(input: PolySpriteVarying) -> @location(0) vec4<f32> {
 struct SurfaceParams {
     bounds: Bounds,
     content_mask: Bounds,
+    // `SurfaceAlpha`: 0 straight, 1 premultiplied, 2 opaque.
+    alpha: u32,
+    pad0: u32,
+    pad1: u32,
+    pad2: u32,
 }
 
 @group(1) @binding(0) var<uniform> surface_locals: SurfaceParams;
@@ -1414,7 +1419,15 @@ fn fs_surface(input: SurfaceVarying) -> @location(0) vec4<f32> {
         return vec4<f32>(0.0);
     }
 
-    return textureSampleLevel(t_surface, s_surface, input.texture_position, 0.0);
+    // The surface pipeline blends premultiplied colours, whatever the frame does.
+    let color = textureSampleLevel(t_surface, s_surface, input.texture_position, 0.0);
+    if (surface_locals.alpha == 2u) {
+        return vec4<f32>(color.rgb, 1.0);
+    }
+    if (surface_locals.alpha == 1u) {
+        return color;
+    }
+    return vec4<f32>(color.rgb * color.a, color.a);
 }
 
 // --- backdrops --- //

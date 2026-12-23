@@ -1,0 +1,48 @@
+# Temporary: quick feedback for this branch. Removed before it is merged.
+name: Compositor (temporary)
+on:
+  push:
+    branches: [feat/compositor]
+permissions:
+  contents: read
+concurrency:
+  group: compositor-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libfontconfig1-dev \
+            libvulkan-dev mesa-vulkan-drivers vulkan-tools
+      - name: What the runner has
+        run: |
+          uname -r; ls -l /dev/udmabuf /dev/dri || true
+          sudo modprobe udmabuf || true; ls -l /dev/udmabuf || true
+          grep -i udmabuf "/boot/config-$(uname -r)" || true
+          dpkg -s mesa-vulkan-drivers | grep Version
+          vulkaninfo > vulkaninfo.txt 2>&1 || true
+          grep -E 'deviceName|driverInfo|dma_buf|drm_format|queue_family_foreign|external_memory|physical_device_drm' vulkaninfo.txt || true
+      - run: |
+          channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
+          rustup toolchain install "$channel" --profile minimal --component clippy
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: compositor-${{ hashFiles('crates/engine/runtime/Cargo.lock') }}
+      - run: sudo chmod 666 /dev/udmabuf || true
+      - run: node scripts/cargo.ts crates/engine/runtime test -p kgx_compositor --no-fail-fast -- --nocapture
+        env:
+          RUST_BACKTRACE: '1'
+      - if: always()
+        run: node scripts/cargo.ts crates/engine/runtime test -p kgx_wgpu --lib --features kgx/test-support
