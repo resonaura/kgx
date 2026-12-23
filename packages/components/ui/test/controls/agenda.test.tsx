@@ -5,7 +5,7 @@ import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { heroui } from '@kgx/theme-heroui';
+import { silk } from '@kgx/theme-silk';
 import { mizu } from '@kgx/theme-mizu';
 import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
 import {
@@ -247,7 +247,7 @@ describe('Agenda business logic & KGX primitives integration', () => {
       );
     }
 
-    const { container } = mount(<CompoundDemo />, heroui);
+    const { container } = mount(<CompoundDemo />, silk);
     expect(container.querySelectorAll("[data-slot='agenda-day-column']").length).toBe(7);
     expect(container.querySelectorAll("[data-slot='agenda-all-day-event']").length).toBe(2);
     expect(container.textContent).toContain('Company Holiday');

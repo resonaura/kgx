@@ -63,6 +63,16 @@ palette, material, overlay, density). Appearance follows `mode` (`auto` without 
 `highContrast` come from the viewport. Without `design` the kit renders its built-in Mizu skin
 (`test/fixtures/kit.json`).
 
+The provider's optional `windowTint` affects the background, surface and glass tokens across
+the tree. Omit it or pass `false` for the original palette. Pass `true` to follow the accent,
+or a `ColorValue` such as `colorToken('hueBlue')` for a separate source. The host can supply
+a sampled colour. The kit never reads the wallpaper. High contrast bypasses tinting.
+The accent, file tags and foreground tokens retain their original colours.
+
+Studio uses `mizuAccentSelection(mizu, 'Red', true)` with the chosen accent and Mizu's
+system hues. Use `resolveWindowColors(theme)` for desktop content, alternate rows, separators,
+sidebar icons and selection. The same roles work in light and dark appearances.
+
 Contracted components and the slots they draw:
 
 | Component  | Slots drawn                                                      | Intents                                |

@@ -1,6 +1,7 @@
+/* SPDX-License-Identifier: Apache-2.0. */
 import { describe, expect, it } from 'vitest';
 import { resolveTheme, type KgxTheme } from '@kgx/theme';
-import { shadcn, shadcnButtonRecipe } from '../src/index.js';
+import { silk, silkButtonRecipe } from '../src/index.js';
 
 function matrix(theme: KgxTheme): void {
   const r = resolveTheme(theme);
@@ -26,16 +27,25 @@ function matrix(theme: KgxTheme): void {
   expect(r.layers[0]).toMatch(/^base/);
 }
 
-describe('shadcn, shadcnButtonRecipe theme', () => {
+describe('silk, silkButtonRecipe theme', () => {
   it('resolves every variant × palette × appearance × accessibility combination', () =>
-    matrix(shadcn));
+    matrix(silk));
 
-  it('button variants follow the shadcn axes', () => {
-    expect(shadcnButtonRecipe.resolve({ variant: 'outline' }).border?.width).toBe(1);
-    expect(shadcnButtonRecipe.resolve({ size: 'lg' }).layout?.height).toEqual({
+  it('buttons scale on press and default to a solid accent fill', () => {
+    const button = silkButtonRecipe.resolve({});
+    expect(button.states?.pressed?.transform?.scale).toBe(0.97);
+    expect(button.material).toBeDefined();
+    expect(silkButtonRecipe.resolve({ variant: 'outline' }).border?.width).toBe(1);
+    expect(silkButtonRecipe.resolve({ size: 'lg' }).layout?.height).toEqual({
       unit: 'px',
-      value: 40,
+      value: 44,
     });
-    expect(resolveTheme(shadcn).palette.radii.control).toBe(8);
+    expect(resolveTheme(silk).palette.radii.control).toBe(999);
+    expect(resolveTheme(silk, { material: 'blurred' }).material('overlay')).toMatchObject({
+      kind: 'backdrop',
+    });
+    expect(
+      resolveTheme(silk, { material: 'blurred', reducedTransparency: true }).material('overlay'),
+    ).toMatchObject({ kind: 'solid' });
   });
 });

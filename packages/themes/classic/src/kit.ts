@@ -8,21 +8,14 @@
  */
 
 import {
-  menuContract,
-  popoverContract,
-  progressContract,
-  scrollbarContract,
-  segmentedContract,
-  selectContract,
-  sheetContract,
-  sidebarContract,
-  sliderContract,
-  stepperContract,
-  tabsContract,
-  toolbarContract,
-} from '@kgx/contracts';
-import { SolidMaterial, type ColorValue, type ShadowSpec, type UiStyleSpec } from '@kgx/ir';
-import { defineComponentRecipe, slot } from '@kgx/theme';
+  SolidMaterial,
+  colorToken,
+  type ColorValue,
+  type ShadowSpec,
+  type UiStyleSpec,
+} from '@kgx/ir';
+import { slot } from '@kgx/theme';
+import { composeKit } from '@kgx/theme-base';
 
 export interface ClassicBevel {
   readonly face: ColorValue;
@@ -61,43 +54,84 @@ export function classicKit(b: ClassicBevel) {
     corners: b.square,
     states: { pressed: { shadows: b.sunken } },
   });
-  return {
-    ...defineComponentRecipe(sliderContract, { slots: { rail: trough, thumb: pressable } }),
-    ...defineComponentRecipe(progressContract, {
-      slots: { track: well, fill: slot.style({ material: new SolidMaterial(b.selection) }) },
-    }),
-    ...defineComponentRecipe(selectContract, { slots: { field: well } }),
-    ...defineComponentRecipe(popoverContract, {
-      slots: { surface: panel },
-      variantSlots: { state: { active: { option: picked }, selected: { option: picked } } },
-    }),
-    ...defineComponentRecipe(segmentedContract, { slots: { track: trough, indicator: pressable } }),
-    ...defineComponentRecipe(tabsContract, { slots: { track: trough, indicator: panel } }),
-    ...defineComponentRecipe(menuContract, {
-      slots: { surface: panel },
-      variantSlots: { state: { active: { item: picked } } },
-    }),
-    ...defineComponentRecipe(sheetContract, { slots: { surface: panel } }),
-    ...defineComponentRecipe(stepperContract, { slots: { field: well, button: pressable } }),
-    ...defineComponentRecipe(toolbarContract, { slots: { group: panel } }),
-    ...defineComponentRecipe(sidebarContract, {
-      slots: { surface: panel },
-      variantSlots: { state: { active: { item: picked } } },
-    }),
-    ...defineComponentRecipe(scrollbarContract, {
-      slots: { track: well, thumb: pressable },
-      variantSlots: {
-        state: {
-          hover: { thumb: pressable },
-          active: {
-            thumb: slot.style({
-              material: new SolidMaterial(b.selection),
-              shadows: b.raised,
-              corners: b.square,
-            }),
-          },
-        },
+  const fill = slot.style({ material: new SolidMaterial(b.selection), corners: b.square });
+  const item = slot.style({
+    corners: b.square,
+    states: {
+      hover: {
+        material: new SolidMaterial(b.selection),
+        textColor: b.selectionText,
       },
+      pressed: { shadows: b.sunken },
+    },
+  });
+  const bar = slot.style({
+    material: new SolidMaterial(b.face),
+    corners: b.square,
+    border: {
+      width: 0,
+      style: 'solid',
+      color: colorToken('border'),
+      sides: {
+        top: { width: 1, color: colorToken('materialRim') },
+        bottom: { width: 1, color: colorToken('border') },
+      },
+    },
+  });
+  const tab = slot.style({
+    material: new SolidMaterial(b.face),
+    corners: b.square,
+    shadows: b.raised.slice(0, 4).filter((s) => !(s.offsetX === -1 && s.offsetY === -1)),
+    border: {
+      width: 0,
+      style: 'solid',
+      color: colorToken('materialEdge'),
+      sides: {
+        top: { width: 1, color: colorToken('materialRim') },
+        left: { width: 1, color: colorToken('materialRim') },
+        right: { width: 1, color: colorToken('materialEdge') },
+      },
+    },
+  });
+  const separator = slot.style({
+    material: new SolidMaterial(colorToken('border')),
+    corners: b.square,
+    border: {
+      width: 0,
+      style: 'solid',
+      color: colorToken('materialRim'),
+      sides: { bottom: { width: 1, color: colorToken('materialRim') } },
+    },
+  });
+  const scrollbarTrack = slot.style({
+    material: new SolidMaterial(colorToken('borderSubtle')),
+    corners: b.square,
+  });
+  return composeKit({
+    panel,
+    bar,
+    sidebar: well,
+    field: well,
+    trough,
+    knob: pressable,
+    tab,
+    item,
+    picked,
+    check: well,
+    fill,
+    switchOn: slot.style({
+      material: new SolidMaterial(b.selection),
+      corners: b.square,
+      shadows: b.sunken,
     }),
-  };
+    separator,
+    scrollbarTrack,
+    scrollbarThumb: pressable,
+    scrollbarThumbHover: pressable,
+    scrollbarThumbActive: slot.style({
+      material: new SolidMaterial(b.selection),
+      shadows: b.sunken,
+      corners: b.square,
+    }),
+  });
 }

@@ -7,15 +7,16 @@
 import {
   buttonContract,
   cardContract,
+  dialogContract,
   inputContract,
   scrollbarContract,
   switchContract,
   windowContract,
 } from '@kgx/contracts';
-import { SolidMaterial, colorToken, corners, insets, px, type ColorValue } from '@kgx/ir';
+import { SolidMaterial, colorToken, corners, insets, px, rgba, type ColorValue } from '@kgx/ir';
 import { defineRecipe } from '@kgx/styles';
 import { defineComponentRecipe, extendTheme, slot, type PaletteSpec } from '@kgx/theme';
-import { base } from '@kgx/theme-base';
+import { base, composeKit, surfaceScale } from '@kgx/theme-base';
 
 const square = corners(0, 'round');
 const solid = (color: ColorValue): SolidMaterial => new SolidMaterial(color);
@@ -62,11 +63,65 @@ const accent = (id: string, name: string, hue: number, chroma: number): PaletteS
   name,
   neutral: { hue: 0, chroma: 0 },
   accent: { mode: 'chromatic', hue, chroma },
+  overrides: {
+    light: surfaceScale({
+      canvas: 0xffffff,
+      surface: 0xffffff,
+      inset: 0xeeeeee,
+      ink: 0x111111,
+      muted: 0x606060,
+      outline: 0x666666,
+      ...(id === 'cobalt' ? { accent: 0x006cbb, hover: 0x005797 } : {}),
+    }),
+    dark: surfaceScale({
+      canvas: 0x000000,
+      surface: 0x111111,
+      inset: 0x242424,
+      ink: 0xffffff,
+      muted: 0xbbbbbb,
+      outline: 0x989898,
+      ...(id === 'cobalt' ? { accent: 0x0072c6, hover: 0x0067b2 } : {}),
+    }),
+  },
+});
+
+const block = (token: Parameters<typeof colorToken>[0]) =>
+  slot.style({ corners: square, material: solid(colorToken(token)) });
+const line = { width: 2, style: 'solid' as const, color: colorToken('controlBorderActive') };
+const well = slot.style({
+  corners: square,
+  material: solid(colorToken('surface')),
+  border: line,
+  states: { focus: { border: { ...line, color: colorToken('focusRing') } } },
+});
+const panel = slot.style({
+  corners: square,
+  material: solid(colorToken('surfaceElevated')),
+  border: line,
+});
+const active = slot.style({
+  corners: square,
+  material: solid(colorToken('accent')),
+  typography: { color: colorToken('accentForeground') },
+});
+const item = slot.style({
+  corners: square,
+  states: {
+    hover: { material: solid(colorToken('surfaceHover')) },
+    pressed: { material: solid(colorToken('surfaceActive')) },
+  },
+});
+const pivot = slot.style({
+  corners: square,
+  material: solid(colorToken('surface')),
+  border: { width: 0, color: colorToken('accent'), sides: { bottom: { width: 3 } } },
 });
 
 export const metro = extendTheme(base, {
   id: 'metro',
-  name: 'Metro',
+  name: 'Retro Mosaic',
+  family: 'metro',
+  tokens: { desktop: { folder: 'tile', folderTint: -1, explorer: 'metro' } },
   geometry: {
     radii: { control: 0, field: 0, inset: 0, card: 0, panel: 0, pill: 0 },
     blur: { sm: 0, md: 0, lg: 0, glass: 0 },
@@ -98,6 +153,31 @@ export const metro = extendTheme(base, {
   },
   defaults: { palette: 'cobalt', appearance: 'dark', material: 'solid', overlay: 'plain' },
   components: {
+    ...composeKit({
+      field: well,
+      panel,
+      bar: block('surfaceSecondary'),
+      sidebar: block('surfaceSecondary'),
+      trough: block('controlFill'),
+      fill: active,
+      knob: block('textPrimary'),
+      indicator: pivot,
+      tab: pivot,
+      item,
+      picked: active,
+      separator: block('borderSubtle'),
+      check: well,
+      checked: active,
+      scrollbarTrack: block('surfaceSecondary'),
+      scrollbarThumb: block('textMuted'),
+    }),
+    ...defineComponentRecipe(dialogContract, {
+      slots: {
+        surface: panel,
+        title: slot.style({ typography: { fontFamily: 'display', size: 24, weight: 400 } }),
+        decoration: slot.disabled,
+      },
+    }),
     ...defineComponentRecipe(buttonContract, {
       recipe: metroButtonRecipe,
       intents: { variant: { filled: { tone: 'accent' } } },
@@ -105,7 +185,11 @@ export const metro = extendTheme(base, {
     }),
     ...defineComponentRecipe(cardContract, {
       slots: {
-        surface: slot.style({ corners: square, material: solid(colorToken('accent')) }),
+        surface: slot.style({
+          corners: square,
+          material: solid(colorToken('surfaceSecondary')),
+          border: { width: 0, color: colorToken('accent'), sides: { left: { width: 4 } } },
+        }),
         decoration: slot.disabled,
       },
     }),
@@ -123,15 +207,51 @@ export const metro = extendTheme(base, {
       slots: {
         track: slot.style({
           corners: square,
+          material: solid(colorToken('surfaceSecondary')),
           border: { width: 2, color: colorToken('textPrimary') },
         }),
         thumb: slot.style({ corners: square, material: solid(colorToken('textPrimary')) }),
         decoration: slot.disabled,
       },
+      variantSlots: { state: { on: { track: active, thumb: block('accentForeground') } } },
     }),
     ...defineComponentRecipe(windowContract, {
+      variantSlots: {
+        action: {
+          close: {
+            controls: slot.style({
+              layout: { width: px(44), height: px(30) },
+              corners: square,
+              typography: { color: colorToken('accentForeground') },
+              material: solid(colorToken('accent')),
+              states: {
+                hover: { material: solid(rgba(232, 17, 35)) },
+                pressed: { material: solid(rgba(196, 15, 30)) },
+              },
+            }),
+          },
+        },
+      },
       slots: {
-        titlebar: slot.style({ material: solid(colorToken('accent')), layout: { height: px(32) } }),
+        controls: slot.style({
+          layout: { width: px(44), height: px(30) },
+          corners: square,
+          typography: { color: colorToken('accentForeground') },
+          material: solid(colorToken('accent')),
+          states: {
+            hover: { material: solid(colorToken('accentHover')) },
+            pressed: { opacity: 0.65 },
+          },
+        }),
+        frame: slot.style({
+          corners: square,
+          material: solid(colorToken('surface')),
+          border: { width: 1, style: 'solid', color: colorToken('accent') },
+        }),
+        titlebar: slot.style({
+          material: solid(colorToken('accent')),
+          layout: { height: px(32), padding: insets(0, 0, 0, 12) },
+        }),
         caption: slot.style({
           typography: { fontFamily: 'display', size: 15, color: colorToken('accentForeground') },
         }),

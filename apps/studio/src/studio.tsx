@@ -8,20 +8,13 @@
  * Switching to KazumiGX · WASM renders the entire Studio shell through the engine canvas.
  */
 
-import {
-  DEFAULT_CARET_STYLE,
-  px,
-  type CaretAnimation,
-  type CaretStyleSpec,
-  type CaretVariant,
-} from '@kgx/ir';
+import { px, type CaretStyleSpec } from '@kgx/ir';
 import {
   Box,
   Button,
   Checkbox,
   getDefaultWebStorage,
   KgxSelect,
-  KgxSlider,
   KgxUiProvider,
   ModalControlSizeContext,
   NavigationSplitView,
@@ -39,12 +32,15 @@ import {
   type IconPackOptions,
   type KgxRouter,
   type NavigationSplitVisibility,
+  type WindowChromeSettings,
 } from '@kgx/ui';
 import { useMemo, useState } from 'react';
 import * as chrome from './chrome.js';
 import { useStudioAccent } from './accent.js';
 import { IconPackControl, useStudioIcons } from './icons.js';
 import { DefaultSize } from './size.js';
+import { CaretControls } from './caret.js';
+import { WindowChromeControls } from './window.js';
 import { WasmFrame } from './frame.js';
 import {
   PreviewDetail,
@@ -77,18 +73,8 @@ const variantOptions = (['plain', 'filled', 'glass'] as const).map((value) => ({
   value,
   label: value,
 }));
-const caretStyleOptions: readonly { readonly value: CaretVariant; readonly label: string }[] = [
-  { value: 'plain', label: 'Plain' },
-  { value: 'glow', label: 'Glow' },
-  { value: 'prismatic', label: 'Prismatic' },
-];
-const caretAnimationOptions: readonly { readonly value: CaretAnimation; readonly label: string }[] =
-  [
-    { value: 'pulse', label: 'Pulse' },
-    { value: 'blink', label: 'Blink' },
-    { value: 'steady', label: 'Steady' },
-  ];
 const DEFAULT_STUDIO_CARET: CaretStyleSpec = {};
+const DEFAULT_STUDIO_WINDOW_CHROME: WindowChromeSettings = {};
 
 export interface StudioShellProps {
   readonly renderer: Renderer;
@@ -108,6 +94,8 @@ export interface StudioShellProps {
   readonly accentControl?: React.ReactNode;
   readonly controlSize?: ControlSize;
   readonly onControlSizeChange?: (value: ControlSize | undefined) => void;
+  readonly windowChrome?: WindowChromeSettings;
+  readonly onWindowChromeChange?: (value: WindowChromeSettings) => void;
   readonly caret?: CaretStyleSpec;
   readonly onCaretChange?: (value: CaretStyleSpec) => void;
   readonly highContrast: boolean;
@@ -137,6 +125,8 @@ export function StudioShell({
   accentControl,
   controlSize,
   onControlSizeChange,
+  windowChrome = DEFAULT_STUDIO_WINDOW_CHROME,
+  onWindowChromeChange,
   caret = DEFAULT_STUDIO_CARET,
   onCaretChange,
   highContrast,
@@ -148,15 +138,6 @@ export function StudioShell({
   nav,
 }: StudioShellProps) {
   const [inspectorOpen, setInspectorOpen] = useState(true);
-  const caretVariant = caret.variant ?? DEFAULT_CARET_STYLE.variant;
-  const caretAnimation = caret.animation ?? DEFAULT_CARET_STYLE.animation;
-  const caretWidth = caret.width ?? DEFAULT_CARET_STYLE.width;
-  const caretRadius = Math.min(caret.radius ?? caretWidth / 2, caretWidth / 2);
-  const caretGlow = caret.glowIntensity ?? DEFAULT_CARET_STYLE.glowIntensity;
-  const caretCycle = caret.cycleMs ?? DEFAULT_CARET_STYLE.cycleMs;
-  const updateCaret = (patch: Partial<CaretStyleSpec>) => {
-    onCaretChange?.({ ...caret, ...patch });
-  };
   const inspector = (
     <Stack ariaLabel="Studio settings" gapPx={20} align="stretch">
       <Stack gapPx={10} align="stretch">
@@ -229,112 +210,10 @@ export function StudioShell({
         />
         <Checkbox label="Reduce motion" checked={reducedMotion} onChange={onReducedMotionChange} />
       </Stack>
-      <Stack gapPx={10} align="stretch">
-        <Text size={12} weight={600} tone="muted">
-          Caret
-        </Text>
-        <Row align="center" justify="between" gapPx={6}>
-          <Text size={11.5} weight={600} tone="muted">
-            Caret
-          </Text>
-          <Box style={{ layout: { width: px(124) } }}>
-            <KgxSelect<CaretVariant>
-              aria-label="Caret style"
-              value={caretVariant}
-              options={caretStyleOptions}
-              onChange={(value) => updateCaret({ variant: value })}
-            />
-          </Box>
-        </Row>
-
-        <Row align="center" justify="between" gapPx={6}>
-          <Text size={11.5} weight={600} tone="muted">
-            Caret motion
-          </Text>
-          <Box style={{ layout: { width: px(110) } }}>
-            <KgxSelect<CaretAnimation>
-              aria-label="Caret animation"
-              value={caretAnimation}
-              options={caretAnimationOptions}
-              onChange={(value) => updateCaret({ animation: value })}
-            />
-          </Box>
-        </Row>
-
-        <Row align="center" justify="between" gapPx={6}>
-          <Text size={11.5} weight={600} tone="muted">
-            Width
-          </Text>
-          <Box style={{ layout: { width: px(110) } }}>
-            <KgxSlider
-              aria-label="Caret width"
-              min={1}
-              max={6}
-              step={0.5}
-              value={caretWidth}
-              onChange={(value) => updateCaret({ width: value })}
-            />
-          </Box>
-          <Text mono size={11.5} tone="muted">{`${caretWidth}px`}</Text>
-        </Row>
-
-        <Row align="center" justify="between" gapPx={6}>
-          <Text size={11.5} weight={600} tone="muted">
-            Radius
-          </Text>
-          <Box style={{ layout: { width: px(110) } }}>
-            <KgxSlider
-              aria-label="Caret radius"
-              min={0}
-              max={caretWidth / 2}
-              step={0.25}
-              value={caretRadius}
-              onChange={(value) => updateCaret({ radius: value })}
-            />
-          </Box>
-          <Text mono size={11.5} tone="muted">{`${caretRadius}px`}</Text>
-        </Row>
-
-        {caretVariant !== 'plain' ? (
-          <Row align="center" justify="between" gapPx={6}>
-            <Text size={11.5} weight={600} tone="muted">
-              Glow
-            </Text>
-            <Box style={{ layout: { width: px(110) } }}>
-              <KgxSlider
-                aria-label="Caret glow"
-                min={0}
-                max={1.5}
-                step={0.05}
-                value={caretGlow}
-                onChange={(value) => updateCaret({ glowIntensity: value })}
-              />
-            </Box>
-            <Text mono size={11.5} tone="muted">
-              {caretGlow.toFixed(2)}
-            </Text>
-          </Row>
-        ) : null}
-
-        {caretVariant === 'prismatic' ? (
-          <Row align="center" justify="between" gapPx={6}>
-            <Text size={11.5} weight={600} tone="muted">
-              Cycle
-            </Text>
-            <Box style={{ layout: { width: px(110) } }}>
-              <KgxSlider
-                aria-label="Caret cycle"
-                min={800}
-                max={6000}
-                step={100}
-                value={caretCycle}
-                onChange={(value) => updateCaret({ cycleMs: value })}
-              />
-            </Box>
-            <Text mono size={11.5} tone="muted">{`${caretCycle}ms`}</Text>
-          </Row>
-        ) : null}
-      </Stack>
+      {onWindowChromeChange ? (
+        <WindowChromeControls value={windowChrome} onChange={onWindowChromeChange} />
+      ) : null}
+      {onCaretChange ? <CaretControls value={caret} onChange={onCaretChange} /> : null}
     </Stack>
   );
   return (
@@ -400,6 +279,9 @@ function StudioRoot({
   const [appearance, setAppearance] = useState<Appearance>('theme');
   const [variant, setVariant] = useState<Variant>('filled');
   const [controlSize, setControlSize] = useState<ControlSize>();
+  const [windowChrome, setWindowChrome] = useState<WindowChromeSettings>(
+    DEFAULT_STUDIO_WINDOW_CHROME,
+  );
   const [caret, setCaret] = useState<CaretStyleSpec>(DEFAULT_STUDIO_CARET);
   const [columnVisibility, setColumnVisibility] = useState<NavigationSplitVisibility>('all');
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -429,6 +311,7 @@ function StudioRoot({
     iconOptions: icons.iconOptions,
     caret,
     controlSize,
+    windowChrome,
   } as const;
   const nav = usePreviewNavigation(theme.name, variant);
 
@@ -451,6 +334,8 @@ function StudioRoot({
       onVariantChange={setVariant}
       controlSize={controlSize}
       onControlSizeChange={setControlSize}
+      windowChrome={windowChrome}
+      onWindowChromeChange={setWindowChrome}
       caret={caret}
       onCaretChange={setCaret}
       highContrast={highContrast}

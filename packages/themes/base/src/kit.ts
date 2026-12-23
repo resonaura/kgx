@@ -28,7 +28,7 @@ export const baseKit = composeKit({
   bar: box('surface'),
   trough: box('controlFill'),
   fill: flat('controlAccent'),
-  knob: box('card'),
+  knob: box('card', { border: { ...line, color: colorToken('textPrimary') } }),
   item: slot.style({
     corners: square,
     states: { hover: { material: solid('selectionHighlight') } },

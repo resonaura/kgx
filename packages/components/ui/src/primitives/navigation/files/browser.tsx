@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
-import { type UiStyleSpec } from '@kgx/ir';
+import { Window } from '../window.js';
+import { useSkin } from '../../../design/skin.js';
+import { windowContract } from '@kgx/contracts';
+import { corners, px, transparentColor, type UiStyleSpec } from '@kgx/ir';
 import { Box, Text } from '../../elements.js';
 import { SidebarLayout } from '../sidebar-layout.js';
 import type { SidebarBackdrop } from '../sidebar.js';
@@ -19,6 +22,13 @@ import type { FileSidebarSection } from './sidebar.js';
 import { FileView } from './views.js';
 import { FilePathBar } from './preview.js';
 import { WindowControls, type WindowControlsProps } from './lights.js';
+import { useRetroExplorer, type RetroExplorerProps } from './retro/shared.js';
+import { ClassicFileExplorer } from './retro/classic.js';
+import { LunaFileExplorer } from './retro/luna.js';
+import { AeroFileExplorer } from './retro/aero.js';
+import { MetroFileExplorer } from './retro/metro.js';
+import { AcrylFileExplorer } from './retro/acryl.js';
+import { FluentFileExplorer } from './retro/fluent.js';
 
 export interface FileBrowserProps extends Pick<
   FileViewProps,
@@ -144,7 +154,10 @@ export function FileBrowser(props: FileBrowserProps) {
     const id = history[direction].at(-1);
     return id ? () => navigate(id, direction) : undefined;
   };
-  const controls = windowControls ? <WindowControls {...windowControls} /> : null;
+  const windowSkin = useSkin(windowContract.name);
+  const retroExplorer = useRetroExplorer();
+  const framed = windowControls && windowSkin.kind('controls') === 'skin';
+  const controls = windowControls && !framed ? <WindowControls {...windowControls} /> : null;
   const actions = (item: FileItem | null): MenuEntry[] => [
     ...(item ? [{ label: 'Open', onSelect: () => open(item) }] : []),
     ...(menu?.(item, current) ?? []),
@@ -156,10 +169,96 @@ export function FileBrowser(props: FileBrowserProps) {
     const next = filePath(items, id).at(-1);
     if (mode === 'columns' && next?.children) props.onExpand?.(next);
   };
-  return (
+  const viewContent = (
+    <FileView
+      key={current.id}
+      items={items}
+      onTag={props.onTag}
+      collection={current.virtual}
+      mode={mode}
+      sort={sort}
+      onSortChange={setSort}
+      selection={selected?.id ?? null}
+      onSelectionChange={choose}
+      onExpand={props.onExpand}
+      onFileKeyDown={props.onFileKeyDown}
+      onOpen={open}
+      menu={actions}
+      preview={preview}
+      empty={
+        query ? (
+          <Box paddingPx={24}>
+            <Text tone="secondary">No matching files</Text>
+          </Box>
+        ) : (
+          props.empty
+        )
+      }
+    />
+  );
+  if (retroExplorer) {
+    const parent = path.length > 1 ? path[path.length - 2] : undefined;
+    const retroProps: RetroExplorerProps = {
+      root,
+      path,
+      current,
+      items,
+      selected,
+      selection: selected?.id ?? null,
+      locations,
+      mode,
+      sort,
+      search,
+      height,
+      sidebarWidth: props.sidebarWidth,
+      windowControls,
+      style,
+      banner,
+      preview,
+      empty: props.empty,
+      onBack: travel('back'),
+      onForward: travel('forward'),
+      onUp: parent ? () => navigate(parent.id) : undefined,
+      onNavigate: navigate,
+      onOpen: open,
+      onSelect: choose,
+      onExpand: props.onExpand,
+      onModeChange: (next) => {
+        setMode(next);
+        if (next === 'columns' && selected?.children) props.onExpand?.(selected);
+      },
+      onSortChange: setSort,
+      onSearchChange: (value) => {
+        setSearch(value);
+        select(null);
+      },
+      onFileKeyDown: props.onFileKeyDown,
+      onShare: props.onShare,
+      onTag: props.onTag,
+      menu: actions,
+      rawMenu: menu?.(focus, current),
+      viewContent,
+    };
+    if (retroExplorer === 'classic') return <ClassicFileExplorer {...retroProps} />;
+    if (retroExplorer === 'luna') return <LunaFileExplorer {...retroProps} />;
+    if (retroExplorer === 'aero') return <AeroFileExplorer {...retroProps} />;
+    if (retroExplorer === 'metro') return <MetroFileExplorer {...retroProps} />;
+    if (retroExplorer === 'acryl') return <AcrylFileExplorer {...retroProps} />;
+    return <FluentFileExplorer {...retroProps} />;
+  }
+  const content = (
     <SidebarLayout
-      height={height}
-      style={{ selectNone: true, ...style }}
+      height={framed ? undefined : height}
+      style={
+        framed
+          ? {
+              selectNone: true,
+              corners: corners(0),
+              border: { width: 0, color: transparentColor },
+              layout: { minHeight: px(0), flexShrink: 1, flexGrow: 1 },
+            }
+          : { selectNone: true, ...style }
+      }
       sidebar={
         locations
           ? {
@@ -199,32 +298,15 @@ export function FileBrowser(props: FileBrowserProps) {
       )}
     >
       {banner?.(current)}
-      <FileView
-        key={current.id}
-        items={items}
-        onTag={props.onTag}
-        collection={current.virtual}
-        mode={mode}
-        sort={sort}
-        onSortChange={setSort}
-        selection={selected?.id ?? null}
-        onSelectionChange={choose}
-        onExpand={props.onExpand}
-        onFileKeyDown={props.onFileKeyDown}
-        onOpen={open}
-        menu={actions}
-        preview={preview}
-        empty={
-          query ? (
-            <Box paddingPx={24}>
-              <Text tone="secondary">No matching files</Text>
-            </Box>
-          ) : (
-            props.empty
-          )
-        }
-      />
+      {viewContent}
       <FilePathBar items={[...parents, ...branch]} onOpen={open} />
     </SidebarLayout>
+  );
+  return framed ? (
+    <Window height={height} controls={windowControls} title={current.name} style={style}>
+      {content}
+    </Window>
+  ) : (
+    content
   );
 }

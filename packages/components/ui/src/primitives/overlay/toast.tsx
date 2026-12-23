@@ -12,6 +12,7 @@ import {
 } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Row, Stack, Text } from '../elements.js';
 import { Button } from '../kit/button.js';
 import { CloseButton } from '../kit/button/close.js';
@@ -161,6 +162,7 @@ function ToastRoot({
   children,
 }: ToastProps): React.ReactElement {
   const { theme } = useKgxUi();
+  const retro = useRetroLook();
   const ctx = React.useContext(ToastItemContext);
   const variant = explicitVariant ?? itemProp?.variant ?? ctx?.item.variant ?? 'default';
   const tone = TOAST_TONE[variant];
@@ -168,6 +170,7 @@ function ToastRoot({
     variant === 'default'
       ? colorToken('surfaceElevated')
       : mixColor(colorToken('surfaceElevated'), colorToken(tone), 0.1);
+  const dark = theme.mode === 'dark';
   return (
     <Row
       role="status"
@@ -177,16 +180,41 @@ function ToastRoot({
       className={className}
       dataKind="toast"
       style={composeStyles(
-        {
-          layout: { padding: insets(12, 14), width: px(360) },
-          material: new SolidMaterial(bg),
-          corners: corners(theme.palette.radii.card),
-          border: {
-            width: 1,
-            style: 'solid',
-            color: variant === 'default' ? colorToken('border') : colorToken(tone),
-          },
-        },
+        retro
+          ? {
+              layout: { padding: insets(retro.kind === 'classic' ? 8 : 11, 13), width: px(360) },
+              ...retro.panelSurface,
+              ...(retro.kind === 'luna' && !dark
+                ? { material: retro.tooltipSurface.material, corners: corners(6) }
+                : {}),
+              ...(variant !== 'default'
+                ? {
+                    border:
+                      retro.kind === 'acryl' || retro.kind === 'fluent'
+                        ? {
+                            width: 1,
+                            style: 'solid',
+                            color: colorToken('borderSubtle'),
+                            sides: { left: { width: 3, color: colorToken(tone) } },
+                          }
+                        : {
+                            width: retro.kind === 'metro' ? 2 : 1,
+                            style: 'solid',
+                            color: colorToken(tone),
+                          },
+                  }
+                : {}),
+            }
+          : {
+              layout: { padding: insets(12, 14), width: px(360) },
+              material: new SolidMaterial(bg),
+              corners: corners(theme.palette.radii.card),
+              border: {
+                width: 1,
+                style: 'solid',
+                color: variant === 'default' ? colorToken('border') : colorToken(tone),
+              },
+            },
         style,
       )}
     >

@@ -50,20 +50,31 @@ export function FileTable({ view }: { view: View }) {
   const visible = view.collection
     ? collectionColumns.slice(0, view.width >= 455 ? 3 : view.width >= 300 ? 2 : 1)
     : columns.slice(0, view.width >= 620 ? 4 : view.width >= 470 ? 3 : view.width >= 370 ? 2 : 1);
-  const pad = 10;
+  const retro = view.retro;
+  const pad = retro ? (retro.kind === 'classic' ? 0 : 4) : 10;
+  const rowHeight =
+    retro?.kind === 'metro' || retro?.kind === 'acryl' ? 26 : retro?.kind === 'fluent' ? 28 : 20;
   return (
     <Stack gapPx={0} style={fill}>
       <Row
         gapPx={0}
-        style={{
-          layout: { padding: insets(0, pad), height: px(28), flexShrink: 0 },
-          border: {
-            width: 0,
-            style: 'solid',
-            color: transparentColor,
-            sides: { bottom: { width: 1, color: view.colors.separator } },
-          },
-        }}
+        style={
+          retro
+            ? {
+                layout: { padding: insets(0, pad), height: px(24), flexShrink: 0 },
+                material: retro.columnHeader.material,
+                border: retro.columnHeader.border,
+              }
+            : {
+                layout: { padding: insets(0, pad), height: px(28), flexShrink: 0 },
+                border: {
+                  width: 0,
+                  style: 'solid',
+                  color: transparentColor,
+                  sides: { bottom: { width: 1, color: view.colors.separator } },
+                },
+              }
+        }
       >
         {visible.map(({ key, width }) => {
           const current = key === view.sort.key;
@@ -75,24 +86,39 @@ export function FileTable({ view }: { view: View }) {
               onActivate={() =>
                 view.onSortChange({ key, descending: current && !view.sort.descending })
               }
-              style={{
-                layout: {
-                  display: 'flex',
-                  direction: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'between',
-                  height: px(16),
-                  ...(width ? { width: px(width), flexShrink: 0 } : { flexGrow: 1 }),
-                  padding: insets(0, 6, 0, width ? 6 : 38),
-                },
-                material: selection(false),
-                border: {
-                  width: 0,
-                  style: 'solid',
-                  color: transparentColor,
-                  sides: { right: { width: 0.5, color: view.colors.separator } },
-                },
-              }}
+              style={
+                retro
+                  ? {
+                      layout: {
+                        display: 'flex',
+                        direction: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'between',
+                        height: pct(100),
+                        ...(width ? { width: px(width), flexShrink: 0 } : { flexGrow: 1 }),
+                        padding: insets(0, 6, 0, width ? 6 : 24),
+                      },
+                      ...retro.columnHeader,
+                    }
+                  : {
+                      layout: {
+                        display: 'flex',
+                        direction: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'between',
+                        height: px(16),
+                        ...(width ? { width: px(width), flexShrink: 0 } : { flexGrow: 1 }),
+                        padding: insets(0, 6, 0, width ? 6 : 38),
+                      },
+                      material: selection(false),
+                      border: {
+                        width: 0,
+                        style: 'solid',
+                        color: transparentColor,
+                        sides: { right: { width: 0.5, color: view.colors.separator } },
+                      },
+                    }
+              }
             >
               <Text size={11} weight={current ? 600 : 400} tone={current ? 'primary' : 'secondary'}>
                 {sortLabels[key]}
@@ -105,20 +131,36 @@ export function FileTable({ view }: { view: View }) {
         })}
       </Row>
       <ScrollView style={fill} shadowSizePx={0}>
-        <Stack gapPx={0} style={{ layout: { padding: insets(4, pad, 0, pad) } }}>
+        <Stack gapPx={0} style={{ layout: { padding: insets(retro ? 0 : 4, pad, 0, pad) } }}>
           {Array.from(
-            { length: Math.max(rows.length, Math.floor((view.height - 32) / 20)) },
+            { length: Math.max(rows.length, Math.floor((view.height - 32) / rowHeight)) },
             (_, index) => {
               const row = rows[index];
               const item = row?.item;
               const active = !!item && item.id === view.selection;
-              const style: UiStyleSpec = {
-                layout: { height: px(20), flexShrink: 0 },
-                corners: corners(6),
-                material: new SolidMaterial(
-                  active ? view.highlight : index % 2 ? view.colors.alternateRow : transparentColor,
-                ),
-              };
+              const style: UiStyleSpec = retro
+                ? {
+                    layout: { height: px(rowHeight), flexShrink: 0 },
+                    ...(active
+                      ? retro.selectionStyle(true)
+                      : {
+                          corners: corners(retro.rowRadius),
+                          material: new SolidMaterial(
+                            index % 2 ? retro.alternateRow : transparentColor,
+                          ),
+                        }),
+                  }
+                : {
+                    layout: { height: px(20), flexShrink: 0 },
+                    corners: corners(view.radius(6)),
+                    material: new SolidMaterial(
+                      active
+                        ? view.highlight
+                        : index % 2
+                          ? view.colors.alternateRow
+                          : transparentColor,
+                    ),
+                  };
               if (!row || !item) return <Box key={'stripe' + index} ariaHidden style={style} />;
               return (
                 <Row gapPx={0} style={style} key={item.id}>
@@ -168,7 +210,7 @@ export function FileTable({ view }: { view: View }) {
                           direction: 'row',
                           alignItems: 'center',
                           width: pct(100),
-                          height: px(20),
+                          height: px(rowHeight),
                           padding: insets(0),
                         },
                         material: selection(false),

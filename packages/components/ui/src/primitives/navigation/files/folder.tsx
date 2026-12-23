@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. */
-import { folderArtwork } from './artwork.js';
+import { coverArtwork } from './covers.js';
+import { readToken } from '@kgx/theme';
 import * as React from 'react';
-import { colorToken, px, type ColorValue } from '@kgx/ir';
+import { colorToken, px, rgba, type ColorValue } from '@kgx/ir';
 import { resolveColorToRgbaTuple } from '@kgx/host';
 import { useKgxUi } from '../../context.js';
 import { Box, VectorGraphic } from '../../elements.js';
@@ -16,16 +17,17 @@ export interface FolderIconProps {
   readonly children?: React.ReactNode;
 }
 
-export function FolderIcon({
-  size = 60,
-  color = colorToken('accent'),
-  filled = false,
-  label,
-  children,
-}: FolderIconProps) {
-  const { theme } = useKgxUi();
+export function FolderIcon({ size = 60, color, filled = false, label, children }: FolderIconProps) {
+  const { theme, design } = useKgxUi();
+  const tokens = design?.resolved.tokens;
+  const kind = tokens && readToken(tokens, 'desktop.folder');
+  const tint = tokens && readToken(tokens, 'desktop.folderTint');
+  const fallback =
+    typeof tint === 'number' && tint >= 0
+      ? rgba(tint >> 16, (tint >> 8) & 255, tint & 255)
+      : colorToken('accent');
   const id = 'folder' + React.useId().replace(/[^a-zA-Z0-9]/g, '');
-  const [r, g, b, opacity] = resolveColorToRgbaTuple(color, theme);
+  const [r, g, b, opacity] = resolveColorToRgbaTuple(color ?? fallback, theme);
   const width = Number.isFinite(size) ? Math.max(1, size) : 60;
   const height = width * 0.8;
   return (
@@ -47,7 +49,7 @@ export function FolderIcon({
         height={height}
         viewWidth={500}
         viewHeight={400}
-        rawSvgMarkup={folderArtwork(id, [r, g, b], filled)}
+        rawSvgMarkup={coverArtwork(kind, id, [r, g, b], filled, theme.mode === 'dark')}
       />
       {children != null && (
         <Box

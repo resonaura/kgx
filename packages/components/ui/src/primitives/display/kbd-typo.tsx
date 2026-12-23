@@ -11,6 +11,7 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Heading, Row, Text } from '../elements.js';
 import { useIconOptions, useIconProvider } from '../icons/context.js';
 import { KgxIcon } from '../icons/lucide.js';
@@ -228,6 +229,7 @@ function KbdRoot({
   style,
   children,
 }: KbdProps): React.ReactElement {
+  const retro = useRetroLook();
   return (
     <Row
       id={id}
@@ -236,21 +238,33 @@ function KbdRoot({
       className={className}
       dataKind="kbd"
       style={composeStyles(
-        {
-          layout: { display: 'inline-flex', padding: insets(2, 6), minHeight: px(20) },
-          material: new SolidMaterial(
-            variant === 'light' ? transparentColor : colorToken('surfaceSecondary'),
-          ),
-          corners: corners(5),
-          border: { width: 1, style: 'solid', color: colorToken('border') },
-          typography: {
-            fontFamily: 'mono',
-            size: 11.5,
-            weight: 500,
-            color: colorToken('textSecondary'),
-          },
-          selectNone: true,
-        },
+        retro
+          ? {
+              layout: { display: 'inline-flex', padding: insets(2, 6), minHeight: px(20) },
+              ...retro.kbdSurface,
+              typography: {
+                fontFamily: 'mono',
+                size: 11,
+                weight: 500,
+                color: colorToken('textPrimary'),
+              },
+              selectNone: true,
+            }
+          : {
+              layout: { display: 'inline-flex', padding: insets(2, 6), minHeight: px(20) },
+              material: new SolidMaterial(
+                variant === 'light' ? transparentColor : colorToken('surfaceSecondary'),
+              ),
+              corners: corners(5),
+              border: { width: 1, style: 'solid', color: colorToken('border') },
+              typography: {
+                fontFamily: 'mono',
+                size: 11.5,
+                weight: 500,
+                color: colorToken('textSecondary'),
+              },
+              selectNone: true,
+            },
         style,
       )}
     >

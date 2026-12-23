@@ -4,6 +4,8 @@ import { colorToken, corners, insets, px, SolidMaterial, transparentColor } from
 import { Box, Pressable, Row, Text, TextInput } from '../../elements.js';
 import { KgxIcon, type KgxIconProps } from '../../icons/lucide.js';
 import type { SemanticIconName } from '../../icons/types.js';
+import { useSkin } from '../../../design/skin.js';
+import { toolbarContract } from '@kgx/contracts';
 import { useKgxUi } from '../../context.js';
 import { createGlassSurfaceMaterial } from '../../../tokens/controls.js';
 import { ToolbarGroup } from '../../kit/toolbar.js';
@@ -32,6 +34,9 @@ function Tool({
   width?: number;
   chevron?: 'sort' | 'view';
 }) {
+  const skin = useSkin(toolbarContract.name);
+  const radius =
+    skin.kind('group') === 'skin' ? skin.design?.resolved.palette.radii.control : undefined;
   return (
     <Pressable
       ariaLabel={label}
@@ -51,7 +56,7 @@ function Tool({
           justifyContent: 'center',
           padding: insets(0),
         },
-        corners: corners(14, 'round'),
+        corners: corners(radius ?? 14, 'round'),
         material: new SolidMaterial(selected ? colorToken('selectionHighlight') : transparentColor),
         opacity: action ? 1 : 0.35,
         states: { hover: { material: new SolidMaterial(colorToken('selectionHighlight')) } },
@@ -70,6 +75,8 @@ function Tool({
 }
 function useToolbarGlass() {
   const { theme, viewport } = useKgxUi();
+  const skin = useSkin(toolbarContract.name);
+  if (skin.kind('group') !== 'default') return undefined;
   return viewport.reducedTransparency
     ? new SolidMaterial(colorToken('surfaceElevated'))
     : createGlassSurfaceMaterial(theme, { variant: 'field', refractionStrength: 6 });
@@ -77,7 +84,10 @@ function useToolbarGlass() {
 function Pill({ children }: { children: React.ReactNode }) {
   const material = useToolbarGlass();
   return (
-    <ToolbarGroup heightPx={36} style={{ material, layout: { padding: insets(0, 3), gap: px(1) } }}>
+    <ToolbarGroup
+      heightPx={36}
+      style={{ ...(material ? { material } : {}), layout: { padding: insets(0, 3), gap: px(1) } }}
+    >
       {children}
     </ToolbarGroup>
   );
@@ -262,7 +272,7 @@ export function FileToolbar({
         <ToolbarGroup
           heightPx={36}
           style={{
-            material,
+            ...(material ? { material } : {}),
             layout: {
               padding: insets(0, 10),
               gap: px(7),

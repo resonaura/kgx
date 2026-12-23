@@ -37,3 +37,27 @@ The Electron verification window additionally moves binary bytes through the act
 preload and verifies their saved contents in main. Its pickers select only task-owned files;
 actual native panels remain a separate manual check. Browser/mobile implementations are the
 next K9.2c slices, and Windows/Linux runs remain unverified.
+
+## Browsing a volume
+
+`FileBrowser` renders a supplied tree. `FileManager` connects the same views to a
+`FileSystemAdapter`. Studio uses `createMemoryFileSystem` for a disposable volume. To use a
+local or remote volume, keep one adapter instance per volume and pass it as `fileSystem`.
+
+- Provide `rootId` and `list(id, { signal, query })`. Return the root-to-directory path
+  including the requested directory, plus its entries. Use stable, unique IDs. A directory
+  can provide `childCount` before its children are loaded. Virtual collections can return
+  physical `ancestors` for the path bar.
+- Declare supported actions in `operations` and implement `execute`. Return the changed
+  entry, or `null` when there is no result. Enforce permissions and name conflicts in the
+  adapter. Reject failed requests and honour cancellation. A read-only adapter can omit
+  both properties. `open` handles external launches and `subscribe` invalidates listings.
+- Use `fileTagColors` for palette-backed markers. Omit a tag's colour to show a hollow
+  circle. The first coloured tag determines the folder cover. Only nonempty folders show
+  the paper insert.
+
+For a different application, `SidebarLayout` accepts navigation sections, a header, a
+footer and a toolbar callback receiving the compact sidebar toggle. The optional
+`sidebar.backdrop` accepts a host sidebar material from `@kgx/platform-materials`.
+The sidebar updates its width and appearance and disposes the material on unmount.
+Use `true` when the parent already owns the backdrop. Reduced transparency uses a solid fill.

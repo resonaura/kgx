@@ -14,14 +14,15 @@ import { glassRimEffect, liquidGlassEffect, useEffect } from '@kgx/effects';
 import { SolidMaterial, rgba, type ThemeMode } from '@kgx/ir';
 import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
 import { defineComponentRecipe, extendTheme, resolveTheme, slot, type KgxTheme } from '@kgx/theme';
+import { acryl } from '@kgx/theme-acryl';
 import { aero, aeroDark } from '@kgx/theme-aero';
 import { base } from '@kgx/theme-base';
 import { classic } from '@kgx/theme-classic';
-import { heroui } from '@kgx/theme-heroui';
+import { fluent } from '@kgx/theme-fluent';
+import { silk } from '@kgx/theme-silk';
 import { luna } from '@kgx/theme-luna';
 import { metro } from '@kgx/theme-metro';
 import { mizu } from '@kgx/theme-mizu';
-import { shadcn } from '@kgx/theme-shadcn';
 import * as ui from '../../src/index.js';
 import { kitCases, renderCase, type KitEnvironment, type KitModules } from './corpus.js';
 
@@ -30,7 +31,7 @@ const cases = kitCases(m);
 const h = React.createElement;
 const RIM = 'data-kgx-glass-rim';
 const GLASS_SHADER = 'haus.liquid-glass';
-const THEMES: readonly KgxTheme[] = [base, mizu, classic, luna, aero, metro, shadcn, heroui];
+const THEMES: readonly KgxTheme[] = [base, mizu, classic, luna, aero, metro, acryl, fluent, silk];
 
 function render(
   name: keyof typeof cases,
@@ -116,7 +117,7 @@ describe('kit components styled by KGX themes', () => {
     expect(render('card-plain', mizu, { mode: 'dark' })).toContain('border-top-left-radius:24px');
   });
 
-  it('honours disabled decoration slots (Base, HeroUI switch)', () => {
+  it('honours disabled decoration slots (Base, Silk switch)', () => {
     for (const name of [
       'button-glass',
       'card-glass',
@@ -125,7 +126,7 @@ describe('kit components styled by KGX themes', () => {
       'dialog',
     ] as const)
       expect(render(name, base), name).not.toContain(RIM);
-    expect(render('switch-on', heroui)).not.toContain(RIM);
+    expect(render('switch-on', silk)).not.toContain(RIM);
   });
 
   it('follows design selection: palettes and presets', () => {
@@ -142,20 +143,21 @@ describe('kit components styled by KGX themes', () => {
   });
 
   it("maps kit intents onto each theme's own button vocabulary", () => {
-    // shadcn: destructive → its destructive variant; plain → ghost (no fill); md → its default size.
-    const critical = render('button-destructive', shadcn);
-    const ghost = render('button-plain', shadcn);
-    expect(critical).not.toBe(render('button-filled', shadcn));
-    expect(critical).toContain('height:40px');
+    // Silk: destructive → its destructive variant; plain → ghost (no fill); md → its default size.
+    const critical = render('button-destructive', silk);
+    const ghost = render('button-plain', silk);
+    expect(critical).not.toBe(render('button-filled', silk));
+    expect(critical).toContain('height:44px');
+    expect(critical).toContain('background-color:rgb(201, 43, 64)');
     expect(ghost).not.toContain('background-color');
-    expect(render('button-disabled', shadcn)).toContain('height:36px');
-    // Disabled takes shadcn's disabled look; loading stays at full opacity.
+    expect(render('button-disabled', silk)).toContain('height:36px');
+    // Disabled takes silk's disabled look; loading stays at full opacity.
     const dimmed = /<button[^>]*style="[^"]*opacity:0\.5;/;
-    expect(render('button-disabled', shadcn)).toMatch(dimmed);
-    expect(render('button-loading', shadcn)).not.toMatch(dimmed);
-    // HeroUI: filled → solid accent; glass → bordered.
-    expect(render('button-glass', heroui)).toContain('border:2px solid');
-    expect(render('button-filled', heroui)).not.toBe(render('button-plain', heroui));
+    expect(render('button-disabled', silk)).toMatch(dimmed);
+    expect(render('button-loading', silk)).not.toMatch(dimmed);
+    // Silk: filled → solid accent; glass → outline.
+    expect(render('button-glass', silk)).toContain('border:1px solid');
+    expect(render('button-filled', silk)).not.toBe(render('button-plain', silk));
     // Classic: filled → the default-button frame.
     expect(render('button-filled', classic)).toContain('border:1px solid rgb(0, 0, 0)');
     expect(render('button-plain', classic)).not.toContain('border:1px solid rgb(0, 0, 0)');

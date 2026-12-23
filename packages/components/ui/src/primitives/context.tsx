@@ -44,6 +44,7 @@ import {
 } from '../design/resolve.js';
 import { resolveCaretStyleSetting, resolveSelectionColorSetting } from '../design/caret.js';
 import { tintWindowTheme, type WindowTint } from '../tokens/window.js';
+import type { WindowChromeSettings } from '../tokens/chrome.js';
 import type { ControlSize } from '../tokens/controls.js';
 import type { HapticPort } from '../controls/haptics.js';
 import { KgxIconProvider } from './icons/context.js';
@@ -111,6 +112,8 @@ export interface KgxUiContextValue extends RenderContext, Partial<UiContextExten
   readonly portal?: (node: React.ReactNode) => React.ReactNode;
   /** Override automatic sizing of switches, sliders and pickers. */
   readonly controlSize?: ControlSize;
+  /** Optional global window chrome customization (button style, traffic light look, placement). */
+  readonly windowChrome?: WindowChromeSettings;
   readonly haptics?: HapticPort;
   readonly domRenderer: ReactDomRenderer;
   readonly nativeRenderer: NativeSceneGraphRenderer;
@@ -252,6 +255,12 @@ export interface KgxUiProviderProps {
   readonly selectionColor?: ColorValue | string;
   /** Override automatic sizing of switches, sliders and pickers. */
   readonly controlSize?: ControlSize;
+  /**
+   * Optional global window chrome customization: button style (`theme` | `traffic-lights` |
+   * `classic`), traffic light look (`glass` | `flat` | `aqua`), and titlebar placement.
+   * Omit to preserve each theme's built-in chrome (including Mizu).
+   */
+  readonly windowChrome?: WindowChromeSettings;
   readonly haptics?: HapticPort;
   readonly customShaders?: readonly ShaderPassDescriptor[];
   /** Built-in icon pack id or custom `IconProvider` for all semantic UI icons inside this tree. */
@@ -283,6 +292,7 @@ export function KgxUiProvider({
   caret,
   selectionColor,
   controlSize,
+  windowChrome,
   haptics,
   customShaders,
   iconPack,
@@ -454,6 +464,7 @@ export function KgxUiProvider({
       contentHost,
       portal,
       controlSize,
+      windowChrome,
       haptics,
       domRenderer: DOM_RENDERER,
       nativeRenderer: NATIVE_RENDERER,
@@ -475,6 +486,7 @@ export function KgxUiProvider({
     portal,
     extensions,
     controlSize,
+    windowChrome,
     haptics,
   ]);
 

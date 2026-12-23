@@ -6,7 +6,8 @@
  */
 
 import * as React from 'react';
-import { dialogContract } from '@kgx/contracts';
+import { WindowTitleBar } from '../navigation/window.js';
+import { dialogContract, windowContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, pct, px } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
@@ -14,38 +15,18 @@ import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Heading, Row, Text } from '../elements.js';
 import { GlassWithinContext, useControllable } from './controllable.js';
-import { createSpring } from './spring.js';
+import { themedEntranceTransform, useThemedPresence } from './motion.js';
 
 export function useModalSpringPresence(open: boolean, reducedMotion: boolean) {
-  const [shown, setShown] = React.useState(open);
-  const [progress, setProgress] = React.useState(open ? 1 : 0);
-  if (open && !shown) setShown(true);
-
-  const reducedRef = React.useRef(reducedMotion);
-  reducedRef.current = reducedMotion;
-
-  React.useEffect(() => {
-    if (!shown) return undefined;
-    const leaving = !open;
-    const spring = createSpring(
-      leaving ? 1 : 0,
-      leaving ? 900 : 520,
-      leaving ? 60 : 42,
-      (val) => {
-        const clamped = Math.max(0, Math.min(1, val));
-        setProgress(Number(clamped.toFixed(3)));
-        if (leaving && val < 0.02) {
-          setShown(false);
-        }
-      },
-      () => reducedRef.current,
-    );
-    spring.set(leaving ? 0 : 1);
-    return () => spring.stop();
-  }, [open, shown]);
-
+  const { shown, progress } = useThemedPresence(open, reducedMotion, {
+    enterStiffness: 520,
+    enterDamping: 42,
+    exitStiffness: 900,
+    exitDamping: 60,
+  });
   return { shown, progress };
 }
 
@@ -81,6 +62,9 @@ export function AlertDialog({
   children,
 }: AlertDialogProps): React.ReactElement | null {
   const ctx = useKgxUi();
+  const retro = useRetroLook();
+  const windowSkin = useSkin(windowContract.name);
+  const caption = title != null && windowSkin.kind('controls') === 'skin';
   const skin = useSkin(dialogContract.name, { kind: 'alert' });
   const autoId = React.useId();
   const baseId = id ?? autoId;
@@ -147,24 +131,35 @@ export function AlertDialog({
                 corners: corners(26, 'superellipse', 1.4),
                 border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
                 shadows: [{ offsetX: 0, offsetY: 18, blurRadius: 48, color: colorToken('shadow') }],
-                opacity: Math.min(1, progress / 0.6),
-                transform: { scale: Number((0.92 + 0.08 * progress).toFixed(3)) },
+                opacity: retro?.motion.mode === 'instant' ? 1 : Math.min(1, progress / 0.6),
+                transform: themedEntranceTransform(progress, retro?.motion, 0.92),
               },
               ['overlay', 'surface', 'card'],
             ),
             style,
           )}
         >
-          {title != null && (
-            <Heading
-              id={`${baseId}-title`}
-              level={2}
-              size={17}
-              weight={600}
-              {...(skin.design ? { style: skin.style('title', {}) } : {})}
-            >
-              {title}
-            </Heading>
+          {caption ? (
+            <WindowTitleBar
+              title={title}
+              titleId={baseId + '-title'}
+              style={{ layout: { margin: insets(-20, -20, 4, -20) } }}
+              controls={
+                dismissible ? { closeOnly: true, onClose: () => setOpen(false) } : undefined
+              }
+            />
+          ) : (
+            title != null && (
+              <Heading
+                id={`${baseId}-title`}
+                level={2}
+                size={17}
+                weight={600}
+                {...(skin.design ? { style: skin.style('title', {}) } : {})}
+              >
+                {title}
+              </Heading>
+            )
           )}
           {description != null && (
             <Text id={`${baseId}-desc`} asParagraph size={13.5} tone="secondary">

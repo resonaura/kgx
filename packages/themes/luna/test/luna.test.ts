@@ -49,7 +49,7 @@ describe('luna, lunaBlue, lunaOlive, lunaSilver theme', () => {
     };
     expect(style('blue', 'frame')?.shadows).toEqual(XP.frame);
     expect(style('blue', 'titlebar')?.material).toEqual(XP.caption);
-    expect(style('olive', 'frame')).toBeUndefined();
+    expect(style('olive', 'frame')?.border?.width).toBe(3);
     // XP.css: light top and left caption edges, darker right, dark-blue title text shadow.
     const blue = style('blue', 'titlebar');
     expect(blue?.border?.sides?.right?.color).not.toEqual(blue?.border?.color);

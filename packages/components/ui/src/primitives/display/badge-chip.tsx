@@ -13,6 +13,7 @@ import {
 } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import type { ControlSize } from '../../tokens/controls.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Row, Text } from '../elements.js';
 
 export type BadgeColor = 'default' | 'accent' | 'success' | 'warning' | 'danger';
@@ -58,6 +59,7 @@ function BadgeRoot({
   children,
 }: BadgeProps): React.ReactElement {
   const anchored = React.useContext(BadgeAnchoredContext);
+  const retro = useRetroLook();
   const isDot = children == null || children === '';
   const dim = isDot
     ? size === 'lg'
@@ -112,7 +114,7 @@ function BadgeRoot({
             ...placementInset,
           },
           material,
-          corners: corners(999, 'round'),
+          corners: corners(retro ? (isDot ? 999 : retro.radii.badge) : 999, 'round'),
           border: anchored
             ? { width: 1.5, style: 'solid', color: colorToken('surface') }
             : variant === 'secondary'
@@ -201,6 +203,7 @@ function ChipRoot({
   style,
   children,
 }: ChipProps): React.ReactElement {
+  const retro = useRetroLook();
   const bgToken = COLOR_BG[color];
   const material =
     variant === 'primary'
@@ -237,7 +240,7 @@ function ChipRoot({
           {
             layout: { display: 'inline-flex', padding: insets(padY, padX), flexShrink: 0 },
             material,
-            corners: corners(999, 'round'),
+            corners: corners(retro ? retro.radii.chip : 999, 'round'),
             border:
               variant === 'secondary' || variant === 'tertiary'
                 ? {

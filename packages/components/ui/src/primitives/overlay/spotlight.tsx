@@ -16,7 +16,8 @@ import {
 } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
-import { Box, Pressable, TextInput } from '../elements.js';
+import { useRetroLook } from '../../tokens/retro.js';
+import { Box, Pressable, Row, Text, TextInput } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { useControllable } from '../kit/controllable.js';
 import { Glass } from '../kit/glass.js';
@@ -80,6 +81,7 @@ export function Spotlight({
   ...input
 }: SpotlightProps) {
   const { caret: global, theme } = useKgxUi();
+  const retro = useRetroLook();
   const dark = theme.mode === 'dark';
   const shape = fieldStyle?.corners ?? corners(33, 'round');
   const noBorder = { width: 0, style: 'none', color: transparentColor } as const;
@@ -92,6 +94,167 @@ export function Spotlight({
     global?.color !== undefined ||
     global?.glowColor !== undefined ||
     (global?.variant !== undefined && global.variant !== 'plain');
+
+  if (retro) {
+    const isClassic = retro.kind === 'classic';
+    const isMetro = retro.kind === 'metro';
+    const isAero = retro.kind === 'aero';
+    const isAcryl = retro.kind === 'acryl';
+    const isFluent = retro.kind === 'fluent';
+    const searchInput = (
+      <TextInput
+        {...input}
+        value={value}
+        placeholder={placeholder}
+        ariaLabel={ariaLabel ?? placeholder}
+        role="searchbox"
+        autoComplete="off"
+        spellCheck={false}
+        caret={caret}
+        onChange={setValue}
+        onSubmit={submit}
+        onKeyDown={(event) => {
+          input.onKeyDown?.(event);
+          if (event.key === 'Escape' && onDismiss) {
+            event.preventDefault();
+            event.stopPropagation();
+            onDismiss();
+          }
+        }}
+        style={{
+          layout: {
+            flexGrow: 1,
+            flexShrink: 1,
+            minWidth: px(0),
+            height: pct(100),
+            padding: insets(0),
+          },
+          material: new SolidMaterial(transparentColor),
+          border: noBorder,
+          typography: {
+            size: isMetro ? 15 : isFluent || isAcryl ? 14 : 13,
+            color: colorToken('textPrimary'),
+          },
+        }}
+      />
+    );
+    return (
+      <Box
+        className={className}
+        dataKind="spotlight"
+        style={composeStyles(
+          {
+            layout: {
+              display: 'flex',
+              direction: 'column',
+              gap: px(isClassic ? 2 : 6),
+              width: pct(100),
+              maxWidth: px(420),
+              minWidth: px(0),
+            },
+          },
+          style,
+        )}
+      >
+        <Box
+          dataKind="spotlight-field"
+          style={composeStyles(
+            {
+              layout: { display: 'flex', direction: 'column', overflow: 'hidden' },
+              ...(isClassic || retro.kind === 'luna' || isAero || isFluent || isAcryl
+                ? retro.panelSurface
+                : {
+                    material: new SolidMaterial(colorToken('surface')),
+                    corners: corners(0),
+                    border: { width: 2, style: 'solid', color: colorToken('accent') },
+                  }),
+              opacity: input.disabled ? 0.55 : 1,
+            },
+            fieldStyle,
+          )}
+        >
+          {(isClassic || retro.kind === 'luna') && (
+            <Row
+              align="center"
+              gapPx={6}
+              style={{
+                layout: { height: px(isClassic ? 20 : 24), padding: insets(0, 6) },
+                ...retro.headerBar,
+              }}
+            >
+              <KgxIcon name="search" size={12} color={retro.headerTextColor} />
+              <Text
+                size={isClassic ? 11 : 12}
+                weight={700}
+                style={{ typography: { color: retro.headerTextColor } }}
+              >
+                {ariaLabel ?? 'Search'}
+              </Text>
+            </Row>
+          )}
+          <Row
+            align="center"
+            gapPx={8}
+            style={{
+              layout: {
+                height: px(isMetro ? 42 : isAcryl ? 40 : isFluent ? 38 : isAero ? 36 : 30),
+                padding: isMetro ? insets(0, 0, 0, 12) : insets(0, 10),
+                margin: isClassic || isAero || isFluent || isAcryl ? insets(6) : insets(0),
+              },
+              ...(isClassic || retro.kind === 'luna' || isAero || isFluent || isAcryl
+                ? retro.fieldSurface
+                : {}),
+            }}
+          >
+            {leading ??
+              (!isMetro && <KgxIcon name="search" size={14} color={colorToken('textSecondary')} />)}
+            {searchInput}
+            {trailing !== undefined
+              ? trailing
+              : isMetro && (
+                  <Pressable
+                    ariaLabel="Submit search"
+                    onActivate={submit}
+                    style={{
+                      layout: {
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: px(42),
+                        height: pct(100),
+                        flexShrink: 0,
+                      },
+                      corners: corners(0),
+                      material: new SolidMaterial(colorToken('accent')),
+                    }}
+                  >
+                    <KgxIcon name="search" size={16} color={colorToken('accentForeground')} />
+                  </Pressable>
+                )}
+          </Row>
+        </Box>
+        {content != null &&
+          content !== false &&
+          (panel === 'custom' ? (
+            content
+          ) : (
+            <Box
+              dataKind="spotlight-panel"
+              style={composeStyles(
+                {
+                  layout: { padding: insets(isClassic ? 4 : 6) },
+                  ...retro.menuSurface,
+                },
+                panelStyle,
+              )}
+            >
+              {content}
+            </Box>
+          ))}
+      </Box>
+    );
+  }
+
   const voice = onVoice && (
     <Pressable
       ariaLabel="Voice search"

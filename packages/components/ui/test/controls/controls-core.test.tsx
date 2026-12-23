@@ -11,7 +11,7 @@ import { classic } from '@kgx/theme-classic';
 import { luna } from '@kgx/theme-luna';
 import { metro } from '@kgx/theme-metro';
 import { mizu } from '@kgx/theme-mizu';
-import { shadcn } from '@kgx/theme-shadcn';
+import { silk } from '@kgx/theme-silk';
 import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
 import {
   Accordion,
@@ -342,7 +342,7 @@ describe('Core controls interaction, boundaries, and multi-theme rendering', () 
       </div>
     );
     const { container, rerender } = mountUi(view, mizu, 'light');
-    for (const theme of [mizu, base, aero, luna, classic, metro, shadcn]) {
+    for (const theme of [mizu, base, aero, luna, classic, metro, silk]) {
       for (const mode of ['light', 'dark'] as const) {
         rerender(view, theme, mode);
         expect(container.textContent).toContain('Notice');

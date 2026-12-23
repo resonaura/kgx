@@ -50,6 +50,7 @@ export const dialogContract = defineComponentContract({
 
 export const windowContract = defineComponentContract({
   name: 'window',
+  intents: { action: ['minimize', 'maximize', 'restore', 'close'] },
   slots: ['frame', 'titlebar', 'caption', 'controls', 'decoration'],
   description: 'Custom window chrome. Optional: apps may keep native decorations.',
 });

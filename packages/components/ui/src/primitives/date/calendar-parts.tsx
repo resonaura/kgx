@@ -12,6 +12,7 @@ import {
 import type { HostKeyEvent } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Grid, Pressable, Row, Stack, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import {
@@ -36,6 +37,7 @@ export function CalendarHeader({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const retro = useRetroLook();
   return (
     <Row
       justify="between"
@@ -43,7 +45,19 @@ export function CalendarHeader({
       gapPx={8}
       className={className}
       dataKind="calendar-header"
-      style={style}
+      style={composeStyles(
+        retro
+          ? {
+              layout: {
+                padding: insets(retro.kind === 'classic' ? 3 : 5, 6),
+                minHeight: px(retro.kind === 'classic' ? 24 : 30),
+              },
+              ...retro.headerBar,
+              typography: { color: retro.headerTextColor },
+            }
+          : undefined,
+        style,
+      )}
     >
       {children}
     </Row>
@@ -62,11 +76,35 @@ export function CalendarHeading({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const cal = React.useContext(CalendarContext);
+  const retro = useRetroLook();
   const d = cal
     ? new CalendarDate(cal.visibleYear, cal.visibleMonth, 1).add({ months: offsetMonths })
     : today();
   return (
-    <Text size={14} weight={600} tone="primary" className={className} style={style}>
+    <Text
+      size={
+        retro?.kind === 'metro' || retro?.kind === 'acryl'
+          ? 16
+          : retro?.kind === 'classic'
+            ? 11.5
+            : 14
+      }
+      weight={retro?.kind === 'metro' || retro?.kind === 'acryl' ? 400 : 600}
+      className={className}
+      style={composeStyles(
+        retro
+          ? {
+              typography: {
+                color: retro.headerTextColor,
+                ...(retro.kind === 'metro' || retro.kind === 'acryl' || retro.kind === 'fluent'
+                  ? { fontFamily: 'display' }
+                  : {}),
+              },
+            }
+          : undefined,
+        style,
+      )}
+    >
       {children ?? formatMonthHeading(d.year, d.month, cal?.locale, cal?.calendarSystem)}
     </Text>
   );
@@ -86,6 +124,7 @@ export function CalendarNavButton({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const cal = React.useContext(CalendarContext);
+  const retro = useRetroLook();
   const dir = slot === 'next' ? 1 : -1;
   return (
     <Pressable
@@ -95,21 +134,49 @@ export function CalendarNavButton({
       dataKind={`calendar-nav-${slot}`}
       onActivate={() => cal?.navigateMonth(dir)}
       style={composeStyles(
-        {
-          layout: {
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: px(28),
-            height: px(28),
-          },
-          material: new SolidMaterial(transparentColor),
-          corners: corners(999, 'round'),
-          border: { width: 0, style: 'none', color: transparentColor },
-          typography: { color: colorToken('textPrimary') },
-          cursor: cal?.isDisabled ? 'default' : 'pointer',
-          states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
-        },
+        retro
+          ? {
+              layout: {
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: px(retro.kind === 'classic' ? 20 : 24),
+                height: px(retro.kind === 'classic' ? 18 : 22),
+              },
+              ...(retro.kind === 'classic'
+                ? {
+                    material: new SolidMaterial(colorToken('surface')),
+                    corners: corners(0),
+                    shadows: retro.raised.slice(0, 2),
+                    typography: { color: colorToken('textPrimary') },
+                    states: { pressed: { shadows: retro.sunken.slice(0, 2) } },
+                  }
+                : {
+                    material: new SolidMaterial(transparentColor),
+                    corners: corners(retro.radii.control),
+                    border: { width: 0, style: 'none', color: transparentColor },
+                    typography: { color: retro.headerTextColor },
+                    states: {
+                      hover: { material: new SolidMaterial(colorToken('selectionHighlight')) },
+                    },
+                  }),
+              cursor: cal?.isDisabled ? 'default' : 'pointer',
+            }
+          : {
+              layout: {
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: px(28),
+                height: px(28),
+              },
+              material: new SolidMaterial(transparentColor),
+              corners: corners(999, 'round'),
+              border: { width: 0, style: 'none', color: transparentColor },
+              typography: { color: colorToken('textPrimary') },
+              cursor: cal?.isDisabled ? 'default' : 'pointer',
+              states: { hover: { material: new SolidMaterial(colorToken('surfaceHover')) } },
+            },
         style,
       )}
     >
@@ -118,6 +185,13 @@ export function CalendarNavButton({
           name={slot === 'next' ? 'chevron-right' : 'chevron-left'}
           size={14}
           strokeWidth={1.8}
+          color={
+            retro?.kind === 'classic'
+              ? colorToken('textPrimary')
+              : retro
+                ? retro.headerTextColor
+                : undefined
+          }
         />
       )}
     </Pressable>
@@ -244,6 +318,7 @@ export function CalendarCell({
   readonly children?: React.ReactNode | ((state: CalendarCellRenderProps) => React.ReactNode);
 }): React.ReactElement {
   const { theme } = useKgxUi();
+  const retro = useRetroLook();
   const cal = React.useContext(CalendarContext);
   const monthCtx = React.useContext(GridMonthContext);
   const targetMonth = monthCtx?.month ?? cal?.visibleMonth ?? date.month;
@@ -290,6 +365,17 @@ export function CalendarCell({
     }
   };
 
+  const cellInk = retro
+    ? (retro.calendarSelectionInk ?? retro.selectionInk)(isSelected)
+    : isSelected
+      ? colorToken('accentForeground')
+      : colorToken('textPrimary');
+  const cellSelectedStyle = retro
+    ? (retro.calendarSelection ?? retro.selectionStyle)(isSelected)
+    : {
+        material: new SolidMaterial(isSelected ? colorToken('accent') : transparentColor),
+        corners: corners(theme.palette.radii.control),
+      };
   return (
     <Pressable
       role="gridcell"
@@ -309,15 +395,20 @@ export function CalendarCell({
             alignItems: 'center',
             justifyContent: 'center',
             width: px(32),
-            height: px(32),
+            height: px(retro?.kind === 'classic' ? 24 : 32),
             padding: insets(0),
           },
-          material: new SolidMaterial(isSelected ? colorToken('accent') : transparentColor),
-          corners: corners(theme.palette.radii.control),
+          ...cellSelectedStyle,
           border:
             isToday && !isSelected
-              ? { width: 1, style: 'solid', color: colorToken('accent') }
-              : { width: 0, style: 'none', color: transparentColor },
+              ? {
+                  width: retro?.kind === 'metro' || retro?.kind === 'acryl' ? 2 : 1,
+                  style: 'solid',
+                  color: colorToken('accent'),
+                }
+              : retro?.kind === 'aero' && isSelected
+                ? cellSelectedStyle.border
+                : { width: 0, style: 'none', color: transparentColor },
           opacity: isDisabled ? 0.32 : isOutsideMonth ? 0.45 : 1,
           cursor: isDisabled ? 'default' : 'pointer',
           states: isDisabled
@@ -337,11 +428,11 @@ export function CalendarCell({
         ? children(state)
         : (children ?? (
             <Text
-              size={13}
+              size={retro?.kind === 'classic' ? 11.5 : 13}
               weight={isSelected || isToday ? 600 : 400}
               style={{
                 typography: {
-                  color: isSelected ? colorToken('accentForeground') : colorToken('textPrimary'),
+                  color: cellInk,
                   tabularNums: true,
                 },
               }}

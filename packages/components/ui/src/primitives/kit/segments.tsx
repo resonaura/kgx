@@ -161,6 +161,7 @@ export function SegmentsEngine<T extends string = string>({
     [backdropBlur, ctx.theme, hasCustomMaterial, resolvedLiquidGlass, segmented],
   );
 
+  const trackCorners = skin.style('track', {}).corners ?? corners(999, 'round');
   return (
     <Box
       id={id}
@@ -181,7 +182,7 @@ export function SegmentsEngine<T extends string = string>({
             padding: insets(tabInset),
             contain: 'layout style',
           },
-          corners: corners(999, 'round'),
+          corners: trackCorners,
           selectNone: true,
         },
         style,

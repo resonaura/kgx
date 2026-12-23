@@ -11,6 +11,8 @@ import {
   type ColorValue,
   type UiStyleSpec,
 } from '@kgx/ir';
+import { sidebarContract } from '@kgx/contracts';
+import { useSkin } from '../../design/skin.js';
 import { resolveWindowColors } from '../../tokens/window.js';
 import { useControllable } from '../kit/controllable.js';
 import { useKgxUi } from '../context.js';
@@ -91,6 +93,8 @@ export function NavigationSidebar({
   style,
 }: NavigationSidebarProps) {
   const { theme, viewport } = useKgxUi();
+  const skin = useSkin(sidebarContract.name);
+  const custom = skin.kind('surface') === 'skin';
   const [selection, select] = useControllable<string | null, string>(
     controlled,
     null,
@@ -110,15 +114,19 @@ export function NavigationSidebar({
       style={composeStyles(
         {
           layout: { width: px(width), height: pct(100), minHeight: px(0) },
-          material:
-            viewport.reducedTransparency || (backdrop && !system)
-              ? new SolidMaterial(colorToken('surfaceElevated'))
-              : system
-                ? new SolidMaterial(transparentColor)
-                : createGlassSurfaceMaterial(theme, {
-                    variant: 'sidebar',
-                    tint: colors.sidebar,
-                  }),
+          ...(custom && !backdrop
+            ? {}
+            : {
+                material:
+                  viewport.reducedTransparency || (backdrop && !system)
+                    ? new SolidMaterial(colorToken('surfaceElevated'))
+                    : system
+                      ? new SolidMaterial(transparentColor)
+                      : createGlassSurfaceMaterial(theme, {
+                          variant: 'sidebar',
+                          tint: colors.sidebar,
+                        }),
+              }),
         },
         style,
       )}
@@ -153,6 +161,10 @@ export function NavigationSidebar({
             )}
             {items.map(({ id, label, icon, color, trailing, disabled }) => {
               const active = id === selection;
+              const ink =
+                custom && active
+                  ? skin.with({ state: 'active' }).style('item', {}).typography?.color
+                  : undefined;
               return (
                 <SidebarMenuItem key={id}>
                   <SidebarMenuButton
@@ -165,10 +177,14 @@ export function NavigationSidebar({
                         padding: insets(0, 9),
                         gap: px(8),
                       },
-                      corners: corners(8, 'superellipse', 1.4),
-                      material: new SolidMaterial(
-                        active ? colorToken('selectionHighlight') : transparentColor,
-                      ),
+                      ...(custom
+                        ? {}
+                        : {
+                            corners: corners(8, 'superellipse', 1.4),
+                            material: new SolidMaterial(
+                              active ? colorToken('selectionHighlight') : transparentColor,
+                            ),
+                          }),
                     }}
                   >
                     <Row justify="center" style={{ layout: { width: px(19), flexShrink: 0 } }}>
@@ -180,7 +196,9 @@ export function NavigationSidebar({
                           size={18}
                           strokeWidth={1.8}
                           color={
-                            color ?? (muted ? colorToken('textSecondary') : colors.sidebarIcon)
+                            ink ??
+                            color ??
+                            (muted ? colorToken('textSecondary') : colors.sidebarIcon)
                           }
                         />
                       ) : (
@@ -206,7 +224,7 @@ export function NavigationSidebar({
                       weight={active ? 600 : 500}
                       style={{
                         layout: { minWidth: px(0), flexGrow: 1 },
-                        typography: { truncate: true },
+                        typography: { truncate: true, ...(ink ? { color: ink } : {}) },
                       }}
                     >
                       {label}

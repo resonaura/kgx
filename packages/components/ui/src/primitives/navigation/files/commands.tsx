@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import { Row, Pressable, Text, TextInput } from '../../elements.js';
+import { useRetroLook } from '../../../tokens/retro.js';
 import { Button } from '../../kit/button.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import type { MenuEntry } from '../../kit/menu.js';
@@ -77,6 +78,7 @@ export function FileEditor({
   tags: readonly FileTag[];
   busy: boolean;
 }) {
+  const retro = useRetroLook();
   const [name, setName] = React.useState('name' in editor ? editor.name : '');
   const submit = () => {
     if (busy) return;
@@ -114,12 +116,20 @@ export function FileEditor({
           onKeyDown={(event) => {
             if (event.key === 'Escape') dismiss();
           }}
-          style={{
-            layout: { height: px(26), flexGrow: 1, minWidth: px(85), padding: insets(2, 6) },
-            corners: corners(6),
-            material: new SolidMaterial(colorToken('selectionHighlight')),
-            typography: { size: 13, color: colorToken('textPrimary') },
-          }}
+          style={
+            retro
+              ? {
+                  layout: { height: px(24), flexGrow: 1, minWidth: px(85), padding: insets(2, 6) },
+                  ...retro.fieldSurface,
+                  typography: { size: 12, color: colorToken('textPrimary') },
+                }
+              : {
+                  layout: { height: px(26), flexGrow: 1, minWidth: px(85), padding: insets(2, 6) },
+                  corners: corners(6),
+                  material: new SolidMaterial(colorToken('selectionHighlight')),
+                  typography: { size: 13, color: colorToken('textPrimary') },
+                }
+          }
         />
       )}
       {editor.type === 'setTags' ? (

@@ -11,6 +11,7 @@ import {
 } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
 import { resolveWindowColors } from '../../../tokens/window.js';
+import { useRetroLook, type RetroLook } from '../../../tokens/retro.js';
 import { useKgxUi } from '../../context.js';
 import { buttonInk } from '../../kit/button/contrast.js';
 import { Pressable } from '../../elements.js';
@@ -19,10 +20,13 @@ import { nowMs } from '../../kit/controllable.js';
 import type { FileItem, FileSort, FileViewProps } from './model.js';
 export interface View extends FileViewProps {
   readonly width: number;
+  readonly radius: (fallback: number) => number;
   readonly colors: ReturnType<typeof resolveWindowColors>;
+  readonly retro?: RetroLook;
   readonly highlight: ColorValue;
   readonly ink: (active: boolean) => ColorValue;
   readonly handleKey: (event: HostKeyEvent) => void;
+  readonly keyboardTarget: React.RefObject<string | null>;
   readonly height: number;
   readonly sort: FileSort;
   readonly onSelectionChange: (id: string | null) => void;
@@ -37,14 +41,20 @@ export const flexible: UiStyleSpec = {
   typography: { truncate: true },
 };
 export function useFileSelection() {
-  const { theme } = useKgxUi();
+  const { theme, design } = useKgxUi();
+  const retro = useRetroLook();
+  const desktop = design?.resolved.component('window').slot('frame').state === 'bound';
   const colors = resolveWindowColors(theme);
   const highlight = colors.selection;
   const foreground = buttonInk(highlight, theme);
   return {
     colors,
+    retro,
+    radius: (fallback: number) =>
+      retro ? retro.rowRadius : desktop ? Math.min(fallback, theme.palette.radii.inset) : fallback,
     highlight,
-    ink: (active: boolean) => (active ? foreground : colorToken('textPrimary')),
+    ink: (active: boolean) =>
+      retro ? retro.selectionInk(active) : active ? foreground : colorToken('textPrimary'),
   };
 }
 export const selection = (active: boolean) =>
@@ -65,7 +75,7 @@ export function Entry({
   const ref = React.useRef<unknown>(null);
   const { menu, onOpen, onSelectionChange, selection } = view;
   const selected = item.id === selection;
-  const activate = () => {
+  const focus = () => {
     const target = ref.current;
     if (
       target &&
@@ -74,6 +84,15 @@ export function Entry({
       typeof target.focus === 'function'
     )
       target.focus();
+  };
+  React.useLayoutEffect(() => {
+    if (!selected || view.keyboardTarget.current !== item.id) return;
+    view.keyboardTarget.current = null;
+    focus();
+  }, [selected, item.id, view.keyboardTarget]);
+  const activate = () => {
+    view.keyboardTarget.current = null;
+    focus();
     const current = nowMs();
     if (current - last.current < 400 && selected) {
       last.current = -Infinity;

@@ -14,6 +14,7 @@ import { useSkin } from '../../design/skin.js';
 import { composeStyles } from '../../styles/sheet.js';
 import type { ControlSize } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
+import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Stack, Text, VectorGraphic } from '../elements.js';
 import type { FeedbackColor } from './meter.js';
 
@@ -302,11 +303,13 @@ export function ProgressCircleTrack({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const { viewport } = useKgxUi();
+  const retro = useRetroLook();
   const ctx = React.useContext(ProgressCircleContext);
   const dim = ctx?.size === 'lg' ? 48 : ctx?.size === 'sm' ? 24 : 36;
   const r = 14;
   const sweep = ctx?.isIndeterminate ? 100 : ((ctx?.percentage ?? 0) / 100) * 360;
   const token = COLOR_TOKEN[ctx?.color ?? 'accent'];
+  const cap = retro?.kind === 'classic' || retro?.kind === 'metro' ? 'butt' : 'round';
   return (
     <Box
       className={className}
@@ -336,11 +339,12 @@ export function ProgressCircleTrack({
         viewHeight={36}
         width={dim}
         height={dim}
+        fill="none"
         stroke="currentColor"
         strokeWidth={strokeWidth}
-        strokeLinecap="round"
+        strokeLinecap={cap}
         circles={[{ cx: 18, cy: 18, r, fill: 'none', stroke: 'currentColor', opacity: 0.2 }]}
-        paths={sweep > 0 ? [{ d: arcPath(18, 18, r, 0, sweep) }] : []}
+        paths={sweep > 0 ? [{ d: arcPath(18, 18, r, 0, sweep), fill: 'none' }] : []}
         ariaHidden
       />
       {children}

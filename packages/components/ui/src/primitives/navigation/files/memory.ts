@@ -8,7 +8,7 @@ import {
   type FileSystemAdapter,
   type FileTag,
 } from './filesystem.js';
-import type { FileItem } from './model.js';
+import { fileTagColors, type FileItem } from './model.js';
 
 export interface MemoryFileSystemOptions {
   readonly trashId?: string;
@@ -27,7 +27,10 @@ export function createMemoryFileSystem(
 ): FileSystemAdapter {
   const records = new Map<string, FileEntry>();
   const previousParents = new Map<string, string>();
-  const { trashId, tags = [], collections = {} } = options;
+  const { trashId, collections = {} } = options;
+  const tags =
+    options.tags ?? Object.entries(fileTagColors).map(([name, color]) => ({ name, color }));
+  const palette = new Map(tags.map(({ name, color }) => [name, color]));
   const pinned = new Set([root.id, ...(options.pinned ?? [])]);
   if (trashId) pinned.add(trashId);
   let nextId = 0;
@@ -85,7 +88,7 @@ export function createMemoryFileSystem(
   function describe(item: FileEntry): FileEntry {
     const inTrash = trashed(item);
     const readOnly = pinned.has(item.id) || inTrash;
-    const tagColors = item.tags?.map((name) => tags.find((t) => t.name === name)?.color ?? null);
+    const tagColors = item.tagColors ?? item.tags?.map((name) => palette.get(name) ?? null);
     const color = tagColors?.find((tag) => tag !== null) ?? item.color;
     return item.type === 'directory'
       ? { ...item, readOnly, inTrash, color, tagColors, childCount: children(item.id).length }

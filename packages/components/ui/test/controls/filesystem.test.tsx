@@ -146,6 +146,41 @@ async function command(name: string) {
   if (!node) throw Error('Missing command ' + name);
   await act(async () => node.click());
 }
+it('keeps global tag tokens and explicit overrides when mounting an existing tree', async () => {
+  const custom = colorToken('hueTeal');
+  const volume = createMemoryFileSystem({
+    ...tree,
+    children: [
+      { id: 'album', name: 'Album', children: [], tags: ['Important', 'Orange'] },
+      { id: 'notes', name: 'Notes', tags: ['Blue'], tagColors: [custom] },
+    ],
+  });
+  const { entries } = await volume.list('root', { signal });
+  expect(entries[0]?.tagColors).toEqual([null, fileTagColors.Orange]);
+  expect(entries[0]?.color).toEqual(fileTagColors.Orange);
+  expect(entries[1]?.tagColors).toEqual([custom]);
+  expect(createMemoryFileSystem(tree, { tags: [] }).operations).not.toContain('setTags');
+});
+
+it('moves keyboard focus with selection and targets the focused entry for rename', async () => {
+  await mount(<FileManager fileSystem={create()} />);
+  await act(async () => button('Documents').click());
+  await act(async () => {
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+  });
+  expect(document.activeElement).toBe(button('Empty'));
+  await act(async () => {
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'F2', bubbles: true }),
+    );
+  });
+  expect(document.querySelector<HTMLInputElement>('input[aria-label="File name"]')?.value).toBe(
+    'Empty',
+  );
+});
+
 it('defers listing until expansion, tags a folder and tints the icon and dot together', async () => {
   const fs = create();
   const spy = vi.spyOn(fs, 'list');

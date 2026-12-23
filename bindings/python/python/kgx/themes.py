@@ -33,7 +33,7 @@ class Theme:
 
     @classmethod
     def load(cls, name: str = "mizu", appearance: str | None = None) -> "Theme":
-        """Load a built-in KGX theme (e.g. 'mizu', 'aero', 'classic-95', 'luna', 'shadcn')."""
+        """Load a built-in KGX theme (e.g. 'mizu', 'aero', 'classic-95', 'luna', 'silk')."""
         raw = _native.load_theme_json(name, appearance)
         return cls(json.loads(raw), raw)
 

@@ -1,20 +1,20 @@
 {
-  "family": "heroui",
+  "family": "silk",
   "entries": [
     {
-      "slug": "heroui-light",
+      "slug": "silk-light",
       "aliases": [
-        "heroui",
-        "heroui:light"
+        "silk",
+        "silk:light"
       ],
       "data": {
         "schemaVersion": 1,
-        "id": "heroui",
-        "name": "HeroUI",
-        "family": "base",
+        "id": "silk",
+        "name": "Silk",
+        "family": "silk",
         "variant": null,
         "appearance": "light",
-        "paletteId": "primary",
+        "paletteId": "azure",
         "materialPolicy": "solid",
         "overlayPolicy": "plain",
         "densityId": "comfortable",
@@ -27,11 +27,11 @@
             "rgba": [
               0,
               105,
-              223,
+              207,
               1
             ],
-            "hex": "#0069df",
-            "css": "rgb(0, 105, 223)"
+            "hex": "#0069cf",
+            "css": "rgb(0, 105, 207)"
           },
           "accentForeground": {
             "rgba": [
@@ -46,12 +46,12 @@
           "accentHover": {
             "rgba": [
               0,
-              86,
-              202,
+              91,
+              185,
               1
             ],
-            "hex": "#0056ca",
-            "css": "rgb(0, 86, 202)"
+            "hex": "#005bb9",
+            "css": "rgb(0, 91, 185)"
           },
           "backdrop": {
             "rgba": [
@@ -85,23 +85,23 @@
           },
           "background": {
             "rgba": [
+              246,
+              246,
               248,
-              248,
-              250,
               1
             ],
-            "hex": "#f8f8fa",
-            "css": "rgb(248, 248, 250)"
+            "hex": "#f6f6f8",
+            "css": "rgb(246, 246, 248)"
           },
           "border": {
             "rgba": [
-              227,
-              228,
-              230,
+              217,
+              217,
+              223,
               1
             ],
-            "hex": "#e3e4e6",
-            "css": "rgb(227, 228, 230)"
+            "hex": "#d9d9df",
+            "css": "rgb(217, 217, 223)"
           },
           "borderSubtle": {
             "rgba": [
@@ -115,13 +115,13 @@
           },
           "canvas": {
             "rgba": [
-              245,
+              246,
               246,
               248,
               1
             ],
-            "hex": "#f5f6f8",
-            "css": "rgb(245, 246, 248)"
+            "hex": "#f6f6f8",
+            "css": "rgb(246, 246, 248)"
           },
           "card": {
             "rgba": [
@@ -136,82 +136,82 @@
           "chart1": {
             "rgba": [
               0,
-              105,
-              223,
+              108,
+              216,
               1
             ],
-            "hex": "#0069df",
-            "css": "rgb(0, 105, 223)"
+            "hex": "#006cd8",
+            "css": "rgb(0, 108, 216)"
           },
           "chart2": {
             "rgba": [
               185,
-              67,
-              6,
+              66,
+              18,
               1
             ],
-            "hex": "#b94306",
-            "css": "rgb(185, 67, 6)"
+            "hex": "#b94212",
+            "css": "rgb(185, 66, 18)"
           },
           "chart3": {
             "rgba": [
-              125,
-              114,
+              128,
+              112,
               0,
               1
             ],
-            "hex": "#7d7200",
-            "css": "rgb(125, 114, 0)"
+            "hex": "#807000",
+            "css": "rgb(128, 112, 0)"
           },
           "chart4": {
             "rgba": [
-              124,
-              83,
-              191,
+              121,
+              85,
+              193,
               1
             ],
-            "hex": "#7c53bf",
-            "css": "rgb(124, 83, 191)"
+            "hex": "#7955c1",
+            "css": "rgb(121, 85, 193)"
           },
           "chart5": {
             "rgba": [
               0,
               138,
-              133,
+              130,
               1
             ],
-            "hex": "#008a85",
-            "css": "rgb(0, 138, 133)"
+            "hex": "#008a82",
+            "css": "rgb(0, 138, 130)"
           },
           "chart6": {
             "rgba": [
               183,
               58,
-              96,
+              100,
               1
             ],
-            "hex": "#b73a60",
-            "css": "rgb(183, 58, 96)"
+            "hex": "#b73a64",
+            "css": "rgb(183, 58, 100)"
           },
           "chart7": {
             "rgba": [
-              167,
-              88,
+              169,
+              86,
               0,
               1
             ],
-            "hex": "#a75800",
-            "css": "rgb(167, 88, 0)"
+            "hex": "#a95600",
+            "css": "rgb(169, 86, 0)"
           },
           "chart8": {
             "rgba": [
               0,
               135,
-              55,
+              50,
               1
             ],
-            "hex": "#008737",
-            "css": "rgb(0, 135, 55)"
+            "hex": "#008732",
+            "css": "rgb(0, 135, 50)"
           },
           "chartAxis": {
             "rgba": [
@@ -247,31 +247,31 @@
             "rgba": [
               0,
               105,
-              223,
+              207,
               1
             ],
-            "hex": "#0069df",
-            "css": "rgb(0, 105, 223)"
+            "hex": "#0069cf",
+            "css": "rgb(0, 105, 207)"
           },
           "controlBorderActive": {
             "rgba": [
-              9,
-              9,
-              10,
-              0.2
+              115,
+              115,
+              125,
+              1
             ],
-            "hex": "#09090a33",
-            "css": "rgba(9, 9, 10, 0.2)"
+            "hex": "#73737d",
+            "css": "rgb(115, 115, 125)"
           },
           "controlFill": {
             "rgba": [
-              9,
-              9,
-              10,
-              0.06
+              234,
+              234,
+              239,
+              1
             ],
-            "hex": "#09090a0f",
-            "css": "rgba(9, 9, 10, 0.06)"
+            "hex": "#eaeaef",
+            "css": "rgb(234, 234, 239)"
           },
           "controlFillActive": {
             "rgba": [
@@ -295,13 +295,13 @@
           },
           "critical": {
             "rgba": [
-              217,
-              56,
-              30,
+              201,
+              43,
+              64,
               1
             ],
-            "hex": "#d9381e",
-            "css": "rgb(217, 56, 30)"
+            "hex": "#c92b40",
+            "css": "rgb(201, 43, 64)"
           },
           "criticalForeground": {
             "rgba": [
@@ -316,12 +316,12 @@
           "focusRing": {
             "rgba": [
               0,
-              0,
-              0,
-              0.4
+              114,
+              220,
+              1
             ],
-            "hex": "#00000066",
-            "css": "rgba(0, 0, 0, 0.4)"
+            "hex": "#0072dc",
+            "css": "rgb(0, 114, 220)"
           },
           "glassClear": {
             "rgba": [
@@ -385,13 +385,13 @@
           },
           "glassRegular": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.6
+              234,
+              234,
+              239,
+              1
             ],
-            "hex": "#ffffff99",
-            "css": "rgba(255, 255, 255, 0.6)"
+            "hex": "#eaeaef",
+            "css": "rgb(234, 234, 239)"
           },
           "glassRegularActive": {
             "rgba": [
@@ -405,13 +405,13 @@
           },
           "glassSidebar": {
             "rgba": [
-              226,
-              227,
-              228,
-              0.6
+              234,
+              234,
+              239,
+              1
             ],
-            "hex": "#e2e3e499",
-            "css": "rgba(226, 227, 228, 0.6)"
+            "hex": "#eaeaef",
+            "css": "rgb(234, 234, 239)"
           },
           "glassWithin": {
             "rgba": [
@@ -555,13 +555,13 @@
           },
           "ink": {
             "rgba": [
-              26,
-              27,
+              24,
+              24,
               27,
               1
             ],
-            "hex": "#1a1b1b",
-            "css": "rgb(26, 27, 27)"
+            "hex": "#18181b",
+            "css": "rgb(24, 24, 27)"
           },
           "materialBottom": {
             "rgba": [
@@ -625,13 +625,13 @@
           },
           "placeholder": {
             "rgba": [
-              0,
-              0,
-              0,
-              0.5
+              97,
+              97,
+              109,
+              1
             ],
-            "hex": "#00000080",
-            "css": "rgba(0, 0, 0, 0.5)"
+            "hex": "#61616d",
+            "css": "rgb(97, 97, 109)"
           },
           "segmentLabel": {
             "rgba": [
@@ -705,13 +705,13 @@
           },
           "soft": {
             "rgba": [
-              237,
-              238,
-              240,
+              234,
+              234,
+              239,
               1
             ],
-            "hex": "#edeef0",
-            "css": "rgb(237, 238, 240)"
+            "hex": "#eaeaef",
+            "css": "rgb(234, 234, 239)"
           },
           "success": {
             "rgba": [
@@ -745,63 +745,63 @@
           },
           "surfaceActive": {
             "rgba": [
-              227,
-              229,
+              228,
+              228,
               231,
               1
             ],
-            "hex": "#e3e5e7",
-            "css": "rgb(227, 229, 231)"
+            "hex": "#e4e4e7",
+            "css": "rgb(228, 228, 231)"
           },
           "surfaceElevated": {
             "rgba": [
               255,
               255,
               255,
-              0.92
+              1
             ],
-            "hex": "#ffffffeb",
-            "css": "rgba(255, 255, 255, 0.92)"
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
           },
           "surfaceHover": {
             "rgba": [
-              237,
-              238,
-              240,
+              225,
+              225,
+              231,
               1
             ],
-            "hex": "#edeef0",
-            "css": "rgb(237, 238, 240)"
+            "hex": "#e1e1e7",
+            "css": "rgb(225, 225, 231)"
           },
           "surfaceSecondary": {
             "rgba": [
-              241,
-              242,
-              244,
+              234,
+              234,
+              239,
               1
             ],
-            "hex": "#f1f2f4",
-            "css": "rgb(241, 242, 244)"
+            "hex": "#eaeaef",
+            "css": "rgb(234, 234, 239)"
           },
           "switchOn": {
             "rgba": [
               0,
               105,
-              223,
+              207,
               1
             ],
-            "hex": "#0069df",
-            "css": "rgb(0, 105, 223)"
+            "hex": "#0069cf",
+            "css": "rgb(0, 105, 207)"
           },
           "switchTrack": {
             "rgba": [
-              0,
-              0,
-              0,
-              0.12
+              185,
+              186,
+              196,
+              1
             ],
-            "hex": "#0000001f",
-            "css": "rgba(0, 0, 0, 0.12)"
+            "hex": "#b9bac4",
+            "css": "rgb(185, 186, 196)"
           },
           "tabSelection": {
             "rgba": [
@@ -825,33 +825,33 @@
           },
           "textMuted": {
             "rgba": [
-              119,
-              119,
-              120,
+              97,
+              97,
+              109,
               1
             ],
-            "hex": "#777778",
-            "css": "rgb(119, 119, 120)"
+            "hex": "#61616d",
+            "css": "rgb(97, 97, 109)"
           },
           "textPrimary": {
             "rgba": [
-              26,
-              27,
+              24,
+              24,
               27,
               1
             ],
-            "hex": "#1a1b1b",
-            "css": "rgb(26, 27, 27)"
+            "hex": "#18181b",
+            "css": "rgb(24, 24, 27)"
           },
           "textSecondary": {
             "rgba": [
-              79,
-              80,
-              81,
+              97,
+              97,
+              109,
               1
             ],
-            "hex": "#4f5051",
-            "css": "rgb(79, 80, 81)"
+            "hex": "#61616d",
+            "css": "rgb(97, 97, 109)"
           },
           "warning": {
             "rgba": [
@@ -878,101 +878,101 @@
           {
             "rgba": [
               0,
-              105,
-              223,
+              108,
+              216,
               1
             ],
-            "hex": "#0069df",
-            "css": "rgb(0, 105, 223)"
+            "hex": "#006cd8",
+            "css": "rgb(0, 108, 216)"
           },
           {
             "rgba": [
               185,
-              67,
-              6,
+              66,
+              18,
               1
             ],
-            "hex": "#b94306",
-            "css": "rgb(185, 67, 6)"
+            "hex": "#b94212",
+            "css": "rgb(185, 66, 18)"
           },
           {
             "rgba": [
-              125,
-              114,
+              128,
+              112,
               0,
               1
             ],
-            "hex": "#7d7200",
-            "css": "rgb(125, 114, 0)"
+            "hex": "#807000",
+            "css": "rgb(128, 112, 0)"
           },
           {
             "rgba": [
-              124,
-              83,
-              191,
+              121,
+              85,
+              193,
               1
             ],
-            "hex": "#7c53bf",
-            "css": "rgb(124, 83, 191)"
+            "hex": "#7955c1",
+            "css": "rgb(121, 85, 193)"
           },
           {
             "rgba": [
               0,
               138,
-              133,
+              130,
               1
             ],
-            "hex": "#008a85",
-            "css": "rgb(0, 138, 133)"
+            "hex": "#008a82",
+            "css": "rgb(0, 138, 130)"
           },
           {
             "rgba": [
               183,
               58,
-              96,
+              100,
               1
             ],
-            "hex": "#b73a60",
-            "css": "rgb(183, 58, 96)"
+            "hex": "#b73a64",
+            "css": "rgb(183, 58, 100)"
           },
           {
             "rgba": [
-              167,
-              88,
+              169,
+              86,
               0,
               1
             ],
-            "hex": "#a75800",
-            "css": "rgb(167, 88, 0)"
+            "hex": "#a95600",
+            "css": "rgb(169, 86, 0)"
           },
           {
             "rgba": [
               0,
               135,
-              55,
+              50,
               1
             ],
-            "hex": "#008737",
-            "css": "rgb(0, 135, 55)"
+            "hex": "#008732",
+            "css": "rgb(0, 135, 50)"
           }
         ],
         "fontFamilies": {
-          "sans": "Inter, ui-sans-serif, system-ui, sans-serif",
+          "sans": "Inter, system-ui, sans-serif",
           "mono": "ui-monospace, monospace",
-          "display": "Inter, ui-sans-serif, system-ui, sans-serif"
+          "display": "Inter, system-ui, sans-serif"
         },
         "radii": {
-          "control": 12,
+          "control": 999,
           "field": 12,
-          "inset": 8,
-          "card": 14,
-          "panel": 20,
+          "inset": 9,
+          "card": 18,
+          "panel": 22,
           "pill": 999
         },
         "blur": {
-          "sm": 8,
-          "md": 16,
-          "lg": 24,
+          "sm": 4,
+          "md": 10,
+          "lg": 20,
           "glass": 16
         },
         "overlay": {
@@ -982,7 +982,7 @@
               0,
               0
             ],
-            "alpha": 0.5
+            "alpha": 0.4
           }
         },
         "materials": {
@@ -1002,13 +1002,26 @@
           "control": {
             "color": {
               "rgba": [
-                9,
-                9,
-                10,
-                0.06
+                234,
+                234,
+                239,
+                1
               ],
-              "hex": "#09090a0f",
-              "css": "rgba(9, 9, 10, 0.06)"
+              "hex": "#eaeaef",
+              "css": "rgb(234, 234, 239)"
+            },
+            "kind": "solid"
+          },
+          "field": {
+            "color": {
+              "rgba": [
+                234,
+                234,
+                239,
+                1
+              ],
+              "hex": "#eaeaef",
+              "css": "rgb(234, 234, 239)"
             },
             "kind": "solid"
           },
@@ -1018,10 +1031,10 @@
                 255,
                 255,
                 255,
-                0.92
+                1
               ],
-              "hex": "#ffffffeb",
-              "css": "rgba(255, 255, 255, 0.92)"
+              "hex": "#ffffff",
+              "css": "rgb(255, 255, 255)"
             },
             "kind": "solid"
           },
@@ -1042,20 +1055,24 @@
         "tokens": {
           "control": {
             "fontSize": {
-              "lg": 14,
-              "md": 13,
-              "sm": 13
+              "lg": 16,
+              "md": 14,
+              "sm": 12
             },
             "height": {
-              "lg": 40,
-              "md": 32,
-              "sm": 28
+              "lg": 44,
+              "md": 36,
+              "sm": 30
             },
             "paddingX": {
-              "lg": 14,
-              "md": 12,
-              "sm": 10
+              "lg": 20,
+              "md": 16,
+              "sm": 12
             }
+          },
+          "desktop": {
+            "folder": "soft",
+            "folderTint": -1
           },
           "focus": {
             "width": 2
@@ -1067,18 +1084,18 @@
       }
     },
     {
-      "slug": "heroui-dark",
+      "slug": "silk-dark",
       "aliases": [
-        "heroui:dark"
+        "silk:dark"
       ],
       "data": {
         "schemaVersion": 1,
-        "id": "heroui",
-        "name": "HeroUI",
-        "family": "base",
+        "id": "silk",
+        "name": "Silk",
+        "family": "silk",
         "variant": null,
         "appearance": "dark",
-        "paletteId": "primary",
+        "paletteId": "azure",
         "materialPolicy": "solid",
         "overlayPolicy": "plain",
         "densityId": "comfortable",
@@ -1089,33 +1106,33 @@
         "colors": {
           "accent": {
             "rgba": [
-              65,
-              163,
-              255,
+              0,
+              115,
+              222,
               1
             ],
-            "hex": "#41a3ff",
-            "css": "rgb(65, 163, 255)"
+            "hex": "#0073de",
+            "css": "rgb(0, 115, 222)"
           },
           "accentForeground": {
             "rgba": [
-              10,
-              10,
-              10,
-              1
-            ],
-            "hex": "#0a0a0a",
-            "css": "rgb(10, 10, 10)"
-          },
-          "accentHover": {
-            "rgba": [
-              86,
-              183,
+              255,
+              255,
               255,
               1
             ],
-            "hex": "#56b7ff",
-            "css": "rgb(86, 183, 255)"
+            "hex": "#ffffff",
+            "css": "rgb(255, 255, 255)"
+          },
+          "accentHover": {
+            "rgba": [
+              0,
+              103,
+              202,
+              1
+            ],
+            "hex": "#0067ca",
+            "css": "rgb(0, 103, 202)"
           },
           "backdrop": {
             "rgba": [
@@ -1149,23 +1166,23 @@
           },
           "background": {
             "rgba": [
-              0,
-              0,
-              0,
+              9,
+              9,
+              11,
               1
             ],
-            "hex": "#000000",
-            "css": "rgb(0, 0, 0)"
+            "hex": "#09090b",
+            "css": "rgb(9, 9, 11)"
           },
           "border": {
             "rgba": [
-              37,
-              38,
-              40,
+              56,
+              56,
+              62,
               1
             ],
-            "hex": "#252628",
-            "css": "rgb(37, 38, 40)"
+            "hex": "#38383e",
+            "css": "rgb(56, 56, 62)"
           },
           "borderSubtle": {
             "rgba": [
@@ -1179,103 +1196,103 @@
           },
           "canvas": {
             "rgba": [
-              0,
-              0,
-              0,
+              9,
+              9,
+              11,
               1
             ],
-            "hex": "#000000",
-            "css": "rgb(0, 0, 0)"
+            "hex": "#09090b",
+            "css": "rgb(9, 9, 11)"
           },
           "card": {
             "rgba": [
-              19,
-              20,
-              21,
+              25,
+              25,
+              29,
               1
             ],
-            "hex": "#131415",
-            "css": "rgb(19, 20, 21)"
+            "hex": "#19191d",
+            "css": "rgb(25, 25, 29)"
           },
           "chart1": {
             "rgba": [
-              65,
-              163,
+              64,
+              165,
               255,
               1
             ],
-            "hex": "#41a3ff",
-            "css": "rgb(65, 163, 255)"
+            "hex": "#40a5ff",
+            "css": "rgb(64, 165, 255)"
           },
           "chart2": {
             "rgba": [
-              250,
-              122,
-              72,
+              251,
+              121,
+              77,
               1
             ],
-            "hex": "#fa7a48",
-            "css": "rgb(250, 122, 72)"
+            "hex": "#fb794d",
+            "css": "rgb(251, 121, 77)"
           },
           "chart3": {
             "rgba": [
-              180,
-              169,
+              183,
+              168,
               0,
               1
             ],
-            "hex": "#b4a900",
-            "css": "rgb(180, 169, 0)"
+            "hex": "#b7a800",
+            "css": "rgb(183, 168, 0)"
           },
           "chart4": {
             "rgba": [
-              179,
-              138,
+              175,
+              139,
               255,
               1
             ],
-            "hex": "#b38aff",
-            "css": "rgb(179, 138, 255)"
+            "hex": "#af8bff",
+            "css": "rgb(175, 139, 255)"
           },
           "chart5": {
             "rgba": [
               0,
               196,
-              190,
+              186,
               1
             ],
-            "hex": "#00c4be",
-            "css": "rgb(0, 196, 190)"
+            "hex": "#00c4ba",
+            "css": "rgb(0, 196, 186)"
           },
           "chart6": {
             "rgba": [
-              249,
+              248,
               112,
-              148,
+              152,
               1
             ],
-            "hex": "#f97094",
-            "css": "rgb(249, 112, 148)"
+            "hex": "#f87098",
+            "css": "rgb(248, 112, 152)"
           },
           "chart7": {
             "rgba": [
-              229,
-              142,
+              231,
+              141,
               0,
               1
             ],
-            "hex": "#e58e00",
-            "css": "rgb(229, 142, 0)"
+            "hex": "#e78d00",
+            "css": "rgb(231, 141, 0)"
           },
           "chart8": {
             "rgba": [
-              59,
+              68,
               193,
-              106,
+              102,
               1
             ],
-            "hex": "#3bc16a",
-            "css": "rgb(59, 193, 106)"
+            "hex": "#44c166",
+            "css": "rgb(68, 193, 102)"
           },
           "chartAxis": {
             "rgba": [
@@ -1309,33 +1326,33 @@
           },
           "controlAccent": {
             "rgba": [
-              65,
-              163,
-              255,
+              0,
+              115,
+              222,
               1
             ],
-            "hex": "#41a3ff",
-            "css": "rgb(65, 163, 255)"
+            "hex": "#0073de",
+            "css": "rgb(0, 115, 222)"
           },
           "controlBorderActive": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.26
+              135,
+              135,
+              146,
+              1
             ],
-            "hex": "#ffffff42",
-            "css": "rgba(255, 255, 255, 0.26)"
+            "hex": "#878792",
+            "css": "rgb(135, 135, 146)"
           },
           "controlFill": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.08
+              39,
+              39,
+              43,
+              1
             ],
-            "hex": "#ffffff14",
-            "css": "rgba(255, 255, 255, 0.08)"
+            "hex": "#27272b",
+            "css": "rgb(39, 39, 43)"
           },
           "controlFillActive": {
             "rgba": [
@@ -1359,13 +1376,13 @@
           },
           "critical": {
             "rgba": [
-              239,
-              68,
-              68,
+              203,
+              40,
+              64,
               1
             ],
-            "hex": "#ef4444",
-            "css": "rgb(239, 68, 68)"
+            "hex": "#cb2840",
+            "css": "rgb(203, 40, 64)"
           },
           "criticalForeground": {
             "rgba": [
@@ -1379,13 +1396,13 @@
           },
           "focusRing": {
             "rgba": [
+              80,
+              172,
               255,
-              255,
-              255,
-              0.5
+              1
             ],
-            "hex": "#ffffff80",
-            "css": "rgba(255, 255, 255, 0.5)"
+            "hex": "#50acff",
+            "css": "rgb(80, 172, 255)"
           },
           "glassClear": {
             "rgba": [
@@ -1409,13 +1426,13 @@
           },
           "glassField": {
             "rgba": [
-              87,
+              88,
               88,
               89,
               0.35
             ],
-            "hex": "#57585959",
-            "css": "rgba(87, 88, 89, 0.35)"
+            "hex": "#58585959",
+            "css": "rgba(88, 88, 89, 0.35)"
           },
           "glassFieldActive": {
             "rgba": [
@@ -1449,13 +1466,13 @@
           },
           "glassRegular": {
             "rgba": [
-              33,
-              34,
-              35,
-              0.62
+              39,
+              39,
+              43,
+              1
             ],
-            "hex": "#2122239e",
-            "css": "rgba(33, 34, 35, 0.62)"
+            "hex": "#27272b",
+            "css": "rgb(39, 39, 43)"
           },
           "glassRegularActive": {
             "rgba": [
@@ -1469,13 +1486,13 @@
           },
           "glassSidebar": {
             "rgba": [
-              12,
-              13,
-              15,
-              0.62
+              39,
+              39,
+              43,
+              1
             ],
-            "hex": "#0c0d0f9e",
-            "css": "rgba(12, 13, 15, 0.62)"
+            "hex": "#27272b",
+            "css": "rgb(39, 39, 43)"
           },
           "glassWithin": {
             "rgba": [
@@ -1619,13 +1636,13 @@
           },
           "ink": {
             "rgba": [
-              244,
-              244,
-              245,
+              246,
+              246,
+              248,
               1
             ],
-            "hex": "#f4f4f5",
-            "css": "rgb(244, 244, 245)"
+            "hex": "#f6f6f8",
+            "css": "rgb(246, 246, 248)"
           },
           "materialBottom": {
             "rgba": [
@@ -1680,22 +1697,22 @@
           "offline": {
             "rgba": [
               110,
-              111,
+              110,
               111,
               1
             ],
-            "hex": "#6e6f6f",
-            "css": "rgb(110, 111, 111)"
+            "hex": "#6e6e6f",
+            "css": "rgb(110, 110, 111)"
           },
           "placeholder": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.66
+              168,
+              168,
+              178,
+              1
             ],
-            "hex": "#ffffffa8",
-            "css": "rgba(255, 255, 255, 0.66)"
+            "hex": "#a8a8b2",
+            "css": "rgb(168, 168, 178)"
           },
           "segmentLabel": {
             "rgba": [
@@ -1769,13 +1786,13 @@
           },
           "soft": {
             "rgba": [
-              30,
-              31,
-              33,
+              39,
+              39,
+              43,
               1
             ],
-            "hex": "#1e1f21",
-            "css": "rgb(30, 31, 33)"
+            "hex": "#27272b",
+            "css": "rgb(39, 39, 43)"
           },
           "success": {
             "rgba": [
@@ -1799,73 +1816,73 @@
           },
           "surface": {
             "rgba": [
-              19,
-              20,
-              21,
+              25,
+              25,
+              29,
               1
             ],
-            "hex": "#131415",
-            "css": "rgb(19, 20, 21)"
+            "hex": "#19191d",
+            "css": "rgb(25, 25, 29)"
           },
           "surfaceActive": {
             "rgba": [
-              47,
+              48,
               48,
               50,
               1
             ],
-            "hex": "#2f3032",
-            "css": "rgb(47, 48, 50)"
+            "hex": "#303032",
+            "css": "rgb(48, 48, 50)"
           },
           "surfaceElevated": {
             "rgba": [
-              30,
-              31,
               33,
-              0.92
+              33,
+              37,
+              1
             ],
-            "hex": "#1e1f21eb",
-            "css": "rgba(30, 31, 33, 0.92)"
+            "hex": "#212125",
+            "css": "rgb(33, 33, 37)"
           },
           "surfaceHover": {
             "rgba": [
-              37,
-              38,
-              40,
+              52,
+              52,
+              57,
               1
             ],
-            "hex": "#252628",
-            "css": "rgb(37, 38, 40)"
+            "hex": "#343439",
+            "css": "rgb(52, 52, 57)"
           },
           "surfaceSecondary": {
             "rgba": [
-              26,
-              27,
-              28,
+              39,
+              39,
+              43,
               1
             ],
-            "hex": "#1a1b1c",
-            "css": "rgb(26, 27, 28)"
+            "hex": "#27272b",
+            "css": "rgb(39, 39, 43)"
           },
           "switchOn": {
             "rgba": [
-              65,
-              163,
-              255,
+              0,
+              115,
+              222,
               1
             ],
-            "hex": "#41a3ff",
-            "css": "rgb(65, 163, 255)"
+            "hex": "#0073de",
+            "css": "rgb(0, 115, 222)"
           },
           "switchTrack": {
             "rgba": [
-              255,
-              255,
-              255,
-              0.16
+              82,
+              82,
+              92,
+              1
             ],
-            "hex": "#ffffff29",
-            "css": "rgba(255, 255, 255, 0.16)"
+            "hex": "#52525c",
+            "css": "rgb(82, 82, 92)"
           },
           "tabSelection": {
             "rgba": [
@@ -1889,33 +1906,33 @@
           },
           "textMuted": {
             "rgba": [
-              155,
-              155,
-              156,
+              168,
+              168,
+              178,
               1
             ],
-            "hex": "#9b9b9c",
-            "css": "rgb(155, 155, 156)"
+            "hex": "#a8a8b2",
+            "css": "rgb(168, 168, 178)"
           },
           "textPrimary": {
             "rgba": [
-              244,
-              244,
-              245,
+              246,
+              246,
+              248,
               1
             ],
-            "hex": "#f4f4f5",
-            "css": "rgb(244, 244, 245)"
+            "hex": "#f6f6f8",
+            "css": "rgb(246, 246, 248)"
           },
           "textSecondary": {
             "rgba": [
-              200,
-              201,
-              202,
+              168,
+              168,
+              178,
               1
             ],
-            "hex": "#c8c9ca",
-            "css": "rgb(200, 201, 202)"
+            "hex": "#a8a8b2",
+            "css": "rgb(168, 168, 178)"
           },
           "warning": {
             "rgba": [
@@ -1941,102 +1958,102 @@
         "chartSeries": [
           {
             "rgba": [
-              65,
-              163,
+              64,
+              165,
               255,
               1
             ],
-            "hex": "#41a3ff",
-            "css": "rgb(65, 163, 255)"
+            "hex": "#40a5ff",
+            "css": "rgb(64, 165, 255)"
           },
           {
             "rgba": [
-              250,
-              122,
-              72,
+              251,
+              121,
+              77,
               1
             ],
-            "hex": "#fa7a48",
-            "css": "rgb(250, 122, 72)"
+            "hex": "#fb794d",
+            "css": "rgb(251, 121, 77)"
           },
           {
             "rgba": [
-              180,
-              169,
+              183,
+              168,
               0,
               1
             ],
-            "hex": "#b4a900",
-            "css": "rgb(180, 169, 0)"
+            "hex": "#b7a800",
+            "css": "rgb(183, 168, 0)"
           },
           {
             "rgba": [
-              179,
-              138,
+              175,
+              139,
               255,
               1
             ],
-            "hex": "#b38aff",
-            "css": "rgb(179, 138, 255)"
+            "hex": "#af8bff",
+            "css": "rgb(175, 139, 255)"
           },
           {
             "rgba": [
               0,
               196,
-              190,
+              186,
               1
             ],
-            "hex": "#00c4be",
-            "css": "rgb(0, 196, 190)"
+            "hex": "#00c4ba",
+            "css": "rgb(0, 196, 186)"
           },
           {
             "rgba": [
-              249,
+              248,
               112,
-              148,
+              152,
               1
             ],
-            "hex": "#f97094",
-            "css": "rgb(249, 112, 148)"
+            "hex": "#f87098",
+            "css": "rgb(248, 112, 152)"
           },
           {
             "rgba": [
-              229,
-              142,
+              231,
+              141,
               0,
               1
             ],
-            "hex": "#e58e00",
-            "css": "rgb(229, 142, 0)"
+            "hex": "#e78d00",
+            "css": "rgb(231, 141, 0)"
           },
           {
             "rgba": [
-              59,
+              68,
               193,
-              106,
+              102,
               1
             ],
-            "hex": "#3bc16a",
-            "css": "rgb(59, 193, 106)"
+            "hex": "#44c166",
+            "css": "rgb(68, 193, 102)"
           }
         ],
         "fontFamilies": {
-          "sans": "Inter, ui-sans-serif, system-ui, sans-serif",
+          "sans": "Inter, system-ui, sans-serif",
           "mono": "ui-monospace, monospace",
-          "display": "Inter, ui-sans-serif, system-ui, sans-serif"
+          "display": "Inter, system-ui, sans-serif"
         },
         "radii": {
-          "control": 12,
+          "control": 999,
           "field": 12,
-          "inset": 8,
-          "card": 14,
-          "panel": 20,
+          "inset": 9,
+          "card": 18,
+          "panel": 22,
           "pill": 999
         },
         "blur": {
-          "sm": 8,
-          "md": 16,
-          "lg": 24,
+          "sm": 4,
+          "md": 10,
+          "lg": 20,
           "glass": 16
         },
         "overlay": {
@@ -2046,59 +2063,72 @@
               0,
               0
             ],
-            "alpha": 0.5
+            "alpha": 0.4
           }
         },
         "materials": {
           "card": {
             "color": {
               "rgba": [
-                19,
-                20,
-                21,
+                25,
+                25,
+                29,
                 1
               ],
-              "hex": "#131415",
-              "css": "rgb(19, 20, 21)"
+              "hex": "#19191d",
+              "css": "rgb(25, 25, 29)"
             },
             "kind": "solid"
           },
           "control": {
             "color": {
               "rgba": [
-                255,
-                255,
-                255,
-                0.08
+                39,
+                39,
+                43,
+                1
               ],
-              "hex": "#ffffff14",
-              "css": "rgba(255, 255, 255, 0.08)"
+              "hex": "#27272b",
+              "css": "rgb(39, 39, 43)"
+            },
+            "kind": "solid"
+          },
+          "field": {
+            "color": {
+              "rgba": [
+                39,
+                39,
+                43,
+                1
+              ],
+              "hex": "#27272b",
+              "css": "rgb(39, 39, 43)"
             },
             "kind": "solid"
           },
           "overlay": {
             "color": {
               "rgba": [
-                30,
-                31,
                 33,
-                0.92
+                33,
+                37,
+                1
               ],
-              "hex": "#1e1f21eb",
-              "css": "rgba(30, 31, 33, 0.92)"
+              "hex": "#212125",
+              "css": "rgb(33, 33, 37)"
             },
             "kind": "solid"
           },
           "surface": {
             "color": {
               "rgba": [
-                19,
-                20,
-                21,
+                25,
+                25,
+                29,
                 1
               ],
-              "hex": "#131415",
-              "css": "rgb(19, 20, 21)"
+              "hex": "#19191d",
+              "css": "rgb(25, 25, 29)"
             },
             "kind": "solid"
           }
@@ -2106,20 +2136,24 @@
         "tokens": {
           "control": {
             "fontSize": {
-              "lg": 14,
-              "md": 13,
-              "sm": 13
+              "lg": 16,
+              "md": 14,
+              "sm": 12
             },
             "height": {
-              "lg": 40,
-              "md": 32,
-              "sm": 28
+              "lg": 44,
+              "md": 36,
+              "sm": 30
             },
             "paddingX": {
-              "lg": 14,
-              "md": 12,
-              "sm": 10
+              "lg": 20,
+              "md": 16,
+              "sm": 12
             }
+          },
+          "desktop": {
+            "folder": "soft",
+            "folderTint": -1
           },
           "focus": {
             "width": 2

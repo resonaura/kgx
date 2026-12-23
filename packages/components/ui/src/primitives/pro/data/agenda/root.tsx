@@ -4,6 +4,7 @@ import { colorToken, corners, pct, SolidMaterial } from '@kgx/ir';
 import type { HostBounds, HostKeyEvent } from '@kgx/host';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { useKgxUi } from '../../../context.js';
+import { useRetroLook } from '../../../../tokens/retro.js';
 import { Stack } from '../../../elements.js';
 import { nowInTimeZone, toCalendarDateOnly } from './date.js';
 import { useAgendaSwipeTrack } from './swipe.js';
@@ -61,6 +62,7 @@ export function AgendaRoot(
 ): React.ReactElement {
   const { id, 'aria-label': ariaLabel = 'Agenda', className, style, children } = props;
   const { theme, viewport } = useKgxUi();
+  const retro = useRetroLook();
   const [rootWidth, setRootWidth] = React.useState<number>(() => viewport.width);
   const isCompact = (rootWidth > 0 ? rootWidth : viewport.width) < 480;
 
@@ -225,17 +227,23 @@ export function AgendaRoot(
           }}
           onKeyDown={handleRootKeyDown}
           style={composeStyles(
-            {
-              layout: {
-                width: pct(100),
-                height: pct(100),
-                overflow: 'hidden',
-              },
-              material: new SolidMaterial(colorToken('card')),
-              corners: corners(theme.palette.radii.card),
-              border: { width: 1, style: 'solid', color: colorToken('border') },
-              selectNone: true,
-            },
+            retro
+              ? {
+                  layout: { width: pct(100), height: pct(100), overflow: 'hidden' },
+                  ...retro.panelSurface,
+                  selectNone: true,
+                }
+              : {
+                  layout: {
+                    width: pct(100),
+                    height: pct(100),
+                    overflow: 'hidden',
+                  },
+                  material: new SolidMaterial(colorToken('card')),
+                  corners: corners(theme.palette.radii.card),
+                  border: { width: 1, style: 'solid', color: colorToken('border') },
+                  selectNone: true,
+                },
             style,
           )}
         >

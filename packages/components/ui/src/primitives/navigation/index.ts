@@ -61,3 +61,5 @@ export * from './stack.js';
 export * from './files/index.js';
 export * from './sidebar.js';
 export * from './sidebar-layout.js';
+export * from './window.js';
+export * from './window-dialog.js';

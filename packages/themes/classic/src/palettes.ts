@@ -10,6 +10,7 @@
  */
 
 import { rgba, type ColorValue, type SemanticColorToken } from '@kgx/ir';
+import { surfaceScale, rgb } from '@kgx/theme-base';
 import type { PaletteSpec } from '@kgx/theme';
 import { CLASSIC_SCHEMES, type ClassicScheme } from './schemes.js';
 
@@ -41,6 +42,15 @@ export function classicTokens(c: ClassicColors): Partial<Record<SemanticColorTok
   const face = fromHex(c.face);
   const text = fromHex(c.text);
   return {
+    background: face,
+    surfaceElevated: face,
+    glassSidebar: face,
+    glassRegular: face,
+    controlAccent: fromHex(c.title),
+    switchOn: fromHex(c.title),
+    focusRing: fromHex(c.title),
+    controlBorderActive: fromHex(c.shadow),
+    placeholder: fromHex(c.shadow),
     surface: face,
     card: face,
     controlFill: face,
@@ -62,6 +72,33 @@ export function classicTokens(c: ClassicColors): Partial<Record<SemanticColorTok
   };
 }
 
+/** Preserve the scheme hue on dark desktops, including the two bevel steps. */
+function night(c: ClassicColors) {
+  const warm = c.face === '#d4d0c8';
+  const title = Number.parseInt(c.title.slice(1), 16);
+  const shade = (channel: number) => Math.round(28 + channel * 0.32);
+  const navy = (shade(title >> 16) << 16) | (shade((title >> 8) & 255) << 8) | shade(title & 255);
+  return {
+    ...surfaceScale({
+      canvas: warm ? 0x162139 : 0x0b3739,
+      surface: warm ? 0x393833 : 0x353535,
+      inset: warm ? 0x161514 : 0x171717,
+      ink: 0xffffff,
+      muted: 0xd0d0d0,
+      outline: 0xa9a9a9,
+      accent: navy,
+      hover: warm ? 0x365887 : 0x205785,
+    }),
+    controlFill: rgb(warm ? 0x393833 : 0x353535),
+    materialRim: rgb(0x949494),
+    borderSubtle: rgb(0x595959),
+    border: rgb(0x1d1d1d),
+    materialEdge: rgb(0x040404),
+    focusRing: rgb(0xfafafa),
+    controlBorderActive: rgb(0x919191),
+  };
+}
+
 export function classicPalette(
   id: string,
   name: string,
@@ -77,7 +114,7 @@ export function classicPalette(
     accent:
       hues?.accent ??
       (accent.chroma < 0.02 ? { mode: 'monochrome' } : { mode: 'chromatic', ...accent }),
-    overrides: { light: classicTokens(c) },
+    overrides: { light: classicTokens(c), dark: night(c) },
   };
 }
 

@@ -12,6 +12,7 @@ import {
   GradientMaterial,
   SolidMaterial,
   corners,
+  colorToken,
   insets,
   px,
   rgba,
@@ -28,9 +29,15 @@ function hex(value: string): ColorValue {
 }
 
 /** CSS `linear-gradient(<angle>deg, …)` with explicit stop offsets (0..1). */
-export const stops = (angle: number, ...list: readonly (readonly [number, string])[]) =>
+export const stops = (
+  angle: number,
+  ...list: readonly (readonly [number, string | ColorValue])[]
+) =>
   new GradientMaterial(
-    list.map(([offset, color]) => ({ offset, color: hex(color) })),
+    list.map(([offset, color]) => ({
+      offset,
+      color: typeof color === 'string' ? hex(color) : color,
+    })),
     angle,
   );
 
@@ -45,9 +52,20 @@ export const ring = (x: number, y: number, color: string): ShadowSpec => ({
 
 export const XP = {
   face: hex('#ece9d8'),
-  buttonBorder: hex('#003c74'),
-  buttonFace: stops(180, [0, '#ffffff'], [0.86, '#ecebe5'], [1, '#d8d0c4']),
-  buttonPressed: stops(180, [0, '#cdcac3'], [0.08, '#e3e3db'], [0.94, '#e5e5de'], [1, '#f2f2f1']),
+  buttonBorder: colorToken('controlBorderActive'),
+  buttonFace: stops(
+    180,
+    [0, colorToken('materialTop')],
+    [0.86, colorToken('controlFillHover')],
+    [1, colorToken('materialBottom')],
+  ),
+  buttonPressed: stops(
+    180,
+    [0, colorToken('materialBottom')],
+    [0.08, colorToken('controlFill')],
+    [0.94, colorToken('controlFillHover')],
+    [1, colorToken('materialTop')],
+  ),
   buttonHover: [
     ring(-1, 1, '#fff0cf'),
     ring(1, 2, '#fdd889'),
@@ -84,7 +102,7 @@ export const XP = {
   ],
 } as const;
 
-const white = hex('#ffffff');
+const white = colorToken('surfaceElevated');
 
 /** 21 px content + 3 px padding above and below + 1 px top border = 28 px. */
 function captionWith(
@@ -99,7 +117,7 @@ function captionWith(
       fontFamily: 'display',
       weight: 700,
       size: 13,
-      color: white,
+      color: extra ? hex('#ffffff') : hex('#141624'),
       ...(extra ? { shadows: extra.textShadow } : {}),
     },
     ...(extra ? { border: extra.border } : {}),
@@ -108,7 +126,7 @@ function captionWith(
 
 export const xpSlots = {
   frame: slot.style({
-    material: new SolidMaterial(XP.face),
+    material: new SolidMaterial(colorToken('surface')),
     shadows: XP.frame,
     corners: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0, shape: 'round' },
   }),
@@ -124,12 +142,14 @@ export const xpSlots = {
   }),
   titlebarWith: captionWith,
   checkbox: slot.style({
-    material: stops(135, [0, '#dcdcd7'], [1, '#ffffff']),
-    border: { width: 1, style: 'solid', color: hex('#1d5281') },
+    material: stops(135, [0, colorToken('controlFill')], [1, colorToken('materialTop')]),
+    border: { width: 1, style: 'solid', color: colorToken('controlBorderActive') },
     corners: corners(0, 'round'),
     states: {
       hover: { shadows: [ring(-2, -2, '#f8b636'), ring(2, 2, '#fedf9c')] },
-      pressed: { material: stops(135, [0, '#b0b0a7'], [1, '#e3e1d2']) },
+      pressed: {
+        material: stops(135, [0, colorToken('materialBottom')], [1, colorToken('controlFill')]),
+      },
       disabled: {
         material: new SolidMaterial(white),
         border: { width: 1, color: hex('#cac8bb') },
@@ -152,18 +172,18 @@ export const xpSlots = {
       [0.57, '#42d845'],
       [0.71, '#76e275'],
       [0.85, '#8fe791'],
-      [1, '#ffffff'],
+      [1, colorToken('materialTop')],
     ),
     corners: corners(2, 'round'),
   }),
   tabsTrack: slot.style({
-    material: stops(180, [0, '#fcfcfe'], [1, '#f4f3ee']),
+    material: stops(180, [0, colorToken('surfaceElevated')], [1, colorToken('surfaceSecondary')]),
     border: { width: 1, style: 'solid', color: hex('#919b9c') },
     corners: corners(0, 'round'),
   }),
   /** Selected tab: white face, orange hot-track line along the top. */
   tabsIndicator: slot.style({
-    material: new SolidMaterial(hex('#fcfcfe')),
+    material: new SolidMaterial(colorToken('surfaceElevated')),
     border: { width: 1, style: 'solid', color: hex('#919b9c') },
     shadows: [ring(0, 1, '#e68b2c'), ring(0, 2, '#ffc73c')],
     corners: { topLeft: 3, topRight: 3, bottomLeft: 0, bottomRight: 0, shape: 'round' },
@@ -171,22 +191,32 @@ export const xpSlots = {
   /** Group box (XP.css `fieldset`). */
   card: slot.style({
     material: new SolidMaterial(white),
-    border: { width: 1, style: 'solid', color: hex('#d0d0bf') },
+    border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
     corners: corners(4, 'round'),
   }),
   scrollbarTrack: slot.style({
-    material: stops(90, [0, '#edece5'], [1, '#faf9f5']),
-    border: { width: 1, style: 'solid', color: hex('#d4d0c8') },
+    material: stops(90, [0, colorToken('controlFill')], [1, colorToken('surfaceSecondary')]),
+    border: { width: 1, style: 'solid', color: colorToken('borderSubtle') },
     corners: corners(3, 'round'),
   }),
   scrollbarThumb: slot.style({
-    material: stops(90, [0, '#eff4ff'], [0.45, '#c6d6fd'], [1, '#a9c1f7']),
-    border: { width: 1, style: 'solid', color: hex('#8cb0e6') },
+    material: stops(
+      90,
+      [0, colorToken('materialTop')],
+      [0.45, colorToken('controlFillActive')],
+      [1, colorToken('controlFillActive')],
+    ),
+    border: { width: 1, style: 'solid', color: colorToken('border') },
     corners: corners(3, 'round'),
   }),
   scrollbarThumbHover: slot.style({
-    material: stops(90, [0, '#f5f8ff'], [0.45, '#d7e4ff'], [1, '#9abaf8']),
-    border: { width: 1, style: 'solid', color: hex('#6894db') },
+    material: stops(
+      90,
+      [0, colorToken('materialTop')],
+      [0.45, colorToken('controlFillHover')],
+      [1, colorToken('controlFillActive')],
+    ),
+    border: { width: 1, style: 'solid', color: colorToken('focusRing') },
     corners: corners(3, 'round'),
   }),
 };

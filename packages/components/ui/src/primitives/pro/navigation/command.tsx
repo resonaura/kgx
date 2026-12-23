@@ -14,6 +14,7 @@ import {
 import type { HostKeyEvent } from '@kgx/host';
 import { composeStyles } from '../../../styles/sheet.js';
 import { useKgxUi } from '../../context.js';
+import { useRetroLook } from '../../../tokens/retro.js';
 import { Box, Row, Stack, TextInput } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { CloseButton } from '../../kit/button/close.js';
@@ -193,6 +194,7 @@ export function CommandContainer({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const { theme } = useKgxUi();
+  const retro = useRetroLook();
   const cmd = React.useContext(CommandContext);
   const maxW = CMD_WIDTH[cmd?.size ?? 'md'];
   return (
@@ -201,18 +203,29 @@ export function CommandContainer({
       className={className}
       dataKind="command-container"
       style={composeStyles(
-        {
-          layout: {
-            display: 'flex',
-            direction: 'column',
-            width: px(maxW),
-            maxWidth: pct(100),
-            overflow: 'hidden',
-          },
-          material: new SolidMaterial(colorToken('surfaceElevated')),
-          corners: corners(theme.palette.radii.panel),
-          border: { width: 1, style: 'solid', color: colorToken('border') },
-        },
+        retro
+          ? {
+              layout: {
+                display: 'flex',
+                direction: 'column',
+                width: px(maxW),
+                maxWidth: pct(100),
+                overflow: 'hidden',
+              },
+              ...retro.panelSurface,
+            }
+          : {
+              layout: {
+                display: 'flex',
+                direction: 'column',
+                width: px(maxW),
+                maxWidth: pct(100),
+                overflow: 'hidden',
+              },
+              material: new SolidMaterial(colorToken('surfaceElevated')),
+              corners: corners(theme.palette.radii.panel),
+              border: { width: 1, style: 'solid', color: colorToken('border') },
+            },
         style,
       )}
     >
@@ -256,6 +269,7 @@ export function CommandHeader({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const retro = useRetroLook();
   return (
     <Row
       align="center"
@@ -264,13 +278,34 @@ export function CommandHeader({
       dataKind="command-header"
       style={composeStyles(
         {
-          layout: { padding: insets(10, 12) },
-          border: {
-            width: 0,
-            style: 'solid',
-            color: transparentColor,
-            sides: { bottom: { width: 1, color: colorToken('borderSubtle') } },
-          },
+          layout: { padding: insets(retro?.kind === 'classic' ? 6 : 10, 12) },
+          ...(retro?.kind === 'classic'
+            ? {
+                material: new SolidMaterial(colorToken('surface')),
+                border: {
+                  width: 0,
+                  style: 'solid',
+                  color: colorToken('border'),
+                  sides: { bottom: { width: 1, color: colorToken('border') } },
+                },
+              }
+            : retro?.kind === 'metro' || retro?.kind === 'acryl'
+              ? {
+                  border: {
+                    width: 0,
+                    style: 'solid',
+                    color: colorToken('accent'),
+                    sides: { bottom: { width: 2, color: colorToken('accent') } },
+                  },
+                }
+              : {
+                  border: {
+                    width: 0,
+                    style: 'solid',
+                    color: transparentColor,
+                    sides: { bottom: { width: 1, color: colorToken('borderSubtle') } },
+                  },
+                }),
         },
         style,
       )}

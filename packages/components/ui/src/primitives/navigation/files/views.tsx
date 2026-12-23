@@ -44,10 +44,14 @@ function Grid({ view }: { view: View }) {
                 justify="center"
                 style={{
                   layout: { width: px(74), height: px(74), flexShrink: 0 },
-                  corners: corners(9),
-                  material: new SolidMaterial(
-                    active ? colorToken('selectionHighlight') : transparentColor,
-                  ),
+                  corners: corners(view.radius(9)),
+                  ...(view.retro
+                    ? view.retro.selectionStyle(active)
+                    : {
+                        material: new SolidMaterial(
+                          active ? colorToken('selectionHighlight') : transparentColor,
+                        ),
+                      }),
                 }}
               >
                 <FileIcon item={item} size={60} />
@@ -60,8 +64,12 @@ function Grid({ view }: { view: View }) {
                     padding: insets(1, 4),
                     overflow: 'hidden',
                   },
-                  corners: corners(5),
-                  material: new SolidMaterial(active ? view.highlight : transparentColor),
+                  ...(view.retro
+                    ? view.retro.selectionStyle(active)
+                    : {
+                        corners: corners(view.radius(5)),
+                        material: new SolidMaterial(active ? view.highlight : transparentColor),
+                      }),
                 }}
               >
                 <Row gapPx={5} justify="center">
@@ -133,11 +141,17 @@ function Columns({ view }: { view: View }) {
                     gap: px(6),
                     padding: insets(0, 6),
                   },
-                  corners: corners(7),
-                  material:
-                    inPath && !active
-                      ? new SolidMaterial(colorToken('selectionHighlight'))
-                      : new SolidMaterial(active ? view.highlight : transparentColor),
+                  ...(view.retro && !inPath
+                    ? view.retro.selectionStyle(active)
+                    : view.retro && active
+                      ? view.retro.selectionStyle(true)
+                      : {
+                          corners: corners(view.radius(7)),
+                          material:
+                            inPath && !active
+                              ? new SolidMaterial(colorToken('selectionHighlight'))
+                              : new SolidMaterial(active ? view.highlight : transparentColor),
+                        }),
                 }}
               >
                 <FileIcon item={item} size={14} selected={active} />
@@ -220,7 +234,7 @@ function Gallery({ view }: { view: View }) {
                     height: px(54),
                     padding: insets(0),
                   },
-                  corners: corners(6),
+                  corners: corners(view.radius(6)),
                   material: new SolidMaterial(
                     selected === item ? colorToken('selectionHighlight') : transparentColor,
                   ),
@@ -263,6 +277,11 @@ export function FileView(props: FileViewProps) {
   );
   const [bounds, measure] = React.useState({ width: 580, height: 360 });
   const items = React.useMemo(() => sortFiles(props.items, sort), [props.items, sort]);
+  const keyboardTarget = React.useRef<string | null>(null);
+  const moveFocus = (id: string) => {
+    keyboardTarget.current = id;
+    select(id);
+  };
   const handleKey: View['handleKey'] = (event) => {
     const current = filePath(items, selectionId).at(-1);
     if (event.key === 'Escape') {
@@ -288,12 +307,12 @@ export function FileView(props: FileViewProps) {
               ? -1
               : 1;
       if (event.key === 'ArrowLeft' && parent && props.mode === 'columns') {
-        select(parent.id);
+        moveFocus(parent.id);
         return;
       }
       if (event.key === 'ArrowRight' && current?.children && props.mode === 'columns') {
         const first = sortFiles(current.children, sort)[0];
-        if (first) select(first.id);
+        if (first) moveFocus(first.id);
         return;
       }
       const next =
@@ -305,7 +324,7 @@ export function FileView(props: FileViewProps) {
               ? 0
               : index + delta;
       const entry = siblings[Math.max(0, Math.min(siblings.length - 1, next))];
-      if (entry) select(entry.id);
+      if (entry) moveFocus(entry.id);
       return;
     }
     if (event.key === 'Enter' && current) {
@@ -318,6 +337,7 @@ export function FileView(props: FileViewProps) {
   };
   const view: View = {
     ...useFileSelection(),
+    keyboardTarget,
     handleKey,
     ...props,
     ...bounds,

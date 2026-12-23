@@ -381,8 +381,15 @@ export function DialogHeading({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
+  const title = useSkin(dialogContract.name).style('title', {});
   return (
-    <Heading level={3} size={17} weight={600} className={className} style={style}>
+    <Heading
+      level={3}
+      size={17}
+      weight={600}
+      className={className}
+      style={composeStyles(title, style)}
+    >
       {children}
     </Heading>
   );

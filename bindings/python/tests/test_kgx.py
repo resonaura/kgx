@@ -14,7 +14,7 @@ import kgx
 
 def test_themes_default_mizu_and_all_families() -> None:
     catalog = kgx.Theme.list()
-    assert len(catalog) == 30
+    assert len(catalog) == 32
     mizu = kgx.Theme.load()
     assert mizu.id == "mizu"
     assert mizu.appearance == "dark"

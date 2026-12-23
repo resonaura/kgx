@@ -369,11 +369,12 @@ export function MapRoute({
         viewHeight={map.height}
         width={map.width}
         height={map.height}
+        fill="none"
         stroke="currentColor"
         strokeWidth={width}
         strokeLinecap="round"
         strokeLinejoin="round"
-        paths={[{ d }]}
+        paths={[{ d, fill: 'none' }]}
         ariaHidden
       />
     </Box>

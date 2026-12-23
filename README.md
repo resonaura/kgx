@@ -35,7 +35,7 @@ Maintainers publish with `node tooling/release/manifests.ts <version>`, then
 | ----------------------- | --------------------------------------------------------------------------------- |
 | `packages/graphics/*`   | `shaders` (canonical WGSL/GLSL + transpiler), `effects` (registry, fallbacks)     |
 | `packages/core/*`       | `ir` (style IR), `styles` (typed recipes), `contracts` (component slots), `theme` |
-| `packages/themes/*`     | `base`, `mizu`, `classic`, `luna`, `aero`, `metro`, `shadcn`, `heroui`            |
+| `packages/themes/*`     | `base`, `mizu`, `classic`, `luna`, `aero`, `metro`, `silk`                        |
 | `packages/hosts/legacy` | Win95/2K/XP build + PE verification tooling                                       |
 | `crates/engine`         | KazumiGX Rust runtime and JavaScript bindings (see `PRESERVATION.md`)             |
 | `tooling/extract`       | Reproducible extraction from a pinned Haus commit                                 |
