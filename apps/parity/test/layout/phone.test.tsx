@@ -164,3 +164,15 @@ it('shares the width of a segmented control between its choices', () => {
   expect(hub + ha).toBeLessThanOrEqual(bar);
   expect(ha).toBeGreaterThan(hub);
 });
+
+it('leaves a tile the width of its column when it must be higher than its ratio', () => {
+  const size = measure(
+    <Box style={{ layout: { width: px(175) } }}>
+      <Box
+        id="tile"
+        style={{ layout: { width: pct(100), minHeight: px(124), aspectRatio: 16 / 9 } }}
+      />
+    </Box>,
+  );
+  expect(size('tile')).toEqual({ width: 175, height: 124 });
+});

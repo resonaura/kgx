@@ -205,6 +205,17 @@ function hangs({ layout, typography }: UiStyleSpec): Values {
     : {};
 }
 
+/**
+ * A box with a width and a ratio that has to be higher than the ratio says. A browser leaves its
+ * width as it was given; the layout engine here makes it wider, over what stands beside it.
+ */
+function keepsGivenWidth({ width, maxWidth, minHeight, aspectRatio }: Values): Values {
+  if (aspectRatio === undefined || minHeight === undefined) return {};
+  return width === undefined || width === 'auto' || maxWidth !== undefined
+    ? {}
+    : { maxWidth: width };
+}
+
 /** Compiles a style for a live React Native view. */
 export function nativeStyle(
   style: UiStyleSpec | undefined,
@@ -223,6 +234,7 @@ export function nativeStyle(
     ...(resolved.shadows || shadows.length > 0 ? { boxShadow: shadows } : {}),
     ...(resolved.layout ? liveLayout(resolved.layout, context) : {}),
     ...hangs(resolved),
+    ...keepsGivenWidth(base),
     ...material(resolved, context),
     ...(resolved.typography ? typographyExtras(resolved.typography) : {}),
     ...transform(resolved.transform),
