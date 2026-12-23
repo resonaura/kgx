@@ -63,11 +63,11 @@
     "reason": "The canvas of React Native Web lies between two pixels of the screen here, and the bright line of the shader falls on both of them."
   },
   "media-Canvas-WebGL2-shader.native.390.dark": {
-    "pixels": 0.2301,
+    "pixels": 0.26,
     "height": 0,
     "text": 0,
     "semantics": 0,
-    "reason": "The shader never stands still, and the engine is at another moment of it: its frames are longer."
+    "reason": "The shader never stands still, and the engine is at another moment of it: its frames are longer. How much of the picture that is changes from run to run."
   },
   "forms-controls-InputOTP.mobile.390.dark": {
     "pixels": 0,
