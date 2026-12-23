@@ -18,6 +18,8 @@ import {
 } from '@kgx/renderer-mobile';
 import { categories } from '../../studio/src/gallery/index.js';
 import { doubleOutlines } from './outlines.js';
+import { spilledTexts } from './spills.js';
+import { setTextScale } from './views.js';
 import type { Specimen } from '../../studio/src/gallery/types.js';
 import { PAGE, startEngine, type Engine } from './engine.js';
 import { parts } from './scenes/index.js';
@@ -106,7 +108,7 @@ const element = (id: string): HTMLElement => {
 
 /** The scene as the application of a phone or of a desktop would have it. */
 function scene(
-  { id, width, mode, height = 900 }: Scene,
+  { id, width, mode, height = 900, condition }: Scene,
   renderer: Partial<KgxUiProviderProps>,
 ): ReactNode {
   const specimen = specimens.get(id);
@@ -117,8 +119,11 @@ function scene(
       mode={mode}
       viewportWidth={width}
       viewportHeight={900}
-      viewport={{ reducedMotion: true }}
-      adaptive={facts(width)}
+      viewport={{
+        reducedMotion: true,
+        ...(condition === 'contrast' ? { highContrast: true, reducedTransparency: true } : {}),
+      }}
+      adaptive={{ ...facts(width), ...(condition === 'large' ? { textScale: LARGE } : {}) }}
       {...renderer}
     >
       {renderer.contentHost ? (
@@ -171,6 +176,9 @@ function scrolledAway(text: Omit<Shown['texts'][number], 'text'>, element: Eleme
   return false;
 }
 
+/** Between the third and the fourth step above the usual one on a phone. */
+const LARGE = 1.5;
+
 let engine: Engine | undefined;
 let turn = 0;
 
@@ -188,6 +196,7 @@ const api: PageApi = {
     stage.style.width = `${width}px`;
     shown = id;
     document.body.dataset.renderer = renderer;
+    setTextScale(next.condition === 'large' ? LARGE : 1);
     if (renderer === 'native') {
       const frame = element('engine');
       frame.style.width = `${width}px`;
@@ -212,6 +221,7 @@ const api: PageApi = {
         texts,
         components: [],
         doubled: [],
+        spilled: [],
       };
     }
     if (!root) throw new Error('Nothing is shown');
@@ -223,9 +233,11 @@ const api: PageApi = {
       texts: textsOf(document.body),
       components: mounted(root),
       doubled: doubleOutlines(),
+      spilled: spilledTexts(element('stage')),
     };
   },
   press: (x, y) => engine?.press(x, y),
+  hold: (x, y) => engine?.hold(x, y),
 };
 
 // It is loaded on the first use, which takes real time that the page's clock does not see.

@@ -20,6 +20,20 @@
     "semantics": 0,
     "reason": "The bare control of the platform: a browser writes its own words on it, and a phone gets a button with the name of the field."
   },
+  "selection-Combobox.mobile.390.dark": {
+    "pixels": 0.0032,
+    "height": 0,
+    "text": 0,
+    "semantics": 1,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
+  "selection-Combobox.mobile.900.light": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 1,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
   "navigation-TabShell.native.390.dark": {
     "pixels": 0.0499,
     "height": 0,
@@ -125,6 +139,48 @@
     "semantics": 5,
     "reason": "On a phone the keys of a shortcut are one element with the whole name, so the drawings of the keys are not elements of their own."
   },
+  "nav-overlays-ComboBox.mobile.390.dark": {
+    "pixels": 0.005,
+    "height": 0,
+    "text": 0,
+    "semantics": 1,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
+  "nav-overlays-ComboBox.mobile.900.light": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 1,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
+  "nav-overlays-Autocomplete.mobile.390.dark": {
+    "pixels": 0,
+    "height": 0,
+    "text": 999,
+    "semantics": 3,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
+  "nav-overlays-Autocomplete.mobile.390.dark.open": {
+    "pixels": 0.0072,
+    "height": 0,
+    "text": 42,
+    "semantics": 1,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
+  "nav-overlays-Autocomplete.mobile.900.light": {
+    "pixels": 0,
+    "height": 0,
+    "text": 999,
+    "semantics": 3,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
+  "nav-overlays-Autocomplete.mobile.900.light.open": {
+    "pixels": 0.0119,
+    "height": 0,
+    "text": 42,
+    "semantics": 1,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
   "nav-overlays-Sheet-Compound-.native.390.dark.open": {
     "pixels": 0.0051,
     "height": 0.2,
@@ -215,6 +271,34 @@
     "text": 0,
     "semantics": 0,
     "reason": "The bare control has no look of its own in a browser once its appearance is reset. The engine gets the box of the kit."
+  },
+  "parts-forms-Combobox-kinds.mobile.390.dark": {
+    "pixels": 0.0008,
+    "height": 0,
+    "text": 999,
+    "semantics": 10,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
+  "parts-forms-Combobox-kinds.mobile.390.dark.open": {
+    "pixels": 0.003,
+    "height": 0,
+    "text": 999,
+    "semantics": 8,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
+  "parts-forms-Combobox-kinds.mobile.900.light": {
+    "pixels": 0,
+    "height": 0,
+    "text": 999,
+    "semantics": 10,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+  },
+  "parts-forms-Combobox-kinds.mobile.900.light.open": {
+    "pixels": 0.0006,
+    "height": 0,
+    "text": 999,
+    "semantics": 8,
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
   },
   "parts-forms-DropZone-with-the-picker-of-the-platform.mobile.390.dark": {
     "pixels": 0.3116,

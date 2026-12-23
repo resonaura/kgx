@@ -5,7 +5,7 @@
 import { createServer, type Server } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright-core';
+import { chromium, type Browser, type CDPSession, type Page } from 'playwright-core';
 import type { PageApi, Renderer, Scene, Shown } from './types.ts';
 
 const TYPES: Readonly<Record<string, string>> = {
@@ -64,6 +64,8 @@ export interface Point {
   readonly y: number;
 }
 
+export type Pointer = 'finger' | 'mouse';
+
 export interface Capture {
   readonly shown: Shown;
   readonly image: string;
@@ -94,6 +96,8 @@ export class ParityPage {
       reducedMotion: 'reduce',
       timezoneId: 'UTC',
       locale: 'en-US',
+      // A phone hears fingers. A browser's own page hears the mouse of a desktop.
+      hasTouch: renderer === 'mobile',
     });
     // Glass that bends light needs a filter that only some browsers have, and no phone's views.
     // Both sides show the glass of the others: blur, tint and rim.
@@ -162,6 +166,7 @@ export class ParityPage {
   }
 
   private failure: Error | undefined;
+  private fingers?: Promise<CDPSession>;
 
   /**
    * Where the first button is that opens a menu, a dialog or a list. A specimen that is about a
@@ -176,11 +181,67 @@ export class ParityPage {
     return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined;
   }
 
+  /** Where the first control is that a finger could press. */
+  async findControl(): Promise<Point | undefined> {
+    const control = this.page
+      .locator('#stage :is(button, [role="button"], [role="switch"], [role="tab"])')
+      .and(this.page.locator(':not([disabled], [aria-disabled="true"])'))
+      .filter({ visible: true })
+      .first();
+    const box = (await control.count()) > 0 ? await control.boundingBox() : null;
+    return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined;
+  }
+
+  private async touch(
+    type: 'touchStart' | 'touchEnd' | 'touchCancel',
+    touchPoints: Point[],
+  ): Promise<void> {
+    // A finger that is down belongs to the session that put it there.
+    this.fingers ??= this.page.context().newCDPSession(this.page);
+    await (await this.fingers).send('Input.dispatchTouchEvent', { type, touchPoints });
+  }
+
+  /**
+   * Presses and stays. The engine is on desktops and hears a mouse, which also lies over what it
+   * presses. A phone hears a finger, and a control grows more under one. A browser has both.
+   */
+  async hold({ x, y }: Point, by: Pointer): Promise<void> {
+    if (this.renderer === 'native')
+      await this.page.evaluate(([left, top]) => kgxParity.hold(left, top), [x, y] as const);
+    else if (by === 'finger') await this.touch('touchStart', [{ x, y }]);
+    else {
+      await this.page.mouse.move(x, y);
+      await this.page.mouse.down();
+    }
+    await this.settle();
+  }
+
+  /** Takes it away without a press, which would open a menu into the next picture. */
+  async letGo(by: Pointer): Promise<void> {
+    if (this.renderer === 'native') return;
+    if (by === 'finger') return this.touch('touchCancel', []);
+    await this.page.mouse.move(0, 899);
+    await this.page.mouse.up();
+  }
+
+  /** The focus goes to the first thing that takes it, as with a keyboard. */
+  async focusFirst(): Promise<boolean> {
+    await this.page.keyboard.press('Tab');
+    await this.settle();
+    return this.page.evaluate(
+      () => document.activeElement !== null && document.activeElement !== document.body,
+    );
+  }
+
   /** Presses like a finger at this place. */
   async press({ x, y }: Point): Promise<void> {
     if (this.renderer === 'native')
       await this.page.evaluate(([left, top]) => kgxParity.press(left, top), [x, y] as const);
-    else {
+    else if (this.renderer === 'mobile') {
+      await this.touch('touchStart', [{ x, y }]);
+      await this.page.clock.runFor(60);
+      await this.touch('touchEnd', []);
+    } else {
       await this.page.mouse.move(x, y);
       await this.page.mouse.down();
       await this.page.clock.runFor(60);

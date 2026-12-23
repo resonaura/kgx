@@ -8,6 +8,7 @@
  *   --only <text>       specimens whose name contains the text
  *   --renderer <name>   `mobile` or `native`, and not both
  *   --width <pixels>    390 or 900, and not both
+ *   --conditions        more contrast, the focus, a finger on a control and large type instead
  *   --pictures          keeps the pictures of every specimen, and not only of those that differ
  *   --record            writes what differs now to known.json, where each needs a reason by hand
  *
@@ -21,7 +22,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { launch, ParityPage, serve, type Capture } from './browser.ts';
+import { launch, ParityPage, serve, type Capture, type Pointer } from './browser.ts';
 import {
   compareTexts,
   ENGINE_LIMITS,
@@ -34,11 +35,18 @@ import { missingComponents, writeCoverage } from './coverage.ts';
 import { comparePixels } from './pixels.ts';
 import { decodePng, encodePng } from './png.ts';
 import { report, sceneName } from './report.ts';
-import type { Difference, Known, Result } from './types.ts';
+import {
+  CONDITIONS,
+  type Condition,
+  type Difference,
+  type Known,
+  type Renderer,
+  type Result,
+  type Scene,
+} from './types.ts';
 
 const app = resolve(import.meta.dirname, '..');
 const out = resolve(app, '../../.cache/parity');
-const knownFile = resolve(app, 'known.json');
 
 /** A phone and a wide window. One is dark and one is light, so both themes are drawn. */
 const SIZES = [
@@ -53,8 +61,10 @@ const { values: options } = parseArgs({
     width: { type: 'string' },
     record: { type: 'boolean', default: false },
     pictures: { type: 'boolean', default: false },
+    conditions: { type: 'boolean', default: false },
   },
 });
+const knownFile = resolve(app, options.conditions ? 'conditions.json' : 'known.json');
 const renderers = (['mobile', 'native'] as const).filter(
   (name) => !options.renderer || options.renderer === name,
 );
@@ -90,6 +100,139 @@ function compare(expected: Capture, actual: Capture, name: string, engine: boole
   return difference;
 }
 
+interface Pages {
+  readonly dom: ParityPage;
+  readonly others: readonly {
+    readonly renderer: Exclude<Renderer, 'dom'>;
+    readonly page: ParityPage;
+  }[];
+}
+type Place = Pick<Scene, 'id' | 'width' | 'mode'>;
+
+const results: Result[] = [];
+const seen = new Set<string>();
+const doubled = new Set<string>();
+
+/** Compares one picture, and notes a renderer that could not draw it. */
+async function check(
+  scene: Omit<Result, 'difference' | 'error'>,
+  page: ParityPage,
+  draw: () => Promise<Difference>,
+): Promise<boolean> {
+  try {
+    results.push({ ...scene, difference: await draw() });
+    return true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message.split('\n')[0] : String(error);
+    results.push({ ...scene, error: message ?? 'failed' });
+    await page.reload();
+    return false;
+  }
+}
+
+/** The scene as it is, and with its first menu or dialog open. */
+async function runScene({ dom, others }: Pages, place: Place): Promise<void> {
+  const { id } = place;
+  await dom.show(place);
+  const reference = { rest: await dom.capture(false), open: undefined as Capture | undefined };
+  const opener = await dom.findOpener(id);
+  if (opener) {
+    await dom.press(opener);
+    reference.open = await dom.capture(true);
+  }
+  for (const capture of [reference.rest, reference.open]) {
+    for (const name of capture?.shown.components ?? []) seen.add(name);
+    for (const name of capture?.shown.doubled ?? []) doubled.add(`${id}: ${name}`);
+  }
+  const height = Math.max(900, Math.ceil(reference.rest.shown.height));
+  for (const { renderer, page } of others)
+    for (const state of ['rest', 'open'] as const) {
+      const expected = reference[state];
+      if (!expected) continue;
+      const scene = { ...place, renderer, state };
+      const drawn = await check(scene, page, async () => {
+        // React Native has no attribute for this, so all are pressed at the reference's place.
+        if (state === 'rest') await page.show({ ...place, height });
+        else if (opener) await page.press(opener);
+        return compare(
+          expected,
+          await page.capture(state === 'open'),
+          sceneName(scene),
+          renderer === 'native',
+        );
+      });
+      if (!drawn) break;
+    }
+}
+
+/** The scene for a person who needs or does something that the usual pictures do not show. */
+async function runConditions(pages: Pages, place: Place): Promise<void> {
+  for (const condition of CONDITIONS)
+    if (condition === 'large') await runLarge(pages, place);
+    else await runCondition(pages, place, condition);
+}
+
+async function runCondition(
+  { dom, others }: Pages,
+  place: Place,
+  condition: Exclude<Condition, 'large'>,
+): Promise<void> {
+  const scene = { ...place, condition };
+  await dom.show(scene);
+  const control = condition === 'pressed' ? await dom.findControl() : undefined;
+  if (condition === 'pressed' && !control) return;
+  if (condition === 'focus' && !(await dom.focusFirst())) return;
+  // What a control looks like while it is pressed depends on what presses it.
+  const pointer = (renderer: Renderer): Pointer => (renderer === 'native' ? 'mouse' : 'finger');
+  const references = new Map<Pointer, Capture>();
+  const reference = async (by: Pointer): Promise<Capture> => {
+    const known = references.get(by);
+    if (known) return known;
+    if (references.size > 0 && control) await dom.show(scene);
+    if (control) await dom.hold(control, by);
+    const capture = await dom.capture(false);
+    if (control) await dom.letGo(by);
+    references.set(by, capture);
+    return capture;
+  };
+  for (const { renderer, page } of others) {
+    // The page does not know what the engine puts the focus on. Its own tests do.
+    if (condition === 'focus' && renderer === 'native') continue;
+    const by = control ? pointer(renderer) : 'finger';
+    const expected = await reference(by);
+    const height = Math.max(900, Math.ceil(expected.shown.height));
+    const result = { ...place, renderer, state: condition };
+    await check(result, page, async () => {
+      await page.show({ ...scene, height });
+      if (condition === 'focus') await page.focusFirst();
+      if (control) await page.hold(control, by);
+      const actual = await page.capture(false);
+      if (control) await page.letGo(by);
+      return compare(expected, actual, sceneName(result), renderer === 'native');
+    });
+  }
+}
+
+/** A browser magnifies the whole page. A phone makes the text larger, and it has to fit. */
+async function runLarge({ others }: Pages, place: Place): Promise<void> {
+  const mobile = others.find(({ renderer }) => renderer === 'mobile');
+  if (!mobile) return;
+  const { page } = mobile;
+  const result = { ...place, renderer: 'mobile', state: 'large' } as const;
+  await check(result, page, async () => {
+    await page.show(place);
+    const usual = new Set((await page.capture(false)).shown.spilled);
+    await page.show({ ...place, condition: 'large' });
+    const { shown, image } = await page.capture(false);
+    const spilled = shown.spilled.filter((text) => !usual.has(text));
+    if (spilled.length > 0 || options.pictures) {
+      writeFileSync(resolve(out, `${sceneName(result)}.actual.png`), Buffer.from(image, 'base64'));
+      writeFileSync(resolve(out, `${sceneName(result)}.words.txt`), `${spilled.join('\n')}\n`);
+    }
+    return { pixels: 0, height: 0, text: 0, semantics: spilled.length };
+  });
+}
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 execFileSync('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'], {
@@ -99,9 +242,6 @@ execFileSync('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'], {
 
 const { server, url } = await serve(resolve(out, 'site'));
 const browser = await launch();
-const results: Result[] = [];
-const seen = new Set<string>();
-const doubled = new Set<string>();
 try {
   const dom = await ParityPage.open(browser, url, 'dom');
   const others = await Promise.all(
@@ -111,55 +251,29 @@ try {
     })),
   );
   const ids = (await dom.list()).filter((id) => !options.only || id.includes(options.only));
-  for (const id of ids) {
-    for (const size of sizes) {
-      const broken = new Set<string>();
-      await dom.show({ id, ...size });
-      const reference = { rest: await dom.capture(false), open: undefined as Capture | undefined };
-      const opener = await dom.findOpener(id);
-      if (opener) {
-        await dom.press(opener);
-        reference.open = await dom.capture(true);
-      }
-      for (const capture of [reference.rest, reference.open]) {
-        for (const name of capture?.shown.components ?? []) seen.add(name);
-        for (const name of capture?.shown.doubled ?? []) doubled.add(`${id}: ${name}`);
-      }
-      for (const state of ['rest', 'open'] as const) {
-        const expected = reference[state];
-        if (!expected) continue;
-        for (const { renderer, page } of others) {
-          if (broken.has(renderer)) continue;
-          const scene = { renderer, id, ...size, state };
-          try {
-            const height = Math.max(900, Math.ceil(reference.rest.shown.height));
-            // React Native has no attribute for this, so all are pressed at the reference's place.
-            if (state === 'rest') await page.show({ id, ...size, height });
-            else if (opener) await page.press(opener);
-            const actual = await page.capture(state === 'open');
-            const difference = compare(expected, actual, sceneName(scene), renderer === 'native');
-            results.push({ ...scene, difference });
-          } catch (error) {
-            const message = error instanceof Error ? error.message.split('\n')[0] : String(error);
-            results.push({ ...scene, error: message ?? 'failed' });
-            broken.add(renderer);
-            await page.reload();
-          }
-        }
-      }
-    }
-  }
+  const pages = { dom, others };
+  for (const id of ids)
+    for (const size of sizes)
+      if (options.conditions) await runConditions(pages, { id, ...size });
+      else await runScene(pages, { id, ...size });
 } finally {
   await browser.close();
   server.close();
 }
 
-const known = JSON.parse(readFileSync(knownFile, 'utf8')) as Record<string, Known>;
-const outcome = report(results, known, resolve(out, 'report.json'));
+const readKnown = (file: string) =>
+  JSON.parse(readFileSync(resolve(app, file), 'utf8')) as Record<string, Known>;
+const outcome = report(
+  results,
+  readKnown(knownFile),
+  resolve(out, 'report.json'),
+  options.conditions ? readKnown('known.json') : {},
+);
 if (options.record && !partial)
   writeFileSync(knownFile, `${JSON.stringify(outcome.next, null, 2)}\n`);
-const missing = partial ? [] : missingComponents(seen);
-if (!partial) writeCoverage(seen, outcome.summary);
+const whole = !partial && !options.conditions;
+const missing = whole ? missingComponents(seen) : [];
+if (whole) writeCoverage(seen, outcome.summary);
 for (const line of outcome.lines) console.log(line);
 for (const name of missing) console.log(`not drawn by any specimen: ${name}`);
 for (const name of doubled) console.log(`two outlines on one surface: ${name}`);

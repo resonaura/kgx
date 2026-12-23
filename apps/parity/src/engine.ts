@@ -27,6 +27,7 @@ export interface Engine {
   /** The height of the scene and where its texts are. */
   measure(): { readonly height: number; readonly texts: readonly TextBox[] };
   press(x: number, y: number): void;
+  hold(x: number, y: number): void;
 }
 
 /** The engine makes its canvas on the page itself, and measures the element that it is put in. */
@@ -69,6 +70,10 @@ export async function startEngine(frame: HTMLElement): Promise<Engine> {
     press(x, y) {
       renderer.simulateClick(x, y);
       renderer.simulateMouseMove(0, 899);
+    },
+    hold(x, y) {
+      renderer.simulateMouseMove(x, y);
+      renderer.simulateMouseDown(x, y, 0);
     },
   };
 }

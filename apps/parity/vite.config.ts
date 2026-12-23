@@ -14,7 +14,7 @@ export default defineConfig({
     conditions: ['development', 'browser', 'module'],
     dedupe: ['react', 'react-dom'],
     alias: [
-      { find: /^react-native$/, replacement: 'react-native-web' },
+      { find: /^react-native$/, replacement: file('./src/views.tsx') },
       { find: /^react-native-svg$/, replacement: file('./src/svg.tsx') },
       { find: /^expo-gl$/, replacement: file('./src/gl.tsx') },
     ],

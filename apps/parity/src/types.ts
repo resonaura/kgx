@@ -3,11 +3,19 @@
 /** The browser, which the others are compared with, React Native's views, and KGX's own engine. */
 export type Renderer = 'dom' | 'mobile' | 'native';
 
+/**
+ * Everything a scene can be looked at under besides the usual: a person who wants more contrast,
+ * the focus on the first control or a finger on it, and type one and a half times as large.
+ */
+export const CONDITIONS = ['contrast', 'focus', 'pressed', 'large'] as const;
+export type Condition = (typeof CONDITIONS)[number];
+
 export interface Scene {
   readonly id: string;
   readonly width: number;
   readonly mode: 'light' | 'dark';
   readonly renderer: Renderer;
+  readonly condition?: Condition;
   /** How high the window of the engine is, which cannot show more than fits in it. */
   readonly height?: number;
 }
@@ -29,6 +37,8 @@ export interface Shown {
   readonly components: readonly string[];
   /** Surfaces with two outlines, of which there should be none. */
   readonly doubled: readonly string[];
+  /** Texts that stick out of what they are on. */
+  readonly spilled: readonly string[];
 }
 
 /** What the page offers the runner, as `globalThis.kgxParity`. */
@@ -40,6 +50,8 @@ export interface PageApi {
   measure(): Shown;
   /** A finger on the engine's canvas, whose elements the page does not know. */
   press(x: number, y: number): void;
+  /** The same finger, which stays there. */
+  hold(x: number, y: number): void;
 }
 
 export interface Difference {
@@ -63,7 +75,7 @@ export interface Result {
   readonly id: string;
   readonly width: number;
   readonly mode: Scene['mode'];
-  readonly state: 'rest' | 'open';
+  readonly state: 'rest' | 'open' | Condition;
   readonly difference?: Difference;
   readonly error?: string;
 }

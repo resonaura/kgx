@@ -12,7 +12,7 @@ export const sceneName = ({
   mode,
   state,
 }: Omit<Result, 'difference' | 'error'>) =>
-  [id.replaceAll(/[^a-zA-Z0-9]+/g, '-'), renderer, width, mode, state === 'open' && 'open']
+  [id.replaceAll(/[^a-zA-Z0-9]+/g, '-'), renderer, width, mode, state !== 'rest' && state]
     .filter(Boolean)
     .join('.');
 
@@ -44,11 +44,15 @@ export interface Outcome {
 const describe = ({ pixels, height, text, semantics }: Difference) =>
   `pixels ${(pixels * 100).toFixed(1)}%, height ${height}, text ${text}, semantics ${semantics}`;
 
-/** Sorts results into the same, the known to differ, and the ones that fail the run. */
+/**
+ * Sorts results into the same, the known to differ, and the ones that fail the run. A scene that
+ * differs `atRest` differs in the same way and for the same reason under any other condition.
+ */
 export function report(
   results: readonly Result[],
   known: Readonly<Record<string, Known>>,
   file?: string,
+  atRest: Readonly<Record<string, Known>> = {},
 ): Outcome {
   const next: Record<string, Known> = {};
   const lines: string[] = [];
@@ -68,6 +72,8 @@ export function report(
       if (before) lines.push(`FIXED ${name}: take it out of known.json with --record`);
       continue;
     }
+    const always = atRest[sceneName({ ...result, state: 'rest' })];
+    if (always && passes(difference, worse(always))) continue;
     next[name] = { ...difference, reason: before?.reason ?? '' };
     if (!before || !passes(difference, worse(before)))
       lines.push(`DIFFERS ${name}: ${describe(difference)}`);
