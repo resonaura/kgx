@@ -9,7 +9,7 @@ use anyhow::Context as _;
 use smithay::desktop::{PopupGrab, PopupKind, PopupManager};
 use smithay::input::keyboard::{KeyboardHandle, XkbConfig};
 use smithay::input::pointer::{CursorImageStatus, PointerHandle};
-use smithay::input::touch::TouchHandle;
+use smithay::input::touch::{MotionEvent, TouchHandle};
 use smithay::input::{Seat, SeatState};
 use smithay::output::{self, Output, PhysicalProperties, Subpixel};
 use smithay::reexports::calloop::LoopHandle;
@@ -93,6 +93,8 @@ pub(crate) struct State {
     pub(crate) drag_icon: Option<WlSurface>,
     /// Where the pointer or the finger was last.
     pub(crate) drag_place: Point<f64, Logical>,
+    /// Where each finger that is down was last.
+    pub(crate) fingers: Vec<MotionEvent>,
     /// Which windows a place can be on.
     pub(crate) aim: Aim,
     /// Something that is seen has changed since this was last asked.
@@ -174,7 +176,8 @@ impl State {
             cursor: CursorImageStatus::default_named(),
             drag_icon: None,
             drag_place: Point::default(),
-            aim: Aim::Everywhere,
+            fingers: Vec::new(),
+            aim: Aim::Nowhere,
             changed: false,
             started: Instant::now(),
             display,

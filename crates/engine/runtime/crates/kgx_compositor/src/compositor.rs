@@ -85,6 +85,7 @@ impl Compositor {
         )?;
         let mut compositor = Self::for_elements(options, &gpu)?;
         compositor.renderer = Some(renderer);
+        compositor.state.aim = Aim::Everywhere;
         Ok(compositor)
     }
 

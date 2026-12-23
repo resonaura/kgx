@@ -138,6 +138,11 @@ impl State {
                     serial,
                     time,
                 };
+                self.fingers.push(touch::MotionEvent {
+                    slot: event.slot,
+                    location,
+                    time,
+                });
                 touch.down(self, hit.map(|hit| (hit.surface, hit.origin)), &event);
                 touch.frame(self);
             }
@@ -150,6 +155,10 @@ impl State {
                     location,
                     time,
                 };
+                let mut fingers = self.fingers.iter_mut();
+                if let Some(last) = fingers.find(|last| last.slot == event.slot) {
+                    last.clone_from(&event);
+                }
                 touch.motion(self, hit.map(|hit| (hit.surface, hit.origin)), &event);
                 touch.frame(self);
             }
@@ -159,10 +168,19 @@ impl State {
                     serial,
                     time,
                 };
+                self.fingers.retain(|last| last.slot != event.slot);
                 touch.up(self, &event);
                 touch.frame(self);
             }
-            Input::TouchCancelled => touch.cancel(self),
+            Input::TouchCancelled => {
+                // Smithay 0.7.1 forgets the fingers that did nothing since the end of the last
+                // frame, and their clients would wait for them forever. So each does something:
+                // it stays in place.
+                for last in std::mem::take(&mut self.fingers) {
+                    touch.motion(self, None, &last);
+                }
+                touch.cancel(self);
+            }
         }
         self.refresh_pointer();
     }

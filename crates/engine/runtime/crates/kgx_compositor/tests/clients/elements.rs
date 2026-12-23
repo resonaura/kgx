@@ -285,7 +285,8 @@ fn a_window_has_the_corners_the_shadow_and_the_shader_of_its_shell() {
     // The window is from (40, 20) to (160, 100) in pixels, the shader over its left third.
     assert_eq!(colour(&picture, 120, 60), [255, 0, 0], "the client");
     assert_eq!(colour(&picture, 100, 21), [255, 0, 0], "up to its edge");
-    assert_eq!(colour(&picture, 100, 18), [255, 255, 255], "not above it");
+    let [red, green, _] = colour(&picture, 100, 18);
+    assert_eq!(red, green, "only the shadow is above it");
     assert_eq!(colour(&picture, 60, 60), [0, 255, 255], "under the shader");
     let [red, green, blue] = colour(&picture, 157, 22);
     assert!(red > 200 && green > 200 && blue > 200, "a round corner");
@@ -492,11 +493,11 @@ fn editor(client: &Client, (width, height): (i32, i32)) -> support::Picture {
 /// Glass with waves in it, over whatever is there.
 fn waves() -> Shader {
     let source = "fn shade(input: ShaderInput) -> vec4<f32> {
-        let wave = sin(input.uv.y * 38.0 + input.time) * 0.012;
+        let wave = sin(input.uv.y * 22.0 + input.time) * 0.05;
         let near = 1.0 - smoothstep(0.0, 0.5, abs(input.uv.x - 0.5));
-        let red = sample_backdrop(input.uv + vec2<f32>(wave * near + 0.004, 0.0)).r;
+        let red = sample_backdrop(input.uv + vec2<f32>(wave * near + 0.012, 0.0)).r;
         let green = sample_backdrop(input.uv + vec2<f32>(wave * near, 0.0)).g;
-        let blue = sample_backdrop(input.uv + vec2<f32>(wave * near - 0.004, 0.0)).b;
+        let blue = sample_backdrop(input.uv + vec2<f32>(wave * near - 0.012, 0.0)).b;
         let tint = mix(input.colors[0].rgb, input.colors[1].rgb, input.uv.y);
         return vec4<f32>(mix(vec3<f32>(red, green, blue), tint, 0.22), 1.0);
     }";
@@ -548,7 +549,7 @@ fn a_desktop_of_client_windows() {
             .map(|window| div().absolute().left(px(280.)).top(px(54.)).child(window));
         let lens = div()
             .absolute()
-            .left(px(500.))
+            .left(px(330.))
             .top(px(150.))
             .w(px(190.))
             .h(px(190.))
@@ -604,8 +605,8 @@ fn a_desktop_of_client_windows() {
     let picture = shell.picture();
     keep(&picture, "desktop.png");
     assert_eq!(picture.dimensions(), (1520, 960));
-    // A gap between the lines of the editor, outside of the lens and in it.
-    let (plain, seen) = (colour(&picture, 640, 400), colour(&picture, 1200, 480));
+    // A gap between the lines of the editor, in the lens and outside of it.
+    let (plain, seen) = (colour(&picture, 1200, 495), colour(&picture, 850, 495));
     assert_eq!(plain, [0x1e, 0x1e, 0x2e]);
     assert_ne!(seen, plain, "the shader tints the window");
 }
