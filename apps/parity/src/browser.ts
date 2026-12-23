@@ -45,6 +45,8 @@ export const launch = (): Promise<Browser> => {
     args: [
       '--font-render-hinting=none',
       '--force-color-profile=srgb',
+      // Chrome on Linux colours the edges of letters on some layers and not on others.
+      '--disable-lcd-text',
       // Only with a screen that is so by itself, and not by emulation, are there half pixels.
       `--force-device-scale-factor=${SCALE}`,
     ],
