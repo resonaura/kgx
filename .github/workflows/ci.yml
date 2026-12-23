@@ -175,7 +175,8 @@ jobs:
   engine-and-templates:
     needs: wasm
     name: Unit and engine JS tests, and workspace templates (macOS)
-    runs-on: macos-latest
+    # As in release.yml. Jobs for macos-latest waited for a runner until they were dropped.
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
