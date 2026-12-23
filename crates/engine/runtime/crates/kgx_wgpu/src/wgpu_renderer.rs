@@ -509,7 +509,6 @@ struct WgpuResources {
     #[allow(dead_code)]
     surface_sampler: wgpu::Sampler,
     #[allow(dead_code)]
-    surface_uniform_buffer: wgpu::Buffer,
     globals_buffer: wgpu::Buffer,
     globals_bind_group: wgpu::BindGroup,
     path_globals_bind_group: wgpu::BindGroup,
@@ -853,13 +852,6 @@ impl WgpuRenderer {
             ..Default::default()
         });
 
-        let surface_uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("surface_uniform_buffer"),
-            size: std::mem::size_of::<SurfaceParams>() as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-
         let uniform_alignment = device.limits().min_uniform_buffer_offset_alignment as u64;
         let globals_size = std::mem::size_of::<GlobalParams>() as u64;
         let gamma_size = std::mem::size_of::<GammaParams>() as u64;
@@ -980,7 +972,6 @@ impl WgpuRenderer {
             atlas_sampler,
             filter_sampler,
             surface_sampler,
-            surface_uniform_buffer,
             globals_buffer,
             globals_bind_group,
             path_globals_bind_group,
@@ -3285,6 +3276,8 @@ impl WgpuRenderer {
     // Ported from kgx-ce #39 / #121: sample an RGBA wgpu texture in the scene.
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     fn draw_surfaces(&self, surfaces: &[kgx::PaintSurface], pass: &mut wgpu::RenderPass<'_>) {
+        use wgpu::util::DeviceExt as _;
+
         let resources = self.resources();
         for surface in surfaces {
             let Some(wgpu_texture) = surface.texture.downcast_ref::<wgpu::Texture>() else {
@@ -3298,11 +3291,15 @@ impl WgpuRenderer {
                 content_mask: surface.content_mask.bounds.into(),
             };
 
-            resources.queue.write_buffer(
-                &resources.surface_uniform_buffer,
-                0,
-                bytemuck::bytes_of(&params),
-            );
+            // A buffer for each surface: writes to a shared one all land before the pass runs, and
+            // every surface would be drawn where the last one is.
+            let uniforms = resources
+                .device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("surface_uniform_buffer"),
+                    contents: bytemuck::bytes_of(&params),
+                    usage: wgpu::BufferUsages::UNIFORM,
+                });
 
             let bind_group = resources
                 .device
@@ -3312,7 +3309,7 @@ impl WgpuRenderer {
                     entries: &[
                         wgpu::BindGroupEntry {
                             binding: 0,
-                            resource: resources.surface_uniform_buffer.as_entire_binding(),
+                            resource: uniforms.as_entire_binding(),
                         },
                         wgpu::BindGroupEntry {
                             binding: 1,
@@ -4293,6 +4290,71 @@ mod tests {
         assert!(!STORAGE_BUFFER_SHADERS.contains("var t_y: texture_2d<f32>"));
         assert!(!STORAGE_BUFFER_SHADERS.contains("var t_cb_cr: texture_2d<f32>"));
         assert!(WEBGL_SHADERS.contains("@group(1) @binding(1) var t_surface: texture_2d<f32>"));
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[test]
+    fn surfaces_keep_their_own_places_on_wgpu() {
+        use wgpu::util::DeviceExt as _;
+
+        let viewport = size(DevicePixels(64), DevicePixels(64));
+        let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+        let mut renderer =
+            WgpuRenderer::new_offscreen(&context, viewport).expect("offscreen WGPU renderer");
+        let (device, queue) = renderer.gpu_context();
+        let filled = |colour: [u8; 4]| -> Arc<dyn std::any::Any + Send + Sync> {
+            Arc::new(device.create_texture_with_data(
+                &queue,
+                &wgpu::TextureDescriptor {
+                    label: Some("client window"),
+                    size: wgpu::Extent3d {
+                        width: 1,
+                        height: 1,
+                        depth_or_array_layers: 1,
+                    },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: wgpu::TextureFormat::Rgba8Unorm,
+                    usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                },
+                wgpu::util::TextureDataOrder::LayerMajor,
+                &colour,
+            ))
+        };
+        let mask = ContentMask {
+            bounds: Bounds::new(
+                point(ScaledPixels(0.), ScaledPixels(0.)),
+                size(ScaledPixels(64.), ScaledPixels(64.)),
+            ),
+        };
+
+        let mut scene = Scene::default();
+        for (left, colour) in [(0., [255, 0, 0, 255]), (32., [0, 255, 0, 255])] {
+            scene.insert_primitive(kgx::PaintSurface {
+                order: 0,
+                bounds: Bounds::new(
+                    point(ScaledPixels(left), ScaledPixels(0.)),
+                    size(ScaledPixels(32.), ScaledPixels(64.)),
+                ),
+                content_mask: mask,
+                texture: filled(colour),
+                texture_size: size(DevicePixels(1), DevicePixels(1)),
+            });
+        }
+        scene.finish();
+
+        let mut pixels = vec![0u8; 64 * 64 * 4];
+        renderer
+            .render_to_pixels(&scene, viewport, &mut pixels)
+            .expect("WGPU offscreen render succeeds");
+        let pixel = |x: usize| {
+            let offset = (32 * 64 + x) * 4;
+            [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
+        };
+        assert_eq!(pixel(16), [255, 0, 0], "the first window");
+        assert_eq!(pixel(48), [0, 255, 0], "the second window");
     }
 
     #[cfg(not(target_family = "wasm"))]
