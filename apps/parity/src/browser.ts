@@ -147,6 +147,12 @@ export class ParityPage {
       renderer: this.renderer,
     });
     await this.settle();
+    // React Native for the web lets each text go the way of its own words, and those of the
+    // specimens are English. Which way a layout puts a text is what these pictures are about.
+    if (scene.condition === 'rtl' && this.renderer === 'mobile')
+      await this.page.evaluate(() => {
+        for (const text of document.querySelectorAll('[dir="auto"]')) text.removeAttribute('dir');
+      });
   }
 
   /** Lets effects, measurements and entrances run, on the page's own clock. */

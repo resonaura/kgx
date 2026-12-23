@@ -10,6 +10,8 @@
  *   --width <pixels>    390 or 900, and not both
  *   --conditions        more contrast, the focus, a finger on a control, large type and writing
  *                       from right to left instead
+ *   --part <1/4>        every fourth specimen from the first, for machines that share the work
+ *   --merge <folder>    draws nothing and takes the reports of such parts as one run
  *   --pictures          keeps the pictures of every specimen, and not only of those that differ
  *   --record            writes what differs now to known.json, where each needs a reason by hand
  *
@@ -20,7 +22,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { launch, ParityPage, serve, type Capture, type Pointer } from './browser.ts';
@@ -63,6 +65,8 @@ const { values: options } = parseArgs({
     record: { type: 'boolean', default: false },
     pictures: { type: 'boolean', default: false },
     conditions: { type: 'boolean', default: false },
+    part: { type: 'string' },
+    merge: { type: 'string' },
   },
 });
 const knownFile = resolve(app, options.conditions ? 'conditions.json' : 'known.json');
@@ -70,7 +74,9 @@ const renderers = (['mobile', 'native'] as const).filter(
   (name) => !options.renderer || options.renderer === name,
 );
 const sizes = SIZES.filter(({ width }) => !options.width || options.width === String(width));
-const partial = Boolean(options.only || options.renderer || options.width);
+const partial = Boolean(options.only || options.renderer || options.width || options.part);
+const [part, parts] = (options.part ?? '1/1').split('/').map(Number);
+if (!part || !parts || part > parts) throw new Error('--part is a number and a total, as in 2/4');
 
 function compare(expected: Capture, actual: Capture, name: string, engine: boolean): Difference {
   const reference = Buffer.from((engine && expected.continuous) || expected.image, 'base64');
@@ -276,33 +282,54 @@ async function runMirrored({ dom, others }: Pages, place: Place): Promise<void> 
   });
 }
 
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
-execFileSync('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'], {
-  cwd: app,
-  stdio: ['ignore', 'ignore', 'inherit'],
-});
-
-const { server, url } = await serve(resolve(out, 'site'));
-const browser = await launch();
-try {
-  const dom = await ParityPage.open(browser, url, 'dom');
-  const others = await Promise.all(
-    renderers.map(async (renderer) => ({
-      renderer,
-      page: await ParityPage.open(browser, url, renderer),
-    })),
-  );
-  const ids = (await dom.list()).filter((id) => !options.only || id.includes(options.only));
-  const pages = { dom, others };
-  for (const id of ids)
-    for (const size of sizes)
-      if (options.conditions) await runConditions(pages, { id, ...size });
-      else await runScene(pages, { id, ...size });
-} finally {
-  await browser.close();
-  server.close();
+async function draw(): Promise<void> {
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  execFileSync('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'], {
+    cwd: app,
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  const { server, url } = await serve(resolve(out, 'site'));
+  const browser = await launch();
+  try {
+    const dom = await ParityPage.open(browser, url, 'dom');
+    const others = await Promise.all(
+      renderers.map(async (renderer) => ({
+        renderer,
+        page: await ParityPage.open(browser, url, renderer),
+      })),
+    );
+    const ids = (await dom.list())
+      .filter((id) => !options.only || id.includes(options.only))
+      .filter((_, index) => index % parts === part - 1);
+    const pages = { dom, others };
+    for (const id of ids)
+      for (const size of sizes)
+        if (options.conditions) await runConditions(pages, { id, ...size });
+        else await runScene(pages, { id, ...size });
+  } finally {
+    await browser.close();
+    server.close();
+  }
 }
+
+/** Every `report.json` in the folder and below it, as `draw` of the parts left them. */
+function merge(folder: string): void {
+  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) =>
+    file.endsWith('report.json'),
+  );
+  if (files.length === 0) throw new Error(`No report.json in ${folder}`);
+  for (const file of files) {
+    const read = JSON.parse(readFileSync(resolve(folder, file), 'utf8')) as { results: Result[] };
+    results.push(...read.results);
+  }
+  mkdirSync(out, { recursive: true });
+}
+
+if (options.merge && !options.conditions)
+  throw new Error('--merge is for --conditions: a report does not say which components were drawn');
+if (options.merge) merge(resolve(options.merge));
+else await draw();
 
 const readKnown = (file: string): Record<string, Known> => {
   const path = resolve(app, file);
