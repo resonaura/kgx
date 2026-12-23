@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestRoot, hasNativeTestRenderer } from '@kgx/react/testing';
 import { Agenda, Box, CalendarDateTime, KgxUiProvider, type AgendaEvent } from '@kgx/ui';
 import { colorToken, pct, px } from '@kgx/ir';
@@ -45,6 +45,14 @@ async function settleFrames(
 }
 
 describe('KGX native/WASM Agenda layout', () => {
+  // The line of the present time is one of the tracks, and in the evening it is out of the window.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 15, 9, 0) });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it.skipIf(!native)(
     'paints week headers, spanning all-day bar, and timed events in the right-hand days viewport',
     async () => {
