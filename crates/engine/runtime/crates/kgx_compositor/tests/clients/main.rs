@@ -4,8 +4,13 @@
 
 #![cfg(target_os = "linux")]
 
+mod data;
 mod dmabufs;
+mod inputs;
+mod popups;
+mod seat;
 mod support;
+mod windows;
 
 use std::process::{Command, Stdio};
 use std::time::Instant;

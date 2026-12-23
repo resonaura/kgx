@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+//! Keys, the pointer and fingers, on their way to the clients.
+
+use smithay::backend::input::{Axis, AxisSource, ButtonState, KeyState, TouchSlot};
+use smithay::input::keyboard::{FilterResult, Keycode};
+use smithay::input::pointer::{AxisFrame, ButtonEvent, MotionEvent};
+use smithay::input::touch;
+use smithay::reexports::wayland_server::Resource as _;
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::utils::{Logical, Point, SERIAL_COUNTER};
+
+use crate::paint::Hit;
+use crate::state::State;
+
+/// What the user does with an input device. Places are in the picture; keys and buttons have the
+/// numbers of Linux (`input-event-codes.h`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Input {
+    Key {
+        code: u32,
+        pressed: bool,
+    },
+    PointerMoved {
+        to: (f64, f64),
+    },
+    PointerButton {
+        button: u32,
+        pressed: bool,
+    },
+    /// A turn of the wheel or two fingers on a touchpad: how far to scroll, right and down.
+    Scrolled {
+        by: (f64, f64),
+        /// How far the wheel turned, in 120ths of a notch. Nothing for a touchpad.
+        wheel: Option<(i32, i32)>,
+    },
+    /// The fingers left the touchpad.
+    ScrollEnded,
+    TouchDown {
+        finger: u32,
+        at: (f64, f64),
+    },
+    TouchMoved {
+        finger: u32,
+        to: (f64, f64),
+    },
+    TouchUp {
+        finger: u32,
+    },
+    /// The touches turned out to be something else, a gesture of the shell for example.
+    TouchCancelled,
+}
+
+impl State {
+    pub(crate) fn input(&mut self, input: Input) {
+        let time = self.now();
+        let serial = SERIAL_COUNTER.next_serial();
+        let (pointer, touch) = (self.pointer.clone(), self.touch.clone());
+        match input {
+            Input::Key { code, pressed } => {
+                let state = if pressed {
+                    KeyState::Pressed
+                } else {
+                    KeyState::Released
+                };
+                // XKB counts from 8, for reasons of X11.
+                let code = Keycode::new(code + 8);
+                let keyboard = self.keyboard.clone();
+                keyboard.input::<(), _>(self, code, state, serial, time, |_, _, _| {
+                    FilterResult::Forward
+                });
+            }
+            Input::PointerMoved { to } => {
+                self.drag_place = to.into();
+                self.move_pointer(to.into());
+                pointer.frame(self);
+            }
+            Input::PointerButton { button, pressed } => {
+                // A press goes to the window it is on, unless something else has the pointer.
+                let was_free = !pointer.is_grabbed();
+                let had_popups = self.popup_grab.is_some();
+                if pressed && was_free {
+                    self.focus_at(pointer.current_location());
+                }
+                let state = if pressed {
+                    ButtonState::Pressed
+                } else {
+                    ButtonState::Released
+                };
+                pointer.button(
+                    self,
+                    &ButtonEvent {
+                        serial,
+                        time,
+                        button,
+                        state,
+                    },
+                );
+                pointer.frame(self);
+                self.clean_popups();
+                if pressed && had_popups && self.popup_grab.is_none() {
+                    self.focus_at(pointer.current_location());
+                }
+            }
+            Input::Scrolled { by: (x, y), wheel } => {
+                let mut frame = AxisFrame::new(time)
+                    .value(Axis::Horizontal, x)
+                    .value(Axis::Vertical, y);
+                frame = match wheel {
+                    Some((x, y)) => frame
+                        .source(AxisSource::Wheel)
+                        .v120(Axis::Horizontal, x)
+                        .v120(Axis::Vertical, y),
+                    None => frame.source(AxisSource::Finger),
+                };
+                pointer.axis(self, frame);
+                pointer.frame(self);
+            }
+            Input::ScrollEnded => {
+                let frame = AxisFrame::new(time)
+                    .source(AxisSource::Finger)
+                    .stop(Axis::Horizontal)
+                    .stop(Axis::Vertical);
+                pointer.axis(self, frame);
+                pointer.frame(self);
+            }
+            Input::TouchDown { finger, at } => {
+                let location = at.into();
+                self.drag_place = location;
+                let hit = self.hit(location);
+                self.dismiss_popups_of_others(hit.as_ref());
+                if !touch.is_grabbed() {
+                    self.focus_at(location);
+                }
+                let event = touch::DownEvent {
+                    slot: TouchSlot::from(Some(finger)),
+                    location,
+                    serial,
+                    time,
+                };
+                touch.down(self, hit.map(|hit| (hit.surface, hit.origin)), &event);
+                touch.frame(self);
+            }
+            Input::TouchMoved { finger, to } => {
+                let location = to.into();
+                self.drag_place = location;
+                let hit = self.hit(location);
+                let event = touch::MotionEvent {
+                    slot: TouchSlot::from(Some(finger)),
+                    location,
+                    time,
+                };
+                touch.motion(self, hit.map(|hit| (hit.surface, hit.origin)), &event);
+                touch.frame(self);
+            }
+            Input::TouchUp { finger } => {
+                let event = touch::UpEvent {
+                    slot: TouchSlot::from(Some(finger)),
+                    serial,
+                    time,
+                };
+                touch.up(self, &event);
+                touch.frame(self);
+            }
+            Input::TouchCancelled => touch.cancel(self),
+        }
+        self.refresh_pointer();
+    }
+
+    /// A window that moves, opens or closes under a resting pointer changes what the pointer is on.
+    pub(crate) fn refresh_pointer(&mut self) {
+        let location = self.pointer.current_location();
+        if self.target(location) != self.pointer_target {
+            self.move_pointer(location);
+            let pointer = self.pointer.clone();
+            pointer.frame(self);
+        }
+    }
+
+    fn move_pointer(&mut self, location: Point<f64, Logical>) {
+        self.pointer_target = self.target(location);
+        let event = MotionEvent {
+            location,
+            serial: SERIAL_COUNTER.next_serial(),
+            time: self.now(),
+        };
+        let (pointer, target) = (self.pointer.clone(), self.pointer_target.clone());
+        pointer.motion(self, target, &event);
+    }
+
+    fn target(&self, location: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
+        self.hit(location).map(|hit| (hit.surface, hit.origin))
+    }
+
+    fn focus_at(&mut self, location: Point<f64, Logical>) {
+        if let Some(hit) = self.hit(location) {
+            self.focus(hit.window);
+        }
+    }
+
+    /// The pointer closes popups through its grab. There is none like it for touches.
+    fn dismiss_popups_of_others(&mut self, hit: Option<&Hit>) {
+        let popup = self
+            .popup_grab
+            .as_ref()
+            .and_then(|grab| grab.current_grab());
+        if let Some(popup) = popup
+            && !hit.is_some_and(|hit| hit.surface.id().same_client_as(&popup.id()))
+        {
+            self.dismiss_popups();
+        }
+    }
+}

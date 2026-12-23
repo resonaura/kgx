@@ -5,7 +5,7 @@
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::Context as _;
 use kgx::{DevicePixels, Scene, size};
@@ -16,7 +16,10 @@ use smithay::reexports::wayland_server::{Display, ListeningSocket};
 
 use crate::dmabuf::DmabufImporter;
 use crate::gpu;
-use crate::state::{ClientState, State, WindowId, WindowInfo};
+use crate::input::Input;
+use crate::seat::Cursor;
+use crate::state::{ClientState, State};
+use crate::windows::{Fill, WindowId, WindowInfo};
 
 pub struct CompositorOptions {
     /// Of the picture, in pixels.
@@ -55,7 +58,6 @@ pub struct Compositor {
     events: EventLoop<'static, State>,
     socket: PathBuf,
     size: (u32, u32),
-    started: Instant,
     imports_dmabufs: bool,
 }
 
@@ -81,7 +83,13 @@ impl Compositor {
 
         let events = EventLoop::<State>::try_new().context("creating the event loop")?;
         let display = Display::<State>::new().context("creating the Wayland display")?;
-        let state = State::new(display.handle(), events.handle(), &context, importer)?;
+        let state = State::new(
+            display.handle(),
+            events.handle(),
+            &context,
+            importer,
+            options.size,
+        )?;
         let socket = listen(&events, options.socket)?;
         events
             .handle()
@@ -101,7 +109,6 @@ impl Compositor {
             events,
             socket,
             size: options.size,
-            started: Instant::now(),
             imports_dmabufs,
         })
     }
@@ -122,6 +129,7 @@ impl Compositor {
         self.events
             .dispatch(Some(timeout), &mut self.state)
             .context("running the event loop")?;
+        self.state.tidy();
         self.flush()
     }
 
@@ -133,8 +141,7 @@ impl Compositor {
     /// Puts the top-left corner of a window at a place in the picture. Says whether there is such
     /// a window.
     pub fn place(&mut self, id: WindowId, (x, y): (i32, i32)) -> bool {
-        let window = self.state.windows.iter_mut().find(|window| window.id == id);
-        match window {
+        match self.state.window_mut(id) {
             Some(window) => {
                 window.position = (x, y).into();
                 true
@@ -143,12 +150,48 @@ impl Compositor {
         }
     }
 
+    /// Brings a window to the front, also when it was minimized, and gives it the keyboard.
+    pub fn focus(&mut self, id: WindowId) -> bool {
+        self.state.focus(id)
+    }
+
+    /// Asks the client for a size. The window has it once the client has drawn it.
+    pub fn resize(&mut self, id: WindowId, (width, height): (i32, i32)) -> bool {
+        self.state.ask_size(id, (width, height).into())
+    }
+
+    /// Lets a window fill the picture, or gives it back its place.
+    pub fn maximize(&mut self, id: WindowId, on: bool) -> bool {
+        self.state.fill_screen(id, Fill::Maximized, on)
+    }
+
+    /// Takes a window off the picture until it gets the focus again.
+    pub fn minimize(&mut self, id: WindowId) -> bool {
+        self.state.minimize(id)
+    }
+
+    /// Asks the client to close a window. It may ask the user about it first.
+    pub fn close(&mut self, id: WindowId) -> bool {
+        let window = self.state.window(id);
+        window.map(|window| window.toplevel.send_close()).is_some()
+    }
+
+    /// Hands on what the user did.
+    pub fn input(&mut self, input: Input) {
+        self.state.input(input);
+    }
+
+    /// How the pointer looks now.
+    pub fn cursor(&self) -> Cursor {
+        self.state.cursor()
+    }
+
     /// Draws the desktop, then tells the visible clients to draw their next frame and gives them
     /// back the buffers that are not shown any more.
     pub fn render(&mut self) -> anyhow::Result<Frame> {
         let (width, height) = self.size;
         let mut scene = Scene::default();
-        self.state.paint(&mut scene, self.size);
+        self.state.paint(&mut scene);
         scene.finish();
         let mut pixels = vec![0; width as usize * height as usize * 4];
         self.renderer.render_to_pixels(
@@ -157,9 +200,7 @@ impl Compositor {
             &mut pixels,
         )?;
 
-        // The protocol lets the milliseconds wrap around.
-        let time = self.started.elapsed().as_millis() as u32;
-        self.state.send_frames(self.size, time);
+        self.state.send_frames();
         self.state.buffers.release_retired()?;
         self.flush()?;
         Ok(Frame {

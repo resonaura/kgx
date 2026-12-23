@@ -3,9 +3,11 @@
 //! What the compositor does when a client asks for something.
 
 use smithay::backend::allocator::dmabuf::Dmabuf;
-use smithay::input::{SeatHandler, SeatState};
 use smithay::reexports::calloop::Interest;
+use smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode;
+use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge;
 use smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
+use smithay::reexports::wayland_server::protocol::wl_output::WlOutput;
 use smithay::reexports::wayland_server::protocol::wl_seat::WlSeat;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{Client, Resource as _};
@@ -18,13 +20,15 @@ use smithay::wayland::compositor::{
 use smithay::wayland::dmabuf::{
     DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier, get_dmabuf,
 };
+use smithay::wayland::shell::xdg::decoration::XdgDecorationHandler;
 use smithay::wayland::shell::xdg::{
     PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState,
 };
 use smithay::wayland::shm::{ShmHandler, ShmState};
-use smithay::{delegate_compositor, delegate_dmabuf, delegate_shm, delegate_xdg_shell};
+use smithay::{delegate_compositor, delegate_dmabuf, delegate_shm, delegate_xdg_decoration, delegate_xdg_shell};
 
 use crate::state::{ClientState, State};
+use crate::windows::Fill;
 
 impl CompositorHandler for State {
     fn compositor_state(&mut self) -> &mut CompositorState {
@@ -44,12 +48,8 @@ impl CompositorHandler for State {
 
     fn commit(&mut self, surface: &WlSurface) {
         let unmapped = self.take_commit(surface);
-        // The commit after the one that unmaps a window starts it again, with a configure.
-        if !unmapped
-            && let Some(window) = self.window_of(surface)
-            && !window.toplevel.is_initial_configure_sent()
-        {
-            window.toplevel.send_configure();
+        if !self.window_committed(surface, unmapped) {
+            self.popup_committed(surface, unmapped);
         }
     }
 
@@ -121,16 +121,6 @@ impl DmabufHandler for State {
     }
 }
 
-impl SeatHandler for State {
-    type KeyboardFocus = WlSurface;
-    type PointerFocus = WlSurface;
-    type TouchFocus = WlSurface;
-
-    fn seat_state(&mut self) -> &mut SeatState<Self> {
-        &mut self.seats
-    }
-}
-
 impl XdgShellHandler for State {
     fn xdg_shell_state(&mut self) -> &mut XdgShellState {
         &mut self.shell
@@ -142,21 +132,83 @@ impl XdgShellHandler for State {
     }
 
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
-        self.windows.retain(|window| window.toplevel != surface);
+        self.remove_window(&surface);
     }
 
-    // Popups need input to be of use, and to be closed again (K10.3). Until then a client is told
-    // at once that its popup was dismissed, so it does not wait for one.
-    fn new_popup(&mut self, surface: PopupSurface, _: PositionerState) {
-        surface.send_popup_done();
+    fn new_popup(&mut self, surface: PopupSurface, positioner: PositionerState) {
+        self.add_popup(surface, positioner);
     }
 
-    fn grab(&mut self, surface: PopupSurface, _: WlSeat, _: Serial) {
-        surface.send_popup_done();
+    fn grab(&mut self, surface: PopupSurface, _: WlSeat, serial: Serial) {
+        self.grab_popup(&surface, serial);
     }
 
-    fn reposition_request(&mut self, surface: PopupSurface, _: PositionerState, token: u32) {
+    fn reposition_request(
+        &mut self,
+        surface: PopupSurface,
+        positioner: PositionerState,
+        token: u32,
+    ) {
+        self.place_popup(&surface, positioner);
         surface.send_repositioned(token);
+    }
+
+    fn move_request(&mut self, surface: ToplevelSurface, _: WlSeat, serial: Serial) {
+        self.drag_window(surface.wl_surface(), serial);
+    }
+
+    fn resize_request(
+        &mut self,
+        surface: ToplevelSurface,
+        _: WlSeat,
+        serial: Serial,
+        edge: ResizeEdge,
+    ) {
+        self.resize_window(surface.wl_surface(), serial, edge.into());
+    }
+
+    fn maximize_request(&mut self, surface: ToplevelSurface) {
+        self.fill(&surface, Fill::Maximized, true);
+    }
+
+    fn unmaximize_request(&mut self, surface: ToplevelSurface) {
+        self.fill(&surface, Fill::Maximized, false);
+    }
+
+    fn fullscreen_request(&mut self, surface: ToplevelSurface, _: Option<WlOutput>) {
+        self.fill(&surface, Fill::Fullscreen, true);
+    }
+
+    fn unfullscreen_request(&mut self, surface: ToplevelSurface) {
+        self.fill(&surface, Fill::Fullscreen, false);
+    }
+
+    fn minimize_request(&mut self, surface: ToplevelSurface) {
+        if let Some(window) = self.window_of(surface.wl_surface()) {
+            self.minimize(window.id);
+        }
+    }
+}
+
+impl State {
+    fn fill(&mut self, surface: &ToplevelSurface, fill: Fill, on: bool) {
+        if let Some(window) = self.window_of(surface.wl_surface()) {
+            self.fill_screen(window.id, fill, on);
+        }
+    }
+}
+
+impl XdgDecorationHandler for State {
+    fn new_decoration(&mut self, toplevel: ToplevelSurface) {
+        self.set_frame(&toplevel, Mode::ServerSide);
+    }
+
+    fn request_mode(&mut self, toplevel: ToplevelSurface, mode: Mode) {
+        self.set_frame(&toplevel, mode);
+    }
+
+    fn unset_mode(&mut self, toplevel: ToplevelSurface) {
+        self.set_frame(&toplevel, Mode::ServerSide);
     }
 }
 
@@ -164,3 +216,4 @@ delegate_compositor!(State);
 delegate_shm!(State);
 delegate_dmabuf!(State);
 delegate_xdg_shell!(State);
+delegate_xdg_decoration!(State);

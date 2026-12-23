@@ -13,14 +13,16 @@ use kgx_compositor::Compositor;
 use rustix::fs::{MemfdFlags, memfd_create};
 use wayland_client::backend::{ObjectId, WaylandError};
 use wayland_client::protocol::{
-    wl_buffer, wl_callback, wl_compositor, wl_registry, wl_shm, wl_shm_pool, wl_subcompositor,
-    wl_subsurface, wl_surface,
+    wl_buffer, wl_callback, wl_compositor, wl_region, wl_registry, wl_shm, wl_shm_pool,
+    wl_subcompositor, wl_subsurface, wl_surface,
 };
 use wayland_client::{Connection, Dispatch, EventQueue, Proxy as _, QueueHandle, delegate_noop};
 use wayland_protocols::wp::linux_dmabuf::zv1::client::{
     zwp_linux_buffer_params_v1, zwp_linux_dmabuf_v1,
 };
 use wayland_protocols::xdg::shell::client::{xdg_surface, xdg_toplevel, xdg_wm_base};
+
+use crate::seat::Heard;
 
 pub const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -48,6 +50,11 @@ impl Turn for Elsewhere {
 #[derive(Default)]
 pub struct Events {
     globals: Vec<(u32, String, u32)>,
+    pub user: Heard,
+    /// The size and the states of the last configure of a window.
+    pub size: (i32, i32),
+    pub states: Vec<u32>,
+    pub closed: bool,
     synced: bool,
     pub configured: bool,
     /// Frame callbacks that came.
@@ -56,6 +63,16 @@ pub struct Events {
     pub released: Vec<ObjectId>,
     /// Formats and modifiers of dma-bufs the compositor takes.
     pub modifiers: Vec<(u32, u64)>,
+}
+
+impl Events {
+    fn global(&self, interface: &str) -> u32 {
+        self.globals
+            .iter()
+            .find(|global| global.1 == interface)
+            .unwrap_or_else(|| panic!("the compositor offers {interface}"))
+            .0
+    }
 }
 
 pub struct Client {
@@ -110,14 +127,7 @@ impl Client {
         let registry = connection.display().get_registry(&handle, ());
         let mut events = Events::default();
         settle(&connection, &mut queue, &mut events, turn).expect("the compositor answers");
-        let find = |interface: &str| {
-            events
-                .globals
-                .iter()
-                .find(|global| global.1 == interface)
-                .unwrap_or_else(|| panic!("the compositor offers {interface}"))
-                .0
-        };
+        let find = |interface: &str| events.global(interface);
         let compositor = registry.bind(find("wl_compositor"), 4, &handle, ());
         let subcompositor = registry.bind(find("wl_subcompositor"), 1, &handle, ());
         let shm = registry.bind(find("wl_shm"), 1, &handle, ());
@@ -207,6 +217,16 @@ impl Client {
         surface.attach(Some(buffer), 0, 0);
         surface.damage_buffer(0, 0, i32::MAX, i32::MAX);
         surface.commit();
+    }
+
+    /// Something else the compositor offers.
+    pub fn bind<I>(&self, version: u32) -> I
+    where
+        I: wayland_client::Proxy + 'static,
+        Events: Dispatch<I, ()>,
+    {
+        let name = self.events.global(I::interface().name);
+        self.registry.bind(name, version, &self.handle(), ())
     }
 
     /// Offers of dma-buf layouts, when the compositor has any.
@@ -333,6 +353,33 @@ impl Dispatch<xdg_surface::XdgSurface, ()> for Events {
     }
 }
 
+impl Dispatch<xdg_toplevel::XdgToplevel, ()> for Events {
+    fn event(
+        events: &mut Self,
+        _: &xdg_toplevel::XdgToplevel,
+        event: xdg_toplevel::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            xdg_toplevel::Event::Configure {
+                width,
+                height,
+                states,
+            } => {
+                events.size = (width, height);
+                events.states = states
+                    .chunks_exact(4)
+                    .map(|state| u32::from_ne_bytes([state[0], state[1], state[2], state[3]]))
+                    .collect();
+            }
+            xdg_toplevel::Event::Close => events.closed = true,
+            _ => {}
+        }
+    }
+}
+
 impl Dispatch<xdg_wm_base::XdgWmBase, ()> for Events {
     fn event(
         _: &mut Self,
@@ -373,7 +420,6 @@ delegate_noop!(Events: wl_compositor::WlCompositor);
 delegate_noop!(Events: wl_subcompositor::WlSubcompositor);
 delegate_noop!(Events: wl_subsurface::WlSubsurface);
 delegate_noop!(Events: wl_shm_pool::WlShmPool);
-delegate_noop!(Events: ignore wl_surface::WlSurface);
 delegate_noop!(Events: ignore wl_shm::WlShm);
-delegate_noop!(Events: ignore xdg_toplevel::XdgToplevel);
+delegate_noop!(Events: wl_region::WlRegion);
 delegate_noop!(Events: ignore zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1);
