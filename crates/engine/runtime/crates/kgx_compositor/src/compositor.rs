@@ -195,8 +195,16 @@ fn listen(events: &EventLoop<'static, State>, path: Option<PathBuf>) -> anyhow::
         .insert_source(
             Generic::new(socket, Interest::READ, Mode::Level),
             |_, socket, state| {
-                while let Some(stream) = socket.accept()? {
-                    admit(state, stream);
+                // The desktop goes on when a client cannot be let in, for want of descriptors say.
+                loop {
+                    match socket.accept() {
+                        Ok(Some(stream)) => admit(state, stream),
+                        Ok(None) => break,
+                        Err(error) => {
+                            log::warn!("a client could not connect: {error}");
+                            break;
+                        }
+                    }
                 }
                 Ok(PostAction::Continue)
             },

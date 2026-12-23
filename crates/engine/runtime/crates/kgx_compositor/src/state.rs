@@ -168,8 +168,8 @@ impl State {
             .collect()
     }
 
-    /// Takes what a surface has committed.
-    pub(crate) fn take_commit(&mut self, surface: &WlSurface) {
+    /// Takes what a surface has committed. Says whether that took it off the picture.
+    pub(crate) fn take_commit(&mut self, surface: &WlSurface) -> bool {
         let (assignment, damage, scale) = with_states(surface, |states| {
             let mut cached = states.cached_state.get::<SurfaceAttributes>();
             let attributes = cached.current();
@@ -186,16 +186,24 @@ impl State {
             shown.scale = scale;
         }
         match assignment {
-            None => {}
+            None => false,
             Some(BufferAssignment::Removed) => {
-                self.forget_surface(&id);
-                // The next window of this surface starts with a configure again.
-                if let Some(window) = self.window_of(surface) {
+                let unmapped = self.forget_surface(&id);
+                if unmapped && let Some(window) = self.window_of(surface) {
                     window.toplevel.reset_initial_configure_sent();
                 }
+                unmapped
             }
             Some(BufferAssignment::NewBuffer(buffer)) => {
-                self.show(surface, id, buffer, damage, scale);
+                // A window that draws before it was told its state breaks the protocol, and its
+                // client gets the error here.
+                let allowed = self
+                    .window_of(surface)
+                    .is_none_or(|window| window.toplevel.ensure_configured());
+                if allowed {
+                    self.show(surface, id, buffer, damage, scale);
+                }
+                false
             }
         }
     }
@@ -225,10 +233,14 @@ impl State {
             .find(|window| window.toplevel.wl_surface() == surface)
     }
 
-    pub(crate) fn forget_surface(&mut self, id: &ObjectId) {
-        if let Some(shown) = self.shown.remove(id) {
+    /// Says whether the surface showed something.
+    pub(crate) fn forget_surface(&mut self, id: &ObjectId) -> bool {
+        let shown = self.shown.remove(id);
+        let was_shown = shown.is_some();
+        if let Some(shown) = shown {
             self.buffers.retire(shown.content);
         }
+        was_shown
     }
 
     /// Puts the windows into a scene of `width` by `height` pixels.

@@ -145,4 +145,5 @@ NetworkManager, BlueZ, UPower, polkit agent, secrets), settings, updates and an 
   shows matter here.
 - Effects over a playing video read a new frame each time, so the blur is computed on each one.
 - Colour management and HDR are young in Wayland. They are not in the first version.
-- Nothing here has run yet. This document is a plan, not evidence.
+- Only the headless form has run, on a software Vulkan driver in CI (K10.2). The rest of this
+  document is a plan, not evidence.

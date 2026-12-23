@@ -745,8 +745,22 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
 
 - [~] K10.1 Surfaces fit for windows: each surface of a frame at its own place (done; the test runs in
   the Linux job), then corners, opacity, transforms, premultiplied alpha and damage of `PaintSurface`.
-- [~] K10.2 `kgx_compositor` headless: Smithay, `xdg-shell`, shared-memory and dma-buf buffers, one
+- [+] K10.2 `kgx_compositor` headless: Smithay, `xdg-shell`, shared-memory and dma-buf buffers, one
       real client on a picture in CI.
+      Done: a Wayland socket with `wl_compositor` (subsurfaces, buffer scale, window geometry),
+      `wl_shm` (uploads only the damage), `xdg_shell` windows and `linux-dmabuf` (no copy; the crate
+      opens the Vulkan device); windows are `PaintSurface`s of a scene; frame callbacks for the
+      visible ones; a client that dies takes its windows along. `PaintSurface` has `alpha`, since
+      the pixels of clients are premultiplied. New dependencies are MIT or Apache-2.0.
+      Checks: `cargo test -p kgx_compositor` in the Linux job: `wayland-client` programs, one of them
+      a process that is killed, against pixels of the picture; dma-bufs come from `/dev/udmabuf`.
+      One run under the Vulkan validation layer had no errors.
+      Not verified: any real GPU, tiled modifiers, buffers of several planes, waiting for the
+      fence of a client's GPU, `linux-dmabuf` feedback (the software driver has only linear buffers
+      and no DRM node), and programs built on libwayland, GTK or Qt.
+      Not there: popups (dismissed at once until K10.3), input, `wl_output`, buffer transforms,
+      YUV and 10-bit formats, planes in several dma-bufs. The crate is driven by its own
+      `Compositor`, not by a `kgx::Platform` yet, so no KGX element can be drawn around a window.
 - [ ] K10.3 Nested in a window: keyboard, pointer, focus, popups, moving and resizing windows.
 - [ ] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.
 - [ ] K10.5 Session on real hardware: KMS, libinput, libseat, several screens, scale, direct

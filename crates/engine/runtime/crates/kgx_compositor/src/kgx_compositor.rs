@@ -14,6 +14,7 @@ mod dmabuf;
 mod formats;
 mod gpu;
 mod handlers;
+mod layouts;
 mod shm;
 mod state;
 

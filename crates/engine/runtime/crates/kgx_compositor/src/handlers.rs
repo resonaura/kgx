@@ -43,8 +43,10 @@ impl CompositorHandler for State {
     }
 
     fn commit(&mut self, surface: &WlSurface) {
-        self.take_commit(surface);
-        if let Some(window) = self.window_of(surface)
+        let unmapped = self.take_commit(surface);
+        // The commit after the one that unmaps a window starts it again, with a configure.
+        if !unmapped
+            && let Some(window) = self.window_of(surface)
             && !window.toplevel.is_initial_configure_sent()
         {
             window.toplevel.send_configure();

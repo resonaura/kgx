@@ -49,7 +49,7 @@ impl Turn for Elsewhere {
 pub struct Events {
     globals: Vec<(u32, String, u32)>,
     synced: bool,
-    configured: bool,
+    pub configured: bool,
     /// Frame callbacks that came.
     pub frames: usize,
     /// Buffers the compositor gave back.
@@ -66,7 +66,7 @@ pub struct Client {
     pub compositor: wl_compositor::WlCompositor,
     pub subcompositor: wl_subcompositor::WlSubcompositor,
     shm: wl_shm::WlShm,
-    shell: xdg_wm_base::XdgWmBase,
+    pub shell: xdg_wm_base::XdgWmBase,
 }
 
 pub struct Window {

@@ -55,5 +55,9 @@ jobs:
           printf 'khronos_validation.debug_action = VK_DBG_LAYER_ACTION_LOG_MSG\nkhronos_validation.log_filename = /tmp/validation.txt\nkhronos_validation.report_flags = error,warn\nkhronos_validation.validate_sync = true\n' > /tmp/vk_layer_settings.txt
           VK_LAYER_SETTINGS_PATH=/tmp/vk_layer_settings.txt node scripts/cargo.ts crates/engine/runtime test -p kgx_compositor --test clients -- --test-threads=1
           ls -l /tmp/validation.txt; grep -oE 'VUID-[A-Za-z0-9-]+|SYNC-[A-Z-]+|UNASSIGNED[A-Za-z0-9-]+' /tmp/validation.txt | sort | uniq -c; head -c 6000 /tmp/validation.txt
+          # Control: with information turned on, the same layer has to say something.
+          sed -i 's/error,warn/error,warn,info/; s/validation.txt/control.txt/' /tmp/vk_layer_settings.txt
+          VK_LAYER_SETTINGS_PATH=/tmp/vk_layer_settings.txt node scripts/cargo.ts crates/engine/runtime test -p kgx_compositor --test clients -- two_clients
+          ls -l /tmp/control.txt; head -c 1500 /tmp/control.txt
       - if: always()
         run: node scripts/cargo.ts crates/engine/runtime test -p kgx_wgpu --lib --features kgx/test-support

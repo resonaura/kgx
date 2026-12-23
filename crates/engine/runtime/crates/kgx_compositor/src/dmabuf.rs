@@ -16,18 +16,8 @@ use smithay::backend::allocator::dmabuf::Dmabuf;
 use smithay::backend::allocator::{Buffer as _, Format, Modifier};
 use wgpu::hal::vulkan::{Api as Vulkan, TextureMemory};
 
-use crate::formats::{FORMATS, PixelFormat, pixel_format};
-
-const HANDLE_TYPE: vk::ExternalMemoryHandleTypeFlags =
-    vk::ExternalMemoryHandleTypeFlags::DMA_BUF_EXT;
-
-/// A layout of pixels the driver can sample.
-struct Layout {
-    format: PixelFormat,
-    modifier: u64,
-    planes: u32,
-    max_size: (u32, u32),
-}
+use crate::formats::{PixelFormat, pixel_format};
+use crate::layouts::{HANDLE_TYPE, Layout, layouts, render_node};
 
 pub(crate) struct DmabufImporter {
     device: Arc<wgpu::Device>,
@@ -94,6 +84,10 @@ impl DmabufImporter {
 
     /// Makes a texture of the memory of a client. The client owns the image afterwards.
     pub(crate) fn import(&self, dmabuf: &Dmabuf) -> anyhow::Result<Arc<wgpu::Texture>> {
+        anyhow::ensure!(
+            !dmabuf.y_inverted(),
+            "upside-down buffers are not supported"
+        );
         let code = dmabuf.format().code;
         let format = pixel_format(code).with_context(|| format!("unsupported format {code:?}"))?;
         let modifier = u64::from(dmabuf.format().modifier);
@@ -392,109 +386,4 @@ fn memory_size(fd: BorrowedFd<'_>) -> anyhow::Result<u64> {
     let mut file = std::fs::File::from(fd.as_fd().try_clone_to_owned()?);
     file.seek(std::io::SeekFrom::End(0))
         .context("the size of a dma-buf")
-}
-
-/// The modifiers of each format that the driver samples and imports.
-fn layouts(instance: &ash::Instance, physical: vk::PhysicalDevice) -> Vec<Layout> {
-    let mut layouts = Vec::new();
-    for format in FORMATS {
-        let count = {
-            let mut list = vk::DrmFormatModifierPropertiesListEXT::default();
-            let mut properties = vk::FormatProperties2::default().push_next(&mut list);
-            // SAFETY: the driver has the extension of the chained structure.
-            unsafe {
-                instance.get_physical_device_format_properties2(
-                    physical,
-                    format.vulkan,
-                    &mut properties,
-                );
-            }
-            list.drm_format_modifier_count as usize
-        };
-        let mut modifiers = vec![vk::DrmFormatModifierPropertiesEXT::default(); count];
-        {
-            let mut list = vk::DrmFormatModifierPropertiesListEXT::default()
-                .drm_format_modifier_properties(&mut modifiers);
-            let mut properties = vk::FormatProperties2::default().push_next(&mut list);
-            // SAFETY: as above; the list has room for the count the driver gave.
-            unsafe {
-                instance.get_physical_device_format_properties2(
-                    physical,
-                    format.vulkan,
-                    &mut properties,
-                );
-            }
-        }
-        for modifier in modifiers {
-            let samples = modifier.drm_format_modifier_tiling_features.contains(
-                vk::FormatFeatureFlags::SAMPLED_IMAGE
-                    | vk::FormatFeatureFlags::SAMPLED_IMAGE_FILTER_LINEAR,
-            );
-            if !samples {
-                continue;
-            }
-            if let Some(max_size) = importable_size(
-                instance,
-                physical,
-                format.vulkan,
-                modifier.drm_format_modifier,
-            ) {
-                layouts.push(Layout {
-                    format,
-                    modifier: modifier.drm_format_modifier,
-                    planes: modifier.drm_format_modifier_plane_count,
-                    max_size,
-                });
-            }
-        }
-    }
-    layouts
-}
-
-/// The largest image of this layout that can be imported, or nothing when none can.
-fn importable_size(
-    instance: &ash::Instance,
-    physical: vk::PhysicalDevice,
-    format: vk::Format,
-    modifier: u64,
-) -> Option<(u32, u32)> {
-    let mut drm = vk::PhysicalDeviceImageDrmFormatModifierInfoEXT::default()
-        .drm_format_modifier(modifier)
-        .sharing_mode(vk::SharingMode::EXCLUSIVE);
-    let mut external =
-        vk::PhysicalDeviceExternalImageFormatInfo::default().handle_type(HANDLE_TYPE);
-    let info = vk::PhysicalDeviceImageFormatInfo2::default()
-        .format(format)
-        .ty(vk::ImageType::TYPE_2D)
-        .tiling(vk::ImageTiling::DRM_FORMAT_MODIFIER_EXT)
-        .usage(vk::ImageUsageFlags::SAMPLED)
-        .push_next(&mut drm)
-        .push_next(&mut external);
-    let mut external_properties = vk::ExternalImageFormatProperties::default();
-    let mut properties = vk::ImageFormatProperties2::default().push_next(&mut external_properties);
-    // SAFETY: the driver has the extensions of the chained structures.
-    unsafe {
-        instance.get_physical_device_image_format_properties2(physical, &info, &mut properties)
-    }
-    .ok()?;
-    let max = properties.image_format_properties.max_extent;
-    external_properties
-        .external_memory_properties
-        .external_memory_features
-        .contains(vk::ExternalMemoryFeatureFlags::IMPORTABLE)
-        .then_some((max.width, max.height))
-}
-
-fn render_node(instance: &ash::Instance, physical: vk::PhysicalDevice) -> Option<libc::dev_t> {
-    let mut drm = vk::PhysicalDeviceDrmPropertiesEXT::default();
-    let mut properties = vk::PhysicalDeviceProperties2::default().push_next(&mut drm);
-    // SAFETY: the driver has the extension of the chained structure.
-    unsafe { instance.get_physical_device_properties2(physical, &mut properties) };
-    if drm.has_render != vk::TRUE {
-        return None;
-    }
-    Some(libc::makedev(
-        u32::try_from(drm.render_major).ok()?,
-        u32::try_from(drm.render_minor).ok()?,
-    ))
 }

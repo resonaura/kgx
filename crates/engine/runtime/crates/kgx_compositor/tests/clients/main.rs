@@ -200,8 +200,10 @@ fn closed_and_unmapped_windows_leave_the_picture() {
     let frame = desktop.render().expect("a picture");
     assert_eq!(colour(&frame, 5, 5), NOTHING);
 
+    client.events.configured = false;
     window.surface.commit();
     client.settle(&mut desktop);
+    assert!(client.events.configured, "it starts with a configure again");
     client.draw(&window.surface, (16, 16), GREEN);
     client.settle(&mut desktop);
     let frame = desktop.render().expect("a picture");
@@ -211,6 +213,20 @@ fn closed_and_unmapped_windows_leave_the_picture() {
     window.shell.destroy();
     client.settle(&mut desktop);
     assert!(desktop.windows().is_empty(), "closed");
+}
+
+#[test]
+fn a_window_that_draws_before_its_configure_is_refused() {
+    let (_folder, mut desktop) = desktop();
+    let mut client = Client::connect(&mut desktop);
+    let handle = client.handle();
+    let surface = client.compositor.create_surface(&handle, ());
+    let shell = client.shell.get_xdg_surface(&surface, &handle, ());
+    let _toplevel = shell.get_toplevel(&handle, ());
+    client.draw(&surface, (16, 16), RED);
+    assert!(client.try_settle(&mut desktop).is_err(), "it is thrown out");
+    let frame = desktop.render().expect("a picture");
+    assert_eq!(colour(&frame, 5, 5), NOTHING);
 }
 
 #[test]
