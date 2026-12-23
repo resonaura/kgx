@@ -3,13 +3,13 @@
 Kitchen timers for a phone, a tablet, a TV and a watch. The example shows how one product can have
 one set of rules and a screen that fits each place, and it uses nothing but KazumiGX.
 
-| Part                                        | Where                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------ |
-| Rules, state and orders, without a platform | `src/timers.ts`                                                    |
-| Finger, mouse and keyboard, at any width    | `src/touch.tsx`                                                    |
-| Remote                                      | `src/tv.tsx`                                                       |
-| Which of the two                            | `src/app.tsx`, by the adaptive environment                         |
-| Watch                                       | `watch/apple` in SwiftUI, `watch/wear` in Compose, on `@kgx/watch` |
+| Part                                        | Where                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------- |
+| Rules, state and orders, without a platform | `src/timers.ts`                                                      |
+| Finger, mouse and keyboard, at any width    | `src/touch.tsx`                                                      |
+| Remote                                      | `src/tv.tsx`                                                         |
+| Which of the two                            | `src/app.tsx`, by the adaptive environment                           |
+| Watch                                       | `watch/watchos` in SwiftUI, `watch/wear` in Compose, on `@kgx/watch` |
 
 Screens share a `Timers` and send it orders such as `{ id: 'tea', want: 'run' }`. An order says what
 somebody wants. It is never a toggle, so one that arrives twice changes nothing.
