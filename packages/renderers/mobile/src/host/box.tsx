@@ -115,7 +115,8 @@ function GridChildren({
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignSelf: 'stretch',
-        columnGap: tracks.gap,
+        // Until the width is known the cells are parts of it, which leave no room for a gap.
+        columnGap: width > 0 ? tracks.gap : 0,
         rowGap: tracks.rowGap,
       }}
     >

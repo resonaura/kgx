@@ -216,6 +216,19 @@ function keepsGivenWidth({ width, maxWidth, minHeight, aspectRatio }: Values): V
     : { maxWidth: width };
 }
 
+/**
+ * A layer from edge to edge. A browser takes its percent from the frame with the padding, and the
+ * layout engine here from what the padding leaves. Without the percent, the edges say it all.
+ */
+function fillsItsFrame(style: Values): Values {
+  const { position, aspectRatio, left, right, top, bottom, width, height } = style;
+  if (position !== 'absolute' || aspectRatio !== undefined) return {};
+  return {
+    ...(width === '100%' && left === 0 && right === 0 ? { width: undefined } : {}),
+    ...(height === '100%' && top === 0 && bottom === 0 ? { height: undefined } : {}),
+  };
+}
+
 /** Compiles a style for a live React Native view. */
 export function nativeStyle(
   style: UiStyleSpec | undefined,
@@ -235,6 +248,7 @@ export function nativeStyle(
     ...(resolved.layout ? liveLayout(resolved.layout, context) : {}),
     ...hangs(resolved),
     ...keepsGivenWidth(base),
+    ...fillsItsFrame(base),
     ...material(resolved, context),
     ...(resolved.typography ? typographyExtras(resolved.typography) : {}),
     ...transform(resolved.transform),

@@ -86,7 +86,7 @@ afterEach(() => {
 });
 
 /** Draws a page that scrolls, and lets it hear its own sizes until it has settled. */
-function measure(node: React.ReactNode): (id: string) => Bounds {
+function measure(node: React.ReactNode, passes = 3): (id: string) => Bounds {
   const page = document.createElement('div');
   document.body.append(page);
   root = createRoot(page);
@@ -105,7 +105,7 @@ function measure(node: React.ReactNode): (id: string) => Bounds {
     ),
   );
   let bounds = layOut(page, PHONE);
-  for (let pass = 0; pass < 3; pass += 1) {
+  for (let pass = 0; pass < passes; pass += 1) {
     const heard = bounds;
     act(() => {
       for (const [element, { width, height }] of heard)
@@ -175,4 +175,29 @@ it('leaves a tile the width of its column when it must be higher than its ratio'
     </Box>,
   );
   expect(size('tile')).toEqual({ width: 175, height: 124 });
+});
+
+it('lets a layer from edge to edge cover the padding of its frame', () => {
+  const size = measure(
+    <Box style={{ layout: { position: 'relative', height: px(76), padding: insets(12, 14) } }}>
+      <Box
+        id="layer"
+        style={{
+          layout: { position: 'absolute', inset: insets(0), width: pct(100), height: pct(100) },
+        }}
+      />
+    </Box>,
+  );
+  expect(size('layer')).toEqual({ width: 361, height: 76 });
+});
+
+it('puts the cells of a grid beside each other before it knows its width', () => {
+  const size = measure(
+    <Box id="grid" style={{ layout: { display: 'grid', gridColumns: 2, gap: px(11) } }}>
+      <Box style={{ layout: { height: px(40) } }} />
+      <Box style={{ layout: { height: px(40) } }} />
+    </Box>,
+    0,
+  );
+  expect(size('grid').height).toBe(40);
 });
