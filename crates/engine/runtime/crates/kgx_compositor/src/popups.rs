@@ -3,7 +3,7 @@
 //! Menus and other popups: where they open, and when they close.
 
 use smithay::desktop::{
-    PopupKeyboardGrab, PopupKind, PopupPointerGrab, PopupUngrabStrategy, find_popup_root_surface,
+    PopupGrab, PopupKeyboardGrab, PopupKind, PopupPointerGrab, PopupUngrabStrategy, find_popup_root_surface,
     get_popup_toplevel_coords,
 };
 use smithay::input::pointer::Focus;
@@ -111,7 +111,14 @@ impl State {
     /// Gives the input back once the clients have closed their popups themselves.
     pub(crate) fn clean_popups(&mut self) {
         self.popups.cleanup();
-        if let Some(grab) = self.popup_grab.take_if(|grab| grab.has_ended()) {
+        // Smithay counts a grab as active until the client has destroyed the popups that were
+        // dismissed. The input is free before that.
+        let popups = &self.popups;
+        let is_over = |grab: &mut PopupGrab<Self>| {
+            let surface = grab.current_grab();
+            grab.has_ended() || surface.is_none_or(|surface| popups.find_popup(&surface).is_none())
+        };
+        if let Some(grab) = self.popup_grab.take_if(is_over) {
             self.end_popup_grab(grab.serial());
         }
     }

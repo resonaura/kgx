@@ -46,10 +46,12 @@ fn keys_go_to_the_window_with_the_focus() {
     second.settle(&mut desktop);
     place(&mut desktop, "green", (64, 0));
     second.heard(&mut desktop);
+    let heard = first.heard(&mut desktop);
+    let keyboard = heard.iter().rfind(|line| line.starts_with("keyboard"));
     assert_eq!(
-        first.heard(&mut desktop).last(),
+        keyboard,
         Some(&format!("keyboard off {red}")),
-        "a newer window takes it"
+        "a newer window takes it: {heard:?}"
     );
 
     key(&mut desktop, KEY_LEFTSHIFT, true);

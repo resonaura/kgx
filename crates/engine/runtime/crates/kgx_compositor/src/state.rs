@@ -33,6 +33,7 @@ use smithay::wayland::shm::ShmState;
 
 use crate::buffers::{Buffers, Content, PixelRect};
 use crate::dmabuf::DmabufImporter;
+use crate::touches::NoTouches;
 use crate::windows::{Window, WindowId};
 
 /// What is on a `wl_surface` now.
@@ -120,7 +121,7 @@ impl State {
         let keyboard = seat
             .add_keyboard(XkbConfig::default(), 400, 30)
             .context("reading the keyboard layout")?;
-        let (pointer, touch) = (seat.add_pointer(), seat.add_touch());
+        let (pointer, touch) = (seat.add_pointer(), seat.add_touch_with_default_grab(|| Box::new(NoTouches)));
 
         let output = Output::new(
             "KGX-1".into(),

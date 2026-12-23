@@ -22,6 +22,7 @@ mod popups;
 mod seat;
 mod shm;
 mod state;
+mod touches;
 mod windows;
 
 pub use compositor::{Compositor, CompositorOptions, Frame};
