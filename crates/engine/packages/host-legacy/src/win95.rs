@@ -418,7 +418,8 @@ fn cred_blob_path(service: &str, account: &str) -> PathBuf {
         let _ = write!(hex, "{b:02x}");
     }
     resolve_win95_appdata_dir()
-        .join("Haus KazumiGX")
+        // The folder that the app has always used. A new name would lose the saved sessions.
+        .join("Haus GPUIX")
         .join("credentials-win95")
         .join(format!("{hex}.c20p"))
 }

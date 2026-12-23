@@ -312,7 +312,7 @@ fn win95_csprng_and_chacha20_credential_store_roundtrip() {
     win95_cred_write(&svc, acct, secret).expect("seal credential with ChaCha20-Poly1305");
 
     let vault_dir = resolve_win95_appdata_dir()
-        .join("Haus KazumiGX")
+        .join("Haus GPUIX")
         .join("credentials-win95");
     let raw_blobs: Vec<Vec<u8>> = std::fs::read_dir(&vault_dir)
         .expect("read encrypted vault dir")

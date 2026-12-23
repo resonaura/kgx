@@ -301,7 +301,8 @@ fn dpapi_blob_path(service: &str, account: &str) -> std::path::PathBuf {
     hasher.update(account.as_bytes());
     let hex = format!("{:x}", hasher.finalize());
     crate::win2k::resolve_win32_local_appdata()
-        .join("Haus KazumiGX")
+        // The folder that the app has always used. A new name would lose the saved sessions.
+        .join("Haus GPUIX")
         .join("credentials")
         .join(format!("{hex}.dpapi"))
 }

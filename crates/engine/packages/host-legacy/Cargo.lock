@@ -2366,8 +2366,8 @@ dependencies = [
  "http_client_tls",
  "httparse",
  "image",
- "kgx-native",
  "kgx",
+ "kgx-native",
  "kgx_platform",
  "kgx_windows_legacy",
  "libc",
@@ -2970,52 +2970,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kgx-native"
-version = "0.11.0"
-dependencies = [
- "anyhow",
- "base64",
- "core-graphics 0.24.0",
- "core-text",
- "csscolorparser",
- "env_logger",
- "flate2",
- "futures",
- "http_client",
- "js-sys",
- "kgx",
- "kgx_macos",
- "kgx_platform",
- "kgx_terminal",
- "log",
- "memchr",
- "minisign-verify",
- "napi-build",
- "parking_lot",
- "percent-encoding",
- "pulldown-cmark",
- "reqwest_client",
- "rustc-hash 2.1.4",
- "semver",
- "serde",
- "serde_json",
- "syntect",
- "tar",
- "tempfile",
- "thiserror 2.0.21",
- "time",
- "ttf-parser",
- "two-face",
- "unicode-properties",
- "unicode-segmentation",
- "url",
- "wasm-bindgen",
- "web-sys",
- "web-time",
- "windows 0.61.3",
-]
-
-[[package]]
 name = "kgx"
 version = "0.2.2"
 dependencies = [
@@ -3082,6 +3036,53 @@ dependencies = [
  "zed-font-kit",
  "zed-scap",
  "ztracing",
+]
+
+[[package]]
+name = "kgx-native"
+version = "0.11.0"
+dependencies = [
+ "anyhow",
+ "base64",
+ "core-graphics 0.24.0",
+ "core-text",
+ "csscolorparser",
+ "env_logger",
+ "flate2",
+ "futures",
+ "http_client",
+ "js-sys",
+ "kgx",
+ "kgx_macos",
+ "kgx_platform",
+ "kgx_terminal",
+ "log",
+ "memchr",
+ "minisign-verify",
+ "napi-build",
+ "objc",
+ "parking_lot",
+ "percent-encoding",
+ "pulldown-cmark",
+ "reqwest_client",
+ "rustc-hash 2.1.4",
+ "semver",
+ "serde",
+ "serde_json",
+ "syntect",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
+ "ttf-parser",
+ "two-face",
+ "unicode-properties",
+ "unicode-segmentation",
+ "url",
+ "wasm-bindgen",
+ "web-sys",
+ "web-time",
+ "windows 0.61.3",
 ]
 
 [[package]]

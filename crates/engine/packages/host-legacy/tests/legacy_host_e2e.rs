@@ -134,7 +134,7 @@ fn node_shims_crypto_zlib_os_and_keyring_work() {
           throw new Error('unexpected os: ' + os.platform() + '/' + os.arch());
         }
 
-        const entry = new AsyncEntry('Haus KazumiGX', 'test-account');
+        const entry = new AsyncEntry('Haus GPUIX', 'test-account');
         await entry.setPassword('top-secret');
         const got = await entry.getPassword();
         if (got !== 'top-secret') throw new Error('keyring get mismatch');

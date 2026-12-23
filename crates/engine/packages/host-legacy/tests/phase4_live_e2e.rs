@@ -251,7 +251,7 @@ fn phase4_real_bundle_live_hub_connects_over_tls13_mlkem_and_toggles_light() {
         r#"
       (async () => {{
         const {{ AsyncEntry }} = globalThis.__hausRequire('@napi-rs/keyring');
-        await new AsyncEntry('Haus KazumiGX', 'hub-session').setPassword({creds_json});
+        await new AsyncEntry('Haus GPUIX', 'hub-session').setPassword({creds_json});
       }})();
     "#,
         creds_json = serde_json::to_string(&saved_creds).unwrap(),
