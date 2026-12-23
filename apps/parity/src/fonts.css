@@ -24,8 +24,14 @@
 }
 /*
  * Emoji without a letter of their own above. The `sans-serif` of some Linux machines has a few in
- * black and white, and only the browser renderer asks for it.
+ * black and white, and only the browser renderer asks for it. One name is in the stack of the
+ * themes, the other in the one that the page itself has.
  */
+@font-face {
+  font-family: 'SF Pro Text';
+  src: local('Noto Color Emoji'), local('Apple Color Emoji');
+  unicode-range: U+26A1, U+1F300-1FAFF;
+}
 @font-face {
   font-family: 'Segoe UI';
   src: local('Noto Color Emoji'), local('Apple Color Emoji');
