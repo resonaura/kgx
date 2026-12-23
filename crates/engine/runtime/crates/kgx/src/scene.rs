@@ -2522,8 +2522,11 @@ mod layer_filter_tests {
             surface.version = version.and_then(std::num::NonZeroU64::new);
             scene.insert_primitive(surface);
             scene.finish();
-            scene.backdrop_underneath_digest_for_backdrops(
-                DrawOrder::MAX - 1,
+            scene.backdrop_underneath_digest_inner(
+                DrawOrder::MAX,
+                PrimitiveKind::Backdrop,
+                None,
+                None,
                 Some(area(0., 0., 50., 50.)),
                 &[],
                 0,

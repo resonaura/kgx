@@ -40,11 +40,17 @@ jobs:
             ~/.cargo/git/db
             target
           key: compositor-${{ hashFiles('crates/engine/runtime/Cargo.lock') }}
-      - run: sudo chmod 666 /dev/udmabuf || true
+      - run: mkdir -p /tmp/pictures; sudo chmod 666 /dev/udmabuf || true
       - run: node scripts/cargo.ts crates/engine/runtime test -p kgx_compositor --no-fail-fast
         env:
           KGX_REQUIRE_DMABUF: '1'
+          KGX_PICTURES: /tmp/pictures
           RUST_BACKTRACE: '1'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: /tmp/pictures
       - name: Again under the Vulkan validation layer
         if: always()
         env:

@@ -239,6 +239,7 @@ fn fingers_stay_with_the_client_they_came_down_on() {
         only_touches(second.heard(&mut desktop)),
         [
             format!("touch 1 on {} 6,8", name(&green.surface)),
+            "touch 1 moves 6,8".into(),
             "touches cancelled".into(),
         ]
     );

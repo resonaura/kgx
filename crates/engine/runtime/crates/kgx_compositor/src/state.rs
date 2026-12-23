@@ -33,8 +33,9 @@ use smithay::wayland::shm::ShmState;
 
 use crate::buffers::{Buffers, Content, PixelRect};
 use crate::dmabuf::DmabufImporter;
+use crate::gpu::Gpu;
 use crate::touches::NoTouches;
-use crate::windows::{Window, WindowId};
+use crate::windows::{Aim, Window, WindowId};
 
 /// What is on a `wl_surface` now.
 pub(crate) struct Shown {
@@ -92,6 +93,10 @@ pub(crate) struct State {
     pub(crate) drag_icon: Option<WlSurface>,
     /// Where the pointer or the finger was last.
     pub(crate) drag_place: Point<f64, Logical>,
+    /// Which windows a place can be on.
+    pub(crate) aim: Aim,
+    /// Something that is seen has changed since this was last asked.
+    pub(crate) changed: bool,
     started: Instant,
 }
 
@@ -99,9 +104,10 @@ impl State {
     pub(crate) fn new(
         display: DisplayHandle,
         events: LoopHandle<'static, State>,
-        context: &kgx_wgpu::WgpuContext,
+        gpu: &Gpu,
         importer: Option<DmabufImporter>,
-        (width, height): (u32, u32),
+        size: (u32, u32),
+        scale: u32,
     ) -> anyhow::Result<Self> {
         let mut dmabuf = DmabufState::new();
         if let Some(importer) = &importer {
@@ -135,17 +141,12 @@ impl State {
                 model: "Headless".into(),
             },
         );
-        let mode = output::Mode {
-            size: (width as i32, height as i32).into(),
-            refresh: 60_000,
-        };
         output.create_global::<Self>(&display);
         // Nothing has to be asked of these again; they live as long as the display.
         OutputManagerState::new_with_xdg_output::<Self>(&display);
         XdgDecorationState::new::<Self>(&display);
         CursorShapeManagerState::new::<Self>(&display);
-        output.set_preferred(mode);
-        output.change_current_state(Some(mode), None, None, None);
+        set_screen(&output, size, scale);
         Ok(Self {
             compositor: CompositorState::new::<Self>(&display),
             shell: XdgShellState::new::<Self>(&display),
@@ -162,7 +163,7 @@ impl State {
             primary_selection: PrimarySelectionState::new::<Self>(&display),
             output,
             dmabuf,
-            buffers: Buffers::new(context, importer),
+            buffers: Buffers::new(gpu, importer),
             windows: Vec::new(),
             focused: None,
             next_window: 0,
@@ -173,10 +174,23 @@ impl State {
             cursor: CursorImageStatus::default_named(),
             drag_icon: None,
             drag_place: Point::default(),
+            aim: Aim::Everywhere,
+            changed: false,
             started: Instant::now(),
             display,
             events,
         })
+    }
+
+    /// Tells the clients another size of the screen, in its own pixels, and how many of them make
+    /// one of theirs. Windows that fill the screen follow it.
+    pub(crate) fn resize_screen(&mut self, size: (u32, u32), scale: u32) {
+        set_screen(&self.output, size, scale);
+        self.fit_screen();
+    }
+
+    pub(crate) fn scale(&self) -> i32 {
+        self.output.current_scale().integer_scale()
     }
 
     /// Milliseconds since the start. The protocol lets them wrap around.
@@ -186,7 +200,7 @@ impl State {
 
     pub(crate) fn screen(&self) -> Rectangle<i32, Logical> {
         let size = self.output.current_mode().map(|mode| mode.size);
-        Rectangle::from_size(size.unwrap_or_default().to_logical(1))
+        Rectangle::from_size(size.unwrap_or_default().to_logical(self.scale()))
     }
 
     /// Forgets what is gone, and finds what is under the pointer now.
@@ -209,6 +223,7 @@ impl State {
                 scale,
             )
         });
+        self.changed = true;
         let id = surface.id();
         if let Some(shown) = self.shown.get_mut(&id) {
             shown.scale = scale;
@@ -254,10 +269,26 @@ impl State {
     /// Says whether the surface showed something.
     pub(crate) fn forget_surface(&mut self, id: &ObjectId) -> bool {
         let shown = self.shown.remove(id);
+        self.changed |= shown.is_some();
         let was_shown = shown.is_some();
         if let Some(shown) = shown {
             self.buffers.retire(shown.content);
         }
         was_shown
     }
+}
+
+fn set_screen(output: &Output, (width, height): (u32, u32), scale: u32) {
+    let mode = output::Mode {
+        size: (width as i32, height as i32).into(),
+        refresh: 60_000,
+    };
+    if let Some(old) = output.current_mode()
+        && old != mode
+    {
+        output.delete_mode(old);
+    }
+    output.set_preferred(mode);
+    let scale = output::Scale::Integer(scale.max(1) as i32);
+    output.change_current_state(Some(mode), None, Some(scale), None);
 }

@@ -6,6 +6,7 @@
 
 mod data;
 mod dmabufs;
+mod elements;
 mod inputs;
 mod popups;
 mod seat;
@@ -32,6 +33,7 @@ fn desktop() -> (TempDir, Compositor) {
     let folder = tempfile::tempdir().expect("a folder for the socket");
     let compositor = Compositor::new(CompositorOptions {
         size: (128, 96),
+        scale: 1,
         socket: Some(folder.path().join("wayland")),
     })
     .expect("the compositor starts");

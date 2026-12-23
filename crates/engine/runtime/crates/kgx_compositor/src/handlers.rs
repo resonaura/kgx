@@ -135,6 +135,14 @@ impl XdgShellHandler for State {
         self.remove_window(&surface);
     }
 
+    fn title_changed(&mut self, _: ToplevelSurface) {
+        self.changed = true;
+    }
+
+    fn app_id_changed(&mut self, _: ToplevelSurface) {
+        self.changed = true;
+    }
+
     fn new_popup(&mut self, surface: PopupSurface, positioner: PositionerState) {
         self.add_popup(surface, positioner);
     }

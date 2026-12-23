@@ -99,6 +99,7 @@ impl PointerGrab<State> for Drag {
                 if let Some(window) = state.window_mut(self.window) {
                     window.position = from + by;
                 }
+                state.changed = true;
             }
             Dragged::Edges => state.drag_edges(self.window, by),
         }

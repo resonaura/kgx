@@ -998,6 +998,15 @@ impl Hitbox {
         self.id.hit_test(window)
     }
 
+    /// Where a point of the window is before the transform the hitbox is drawn with, in the
+    /// coordinates of [`Self::bounds`]. Nothing when the transform leaves no area.
+    pub fn untransformed(&self, position: Point<Pixels>) -> Option<Point<Pixels>> {
+        match &self.transform {
+            Some(transform) => transform.transform.inverse_transform_point(position),
+            None => Some(position),
+        }
+    }
+
     /// Checks if the hitbox contains the mouse and should handle scroll events. Typically this
     /// should only be used when handling `ScrollWheelEvent`, and otherwise `is_hovered` should be
     /// used. See the documentation of `Hitbox::is_hovered` for details about this distinction.

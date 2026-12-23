@@ -15,15 +15,18 @@ use smithay::reexports::calloop::{EventLoop, Interest, Mode, PostAction};
 use smithay::reexports::wayland_server::{Display, ListeningSocket};
 
 use crate::dmabuf::DmabufImporter;
-use crate::gpu;
+use crate::gpu::{Gpu, open_gpu};
 use crate::input::Input;
 use crate::seat::Cursor;
 use crate::state::{ClientState, State};
-use crate::windows::{Fill, WindowId, WindowInfo};
+use crate::windows::{Aim, Fill, WindowId, WindowInfo};
 
 pub struct CompositorOptions {
-    /// Of the picture, in pixels.
+    /// Of the screen, in its own pixels.
     pub size: (u32, u32),
+    /// How many of them, along a line, make one pixel of the clients. Places and sizes of windows
+    /// count in those of the clients.
+    pub scale: u32,
     /// Where clients connect. Without it, the first free `wayland-N` in `XDG_RUNTIME_DIR`.
     pub socket: Option<PathBuf>,
 }
@@ -49,46 +52,62 @@ impl Frame {
     }
 }
 
-/// A compositor without a screen. The caller turns the event loop with
-/// [`dispatch`](Self::dispatch) and asks for pictures with [`render`](Self::render).
+/// The clients and their windows.
+///
+/// There are two ways to see them. As elements of KGX: [`for_elements`](Self::for_elements) makes
+/// it, [`run`](Self::run) answers the clients and [`client_window`](crate::client_window) shows a
+/// window. Or as a plain picture without a frame or a shell: after [`new`](Self::new) the caller
+/// turns the event loop with [`dispatch`](Self::dispatch) and asks for
+/// [`render`](Self::render).
 pub struct Compositor {
     // The renderer and the state go before the loop, which holds the display with all clients.
-    renderer: WgpuRenderer,
-    state: State,
-    events: EventLoop<'static, State>,
+    renderer: Option<WgpuRenderer>,
+    pub(crate) state: State,
+    pub(crate) events: EventLoop<'static, State>,
     socket: PathBuf,
     size: (u32, u32),
     imports_dmabufs: bool,
 }
 
 impl Compositor {
+    /// One that draws for itself, on a device of its own.
     pub fn new(options: CompositorOptions) -> anyhow::Result<Self> {
         let (width, height) = options.size;
-        let (context, extensions) = gpu::open()?;
+        let (context, gpu) = open_gpu()?;
         let max_size = context.device.limits().max_texture_dimension_2d;
         anyhow::ensure!(
             (1..=max_size).contains(&width) && (1..=max_size).contains(&height),
             "a picture of {width}x{height} does not fit the GPU"
         );
-        let importer = extensions
-            .map(|extensions| DmabufImporter::new(&context, &extensions))
-            .transpose()?;
-        let imports_dmabufs = importer
-            .as_ref()
-            .is_some_and(|importer| !importer.formats().is_empty());
         let renderer = WgpuRenderer::new_offscreen(
             &context,
             size(DevicePixels(width as i32), DevicePixels(height as i32)),
         )?;
+        let mut compositor = Self::for_elements(options, &gpu)?;
+        compositor.renderer = Some(renderer);
+        Ok(compositor)
+    }
+
+    /// One whose windows are elements in a window of KGX that draws with this device.
+    pub fn for_elements(options: CompositorOptions, gpu: &Gpu) -> anyhow::Result<Self> {
+        let importer = gpu
+            .dmabuf_extensions
+            .as_ref()
+            .map(|extensions| DmabufImporter::new(gpu, extensions))
+            .transpose()?;
+        let imports_dmabufs = importer
+            .as_ref()
+            .is_some_and(|importer| !importer.formats().is_empty());
 
         let events = EventLoop::<State>::try_new().context("creating the event loop")?;
         let display = Display::<State>::new().context("creating the Wayland display")?;
         let state = State::new(
             display.handle(),
             events.handle(),
-            &context,
+            gpu,
             importer,
             options.size,
+            options.scale,
         )?;
         let socket = listen(&events, options.socket)?;
         events
@@ -104,7 +123,7 @@ impl Compositor {
             .map_err(|error| anyhow::anyhow!("watching the clients: {error}"))?;
 
         Ok(Self {
-            renderer,
+            renderer: None,
             state,
             events,
             socket,
@@ -144,6 +163,7 @@ impl Compositor {
         match self.state.window_mut(id) {
             Some(window) => {
                 window.position = (x, y).into();
+                self.state.changed = true;
                 true
             }
             None => false,
@@ -152,33 +172,95 @@ impl Compositor {
 
     /// Brings a window to the front, also when it was minimized, and gives it the keyboard.
     pub fn focus(&mut self, id: WindowId) -> bool {
-        self.state.focus(id)
+        let found = self.state.focus(id);
+        self.send();
+        found
+    }
+
+    /// Takes the keyboard from a window. The shell has it now.
+    pub fn blur(&mut self, id: WindowId) {
+        self.state.blur(id);
+        self.send();
+    }
+
+    /// Tells the clients another size and scale of the screen.
+    pub fn resize_screen(&mut self, size: (u32, u32), scale: u32) {
+        self.size = size;
+        self.state.resize_screen(size, scale);
+        self.send();
     }
 
     /// Asks the client for a size. The window has it once the client has drawn it.
     pub fn resize(&mut self, id: WindowId, (width, height): (i32, i32)) -> bool {
-        self.state.ask_size(id, (width, height).into())
+        let found = self.state.ask_size(id, (width, height).into());
+        self.send();
+        found
     }
 
     /// Lets a window fill the picture, or gives it back its place.
     pub fn maximize(&mut self, id: WindowId, on: bool) -> bool {
-        self.state.fill_screen(id, Fill::Maximized, on)
+        let found = self.state.fill_screen(id, Fill::Maximized, on);
+        self.send();
+        found
     }
 
     /// Takes a window off the picture until it gets the focus again.
     pub fn minimize(&mut self, id: WindowId) -> bool {
-        self.state.minimize(id)
+        let found = self.state.minimize(id);
+        self.send();
+        found
     }
 
     /// Asks the client to close a window. It may ask the user about it first.
     pub fn close(&mut self, id: WindowId) -> bool {
         let window = self.state.window(id);
-        window.map(|window| window.toplevel.send_close()).is_some()
+        let found = window.map(|window| window.toplevel.send_close()).is_some();
+        self.send();
+        found
     }
 
-    /// Hands on what the user did.
+    /// Hands on what the user did. The window that is in front at a place gets it.
     pub fn input(&mut self, input: Input) {
+        self.state.aim = Aim::Everywhere;
         self.state.input(input);
+        self.send();
+    }
+
+    /// Hands on what the user did to one window and its popups, whatever is in front of it; or to
+    /// none, when the pointer has left the windows. Places are where they would be if the window
+    /// was at its [position](WindowInfo::position).
+    pub fn input_on(&mut self, window: Option<WindowId>, input: Input) {
+        self.state.aim = window.map_or(Aim::Nowhere, Aim::Window);
+        self.state.input(input);
+        self.send();
+    }
+
+    /// The window [`input_on`](Self::input_on) was last called for.
+    pub(crate) fn has_pointer(&self, id: WindowId) -> bool {
+        self.state.aim == Aim::Window(id)
+    }
+
+    /// Whether something that is seen has changed since the last call.
+    pub fn take_changed(&mut self) -> bool {
+        std::mem::take(&mut self.state.changed)
+    }
+
+    /// An element has painted a window.
+    pub(crate) fn painted(&mut self, id: WindowId) {
+        // The frames before this one are on their way to the GPU, and this one shows none of the
+        // buffers that were replaced.
+        if let Err(error) = self.state.buffers.release_retired() {
+            log::error!("the buffers of clients are not given back: {error:#}");
+        }
+        self.state.window_painted(id);
+        self.send();
+    }
+
+    /// Lets the clients know at once. The ones that are gone are found by the event loop.
+    pub(crate) fn send(&mut self) {
+        if let Err(error) = self.flush() {
+            log::warn!("{error:#}");
+        }
     }
 
     /// How the pointer looks now.
@@ -189,12 +271,14 @@ impl Compositor {
     /// Draws the desktop, then tells the visible clients to draw their next frame and gives them
     /// back the buffers that are not shown any more.
     pub fn render(&mut self) -> anyhow::Result<Frame> {
+        let renderer = self.renderer.as_mut();
+        let renderer = renderer.context("elements of KGX draw these windows")?;
         let (width, height) = self.size;
         let mut scene = Scene::default();
         self.state.paint(&mut scene);
         scene.finish();
         let mut pixels = vec![0; width as usize * height as usize * 4];
-        self.renderer.render_to_pixels(
+        renderer.render_to_pixels(
             &scene,
             size(DevicePixels(width as i32), DevicePixels(height as i32)),
             &mut pixels,

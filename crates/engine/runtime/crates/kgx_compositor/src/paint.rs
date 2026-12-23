@@ -2,20 +2,22 @@
 
 //! Where every surface is: for the picture, for the pointer and for the frame callbacks.
 
-use kgx::{Bounds, ContentMask, PaintSurface, ScaledPixels, Scene, point, size};
+use kgx::{
+    Bounds, ContentMask, PaintSurface, Pixels, ScaledPixels, Scene, SurfaceTexture, point, px, size,
+};
 use smithay::desktop::PopupManager;
 use smithay::input::pointer::{CursorImageStatus, CursorImageSurfaceData};
 use smithay::reexports::wayland_server::Resource as _;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, Rectangle};
 use smithay::wayland::compositor::{
-    SubsurfaceCachedState, SurfaceAttributes, SurfaceData, TraversalAction, with_states,
-    with_surface_tree_upward,
+    RectangleKind, SubsurfaceCachedState, SurfaceAttributes, SurfaceData, TraversalAction,
+    with_states, with_surface_tree_upward,
 };
 use smithay::wayland::shell::xdg::SurfaceCachedState;
 
 use crate::state::{Shown, State};
-use crate::windows::{Window, WindowId};
+use crate::windows::{Aim, Window, WindowId};
 
 /// A surface with everything on it, and where its own top-left corner is.
 type Tree = (WlSurface, Point<i32, Logical>);
@@ -28,10 +30,84 @@ pub(crate) struct Hit {
     pub(crate) origin: Point<f64, Logical>,
 }
 
+/// A window or one of its popups, for an element of KGX. Places count from the top-left corner of
+/// the window.
+pub(crate) struct Layer {
+    /// Of the window without its shadow, or of the popup.
+    pub(crate) area: Bounds<Pixels>,
+    /// Around everything that takes the pointer.
+    pub(crate) input: Option<Bounds<Pixels>>,
+    /// From the back to the front.
+    pub(crate) pictures: Vec<(Bounds<Pixels>, SurfaceTexture)>,
+}
+
 impl State {
+    /// The window, then its popups, from the back to the front. Empty when it shows nothing.
+    pub(crate) fn layers(&self, id: WindowId) -> Vec<Layer> {
+        let Some(window) = self.window(id).filter(|window| window.is_visible()) else {
+            return Vec::new();
+        };
+        let Some(window_size) = self.window_size(window) else {
+            return Vec::new();
+        };
+        let mut layers = Vec::new();
+        for (root, origin) in self.window_trees(window) {
+            let mut layer = Layer {
+                area: Bounds::default(),
+                input: None,
+                pictures: Vec::new(),
+            };
+            let from = origin - window.position;
+            self.each_shown(&root, from, |surface, states, shown, place| {
+                let corner = point(px(place.x as f32), px(place.y as f32));
+                let (width, height) = shown.size();
+                let bounds = Bounds::new(corner, size(px(width), px(height)));
+                if *surface == root {
+                    layer.area = bounds;
+                }
+                if let Some(input) = input_bounds(states, bounds) {
+                    layer.input = Some(layer.input.map_or(input, |all| all.union(&input)));
+                }
+                layer.pictures.push((bounds, shown.content.texture()));
+            });
+            if layers.is_empty() {
+                let window_size = size(px(window_size.w as f32), px(window_size.h as f32));
+                layer.area = Bounds::new(point(px(0.), px(0.)), window_size);
+            }
+            layers.push(layer);
+        }
+        layers
+    }
+
+    /// An element has painted the window. Its clients may draw the next picture of it.
+    pub(crate) fn window_painted(&self, id: WindowId) {
+        let Some(window) = self.window(id) else {
+            return;
+        };
+        for (surface, origin) in self.window_trees(window) {
+            self.each_shown(&surface, origin, |surface, states, _, _| {
+                self.output.enter(surface);
+                self.send_frame(states);
+            });
+        }
+    }
+
+    fn send_frame(&self, states: &SurfaceData) {
+        let mut cached = states.cached_state.get::<SurfaceAttributes>();
+        for callback in cached.current().frame_callbacks.drain(..) {
+            callback.done(self.now());
+        }
+    }
+
     /// Puts the windows, and what hangs on the pointer, into a scene of the size of the screen.
     pub(crate) fn paint(&self, scene: &mut Scene) {
         let screen = self.screen().size;
+        let scale = self.scale() as f32;
+        let bounds = |(x, y): (f32, f32), (width, height): (f32, f32)| {
+            let corner = point(ScaledPixels(x * scale), ScaledPixels(y * scale));
+            let size = size(ScaledPixels(width * scale), ScaledPixels(height * scale));
+            Bounds::new(corner, size)
+        };
         let content_mask = ContentMask {
             bounds: bounds((0., 0.), (screen.w as f32, screen.h as f32)),
         };
@@ -51,7 +127,6 @@ impl State {
     /// Tells the clients that are in the picture to draw their next frame, and which of their
     /// surfaces are on the screen.
     pub(crate) fn send_frames(&self) {
-        let time = self.now();
         let screen = self.screen().size.to_f64();
         for (surface, origin) in self.trees() {
             let mut visible = false;
@@ -68,10 +143,7 @@ impl State {
                     return;
                 }
                 self.output.enter(surface);
-                let mut cached = states.cached_state.get::<SurfaceAttributes>();
-                for callback in cached.current().frame_callbacks.drain(..) {
-                    callback.done(time);
-                }
+                self.send_frame(states);
             });
         }
     }
@@ -81,7 +153,14 @@ impl State {
         self.windows
             .iter()
             .rev()
-            .filter(|window| window.is_visible())
+            .filter(|window| {
+                let aimed = match self.aim {
+                    Aim::Everywhere => true,
+                    Aim::Window(id) => window.id == id,
+                    Aim::Nowhere => false,
+                };
+                aimed && window.is_visible()
+            })
             .find_map(|window| {
                 let mut found = None;
                 for (root, origin) in self.window_trees(window) {
@@ -207,9 +286,17 @@ pub(crate) fn geometry(states: &SurfaceData) -> Option<Rectangle<i32, Logical>> 
         .geometry
 }
 
-fn bounds((x, y): (f32, f32), (width, height): (f32, f32)) -> Bounds<ScaledPixels> {
-    Bounds::new(
-        point(ScaledPixels(x), ScaledPixels(y)),
-        size(ScaledPixels(width), ScaledPixels(height)),
-    )
+/// Around the part of a surface that takes the pointer.
+fn input_bounds(states: &SurfaceData, surface: Bounds<Pixels>) -> Option<Bounds<Pixels>> {
+    let mut cached = states.cached_state.get::<SurfaceAttributes>();
+    let Some(region) = &cached.current().input_region else {
+        return Some(surface);
+    };
+    let added = region.rects.iter().filter_map(|(kind, rect)| {
+        let corner = point(px(rect.loc.x as f32), px(rect.loc.y as f32));
+        let size = size(px(rect.size.w as f32), px(rect.size.h as f32));
+        let rect = Bounds::new(surface.origin + corner, size).intersect(&surface);
+        (matches!(kind, RectangleKind::Add) && !rect.is_empty()).then_some(rect)
+    });
+    added.reduce(|all, rect| all.union(&rect))
 }

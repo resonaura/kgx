@@ -86,6 +86,7 @@ struct Bench {
 fn bench() -> Option<Bench> {
     let folder = tempfile::tempdir().expect("a folder for the socket");
     let desktop = Compositor::new(CompositorOptions {
+        scale: 1,
         size: (96, 96),
         socket: Some(folder.path().join("wayland")),
     })

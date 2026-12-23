@@ -11,12 +11,12 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use ash::{ext, khr, vk};
-use kgx_wgpu::WgpuContext;
 use smithay::backend::allocator::dmabuf::Dmabuf;
 use smithay::backend::allocator::{Buffer as _, Format, Modifier};
 use wgpu::hal::vulkan::{Api as Vulkan, TextureMemory};
 
 use crate::formats::{PixelFormat, pixel_format};
+use crate::gpu::Gpu;
 use crate::layouts::{HANDLE_TYPE, Layout, layouts, render_node};
 
 pub(crate) struct DmabufImporter {
@@ -40,16 +40,16 @@ enum Handover {
 
 impl DmabufImporter {
     /// `extensions` are those the device was opened with.
-    pub(crate) fn new(context: &WgpuContext, extensions: &[&CStr]) -> anyhow::Result<Self> {
+    pub(crate) fn new(gpu: &Gpu, extensions: &[&CStr]) -> anyhow::Result<Self> {
         // SAFETY: the raw handles are used while the device is alive and are not destroyed here.
-        let hal = unsafe { context.device.as_hal::<Vulkan>() }.context("not a Vulkan device")?;
+        let hal = unsafe { gpu.device.as_hal::<Vulkan>() }.context("not a Vulkan device")?;
         let instance = hal.shared_instance().raw_instance();
         let physical = hal.raw_physical_device();
         // SAFETY: the physical device belongs to this instance.
         let memory_types = unsafe { instance.get_physical_device_memory_properties(physical) };
         Ok(Self {
-            device: Arc::clone(&context.device),
-            queue: Arc::clone(&context.queue),
+            device: Arc::clone(&gpu.device),
+            queue: Arc::clone(&gpu.queue),
             memory_fd: khr::external_memory_fd::Device::new(instance, hal.raw_device()),
             memory_types,
             layouts: layouts(instance, physical),

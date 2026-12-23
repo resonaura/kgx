@@ -9,7 +9,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use anyhow::Context as _;
 use kgx::{DevicePixels, SurfaceAlpha, SurfaceTexture, size};
-use kgx_wgpu::WgpuContext;
 use smithay::backend::allocator::dmabuf::Dmabuf;
 use smithay::reexports::wayland_server::Resource as _;
 use smithay::reexports::wayland_server::backend::ObjectId;
@@ -19,6 +18,7 @@ use smithay::wayland::dmabuf::get_dmabuf;
 
 use crate::dmabuf::DmabufImporter;
 use crate::formats::pixel_format;
+use crate::gpu::Gpu;
 use crate::shm;
 
 /// A rectangle of whole pixels in a buffer.
@@ -126,10 +126,10 @@ pub(crate) struct Buffers {
 }
 
 impl Buffers {
-    pub(crate) fn new(context: &WgpuContext, importer: Option<DmabufImporter>) -> Self {
+    pub(crate) fn new(gpu: &Gpu, importer: Option<DmabufImporter>) -> Self {
         Self {
-            device: Arc::clone(&context.device),
-            queue: Arc::clone(&context.queue),
+            device: Arc::clone(&gpu.device),
+            queue: Arc::clone(&gpu.queue),
             importer,
             imported: HashMap::new(),
             retired: Vec::new(),

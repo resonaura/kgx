@@ -63,6 +63,7 @@ impl SeatHandler for State {
     }
 
     fn cursor_image(&mut self, _: &Seat<Self>, image: CursorImageStatus) {
+        self.changed |= self.cursor != image;
         self.cursor = image;
     }
 }

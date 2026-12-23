@@ -15,7 +15,7 @@ use crate::state::State;
 
 /// Names a window for as long as the compositor runs. Numbers are not used twice.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub struct WindowId(u64);
+pub struct WindowId(pub(crate) u64);
 
 /// A window as a shell sees it.
 #[derive(Clone, Debug, PartialEq)]
@@ -79,6 +79,17 @@ impl From<xdg_toplevel::ResizeEdge> for Edges {
     }
 }
 
+/// Which windows the pointer and the fingers can be on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Aim {
+    /// All of them, as they lie in the picture of the compositor.
+    Everywhere,
+    /// Only this one: KGX has found out that it is in front.
+    Window(WindowId),
+    /// None. Something of the shell is in front.
+    Nowhere,
+}
+
 /// The two ways in which a window fills the screen.
 #[derive(Clone, Copy)]
 pub(crate) enum Fill {
@@ -135,6 +146,7 @@ impl State {
 
     pub(crate) fn remove_window(&mut self, toplevel: &ToplevelSurface) {
         self.windows.retain(|window| window.toplevel != *toplevel);
+        self.changed = true;
         self.focus_front_if_lost();
     }
 
@@ -252,6 +264,7 @@ impl State {
 
     fn set_focus(&mut self, focus: Option<(WindowId, WlSurface)>) {
         let (id, surface) = focus.unzip();
+        self.changed = true;
         self.focused = id;
         for window in &self.windows {
             window.toplevel.with_pending_state(|state| {
@@ -272,6 +285,7 @@ impl State {
             return false;
         };
         window.minimized = true;
+        self.changed = true;
         self.focus_front_if_lost();
         true
     }
@@ -328,6 +342,30 @@ impl State {
             window.toplevel.send_configure();
         }
         true
+    }
+
+    /// The screen has another size.
+    pub(crate) fn fit_screen(&mut self) {
+        let screen = self.screen();
+        for window in &mut self.windows {
+            window
+                .toplevel
+                .with_pending_state(|state| state.bounds = Some(screen.size));
+            if window.fills_screen() {
+                window
+                    .toplevel
+                    .with_pending_state(|state| state.size = Some(screen.size));
+            }
+            window.tell();
+        }
+    }
+
+    /// Takes the keyboard from a window, because something of the shell has it now.
+    pub(crate) fn blur(&mut self, id: WindowId) {
+        if self.focused == Some(id) {
+            self.dismiss_popups();
+            self.set_focus(None);
+        }
     }
 
     pub(crate) fn start_resize(&mut self, id: WindowId, edges: Edges) -> bool {

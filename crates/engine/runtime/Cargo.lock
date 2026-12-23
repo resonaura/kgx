@@ -3217,6 +3217,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "ash",
+ "async-channel",
+ "image",
  "kgx",
  "kgx_wgpu",
  "libc",
@@ -3414,6 +3416,7 @@ dependencies = [
  "collections",
  "criterion",
  "etagere",
+ "image",
  "itertools 0.14.0",
  "kgx",
  "kgx_cosmic_text",
