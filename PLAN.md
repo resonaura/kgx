@@ -744,7 +744,8 @@ windows of other programs, runs its own shaders over them, and takes Wayland pro
 programs through XWayland. Design: ADR 0010 (proposed). Order against the phases above: the owner's.
 
 - [~] K10.1 Surfaces fit for windows: each surface of a frame at its own place (done; the test runs in
-  the Linux job), then corners, opacity, transforms, premultiplied alpha and damage of `PaintSurface`.
+  the Linux job) and premultiplied alpha (done with K10.2), then corners, opacity, transforms and
+  damage of `PaintSurface`.
 - [+] K10.2 `kgx_compositor` headless: Smithay, `xdg-shell`, shared-memory and dma-buf buffers, one
   real client on a picture in CI.
   Done: a Wayland socket with `wl_compositor` (subsurfaces, buffer scale, window geometry),
