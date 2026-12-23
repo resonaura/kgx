@@ -3220,6 +3220,7 @@ dependencies = [
  "async-channel",
  "image",
  "kgx",
+ "kgx_platform",
  "kgx_wgpu",
  "libc",
  "log",

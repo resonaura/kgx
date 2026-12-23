@@ -43,7 +43,7 @@ impl Render for Desk {
 }
 
 /// An app of KGX with one window, and the compositor in it. Two pixels make one of the clients.
-struct Shell {
+pub struct Shell {
     compositor: Entity<Compositor>,
     window: AnyWindowHandle,
     cx: HeadlessAppContext,
@@ -65,7 +65,7 @@ impl Turn for Shell {
 }
 
 impl Shell {
-    fn new(
+    pub fn new(
         (width, height): (u32, u32),
         draw: impl Fn(&Entity<Compositor>, &mut App) -> AnyElement + 'static,
     ) -> Self {
@@ -122,13 +122,13 @@ impl Shell {
         Client::new(connection, self)
     }
 
-    fn with<R>(&mut self, change: impl FnOnce(&mut Compositor) -> R) -> R {
+    pub fn with<R>(&mut self, change: impl FnOnce(&mut Compositor) -> R) -> R {
         let compositor = self.compositor.clone();
         self.cx
             .update(|cx| compositor.update(cx, |compositor, _| change(compositor)))
     }
 
-    fn draw(&mut self) {
+    pub fn draw(&mut self) {
         self.cx
             .update_window(self.window, |_, window, cx| window.draw(cx).clear(cx))
             .expect("the window is open");
@@ -136,7 +136,7 @@ impl Shell {
     }
 
     /// The window, in its own pixels.
-    fn picture(&mut self) -> RgbaImage {
+    pub fn picture(&mut self) -> RgbaImage {
         // A frame may ask for another one, as the first does when the focus moves.
         self.draw();
         self.draw();
@@ -154,7 +154,7 @@ impl Shell {
         self.draw();
     }
 
-    fn point(&mut self, x: f32, y: f32) {
+    pub fn point(&mut self, x: f32, y: f32) {
         self.user(PlatformInput::MouseMove(MouseMoveEvent {
             position: point(px(x), px(y)),
             ..Default::default()
@@ -185,7 +185,7 @@ impl Shell {
         }));
     }
 
-    fn key(&mut self, key: &str) {
+    pub fn key(&mut self, key: &str) {
         let keystroke = Keystroke {
             key: key.into(),
             ..Default::default()
@@ -229,7 +229,7 @@ fn colour(picture: &RgbaImage, x: u32, y: u32) -> [u8; 3] {
 }
 
 /// Keeps a picture for people when they ask for it.
-fn keep(picture: &RgbaImage, name: &str) {
+pub fn keep(picture: &RgbaImage, name: &str) {
     if let Some(folder) = std::env::var_os("KGX_PICTURES") {
         let path = std::path::Path::new(&folder).join(name);
         picture.save(path).expect("the picture is written");

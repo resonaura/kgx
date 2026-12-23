@@ -24,6 +24,7 @@ wgpu = { workspace = true, features = ["vulkan"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 kgx = { workspace = true, features = ["test-support"] }
+kgx_platform = { workspace = true, features = ["font-kit", "wayland", "x11"] }
 kgx_wgpu = { workspace = true, features = ["test-support"] }
 libc.workspace = true
 image.workspace = true

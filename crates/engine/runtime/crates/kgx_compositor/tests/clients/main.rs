@@ -9,6 +9,7 @@ mod dmabufs;
 mod elements;
 mod inputs;
 mod popups;
+mod programs;
 mod seat;
 mod support;
 mod windows;

@@ -20,7 +20,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             pkg-config libxkbcommon-dev libwayland-dev libfontconfig1-dev \
-            libvulkan-dev mesa-vulkan-drivers vulkan-tools vulkan-validationlayers
+            libvulkan-dev mesa-vulkan-drivers vulkan-tools vulkan-validationlayers \
+            weston gtk-4-examples qt6-wayland qt6ct adwaita-icon-theme fonts-dejavu-core \
+            xvfb imagemagick xdotool libxkbcommon-x11-dev libx11-xcb-dev
       - name: What the runner has
         run: |
           uname -r; ls -l /dev/udmabuf /dev/dri || true
@@ -45,7 +47,25 @@ jobs:
         env:
           KGX_REQUIRE_DMABUF: '1'
           KGX_PICTURES: /tmp/pictures
+          KGX_REQUIRE_PROGRAMS: '1'
           RUST_BACKTRACE: '1'
+      - name: The desktop in a window, on X11
+        if: always()
+        timeout-minutes: 15
+        run: |
+          node scripts/cargo.ts crates/engine/runtime build -p kgx_compositor --example nested
+          nested="$(find target crates/engine/runtime/target -name nested -path '*examples*' -type f 2>/dev/null | head -1)"
+          export XDG_RUNTIME_DIR="$(mktemp -d)" GSK_RENDERER=cairo
+          cat > /tmp/look.sh <<'END'
+          "$1" gtk4-widget-factory weston-terminal > /tmp/nested.txt 2>&1 &
+          for i in $(seq 1 60); do sleep 1; [ "$(xdotool search --name . 2>/dev/null | wc -l)" -gt 0 ] && break; done
+          sleep 8; import -window root /tmp/pictures/nested-x11.png
+          xdotool mousemove 300 84 mousedown 1 sleep 0.3 mousemove 420 160 sleep 0.3 mousemove 520 200 sleep 0.3 mouseup 1
+          sleep 3; import -window root /tmp/pictures/nested-x11-moved.png
+          kill -0 %1 && echo "it still runs"
+          END
+          xvfb-run -a -s '-screen 0 1280x800x24' bash -e /tmp/look.sh "$nested" || true
+          cat /tmp/nested.txt; ls -l /tmp/pictures
       - if: always()
         uses: actions/upload-artifact@v4
         with:
