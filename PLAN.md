@@ -737,6 +737,25 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
           Record exact commands and unverified platforms. A language's SDK is not complete while
           its guide or examples are missing, stale, placeholder-only or unverified.
 
+## Phase 10 — A desktop shell and compositor (owner, 2026-12-23)
+
+The owner wants to write a desktop shell with KGX, and a distribution on it later: KGX places the
+windows of other programs, runs its own shaders over them, and takes Wayland programs and X11
+programs through XWayland. Design: ADR 0010 (proposed). Order against the phases above: the owner's.
+
+- [~] K10.1 Surfaces fit for windows: each surface of a frame at its own place (done; the test runs in
+  the Linux job), then corners, opacity, transforms, premultiplied alpha and damage of `PaintSurface`.
+- [ ] K10.2 `kgx_compositor` headless: Smithay, `xdg-shell`, shared-memory and dma-buf buffers, one
+      real client on a picture in CI.
+- [ ] K10.3 Nested in a window: keyboard, pointer, focus, popups, moving and resizing windows.
+- [ ] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.
+- [ ] K10.5 Session on real hardware: KMS, libinput, libseat, several screens, scale, direct
+      scanout, hardware pointer, explicit sync. Needs a Linux machine of the owner.
+- [ ] K10.6 XWayland: windows, clipboard, drag and drop, scale.
+- [ ] K10.7 The shell's JavaScript may crash: windows stay, the shell starts again.
+- [ ] K10.8 Lock screen, portal backend, capture with consent, refusals for sandboxed programs.
+- [ ] K10.9 Distribution: base, login screen, services, settings, installer, updates.
+
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 
 The source is public and alpha packages are on the private registry (K0.2, K0.9).
