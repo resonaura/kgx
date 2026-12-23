@@ -89,6 +89,48 @@
     toJSON() { return this.href; }
   }
 
+  // As in Node, a broken escape stays as it is and never throws.
+  const queryUnescape = (value) => {
+    const text = String(value);
+    try { return decodeURIComponent(text); } catch { /* decoded byte by byte below */ }
+    const bytes = [];
+    const source = Buffer.from(text, 'utf8');
+    for (let i = 0; i < source.length; i++) {
+      const hex = source[i] === 37 ? String.fromCharCode(source[i + 1], source[i + 2]) : '';
+      if (/^[0-9a-fA-F]{2}$/.test(hex)) { bytes.push(Number.parseInt(hex, 16)); i += 2; }
+      else bytes.push(source[i]);
+    }
+    return Buffer.from(bytes).toString('utf8');
+  };
+  const queryEscape = (value) => encodeURIComponent(String(value));
+  const queryValue = (value) => (
+    ['string', 'bigint', 'boolean'].includes(typeof value) || Number.isFinite(value) ? value : ''
+  );
+  const querystring = {
+    escape: queryEscape,
+    unescape: queryUnescape,
+    parse(text, sep = '&', eq = '=') {
+      const out = Object.create(null);
+      for (const part of String(text ?? '').split(sep)) {
+        if (!part) continue;
+        const at = part.indexOf(eq);
+        const [key, value] = [at < 0 ? part : part.slice(0, at), at < 0 ? '' : part.slice(at + eq.length)]
+          .map((item) => queryUnescape(item.replace(/\+/g, ' ')));
+        out[key] = key in out ? [out[key], value].flat() : value;
+      }
+      return out;
+    },
+    stringify(record, sep = '&', eq = '=') {
+      return Object.entries(record ?? {})
+        .flatMap(([key, value]) => [value].flat().map((item) => queryEscape(key) + eq + queryEscape(queryValue(item))))
+        .join(sep);
+    },
+  };
+  querystring.decode = querystring.parse;
+  querystring.encode = querystring.stringify;
+  querystring.default = querystring;
+
+  g.__hausQuerystring = querystring;
   g.URL = URL;
   g.URLSearchParams = URLSearchParams;
 })();

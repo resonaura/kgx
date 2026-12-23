@@ -154,6 +154,41 @@ fn node_shims_crypto_zlib_os_and_keyring_work() {
     assert!(d.logs.iter().any(|(_, m)| m == "shims-ok"), "logs: {:?}", d.logs);
 }
 
+/// What ws needs: `querystring` for a login in the address, and a failing `require` of its optional
+/// native peers. A stand-in that masks nothing would garble every frame from 48 bytes on.
+#[test]
+fn modules_that_ws_loads_behave_as_in_node() {
+    let (_tmp, cfg) = win32_headless_config(&[]);
+    let host = LegacyJsHost::new(cfg).expect("host init");
+    let script = r#"
+      (async () => {
+        const same = (got, want) => { if (got !== want) throw new Error(`got ${got}, want ${want}`); };
+        for (const id of ['querystring', 'node:querystring']) {
+          const qs = globalThis.__hausRequire(id);
+          same(qs.unescape('a%20b%C3%A9'), 'a b\u00e9');
+          same(qs.unescape('100%'), '100%');
+          same(qs.unescape('%41%zz'), 'A%zz');
+          same(JSON.stringify(qs.parse('a=1&b=x+y&a=2&c')), '{"a":["1","2"],"b":"x y","c":""}');
+          same(qs.stringify({ a: [1, 2], b: 'x y', c: null }), 'a=1&a=2&b=x%20y&c=');
+        }
+        for (const id of ['bufferutil', 'utf-8-validate']) {
+          let failed = false;
+          try { globalThis.__hausRequire(id); } catch { failed = true; }
+          same(failed, true);
+        }
+        console.log('ws-modules-ok');
+        process.exit(0);
+      })();
+    "#;
+    host.eval_bundle(script).expect("eval ws modules test");
+    let code = host.run_until_exit().expect("run ws modules test");
+    let diag = host.diagnostics();
+    let d = diag.lock().unwrap();
+    assert!(d.uncaught_errors.is_empty(), "uncaught: {:?}", d.uncaught_errors);
+    assert_eq!(code, 0);
+    assert!(d.logs.iter().any(|(_, m)| m == "ws-modules-ok"), "logs: {:?}", d.logs);
+}
+
 #[test]
 fn real_bundle_check_native_passes() {
     let bundle = load_real_bundle();
