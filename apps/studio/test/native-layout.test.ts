@@ -108,7 +108,7 @@ describe('Studio native Preview layout & scrolling', () => {
   );
 
   it.skipIf(!native)(
-    'renders the entire StudioShell (Toolbar, NavigationSplitView, bottom settings) in native/WASM and fires renderer switch back to DOM',
+    'renders the entire StudioShell (Toolbar, NavigationSplitView, inspector) in native/WASM and fires renderer switch back to DOM',
     () => {
       let switchedTo: string | null = null;
       function NativeStudioHarness() {
@@ -166,13 +166,16 @@ describe('Studio native Preview layout & scrolling', () => {
         expect(searchBounds.y).toBeLessThan(65);
         expect(searchBounds.x).toBeLessThan(250);
 
-        const bottomEl = root.renderer.findByText('High contrast')!;
+        const settingEl = root.renderer.findByText('High contrast')!;
         const switcherEl = root.renderer.findByText('KazumiGX · WASM')!;
-        const bottomBounds = root.renderer.getElementBounds(bottomEl.id)!;
+        const settingBounds = root.renderer.getElementBounds(settingEl.id)!;
         const switcherBounds = root.renderer.getElementBounds(switcherEl.id)!;
         expect(switcherBounds.y).toBeLessThan(65);
-        expect(switcherBounds.x).toBeGreaterThan(600);
-        expect(bottomBounds.y).toBeGreaterThan(switcherBounds.y + 400);
+        // At the end of the preview, between the sidebar (256) and the inspector (300 of 1100).
+        expect(switcherBounds.x).toBeGreaterThan((256 + 800) / 2);
+        expect(switcherBounds.x + switcherBounds.width).toBeLessThan(800);
+        expect(settingBounds.x).toBeGreaterThan(800);
+        expect(settingBounds.y).toBeGreaterThan(switcherBounds.y);
 
         // Scrolling the sidebar list leaves the pinned search input fixed at the top
         root.renderer.nativeSimulateScrollWheel(100, 300, 0, -240);
