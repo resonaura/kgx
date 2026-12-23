@@ -6,6 +6,7 @@ export default defineConfig({
     testTimeout: 15_000,
     include: [
       'packages/*/*/test/**/*.test.{ts,tsx}',
+      'examples/*/test/**/*.test.{ts,tsx}',
       'tooling/*/*.test.ts',
       'apps/*/test/**/*.test.{ts,tsx}',
     ],

@@ -1,0 +1,139 @@
+[
+  {
+    "now": 1800000000000,
+    "timer": {
+      "id": "tea",
+      "name": "Tea",
+      "length": 240000,
+      "left": 240000
+    },
+    "phase": "ready",
+    "words": "Ready, 4:00",
+    "next": {
+      "id": "tea",
+      "want": "run"
+    }
+  },
+  {
+    "now": 1800000000000,
+    "timer": {
+      "id": "pasta",
+      "name": "Pasta",
+      "length": 660000,
+      "left": 660000
+    },
+    "phase": "ready",
+    "words": "Ready, 11:00",
+    "next": {
+      "id": "pasta",
+      "want": "run"
+    }
+  },
+  {
+    "now": 1800000000000,
+    "timer": {
+      "id": "bread",
+      "name": "Bread",
+      "length": 2700000,
+      "left": 2700000
+    },
+    "phase": "ready",
+    "words": "Ready, 45:00",
+    "next": {
+      "id": "bread",
+      "want": "run"
+    }
+  },
+  {
+    "now": 1800000000000,
+    "timer": {
+      "id": "eggs",
+      "name": "Eggs",
+      "length": 420000,
+      "left": 420000
+    },
+    "phase": "ready",
+    "words": "Ready, 7:00",
+    "next": {
+      "id": "eggs",
+      "want": "run"
+    }
+  },
+  {
+    "now": 1800000000000,
+    "timer": {
+      "id": "tea",
+      "name": "Tea",
+      "length": 240000,
+      "left": 240000,
+      "endsAt": 1800000175000
+    },
+    "phase": "running",
+    "words": "Running, 2:55",
+    "next": {
+      "id": "tea",
+      "want": "pause"
+    }
+  },
+  {
+    "now": 1800000000000,
+    "timer": {
+      "id": "tea",
+      "name": "Tea",
+      "length": 240000,
+      "left": 61000
+    },
+    "phase": "paused",
+    "words": "Paused, 1:01",
+    "next": {
+      "id": "tea",
+      "want": "run"
+    }
+  },
+  {
+    "now": 1800000000000,
+    "timer": {
+      "id": "tea",
+      "name": "Tea",
+      "length": 240000,
+      "left": 500
+    },
+    "phase": "paused",
+    "words": "Paused, 0:01",
+    "next": {
+      "id": "tea",
+      "want": "run"
+    }
+  },
+  {
+    "now": 1800000000000,
+    "timer": {
+      "id": "tea",
+      "name": "Tea",
+      "length": 240000,
+      "left": 240000,
+      "endsAt": 1799999999999
+    },
+    "phase": "done",
+    "words": "Done",
+    "next": {
+      "id": "tea",
+      "want": "reset"
+    }
+  },
+  {
+    "now": 1800000000000,
+    "timer": {
+      "id": "tea",
+      "name": "Tea",
+      "length": 5400000,
+      "left": 5400000
+    },
+    "phase": "ready",
+    "words": "Ready, 1:30:00",
+    "next": {
+      "id": "tea",
+      "want": "run"
+    }
+  }
+]
