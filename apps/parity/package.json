@@ -31,6 +31,7 @@
     "react-native": "0.88.1",
     "react-native-svg": "15.16.0",
     "typescript": "^7.0.2",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "yoga-layout": "3.2.1"
   }
 }

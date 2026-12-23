@@ -97,7 +97,9 @@ export function splitScrollContainerStyles(
 
   const frameLayout: UiStyleSpec['layout'] = {
     display: layout.display === 'inline-flex' ? 'inline-flex' : 'flex',
-    direction: 'column',
+    // The viewport grows along the frame, so that is the side it scrolls to. In a column a rail
+    // would ask for height, and on a phone it gets all that the page around it has.
+    direction: axes.horizontal && !axes.vertical ? 'row' : 'column',
     alignItems: 'stretch',
     ...(layout.alignSelf ? { alignSelf: layout.alignSelf } : {}),
     ...(layout.margin ? { margin: layout.margin } : {}),
