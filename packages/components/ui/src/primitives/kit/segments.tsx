@@ -270,7 +270,8 @@ export function SegmentsEngine<T extends string = string>({
             direction: hasIcons ? 'column' : 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            width: pct(100),
+            // It fills its place by growing. A share of a place that is as wide as its words would be
+            // a share of the whole bar on a phone, and every choice would push out the next.
             minWidth: px(floating ? 0 : segmented ? 64 : hasIcons ? 72 : 76),
             height: px(itemHeight),
             padding: insets(0, segmented ? controlDim.padX : floating ? 3 : 16),
