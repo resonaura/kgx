@@ -256,6 +256,11 @@ describe('layout policies', () => {
       horizontal: 12,
       vertical: 0,
     });
+    // Android asks for 48 where iOS is content with 44.
+    expect(hitOutset({ width: 20, height: 60 }, { input: touch }, 48)).toEqual({
+      horizontal: 14,
+      vertical: 0,
+    });
   });
 
   it('keeps every row corner inside a round screen', () => {

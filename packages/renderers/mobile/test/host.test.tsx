@@ -254,6 +254,36 @@ describe('the React Native host', () => {
     expect(find('#lamp').getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('shows and reports what a pointer rests on, and nothing on a control that is off', () => {
+    const over = vi.fn<() => void>();
+    const left = vi.fn<() => void>();
+    const lamp = (disabled: boolean) =>
+      host.renderPressable(
+        {
+          id: 'lamp',
+          disabled,
+          onPointerEnter: over,
+          onPointerLeave: left,
+          style: { opacity: 0.9, states: { hover: { opacity: 0.5 } } },
+          children: 'on',
+        },
+        context,
+      );
+    const opacity = () => getComputedStyle(find('#lamp')).opacity;
+    const point = (type: 'pointerover' | 'pointerout') =>
+      act(() => void find('#lamp').dispatchEvent(new PointerEvent(type, { bubbles: true })));
+    show(lamp(false));
+    point('pointerover');
+    expect(over).toHaveBeenCalledTimes(1);
+    expect(opacity()).toBe('0.5');
+    show(lamp(true));
+    expect(opacity()).toBe('0.9');
+    show(lamp(false));
+    point('pointerout');
+    expect(left).toHaveBeenCalledTimes(1);
+    expect(opacity()).toBe('0.9');
+  });
+
   it('keeps handing out its elements when a caller writes its ref anew each time', () => {
     let button: unknown;
     let field: unknown;

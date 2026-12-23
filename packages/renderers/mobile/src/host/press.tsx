@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import { hitOutset, type InputCapabilities } from '@kgx/ir';
 import {
   assignRef,
@@ -18,6 +18,8 @@ import { isRow, TextScope, useControlShrink, ViewChildren } from './text.js';
 
 const DOUBLE_PRESS_MS = 300;
 const TOUCH: InputCapabilities = { available: ['touch'], active: 'touch', hover: false };
+/** Android and Horizon OS ask for 48 dp, a little more than a finger needs on iOS. */
+const LEAST_TARGET = Platform.OS === 'android' ? 48 : 0;
 
 interface NativeKeyEvent {
   readonly nativeEvent: {
@@ -60,6 +62,9 @@ export function NativePressable({
   const { style, disabled, onDoublePress, onSecondaryPress } = props;
   const [size, setSize] = useState<{ readonly width: number; readonly height: number }>();
   const [focused, setFocused] = useState(false);
+  // React Native's own `Pressable` tells its style about a press and never about a hover.
+  const [over, setOver] = useState(false);
+  const hovered = over && !disabled;
   const lastPress = useRef(0);
 
   const surface = useSurfaceContext(context);
@@ -85,7 +90,7 @@ export function NativePressable({
   };
   const press = useBubble(activate, props.stopPropagation) ?? activate;
   // Small controls keep their painted size and answer to a finger beside them.
-  const outset = size ? hitOutset(size, { input: TOUCH }) : undefined;
+  const outset = size ? hitOutset(size, { input: TOUCH }, LEAST_TARGET) : undefined;
 
   return (
     <Pressable
@@ -114,8 +119,15 @@ export function NativePressable({
       onLongPress={onSecondaryPress ? () => onSecondaryPress() : undefined}
       onPressIn={props.onPointerDown}
       onPressOut={props.onPointerUp}
-      onHoverIn={props.onPointerEnter}
-      onHoverOut={props.onPointerLeave}
+      // Not `onHoverIn`, which React Native leaves out on iOS and Android.
+      onPointerEnter={() => {
+        setOver(true);
+        props.onPointerEnter?.();
+      }}
+      onPointerLeave={() => {
+        setOver(false);
+        props.onPointerLeave?.();
+      }}
       onKeyDown={props.onKeyDown ? (event) => props.onKeyDown?.(toHostKeyEvent(event)) : undefined}
       onKeyUp={props.onKeyUp ? (event) => props.onKeyUp?.(toHostKeyEvent(event)) : undefined}
       {...(props.preferredFocus ? { hasTVPreferredFocus: true } : {})}
@@ -135,11 +147,11 @@ export function NativePressable({
             }
           : undefined
       }
-      style={({ pressed, hovered }: { readonly pressed: boolean; readonly hovered?: boolean }) =>
+      style={({ pressed }) =>
         splitInherited({
           ...resting,
           ...shrink,
-          ...(hovered && !disabled ? stateStyle(states?.hover, surface) : {}),
+          ...(hovered ? stateStyle(states?.hover, surface) : {}),
           ...(focused && !disabled ? stateStyle(states?.focus, surface) : {}),
           ...(pressed && !disabled ? stateStyle(states?.pressed, surface) : {}),
           ...(props.ariaSelected ? stateStyle(states?.selected, surface) : {}),
@@ -147,13 +159,13 @@ export function NativePressable({
         }).box
       }
     >
-      {({ pressed, hovered }: { readonly pressed: boolean; readonly hovered?: boolean }) => (
+      {({ pressed }) => (
         <TextScope
           row={isRow(resting)}
           style={
             splitInherited({
               ...resting,
-              ...(hovered && !disabled ? stateStyle(states?.hover, surface) : {}),
+              ...(hovered ? stateStyle(states?.hover, surface) : {}),
               ...(pressed && !disabled ? stateStyle(states?.pressed, surface) : {}),
               ...(props.ariaSelected ? stateStyle(states?.selected, surface) : {}),
               ...(disabled ? stateStyle(states?.disabled, surface) : {}),

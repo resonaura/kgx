@@ -137,12 +137,16 @@ export function minimumTarget(environment: Pick<AdaptiveEnvironment, 'input'>): 
   return Math.max(TARGET[active], ...available.map((method) => TARGET[method]));
 }
 
-/** How far a control's hit area reaches past what it paints, on every side. */
+/**
+ * How far a control's hit area reaches past what it paints, on every side. A platform that asks for
+ * more than its input does says so with `least`.
+ */
 export function hitOutset(
   painted: { readonly width: number; readonly height: number },
   environment: Pick<AdaptiveEnvironment, 'input'>,
+  least = 0,
 ): { readonly horizontal: number; readonly vertical: number } {
-  const target = minimumTarget(environment);
+  const target = Math.max(least, minimumTarget(environment));
   return {
     horizontal: Math.max(0, (target - painted.width) / 2),
     vertical: Math.max(0, (target - painted.height) / 2),
