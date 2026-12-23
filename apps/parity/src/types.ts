@@ -80,3 +80,12 @@ export interface Result {
   readonly difference?: Difference;
   readonly error?: string;
 }
+
+/** What a run drew, beside its results, so that the runs of several machines add up to one. */
+export interface Drawn {
+  /** Which part of how many this is. */
+  readonly part: readonly [number, number];
+  readonly components: readonly string[];
+  /** Surfaces with two outlines. */
+  readonly doubled: readonly string[];
+}

@@ -2,7 +2,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { ENGINE_LIMITS, LIMITS, passes } from './compare.ts';
-import type { Difference, Known, Result } from './types.ts';
+import type { Difference, Drawn, Known, Result } from './types.ts';
 
 /** A name for files and for `known.json`. */
 export const sceneName = ({
@@ -51,7 +51,7 @@ const describe = ({ pixels, height, text, semantics }: Difference) =>
 export function report(
   results: readonly Result[],
   known: Readonly<Record<string, Known>>,
-  file?: string,
+  write?: { readonly file: string; readonly drawn: Drawn },
   atRest: Readonly<Record<string, Known>> = {},
 ): Outcome {
   const next: Record<string, Known> = {};
@@ -89,6 +89,10 @@ export function report(
   lines.push(
     `${summary.scenes} scenes: ${same} the same, ${summary.different} differ, ${broken} broken`,
   );
-  if (file) writeFileSync(file, `${JSON.stringify({ summary, results }, null, 1)}\n`);
+  if (write)
+    writeFileSync(
+      write.file,
+      `${JSON.stringify({ summary, drawn: write.drawn, results }, null, 1)}\n`,
+    );
   return { failed, summary, lines, next };
 }

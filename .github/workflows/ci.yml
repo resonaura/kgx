@@ -16,6 +16,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # A clean checkout uses neither, and they are most of what a cache of `target` weighs.
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+
 jobs:
   wasm:
     name: Engine WASM bundle
@@ -81,10 +86,14 @@ jobs:
       - run: pnpm --filter @kgx/shaders compile:check
       - run: node tooling/themes/export.ts --check
 
-  parity:
+  pictures:
     needs: wasm
-    name: React Native views and the engine compared with the browser
+    name: React Native views and the engine compared with the browser (${{ matrix.part }}/5)
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
@@ -100,13 +109,14 @@ jobs:
       - run: pnpm build
       # Chrome is part of the image. Its version is in the log, since it draws the pictures.
       - run: google-chrome --version
-      - run: pnpm parity
+      - run: pnpm parity --part ${{ matrix.part }}/5
         env:
           CHROME_PATH: /usr/bin/google-chrome
       - uses: actions/upload-artifact@v7.0.2
-        if: failure()
+        # The job `parity` takes the reports of all parts as one run.
+        if: always()
         with:
-          name: parity
+          name: pictures-${{ matrix.part }}
           include-hidden-files: true
           path: |
             .cache/parity/*.png
@@ -116,12 +126,12 @@ jobs:
 
   conditions:
     needs: wasm
-    name: The same with contrast, focus, press, large type and right to left (${{ matrix.part }}/6)
+    name: The same with contrast, focus, press, large type and right to left (${{ matrix.part }}/9)
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
@@ -137,11 +147,11 @@ jobs:
       - run: pnpm build
       # Chrome is part of the image. Its version is in the log, since it draws the pictures.
       - run: google-chrome --version
-      - run: pnpm parity --conditions --part ${{ matrix.part }}/6
+      - run: pnpm parity --conditions --part ${{ matrix.part }}/9
         env:
           CHROME_PATH: /usr/bin/google-chrome
       - uses: actions/upload-artifact@v7.0.2
-        # `pnpm parity --conditions --merge <folder> --record` takes the reports of all parts.
+        # So does `pnpm parity --conditions --merge <folder> --record` on a desk.
         if: always()
         with:
           name: conditions-${{ matrix.part }}
@@ -151,6 +161,29 @@ jobs:
             .cache/parity/*.txt
             .cache/parity/report.json
           retention-days: 7
+
+  parity:
+    needs: [pictures, conditions]
+    name: Every component is on a picture, and every picture was compared
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: pictures-*
+          path: ${{ runner.temp }}/pictures
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: conditions-*
+          path: ${{ runner.temp }}/conditions
+      - run: pnpm parity --merge "$RUNNER_TEMP/pictures"
+      - run: pnpm parity --conditions --merge "$RUNNER_TEMP/conditions"
 
   rust-and-legacy:
     needs: wasm
@@ -175,15 +208,16 @@ jobs:
         run: |
           channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
           rustup toolchain install "$channel" --profile minimal
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: cache
         with:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: rust-ci-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'crates/**/Cargo.lock') }}
-          restore-keys: rust-ci-${{ runner.os }}-
+          key: rust-ci2-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'crates/**/Cargo.lock') }}
+          restore-keys: rust-ci2-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -214,10 +248,20 @@ jobs:
           dbus-run-session -- env KGX_DBUS_TEST=1 \
             pnpm exec vitest run packages/platform/desktop/test/dbus/session.test.ts | tee dbus-test.log
           sed 's/\x1b\[[0-9;]*m//g' dbus-test.log | grep -Eq 'Tests +1 passed'
+      # The space for caches is shared. A copy for each branch would push out the ones of main.
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
-  engine-and-templates:
+  engine:
     needs: wasm
-    name: Unit and engine JS tests, and workspace templates (macOS)
+    name: Unit and engine JS tests (macOS)
     # As in release.yml. Jobs for macos-latest waited for a runner until they were dropped.
     runs-on: macos-15
     steps:
@@ -232,15 +276,16 @@ jobs:
         run: |
           channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
           rustup toolchain install "$channel" --profile minimal
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: cache
         with:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: engine-ci-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'crates/**/Cargo.lock') }}
-          restore-keys: engine-ci-${{ runner.os }}-
+          key: engine-ci2-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'crates/**/Cargo.lock') }}
+          restore-keys: engine-ci2-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -269,5 +314,53 @@ jobs:
           pnpm --filter @kgx/runtime check:stdio
           pnpm --filter @kgx/runtime check:conformance
           pnpm --filter @kgx/runtime check:charts
+      # The space for caches is shared. A copy for each branch would push out the ones of main.
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  templates:
+    needs: wasm
+    name: Workspace create templates (macOS)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+      - name: Rust toolchain
+        run: |
+          channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
+          rustup toolchain install "$channel" --profile minimal
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: engine-ci2-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'crates/**/Cargo.lock') }}
+          restore-keys: engine-ci2-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: wasm
+          path: crates/engine/packages/native/wasm
+      - run: pnpm build
+      - name: Build native engine test addon
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: |
+          pnpm --filter @kgx/native run build
+          node tooling/native/linkedit.ts crates/engine/packages/native/*.node
       - name: Check workspace create templates
         run: pnpm templates:check --workspace
