@@ -27,6 +27,8 @@ test-support = [
     "proptest",
 ]
 bench-support = ["profiler", "dep:criterion"]
+# Pictures of the window as an app draws it, without the rest of `test-support`.
+screenshots = []
 # Preserve the published feature name while consumers migrate to `bench-support`.
 bench = ["bench-support"]
 inspector = ["kgx_macros/inspector"]

@@ -14,6 +14,7 @@ path = "src/kgx_windows.rs"
 [features]
 default = ["kgx/default"]
 test-support = ["kgx/test-support"]
+screenshots = ["kgx/screenshots"]
 screen-capture = ["kgx/screen-capture", "scap"]
 
 [dependencies]

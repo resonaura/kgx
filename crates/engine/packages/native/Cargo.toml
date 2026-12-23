@@ -101,7 +101,7 @@ windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_HiDpi"] 
 [features]
 # test-support is default so published binaries include TestKazumiGXRenderer,
 # letting users write GPU-backed tests for their apps.
-default = ["napi-binding", "windows-modern", "syntect-onig", "default-net", "test-support"]
+default = ["napi-binding", "windows-modern", "syntect-onig", "default-net", "screenshots", "test-support"]
 napi-binding = ["dep:napi", "dep:napi-derive"]
 reqwest-client = ["dep:reqwest_client"]
 embedded-host = ["syntect-fancy"]
@@ -111,6 +111,7 @@ windows-legacy-win95 = ["kgx_platform/windows-legacy-win95"]
 syntect-onig = ["syntect/regex-onig", "two-face/syntect-onig"]
 syntect-fancy = ["syntect/regex-fancy", "two-face/syntect-fancy"]
 default-net = ["reqwest-client", "reqwest_client/platform-verifier", "reqwest_client/rustls-tls-native-roots", "reqwest_client/http2"]
+screenshots = ["kgx/screenshots", "kgx_platform/screenshots"]
 test-support = ["kgx/test-support", "kgx_platform/test-support", "kgx_macos/test-support", "kgx_macos/font-kit"]
 
 [build-dependencies]

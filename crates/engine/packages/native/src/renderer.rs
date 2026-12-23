@@ -56,7 +56,7 @@ use crate::theme::Theme;
 
 #[cfg(all(
     feature = "napi-binding",
-    feature = "test-support",
+    feature = "screenshots",
     any(target_os = "macos", target_os = "windows")
 ))]
 mod capture;
@@ -534,7 +534,7 @@ pub(crate) enum UiCommand {
         input: KeyInput,
         response: SyncSender<std::result::Result<(), String>>,
     },
-    #[cfg(all(target_os = "windows", feature = "test-support"))]
+    #[cfg(all(target_os = "windows", feature = "screenshots"))]
     CaptureScreenshot {
         path: String,
         response: SyncSender<std::result::Result<(), String>>,
@@ -941,7 +941,7 @@ pub(crate) async fn run_ui_commands(
                     .ok();
                 result
             }
-            #[cfg(all(target_os = "windows", feature = "test-support"))]
+            #[cfg(all(target_os = "windows", feature = "screenshots"))]
             UiCommand::CaptureScreenshot { path, response } => {
                 let error_response = response.clone();
                 let result = kgx::AnyWindowHandle::from(window).update(cx, move |_, window, cx| {
@@ -3259,13 +3259,13 @@ impl KazumiGXRenderer {
 
     #[napi]
     pub fn capture_screenshot(&self, path: String) -> Result<()> {
-        #[cfg(all(target_os = "macos", feature = "test-support"))]
+        #[cfg(all(target_os = "macos", feature = "screenshots"))]
         {
             return self.update_window_without_view(move |window, cx| capture::save(window, cx, &path))?
                 .map_err(Error::from_reason);
         }
 
-        #[cfg(all(target_os = "windows", feature = "test-support"))]
+        #[cfg(all(target_os = "windows", feature = "screenshots"))]
         {
             let (response, receiver) = sync_channel(1);
             self.send_ui_command(UiCommand::CaptureScreenshot { path, response })?;
@@ -3273,13 +3273,13 @@ impl KazumiGXRenderer {
         }
 
         #[cfg(not(all(
-            feature = "test-support",
+            feature = "screenshots",
             any(target_os = "macos", target_os = "windows")
         )))]
         {
             let _ = path;
             Err(Error::from_reason(
-                "captureScreenshot needs a test-support build on macOS or Windows",
+                "captureScreenshot needs macOS or Windows, and an engine built with `screenshots`",
             ))
         }
     }

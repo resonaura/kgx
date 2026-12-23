@@ -28,7 +28,7 @@ concurrency:
 env:
   REGISTRY: https://npm.rsnra.com/
   RUST_TOOLCHAIN: '1.97.1'
-  NATIVE_FEATURES: napi-binding,windows-modern,syntect-onig,default-net
+  NATIVE_FEATURES: napi-binding,windows-modern,syntect-onig,default-net,screenshots
 
 jobs:
   native:
