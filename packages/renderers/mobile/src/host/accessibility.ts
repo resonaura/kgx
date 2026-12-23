@@ -201,3 +201,6 @@ export function pressableAccessibility(props: HostPressableProps): ViewProps {
 function isCurrent(current: HostPressableProps['ariaCurrent']): boolean | undefined {
   return current === undefined ? undefined : current !== false;
 }
+
+/** Whether a keyboard or a remote stops at it. A phone knows one name for this, a browser the other. */
+export const reachable = (is: boolean) => ({ focusable: is, tabIndex: is ? 0 : -1 }) as const;

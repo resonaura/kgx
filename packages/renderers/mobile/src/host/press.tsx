@@ -9,7 +9,7 @@ import {
   type HostPressableProps,
   type RenderContext,
 } from '@kgx/host';
-import { pressableAccessibility } from './accessibility.js';
+import { pressableAccessibility, reachable } from './accessibility.js';
 import { NativeBackdrop, useSurfaceContext } from './backdrop.js';
 import { PressBubble, useBubble } from '@kgx/host';
 import { RoomScope, useKeepsWidth } from './layout/room.js';
@@ -93,7 +93,7 @@ export function NativePressable({
       nativeID={props.id}
       testID={props.dataKind}
       disabled={disabled}
-      focusable={!disabled && props.tabIndex !== -1}
+      {...reachable(!disabled && props.tabIndex !== -1)}
       hitSlop={
         outset && {
           top: outset.vertical,

@@ -30,19 +30,19 @@ import {
   mergeMotionLayerIntoStyle,
   type HostBoxProps,
   type HostScrollEvent,
-  type HostSurfacePointerEvent,
   type RenderContext,
 } from '@kgx/host';
-import { boxAccessibility } from './accessibility.js';
+import { boxAccessibility, reachable } from './accessibility.js';
 import { BackdropSource, NativeBackdrop, useSurfaceContext } from './backdrop.js';
 import { useBounds } from './layout/bounds.js';
 import { PressBubble, useBubble } from '@kgx/host';
 import { wordsOf } from './labels.js';
 import { PeriodicMotionBox, useImperativeMotion, type AnimatedViewStyle } from './motion.js';
+import { useSurfacePointer } from './pointer.js';
 import { toHostKeyEvent } from './press.js';
 import { RoomScope, useKeepsWidth, useRoom } from './layout/room.js';
 import { NativeScrollView } from './scroll.js';
-import { ScrollSurfaceContext, useSticky } from './layout/sticky.js';
+import { useSticky } from './layout/sticky.js';
 import { gridTracks, nativeStyle, splitInherited } from './style.js';
 import { isRow, TextScope, useKeepsContent, useShrink, ViewChildren } from './text.js';
 import { useTransition } from './transition.js';
@@ -87,76 +87,6 @@ function useLayoutTransition(token: string | undefined, reducedMotion: boolean):
     }
     previous.current = token;
   }, [reducedMotion, token]);
-}
-
-/** A surface that follows a finger: a touch belongs to it until the finger lifts. */
-function useSurfacePointer(props: HostBoxProps): {
-  readonly handlers: ViewProps;
-  readonly onLayout: ViewProps['onLayout'];
-} {
-  const node = useRef({ left: 0, top: 0, width: 0, height: 0 });
-  const captured = useRef(false);
-  const surface = useContext(ScrollSurfaceContext);
-  // A row of choices that scrolls sideways gives the drag to the scroller and keeps the tap.
-  const yields = () => surface?.horizontal === true && surface.canPan();
-  const tracks = Boolean(
-    props.onPointerDownEvent ||
-    props.onPointerMoveEvent ||
-    props.onPointerUpEvent ||
-    props.onPointerCancel,
-  );
-  const { onLayout } = props;
-  const measure =
-    tracks || onLayout
-      ? (event: LayoutChangeEvent) => {
-          const { width, height } = event.nativeEvent.layout;
-          node.current = { ...node.current, width, height };
-          onLayout?.({ width, height });
-        }
-      : undefined;
-  if (!tracks) return { handlers: {}, onLayout: measure };
-
-  const toEvent = (event: GestureResponderEvent): HostSurfacePointerEvent => ({
-    pointerId: Number(event.nativeEvent.identifier) || 1,
-    pointerType: 'touch',
-    button: 0,
-    buttons: 1,
-    clientX: event.nativeEvent.pageX,
-    clientY: event.nativeEvent.pageY,
-    rect: node.current,
-    setPointerCapture: () => {
-      captured.current = true;
-    },
-    hasPointerCapture: () => captured.current,
-    releasePointerCapture: () => {
-      captured.current = false;
-    },
-  });
-  return {
-    onLayout: measure,
-    handlers: {
-      onStartShouldSetResponder: () => true,
-      onMoveShouldSetResponder: () => !yields(),
-      onResponderTerminationRequest: yields,
-      onResponderGrant: (event) => {
-        captured.current = true;
-        // Page coordinates stay right while the finger crosses children of the surface.
-        const { pageX, pageY, locationX, locationY } = event.nativeEvent;
-        node.current = { ...node.current, left: pageX - locationX, top: pageY - locationY };
-        props.onPointerDown?.();
-        props.onPointerDownEvent?.(toEvent(event));
-      },
-      onResponderMove: (event) => props.onPointerMoveEvent?.(toEvent(event)),
-      onResponderRelease: (event) => {
-        props.onPointerUpEvent?.(toEvent(event));
-        captured.current = false;
-      },
-      onResponderTerminate: () => {
-        captured.current = false;
-        props.onPointerCancel?.();
-      },
-    },
-  };
 }
 
 /** Rows of equal columns. React Native has no grid layout, so the tracks are computed. */
@@ -246,6 +176,7 @@ function BoxView({
     ...pointer.handlers,
     ref: ((node: HostInstance | null) => {
       sticky.attach(node);
+      pointer.attach(node);
       bounds.attach(node);
       assignRef(boxRef, node);
     }) as Ref<HostInstance>,
@@ -260,7 +191,7 @@ function BoxView({
           }
         : pointer.onLayout,
     ...keyListener(onKeyDown),
-    ...(props.tabIndex === undefined ? {} : { focusable: props.tabIndex >= 0 }),
+    ...(props.tabIndex === undefined ? {} : reachable(props.tabIndex >= 0)),
   };
   const hidden = props.hidden ? ({ display: 'none' } as const) : undefined;
   const inert = props.inert || props.disabled ? ({ pointerEvents: 'none' } as const) : undefined;
@@ -289,15 +220,17 @@ function BoxView({
       </RoomScope>
     </PressBubble.Provider>
   );
+  const named = Boolean(shared.role ?? props.ariaLabel);
   const presses =
     Boolean(onPress || onSecondaryPress) && Object.keys(pointer.handlers).length === 0;
   return presses ? (
     <PressSurface
       moves={moves.current}
-      {...shared}
       // A box that hears presses is often around the button they are for. Without a role or a name
-      // of its own it is not one more button for a screen reader, as in a browser.
-      accessible={Boolean(shared.role ?? props.ariaLabel)}
+      // of its own it is not one more button for a screen reader or a keyboard, as in a browser.
+      {...reachable(named)}
+      {...shared}
+      accessible={named}
       disabled={props.disabled}
       onPress={onPress && (bubble ?? onPress)}
       onLongPress={
