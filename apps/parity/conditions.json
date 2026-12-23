@@ -1,0 +1,380 @@
+{
+  "forms-controls-CellSwitch.mobile.390.dark.rtl": {
+    "pixels": 0.0006,
+    "height": 0,
+    "text": 3.2,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "dates-colors-ColorSlider.native.390.dark.pressed": {
+    "pixels": 0.0022,
+    "height": 0,
+    "text": 999,
+    "semantics": 0,
+    "reason": "The engine lays the control out in whole pixels of the screen, so the same press is on a colour one step away."
+  },
+  "dates-colors-ColorSlider.native.900.light.pressed": {
+    "pixels": 0.0008,
+    "height": 0,
+    "text": 999,
+    "semantics": 0,
+    "reason": "The engine lays the control out in whole pixels of the screen, so the same press is on a colour one step away."
+  },
+  "nav-overlays-Accordion.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3.1,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "parts-overlays-Tooltip-and-HoverCard.mobile.390.dark.focus": {
+    "pixels": 0.0064,
+    "height": 0,
+    "text": 2,
+    "semantics": 0,
+    "reason": "An open layer is a window of its own on a phone, and React Native Web keeps the focus in it. In a browser the button takes it."
+  },
+  "parts-overlays-Tooltip-and-HoverCard.mobile.390.dark.pressed": {
+    "pixels": 0.0042,
+    "height": 0,
+    "text": 999,
+    "semantics": 1,
+    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
+  },
+  "parts-overlays-Tooltip-and-HoverCard.mobile.900.light.focus": {
+    "pixels": 0.0027,
+    "height": 0,
+    "text": 2,
+    "semantics": 0,
+    "reason": "An open layer is a window of its own on a phone, and React Native Web keeps the focus in it. In a browser the button takes it."
+  },
+  "parts-overlays-Tooltip-and-HoverCard.mobile.900.light.pressed": {
+    "pixels": 0.0001,
+    "height": 0,
+    "text": 999,
+    "semantics": 1,
+    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
+  },
+  "forms-controls-RadioButtonGroup.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 2.8,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "dates-colors-ColorArea.native.390.dark.pressed": {
+    "pixels": 0.0011,
+    "height": 0,
+    "text": 999,
+    "semantics": 0,
+    "reason": "The engine lays the control out in whole pixels of the screen, so the same press is on a colour one step away."
+  },
+  "dates-colors-ColorArea.native.900.light.pressed": {
+    "pixels": 0.0004,
+    "height": 0,
+    "text": 999,
+    "semantics": 0,
+    "reason": "The engine lays the control out in whole pixels of the screen, so the same press is on a colour one step away."
+  },
+  "nav-overlays-ComboBox.mobile.390.dark.focus": {
+    "pixels": 0.0837,
+    "height": 2,
+    "text": 0,
+    "semantics": 1,
+    "reason": "The first thing that takes the focus is another one: on a phone the field is a button that opens the list with a field of its own."
+  },
+  "nav-overlays-ComboBox.mobile.900.light.focus": {
+    "pixels": 0.0781,
+    "height": 2,
+    "text": 0,
+    "semantics": 1,
+    "reason": "The first thing that takes the focus is another one: on a phone the field is a button that opens the list with a field of its own."
+  },
+  "ai-components-ChatConversation.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3.2,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "ai-components-Reasoning.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "display-feedback-ScrollShadow.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3.1,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "display-feedback-PressableFeedback.native.390.dark.pressed": {
+    "pixels": 0.0398,
+    "height": 0.2,
+    "text": 1.1,
+    "semantics": 0,
+    "reason": "A fault of the engine: a child with a painted background keeps the mouse from the wrapper around it, so the wrapper does not shrink."
+  },
+  "display-feedback-PressableFeedback.native.900.light.pressed": {
+    "pixels": 0.0323,
+    "height": 0.2,
+    "text": 6.2,
+    "semantics": 0,
+    "reason": "A fault of the engine: a child with a painted background keeps the mouse from the wrapper around it, so the wrapper does not shrink."
+  },
+  "nav-overlays-Autocomplete.mobile.390.dark.focus": {
+    "pixels": 0.0146,
+    "height": 0,
+    "text": 999,
+    "semantics": 3,
+    "reason": "The first thing that takes the focus is another one: on a phone the field is a button that opens the list with a field of its own."
+  },
+  "nav-overlays-Autocomplete.mobile.900.light.focus": {
+    "pixels": 0.0061,
+    "height": 0,
+    "text": 999,
+    "semantics": 3,
+    "reason": "The first thing that takes the focus is another one: on a phone the field is a button that opens the list with a field of its own."
+  },
+  "nav-overlays-Tooltip.mobile.390.dark.pressed": {
+    "pixels": 0.0077,
+    "height": 0,
+    "text": 999,
+    "semantics": 1,
+    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
+  },
+  "nav-overlays-Tooltip.native.390.dark.pressed": {
+    "pixels": 0.0335,
+    "height": 0,
+    "text": 999,
+    "semantics": 0,
+    "reason": "A fault of the engine: a child with a painted background keeps the mouse from the wrapper around it, so the hint does not show."
+  },
+  "nav-overlays-Tooltip.mobile.900.light.pressed": {
+    "pixels": 0,
+    "height": 0,
+    "text": 999,
+    "semantics": 1,
+    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
+  },
+  "nav-overlays-Tooltip.native.900.light.pressed": {
+    "pixels": 0.0036,
+    "height": 0,
+    "text": 999,
+    "semantics": 0,
+    "reason": "A fault of the engine: a child with a painted background keeps the mouse from the wrapper around it, so the hint does not show."
+  },
+  "nav-overlays-NavigationSplitView.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3.1,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "ai-components-ChatListView.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 199.8,
+    "semantics": 0,
+    "reason": "English text from right to left: a browser reorders the coloured pieces of a line as one text, and React Native Web keeps each piece whole."
+  },
+  "ai-components-CodeBlock.native.900.light.pressed": {
+    "pixels": 0.0228,
+    "height": 0.8,
+    "text": 5.4,
+    "semantics": 0,
+    "reason": "As at rest, a long line is some pixels longer. The raised tab casts its shadow under the block after it, where a browser draws it over that block."
+  },
+  "selection-Settings.mobile.390.dark.rtl": {
+    "pixels": 0.0003,
+    "height": 0.1,
+    "text": 2.7,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "ai-components-Markdown.mobile.390.dark.rtl": {
+    "pixels": 0.0314,
+    "height": 1,
+    "text": 186.7,
+    "semantics": 0,
+    "reason": "English text from right to left: a browser reorders the coloured pieces of a line as one text, and React Native Web keeps each piece whole."
+  },
+  "ai-components-Markdown.mobile.900.light.rtl": {
+    "pixels": 0.0188,
+    "height": 1,
+    "text": 186.7,
+    "semantics": 0,
+    "reason": "English text from right to left: a browser reorders the coloured pieces of a line as one text, and React Native Web keeps each piece whole."
+  },
+  "display-feedback-EmptyState.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3.2,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "display-feedback-EmptyState.mobile.900.light.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3.2,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "nav-overlays-Table.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3.2,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "nav-overlays-Inspector.mobile.390.dark.rtl": {
+    "pixels": 0.0002,
+    "height": 0.1,
+    "text": 3.3,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "data-views-Agenda.dom.390.dark.large": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 2,
+    "reason": "An event is as high as it is long, so its times are cut off when the letters grow."
+  },
+  "data-views-Agenda.mobile.390.dark.large": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 2,
+    "reason": "An event is as high as it is long, so its times are cut off when the letters grow."
+  },
+  "ai-components-ApprovalCard.mobile.390.dark.rtl": {
+    "pixels": 0.0007,
+    "height": 0,
+    "text": 3.3,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "ai-components-ChatMessage.mobile.390.dark.rtl": {
+    "pixels": 0.0093,
+    "height": 1,
+    "text": 3.2,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "parts-forms-Combobox-kinds.mobile.390.dark.focus": {
+    "pixels": 0.0731,
+    "height": 2,
+    "text": 999,
+    "semantics": 10,
+    "reason": "The first thing that takes the focus is another one: on a phone the field is a button that opens the list with a field of its own."
+  },
+  "parts-forms-Combobox-kinds.mobile.900.light.focus": {
+    "pixels": 0.0338,
+    "height": 2,
+    "text": 999,
+    "semantics": 10,
+    "reason": "The first thing that takes the focus is another one: on a phone the field is a button that opens the list with a field of its own."
+  },
+  "selection-Combobox.mobile.390.dark.focus": {
+    "pixels": 0.0107,
+    "height": 0,
+    "text": 999,
+    "semantics": 7,
+    "reason": "The first thing that takes the focus is another one: on a phone the field is a button that opens the list with a field of its own."
+  },
+  "selection-Combobox.mobile.900.light.focus": {
+    "pixels": 0.0041,
+    "height": 0,
+    "text": 999,
+    "semantics": 7,
+    "reason": "The first thing that takes the focus is another one: on a phone the field is a button that opens the list with a field of its own."
+  },
+  "effects-ProgressiveBlur-progressive-blur-shader-.dom.390.dark.large": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 1,
+    "reason": "The specimen has a fixed height and shows text that runs under the blur, so the last line is outside it."
+  },
+  "effects-ProgressiveBlur-progressive-blur-shader-.mobile.390.dark.large": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 1,
+    "reason": "The specimen has a fixed height and shows text that runs under the blur, so the last line is outside it."
+  },
+  "effects-ProgressiveBlur-progressive-blur-shader-.dom.900.light.large": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 1,
+    "reason": "The specimen has a fixed height and shows text that runs under the blur, so the last line is outside it."
+  },
+  "effects-ProgressiveBlur-progressive-blur-shader-.mobile.900.light.large": {
+    "pixels": 0,
+    "height": 0,
+    "text": 0,
+    "semantics": 1,
+    "reason": "The specimen has a fixed height and shows text that runs under the blur, so the last line is outside it."
+  },
+  "display-feedback-Alert.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3.2,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "display-feedback-ContentUnavailableView.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3.2,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "display-feedback-TipView.mobile.390.dark.rtl": {
+    "pixels": 0,
+    "height": 0,
+    "text": 3,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  },
+  "ai-components-ChatMessageActions.mobile.390.dark.pressed": {
+    "pixels": 0.0016,
+    "height": 0,
+    "text": 999,
+    "semantics": 1,
+    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
+  },
+  "ai-components-ChatMessageActions.native.390.dark.pressed": {
+    "pixels": 0.0049,
+    "height": 0,
+    "text": 999,
+    "semantics": 0,
+    "reason": "A fault of the engine: a child with a painted background keeps the mouse from the wrapper around it, so the hint does not show."
+  },
+  "ai-components-ChatMessageActions.mobile.900.light.pressed": {
+    "pixels": 0,
+    "height": 0,
+    "text": 999,
+    "semantics": 1,
+    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
+  },
+  "ai-components-ChatMessageActions.native.900.light.pressed": {
+    "pixels": 0.0007,
+    "height": 0,
+    "text": 999,
+    "semantics": 0,
+    "reason": "A fault of the engine: a child with a painted background keeps the mouse from the wrapper around it, so the hint does not show."
+  },
+  "ai-components-PromptInput.mobile.390.dark.rtl": {
+    "pixels": 0.0017,
+    "height": 0,
+    "text": 3.2,
+    "semantics": 0,
+    "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
+  }
+}

@@ -280,11 +280,11 @@
     "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
   },
   "parts-forms-Combobox-kinds.mobile.390.dark.open": {
-    "pixels": 0.003,
+    "pixels": 0.0073,
     "height": 0,
     "text": 999,
     "semantics": 8,
-    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
+    "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page. The field in the list has the focus without a touch, so it shows its ring."
   },
   "parts-forms-Combobox-kinds.mobile.900.light": {
     "pixels": 0,

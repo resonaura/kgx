@@ -62,5 +62,5 @@ moved on without them.
 
 ## What has been checked
 
-The tokens and their contrast on black. The Swift and Kotlin sources have not been compiled or run
-yet: that needs Xcode and the Android SDK.
+The tokens and their contrast on black. The parts for Wear OS compile in `watch.yml`, and those for
+watchOS compile inside the watch app of Haus. Nothing has run on a watch or in a simulator yet.
