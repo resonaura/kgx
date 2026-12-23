@@ -123,6 +123,7 @@ function renderKgxBox(
     tabIndex,
     boxRef,
     onBackdropPress,
+    stopPropagation,
     onSecondaryPress,
     onKeyDown,
     onPointerEnter,
@@ -178,7 +179,14 @@ function renderKgxBox(
     'aria-label': ariaLabel,
     'aria-level': ariaLevel,
     role: role ?? (ariaLabel ? 'group' : undefined),
-    onClick: onPress ?? onBackdropPress,
+    onClick:
+      onPress || onBackdropPress || stopPropagation
+        ? (event: InteractiveEvent) => {
+            if (stopPropagation) event.stopPropagation?.();
+            onPress?.();
+            if (!event.fromChild) onBackdropPress?.();
+          }
+        : undefined,
     onAuxClick: kgxSecondaryHandler(onSecondaryPress),
     onKeyDown: kgxKeyHandler(onKeyDown),
     onMouseEnter: onPointerEnter,

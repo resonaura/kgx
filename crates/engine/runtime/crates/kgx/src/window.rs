@@ -746,6 +746,8 @@ pub(crate) struct CursorStyleRequest {
 pub(crate) struct HitTest {
     pub(crate) ids: SmallVec<[HitboxId; 8]>,
     pub(crate) hover_hitbox_count: usize,
+    /// Ancestors of the hitbox that blocks hover. It does not block those.
+    pub(crate) covered: SmallVec<[HitboxId; 8]>,
     pub(crate) block_mouse_hitbox: Option<HitboxId>,
     pub(crate) block_hover_hitbox: Option<HitboxId>,
 }
@@ -786,8 +788,8 @@ impl HitboxId {
     ///
     /// See [`Hitbox::is_hovered`] for details.
     pub fn is_hovered(self, window: &Window) -> bool {
-        if window.captured_hitbox.is_some() {
-            return window.captured_hitbox == Some(self);
+        if let Some(captured) = window.captured_hitbox {
+            return captured == self || window.captured_ancestors.contains(&self);
         }
         if window.last_input_was_keyboard() {
             return false;
@@ -800,8 +802,8 @@ impl HitboxId {
     ///
     /// See [`HitboxId::is_hovered`] for more details.
     pub(crate) fn is_hovered_ignoring_last_input(self, window: &Window) -> bool {
-        if window.captured_hitbox.is_some() {
-            return window.captured_hitbox == Some(self);
+        if let Some(captured) = window.captured_hitbox {
+            return captured == self || window.captured_ancestors.contains(&self);
         }
         self.hit_test(window)
     }
@@ -813,7 +815,13 @@ impl HitboxId {
                 return true;
             }
         }
-        false
+        hit_test.covered.contains(&self)
+    }
+
+    /// Whether the mouse is over a descendant that blocks what is behind it, and not over this
+    /// hitbox itself. Such a hitbox is still hovered.
+    pub(crate) fn is_covered_by_descendant(self, window: &Window) -> bool {
+        window.mouse_hit_test.covered.contains(&self)
     }
 
     /// Checks if the hitbox with this ID contains the mouse and should handle scroll events.
@@ -968,6 +976,9 @@ pub struct Hitbox {
     pub content_mask: ContentMask<Pixels>,
     /// Flags that specify hitbox behavior.
     pub behavior: HitboxBehavior,
+    /// How many of the hitboxes right after this one in the frame are inside its element. A count
+    /// stays true when a cached range of hitboxes is replayed at another index.
+    descendants: usize,
     identity: Option<GlobalElementId>,
     transform: Option<HitboxTransform>,
 }
@@ -982,6 +993,7 @@ impl Hitbox {
     /// this sets `HitboxBehavior::BlockMouse` (`InteractiveElement::occlude`) or
     /// `HitboxBehavior::BlockMouseExceptScroll` (`InteractiveElement::block_mouse_except_scroll`),
     /// or if the current input modality is keyboard (see [`Window::last_input_was_keyboard`]).
+    /// A hitbox does not block its own ancestors: the mouse is over those too.
     ///
     /// Handling of `ScrollWheelEvent` should typically use `should_handle_scroll` instead.
     /// Concretely, this is due to use-cases like overlays that cause the elements under to be
@@ -1376,7 +1388,13 @@ impl Frame {
     pub(crate) fn hit_test(&self, position: Point<Pixels>) -> HitTest {
         let mut set_hover_hitbox_count = false;
         let mut hit_test = HitTest::default();
-        for hitbox in self.hitboxes.iter().rev() {
+        let mut hover_blocker = None;
+        for (index, hitbox) in self.hitboxes.iter().enumerate().rev() {
+            let holds_blocker =
+                hover_blocker.is_some_and(|blocker| index + hitbox.descendants >= blocker);
+            if hit_test.block_mouse_hitbox.is_some() && !holds_blocker {
+                continue;
+            }
             let is_hit = match &hitbox.transform {
                 Some(ht) => {
                     ht.outer_clip.contains(&position)
@@ -1391,20 +1409,29 @@ impl Frame {
                 }
             };
             if is_hit {
+                if holds_blocker {
+                    hit_test.covered.push(hitbox.id);
+                }
+                if hit_test.block_mouse_hitbox.is_some() {
+                    continue;
+                }
                 hit_test.ids.push(hitbox.id);
                 if !set_hover_hitbox_count
                     && hitbox.behavior == HitboxBehavior::BlockMouseExceptScroll
                 {
                     hit_test.hover_hitbox_count = hit_test.ids.len();
                     hit_test.block_hover_hitbox = Some(hitbox.id);
+                    hover_blocker = Some(index);
                     set_hover_hitbox_count = true;
                 }
                 if hitbox.behavior == HitboxBehavior::BlockMouse {
                     if !set_hover_hitbox_count {
                         hit_test.block_hover_hitbox = Some(hitbox.id);
+                        hover_blocker = Some(index);
+                        hit_test.hover_hitbox_count = hit_test.ids.len();
+                        set_hover_hitbox_count = true;
                     }
                     hit_test.block_mouse_hitbox = Some(hitbox.id);
-                    break;
                 }
             }
         }
@@ -1412,6 +1439,20 @@ impl Frame {
             hit_test.hover_hitbox_count = hit_test.ids.len();
         }
         hit_test
+    }
+
+    /// The hitboxes of the elements around the one with the given hitbox, from the inside out.
+    fn hitbox_ancestors(&self, id: HitboxId) -> SmallVec<[HitboxId; 8]> {
+        let Some(inner) = self.hitboxes.iter().position(|hitbox| hitbox.id == id) else {
+            return SmallVec::new();
+        };
+        self.hitboxes[..inner]
+            .iter()
+            .enumerate()
+            .rev()
+            .filter(|(index, hitbox)| index + hitbox.descendants >= inner)
+            .map(|(_, hitbox)| hitbox.id)
+            .collect()
     }
 
     pub(crate) fn focus_path(&self) -> SmallVec<[FocusId; 8]> {
@@ -1550,6 +1591,8 @@ pub struct Window {
     /// The hitbox that has captured the pointer, if any.
     /// While captured, mouse events route to this hitbox regardless of hit testing.
     captured_hitbox: Option<HitboxId>,
+    /// The hitboxes around the captured one, which hear what it hears.
+    captured_ancestors: SmallVec<[HitboxId; 8]>,
     /// Stable element identity for the captured hitbox. Hitbox IDs are per-frame;
     /// this is rebound to the new hitbox when the same element is painted again.
     captured_identity: Option<GlobalElementId>,
@@ -2290,6 +2333,7 @@ impl Window {
             client_inset: None,
             image_cache_stack: Vec::new(),
             captured_hitbox: None,
+            captured_ancestors: SmallVec::new(),
             captured_identity: None,
             #[cfg(any(feature = "inspector", debug_assertions))]
             inspector: None,
@@ -3470,7 +3514,7 @@ impl Window {
     }
 
     /// Captures the pointer for the given hitbox. While captured, only that
-    /// element's current-frame hitbox is hovered, so move and up continue after
+    /// element's current-frame hitbox and its ancestors are hovered, so move and up continue after
     /// the pointer leaves its bounds. Capture is rebound across redraws by
     /// element identity and released on mouse up or when the element is not painted.
     pub fn capture_pointer(&mut self, hitbox_id: HitboxId) {
@@ -3482,6 +3526,19 @@ impl Window {
             .chain(self.next_frame.hitboxes.iter())
             .find(|hitbox| hitbox.id == hitbox_id)
             .and_then(|hitbox| hitbox.identity.clone());
+        self.captured_ancestors = self.rendered_frame.hitbox_ancestors(hitbox_id);
+    }
+
+    /// Captures the pointer for an element that is pressed. If a child that blocks the mouse is
+    /// what the pointer is on, the child gets it: the element hears what the child hears, and a
+    /// button is not let go because the box around it follows the pointer.
+    pub(crate) fn capture_pressed(&mut self, hitbox_id: HitboxId) {
+        let target = self
+            .mouse_hit_test
+            .block_hover_hitbox
+            .filter(|_| hitbox_id.is_covered_by_descendant(self))
+            .unwrap_or(hitbox_id);
+        self.capture_pointer(target);
     }
 
     /// Releases any active pointer capture.
@@ -3937,6 +3994,9 @@ impl Window {
         } else {
             self.next_frame.hit_test(self.mouse_position)
         };
+        if let Some(captured) = self.captured_hitbox {
+            self.captured_ancestors = self.next_frame.hitbox_ancestors(captured);
+        }
         self.last_draw_timings.prepaint_ms = prepaint_start.elapsed().as_secs_f64() * 1000.0;
 
         // Now actually paint the elements.
@@ -6298,6 +6358,7 @@ impl Window {
             bounds,
             content_mask,
             behavior,
+            descendants: 0,
             identity,
             transform,
         };
@@ -6308,6 +6369,24 @@ impl Window {
             self.next_frame.hitboxes.push(hitbox.clone());
         }
         hitbox
+    }
+
+    /// Starts the children of the element whose hitbox was inserted last. Give the result to
+    /// [`Self::end_hitbox_children`] when they are prepainted.
+    pub(crate) fn begin_hitbox_children(&self, hitbox: Option<&Hitbox>) -> Option<usize> {
+        // A hitbox out of the content mask is not in the frame.
+        let index = self.next_frame.hitboxes.len().checked_sub(1)?;
+        (self.next_frame.hitboxes[index].id == hitbox?.id).then_some(index)
+    }
+
+    /// Records that the hitboxes inserted or replayed since then are inside that element.
+    pub(crate) fn end_hitbox_children(&mut self, index: Option<usize>) {
+        let count = self.next_frame.hitboxes.len();
+        if let Some(index) = index
+            && let Some(hitbox) = self.next_frame.hitboxes.get_mut(index)
+        {
+            hitbox.descendants = count - index - 1;
+        }
     }
 
     /// Set a hitbox which will act as a control area of the platform window.
@@ -9550,6 +9629,41 @@ mod tests {
     }
 
     #[kgx::test]
+    fn a_full_layer_spares_its_ancestors_the_hover_and_not_the_wheel() {
+        use super::{ContentMask, DispatchTree, Frame, Hitbox, HitboxBehavior, HitboxId};
+        let keymap = Rc::new(RefCell::new(crate::Keymap::default()));
+        let mut frame = Frame::new(DispatchTree::new(
+            keymap,
+            Rc::new(crate::ActionRegistry::default()),
+        ));
+        let bounds = Bounds::new(point(px(0.), px(0.)), size(px(10.), px(10.)));
+        // 1 { 2, 3 { 4 { 5 } } }, where 3 and 4 block.
+        for (id, descendants, behavior) in [
+            (1, 4, HitboxBehavior::Normal),
+            (2, 0, HitboxBehavior::Normal),
+            (3, 2, HitboxBehavior::BlockMouseExceptScroll),
+            (4, 1, HitboxBehavior::BlockMouse),
+            (5, 0, HitboxBehavior::Normal),
+        ] {
+            frame.hitboxes.push(Hitbox {
+                id: HitboxId(id),
+                bounds,
+                content_mask: ContentMask { bounds },
+                behavior,
+                descendants,
+                identity: None,
+                transform: None,
+            });
+        }
+        let hit = frame.hit_test(point(px(5.), px(5.)));
+        assert_eq!(hit.ids.as_slice(), &[HitboxId(5), HitboxId(4)]);
+        assert_eq!(hit.hover_hitbox_count, 2);
+        assert_eq!(hit.covered.as_slice(), &[HitboxId(3), HitboxId(1)]);
+        assert_eq!(hit.block_mouse_hitbox, Some(HitboxId(4)));
+        assert_eq!(hit.block_hover_hitbox, Some(HitboxId(4)));
+    }
+
+    #[kgx::test]
     fn transformed_hitbox_inverse_hit_test(cx: &mut TestAppContext) {
         use super::{
             ContentMask, DispatchTree, Frame, Hitbox, HitboxBehavior, HitboxId, HitboxTransform,
@@ -9566,6 +9680,7 @@ mod tests {
                 bounds,
                 content_mask: ContentMask { bounds },
                 behavior: HitboxBehavior::Normal,
+                descendants: 0,
                 identity: None,
                 transform,
             });

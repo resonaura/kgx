@@ -37,7 +37,9 @@ export function buttonProps({
     // Unset keeps an `asChild` child's own tabIndex; renderSlot defaults to 0.
     tabIndex: disabled && !focusableWhenDisabled ? -1 : tabIndex,
     onClick: (event: InteractiveEvent) => {
-      if (!disabled) onClick?.(event)
+      // In a browser a disabled button keeps its click from what is around it.
+      if (disabled) event.stopPropagation()
+      else onClick?.(event)
     },
     onKeyDown: (event: KeyEvent) => {
       onKeyDown?.(event)

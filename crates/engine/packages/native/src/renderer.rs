@@ -4165,6 +4165,8 @@ pub struct KazumiGXView {
 pub(crate) struct ClickPressState {
     pressed: HashSet<u64>,
     releasing: HashSet<u64>,
+    /// Pressed through a child that blocks the pointer.
+    covered: HashSet<u64>,
     drag_targets: Vec<u64>,
     handled_this_event: HashSet<u64>,
 }
@@ -4173,12 +4175,27 @@ impl ClickPressState {
     pub(crate) fn begin_press(&mut self) {
         self.pressed.clear();
         self.releasing.clear();
+        self.covered.clear();
         self.drag_targets.clear();
         self.handled_this_event.clear();
     }
 
     pub(crate) fn record_press(&mut self, id: u64) {
         self.pressed.insert(id);
+    }
+
+    pub(crate) fn record_covered(&mut self, id: u64) {
+        self.covered.insert(id);
+    }
+
+    pub(crate) fn was_covered(&self, id: u64) -> bool {
+        self.covered.contains(&id)
+    }
+
+    /// Ends the click of this release for the elements around the one that stopped it. The
+    /// mouse-up itself goes on, as in a browser, so what is pressed around it is let go.
+    pub(crate) fn stop_click(&mut self) {
+        self.releasing.clear();
     }
 
     pub(crate) fn record_drag_target(&mut self, id: u64) {
@@ -7273,21 +7290,24 @@ pub(crate) fn wire_primary_click<E: kgx::StatefulInteractiveElement>(
     // ahead of onClick. Requiring the same element to have been hovered on
     // primary mouse-down prevents a modal/backdrop that closes on mouse-down
     // from leaking a phantom click to elements underneath.
-    el.capture_any_mouse_down(move |mouse_event, _window, _cx| {
-        if mouse_event.button == kgx::MouseButton::Left {
-            press_down.borrow_mut().record_press(id);
+    el.capture_mouse_press(kgx::MouseButton::Left, move |_event, covered, _window, _cx| {
+        let mut press = press_down.borrow_mut();
+        press.record_press(id);
+        if covered {
+            press.record_covered(id);
         }
     })
     // The box around may follow the pointer, and what is in it can still be pressed.
-    .on_mouse_release(kgx::MouseButton::Left, move |mouse_event, window, cx| {
+    .on_mouse_release(kgx::MouseButton::Left, move |mouse_event, covered, window, _cx| {
         if !press_up.borrow().was_pressed(id) {
             return;
         }
+        let from_child = covered || press_up.borrow().was_covered(id);
         if prevent_default {
             window.prevent_default();
         }
         if stop_propagation {
-            cx.stop_propagation();
+            press_up.borrow_mut().stop_click();
         }
         emit_event_full(&callback, id, "click", |p| {
             let (x, y) = point_to_xy(mouse_event.position);
@@ -7298,6 +7318,7 @@ pub(crate) fn wire_primary_click<E: kgx::StatefulInteractiveElement>(
             p.modifiers = Some(mouse_event.modifiers.into());
             p.click_count = Some(mouse_event.click_count as u32);
             p.is_right_click = Some(false);
+            p.from_child = from_child.then_some(true);
         });
     })
 }
@@ -10509,5 +10530,21 @@ mod click_press_tests {
         state.record_press(42);
         state.begin_release();
         assert!(state.was_pressed(42));
+    }
+
+    #[test]
+    fn a_stopped_click_ends_for_the_elements_around() {
+        let mut state = ClickPressState::default();
+        state.begin_press();
+        state.record_press(1);
+        state.record_covered(1);
+        state.record_press(2);
+        state.begin_release();
+        assert!(state.was_covered(1) && !state.was_covered(2));
+        assert!(state.was_pressed(2));
+        state.stop_click();
+        assert!(!state.was_pressed(1));
+        state.begin_press();
+        assert!(!state.was_covered(1));
     }
 }

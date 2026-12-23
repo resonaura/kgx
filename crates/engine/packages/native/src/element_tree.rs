@@ -52,6 +52,11 @@ pub struct EventPayload {
     /// true when button==2 or ClickEvent::is_right_click().
     pub is_right_click: Option<bool>,
 
+    /// true when the press began or ended on a child that covers the element,
+    /// and not on the element itself, like `target !== currentTarget` in the DOM.
+    /// Populated for: click.
+    pub from_child: Option<bool>,
+
     /// Which mouse button is currently held during a mouseMove.
     /// Same encoding as `button`: 0=left, 1=middle, 2=right.
     /// Populated for: mouseMove.
@@ -167,6 +172,7 @@ impl Default for EventPayload {
             button: None,
             click_count: None,
             is_right_click: None,
+            from_child: None,
             pressed_button: None,
             key: None,
             key_char: None,
