@@ -2380,8 +2380,11 @@ impl kgx::Element for EditorTextElement {
                     }
                 });
                 if style.needs_continuous_frames(reduce_motion) {
-                    let input = self.input.clone();
-                    window.on_next_frame(move |_, cx| { input.update(cx, |_, cx| cx.notify()); });
+                    // Weak: a frame that never comes must not keep the editor of a closed app.
+                    let input = self.input.downgrade();
+                    window.on_next_frame(move |_, cx| {
+                        input.update(cx, |_, cx| cx.notify()).ok();
+                    });
                     window.request_animation_frame();
                 }
             }
