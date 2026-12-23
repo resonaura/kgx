@@ -30,9 +30,9 @@ pub fn load_real_bundle() -> String {
         .ancestors()
         .nth(6)
         .expect("repo root")
-        .join("apps/desktop/out/kgx-legacy/haus-legacy-bundle.js.gz");
+        .join("apps/desktop/out/gpui-legacy/haus-legacy-bundle.js.gz");
     load_bundle_from_path(&fallback)
-        .expect("Run `bun apps/desktop/scripts/kgx/legacy/build.ts` before running E2E tests")
+        .expect("Run `bun apps/desktop/scripts/gpui/legacy/build.ts` before running E2E tests")
 }
 
 pub struct MockHubCerts {
@@ -194,9 +194,11 @@ pub fn spawn_mock_hub_server(
                     }
 
                     rec.lock().unwrap().requests.push((method.clone(), path.clone(), body_str.clone()));
-                    let json_body = handle_mock_hub_route(&method, &path, &body_str, &rec);
+                    let answer = handle_mock_hub_route(&method, &path, &body_str, &rec);
+                    let status = if answer.is_some() { "200 OK" } else { "404 Not Found" };
+                    let json_body = answer.unwrap_or_else(|| r#"{"error":"not_found"}"#.to_string());
                     let resp = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
                         json_body.len(),
                         json_body
                     );
@@ -291,9 +293,11 @@ pub fn spawn_mock_hub_server(
                 }
 
                 rec.lock().unwrap().requests.push((method.clone(), path.clone(), body_str.clone()));
-                let json_body = handle_mock_hub_route(&method, &path, &body_str, &rec);
+                let answer = handle_mock_hub_route(&method, &path, &body_str, &rec);
+                let status = if answer.is_some() { "200 OK" } else { "404 Not Found" };
+                let json_body = answer.unwrap_or_else(|| r#"{"error":"not_found"}"#.to_string());
                 let resp = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
                     json_body.len(),
                     json_body
                 );
@@ -305,17 +309,19 @@ pub fn spawn_mock_hub_server(
     (port, recorder, handle)
 }
 
+/// The answer of a route that this Hub has. For the others it says 404, as a Hub without the sync
+/// journals does, and the app reads the home over REST.
 fn handle_mock_hub_route(
     method: &str,
     path: &str,
     body_str: &str,
     rec: &Arc<Mutex<HubRecorder>>,
-) -> String {
+) -> Option<String> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_millis() as i64;
-    match (method, path) {
+    Some(match (method, path) {
         ("GET", "/api/auth/identity") => serde_json::json!({
             "hub": {
                 "hubId": "hub-xp-1",
@@ -325,7 +331,7 @@ fn handle_mock_hub_route(
                 "onboarded": true
             }
         }).to_string(),
-        ("POST", "/api/auth/resume") => serde_json::json!({
+        ("POST", "/api/auth/resume") | ("GET", "/api/auth/session") => serde_json::json!({
             "status": "active",
             "session": {
                 "sessionId": "sess-xp-1",
@@ -379,6 +385,6 @@ fn handle_mock_hub_route(
             }).to_string()
         }
         ("POST", "/api/echo") => body_str.to_string(),
-        _ => serde_json::json!({ "ok": true }).to_string(),
-    }
+        _ => return None,
+    })
 }
