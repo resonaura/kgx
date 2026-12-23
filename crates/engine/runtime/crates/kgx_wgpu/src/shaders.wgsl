@@ -1387,9 +1387,12 @@ struct SurfaceParams {
     content_mask: Bounds,
     // `SurfaceAlpha`: 0 straight, 1 premultiplied, 2 opaque.
     alpha: u32,
-    pad0: u32,
-    pad1: u32,
-    pad2: u32,
+    opacity: f32,
+    corner_smoothing: f32,
+    // Whether the corners are cut at all: the box they belong to may be smaller than the surface.
+    is_rounded: u32,
+    corner_bounds: Bounds,
+    corner_radii: vec4<f32>,
 }
 
 @group(1) @binding(0) var<uniform> surface_locals: SurfaceParams;
@@ -1420,14 +1423,21 @@ fn fs_surface(input: SurfaceVarying) -> @location(0) vec4<f32> {
     }
 
     // The surface pipeline blends premultiplied colours, whatever the frame does.
-    let color = textureSampleLevel(t_surface, s_surface, input.texture_position, 0.0);
+    var color = textureSampleLevel(t_surface, s_surface, input.texture_position, 0.0);
     if (surface_locals.alpha == 2u) {
-        return vec4<f32>(color.rgb, 1.0);
+        color.a = 1.0;
+    } else if (surface_locals.alpha == 0u) {
+        color = vec4<f32>(color.rgb * color.a, color.a);
     }
-    if (surface_locals.alpha == 1u) {
-        return color;
+    var coverage = surface_locals.opacity;
+    if (surface_locals.is_rounded != 0u) {
+        let radii = surface_locals.corner_radii;
+        let distance = quad_sdf(input.position.xy, surface_locals.corner_bounds,
+                                Corners(radii.x, radii.y, radii.z, radii.w),
+                                surface_locals.corner_smoothing);
+        coverage *= saturate(0.5 - distance);
     }
-    return vec4<f32>(color.rgb * color.a, color.a);
+    return color * coverage;
 }
 
 // --- backdrops --- //

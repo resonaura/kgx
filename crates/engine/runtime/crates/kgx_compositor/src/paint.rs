@@ -2,7 +2,7 @@
 
 //! Where every surface is: for the picture, for the pointer and for the frame callbacks.
 
-use kgx::{Bounds, ContentMask, DevicePixels, PaintSurface, ScaledPixels, Scene, point, size};
+use kgx::{Bounds, ContentMask, PaintSurface, ScaledPixels, Scene, point, size};
 use smithay::desktop::PopupManager;
 use smithay::input::pointer::{CursorImageStatus, CursorImageSurfaceData};
 use smithay::reexports::wayland_server::Resource as _;
@@ -37,17 +37,13 @@ impl State {
         };
         for (surface, origin) in self.trees() {
             self.each_shown(&surface, origin, |_, _, shown, place| {
-                scene.insert_primitive(PaintSurface {
-                    order: 0,
-                    bounds: bounds((place.x as f32, place.y as f32), shown.size()),
-                    content_mask,
-                    texture: shown.content.texture.clone(),
-                    texture_size: size(
-                        DevicePixels(shown.content.texture.width() as i32),
-                        DevicePixels(shown.content.texture.height() as i32),
-                    ),
-                    alpha: shown.content.alpha,
-                });
+                let texture = shown.content.texture();
+                let area = bounds((place.x as f32, place.y as f32), shown.size());
+                let mut surface =
+                    PaintSurface::new(area, content_mask, texture.texture, texture.size);
+                surface.alpha = texture.alpha;
+                surface.version = texture.version;
+                scene.insert_primitive(surface);
             });
         }
     }

@@ -6043,21 +6043,48 @@ impl Window {
         texture: std::sync::Arc<dyn std::any::Any + Send + Sync>,
         texture_size: Size<DevicePixels>,
     ) {
-        use crate::PaintSurface;
-
         self.invalidator.debug_assert_paint();
 
         let scale_factor = self.scale_factor();
         let bounds = bounds.scale(scale_factor);
         let content_mask = self.content_mask().scale(scale_factor);
-        self.next_frame.scene.insert_primitive(PaintSurface {
-            order: 0,
-            bounds,
-            content_mask,
-            texture,
-            texture_size,
-            alpha: crate::SurfaceAlpha::Straight,
-        });
+        let mut surface = crate::PaintSurface::new(bounds, content_mask, texture, texture_size);
+        surface.opacity = self.element_opacity();
+        self.next_frame.scene.insert_primitive(surface);
+    }
+
+    /// Paint a GPU texture as a part of a box with rounded corners, such as the window of another
+    /// program. Unlike [`Self::paint_surface`], its edges are on whole pixels, so a texture of the
+    /// size of its bounds is not blurred.
+    ///
+    /// This method should only be called as part of the paint phase of element drawing.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub fn paint_texture(
+        &mut self,
+        bounds: Bounds<Pixels>,
+        texture: crate::SurfaceTexture,
+        corners: crate::SurfaceCorners,
+    ) {
+        self.invalidator.debug_assert_paint();
+
+        let opacity = self.element_opacity();
+        if opacity <= 0. {
+            return;
+        }
+        let bounds = self.snap_bounds(bounds);
+        let content_mask = self.snapped_content_mask();
+        let mut surface =
+            crate::PaintSurface::new(bounds, content_mask, texture.texture, texture.size);
+        surface.alpha = texture.alpha;
+        surface.version = texture.version;
+        surface.opacity = opacity;
+        surface.corner_bounds = self.snap_bounds(corners.bounds);
+        surface.corner_radii = corners
+            .radii
+            .clamp_radii_for_quad_size(corners.bounds.size)
+            .scale(self.scale_factor());
+        surface.corner_smoothing = corners.smoothing.clamp(0., 1.);
+        self.next_frame.scene.insert_primitive(surface);
     }
 
     /// Uploads new pixels for an image, retaining same-sized atlas tiles when possible.

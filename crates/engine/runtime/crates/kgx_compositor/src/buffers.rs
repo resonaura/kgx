@@ -3,10 +3,12 @@
 //! The buffers of clients as textures, and when a client gets a buffer back.
 
 use std::collections::HashMap;
+use std::num::NonZeroU64;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use anyhow::Context as _;
-use kgx::SurfaceAlpha;
+use kgx::{DevicePixels, SurfaceAlpha, SurfaceTexture, size};
 use kgx_wgpu::WgpuContext;
 use smithay::backend::allocator::dmabuf::Dmabuf;
 use smithay::reexports::wayland_server::Resource as _;
@@ -81,8 +83,30 @@ impl PixelRect {
 pub(crate) struct Content {
     pub(crate) texture: Arc<wgpu::Texture>,
     pub(crate) alpha: SurfaceAlpha,
+    /// Another one for every commit of a buffer, of any surface.
+    version: NonZeroU64,
     /// The dma-buf the texture lives in. The client may not touch it until it is released.
     held: Option<WlBuffer>,
+}
+
+impl Content {
+    /// For a scene.
+    pub(crate) fn texture(&self) -> SurfaceTexture {
+        SurfaceTexture {
+            texture: self.texture.clone(),
+            size: size(
+                DevicePixels(self.texture.width() as i32),
+                DevicePixels(self.texture.height() as i32),
+            ),
+            alpha: self.alpha,
+            version: Some(self.version),
+        }
+    }
+}
+
+fn next_version() -> NonZeroU64 {
+    static LAST: AtomicU64 = AtomicU64::new(0);
+    NonZeroU64::MIN.saturating_add(LAST.fetch_add(1, Ordering::Relaxed))
 }
 
 struct Imported {
@@ -170,6 +194,7 @@ impl Buffers {
         Ok(Content {
             texture,
             alpha: format.alpha,
+            version: next_version(),
             held: None,
         })
     }
@@ -188,6 +213,7 @@ impl Buffers {
         Ok(Content {
             texture: Arc::clone(&imported.texture),
             alpha: imported.alpha,
+            version: next_version(),
             held: Some(buffer),
         })
     }

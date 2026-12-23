@@ -121,7 +121,10 @@ impl State {
         let keyboard = seat
             .add_keyboard(XkbConfig::default(), 400, 30)
             .context("reading the keyboard layout")?;
-        let (pointer, touch) = (seat.add_pointer(), seat.add_touch_with_default_grab(|| Box::new(NoTouches)));
+        let (pointer, touch) = (
+            seat.add_pointer(),
+            seat.add_touch_with_default_grab(|| Box::new(NoTouches)),
+        );
 
         let output = Output::new(
             "KGX-1".into(),

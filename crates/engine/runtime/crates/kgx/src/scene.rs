@@ -1377,12 +1377,18 @@ impl Scene {
 
         // Live hardware video surfaces (`CVPixelBuffer` / GPU `PaintSurface`) underneath a
         // backdrop must always blur the latest video frame rather than serving a cached texture.
+        // Surfaces that name the version of their pixels are hashed below instead.
         let surfaces_end =
             end_for_kind(PrimitiveKind::Surface, self.surfaces.len(), &|i| {
                 self.surfaces[i].order
             });
         for surface in &self.surfaces[..surfaces_end] {
-            if touches_clip(surface.bounds, surface.content_mask.bounds, effective_clip) {
+            #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+            let is_live = surface.version.is_none();
+            #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
+            let is_live = true;
+            if is_live && touches_clip(surface.bounds, surface.content_mask.bounds, effective_clip)
+            {
                 return None;
             }
         }
@@ -1607,6 +1613,24 @@ impl Scene {
                 hash_corners_sp(&mut hasher, sp.corner_radii);
                 let gen_id = tile_generation(sp.tile.texture_id, sp.tile.tile_id);
                 hash_tile(&mut hasher, sp.tile, gen_id);
+            }
+        }
+
+        #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+        {
+            0x5355_5246_u32.hash(&mut hasher);
+            for surface in &self.surfaces[..surfaces_end] {
+                if touches_clip(surface.bounds, surface.content_mask.bounds, effective_clip) {
+                    surface.order.hash(&mut hasher);
+                    surface.version.hash(&mut hasher);
+                    (surface.alpha as u32).hash(&mut hasher);
+                    hash_f32(&mut hasher, surface.opacity);
+                    hash_bounds_sp(&mut hasher, surface.bounds);
+                    hash_bounds_sp(&mut hasher, surface.content_mask.bounds);
+                    hash_bounds_sp(&mut hasher, surface.corner_bounds);
+                    hash_corners_sp(&mut hasher, surface.corner_radii);
+                    hash_f32(&mut hasher, surface.corner_smoothing);
+                }
             }
         }
 
@@ -2476,6 +2500,44 @@ mod layer_filter_tests {
         assert_eq!(batches(&[(8.0, left), (8.0, rect(50.0, 50.0, 100.0, 100.0))]), [1, 1]);
     }
 
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[test]
+    fn a_blur_over_a_surface_is_kept_while_its_pixels_are() {
+        let area = |x: f32, y: f32, w: f32, h: f32| {
+            Bounds::new(
+                point(ScaledPixels(x), ScaledPixels(y)),
+                size(ScaledPixels(w), ScaledPixels(h)),
+            )
+        };
+        let digest = |version: Option<u64>, left: f32| {
+            let mut scene = Scene::default();
+            let mut surface = PaintSurface::new(
+                area(left, 0., 50., 50.),
+                ContentMask {
+                    bounds: area(0., 0., 100., 100.),
+                },
+                std::sync::Arc::new(()),
+                size(crate::DevicePixels(50), crate::DevicePixels(50)),
+            );
+            surface.version = version.and_then(std::num::NonZeroU64::new);
+            scene.insert_primitive(surface);
+            scene.finish();
+            scene.backdrop_underneath_digest_for_backdrops(
+                DrawOrder::MAX - 1,
+                Some(area(0., 0., 50., 50.)),
+                &[],
+                0,
+                |_, _| 0,
+            )
+        };
+        assert_eq!(digest(None, 0.), None, "a video is always new");
+        assert!(digest(Some(1), 0.).is_some());
+        assert_eq!(digest(Some(1), 0.), digest(Some(1), 0.));
+        assert_ne!(digest(Some(1), 0.), digest(Some(2), 0.), "other pixels");
+        assert_ne!(digest(Some(1), 0.), digest(Some(1), 5.), "another place");
+        assert!(digest(None, 60.).is_some(), "a video beside the blur");
+    }
+
     #[test]
     fn backdrop_underneath_digest_tracks_only_overlapping_lower_primitives() {
         crate::set_incremental_rendering_enabled(Some(true));
@@ -2603,6 +2665,9 @@ impl Primitive {
             Primitive::MonochromeSprite(sprite) => sprite.color = sprite.color.opacity(fade),
             Primitive::SubpixelSprite(sprite) => sprite.color = sprite.color.opacity(fade),
             Primitive::PolychromeSprite(sprite) => sprite.opacity *= fade,
+            #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+            Primitive::Surface(surface) => surface.opacity *= fade,
+            #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
             Primitive::Surface(_) => {}
         }
         self
@@ -2754,6 +2819,10 @@ impl Primitive {
             Primitive::Surface(sf) => {
                 let mut sf = sf.clone();
                 sf.bounds = shift(sf.bounds, delta);
+                #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+                {
+                    sf.corner_bounds = shift(sf.corner_bounds, delta);
+                }
                 sf.content_mask =
                     remap_mask(sf.content_mask, delta, old_outer_mask, new_outer_mask);
                 Primitive::Surface(sf)
@@ -3459,6 +3528,47 @@ pub struct PaintSurface {
     pub texture_size: Size<crate::DevicePixels>,
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     pub alpha: SurfaceAlpha,
+    /// Multiplied with the alpha of the texture.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub opacity: f32,
+    /// The box whose rounded corners cut the surface. It is larger than `bounds` when several
+    /// surfaces make up one window.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub corner_bounds: Bounds<ScaledPixels>,
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub corner_radii: Corners<ScaledPixels>,
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub corner_smoothing: f32,
+    /// Names the pixels in the texture: no other content of any texture may have the same number.
+    /// What was computed from these pixels, such as a blur over them, is then used again until
+    /// the number changes. Without one, the pixels count as new in every frame.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub version: Option<std::num::NonZeroU64>,
+}
+
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+impl PaintSurface {
+    /// All of a texture with straight alpha, with square corners.
+    pub fn new(
+        bounds: Bounds<ScaledPixels>,
+        content_mask: ContentMask<ScaledPixels>,
+        texture: std::sync::Arc<dyn std::any::Any + Send + Sync>,
+        texture_size: Size<crate::DevicePixels>,
+    ) -> Self {
+        Self {
+            order: 0,
+            bounds,
+            content_mask,
+            texture,
+            texture_size,
+            alpha: SurfaceAlpha::default(),
+            opacity: 1.,
+            corner_bounds: bounds,
+            corner_radii: Corners::default(),
+            corner_smoothing: 0.,
+            version: None,
+        }
+    }
 }
 
 impl std::fmt::Debug for PaintSurface {
@@ -3471,7 +3581,9 @@ impl std::fmt::Debug for PaintSurface {
         #[cfg(target_os = "macos")]
         debug.field("image_buffer", &self.image_buffer);
         #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-        debug.field("texture_size", &self.texture_size);
+        debug
+            .field("texture_size", &self.texture_size)
+            .field("version", &self.version);
         debug.finish_non_exhaustive()
     }
 }
