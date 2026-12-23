@@ -106,10 +106,16 @@ export function Stepper({
 
   React.useEffect(() => releaseHold, [releaseHold]);
 
+  /** The steps were made while it was held. Letting go is not one more. */
+  const repeatedRef = React.useRef(false);
   const startHold = (dir: 1 | -1) => {
     releaseHold();
+    repeatedRef.current = false;
     holdTimerRef.current = setTimeout(() => {
-      repeatTimerRef.current = setInterval(() => stepRef.current(dir), 100);
+      repeatTimerRef.current = setInterval(() => {
+        repeatedRef.current = true;
+        stepRef.current(dir);
+      }, 100);
     }, 450);
   };
 
@@ -126,10 +132,15 @@ export function Stepper({
         id={id ? `${id}-${dir < 0 ? 'dec' : 'inc'}` : undefined}
         ariaLabel={labelText}
         disabled={disabled || spent}
+        onPointerDown={() => {
+          if (!disabled && !spent) startHold(dir);
+        }}
+        onPointerUp={releaseHold}
         onPointerLeave={releaseHold}
         onActivate={() => {
           releaseHold();
-          if (!disabled && !spent) stepBy(dir);
+          if (!disabled && !spent && !repeatedRef.current) stepBy(dir);
+          repeatedRef.current = false;
         }}
         style={skin.style('button', {
           layout: {
@@ -156,9 +167,6 @@ export function Stepper({
       >
         <Box
           ariaHidden
-          onPointerDown={() => {
-            if (!disabled && !spent) startHold(dir);
-          }}
           style={{ layout: { display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
         >
           <KgxIcon name={dir === -1 ? 'minus' : 'plus'} size={15} strokeWidth={1.75} />

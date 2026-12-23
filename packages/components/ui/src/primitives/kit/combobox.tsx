@@ -17,6 +17,7 @@ import { Box, Pressable, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { nowMs, useControllable } from './controllable.js';
 import { Input } from './input.js';
+import { FieldDoor } from './picker/field.js';
 import { PickerOptionRow, PickerPopover, usePopoverSpringPresence } from './picker/menu.js';
 
 export interface ComboboxItem<T extends string = string> {
@@ -148,6 +149,109 @@ export function Combobox<T extends string = string>({
     }
   };
 
+  const openMenu = () => {
+    setTyped(false);
+    setActiveVal(chosen && !chosen.disabled ? chosen.value : null);
+    setOpenState(true);
+  };
+
+  const inLayer = ctx.contentHost.popoverTakesKeyboard === true;
+  /** `live` is the one that is typed into. */
+  const field = (live: boolean) => (
+    <Input
+      id={live && inLayer ? `${baseId}-search` : baseId}
+      autoFocus={live && inLayer}
+      role="combobox"
+      aria-label={ariaLabel}
+      aria-expanded={open}
+      aria-controls={open ? `${baseId}-listbox` : undefined}
+      aria-autocomplete="list"
+      aria-activedescendant={activeItem ? `${baseId}-opt-${activeItem.value}` : undefined}
+      value={text}
+      placeholder={placeholder}
+      icon={icon}
+      disabled={disabled}
+      size={size}
+      clearable={false}
+      className={className}
+      trailing={
+        <Pressable
+          tabIndex={-1}
+          ariaLabel="Show options"
+          ariaExpanded={open}
+          disabled={disabled}
+          onActivate={() => {
+            if (open) {
+              lastTriggerCloseAtRef.current = nowMs();
+              closeMenu();
+            } else if (!shown && nowMs() - lastTriggerCloseAtRef.current >= 320) {
+              openMenu();
+            }
+          }}
+          style={{
+            layout: {
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: px(24),
+              height: px(24),
+              margin: insets(0, -6, 0, 0),
+              padding: insets(0),
+            },
+            material: new SolidMaterial(transparentColor),
+            border: { width: 0, style: 'none', color: transparentColor },
+            typography: { color: colorToken('placeholder') },
+            cursor: disabled ? 'default' : 'pointer',
+          }}
+        >
+          <KgxIcon name="chevron-down" size={15} strokeWidth={1.75} />
+        </Pressable>
+      }
+      onValueChange={(next) => {
+        setText(next);
+        setTyped(true);
+        const matches = next.trim() ? items.filter((it) => filter(it, next)) : items;
+        setActiveVal(next.trim() ? (matches.find((it) => !it.disabled)?.value ?? null) : null);
+        setOpenState(true);
+      }}
+      onFocus={() => {
+        if (!open && !disabled) openMenu();
+      }}
+      onKeyDown={(ev) => {
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          const down = ev.key === 'ArrowDown';
+          if (!open) {
+            setTyped(false);
+            const all = items.filter((it) => !it.disabled);
+            setActiveVal(
+              chosen && !chosen.disabled
+                ? chosen.value
+                : ((down ? all[0] : all[all.length - 1])?.value ?? null),
+            );
+            setOpenState(true);
+            return;
+          }
+          if (reachable.length === 0) return;
+          const cur = reachable.findIndex((it) => it.value === activeVal);
+          const next =
+            cur < 0
+              ? down
+                ? 0
+                : reachable.length - 1
+              : (cur + (down ? 1 : -1) + reachable.length) % reachable.length;
+          setActiveVal(reachable[next]?.value ?? null);
+        } else if (ev.key === 'Enter' && activeItem) {
+          ev.preventDefault();
+          chooseItem(activeItem);
+        } else if (ev.key === 'Escape' && open) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          closeMenu();
+        }
+      }}
+    />
+  );
   const trigger = (
     <Box
       onLayout={(bounds) => setWidth(Math.max(220, bounds.width))}
@@ -156,104 +260,18 @@ export function Combobox<T extends string = string>({
         style,
       )}
     >
-      <Input
-        id={baseId}
-        role="combobox"
-        aria-label={ariaLabel}
-        aria-expanded={open}
-        aria-controls={open ? `${baseId}-listbox` : undefined}
-        aria-autocomplete="list"
-        aria-activedescendant={activeItem ? `${baseId}-opt-${activeItem.value}` : undefined}
-        value={text}
-        placeholder={placeholder}
-        icon={icon}
-        disabled={disabled}
-        size={size}
-        clearable={false}
-        className={className}
-        trailing={
-          <Pressable
-            tabIndex={-1}
-            ariaLabel="Show options"
-            ariaExpanded={open}
-            disabled={disabled}
-            onActivate={() => {
-              if (open) {
-                lastTriggerCloseAtRef.current = nowMs();
-                closeMenu();
-              } else if (!shown && nowMs() - lastTriggerCloseAtRef.current >= 320) {
-                setTyped(false);
-                setActiveVal(chosen && !chosen.disabled ? chosen.value : null);
-                setOpenState(true);
-              }
-            }}
-            style={{
-              layout: {
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: px(24),
-                height: px(24),
-                margin: insets(0, -6, 0, 0),
-                padding: insets(0),
-              },
-              material: new SolidMaterial(transparentColor),
-              border: { width: 0, style: 'none', color: transparentColor },
-              typography: { color: colorToken('placeholder') },
-              cursor: disabled ? 'default' : 'pointer',
-            }}
-          >
-            <KgxIcon name="chevron-down" size={15} strokeWidth={1.75} />
-          </Pressable>
-        }
-        onValueChange={(next) => {
-          setText(next);
-          setTyped(true);
-          const matches = next.trim() ? items.filter((it) => filter(it, next)) : items;
-          setActiveVal(next.trim() ? (matches.find((it) => !it.disabled)?.value ?? null) : null);
-          setOpenState(true);
-        }}
-        onFocus={() => {
-          if (!open && !disabled) {
-            setTyped(false);
-            setActiveVal(chosen && !chosen.disabled ? chosen.value : null);
-            setOpenState(true);
-          }
-        }}
-        onKeyDown={(ev) => {
-          if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
-            ev.preventDefault();
-            const down = ev.key === 'ArrowDown';
-            if (!open) {
-              setTyped(false);
-              const all = items.filter((it) => !it.disabled);
-              setActiveVal(
-                chosen && !chosen.disabled
-                  ? chosen.value
-                  : ((down ? all[0] : all[all.length - 1])?.value ?? null),
-              );
-              setOpenState(true);
-              return;
-            }
-            if (reachable.length === 0) return;
-            const cur = reachable.findIndex((it) => it.value === activeVal);
-            const next =
-              cur < 0
-                ? down
-                  ? 0
-                  : reachable.length - 1
-                : (cur + (down ? 1 : -1) + reachable.length) % reachable.length;
-            setActiveVal(reachable[next]?.value ?? null);
-          } else if (ev.key === 'Enter' && activeItem) {
-            ev.preventDefault();
-            chooseItem(activeItem);
-          } else if (ev.key === 'Escape' && open) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            closeMenu();
-          }
-        }}
-      />
+      {inLayer ? (
+        <FieldDoor
+          label={ariaLabel ?? placeholder}
+          open={open}
+          disabled={disabled}
+          onOpen={openMenu}
+        >
+          {field(false)}
+        </FieldDoor>
+      ) : (
+        field(true)
+      )}
     </Box>
   );
 
@@ -266,6 +284,7 @@ export function Combobox<T extends string = string>({
       minWidth={width}
       ariaLabel={ariaLabel}
       trigger={trigger}
+      header={inLayer ? field(true) : undefined}
       scrollRef={scrollRef}
       onOpenChange={(next) => {
         if (!next) closeMenu();

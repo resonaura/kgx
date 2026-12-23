@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { createContext, useContext } from 'react';
 import { Children, isValidElement, type ReactNode } from 'react';
 import type { AccessibilityProps, Role, ViewProps } from 'react-native';
 import type { HostBoxProps, HostBoxSemantic, HostPressableProps } from '@kgx/host';
@@ -204,3 +205,11 @@ function isCurrent(current: HostPressableProps['ariaCurrent']): boolean | undefi
 
 /** Whether a keyboard or a remote stops at it. A phone knows one name for this, a browser the other. */
 export const reachable = (is: boolean) => ({ focusable: is, tabIndex: is ? 0 : -1 }) as const;
+
+/** What is inert only looks like what it is. Nothing inside takes the focus either. */
+export const InertContext = createContext(false);
+
+/** `reachable`, and never inside of what is inert. */
+export function useReachable(is: boolean): ReturnType<typeof reachable> {
+  return reachable(!useContext(InertContext) && is);
+}

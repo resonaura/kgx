@@ -19,6 +19,7 @@ import { useKgxUi } from '../context.js';
 import { Box, Pressable, Row, Stack, Text, TextInput } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { KgxPopover } from '../feedback.js';
+import { FieldDoor } from '../kit/picker/field.js';
 import { useControllable } from '../kit/controllable.js';
 import { FieldContext } from '../form/context.js';
 import { ListBoxContext } from './listbox.js';
@@ -56,6 +57,21 @@ function hasComboSlot(node: React.ReactNode, role: 'popover' | 'trigger'): boole
     COMBO_SLOTS.get(node.type) === role
   );
 }
+
+/** What the field says while it is empty, wherever in the group somebody has put it. */
+function placeholderIn(node: React.ReactNode): string | undefined {
+  for (const child of React.Children.toArray(node)) {
+    if (!React.isValidElement<{ placeholder?: unknown; children?: React.ReactNode }>(child))
+      continue;
+    const { placeholder, children } = child.props;
+    const found = typeof placeholder === 'string' ? placeholder : placeholderIn(children);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** The field is in the popover, which has just opened to type into it. */
+const TypedHere = React.createContext(false);
 
 export interface ComboBoxProps {
   readonly id?: string;
@@ -183,6 +199,14 @@ export function ComboBoxRoot({
     (n) => (React.isValidElement(n) && n.type === ComboBoxInputGroup) || hasComboSlot(n, 'trigger'),
   );
   const otherNodes = nodes.filter((n) => n !== popoverNode && n !== inputNode);
+  const field = inputNode ?? (
+    <ComboBoxInputGroup>
+      <ComboBoxInput />
+      <ComboBoxTrigger />
+    </ComboBoxInputGroup>
+  );
+  const { theme, contentHost } = useKgxUi();
+  const inLayer = contentHost.popoverTakesKeyboard === true;
 
   return (
     <FieldContext.Provider
@@ -246,14 +270,22 @@ export function ComboBoxRoot({
               bare
               onOpenChange={setOpen}
               trigger={
-                inputNode ?? (
-                  <ComboBoxInputGroup>
-                    <ComboBoxInput />
-                    <ComboBoxTrigger />
-                  </ComboBoxInputGroup>
+                inLayer ? (
+                  <FieldDoor
+                    label={placeholderIn(field) ?? placeholder}
+                    open={open}
+                    radiusPx={theme.palette.radii.field}
+                    disabled={isDisabled || isReadOnly}
+                    onOpen={() => setOpen(true)}
+                  >
+                    {field}
+                  </FieldDoor>
+                ) : (
+                  field
                 )
               }
             >
+              {inLayer && <TypedHere.Provider value>{field}</TypedHere.Provider>}
               {popoverNode}
             </KgxPopover>
           </Stack>
@@ -325,8 +357,10 @@ export function ComboBoxInput({
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
   const cb = React.useContext(ComboBoxContext);
+  const autoFocus = React.useContext(TypedHere);
   return (
     <TextInput
+      autoFocus={autoFocus}
       role="combobox"
       value={cb?.inputValue ?? ''}
       placeholder={placeholder ?? cb?.placeholder}

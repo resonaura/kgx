@@ -88,7 +88,12 @@ const LEAVES = {
 } satisfies Required<
   Omit<
     UiContentHost,
-    'nativeInteractiveStates' | 'portal' | 'renderDialogFrame' | 'renderFocusGroup' | HostExtension
+    | 'nativeInteractiveStates'
+    | 'portal'
+    | 'popoverTakesKeyboard'
+    | 'renderDialogFrame'
+    | 'renderFocusGroup'
+    | HostExtension
   >
 >;
 
@@ -106,6 +111,7 @@ export const REACT_NATIVE_CONTENT_HOST: UiContentHost = {
   ...LEAVES,
   ...TV,
   portal: nativePortal,
+  popoverTakesKeyboard: true,
 };
 
 /**

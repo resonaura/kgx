@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import type { HostRangeInputProps } from '@kgx/host';
+import { useReachable } from './accessibility.js';
 import { toHostKeyEvent } from './press.js';
 
 /** The value under a finger `x` points into a track `width` wide. */
@@ -40,6 +41,7 @@ function snap(
 export function NativeRange({ props }: { readonly props: HostRangeInputProps }): ReactNode {
   const { value, min, max, step, disabled, onChange, onChangeEnd, onPressStart, onPressEnd } =
     props;
+  const stop = useReachable(!disabled);
   const width = useRef(0);
   const drag = useRef<{
     readonly from: number;
@@ -75,7 +77,7 @@ export function NativeRange({ props }: { readonly props: HostRangeInputProps }):
     <View
       nativeID={props.id}
       accessible
-      focusable={!disabled}
+      {...stop}
       role="slider"
       accessibilityRole="adjustable"
       aria-label={props.ariaLabel}

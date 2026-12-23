@@ -32,7 +32,7 @@ import {
   type HostScrollEvent,
   type RenderContext,
 } from '@kgx/host';
-import { boxAccessibility, reachable } from './accessibility.js';
+import { boxAccessibility, InertContext, reachable } from './accessibility.js';
 import { BackdropSource, NativeBackdrop, useSurfaceContext } from './backdrop.js';
 import { useBounds } from './layout/bounds.js';
 import { PressBubble, useBubble } from '@kgx/host';
@@ -191,6 +191,7 @@ function BoxView({
           }
         : pointer.onLayout,
     ...keyListener(onKeyDown),
+    ...focusWithin(props),
     ...(props.tabIndex === undefined ? {} : reachable(props.tabIndex >= 0)),
   };
   const hidden = props.hidden ? ({ display: 'none' } as const) : undefined;
@@ -201,6 +202,7 @@ function BoxView({
       {props.onBackdropPress && (
         <Pressable
           accessible={false}
+          {...reachable(false)}
           onPress={props.onBackdropPress}
           style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
         />
@@ -213,16 +215,22 @@ function BoxView({
     </TextScope>
   );
   const bubble = useBubble(props.disabled ? undefined : onPress, props.stopPropagation);
-  const content = (
+  const scoped = (
     <PressBubble.Provider value={bubble}>
       <RoomScope room={room}>
         {props.backdropSource ? <BackdropSource>{inner}</BackdropSource> : inner}
       </RoomScope>
     </PressBubble.Provider>
   );
+  const within = useContext(InertContext);
+  const content =
+    props.inert === undefined ? (
+      scoped
+    ) : (
+      <InertContext.Provider value={within || props.inert}>{scoped}</InertContext.Provider>
+    );
   const named = Boolean(shared.role ?? props.ariaLabel);
-  const presses =
-    Boolean(onPress || onSecondaryPress) && Object.keys(pointer.handlers).length === 0;
+  const presses = Boolean(onPress || onSecondaryPress) && !pointer.follows;
   return presses ? (
     <PressSurface
       moves={moves.current}
@@ -285,6 +293,18 @@ function LegendBox({ props, context }: BoxViewProps): ReactNode {
 }
 
 const scrolls = (overflow: string | undefined) => overflow === 'auto' || overflow === 'scroll';
+
+/** The focus came to something inside or left it. Views say this up to the root, as in a browser. */
+const focusWithin = ({ onFocusCapture, onBlurCapture }: HostBoxProps): ViewProps => ({
+  ...(onFocusCapture ? { onFocus: () => onFocusCapture() } : {}),
+  ...(onBlurCapture
+    ? {
+        // Where the focus goes to next is not known here.
+        onBlur: () =>
+          onBlurCapture({ currentTarget: { contains: () => false }, relatedTarget: null }),
+      }
+    : {}),
+});
 
 const keyListener = (listener: HostBoxProps['onKeyDown']) =>
   listener && {

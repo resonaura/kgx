@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Keyboard,
   Modal,
   Pressable,
   StyleSheet,
@@ -15,6 +16,7 @@ import {
   type PopoverRect,
   type RenderContext,
 } from '@kgx/host';
+import { reachable } from './accessibility.js';
 import { NativeBackdrop, useSurfaceContext } from './backdrop.js';
 import { PressBubble } from '@kgx/host';
 import { nativeStyle, splitInherited } from './style.js';
@@ -23,6 +25,25 @@ import { TextScope, ViewChildren } from './text.js';
 interface Size {
   readonly width: number;
   readonly height: number;
+}
+
+/** How much of the window the keyboard covers, while somebody has to know. */
+function useKeyboardHeight(needed: boolean): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!needed) return undefined;
+    const subscriptions = [
+      Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) =>
+        setHeight(endCoordinates.height),
+      ),
+      Keyboard.addListener('keyboardDidHide', () => setHeight(0)),
+    ];
+    return () => {
+      subscriptions.forEach((subscription) => subscription.remove());
+      setHeight(0);
+    };
+  }, [needed]);
+  return height;
 }
 
 /** A popover over the whole window: Back, a tap outside and a screen reader's escape close it. */
@@ -34,7 +55,10 @@ export function NativePopover({
   readonly context: RenderContext;
 }): ReactNode {
   const { open, anchorPoint, onOpenChange, onResolvedPlacementChange } = props;
-  const viewport = useWindowDimensions();
+  const window = useWindowDimensions();
+  const keyboard = useKeyboardHeight(open);
+  // What the keyboard covers is no place for a list.
+  const viewport = { width: window.width, height: window.height - keyboard };
   const trigger = useRef<HostInstance | null>(null);
   const [anchor, setAnchor] = useState<PopoverRect>();
   const [surface, setSurface] = useState<Size>();
@@ -90,7 +114,12 @@ export function NativePopover({
         supportedOrientations={['portrait', 'landscape']}
         onRequestClose={close}
       >
-        <Pressable aria-hidden onPress={close} style={StyleSheet.absoluteFill} />
+        <Pressable
+          aria-hidden
+          {...reachable(false)}
+          onPress={close}
+          style={StyleSheet.absoluteFill}
+        />
         <View
           nativeID={props.id}
           accessibilityViewIsModal

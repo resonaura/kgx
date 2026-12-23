@@ -85,6 +85,8 @@ export interface PickerPopoverProps {
   readonly ariaLabel?: string;
   readonly anchorStyle?: UiStyleSpec;
   readonly trigger: React.ReactNode;
+  /** Stays above what scrolls, such as the field that filters it. */
+  readonly header?: React.ReactNode;
   readonly scrollRef?: React.Ref<unknown>;
   readonly onOpenChange: (open: boolean) => void;
   readonly children: React.ReactNode;
@@ -108,6 +110,7 @@ export function PickerPopover({
   ariaLabel,
   anchorStyle,
   trigger,
+  header,
   scrollRef,
   onOpenChange,
   children,
@@ -188,6 +191,15 @@ export function PickerPopover({
           corners: corners(PICKER_RADIUS_PX, 'superellipse', 1.4),
         }}
       >
+        {header && (
+          <Box
+            style={{
+              layout: { width: pct(100), padding: insets(paddingPx, paddingPx, 0, paddingPx) },
+            }}
+          >
+            {header}
+          </Box>
+        )}
         <ScrollView
           orientation="vertical"
           shadowSizePx={DEFAULT_SCROLL_SHADOW_SIZE_PX}

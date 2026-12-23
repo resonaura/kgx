@@ -21,7 +21,7 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { colorToken } from '@kgx/ir';
-import { nativeRole } from './accessibility.js';
+import { nativeRole, useReachable } from './accessibility.js';
 import { useNameOf } from './labels.js';
 import { toHostKeyEvent } from './press.js';
 import { nativeStyle } from './style.js';
@@ -88,6 +88,7 @@ export function NativeTextInput({
   const name = useNameOf(props.id);
   const role = nativeRole(props.role) ?? (props.inputType === 'search' ? 'searchbox' : undefined);
   const literal = LITERAL.has(props.inputType ?? 'text');
+  const stop = useReachable(!props.disabled);
   const own = nativeStyle(props.style, context);
   // As high as one line of its text, with the room around it, whatever the font calls a line.
   const { line, around } = lineOf(own, inherited);
@@ -105,7 +106,8 @@ export function NativeTextInput({
       value={props.value}
       placeholder={props.placeholder}
       {...useColors(props, context)}
-      editable={!props.disabled && !props.readOnly}
+      editable={!props.disabled && !props.readOnly && stop.focusable}
+      {...stop}
       maxLength={props.maxLength}
       autoFocus={props.autoFocus}
       autoCapitalize={capitalize(props.autoCapitalize, literal)}
@@ -135,6 +137,7 @@ export function NativeTextArea({
   const { textAreaRef } = props;
   const inherited = useInheritedText(context);
   const name = useNameOf(props.id);
+  const stop = useReachable(!props.disabled);
   const own = nativeStyle(props.style, context);
   const { line, around } = lineOf(own, inherited);
   return (
@@ -148,7 +151,8 @@ export function NativeTextArea({
       value={props.value}
       placeholder={props.placeholder}
       {...useColors(props, context)}
-      editable={!props.disabled && !props.readOnly}
+      editable={!props.disabled && !props.readOnly && stop.focusable}
+      {...stop}
       spellCheck={props.spellCheck}
       onChangeText={props.onChange}
       textAlignVertical="top"

@@ -42,6 +42,8 @@ function fingerOf(event: GestureResponderEvent, id?: number): Finger | undefined
 export function useSurfacePointer(props: HostBoxProps): {
   readonly attach: (node: HostInstance | null) => void;
   readonly handlers: ViewProps;
+  /** It takes the finger, so nothing around or inside it can be scrolled or pressed by it. */
+  readonly follows: boolean;
   readonly onLayout: ViewProps['onLayout'];
 } {
   const element = useRef<HostInstance | null>(null);
@@ -53,7 +55,7 @@ export function useSurfacePointer(props: HostBoxProps): {
   const attach = (node: HostInstance | null) => {
     element.current = node;
   };
-  const tracks = Boolean(
+  const follows = Boolean(
     props.onPointerDownEvent ||
     props.onPointerMoveEvent ||
     props.onPointerUpEvent ||
@@ -61,14 +63,19 @@ export function useSurfacePointer(props: HostBoxProps): {
   );
   const { onLayout } = props;
   const measure =
-    tracks || onLayout
+    follows || onLayout
       ? (event: LayoutChangeEvent) => {
           const { width, height } = event.nativeEvent.layout;
           size.current = { width, height };
           onLayout?.({ width, height });
         }
       : undefined;
-  if (!tracks) return { attach, handlers: {}, onLayout: measure };
+  // One that only wants to know leaves the finger to whatever it is on.
+  if (!follows) {
+    const { onPointerDown } = props;
+    const handlers = onPointerDown ? { onTouchStart: () => onPointerDown() } : {};
+    return { attach, handlers, follows, onLayout: measure };
+  }
 
   // A row of choices that scrolls sideways gives the drag to the scroller and keeps the tap.
   const yields = () => surface?.horizontal === true && surface.canPan();
@@ -103,6 +110,7 @@ export function useSurfacePointer(props: HostBoxProps): {
   };
   return {
     attach,
+    follows,
     onLayout: measure,
     handlers: {
       onStartShouldSetResponder: () => true,

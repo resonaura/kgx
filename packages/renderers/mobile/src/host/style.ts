@@ -17,6 +17,7 @@ import {
 import {
   resolveColorToCss,
   resolveColorToSrgb,
+  solidGlassCss,
   resolveLengthToPx,
   responsiveWidth,
   type RenderContext,
@@ -93,6 +94,7 @@ function glassTint(ir: BackdropMaterialIR | ShaderMaterialIR, context: RenderCon
   const { theme, viewport } = context;
   const lens = ir.kind === 'shader' ? ir.passes[0]?.uniforms : undefined;
   const tint = lens?.tintColor?.type === 'color' ? lens.tintColor.value : ir.backdrop?.tintColor;
+  if (viewport.reducedTransparency) return solidGlassCss(tint ?? ir.fallbackColor, theme);
   const [r, g, b, a] = resolveColorToSrgb(tint ?? ir.fallbackColor, theme);
   // A lens says how strong its tint is. Other glass says it only for a colour that covers.
   const strength =
@@ -101,8 +103,7 @@ function glassTint(ir: BackdropMaterialIR | ShaderMaterialIR, context: RenderCon
       : a >= 0.99
         ? (ir.backdrop?.tintOpacity ?? a)
         : a;
-  const alpha = viewport.reducedTransparency ? Math.max(a, 0.94) : strength;
-  return `rgba(${r}, ${g}, ${b}, ${Number(Math.max(0, Math.min(1, alpha)).toFixed(3))})`;
+  return `rgba(${r}, ${g}, ${b}, ${Number(Math.max(0, Math.min(1, strength)).toFixed(3))})`;
 }
 
 function material(style: UiStyleSpec | UiInteractiveStateStyle, context: RenderContext): Values {
@@ -190,6 +191,20 @@ function typographyExtras({ lineHeight, size, tabularNums }: TypographyStyle): V
   };
 }
 
+/**
+ * Text on one line that hangs beside something, as a hint does, is as wide as its text. Without
+ * this a view is at most as wide as what it hangs on, and the line would break.
+ */
+function hangs({ layout, typography }: UiStyleSpec): Values {
+  const free = layout?.inset?.left === undefined || layout.inset.right === undefined;
+  return layout?.position === 'absolute' &&
+    typography?.whiteSpace === 'nowrap' &&
+    layout.width === undefined &&
+    free
+    ? { width: 'max-content' }
+    : {};
+}
+
 /** Compiles a style for a live React Native view. */
 export function nativeStyle(
   style: UiStyleSpec | undefined,
@@ -207,6 +222,7 @@ export function nativeStyle(
     ...(resolved.shadows ? omit(base, LEGACY_SHADOW) : base),
     ...(resolved.shadows || shadows.length > 0 ? { boxShadow: shadows } : {}),
     ...(resolved.layout ? liveLayout(resolved.layout, context) : {}),
+    ...hangs(resolved),
     ...material(resolved, context),
     ...(resolved.typography ? typographyExtras(resolved.typography) : {}),
     ...transform(resolved.transform),
