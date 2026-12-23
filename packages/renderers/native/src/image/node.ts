@@ -1,9 +1,17 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import { installImageSampler, type ImageSampler } from './backend.js';
 
-/** Optional Skia peer is loaded only when image contrast sampling is requested. */
+/**
+ * Optional Skia peer, loaded only when image contrast sampling is requested. The `catch` must stay
+ * on the `import()` itself: bundlers then leave a missing peer to fail here at runtime, not the build.
+ */
+const loadSkia = () =>
+  import('@napi-rs/canvas').catch((cause: unknown) => {
+    throw new Error('Image sampling needs the optional peer dependency @napi-rs/canvas', { cause });
+  });
+
 export const NODE_IMAGE_SAMPLER: ImageSampler = async (source) => {
-  const { createCanvas, loadImage } = await import('@napi-rs/canvas');
+  const { createCanvas, loadImage } = await loadSkia();
   const decoded = await loadImage(source);
   const scale = Math.min(1, 64 / Math.max(decoded.width, decoded.height));
   const width = Math.max(1, Math.round(decoded.width * scale));
