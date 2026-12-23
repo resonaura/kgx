@@ -1768,8 +1768,8 @@ describeNative("motion", () => {
 })
 
 describeNative("focus styles", () => {
-  // One renderer per scene, so each capture is the frame after the input
-  // that decided focus-visible (a keyboard Tab or a mouse press).
+  // One renderer per scene: each capture is the frame after the Tab or the press that decided
+  // focus-visible. The caret stands still, as two captures are never of the same moment.
   function scene({ focusVisible, otherStyle, field, keyboardFocusDim }: { focusVisible?: object; otherStyle?: object; field?: boolean; keyboardFocusDim?: boolean } = {}) {
     const root = createTestRoot({ width: 240, height: 120, keyboardFocusDim })
     const targetStyle = { width: 80, height: 40, borderRadius: 8, backgroundColor: "#303030", focusVisible }
@@ -1777,7 +1777,6 @@ describeNative("focus styles", () => {
       <div style={{ display: "flex", gap: 24, padding: 32, width: "100%", height: "100%", backgroundColor: "#101010" }}>
         <div autoFocus tabIndex={0} testId="start" style={{ width: 1, height: 1 }} />
         {field
-          // The caret breathes with the clock, and two captures are never of the same moment.
           ? <input testId="target" theme={{ caretStyle: { animation: "steady" } }} style={targetStyle} />
           : <div tabIndex={0} testId="target" style={targetStyle} />}
         <div tabIndex={0} testId="other" style={{ width: 40, height: 40, backgroundColor: "#505050", ...otherStyle }} />
