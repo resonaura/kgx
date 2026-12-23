@@ -22,6 +22,7 @@ import {
   ComboBoxValue,
   registerComboSlot,
 } from './combobox.js';
+import { FOCUS_RING } from './ring.js';
 import { useFilter, type CollectionKey } from './selection.js';
 
 export function AutocompleteTrigger({
@@ -64,6 +65,7 @@ export function AutocompleteTrigger({
           },
           opacity: cb?.isDisabled ? 0.5 : 1,
           cursor: cb?.isDisabled ? 'default' : 'pointer',
+          states: { focus: FOCUS_RING },
         },
         style,
       )}

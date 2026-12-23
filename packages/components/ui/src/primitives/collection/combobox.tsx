@@ -23,6 +23,7 @@ import { FieldDoor } from '../kit/picker/field.js';
 import { useControllable } from '../kit/controllable.js';
 import { FieldContext } from '../form/context.js';
 import { ListBoxContext } from './listbox.js';
+import { useRingAround } from './ring.js';
 import { useCollectionSelection, type CollectionKey, type SelectionMode } from './selection.js';
 
 interface ComboCtx {
@@ -308,8 +309,10 @@ export function ComboBoxInputGroup({
   const cb = React.useContext(ComboBoxContext);
   const skin = useSkin(inputContract.name, { size: cb?.size ?? 'md' });
   const dim = CONTROL_SIZES[cb?.size ?? 'md'];
+  const { ring, listeners } = useRingAround();
   return (
     <Row
+      {...listeners}
       role="group"
       gapPx={6}
       align="center"
@@ -339,6 +342,7 @@ export function ComboBoxInputGroup({
           },
           ['field', 'card'],
         ),
+        ring,
         style,
       )}
     >
