@@ -275,3 +275,13 @@ describe('a canvas', () => {
     expect(rects[1]).not.toContain('clip-path');
   });
 });
+
+describe('a window of the system', () => {
+  it('writes the way the page does, and not the way the system does', () => {
+    show(host.portal(<b id="words">مرحبا</b>, { direction: 'rtl' }));
+    const turned: (string | undefined)[] = [];
+    for (let at: HTMLElement | null = find('#words'); at; at = at.parentElement)
+      turned.push(getComputedStyle(at).direction);
+    expect(turned).toContain('rtl');
+  });
+});

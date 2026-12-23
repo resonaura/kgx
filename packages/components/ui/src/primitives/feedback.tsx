@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { useWritingStyle } from '../adaptive/direction.js';
 import { singleOutline } from './outline.js';
 import * as React from 'react';
 import { insets, px, type UiStyleSpec } from '@kgx/ir';
@@ -247,7 +248,12 @@ export function KgxPopover({
   const ctx = useKgxUi();
   const styles = useKgxStyles(popoverStyles, placement);
   const resolvedAnchorStyle = composeStyles(styles.anchor, anchorStyle);
-  const surfaceStyle = composeStyles(styles.surface, bare ? BARE : undefined, style);
+  const surfaceStyle = composeStyles(
+    styles.surface,
+    bare ? BARE : undefined,
+    useWritingStyle(),
+    style,
+  );
 
   React.useEffect(() => {
     if (!open || closing) return undefined;

@@ -3,7 +3,7 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { BACK_STACK } from './back.js';
-import { PressBubble } from '@kgx/host';
+import { PressBubble, type PortalPort } from '@kgx/host';
 
 /**
  * Puts a dialog over the whole app wherever in the page it was opened. The system's own window for
@@ -12,7 +12,7 @@ import { PressBubble } from '@kgx/host';
  */
 export function nativePortal(
   node: ReactNode,
-  { modal = true }: { readonly modal?: boolean } = {},
+  { modal = true, direction }: NonNullable<Parameters<PortalPort>[1]> = {},
 ): ReactNode {
   if (!modal) return <Floating>{node}</Floating>;
   return (
@@ -27,7 +27,7 @@ export function nativePortal(
       <View
         accessibilityViewIsModal
         onAccessibilityEscape={BACK_STACK.fire}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, direction && { direction }]}
       >
         <PressBubble.Provider value={null}>{node}</PressBubble.Provider>
       </View>

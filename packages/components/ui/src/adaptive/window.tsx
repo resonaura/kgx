@@ -40,6 +40,25 @@ function WholeWindow({ children }: { readonly children?: React.ReactNode }) {
   );
 }
 
-/** A portal whose content forgets how much room there was where it was opened. */
+interface LayerProps {
+  readonly portal: PortalPort;
+  readonly options?: Parameters<PortalPort>[1];
+  readonly children?: React.ReactNode;
+}
+
+function Layer({ portal, options, children }: LayerProps) {
+  const direction = useAdaptive((environment) => environment.direction);
+  return <>{portal(<WholeWindow>{children}</WholeWindow>, { direction, ...options })}</>;
+}
+
+/**
+ * A portal whose content forgets how much room there was where it was opened, and keeps the
+ * direction of the writing there.
+ */
 export const overWindow = (portal: PortalPort | undefined): PortalPort | undefined =>
-  portal && ((node, options) => portal(<WholeWindow>{node}</WholeWindow>, options));
+  portal &&
+  ((node, options) => (
+    <Layer portal={portal} options={options}>
+      {node}
+    </Layer>
+  ));

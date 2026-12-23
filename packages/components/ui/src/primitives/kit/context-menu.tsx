@@ -12,6 +12,8 @@ import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, px } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
+import { useWritingStyle } from '../../adaptive/direction.js';
+import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { useRetroLook } from '../../tokens/retro.js';
 import { Box } from '../elements.js';
@@ -193,8 +195,9 @@ export function MenuLayer({
   onOpenChange: (open: boolean) => void;
 }) {
   const ctx = useKgxUi();
+  const writing = useWritingStyle();
   if (ctx.contentHost.renderPopover) {
-    const surface = singleOutline({ style, children }, ctx);
+    const surface = singleOutline({ style: composeStyles(writing, style), children }, ctx);
     return ctx.contentHost.renderPopover(
       {
         open: true,

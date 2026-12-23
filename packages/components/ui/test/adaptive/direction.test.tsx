@@ -13,7 +13,9 @@ import {
   CalendarDate,
   CodeBlock,
   InputOTP,
+  KgxDialog,
   KgxIcon,
+  KgxPopover,
   KgxUiProvider,
   RadioGroup,
   type AdaptiveFacts,
@@ -136,5 +138,47 @@ describe('writing from right to left', () => {
     const [ltr, rtl] = [agenda(LTR), agenda(RTL)];
     expect(ltr.left).not.toBe('');
     expect(rtl).toEqual({ left: ltr.right, right: ltr.left });
+  });
+});
+
+describe('what is drawn over the page', () => {
+  it('says to the portal which way the page is written', () => {
+    const told: (string | undefined)[] = [];
+    const page = document.createElement('div');
+    document.body.append(page);
+    root = createRoot(page);
+    act(() =>
+      root?.render(
+        <KgxUiProvider
+          host={DOM_HOST_ADAPTER}
+          design={mizu}
+          mode="dark"
+          adaptive={RTL}
+          portal={(node, options) => {
+            told.push(options?.direction);
+            return node;
+          }}
+        >
+          <KgxDialog open onOpenChange={() => undefined} title="Title">
+            Words
+          </KgxDialog>
+        </KgxUiProvider>,
+      ),
+    );
+    expect(new Set(told)).toEqual(new Set(['rtl']));
+  });
+
+  it('turns the surface of a popover, which a phone puts into a window of its own', () => {
+    const popover = (
+      <KgxPopover id="card" open onOpenChange={() => undefined} trigger="Open">
+        Words
+      </KgxPopover>
+    );
+    show(popover, RTL);
+    expect(document.getElementById('card')?.style.direction).toBe('rtl');
+    act(() => root?.unmount());
+    document.body.replaceChildren();
+    show(popover, LTR);
+    expect(document.getElementById('card')?.style.direction).toBe('');
   });
 });

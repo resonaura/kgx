@@ -375,10 +375,13 @@ export interface HostDisclosureProps {
   readonly children?: React.ReactNode;
 }
 
-/** Draws a node over the app. What is not modal leaves the page under it in reach. */
+/**
+ * Draws a node over the app. What is not modal leaves the page under it in reach. A window of the
+ * system has the writing direction of the system, so a layer is told the one of the page.
+ */
 export type PortalPort = (
   node: React.ReactNode,
-  options?: { readonly modal?: boolean },
+  options?: { readonly modal?: boolean; readonly direction?: 'ltr' | 'rtl' },
 ) => React.ReactNode;
 
 export interface HostPopoverProps {
