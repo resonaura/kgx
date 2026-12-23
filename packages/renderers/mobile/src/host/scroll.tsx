@@ -37,6 +37,12 @@ const isMeasurable = (value: unknown): value is Measurable =>
   'measureLayout' in value &&
   typeof value.measureLayout === 'function';
 
+/**
+ * A scroll view of React Native takes all the room there is, and a sideways one takes it in height.
+ * A box that scrolls in a browser is as high as what is in it, unless its style says to grow.
+ */
+const TAKES_NO_MORE = { flexGrow: 0 } as const;
+
 /** The platform's scroll view behind the handle that KGX components already drive elsewhere. */
 export class NativeScrollHandle implements KgxScrollHandle {
   readonly metrics: Metrics = {
@@ -200,7 +206,7 @@ export function NativeScrollView({
         handle.metrics.contentWidth = width;
         handle.metrics.contentHeight = height;
       }}
-      style={[frame, shrink, props.hidden ? { display: 'none' } : undefined]}
+      style={[TAKES_NO_MORE, frame, shrink, props.hidden ? { display: 'none' } : undefined]}
       contentContainerStyle={[
         // A single child of a sideways scroller fills the viewport, as it does on the web.
         horizontal

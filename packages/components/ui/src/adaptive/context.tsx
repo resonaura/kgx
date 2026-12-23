@@ -72,7 +72,13 @@ function useRootAdaptiveStore(
   useIsomorphicLayoutEffect(() => {
     store.set(latest.current());
   }, [store, source, overrides]);
-  React.useEffect(() => source?.subscribe(() => store.set(latest.current())), [store, source]);
+  React.useEffect(() => {
+    const follow = () => store.set(latest.current());
+    const leave = source?.subscribe(follow);
+    // A parent's effects run before this one, and may have told the source something by then.
+    follow();
+    return leave;
+  }, [store, source]);
   return store;
 }
 

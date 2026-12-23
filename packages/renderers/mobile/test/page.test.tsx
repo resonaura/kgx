@@ -285,3 +285,18 @@ describe('a window of the system', () => {
     expect(turned).toContain('rtl');
   });
 });
+
+describe('a box that scrolls', () => {
+  const rail = (style: UiStyleSpec) =>
+    host.renderScrollView(
+      { id: 'rail', orientation: 'horizontal', style, children: <b>words</b> },
+      context,
+    );
+
+  it('is as high as what is in it, and grows only where its style says so', () => {
+    show(rail({}));
+    expect(getComputedStyle(find('#rail')).flexGrow).toBe('0');
+    show(rail({ layout: { flexGrow: 1 } }));
+    expect(getComputedStyle(find('#rail')).flexGrow).toBe('1');
+  });
+});
