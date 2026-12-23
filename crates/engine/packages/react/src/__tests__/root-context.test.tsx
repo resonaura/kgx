@@ -28,4 +28,17 @@ describeNative("root context", () => {
       unmount()
     }
   })
+
+  // The screen of a CI runner is smaller than the windows that tests lay out in.
+  it("has the size it was asked for, also when no screen is that large", () => {
+    const size = { width: 4000, height: 2600 }
+    const { render, renderer, unmount } = createTestRoot(size)
+    try {
+      render(<div style={{ width: "100%", height: "100%" }} />)
+      renderer.presentFrame()
+      expect(renderer.getWindowSize()).toEqual(size)
+    } finally {
+      unmount()
+    }
+  })
 })

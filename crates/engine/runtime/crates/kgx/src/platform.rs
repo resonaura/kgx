@@ -2111,6 +2111,11 @@ pub struct WindowOptions {
     /// Window minimum size
     pub window_min_size: Option<Size<Pixels>>,
 
+    /// Whether the window keeps the size that was asked for when no display is that large. Tests
+    /// need it to lay out alike on every machine. A user could not reach the edges of such a
+    /// window. Only has an effect on macOS, where a window is limited to its display otherwise.
+    pub exact_size: bool,
+
     /// Whether to use client or server-side decorations on X11 and Wayland.
     /// The platform may ignore requests it cannot satisfy.
     pub window_decorations: Option<WindowDecorations>,
@@ -2183,6 +2188,10 @@ pub struct WindowParams {
 
     pub window_min_size: Option<Size<Pixels>>,
 
+    /// Whether the window may be larger than its display (macOS only)
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub exact_size: bool,
+
     #[cfg(target_os = "macos")]
     pub tabbing_identifier: Option<String>,
 }
@@ -2244,6 +2253,7 @@ impl Default for WindowOptions {
             icon: None,
             app_id: None,
             window_min_size: None,
+            exact_size: false,
             window_decorations: None,
             tabbing_identifier: None,
         }

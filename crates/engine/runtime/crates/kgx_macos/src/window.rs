@@ -75,6 +75,7 @@ use std::{
 };
 
 const WINDOW_STATE_IVAR: &str = "windowState";
+const EXACT_SIZE_IVAR: &str = "exactSize";
 const IDLE_TICKS_BEFORE_STOP: u8 = 180;
 
 static mut WINDOW_CLASS: *const Class = ptr::null();
@@ -366,7 +367,12 @@ unsafe fn build_window_class(name: &'static str, superclass: &Class) -> *const C
     unsafe {
         let mut decl = ClassDecl::new(name, superclass).unwrap();
         decl.add_ivar::<*mut c_void>(WINDOW_STATE_IVAR);
+        decl.add_ivar::<BOOL>(EXACT_SIZE_IVAR);
         decl.add_method(sel!(dealloc), dealloc_window as extern "C" fn(&Object, Sel));
+        decl.add_method(
+            sel!(constrainFrameRect:toScreen:),
+            constrain_frame_rect as extern "C" fn(&Object, Sel, NSRect, id) -> NSRect,
+        );
 
         decl.add_method(
             sel!(canBecomeMainWindow),
@@ -927,6 +933,7 @@ impl MacWindow {
             show,
             display_id,
             window_min_size,
+            exact_size,
             tabbing_identifier,
             ..
         }: WindowParams,
@@ -1020,10 +1027,13 @@ impl MacWindow {
                         contentRectForFrameRect: visible_frame
                         styleMask: style_mask
                     ];
-                    let width =
-                        (bounds.size.width.as_f32() as f64).min(max_content_rect.size.width);
-                    let height =
-                        (bounds.size.height.as_f32() as f64).min(max_content_rect.size.height);
+                    let limit = if exact_size {
+                        NSSize::new(f64::INFINITY, f64::INFINITY)
+                    } else {
+                        max_content_rect.size
+                    };
+                    let width = (bounds.size.width.as_f32() as f64).min(limit.width);
+                    let height = (bounds.size.height.as_f32() as f64).min(limit.height);
                     let desired_x = screen_frame.origin.x + bounds.origin.x.as_f32() as f64;
                     let desired_top_y = screen_frame.origin.y
                         + (display.bounds().size.height - bounds.origin.y).as_f32() as f64;
@@ -1083,6 +1093,7 @@ impl MacWindow {
                 target_screen,
             );
             assert!(!native_window.is_null());
+            (*native_window).set_ivar::<BOOL>(EXACT_SIZE_IVAR, if exact_size { YES } else { NO });
             let () = msg_send![
                 native_window,
                 registerForDraggedTypes:
@@ -3048,6 +3059,16 @@ extern "C" fn make_backing_layer(this: &Object, _: Sel) -> id {
 extern "C" fn view_did_change_backing_properties(this: &Object, _: Sel) {
     let window_state = unsafe { get_window_state(this) };
     update_window_scale_factor(&window_state);
+}
+
+/// AppKit limits a window with a titlebar to its screen each time that it is shown or resized.
+extern "C" fn constrain_frame_rect(this: &Object, _: Sel, frame: NSRect, screen: id) -> NSRect {
+    unsafe {
+        if *this.get_ivar::<BOOL>(EXACT_SIZE_IVAR) == YES {
+            return frame;
+        }
+        msg_send![super(this, class!(NSWindow)), constrainFrameRect: frame toScreen: screen]
+    }
 }
 
 extern "C" fn set_frame_size(this: &Object, _: Sel, size: NSSize) {
