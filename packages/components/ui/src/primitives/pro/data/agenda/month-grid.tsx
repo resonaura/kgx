@@ -12,11 +12,13 @@ import {
 } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
 import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
+import { useRtl } from '../../../../adaptive/direction.js';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { useKgxUi } from '../../../context.js';
 import { Box, Pressable, Row, Stack, Text } from '../../../elements.js';
 import { ScrollView } from '../../../media.js';
 import { isSameCalendarDay, minutesToDateTime, toCalendarDateTime } from './date.js';
+import { atStart } from './direction.js';
 import { useMonthDualPaneTransition } from './drag.js';
 import { AgendaMonthCell } from './month-cell.js';
 import { AgendaMonthEvent } from './month-event.js';
@@ -344,6 +346,7 @@ export function AgendaMonthSpanningEvent({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const rtl = useRtl();
   const now = useAgendaNow();
   const compact = ag?.isCompact ?? false;
   const timeZone = ag?.timeZone ?? 'UTC';
@@ -374,7 +377,7 @@ export function AgendaMonthSpanningEvent({
   };
 
   const gridWidth = React.useContext(MonthGridWidthContext);
-  const leftLength = gridWidth > 0 ? px((colStart / 7) * gridWidth) : pct((colStart / 7) * 100);
+  const startLength = gridWidth > 0 ? px((colStart / 7) * gridWidth) : pct((colStart / 7) * 100);
   const widthLength = gridWidth > 0 ? px((colSpan / 7) * gridWidth) : pct((colSpan / 7) * 100);
 
   return (
@@ -382,7 +385,7 @@ export function AgendaMonthSpanningEvent({
       style={{
         layout: {
           position: 'absolute',
-          inset: { left: leftLength, top: px(topPx) },
+          inset: { ...atStart(rtl, startLength), top: px(topPx) },
           width: widthLength,
           padding: insets(0, 4),
           zIndex: 5,

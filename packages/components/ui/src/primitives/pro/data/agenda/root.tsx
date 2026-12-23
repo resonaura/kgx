@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { colorToken, corners, pct, SolidMaterial } from '@kgx/ir';
 import type { HostBounds, HostKeyEvent } from '@kgx/host';
+import { useRtl } from '../../../../adaptive/direction.js';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { useKgxUi } from '../../../context.js';
 import { useRetroLook } from '../../../../tokens/retro.js';
@@ -84,12 +85,13 @@ export function AgendaRoot(
     activeCtx.daysViewportWidth > 0 && activeCtx.visibleDays.length > 0
       ? activeCtx.daysViewportWidth / activeCtx.visibleDays.length
       : 0;
+  const rtl = useRtl();
   const swipe = useAgendaSwipeTrack({
     enabled: activeCtx.allowsSwipe,
     buffer: activeCtx.swipeBuffer ?? 0,
     dayWidthPx: colWidthPx,
     startDate: activeCtx.visibleDays[0],
-    isRtl: false,
+    isRtl: rtl,
     reducedMotion: viewport.reducedMotion,
     isBusy: () => activeCtx.dragState.type !== 'idle',
     onMove: activeCtx.setVisibleStart,
@@ -174,6 +176,14 @@ export function AgendaRoot(
   const enhancedCtx = React.useMemo<AgendaCtx>(
     () => ({
       ...activeCtx,
+      // A later window comes from the side where a line ends.
+      navDirection: rtl
+        ? activeCtx.navDirection === 1
+          ? -1
+          : activeCtx.navDirection === -1
+            ? 1
+            : 0
+        : activeCtx.navDirection,
       isCompact,
       focusEventAfterChange,
       registerEventFocus,
@@ -193,6 +203,7 @@ export function AgendaRoot(
       registerEventFocus,
       registerMonthCellBounds,
       registerTimeGridFocus,
+      rtl,
       swipe.registerTrack,
       swipeHandlers,
     ],

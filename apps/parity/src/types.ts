@@ -5,9 +5,10 @@ export type Renderer = 'dom' | 'mobile' | 'native';
 
 /**
  * Everything a scene can be looked at under besides the usual: a person who wants more contrast,
- * the focus on the first control or a finger on it, and type one and a half times as large.
+ * the focus on the first control or a finger on it, type one and a half times as large, and a page
+ * that is read from right to left.
  */
-export const CONDITIONS = ['contrast', 'focus', 'pressed', 'large'] as const;
+export const CONDITIONS = ['contrast', 'focus', 'pressed', 'large', 'rtl'] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
 export interface Scene {
@@ -71,7 +72,7 @@ export interface Known extends Difference {
 }
 
 export interface Result {
-  readonly renderer: Exclude<Renderer, 'dom'>;
+  readonly renderer: Renderer;
   readonly id: string;
   readonly width: number;
   readonly mode: Scene['mode'];

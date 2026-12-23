@@ -292,7 +292,11 @@ function InputOTPRoot({
           dataKind="input-otp"
           style={composeStyles({ layout: { position: 'relative' } }, style)}
         >
-          <Row gapPx={8} align="center" style={{ layout: { position: 'relative' } }}>
+          <Row
+            gapPx={8}
+            align="center"
+            style={{ layout: { position: 'relative', writingDirection: 'ltr' } }}
+          >
             {children ?? defaultSlots}
           </Row>
           <Box

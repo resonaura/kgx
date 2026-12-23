@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { px, type ColorValue } from '@kgx/ir';
 import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
+import { useRtl } from '../../adaptive/direction.js';
 import { useKgxUi } from '../context.js';
 import { Box, VectorGraphic } from '../elements.js';
 import { ForegroundContext } from '../text/foreground.js';
@@ -28,13 +29,23 @@ export interface KgxIconProps {
   readonly iconOptions?: IconPackOptions;
 }
 
+/** Names that mean back and forward rather than a side. They turn over with the writing. */
+const MIRRORED: Readonly<Record<string, string>> = {
+  'arrow-left': 'arrow-right',
+  'arrow-right': 'arrow-left',
+  'chevron-left': 'chevron-right',
+  'chevron-right': 'chevron-left',
+};
+
 function resolveIcon(
   name: string | undefined,
   icon: IconSource | undefined,
   provider: ReturnType<typeof useIconProvider>,
   options: IconPackOptions,
+  rtl: boolean,
 ): ResolvedIcon | undefined {
-  const key = name ?? (typeof icon === 'string' ? icon : undefined);
+  const asked = name ?? (typeof icon === 'string' ? icon : undefined);
+  const key = asked !== undefined && rtl ? (MIRRORED[asked] ?? asked) : asked;
   if (key !== undefined) {
     return provider.resolve(key, options) ?? lucideIconProvider.resolve(key, options);
   }
@@ -73,6 +84,8 @@ function computeEffectiveStrokeWidth(
 /**
  * Renders any semantic icon (through the active `IconProvider`), icon component,
  * or Iconify vector object across DOM, Canvas, WASM, Native, and Mobile hosts.
+ * An arrow or a chevron named by its side points the other way where writing goes from right to
+ * left. Pass the vector itself as `icon` for one that must not.
  */
 export function KgxIcon({
   icon,
@@ -86,14 +99,15 @@ export function KgxIcon({
   const ctx = useKgxUi();
   const provider = useIconProvider();
   const ctxOptions = useIconOptions();
+  const rtl = useRtl();
   const mergedOptions = React.useMemo(
     () =>
       iconOptions ? resolveIconOptions(provider, { ...ctxOptions, ...iconOptions }) : ctxOptions,
     [provider, ctxOptions, iconOptions],
   );
   const resolved = React.useMemo(
-    () => resolveIcon(name, icon, provider, mergedOptions),
-    [icon, name, provider, mergedOptions],
+    () => resolveIcon(name, icon, provider, mergedOptions, rtl),
+    [icon, name, provider, mergedOptions, rtl],
   );
 
   const isDom = ctx.host === DOM_HOST_ADAPTER && !ctx.contentHost.renderVector;

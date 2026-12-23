@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { useRtl } from '../../adaptive/direction.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { useRetroLook } from '../../tokens/retro.js';
@@ -188,20 +189,22 @@ export function TooltipContent({
 }: TooltipContentProps): React.ReactElement | null {
   const { theme } = useKgxUi();
   const retro = useRetroLook();
+  const rtl = useRtl();
   const tip = React.useContext(TooltipContext);
   if (!tip?.isOpen || tip.isDisabled) return null;
   const placement = explicitPlacement ?? tip.placement;
   const offset = explicitOffset ?? tip.offset;
   const showArrow = explicitArrow ?? tip.showArrow;
 
+  const start = rtl ? { right: px(0) } : { left: px(0) };
   const posStyle: UiStyleSpec['layout'] =
     placement === 'bottom'
-      ? { position: 'absolute', inset: { top: px(34 + offset), left: px(0) }, zIndex: 400 }
+      ? { position: 'absolute', inset: { top: px(34 + offset), ...start }, zIndex: 400 }
       : placement === 'left'
         ? { position: 'absolute', inset: { right: px(34 + offset), top: px(0) }, zIndex: 400 }
         : placement === 'right'
           ? { position: 'absolute', inset: { left: px(34 + offset), top: px(0) }, zIndex: 400 }
-          : { position: 'absolute', inset: { bottom: px(34 + offset), left: px(0) }, zIndex: 400 };
+          : { position: 'absolute', inset: { bottom: px(34 + offset), ...start }, zIndex: 400 };
 
   return (
     <Box

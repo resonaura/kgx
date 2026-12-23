@@ -10,6 +10,7 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
+import { readingKey, useRtl } from '../../adaptive/direction.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { useRetroLook } from '../../tokens/retro.js';
@@ -321,6 +322,7 @@ export function CalendarCell({
   const retro = useRetroLook();
   const cal = React.useContext(CalendarContext);
   const monthCtx = React.useContext(GridMonthContext);
+  const rtl = useRtl();
   const targetMonth = monthCtx?.month ?? cal?.visibleMonth ?? date.month;
   const isOutsideMonth = date.month !== targetMonth;
   const isToday = date.equals(today());
@@ -341,10 +343,11 @@ export function CalendarCell({
 
   const handleKeyDown = (event: HostKeyEvent) => {
     if (!cal) return;
-    if (event.key === 'ArrowRight') {
+    const key = readingKey(event.key, rtl);
+    if (key === 'ArrowRight') {
       event.preventDefault();
       cal.focusDate(date.add({ days: 1 }));
-    } else if (event.key === 'ArrowLeft') {
+    } else if (key === 'ArrowLeft') {
       event.preventDefault();
       cal.focusDate(date.subtract({ days: 1 }));
     } else if (event.key === 'ArrowDown') {

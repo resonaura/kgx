@@ -9,6 +9,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, px, transparentColor, type ColorValue } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
+import { readingKey, useRtl } from '../../adaptive/direction.js';
 import { resolveCapsuleThumbColor } from '../../styles/controls.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
@@ -208,6 +209,7 @@ export function RadioGroup<T extends string = string>({
   onValueChange,
 }: RadioGroupProps<T>): React.ReactElement {
   const { theme } = useKgxUi();
+  const rtl = useRtl();
   const activeFill = accentColor ?? colorToken('controlAccent');
   const dotColor = resolveCapsuleThumbColor(accentColor, theme);
   const emit = React.useCallback(
@@ -259,7 +261,8 @@ export function RadioGroup<T extends string = string>({
             onKeyDown={(ev) => {
               if (!['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(ev.key)) return;
               ev.preventDefault();
-              const dir = ev.key === 'ArrowDown' || ev.key === 'ArrowRight' ? 1 : -1;
+              const key = readingKey(ev.key, rtl);
+              const dir = key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1;
               for (let step = 1; step <= items.length; step++) {
                 const cand = (idx + dir * step + items.length) % items.length;
                 if (!items[cand]?.disabled) {

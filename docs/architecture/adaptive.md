@@ -69,6 +69,13 @@ a part of that window, with a keyboard on the screen and from right to left: ope
 choose under "Preview". `examples/timers` is one product for all of them.
 
 [Parity](parity.md) compares the renderers. `pnpm parity` does it at rest and with the first menu
-open. `pnpm parity --conditions` does it in four more ways: in high contrast without transparency,
-with the focus on the first control, with a finger or a mouse held down, and with type one and a half
-times as large.
+open. `pnpm parity --conditions` does it in five more ways: in high contrast without transparency,
+with the focus on the first control, with a finger or a mouse held down, with type one and a half
+times as large, and from right to left.
+
+## From right to left
+
+A row turns over by itself. `KgxIcon` turns the arrows and chevrons that are named by their side, and
+in tabs, menus, calendars and choices the arrow key that points at an item goes to it. Code, one-time
+codes and times stay from left to right. A slider and a chart do too. KGX Native has no writing
+direction yet and lays everything out from left to right.

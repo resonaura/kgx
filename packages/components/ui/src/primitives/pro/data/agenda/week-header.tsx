@@ -10,6 +10,7 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
+import { useRtl } from '../../../../adaptive/direction.js';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { useKgxUi } from '../../../context.js';
 import { Box, Row, Stack, Text } from '../../../elements.js';
@@ -21,6 +22,7 @@ import {
   isWeekendDate,
   minutesToDateTime,
 } from './date.js';
+import { atStart } from './direction.js';
 import { useWindowSlideSpring } from './drag.js';
 import { AgendaDaysTrack } from './track.js';
 import { useAgendaContext, useAgendaNow } from './types.js';
@@ -222,6 +224,7 @@ export function AgendaCurrentTimeIndicator({
   readonly style?: UiStyleSpec;
 }): React.ReactElement | null {
   const ag = useAgendaContext();
+  const rtl = useRtl();
   const now = useAgendaNow();
   const startHour = ag?.startHour ?? 0;
   const endHour = ag?.endHour ?? 24;
@@ -369,7 +372,7 @@ export function AgendaCurrentTimeIndicator({
                         style={{
                           layout: {
                             position: 'absolute',
-                            inset: { left: px(-3.5), top: px(0) },
+                            inset: { ...atStart(rtl, px(-3.5)), top: px(0) },
                             width: px(8),
                             height: px(8),
                           },

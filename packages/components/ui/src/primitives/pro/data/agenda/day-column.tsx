@@ -11,10 +11,12 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import type { HostSurfacePointerEvent } from '@kgx/host';
+import { useRtl } from '../../../../adaptive/direction.js';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { Box } from '../../../elements.js';
 import { CalendarDate, CalendarDateTime } from '../../../date/model.js';
 import { isSameCalendarDay, isWeekendDate } from './date.js';
+import { atStart } from './direction.js';
 import { AGENDA_EVENT_GAP, resolveEventAccent, weekendBackground } from './styles.js';
 import { useAgendaContext } from './types.js';
 
@@ -30,6 +32,7 @@ export function AgendaDayColumn({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const rtl = useRtl();
   const startHour = ag?.startHour ?? 0;
   const endHour = ag?.endHour ?? 24;
   const slotDuration = ag?.slotDuration ?? 60;
@@ -162,7 +165,7 @@ export function AgendaDayColumn({
                   width: 0,
                   style: 'solid',
                   color: transparentColor,
-                  sides: { left: { width: 1, color: colorToken('separator') } },
+                  sides: atStart(rtl, { width: 1, color: colorToken('separator') }),
                 },
               }
             : {}),

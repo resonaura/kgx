@@ -11,6 +11,7 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
+import { readingKey, useRtl } from '../../../adaptive/direction.js';
 import { composeStyles } from '../../../styles/sheet.js';
 import type { ControlSize } from '../../../tokens/controls.js';
 import { Box, Pressable, Row, Text } from '../../elements.js';
@@ -400,6 +401,7 @@ export function RatingItem({
   readonly children?: React.ReactNode | ((state: RatingItemRenderProps) => React.ReactNode);
 }): React.ReactElement {
   const ctx = React.useContext(RatingContext);
+  const rtl = useRtl();
   const displayVal = ctx?.hovered ?? ctx?.value ?? 0;
   const starNum = index + 1;
   const isActive = displayVal >= starNum;
@@ -418,10 +420,11 @@ export function RatingItem({
 
   const handleKeyDown = (ev: HostKeyEvent) => {
     if (!ctx || ctx.isDisabled || ctx.isReadOnly) return;
-    if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') {
+    const key = readingKey(ev.key, rtl);
+    if (key === 'ArrowRight' || key === 'ArrowUp') {
       ev.preventDefault();
       ctx.select(Math.min(ctx.max, ctx.value + 1));
-    } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') {
+    } else if (key === 'ArrowLeft' || key === 'ArrowDown') {
       ev.preventDefault();
       ctx.select(Math.max(1, ctx.value - 1));
     }

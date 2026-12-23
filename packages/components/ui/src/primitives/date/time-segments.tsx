@@ -124,7 +124,8 @@ export function TimeFieldInput({
       align="center"
       className={className}
       dataKind="time-field-input"
-      style={composeStyles({ layout: { flexGrow: 1 } }, style)}
+      // Hours come before minutes in every script.
+      style={composeStyles({ layout: { flexGrow: 1, writingDirection: 'ltr' } }, style)}
     >
       {segments.map((segment, index) =>
         children ? (

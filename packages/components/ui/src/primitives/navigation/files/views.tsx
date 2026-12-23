@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { colorToken, corners, px, insets, pct, SolidMaterial, transparentColor } from '@kgx/ir';
+import { readingKey, useRtl } from '../../../adaptive/direction.js';
 import { Box, Row, ScrollView, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Entry, fill, flexible, selection, useFileSelection, type View } from './entry.js';
@@ -276,6 +277,7 @@ export function FileView(props: FileViewProps) {
     props.onSortChange,
   );
   const [bounds, measure] = React.useState({ width: 580, height: 360 });
+  const rtl = useRtl();
   const items = React.useMemo(() => sortFiles(props.items, sort), [props.items, sort]);
   const keyboardTarget = React.useRef<string | null>(null);
   const moveFocus = (id: string) => {
@@ -289,6 +291,7 @@ export function FileView(props: FileViewProps) {
       select(null);
       return;
     }
+    const key = readingKey(event.key, rtl);
     const keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
     if (keys.includes(event.key) && !event.metaKey && !event.ctrlKey) {
       event.preventDefault();
@@ -303,14 +306,14 @@ export function FileView(props: FileViewProps) {
           ? -columns
           : event.key === 'ArrowDown'
             ? columns
-            : event.key === 'ArrowLeft'
+            : key === 'ArrowLeft'
               ? -1
               : 1;
-      if (event.key === 'ArrowLeft' && parent && props.mode === 'columns') {
+      if (key === 'ArrowLeft' && parent && props.mode === 'columns') {
         moveFocus(parent.id);
         return;
       }
-      if (event.key === 'ArrowRight' && current?.children && props.mode === 'columns') {
+      if (key === 'ArrowRight' && current?.children && props.mode === 'columns') {
         const first = sortFiles(current.children, sort)[0];
         if (first) moveFocus(first.id);
         return;

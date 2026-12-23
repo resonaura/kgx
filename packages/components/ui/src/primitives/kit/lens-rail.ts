@@ -12,6 +12,7 @@ import type {
   HostSurfacePointerEvent,
   ImperativeLayerValues,
 } from '@kgx/host';
+import { readingKey, useRtl } from '../../adaptive/direction.js';
 import { nowMs } from './controllable.js';
 import { useLensController, type LensController } from './lens-overlay.js';
 import { createSpring, scheduleAfterSpringTick, type Spring } from './spring.js';
@@ -90,6 +91,7 @@ export function useSlidingLensRail({
 
   const [shown, setShown] = React.useState(selectedIndex >= 0);
   const [dragging, setDragging] = React.useState(false);
+  const rtl = useRtl();
   const pillLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
   const lensController = useLensController();
 
@@ -411,33 +413,36 @@ export function useSlidingLensRail({
     settleCurrent();
   }, [settleCurrent]);
 
-  const handleKeyDown = React.useCallback((index: number, event: HostKeyEvent) => {
-    if (!NAV_KEYS.has(event.key)) return;
-    const { slots: list, isDisabledAt: disabledFn, onCommit: commitFn } = latestRef.current;
-    if (list.length === 0) return;
-    event.preventDefault();
-    let next = -1;
-    if (event.key === 'Home') {
-      next = list.findIndex((_, i) => !disabledFn?.(i));
-    } else if (event.key === 'End') {
-      for (let i = list.length - 1; i >= 0; i--) {
-        if (!disabledFn?.(i)) {
-          next = i;
-          break;
+  const handleKeyDown = React.useCallback(
+    (index: number, event: HostKeyEvent) => {
+      if (!NAV_KEYS.has(event.key)) return;
+      const { slots: list, isDisabledAt: disabledFn, onCommit: commitFn } = latestRef.current;
+      if (list.length === 0) return;
+      event.preventDefault();
+      let next = -1;
+      if (event.key === 'Home') {
+        next = list.findIndex((_, i) => !disabledFn?.(i));
+      } else if (event.key === 'End') {
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (!disabledFn?.(i)) {
+            next = i;
+            break;
+          }
+        }
+      } else {
+        const step = readingKey(event.key, rtl) === 'ArrowRight' ? 1 : -1;
+        for (let offset = 1; offset <= list.length; offset++) {
+          const cand = (index + step * offset + list.length) % list.length;
+          if (!disabledFn?.(cand)) {
+            next = cand;
+            break;
+          }
         }
       }
-    } else {
-      const step = event.key === 'ArrowRight' ? 1 : -1;
-      for (let offset = 1; offset <= list.length; offset++) {
-        const cand = (index + step * offset + list.length) % list.length;
-        if (!disabledFn?.(cand)) {
-          next = cand;
-          break;
-        }
-      }
-    }
-    if (next >= 0) commitFn(next, true);
-  }, []);
+      if (next >= 0) commitFn(next, true);
+    },
+    [rtl],
+  );
 
   const activateSlot = React.useCallback(
     (index: number) => {

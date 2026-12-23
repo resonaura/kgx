@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
+import { readingKey, useRtl } from '../../adaptive/direction.js';
 import { useMenuMetrics } from './picker/metrics.js';
 import * as React from 'react';
 import { menuContract } from '@kgx/contracts';
@@ -86,6 +87,7 @@ export function MenuCardRows({
   const skin = useSkin(menuContract.name);
   const retro = useRetroLook();
   const [activeIndex, setActiveIndex] = React.useState<number>(-1);
+  const rtl = useRtl();
   const pullLayerRef = React.useRef<HostMotionLayerHandle | null>(null);
   const dragRef = React.useRef<{ id: number; x: number; y: number } | null>(null);
   const typedRef = React.useRef({ buf: '', at: -Infinity });
@@ -104,12 +106,13 @@ export function MenuCardRows({
     setActiveIndex(-1);
   };
   const handleKeyDown = (event: HostKeyEvent) => {
-    if (event.key === 'ArrowLeft' && parent) {
+    const key = readingKey(event.key, rtl);
+    if (key === 'ArrowLeft' && parent) {
       event.preventDefault();
       back();
       return;
     }
-    if (event.key === 'ArrowRight') {
+    if (key === 'ArrowRight') {
       const item = items[activeIndex];
       if (isActionEntry(item) && item.submenu) {
         event.preventDefault();

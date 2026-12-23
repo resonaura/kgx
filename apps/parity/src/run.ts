@@ -8,7 +8,8 @@
  *   --only <text>       specimens whose name contains the text
  *   --renderer <name>   `mobile` or `native`, and not both
  *   --width <pixels>    390 or 900, and not both
- *   --conditions        more contrast, the focus, a finger on a control and large type instead
+ *   --conditions        more contrast, the focus, a finger on a control, large type and writing
+ *                       from right to left instead
  *   --pictures          keeps the pictures of every specimen, and not only of those that differ
  *   --record            writes what differs now to known.json, where each needs a reason by hand
  *
@@ -19,7 +20,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { launch, ParityPage, serve, type Capture, type Pointer } from './browser.ts';
@@ -169,13 +170,14 @@ async function runScene({ dom, others }: Pages, place: Place): Promise<void> {
 async function runConditions(pages: Pages, place: Place): Promise<void> {
   for (const condition of CONDITIONS)
     if (condition === 'large') await runLarge(pages, place);
+    else if (condition === 'rtl') await runMirrored(pages, place);
     else await runCondition(pages, place, condition);
 }
 
 async function runCondition(
   { dom, others }: Pages,
   place: Place,
-  condition: Exclude<Condition, 'large'>,
+  condition: Exclude<Condition, 'large' | 'rtl'>,
 ): Promise<void> {
   const scene = { ...place, condition };
   await dom.show(scene);
@@ -233,6 +235,47 @@ async function runLarge({ others }: Pages, place: Place): Promise<void> {
   });
 }
 
+/** Texts of a picture that are past its sides, and how often each text is on it. */
+function placed({ shown }: Capture, width: number): Map<string, number> {
+  const inside = shown.texts.filter(({ x, width: w }) => x >= -1 && x + w <= width + 1);
+  const counts = new Map<string, number>();
+  for (const { text } of inside) counts.set(text, (counts.get(text) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * From right to left. The browser is also held to itself: what is on the page one way is on it the
+ * other way. KGX's own engine lays everything out from left to right and has no part in this.
+ */
+async function runMirrored({ dom, others }: Pages, place: Place): Promise<void> {
+  const scene = { ...place, condition: 'rtl' } as const;
+  const state = 'rtl' as const;
+  await dom.show(place);
+  const usual = placed(await dom.capture(false), place.width);
+  await dom.show(scene);
+  const expected = await dom.capture(false);
+  await check({ ...place, renderer: 'dom', state }, dom, async () => {
+    const now = placed(expected, place.width);
+    const lost = [...usual].filter(([text, count]) => (now.get(text) ?? 0) < count);
+    if (lost.length > 0) {
+      const name = sceneName({ ...place, renderer: 'dom', state });
+      writeFileSync(resolve(out, `${name}.actual.png`), Buffer.from(expected.image, 'base64'));
+      writeFileSync(
+        resolve(out, `${name}.words.txt`),
+        `${lost.map(([text]) => text).join('\n')}\n`,
+      );
+    }
+    return { pixels: 0, height: 0, text: 0, semantics: lost.length };
+  });
+  const mobile = others.find(({ renderer }) => renderer === 'mobile');
+  if (!mobile) return;
+  const result = { ...place, renderer: 'mobile', state } as const;
+  await check(result, mobile.page, async () => {
+    await mobile.page.show({ ...scene, height: Math.max(900, Math.ceil(expected.shown.height)) });
+    return compare(expected, await mobile.page.capture(false), sceneName(result), false);
+  });
+}
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 execFileSync('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'], {
@@ -261,8 +304,10 @@ try {
   server.close();
 }
 
-const readKnown = (file: string) =>
-  JSON.parse(readFileSync(resolve(app, file), 'utf8')) as Record<string, Known>;
+const readKnown = (file: string): Record<string, Known> => {
+  const path = resolve(app, file);
+  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, Known>) : {};
+};
 const outcome = report(
   results,
   readKnown(knownFile),

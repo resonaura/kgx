@@ -4,6 +4,7 @@ import * as React from 'react';
 import { menuContract } from '@kgx/contracts';
 import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
+import { readingKey, useRtl } from '../adaptive/direction.js';
 import { useSkin } from '../design/skin.js';
 import { useKgxUi } from '../primitives/context.js';
 import { Box, Pressable } from '../primitives/elements.js';
@@ -142,6 +143,7 @@ function MenuLevel({
   const skin = useSkin(menuContract.name);
   const [openId, setOpenId] = React.useState<string>();
   const [activeId, setActiveId] = React.useState<string>();
+  const rtl = useRtl();
   const menu = React.useRef<HTMLDivElement>(null);
   const onKeyDown = (event: HostKeyEvent) => {
     const target = event.target instanceof HTMLElement ? event.target : null;
@@ -159,14 +161,15 @@ function MenuLevel({
       event.preventDefault();
       buttons[next]?.focus();
     }
-    if (event.key === 'ArrowRight') {
+    const key = readingKey(event.key, rtl);
+    if (key === 'ArrowRight') {
       const button = buttons[index];
       if (button?.getAttribute('aria-haspopup') === 'menu') {
         event.preventDefault();
         button.click();
       }
     }
-    if (event.key === 'ArrowLeft' && onBack) {
+    if (key === 'ArrowLeft' && onBack) {
       event.preventDefault();
       event.stopPropagation();
       onBack();

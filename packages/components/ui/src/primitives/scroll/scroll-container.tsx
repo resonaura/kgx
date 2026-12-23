@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { responsiveWidth, type HostBoxProps } from '@kgx/host';
+import { leftmostScroll, responsiveWidth, type HostBoxProps } from '@kgx/host';
 import type { ScrollbarStyleSpec, ScrollbarVisibility, UiStyleSpec } from '@kgx/ir';
 import { useKgxUi, type KgxUiContextValue } from '../context.js';
 import { renderBoxWithRim } from '../rim.js';
@@ -124,6 +124,10 @@ function ensureNativeScrollbarHiddenCss(doc: Document | null | undefined): void 
   doc.head.append(style);
 }
 
+/** KGX's own engine has no element and lays everything out from left to right. */
+const leftEdge = (node: ScrollViewportHandle): number =>
+  typeof Element !== 'undefined' && node instanceof Element ? leftmostScroll(node) : 0;
+
 function readViewportMetrics(node: ScrollViewportHandle | null): ScrollMetrics {
   if (!node) return EMPTY_SCROLL_METRICS;
   return {
@@ -133,7 +137,7 @@ function readViewportMetrics(node: ScrollViewportHandle | null): ScrollMetrics {
       contentSize: Number(node.scrollHeight) || 0,
     },
     horizontal: {
-      offset: Number(node.scrollLeft) || 0,
+      offset: (Number(node.scrollLeft) || 0) - leftEdge(node),
       viewportSize: Number(node.clientWidth) || 0,
       contentSize: Number(node.scrollWidth) || 0,
     },
@@ -389,12 +393,12 @@ export function CustomScrollFrame({
         node.scrollTo(
           axis === 'vertical'
             ? { top: offsetPx, behavior: 'auto' }
-            : { left: offsetPx, behavior: 'auto' },
+            : { left: offsetPx + leftEdge(node), behavior: 'auto' },
         );
       } else if (axis === 'vertical') {
         node.scrollTop = offsetPx;
       } else {
-        node.scrollLeft = offsetPx;
+        node.scrollLeft = offsetPx + leftEdge(node);
       }
       syncMetrics(true);
     },

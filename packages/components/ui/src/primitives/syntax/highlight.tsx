@@ -72,7 +72,11 @@ export function CodeHighlight({
   return (
     <Box
       dataKind="code-highlight"
-      style={composeStyles({ layout: { width: pct(100), minWidth: px(0) } }, style)}
+      // Code is read from left to right in every language.
+      style={composeStyles(
+        { layout: { width: pct(100), minWidth: px(0), writingDirection: 'ltr' } },
+        style,
+      )}
     >
       <ScrollView orientation="horizontal" style={{ layout: { width: pct(100), minWidth: px(0) } }}>
         <Stack gapPx={1} style={{ layout: { minWidth: pct(100), padding: insets(12, 14) } }}>

@@ -10,10 +10,12 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
+import { useRtl } from '../../../../adaptive/direction.js';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { Box, Pressable, Text } from '../../../elements.js';
 import { CalendarDate } from '../../../date/model.js';
 import { isSameCalendarDay, isSameCalendarMonth, isWeekendDate } from './date.js';
+import { atStart } from './direction.js';
 import { useFocusRegistry } from './drag.js';
 import { resolveEventAccent, weekendBackground } from './styles.js';
 import { useAgendaContext, useAgendaNow, useAgendaStaticOverlay } from './types.js';
@@ -36,6 +38,7 @@ export function AgendaMonthCell({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const rtl = useRtl();
   const now = useAgendaNow();
   const overlay = useAgendaStaticOverlay();
   const isOverlay = overlay !== null;
@@ -140,7 +143,7 @@ export function AgendaMonthCell({
                   width: 0,
                   style: 'solid',
                   color: transparentColor,
-                  sides: { left: { width: 1, color: colorToken('separator') } },
+                  sides: atStart(rtl, { width: 1, color: colorToken('separator') }),
                 },
               }),
           ...(isDropTarget

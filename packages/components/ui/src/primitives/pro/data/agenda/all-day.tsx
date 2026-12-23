@@ -11,10 +11,12 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
+import { useRtl } from '../../../../adaptive/direction.js';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { Box, Pressable, Row, Text } from '../../../elements.js';
 import { KgxIcon } from '../../../icons/lucide.js';
 import { isWeekendDate, minutesToDateTime, toCalendarDateTime } from './date.js';
+import { atEnd, atStart } from './direction.js';
 import { AGENDA_TIME_COLUMN_WIDTH, resolvePillEventSurface, weekendBackground } from './styles.js';
 import { AgendaDaysTrack } from './track.js';
 import {
@@ -67,6 +69,7 @@ export function AgendaAllDayEvent({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const rtl = useRtl();
   const now = useAgendaNow();
   const normalized = ag?.events.find((item) => item.id === rawEvent.id);
   const end = normalized?.end ?? toCalendarDateTime(rawEvent.end, ag?.timeZone ?? 'UTC');
@@ -81,7 +84,8 @@ export function AgendaAllDayEvent({
   const isVisible = colStart + colSpan > buffer && colStart < buffer + visibleCount;
   const dayWidthPx =
     ag && ag.daysViewportWidth > 0 && visibleCount > 0 ? ag.daysViewportWidth / visibleCount : 0;
-  const leftLength = dayWidthPx > 0 ? px(colStart * dayWidthPx) : pct((colStart / totalCols) * 100);
+  const startLength =
+    dayWidthPx > 0 ? px(colStart * dayWidthPx) : pct((colStart / totalCols) * 100);
   const widthLength = dayWidthPx > 0 ? px(colSpan * dayWidthPx) : pct((colSpan / totalCols) * 100);
 
   const pill = resolvePillEventSurface({
@@ -108,7 +112,7 @@ export function AgendaAllDayEvent({
         layout: {
           position: 'absolute',
           inset: {
-            left: leftLength,
+            ...atStart(rtl, startLength),
             top: px(row * ALL_DAY_ROW_HEIGHT + 4),
           },
           width: widthLength,
@@ -183,6 +187,7 @@ export function AgendaAllDaySection({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const rtl = useRtl();
   const isExpanded = ag?.isAllDayExpanded ?? true;
   const renderedDays = ag?.renderedDays ?? [];
   const counts = ag?.allDayCountPerDay ?? [];
@@ -252,7 +257,7 @@ export function AgendaAllDaySection({
             width: 0,
             style: 'solid',
             color: transparentColor,
-            sides: { right: { width: 1, color: colorToken('separator') } },
+            sides: atEnd(rtl, { width: 1, color: colorToken('separator') }),
           },
         }}
       >
@@ -282,7 +287,7 @@ export function AgendaAllDaySection({
         >
           <Box
             style={{
-              transform: { rotateDeg: isExpanded ? 0 : -90 },
+              transform: { rotateDeg: isExpanded ? 0 : rtl ? 90 : -90 },
               transitionMs: 150,
             }}
           >
@@ -329,7 +334,7 @@ export function AgendaAllDaySection({
                           width: 0,
                           style: 'solid',
                           color: transparentColor,
-                          sides: { left: { width: 1, color: colorToken('separator') } },
+                          sides: atStart(rtl, { width: 1, color: colorToken('separator') }),
                         },
                       }
                     : {}),

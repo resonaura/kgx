@@ -7,6 +7,7 @@
 
 import * as React from 'react';
 import { sidebarContract } from '@kgx/contracts';
+import { useRtl } from '../../../adaptive/direction.js';
 import { useSkin } from '../../../design/skin.js';
 import { colorToken, corners, insets, pct, px, transparentColor } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
@@ -188,6 +189,7 @@ export function SidebarGroupLabel({
 }: SidebarPartProps): React.ReactElement | null {
   const { iconsOnly } = React.useContext(SidebarWithinContext);
   const group = React.useContext(GroupDisclosureContext);
+  const rtl = useRtl();
   if (iconsOnly) return null;
 
   if (!group?.collapsible) {
@@ -233,7 +235,7 @@ export function SidebarGroupLabel({
       <Box
         ariaHidden
         style={{
-          transform: group.open ? { rotateDeg: 90 } : undefined,
+          transform: group.open ? { rotateDeg: rtl ? -90 : 90 } : undefined,
           typography: { color: colorToken('textMuted') },
         }}
       >

@@ -84,6 +84,16 @@ export function readScrollLeft(container: unknown): number {
   return isScrollHandle(container) ? container.scrollLeft : 0;
 }
 
+/**
+ * What `scrollLeft` of an element is when it is scrolled to its left edge: zero, and minus all that
+ * can be scrolled where writing goes from right to left. A browser starts at the right edge there
+ * and counts down. Take it away from `scrollLeft` for the way from the left edge.
+ */
+export function leftmostScroll(element: Element): number {
+  const extent = element.scrollWidth - element.clientWidth;
+  return extent > 0 && getComputedStyle(element).direction === 'rtl' ? -extent : 0;
+}
+
 /** Reads how far a DOM scroll element or a KazumiGX scroll handle is scrolled down. */
 export function readScrollTop(container: unknown): number {
   return isScrollHandle(container) ? container.scrollTop : 0;

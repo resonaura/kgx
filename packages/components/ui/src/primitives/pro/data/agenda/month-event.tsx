@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { corners, insets, pct, px, type UiStyleSpec } from '@kgx/ir';
 import type { HostKeyEvent, HostSurfacePointerEvent } from '@kgx/host';
+import { readingKey, useRtl } from '../../../../adaptive/direction.js';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { useKgxUi } from '../../../context.js';
 import { Box, Text } from '../../../elements.js';
@@ -29,6 +30,7 @@ export function AgendaMonthEvent({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const rtl = useRtl();
   const now = useAgendaNow();
   const { viewport } = useKgxUi();
   const timeZone = ag?.timeZone ?? 'UTC';
@@ -142,14 +144,15 @@ export function AgendaMonthEvent({
     ) {
       return;
     }
+    const key = readingKey(ev.key, rtl);
     const deltaDays =
-      ev.key === 'ArrowDown'
+      key === 'ArrowDown'
         ? 7
-        : ev.key === 'ArrowUp'
+        : key === 'ArrowUp'
           ? -7
-          : ev.key === 'ArrowRight'
+          : key === 'ArrowRight'
             ? 1
-            : ev.key === 'ArrowLeft'
+            : key === 'ArrowLeft'
               ? -1
               : 0;
     if (!deltaDays) return;

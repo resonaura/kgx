@@ -140,13 +140,18 @@ export function DateFieldInput({
 }): React.ReactElement {
   const df = React.useContext(DateFieldContext);
   const segments = df?.segments ?? [];
+  // A format that runs from right to left says so with a mark (U+200F) between its parts.
+  const mirrored = segments.some(({ text }) => text.includes('\u200f'));
   return (
     <Row
       gapPx={1}
       align="center"
       className={className}
       dataKind="date-field-input"
-      style={composeStyles({ layout: { flexGrow: 1 } }, style)}
+      style={composeStyles(
+        { layout: { flexGrow: 1, ...(mirrored ? {} : { writingDirection: 'ltr' as const }) } },
+        style,
+      )}
     >
       {segments.map((segment, index) =>
         children ? (

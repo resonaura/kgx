@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import type { HostKeyEvent, HostSurfacePointerEvent } from '@kgx/host';
+import { readingKey, useRtl } from '../../../../adaptive/direction.js';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { Box } from '../../../elements.js';
 import { useKgxUi } from '../../../context.js';
@@ -14,6 +15,7 @@ import {
   snapPixelsToMinutes,
   toCalendarDateOnly,
 } from './date.js';
+import { atStart } from './direction.js';
 import { normalizeSingleEvent, useFocusRegistry, useSpringMotionDrag } from './drag.js';
 import { AgendaEventTime, AgendaEventTitle } from './event-parts.js';
 import { AGENDA_EVENT_GAP, resolveEventAccent, resolveTimedEventSurface } from './styles.js';
@@ -36,6 +38,7 @@ export function AgendaEventCard({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const rtl = useRtl();
   const now = useAgendaNow();
   const { viewport } = useKgxUi();
   const timeZone = ag?.timeZone ?? 'UTC';
@@ -251,7 +254,8 @@ export function AgendaEventCard({
       ag.onEventResize(event.id, event.start, event.start.add({ minutes: nextDuration }));
       return;
     }
-    const horizDir = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+    const key = readingKey(ev.key, rtl);
+    const horizDir = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
     if ((!verticalDir && !horizDir) || !ag.onEventMove) return;
     ev.preventDefault();
     const deltaMins = verticalDir * snapMinutes;
@@ -358,7 +362,7 @@ export function AgendaEventCard({
             layout: {
               position: 'absolute',
               inset: {
-                left: px(4),
+                ...atStart(rtl, px(4)),
                 top: px(isShort ? 3 : 5),
                 bottom: px(isShort ? 3 : 5),
               },
@@ -451,7 +455,7 @@ export function AgendaEventCard({
   const visibleCount = ag?.visibleDays.length ?? 0;
   const dayWidthPx =
     ag && ag.daysViewportWidth > 0 && visibleCount > 0 ? ag.daysViewportWidth / visibleCount : 0;
-  const multiLeftLength = dayWidthPx > 0 ? px((colLeftPct / 100) * dayWidthPx) : pct(colLeftPct);
+  const multiStartLength = dayWidthPx > 0 ? px((colLeftPct / 100) * dayWidthPx) : pct(colLeftPct);
   const multiWidthLength = dayWidthPx > 0 ? px((colWidthPct / 100) * dayWidthPx) : pct(colWidthPct);
 
   return (
@@ -459,7 +463,7 @@ export function AgendaEventCard({
       style={{
         layout: {
           position: 'absolute',
-          inset: { top: px(topPx), left: multiLeftLength },
+          inset: { top: px(topPx), ...atStart(rtl, multiStartLength) },
           width: multiWidthLength,
           padding: insets(0, 2),
           zIndex: isDragging ? 35 : isSelected ? 25 : 20,

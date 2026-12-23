@@ -12,6 +12,7 @@ import {
 } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
 import { tabsContract } from '@kgx/contracts';
+import { readingKey, useRtl } from '../../adaptive/direction.js';
 import { useSkin } from '../../design/skin.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
@@ -253,6 +254,7 @@ export function TabsTab({
   const { theme } = useKgxUi();
   const ctx = React.useContext(TabsContext);
   const skin = useSkin(tabsContract.name);
+  const rtl = useRtl();
   const disabled = Boolean(isDisabled || ctx?.isDisabled);
   const selected = ctx?.selectedKey === id;
   const secondary = ctx?.variant === 'secondary';
@@ -263,10 +265,11 @@ export function TabsTab({
 
   const handleKeyDown = (event: HostKeyEvent) => {
     if (!ctx) return;
-    if ((vertical && event.key === 'ArrowDown') || (!vertical && event.key === 'ArrowRight')) {
+    const key = readingKey(event.key, rtl);
+    if ((vertical && key === 'ArrowDown') || (!vertical && key === 'ArrowRight')) {
       event.preventDefault();
       ctx.moveSelection(id, 1);
-    } else if ((vertical && event.key === 'ArrowUp') || (!vertical && event.key === 'ArrowLeft')) {
+    } else if ((vertical && key === 'ArrowUp') || (!vertical && key === 'ArrowLeft')) {
       event.preventDefault();
       ctx.moveSelection(id, -1);
     } else if (event.key === 'Home') {

@@ -39833,7 +39833,7 @@
       "aliases": [
         "Icon"
       ],
-      "doc": "Renders any semantic icon (through the active `IconProvider`), icon component,\nor Iconify vector object across DOM, Canvas, WASM, Native, and Mobile hosts.",
+      "doc": "Renders any semantic icon (through the active `IconProvider`), icon component,\nor Iconify vector object across DOM, Canvas, WASM, Native, and Mobile hosts.\nAn arrow or a chevron named by its side points the other way where writing goes from right to\nleft. Pass the vector itself as `icon` for one that must not.",
       "props": [
         {
           "name": "icon",
@@ -57093,7 +57093,8 @@
               "optional": false
             }
           ],
-          "optional": true
+          "optional": true,
+          "doc": "The value that a person settled on. A drag that the system took away did not settle: it says\nthe value it began with to `onChange` and nothing here."
         }
       ],
       "slots": [],

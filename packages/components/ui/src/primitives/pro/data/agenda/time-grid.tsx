@@ -3,11 +3,13 @@ import * as React from 'react';
 import { colorToken, insets, pct, px, transparentColor, type UiStyleSpec } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
 import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
+import { useRtl } from '../../../../adaptive/direction.js';
 import { composeStyles } from '../../../../styles/sheet.js';
 import { Box, Row, Stack, Text } from '../../../elements.js';
 import { ScrollView } from '../../../media.js';
 import { CalendarDateTime } from '../../../date/model.js';
 import { formatHourCycleOption, isSameCalendarDay } from './date.js';
+import { atEnd } from './direction.js';
 import { AgendaDayColumn } from './day-column.js';
 import { AgendaEventCard } from './event-card.js';
 import { AGENDA_TIME_COLUMN_WIDTH } from './styles.js';
@@ -74,6 +76,7 @@ export function AgendaTimeGrid({
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const ag = useAgendaContext();
+  const rtl = useRtl();
   const now = useAgendaNow();
   const scrollRef = React.useRef<unknown>(null);
   const didAutoScrollRef = React.useRef(false);
@@ -266,7 +269,7 @@ export function AgendaTimeGrid({
                 width: 0,
                 style: 'solid',
                 color: transparentColor,
-                sides: { right: { width: 1, color: colorToken('separator') } },
+                sides: atEnd(rtl, { width: 1, color: colorToken('separator') }),
               },
             }}
           >

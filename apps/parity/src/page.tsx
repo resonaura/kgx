@@ -113,6 +113,8 @@ function scene(
 ): ReactNode {
   const specimen = specimens.get(id);
   if (!specimen) throw new Error(`No specimen ${id}`);
+  const rtl = condition === 'rtl';
+  const layout = { ...page.layout, ...(rtl ? { writingDirection: 'rtl' as const } : {}) };
   return (
     <KgxUiProvider
       design={mizu}
@@ -123,7 +125,11 @@ function scene(
         reducedMotion: true,
         ...(condition === 'contrast' ? { highContrast: true, reducedTransparency: true } : {}),
       }}
-      adaptive={{ ...facts(width), ...(condition === 'large' ? { textScale: LARGE } : {}) }}
+      adaptive={{
+        ...facts(width),
+        ...(condition === 'large' ? { textScale: LARGE } : {}),
+        ...(rtl ? { direction: 'rtl' } : {}),
+      }}
       {...renderer}
     >
       {renderer.contentHost ? (
@@ -134,7 +140,7 @@ function scene(
           </Box>
         </Box>
       ) : (
-        <Box style={page}>{specimen.render()}</Box>
+        <Box style={{ ...page, layout }}>{specimen.render()}</Box>
       )}
     </KgxUiProvider>
   );

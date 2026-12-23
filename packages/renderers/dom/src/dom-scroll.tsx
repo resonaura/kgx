@@ -14,6 +14,7 @@ import {
   computeScrollShadowTargets,
   DEFAULT_SCROLL_SHADOW_SIZE_PX,
   DEFAULT_SCROLL_SHADOW_TRANSITION_MS,
+  leftmostScroll,
   resolveScrollShadowEdges,
 } from '@kgx/host';
 
@@ -160,7 +161,8 @@ export function DomScrollView({
       delete el.dataset.kgxSsMasked;
       return;
     }
-    const offsetPx = orientation === 'horizontal' ? el.scrollLeft : el.scrollTop;
+    const offsetPx =
+      orientation === 'horizontal' ? el.scrollLeft - leftmostScroll(el) : el.scrollTop;
     const maxOffsetPx =
       orientation === 'horizontal'
         ? Math.max(0, el.scrollWidth - el.clientWidth)
