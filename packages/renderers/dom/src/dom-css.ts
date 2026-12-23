@@ -16,6 +16,12 @@ import {
 } from '@kgx/ir';
 import { resolveColorToCss } from '@kgx/host';
 
+/**
+ * A size of the design in a page where 16 is the usual one. A person who sets larger letters in
+ * the browser gets them, and `textScale` of the adaptive environment says by how much.
+ */
+const fontRem = (size: number): string => `${size / 16}rem`;
+
 export function applyTypographyCss(
   typography: TypographyStyle,
   theme: UiTheme,
@@ -24,7 +30,7 @@ export function applyTypographyCss(
   if (typography.fontFamily) {
     target.fontFamily = theme.palette.fontFamilies[typography.fontFamily];
   }
-  if (typography.size !== undefined) target.fontSize = `${typography.size}px`;
+  if (typography.size !== undefined) target.fontSize = fontRem(typography.size);
   if (typography.lineHeight !== undefined) target.lineHeight = typography.lineHeight;
   if (typography.weight !== undefined) target.fontWeight = typography.weight;
   if (typography.letterSpacing !== undefined) {

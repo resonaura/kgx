@@ -21,6 +21,6 @@ describe('text that has room for a number of lines', () => {
     const clamped = css({ maxLines: 3 });
     expect(clamped).toMatchObject({ WebkitLineClamp: 3, overflow: 'hidden' });
     expect(clamped.whiteSpace).toBeUndefined();
-    expect(css({ size: 12 })).toEqual({ fontSize: '12px' });
+    expect(css({ size: 12 })).toEqual({ fontSize: '0.75rem' });
   });
 });
