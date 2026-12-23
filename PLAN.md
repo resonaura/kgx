@@ -94,11 +94,11 @@ KGX `main` is pushed. 0.1.0-alpha.0 (from `bc6a06a`) and 0.1.0-alpha.1 (release 
 ## Phase 6 — Themes and kit
 
 - [~] K6.1 Remove the shadcn and HeroUI themes (`packages/themes/{shadcn,heroui}`, Studio
-      families, docs, notices, `components/ui/src/generated/heroui-recipes.ts` if only they use
-      it). Their libraries come back through WebRenderer (Phase 7), not as themes
+  families, docs, notices, `components/ui/src/generated/heroui-recipes.ts` if only they use
+  it). Their libraries come back through WebRenderer (Phase 7), not as themes
 - [~] K6.2 Every theme except Mizu styles every contract with its own look (Luna from XP.css,
-      Aero from 7.css, Classic, Metro, Base) through `composeKit`; a test fails when any theme
-      leaves a contract slot to the kit. Mizu is the kit's own look and is exempt
+  Aero from 7.css, Classic, Metro, Base) through `composeKit`; a test fails when any theme
+  leaves a contract slot to the kit. Mizu is the kit's own look and is exempt
 - [ ] K6.3 Themes may replace a component's implementation, not only its styles
       (`slot.component` exists in `@kgx/theme`; wire it through the kit with typed props per
       contract). Mizu becomes a kit modification package in this model while staying as it is
@@ -115,9 +115,9 @@ KGX `main` is pushed. 0.1.0-alpha.0 (from `bc6a06a`) and 0.1.0-alpha.1 (release 
 - [ ] K6.7 Fluent theme: the Windows 11 look (Fluent 2, Mica and acrylic, rounded geometry),
       same rules as K6.6
 - [~] K6.8 Naomi theme: a HeroUI-style look as KGX's own theme (K6.1 removes the `heroui` theme;
-      the library itself returns through Phase 7). Style basis: ResoStage (`~/resostage/ui`:
-      HeroUI v3, Tailwind 4, framer-motion; its own styles in `ui/src/styles` and
-      `ui/src/index.css`). Keep HeroUI's MIT notice wherever its tokens are reused
+  the library itself returns through Phase 7). Style basis: ResoStage (`~/resostage/ui`:
+  HeroUI v3, Tailwind 4, framer-motion; its own styles in `ui/src/styles` and
+  `ui/src/index.css`). Keep HeroUI's MIT notice wherever its tokens are reused
 
 ## Phase 7 — WebRenderer and WebView
 
