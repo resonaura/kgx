@@ -15,7 +15,7 @@
  *   pnpm templates:check --workspace --template desktop
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import {
   appendFileSync,
   cpSync,
@@ -29,7 +29,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 import { TEMPLATES, isTemplateName } from '../../apps/cli/src/scaffold/template.ts';
 import { packageDirs } from '../release/manifests.ts';
 
@@ -45,6 +45,11 @@ const CLI = [
 function sh(command: string, args: readonly string[], cwd: string): string {
   return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
+
+const run = promisify(execFile);
+
+/** Templates that are checked at once: most of their time is one process that waits. */
+const LANES = 3;
 
 const NATIVE = join(ROOT, 'crates/engine/packages/native');
 const ENGINE_REACT = join(ROOT, 'crates/engine/packages/react');
@@ -94,7 +99,7 @@ function workspaceOverrides(packs: string): string {
   return `overrides:\n${lines.join('\n')}\n`;
 }
 
-function main(): number {
+async function main(): Promise<number> {
   const { values } = parseArgs({
     options: {
       'kgx-version': { type: 'string' },
@@ -112,30 +117,40 @@ function main(): number {
   const overrides = values.workspace ? workspaceOverrides(join(work, 'packs')) : undefined;
   const source = values.workspace ? 'the workspace' : `KazumiGX ${version}`;
   let failures = 0;
-  for (const template of templates) {
+  const check = async (template: string): Promise<void> => {
     if (!isTemplateName(template)) throw new Error(`Unknown template "${template}".`);
     const dir = join(work, template);
+    const options = { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 } as const;
     try {
-      sh(process.execPath, [...CLI, 'create', dir, '-t', template, '--kgx-version', version], work);
+      await run(
+        process.execPath,
+        [...CLI, 'create', dir, '-t', template, '--kgx-version', version],
+        { ...options, cwd: work },
+      );
       if (overrides) appendFileSync(join(dir, 'pnpm-workspace.yaml'), overrides);
-      sh('pnpm', ['install'], dir);
+      await run('pnpm', ['install'], { ...options, cwd: dir });
       const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
         scripts?: Record<string, string>;
       };
       const script = manifest.scripts?.build ? 'build' : 'typecheck';
-      sh('pnpm', ['run', script], dir);
+      await run('pnpm', ['run', script], { ...options, cwd: dir });
       console.log(`ok   ${template}: install, ${script} (${source})`);
     } catch (error) {
       failures += 1;
       const output = error as { stdout?: string; stderr?: string; message?: string };
       console.error(
-        `FAIL ${template}\n${output.stdout ?? ''}${output.stderr ?? output.message ?? ''}`,
+        `FAIL ${template}\n${output.stdout ?? ''}${output.stderr || output.message || ''}`,
       );
     }
-  }
+  };
+  const waiting = [...templates];
+  const lane = async (): Promise<void> => {
+    for (let next = waiting.shift(); next !== undefined; next = waiting.shift()) await check(next);
+  };
+  await Promise.all(Array.from({ length: LANES }, lane));
   if (values.keep) console.log(`kept ${work}`);
   else rmSync(work, { recursive: true, force: true });
   return failures === 0 ? 0 : 1;
 }
 
-process.exit(main());
+process.exit(await main());
