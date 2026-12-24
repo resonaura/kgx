@@ -5,10 +5,10 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 865; usable from other languages: 841.
-- Props, events and slots: 6322 cross; 266 are TypeScript-only.
+- Components: 866; usable from other languages: 842.
+- Props, events and slots: 6333 cross; 273 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
-- Named types: 305.
+- Named types: 306.
 
 ## TypeScript-only components
 
@@ -171,6 +171,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | EmojiPickerContent | `renderEmptyState` | a function that returns a value |
 | EmptyState | `render` | a function that returns a value |
 | Fieldset | `render` | a function that returns a value |
+| FileBrowser | `windowControls` | zoomMenu: a function that returns a value |
 | FileBrowser | `menu` | a function that returns a value |
 | FileBrowser | `banner` | a function that returns a value |
 | FileBrowser | `preview` | a function that returns a value |
@@ -178,6 +179,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | FileInput | `onFileChange` | the argument file is the platform type File |
 | FileManager | `fileSystem` | list: a method |
 | FileManager | `preview` | a function that returns a value |
+| FileManager | `windowControls` | zoomMenu: a function that returns a value |
 | FileManager | `menu` | a function that returns a value |
 | FileManager | `banner` | a function that returns a value |
 | FileTree | `expandedKeys` | the platform type Iterable |
@@ -220,6 +222,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | KgxUiProvider | `haptics` | perform: a method |
 | KgxUiProvider | `router` | an instance of the class KgxRouter |
 | KgxUiThemeScope | `theme` | an instance of the class Theme |
+| KgxUiThemeScope | `selection` | overrides: tokens: the type TokenPatch<T> |
 | KgxXtermTerminal | `terminalRef` | a React Ref |
 | LensOverlay | `controller` | an instance of the class LensController |
 | Link | `render` | a function that returns a value |
@@ -294,6 +297,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | TagGroupList | `renderEmptyState` | a function that returns a value |
 | Text | `textRef` | a React Ref |
 | TextArea | `textAreaRef` | a React Ref |
+| TextCaret | `caretRef` | a React Ref |
 | TextField | `validate` | a function that returns a value |
 | TextField | `render` | a function that returns a value |
 | TextInput | `inputRef` | a React Ref |
@@ -315,6 +319,9 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | VideoSurface | `composer` | a function that returns a value |
 | VideoSurface | `videoRef` | a React Ref |
 | VideoSurface | `frameSource` | a result that is the platform type AsyncIterable |
+| Window | `controls` | zoomMenu: a function that returns a value |
+| WindowControls | `zoomMenu` | a function that returns a value |
+| WindowTitleBar | `controls` | zoomMenu: a function that returns a value |
 
 ## Services
 
