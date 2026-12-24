@@ -11,6 +11,7 @@ mod elements;
 mod inputs;
 mod popups;
 mod programs;
+mod scales;
 mod seat;
 mod shell;
 mod support;
@@ -34,10 +35,14 @@ const BLUE: [u8; 4] = [255, 0, 0, 255];
 const NOTHING: [u8; 3] = [0, 0, 0];
 
 fn desktop() -> (TempDir, Compositor) {
+    desktop_of((128, 96), 1.)
+}
+
+fn desktop_of(size: (u32, u32), scale: f64) -> (TempDir, Compositor) {
     let folder = tempfile::tempdir().expect("a folder for the socket");
     let compositor = Compositor::new(CompositorOptions {
-        size: (128, 96),
-        scale: 1,
+        size,
+        scale,
         socket: Some(folder.path().join("wayland")),
     })
     .expect("the compositor starts");

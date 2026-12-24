@@ -79,12 +79,12 @@ mod desktop {
         });
     }
 
-    /// The size of the window in pixels of clients of its scale.
-    fn screen(window: &Window) -> ((u32, u32), u32) {
-        let scale = window.scale_factor().ceil().max(1.) as u32;
+    /// The size of the window in its own pixels, and how many of them make one of the clients.
+    fn screen(window: &Window) -> ((u32, u32), f64) {
+        let scale = window.scale_factor();
         let size = window.viewport_size();
-        let pixels = |length: Pixels| (f32::from(length) as u32).max(1) * scale;
-        ((pixels(size.width), pixels(size.height)), scale)
+        let pixels = |length: Pixels| (f32::from(length) * scale).round().max(1.) as u32;
+        ((pixels(size.width), pixels(size.height)), scale.into())
     }
 
     #[expect(clippy::disallowed_methods, reason = "once, when the desktop begins")]

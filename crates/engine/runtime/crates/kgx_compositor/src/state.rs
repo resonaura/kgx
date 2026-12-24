@@ -31,33 +31,17 @@ use smithay::wayland::selection::primary_selection::PrimarySelectionState;
 use smithay::wayland::shell::xdg::XdgShellState;
 use smithay::wayland::shell::xdg::decoration::XdgDecorationState;
 use smithay::wayland::shm::ShmState;
+use smithay::wayland::viewporter::ViewportCachedState;
 
-use crate::buffers::{Buffers, Content, PixelRect};
+use crate::buffers::{Buffers, PixelRect};
 use crate::dmabuf::DmabufImporter;
 use crate::gpu::Gpu;
+use crate::picture::{Shown, take_viewport};
 use crate::pointer::ElementTouch;
 use crate::seat::Drag;
 use crate::touches::NoTouches;
 use crate::windows::{Aim, Window, WindowId};
 use crate::x11::X11;
-
-/// What is on a `wl_surface` now.
-pub(crate) struct Shown {
-    pub(crate) content: Content,
-    scale: i32,
-}
-
-impl Shown {
-    /// In logical pixels.
-    pub(crate) fn size(&self) -> (f32, f32) {
-        let texture = &self.content.texture;
-        let scale = self.scale as f32;
-        (
-            texture.width() as f32 / scale,
-            texture.height() as f32 / scale,
-        )
-    }
-}
 
 #[derive(Default)]
 pub(crate) struct ClientState {
@@ -118,7 +102,7 @@ impl State {
         gpu: &Gpu,
         importer: Option<DmabufImporter>,
         size: (u32, u32),
-        scale: u32,
+        scale: f64,
     ) -> anyhow::Result<Self> {
         let mut dmabuf = DmabufState::new();
         if let Some(importer) = &importer {
@@ -157,6 +141,7 @@ impl State {
         OutputManagerState::new_with_xdg_output::<Self>(&display);
         XdgDecorationState::new::<Self>(&display);
         CursorShapeManagerState::new::<Self>(&display);
+        Self::offer_scales(&display);
         set_screen(&output, size, scale);
         Ok(Self {
             compositor: CompositorState::new::<Self>(&display),
@@ -199,13 +184,18 @@ impl State {
 
     /// Tells the clients another size of the screen, in its own pixels, and how many of them make
     /// one of theirs. Windows that fill the screen follow it.
-    pub(crate) fn resize_screen(&mut self, size: (u32, u32), scale: u32) {
+    pub(crate) fn resize_screen(&mut self, size: (u32, u32), scale: f64) {
         set_screen(&self.output, size, scale);
+        for id in self.shown.keys() {
+            if let Ok(surface) = WlSurface::from_id(&self.display, id.clone()) {
+                self.prefer_scale(&surface);
+            }
+        }
         self.fit_screen();
     }
 
-    pub(crate) fn scale(&self) -> i32 {
-        self.output.current_scale().integer_scale()
+    pub(crate) fn scale(&self) -> f64 {
+        self.output.current_scale().fractional_scale()
     }
 
     /// Milliseconds since the start. The protocol lets them wrap around.
@@ -215,7 +205,8 @@ impl State {
 
     pub(crate) fn screen(&self) -> Rectangle<i32, Logical> {
         let size = self.output.current_mode().map(|mode| mode.size);
-        Rectangle::from_size(size.unwrap_or_default().to_logical(self.scale()))
+        let size = size.unwrap_or_default().to_f64().to_logical(self.scale());
+        Rectangle::from_size(size.to_i32_round())
     }
 
     /// Forgets what is gone, and finds what is under the pointer now.
@@ -229,23 +220,26 @@ impl State {
     /// Takes what a surface has committed. Says whether that took it off the picture.
     pub(crate) fn take_commit(&mut self, surface: &WlSurface) -> bool {
         self.move_pointer_picture(surface);
+        // The screen may have changed while the surface showed nothing.
+        self.prefer_scale(surface);
         let (assignment, damage, scale) = with_states(surface, |states| {
             let mut cached = states.cached_state.get::<SurfaceAttributes>();
             let attributes = cached.current();
             let scale = attributes.buffer_scale.max(1);
             let damage = std::mem::take(&mut attributes.damage);
-            (
-                attributes.buffer.take(),
-                PixelRect::around(&damage, scale),
-                scale,
-            )
+            let buffer = attributes.buffer.take();
+            let viewport = *states.cached_state.get::<ViewportCachedState>().current();
+            // Where a part of the surface is in the buffer is not that easy to say with one.
+            let is_plain = viewport.src.is_none() && viewport.dst.is_none();
+            let damage = PixelRect::around(&damage, is_plain.then_some(scale));
+            (buffer, damage, scale)
         });
         self.changed = true;
         let id = surface.id();
         if let Some(shown) = self.shown.get_mut(&id) {
             shown.scale = scale;
         }
-        match assignment {
+        let is_removed = match assignment {
             None => false,
             Some(BufferAssignment::Removed) => self.forget_surface(&id),
             Some(BufferAssignment::NewBuffer(buffer)) => {
@@ -257,11 +251,15 @@ impl State {
                     _ => window.is_none_or(|window| window.toplevel.may_draw()),
                 };
                 if allowed {
-                    self.show(surface, id, buffer, damage, scale);
+                    self.show(surface, id.clone(), buffer, damage, scale);
                 }
                 false
             }
+        };
+        if let Some(shown) = self.shown.get_mut(&id) {
+            with_states(surface, |states| take_viewport(shown, states));
         }
+        is_removed
     }
 
     fn show(
@@ -275,7 +273,12 @@ impl State {
         let previous = self.shown.remove(&id).map(|shown| shown.content);
         match self.buffers.load(buffer, previous, damage) {
             Ok(content) => {
-                self.shown.insert(id, Shown { content, scale });
+                let shown = Shown {
+                    content,
+                    scale,
+                    viewport: ViewportCachedState::default(),
+                };
+                self.shown.insert(id, shown);
             }
             Err(error) => {
                 log::warn!("the buffer of {:?} is not shown: {error:#}", surface.id());
@@ -295,7 +298,7 @@ impl State {
     }
 }
 
-fn set_screen(output: &Output, (width, height): (u32, u32), scale: u32) {
+fn set_screen(output: &Output, (width, height): (u32, u32), scale: f64) {
     let mode = output::Mode {
         size: (width as i32, height as i32).into(),
         refresh: 60_000,
@@ -306,6 +309,10 @@ fn set_screen(output: &Output, (width, height): (u32, u32), scale: u32) {
         output.delete_mode(old);
     }
     output.set_preferred(mode);
-    let scale = output::Scale::Integer(scale.max(1) as i32);
+    let fractional = scale.max(1.);
+    let scale = output::Scale::Custom {
+        advertised_integer: fractional.ceil() as i32,
+        fractional,
+    };
     output.change_current_state(Some(mode), None, Some(scale), None);
 }

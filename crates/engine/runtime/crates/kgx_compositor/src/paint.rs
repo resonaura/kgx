@@ -2,9 +2,7 @@
 
 //! Where every surface is: for the picture, for the pointer and for the frame callbacks.
 
-use kgx::{
-    Bounds, ContentMask, PaintSurface, Pixels, ScaledPixels, Scene, SurfaceTexture, point, px, size,
-};
+use kgx::{Bounds, Pixels, ScaledPixels, Scene, point, px, size};
 use smithay::desktop::PopupManager;
 use smithay::reexports::wayland_server::Resource as _;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
@@ -15,7 +13,8 @@ use smithay::wayland::compositor::{
 };
 use smithay::wayland::shell::xdg::SurfaceCachedState;
 
-use crate::state::{Shown, State};
+use crate::picture::{Picture, Shown};
+use crate::state::State;
 use crate::windows::{Aim, Window, WindowId};
 
 /// A surface with everything on it, and where its own top-left corner is.
@@ -37,7 +36,7 @@ pub(crate) struct Layer {
     /// Around everything that takes the pointer.
     pub(crate) input: Option<Bounds<Pixels>>,
     /// From the back to the front.
-    pub(crate) pictures: Vec<(Bounds<Pixels>, SurfaceTexture)>,
+    pub(crate) pictures: Vec<Picture>,
 }
 
 impl State {
@@ -58,16 +57,15 @@ impl State {
             };
             let from = origin - window.position;
             self.each_shown(&root, from, |surface, states, shown, place| {
-                let corner = point(px(place.x as f32), px(place.y as f32));
-                let (width, height) = shown.size();
-                let bounds = Bounds::new(corner, size(px(width), px(height)));
+                let picture = shown.picture(place);
+                let bounds = picture.area;
                 if *surface == root {
                     layer.area = bounds;
                 }
                 if let Some(input) = input_bounds(states, bounds) {
                     layer.input = Some(layer.input.map_or(input, |all| all.union(&input)));
                 }
-                layer.pictures.push((bounds, shown.content.texture()));
+                layer.pictures.push(picture);
             });
             if layers.is_empty() {
                 let window_size = size(px(window_size.w as f32), px(window_size.h as f32));
@@ -94,14 +92,11 @@ impl State {
     }
 
     /// The pixels of it, from the back to the front.
-    pub(crate) fn pointer_pictures(&self, id: WindowId) -> Vec<(Bounds<Pixels>, SurfaceTexture)> {
+    pub(crate) fn pointer_pictures(&self, id: WindowId) -> Vec<Picture> {
         let mut pictures = Vec::new();
         for (surface, origin) in self.pointer_trees(id) {
             self.each_shown(&surface, origin, |_, _, shown, place| {
-                let corner = point(px(place.x as f32), px(place.y as f32));
-                let (width, height) = shown.size();
-                let bounds = Bounds::new(corner, size(px(width), px(height)));
-                pictures.push((bounds, shown.content.texture()));
+                pictures.push(shown.picture(place));
             });
         }
         pictures
@@ -132,23 +127,11 @@ impl State {
     pub(crate) fn paint(&self, scene: &mut Scene) {
         let screen = self.screen().size;
         let scale = self.scale() as f32;
-        let bounds = |(x, y): (f32, f32), (width, height): (f32, f32)| {
-            let corner = point(ScaledPixels(x * scale), ScaledPixels(y * scale));
-            let size = size(ScaledPixels(width * scale), ScaledPixels(height * scale));
-            Bounds::new(corner, size)
-        };
-        let content_mask = ContentMask {
-            bounds: bounds((0., 0.), (screen.w as f32, screen.h as f32)),
-        };
+        let far = |length: i32| ScaledPixels((length as f32 * scale).ceil());
+        let mask = Bounds::new(Default::default(), size(far(screen.w), far(screen.h)));
         for (surface, origin) in self.trees() {
             self.each_shown(&surface, origin, |_, _, shown, place| {
-                let texture = shown.content.texture();
-                let area = bounds((place.x as f32, place.y as f32), shown.size());
-                let mut surface =
-                    PaintSurface::new(area, content_mask, texture.texture, texture.size);
-                surface.alpha = texture.alpha;
-                surface.version = texture.version;
-                scene.insert_primitive(surface);
+                shown.picture(place).insert(scene, scale, mask);
             });
         }
     }

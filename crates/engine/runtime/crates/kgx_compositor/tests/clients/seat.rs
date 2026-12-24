@@ -28,7 +28,7 @@ pub const LEFT: u32 = 0x110;
 #[derive(Default)]
 pub struct Heard {
     /// Events in words, in their order.
-    log: Vec<String>,
+    pub log: Vec<String>,
     /// Of the last press, for requests that need one.
     pub serial: u32,
     pub enter_serial: u32,

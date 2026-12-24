@@ -5,10 +5,11 @@
 use kgx::{
     App, Bounds, ContentMask, CursorStyle, Element, ElementId, GlobalElementId, Hitbox,
     HitboxBehavior, InspectorElementId, IntoElement, LayoutId, Pixels, Point, Style,
-    StyleRefinement, SurfaceCorners, SurfaceTexture, Window, prelude::*, px,
+    StyleRefinement, SurfaceCorners, Window, prelude::*, px,
 };
 
 use crate::paint::Layer;
+use crate::picture::Picture;
 use crate::pointer::Shared;
 use crate::seat::Cursor;
 
@@ -139,8 +140,8 @@ impl Element for LayerElement {
         });
         let mask = cut.map(|_| ContentMask { bounds });
         window.with_content_mask(mask, |window| {
-            for (place, texture) in self.layer.pictures.drain(..) {
-                window.paint_texture(place + corner, texture, corners);
+            for picture in self.layer.pictures.drain(..) {
+                picture.paint(corner, corners, window);
             }
         });
 
@@ -162,7 +163,7 @@ impl Element for LayerElement {
 
 /// What a window brings along with the pointer, in front of everything.
 pub(crate) struct PointerElement {
-    pub(crate) pictures: Vec<(Bounds<Pixels>, SurfaceTexture)>,
+    pub(crate) pictures: Vec<Picture>,
     pub(crate) shared: Shared,
 }
 
@@ -222,8 +223,8 @@ impl Element for PointerElement {
         cx: &mut App,
     ) {
         let pointer = self.shared.compositor.read(cx).state.pointer_in_shell;
-        for (place, texture) in self.pictures.drain(..) {
-            window.paint_texture(place + pointer, texture, SurfaceCorners::default());
+        for picture in self.pictures.drain(..) {
+            picture.paint(pointer, SurfaceCorners::default(), window);
         }
     }
 }

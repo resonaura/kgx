@@ -26,7 +26,7 @@ pub struct CompositorOptions {
     pub size: (u32, u32),
     /// How many of them, along a line, make one pixel of the clients. Places and sizes of windows
     /// count in those of the clients.
-    pub scale: u32,
+    pub scale: f64,
     /// Where clients connect. Without it, the first free `wayland-N` in `XDG_RUNTIME_DIR`.
     pub socket: Option<PathBuf>,
 }
@@ -185,7 +185,7 @@ impl Compositor {
     }
 
     /// Tells the clients another size and scale of the screen.
-    pub fn resize_screen(&mut self, size: (u32, u32), scale: u32) {
+    pub fn resize_screen(&mut self, size: (u32, u32), scale: f64) {
         self.size = size;
         self.state.resize_screen(size, scale);
         self.send();

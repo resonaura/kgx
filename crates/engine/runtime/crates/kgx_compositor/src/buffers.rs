@@ -51,14 +51,18 @@ impl PixelRect {
     }
 
     /// The smallest rectangle around all damage of a commit. One rectangle, because a client may
-    /// send any number of them. Clients damage "everything" with sizes up to `i32::MAX`.
-    pub(crate) fn around(damage: &[Damage], scale: i32) -> Option<Self> {
-        let scale = i64::from(scale);
+    /// send any number of them. Clients damage "everything" with sizes up to `i32::MAX`. Without
+    /// a scale, damage of the surface may be anywhere in the buffer.
+    pub(crate) fn around(damage: &[Damage], scale: Option<i32>) -> Option<Self> {
         let edges = damage.iter().map(|damage| {
-            let (x, y, width, height, scale) = match damage {
-                Damage::Surface(rect) => (rect.loc.x, rect.loc.y, rect.size.w, rect.size.h, scale),
-                Damage::Buffer(rect) => (rect.loc.x, rect.loc.y, rect.size.w, rect.size.h, 1),
+            let (x, y, width, height, scale) = match (damage, scale) {
+                (Damage::Surface(rect), Some(scale)) => {
+                    (rect.loc.x, rect.loc.y, rect.size.w, rect.size.h, scale)
+                }
+                (Damage::Surface(_), None) => (0, 0, i32::MAX, i32::MAX, 1),
+                (Damage::Buffer(rect), _) => (rect.loc.x, rect.loc.y, rect.size.w, rect.size.h, 1),
             };
+            let scale = i64::from(scale);
             let (x, y) = (i64::from(x), i64::from(y));
             let edge = |value: i64| (value * scale).clamp(0, i64::from(i32::MAX)) as u32;
             (
@@ -264,7 +268,7 @@ mod tests {
         let small = Damage::Surface(Rectangle::new((2, 3).into(), (4, 5).into()));
         let buffer = Damage::Buffer(Rectangle::new((1, 1).into(), (2, 2).into()));
         assert_eq!(
-            PixelRect::around(&[small, buffer], 2),
+            PixelRect::around(&[small, buffer], Some(2)),
             Some(PixelRect {
                 x: 1,
                 y: 1,
@@ -275,12 +279,12 @@ mod tests {
         let everything =
             Damage::Surface(Rectangle::new((-5, 0).into(), (i32::MAX, i32::MAX).into()));
         assert_eq!(
-            PixelRect::around(&[everything], 3).map(|rect| rect.clamped((10, 20))),
+            PixelRect::around(&[everything], Some(3)).map(|rect| rect.clamped((10, 20))),
             Some(PixelRect::of_size((10, 20)))
         );
-        assert_eq!(PixelRect::around(&[], 1), None);
+        assert_eq!(PixelRect::around(&[], Some(1)), None);
         let outside = Damage::Buffer(Rectangle::new((50, 50).into(), (5, 5).into()));
-        let clamped = PixelRect::around(&[outside], 1).map(|rect| rect.clamped((10, 10)));
+        let clamped = PixelRect::around(&[outside], Some(1)).map(|rect| rect.clamped((10, 10)));
         assert_eq!(clamped.map(|rect| (rect.width, rect.height)), Some((0, 0)));
     }
 }

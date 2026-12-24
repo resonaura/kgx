@@ -23,6 +23,7 @@ mod keys;
 mod layer;
 mod layouts;
 mod paint;
+mod picture;
 mod pointer;
 mod popups;
 mod run;

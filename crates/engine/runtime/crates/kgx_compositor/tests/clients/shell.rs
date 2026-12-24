@@ -71,7 +71,7 @@ impl Shell {
         });
         let options = CompositorOptions {
             size: (width * 2, height * 2),
-            scale: 2,
+            scale: 2.,
             socket: Some(folder.path().join("wayland")),
         };
         let compositor = Compositor::for_elements(options, &gpu).expect("the compositor starts");
