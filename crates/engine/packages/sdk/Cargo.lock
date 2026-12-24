@@ -3089,6 +3089,7 @@ name = "kgx_wgpu"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ash",
  "bytemuck",
  "collections",
  "etagere",
