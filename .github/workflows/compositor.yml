@@ -88,4 +88,4 @@ jobs:
       - if: always()
         run: node scripts/cargo.ts crates/engine/runtime test -p kgx_wgpu --lib --features kgx/test-support
       - if: always()
-        run: node scripts/cargo.ts crates/engine/runtime test -p kgx --lib --features test-support surface
+        run: node scripts/cargo.ts crates/engine/runtime test -p kgx --lib --features test-support -- surface touch

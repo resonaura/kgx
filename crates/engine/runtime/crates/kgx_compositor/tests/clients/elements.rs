@@ -234,7 +234,11 @@ fn fingers_on_a_window_belong_to_its_client() {
         "nothing of a pointer, and no scrolling"
     );
     shell.touch(900, TouchPhase::Cancelled, (30., 30.));
-    assert_eq!(client.heard(&mut shell), ["touches cancelled"]);
+    // Before that it stays in place, for the sake of Smithay.
+    assert_eq!(
+        client.heard(&mut shell),
+        ["touch 1 moves 5,10", "touches cancelled"]
+    );
 
     shell.touch(1, TouchPhase::Started, (90., 50.));
     shell.touch(1, TouchPhase::Ended, (90., 50.));
