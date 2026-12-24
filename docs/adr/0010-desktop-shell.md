@@ -27,7 +27,7 @@ never gets to touch the pixels or the places of other windows.
 | Rendering without a window                          | `WgpuRenderer::new_offscreen`                                 |
 | Wayland **server**                                  | `kgx_compositor`, headless and nested (K10.2, K10.3)          |
 | Screens, input devices, session                     | none                                                          |
-| Import of a client's dma-buf                        | `kgx_compositor` with a device of its own, one plane          |
+| Import of a client's dma-buf                        | `kgx_compositor` on the device of `kgx_wgpu`, one plane       |
 | Rounded corners, opacity and transforms of surfaces | `PaintSurface` and `client_window`, Linux and FreeBSD (K10.1) |
 
 ## Decision
@@ -84,7 +84,7 @@ Not chosen:
 
 wgpu-hal 29 turns on `VK_EXT_external_memory_dma_buf` where the driver has it, and can wrap a
 `VkImage`. It does not ask for `VK_EXT_image_drm_format_modifier`, which the import of tiled
-buffers needs, so the crate opens the Vulkan device itself and hands it to wgpu.
+buffers needs, so `kgx_wgpu` opens the Vulkan device itself on Linux and hands it to wgpu.
 
 A fullscreen window without effects goes straight to the screen (direct scanout), and the pointer
 is on its own hardware plane. Without these two, games and battery life suffer.

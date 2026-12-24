@@ -768,7 +768,10 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   Done: keyboard, pointer, wheel and touch for clients; focus; `wl_output` with a whole scale;
   popups that keep to the screen, take the input and close; dragging and resizing that a client
   asks for; maximize, fullscreen, minimize, close; `xdg-decoration`; cursors by name; clipboard,
-  primary selection and dragged data. `client_window` is an element of KGX: a shell puts frames
+  primary selection and dragged data; cursors and dragged pictures that a client draws; fingers
+  on the element; screens of any scale (`wp_fractional_scale_v1`) and buffers that a client cuts
+  or enlarges (`wp_viewporter`); dma-bufs in windows of KGX, whose device on Linux now has what
+  their import needs. `client_window` is an element of KGX: a shell puts frames
   around it, shaders and panels over it, corners, shadows, opacity and transforms on it, and it
   hands on what its KGX window hears, in the coordinates of the client. `Compositor::run` answers
   the clients in the loop of the app. The example `nested` is a small desktop in a window:
@@ -777,11 +780,11 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   report what they heard; pictures of KGX elements around and over windows; `weston-terminal`
   (libwayland), `gtk4-widget-factory` and `qt6ct` open, take input, draw and close. The example
   ran on Xvfb with those programs. A run under the Vulkan validation layer had no errors.
-  Not verified: the example on a desktop with a GPU.
-  Not there: fingers on the element (KGX has no touch events for elements; the compositor takes
-  them); cursors and drag icons that a client draws, on the element; dma-bufs in the nested form
-  (the device of `kgx_linux` cannot import them); fractional scale; popups that follow a rotated
-  or scaled window; text input for input methods. Keys are found by their name in the layout.
+  Not verified: the example on a desktop with a GPU; fingers of a real screen (`kgx_linux` does
+  not hear them from its own compositor yet, so the tests make them up).
+  Not there: popups that follow a rotated or scaled window; text input for input methods. Keys
+  are found by their name in the layout. Giving a dma-buf back waits for the GPU on the thread
+  of the shell.
 - [ ] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.
 - [ ] K10.5 Session on real hardware: KMS, libinput, libseat, several screens, scale, direct
       scanout, hardware pointer, explicit sync. Needs a Linux machine of the owner.
@@ -789,10 +792,15 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   Done: `Compositor::start_xwayland`; windows of X11 are the same `client_window`, told apart by
   `WindowInfo::kind`; menus and tooltips at their place, focus, input, sizes, states and closing;
   clipboard and primary selection in both directions, only for the side with the keyboard;
-  XWayland ends with its last program and starts again under the same number.
+  XWayland ends with its last program and starts again under the same number; data dragged
+  between X11 and Wayland both ways (Xdnd 5); every pixel of a screen with a scale above 1, for
+  programs that heed `Xft/DPI` or `Gdk/WindowScalingFactor` (XSETTINGS).
   Checks: a client on `x11rb` and `xclip` in `cargo test -p kgx_compositor`.
-  Open: drag and drop, a sharp picture at a scale above 1 (the pixels are enlarged), starting
-  only when the first program connects.
+  Not verified: drags of GTK, Qt or browsers on X11; the tests speak Xdnd themselves.
+  Open: starting only when the first program connects; data dropped on X11 that is larger than
+  one request (refused); drags of X11 begun with a finger. Programs of X11 that know no scale are
+  small on a fine screen. While X11 windows lie over each other, the X server decides which one a
+  drag of X11 is over, by its own order.
 - [ ] K10.7 The shell's JavaScript may crash: windows stay, the shell starts again.
 - [ ] K10.8 Lock screen, portal backend, capture with consent, refusals for sandboxed programs.
 - [ ] K10.9 Distribution: base, login screen, services, settings, installer, updates.
