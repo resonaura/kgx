@@ -25,6 +25,8 @@ use crate::support::{Client, PATIENCE, Turn as _};
 use crate::{NOTHING, RED, colour, desktop, place};
 
 const TEXT: &str = "text/plain;charset=utf-8";
+/// Tells the clipboard of the client from the one of xclip.
+const OWN: &str = "text/x-from-this-test";
 
 /// Turns until something is there.
 fn wait<T>(
@@ -150,11 +152,15 @@ impl Program {
         })
     }
 
-    fn motion(&self, desktop: &mut Compositor) -> (XWindow, i16, i16) {
-        self.hear(desktop, "a motion", |event| match event {
-            Event::MotionNotify(motion) => Some((motion.event, motion.event_x, motion.event_y)),
+    /// Waits until the pointer is at this place in the window.
+    fn hear_motion(&self, desktop: &mut Compositor, window: XWindow, place: (i16, i16)) {
+        self.hear(desktop, "the pointer", |event| match event {
+            Event::MotionNotify(motion) => {
+                let at = (motion.event, (motion.event_x, motion.event_y));
+                (at == (window, place)).then_some(())
+            }
             _ => None,
-        })
+        });
     }
 }
 
@@ -200,11 +206,7 @@ fn a_program_of_x11_has_a_window_like_the_others() {
 
     point(&mut desktop, 24., 13.);
     point(&mut desktop, 25., 14.);
-    let mut at = program.motion(&mut desktop);
-    if at == (red, 4, 3) {
-        at = program.motion(&mut desktop);
-    }
-    assert_eq!(at, (red, 5, 4));
+    program.hear_motion(&mut desktop, red, (5, 4));
     press(&mut desktop);
     release(&mut desktop);
     let button = program.hear(&mut desktop, "a press", |event| match event {
@@ -226,13 +228,7 @@ fn a_program_of_x11_has_a_window_like_the_others() {
     wait_for_colour(&mut desktop, (31, 21), [0, 0, 255]);
     assert_eq!(desktop.windows().len(), 1, "a menu is not a window");
     point(&mut desktop, 33., 24.);
-    let on_menu = program.hear(&mut desktop, "the menu", |event| match event {
-        Event::MotionNotify(motion) if motion.event == menu => {
-            Some((motion.event_x, motion.event_y))
-        }
-        _ => None,
-    });
-    assert_eq!(on_menu, (3, 4));
+    program.hear_motion(&mut desktop, menu, (3, 4));
     program.server.unmap_window(menu).expect("sent");
     program.server.flush().expect("sent");
     wait_for_colour(&mut desktop, (31, 21), [255, 0, 0]);
@@ -329,6 +325,7 @@ fn the_clipboard_goes_between_x11_and_wayland() {
     client.settle(&mut desktop);
     let source = manager.create_data_source(&client.handle(), "from Wayland".to_owned());
     source.offer(TEXT.into());
+    source.offer(OWN.into());
     device.set_selection(Some(&source), client.events.user.serial);
     client.settle(&mut desktop);
     assert!(desktop.focus(old));
@@ -357,7 +354,8 @@ fn the_clipboard_goes_between_x11_and_wayland() {
         let is_text = kinds.iter().any(|kind| kind == TEXT);
         let offer = client.events.user.selection.take();
         // The own text is offered to the client as well, until xclip has the clipboard.
-        offer.filter(|_| is_text && kinds.len() > 1)
+        let is_own = kinds.iter().any(|kind| kind == OWN);
+        offer.filter(|_| is_text && !is_own)
     });
     let (from, to) = rustix::pipe::pipe().expect("a pipe");
     offer.receive(TEXT.into(), to.as_fd());
