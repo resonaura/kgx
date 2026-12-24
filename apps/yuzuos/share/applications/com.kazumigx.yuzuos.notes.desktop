@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Exec=yuzuos-program notes
+Icon=com.kazumigx.yuzuos.notes
+Keywords=text;write;
+Categories=Utility;
+StartupWMClass=com.kazumigx.yuzuos.notes
+OnlyShowIn=YuzuOS;
