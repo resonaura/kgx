@@ -62,7 +62,7 @@ impl State {
                 if *surface == root {
                     layer.area = bounds;
                 }
-                if let Some(input) = input_bounds(states, bounds) {
+                if let Some(input) = input_bounds(states, bounds, shown.density) {
                     layer.input = Some(layer.input.map_or(input, |all| all.union(&input)));
                 }
                 layer.pictures.push(picture);
@@ -185,7 +185,7 @@ impl State {
                             && local.y >= 0.
                             && local.x < f64::from(width)
                             && local.y < f64::from(height);
-                        if inside && takes_input(states, local) {
+                        if inside && takes_input(states, local.upscale(shown.density)) {
                             found = Some(Hit {
                                 window: window.id,
                                 surface: surface.clone(),
@@ -258,6 +258,7 @@ impl State {
     }
 }
 
+/// The place is in the units of the client.
 fn takes_input(states: &SurfaceData, local: Point<f64, Logical>) -> bool {
     let mut cached = states.cached_state.get::<SurfaceAttributes>();
     cached
@@ -289,12 +290,17 @@ pub(crate) fn geometry(states: &SurfaceData) -> Option<Rectangle<i32, Logical>> 
 }
 
 /// Around the part of a surface that takes the pointer.
-fn input_bounds(states: &SurfaceData, surface: Bounds<Pixels>) -> Option<Bounds<Pixels>> {
+fn input_bounds(
+    states: &SurfaceData,
+    surface: Bounds<Pixels>,
+    density: f64,
+) -> Option<Bounds<Pixels>> {
     let mut cached = states.cached_state.get::<SurfaceAttributes>();
     let Some(region) = &cached.current().input_region else {
         return Some(surface);
     };
     let added = region.rects.iter().filter_map(|(kind, rect)| {
+        let rect = rect.to_f64().downscale(density);
         let corner = point(px(rect.loc.x as f32), px(rect.loc.y as f32));
         let size = size(px(rect.size.w as f32), px(rect.size.h as f32));
         let rect = Bounds::new(surface.origin + corner, size).intersect(&surface);

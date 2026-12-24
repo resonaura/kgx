@@ -14,15 +14,15 @@ use wayland_client::protocol::wl_data_device_manager::WlDataDeviceManager;
 use x11rb::connection::Connection as _;
 use x11rb::protocol::Event;
 use x11rb::protocol::xproto::{
-    AtomEnum, ConnectionExt as _, CreateWindowAux, EventMask, PropMode, Window as XWindow,
-    WindowClass,
+    AtomEnum, ConnectionExt as _, CreateGCAux, CreateWindowAux, EventMask, PropMode, Rectangle,
+    Window as XWindow, WindowClass,
 };
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
 use crate::seat::{LEFT, click, key, point, press, release};
 use crate::support::{Client, PATIENCE, Turn as _};
-use crate::{NOTHING, RED, colour, desktop, place};
+use crate::{NOTHING, RED, colour, desktop, desktop_of, place};
 
 const TEXT: &str = "text/plain;charset=utf-8";
 /// Tells the clipboard of the client from the one of xclip.
@@ -154,6 +154,28 @@ impl Program {
         })
     }
 
+    /// Waits for a number among the settings all programs share.
+    fn wait_for_setting(&self, desktop: &mut Compositor, name: &str, wanted: u32) {
+        let (owner, property) = (self.atom("_XSETTINGS_S0"), self.atom("_XSETTINGS_SETTINGS"));
+        // Behind the name, up to a multiple of four, is when it was changed, then the number.
+        let behind = name.len().next_multiple_of(4) + 4;
+        wait(desktop, name, |_| {
+            let owner = self.server.get_selection_owner(owner).expect("sent");
+            let owner = owner.reply().expect("an answer").owner;
+            let all = self
+                .server
+                .get_property(false, owner, property, AtomEnum::ANY, 0, 4096)
+                .expect("sent");
+            let bytes = all.reply().ok()?.value;
+            let start = bytes
+                .windows(name.len())
+                .position(|part| part == name.as_bytes())?;
+            let number = bytes.get(start + behind..start + behind + 4)?;
+            let number = u32::from_ne_bytes(number.try_into().ok()?);
+            (number == wanted).then_some(())
+        });
+    }
+
     /// Waits until the pointer is at this place in the window.
     fn hear_motion(&self, desktop: &mut Compositor, window: XWindow, place: (i16, i16)) {
         self.hear(desktop, "the pointer", |event| match event {
@@ -270,6 +292,61 @@ fn a_program_of_x11_has_a_window_like_the_others() {
     wait(&mut desktop, "the end", |desktop| {
         desktop.windows().is_empty().then_some(())
     });
+}
+
+#[test]
+fn a_program_of_x11_has_all_pixels_of_a_fine_screen() {
+    let (_folder, mut desktop) = desktop_of((256, 192), 2.);
+    if !start(&mut desktop) {
+        return;
+    }
+    let program = Program::new(&desktop);
+    let screen = &program.server.setup().roots[0];
+    let size = (screen.width_in_pixels, screen.height_in_pixels);
+    assert_eq!(size, (256, 192));
+    program.wait_for_setting(&mut desktop, "Xft/DPI", 2 * 96 * 1024);
+    let red = program.named_window("old", (40, 30), 0xff0000);
+    assert_eq!(shown(&mut desktop, "old").size, Some((20, 15)));
+    place(&mut desktop, "old", (20, 10));
+    wait_for_colour(&mut desktop, (41, 21), [255, 0, 0]);
+
+    // Green lines that are one pixel wide.
+    let pen = program.server.generate_id().expect("a number");
+    let green = CreateGCAux::new().foreground(0x00ff00);
+    program.server.create_gc(pen, red, &green).expect("sent");
+    let lines: Vec<_> = (0..20)
+        .map(|line| Rectangle {
+            x: line * 2 + 1,
+            y: 0,
+            width: 1,
+            height: 30,
+        })
+        .collect();
+    let drawn = program.server.poly_fill_rectangle(red, pen, &lines);
+    drawn.expect("sent");
+    program.server.flush().expect("sent");
+    wait_for_colour(&mut desktop, (79, 49), [0, 255, 0]);
+    let frame = desktop.render().expect("a picture");
+    for x in 0..40 {
+        let wanted = if x % 2 == 0 { [255, 0, 0] } else { [0, 255, 0] };
+        assert_eq!(colour(&frame, 40 + x, 48), wanted, "line {x}");
+    }
+    assert_eq!(colour(&frame, 80, 48), NOTHING);
+
+    point(&mut desktop, 24., 13.);
+    point(&mut desktop, 25., 14.);
+    program.hear_motion(&mut desktop, red, (10, 8));
+
+    // It keeps its place among the others on another screen.
+    desktop.resize_screen((128, 96), 1.);
+    program.hear(&mut desktop, "the size", |event| match event {
+        Event::ConfigureNotify(new) => ((new.width, new.height) == (20, 15)).then_some(()),
+        _ => None,
+    });
+    wait(&mut desktop, "its picture", |desktop| {
+        (window(desktop, "old")?.size == Some((20, 15))).then_some(())
+    });
+    program.wait_for_setting(&mut desktop, "Xft/DPI", 96 * 1024);
 }
 
 #[test]

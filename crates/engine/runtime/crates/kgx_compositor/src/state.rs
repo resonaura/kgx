@@ -185,7 +185,11 @@ impl State {
     /// Tells the clients another size of the screen, in its own pixels, and how many of them make
     /// one of theirs. Windows that fill the screen follow it.
     pub(crate) fn resize_screen(&mut self, size: (u32, u32), scale: f64) {
+        if let Some(client) = self.x11.as_ref().and_then(|x11| x11.client.as_ref()) {
+            self.scale_xwayland(client, scale.max(1.));
+        }
         set_screen(&self.output, size, scale);
+        self.scale_x11();
         for id in self.shown.keys() {
             if let Ok(surface) = WlSurface::from_id(&self.display, id.clone()) {
                 self.prefer_scale(&surface);
@@ -222,6 +226,7 @@ impl State {
         self.move_pointer_picture(surface);
         // The screen may have changed while the surface showed nothing.
         self.prefer_scale(surface);
+        let density = self.density(surface);
         let (assignment, damage, scale) = with_states(surface, |states| {
             let mut cached = states.cached_state.get::<SurfaceAttributes>();
             let attributes = cached.current();
@@ -230,7 +235,7 @@ impl State {
             let buffer = attributes.buffer.take();
             let viewport = *states.cached_state.get::<ViewportCachedState>().current();
             // Where a part of the surface is in the buffer is not that easy to say with one.
-            let is_plain = viewport.src.is_none() && viewport.dst.is_none();
+            let is_plain = viewport.src.is_none() && viewport.dst.is_none() && density == 1.;
             let damage = PixelRect::around(&damage, is_plain.then_some(scale));
             (buffer, damage, scale)
         });
@@ -257,6 +262,7 @@ impl State {
             }
         };
         if let Some(shown) = self.shown.get_mut(&id) {
+            shown.density = density;
             with_states(surface, |states| take_viewport(shown, states));
         }
         is_removed
@@ -276,6 +282,7 @@ impl State {
                 let shown = Shown {
                     content,
                     scale,
+                    density: 1.,
                     viewport: ViewportCachedState::default(),
                 };
                 self.shown.insert(id, shown);

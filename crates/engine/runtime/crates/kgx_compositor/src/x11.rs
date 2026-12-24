@@ -33,8 +33,10 @@ use crate::windows::{Edges, Fill, Window, WindowId};
 /// XWayland, and what of it is not a window of the shell.
 pub(crate) struct X11 {
     shell: XWaylandShellState,
+    /// Which of the Wayland clients it is.
+    pub(crate) client: Option<Client>,
     /// Once XWayland is ready.
-    manager: Option<X11Wm>,
+    pub(crate) manager: Option<X11Wm>,
     display: Option<u32>,
     /// Menus, tooltips and the like. Their programs place them, from the back to the front.
     popups: Vec<(X11Surface, WlSurface)>,
@@ -63,6 +65,7 @@ impl State {
         if self.x11.is_none() {
             self.x11 = Some(X11 {
                 shell: XWaylandShellState::new::<Self>(&self.display),
+                client: None,
                 manager: None,
                 display: None,
                 popups: Vec::new(),
@@ -96,6 +99,10 @@ impl State {
             |_| (),
         )
         .context("starting Xwayland")?;
+        self.scale_xwayland(&client, self.scale());
+        if let Some(x11) = &mut self.x11 {
+            x11.client = Some(client.clone());
+        }
         self.events
             .insert_source(server, move |event, (), state| match event {
                 XWaylandEvent::Ready {
@@ -114,6 +121,7 @@ impl State {
                         }
                         (Ok(_), None) => {}
                     }
+                    state.scale_x11();
                     state.changed = true;
                 }
                 XWaylandEvent::Error => {
@@ -472,14 +480,6 @@ impl SelectionHandler for State {
             log::debug!("the clipboard of X11 is not read: {error}");
         }
     }
-}
-
-/// Whether a surface belongs to XWayland.
-pub(crate) fn compositor_state(
-    client: &Client,
-) -> Option<&smithay::wayland::compositor::CompositorClientState> {
-    let data = client.get_data::<smithay::xwayland::XWaylandClientData>()?;
-    Some(&data.compositor_state)
 }
 
 delegate_xwayland_shell!(State);

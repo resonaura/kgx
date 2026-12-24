@@ -27,10 +27,10 @@ use smithay::wayland::shell::xdg::{
 use smithay::wayland::shm::{ShmHandler, ShmState};
 use smithay::{delegate_compositor, delegate_dmabuf, delegate_shm, delegate_xdg_decoration, delegate_xdg_shell};
 
+use crate::density;
 use crate::state::{ClientState, State};
 use crate::toplevel::Toplevel;
 use crate::windows::Fill;
-use crate::x11;
 
 impl CompositorHandler for State {
     fn compositor_state(&mut self) -> &mut CompositorState {
@@ -40,7 +40,7 @@ impl CompositorHandler for State {
     fn client_compositor_state<'a>(&self, client: &'a Client) -> &'a CompositorClientState {
         let ours = client.get_data::<ClientState>();
         ours.map(|state| &state.compositor)
-            .or_else(|| x11::compositor_state(client))
+            .or_else(|| density::compositor_state(client))
             .expect("every client but Xwayland is inserted with a ClientState")
     }
 

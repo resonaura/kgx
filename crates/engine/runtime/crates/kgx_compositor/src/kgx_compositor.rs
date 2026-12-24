@@ -11,6 +11,7 @@
 
 mod buffers;
 mod compositor;
+mod density;
 mod dmabuf;
 mod element;
 mod focus;

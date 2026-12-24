@@ -23,6 +23,8 @@ pub(crate) struct Shown {
     pub(crate) content: Content,
     /// How many pixels of the buffer make one of the surface, before the viewport.
     pub(crate) scale: i32,
+    /// How many of its own units the client sees where the others see one.
+    pub(crate) density: f64,
     pub(crate) viewport: ViewportCachedState,
 }
 
@@ -39,8 +41,15 @@ impl Shown {
 
     /// In logical pixels.
     pub(crate) fn size(&self) -> (f32, f32) {
-        let size = self.viewport.size();
-        size.map_or_else(|| self.whole(), |size| (size.w as f32, size.h as f32))
+        if let Some(size) = self.viewport.dst {
+            return (size.w as f32, size.h as f32);
+        }
+        let (width, height) = self.viewport.src.map_or_else(
+            || self.whole(),
+            |part| (part.size.w as f32, part.size.h as f32),
+        );
+        let density = self.density as f32;
+        (width / density, height / density)
     }
 
     /// When the surface begins at a place.
