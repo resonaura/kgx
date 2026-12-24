@@ -11,7 +11,7 @@ import { colorToken, corners, insets, px, rgba, type ColorValue } from '@kgx/ir'
 import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
-import { resolveCapsuleThumbColor, switchStyles } from '../../styles/controls.js';
+import { resolveSwitchThumbColor, switchStyles } from '../../styles/controls.js';
 import { composeStyles } from '../../styles/sheet.js';
 import {
   createLensMaterial,
@@ -93,9 +93,7 @@ export function KgxSwitch({
   });
 
   const activeFill = accentColor ?? colorToken('switchOn');
-  const thumbColor = checked
-    ? resolveCapsuleThumbColor(accentColor, ctx.theme)
-    : rgba(255, 255, 255, ctx.theme.mode === 'dark' ? 0.94 : 1);
+  const thumbColor = resolveSwitchThumbColor(checked, accentColor, ctx.theme);
   const designed = ctx.design
     ? designSwitch(ctx.design, checked, new SolidMaterial(thumbColor), THUMB_SHADOWS)
     : undefined;

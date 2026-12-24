@@ -90,8 +90,13 @@ export function Spotlight({
     if (!input.disabled) onSubmit?.(value);
   };
   const content = typeof children === 'function' ? children({ value, setValue, submit }) : children;
+  // The accent is what every caret has; only another colour is a choice.
+  const accented =
+    typeof global?.color === 'object' &&
+    global.color.kind === 'token' &&
+    global.color.name === 'accent';
   const customColor =
-    global?.color !== undefined ||
+    (global?.color !== undefined && !accented) ||
     global?.glowColor !== undefined ||
     (global?.variant !== undefined && global.variant !== 'plain');
 

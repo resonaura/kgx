@@ -40,6 +40,28 @@ export function resolveCapsuleThumbColor(
   return theme.color('accentForeground');
 }
 
+/**
+ * The thumb of a switch. It is a thing that lies on the track and not writing on it, so it stays
+ * white on every colour, and is dark only on a track that is itself almost white.
+ */
+export function resolveSwitchThumbColor(
+  checked: boolean,
+  accentColor: ColorValue | undefined,
+  theme: UiTheme,
+): ColorValue {
+  const white = rgba(255, 255, 255, checked || theme.mode === 'light' ? 1 : 0.94);
+  if (!checked) return white;
+  const track = accentColor ?? theme.color('switchOn');
+  const color = track.kind === 'token' ? theme.color(track.name) : track;
+  const light =
+    color.kind === 'rgba'
+      ? (0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b) / 255
+      : color.kind === 'oklch'
+        ? color.l
+        : 0;
+  return light > 0.88 ? rgba(29, 29, 31) : white;
+}
+
 export type KgxControlSize = 'sm' | 'md' | 'lg';
 
 export interface SwitchStyleProps {
@@ -53,9 +75,7 @@ export const switchStyles = defineStyleSheet('switch', (theme, props: SwitchStyl
   const dim = SWITCH_SIZES[props.size];
   const activeFill = props.accentColor ?? theme.color('switchOn');
   const uncheckedFill = theme.color('switchTrack');
-  const thumbColor = props.checked
-    ? resolveCapsuleThumbColor(props.accentColor, theme)
-    : rgba(255, 255, 255, theme.mode === 'dark' ? 0.94 : 1);
+  const thumbColor = resolveSwitchThumbColor(props.checked, props.accentColor, theme);
 
   return {
     wrapper: {
