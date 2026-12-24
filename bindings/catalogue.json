@@ -90557,6 +90557,18 @@
           "optional": true
         },
         {
+          "name": "direction",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "ltr",
+              "rtl"
+            ]
+          },
+          "optional": true,
+          "doc": "The side that lines, rows and grids begin on, for this element and everything in it."
+        },
+        {
           "name": "lineHeight",
           "type": {
             "kind": "number"
@@ -91548,6 +91560,18 @@
             "kind": "string"
           },
           "optional": true
+        },
+        {
+          "name": "direction",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "ltr",
+              "rtl"
+            ]
+          },
+          "optional": true,
+          "doc": "The side that lines, rows and grids begin on, for this element and everything in it."
         },
         {
           "name": "lineHeight",
