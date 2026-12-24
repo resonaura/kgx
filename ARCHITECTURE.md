@@ -41,6 +41,8 @@ is no longer needed.
   `EffectRegistry` (aliases, app-scoped child registries, `error | keep-first | replace` collision
   policy) and `resolve(id, capabilities)` returning an explicit, portable, or fallback decision with
   a reason. Built-ins keep their `haus.*` ids with `kgx.*` aliases.
+- **`@kgx/spaces`** — windows, desktops and screens as pure state: focus, snapping, tiling, full
+  screen, overview and saving; the port of a compositor, and a stand-in (`./fake`).
 - **`@kgx/icons`** — the light, dark, clear and tinted looks of application icons: a pure engine, and
   `./node` with a C++ worker, a thread and a cache. No user interface; `./canvas` reads SVG with an
   optional peer.
@@ -100,8 +102,11 @@ is no longer needed.
 - **`@kgx/shell`** — the parts of a desktop shell: dock, menu bar with its panels, Launchpad,
   switcher, notifications, level displays and window frames. Data and callbacks in, no services:
   a shell connects them (`apps/yuzuos`). Icons come from the pack of the `KgxUiProvider`.
+- **`@kgx/desktop`** — the shell of YuzuOS over ports for windows and services, with mocks of them
+  (`./mocks`) that let it run in a page, and the programs of the shell (`./programs`), which
+  `apps/yuzuos` runs as separate processes. See `docs/architecture/desktop.md`.
 - **`@kgx/compositor`** — the windows of other programs for a shell (ADR 0010): their state,
-  commands and `<ClientWindow>`; `./fake` stands in where there is no Linux.
+  commands and `<ClientWindow>`, by the port of `@kgx/spaces`.
 - **`@kgx/canvas`** — host-backed Canvas, ThreeCanvas, and OrbitRig. Load the optional
   `three` peer when using the Three.js integration. React Native canvas adapters live in
   `@kgx/renderer-mobile`.

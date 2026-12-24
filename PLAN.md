@@ -786,7 +786,7 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   are found by their name in the layout. Giving a dma-buf back waits for the GPU on the thread
   of the shell.
 - [~] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.
-  Done: the package with a stand-in for other systems (`@kgx/compositor/fake`), tested on a fake
+  Done: the package with a stand-in for other systems (`@kgx/spaces/fake`), tested on a fake
   renderer; the bridge in `crates/engine/packages/native/src/desktop` behind the Cargo feature
   `compositor`: state, commands, shortcuts of the shell and the element `client-window`.
   NOT VERIFIED: the bridge has not been compiled, neither for Linux nor elsewhere, and `index.d.ts`
@@ -826,6 +826,15 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   Limits: seen in a browser only, not drawn by the engine; packs without one of the new icons
   (the extended ones, filled Tabler, Bluetooth in Heroicons) show Lucide's.
 - [~] K10.12 The base of YuzuOS: `apps/yuzuos` on `@kgx/compositor`, with ports for the services.
+  Done: `@kgx/spaces` (windows, desktops, snapping, tiling, full screen, screens), `@kgx/desktop`
+  (the shell over ports, with mocks) and its Desktop in the Studio; glass, vibrancy and the tint of
+  the wallpaper under windows. `docs/architecture/desktop.md` has the behaviour and its tests.
+  `apps/yuzuos` has the ports of a Linux system (desktop entries, icon themes, NetworkManager,
+  BlueZ, UPower, logind, notifications, sound) and its programs as processes of their own.
+  Open: a run on a real Linux desktop and GPU, a lock screen, passwords of Wi-Fi, input layouts,
+  programs that draw their own title bar.
+- [~] K10.13 Regions for effects: `ext-background-effect-v1` and `org_kde_kwin_blur` in
+  `kgx_compositor`; the shell draws Liquid Glass there.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 
