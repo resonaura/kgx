@@ -15,6 +15,7 @@ measurements at the end come from Haus, the first application on the engine.
   the editor, AI and LSP crates. Its crates are listed in `crates/engine/runtime/crates`
   (`kgx`, `kgx_apple`, `kgx_wgpu`, `kgx_macos`, `kgx_linux`, `kgx_windows`, `kgx_web`,
   `kgx_platform`, and supporting crates such as `scheduler`, `sum_tree` and `zlog`).
+  `kgx_compositor` is something else: a Wayland compositor for desktop shells (ADR 0010).
 - `crates/engine/packages/native` (`@kgx/native`): Rust N-API/WASM core. `crates/engine/packages/react`
   (`@kgx/react`): the React reconciler and test renderer (`@kgx/react/testing`).
 - `packages/renderers/native` (`@kgx/renderer-native`): `KGX_CONTENT_HOST` and the style lowering

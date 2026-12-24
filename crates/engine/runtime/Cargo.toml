@@ -6,6 +6,7 @@ members = [
     "crates/collections",
     "crates/kgx",
     "crates/kgx_apple",
+    "crates/kgx_compositor",
     "crates/kgx_cosmic_text",
     "crates/kgx_linux",
     "crates/kgx_macos",
@@ -43,6 +44,7 @@ collections = { path = "crates/collections", version = "0.1.0" }
 derive_refineable = { path = "crates/refineable/derive_refineable" }
 kgx = { path = "crates/kgx", default-features = false }
 kgx_apple = { path = "crates/kgx_apple" }
+kgx_compositor = { path = "crates/kgx_compositor" }
 kgx_cosmic_text = { path = "crates/kgx_cosmic_text" }
 kgx_linux = { path = "crates/kgx_linux", default-features = false }
 kgx_macos = { path = "crates/kgx_macos", default-features = false }

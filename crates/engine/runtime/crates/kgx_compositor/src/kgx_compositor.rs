@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+//! A Wayland compositor that draws with KGX (ADR 0010).
+//!
+//! Smithay speaks the protocols. The windows of real clients become elements of KGX
+//! ([`client_window`]), which a shell frames, moves and covers like any other. Without a shell
+//! the compositor draws them into a plain picture in memory. It reads no input devices: elements
+//! hand on what their window hears, or the program that owns the compositor says it.
+
+#![cfg(target_os = "linux")]
+
+mod buffers;
+mod compositor;
+mod dmabuf;
+mod element;
+mod focus;
+mod formats;
+mod gpu;
+mod grabs;
+mod handlers;
+mod input;
+mod keys;
+mod layouts;
+mod paint;
+mod popups;
+mod run;
+mod seat;
+mod shm;
+mod state;
+mod toplevel;
+mod touches;
+mod windows;
+mod x11;
+
+pub use compositor::{Compositor, CompositorOptions, Frame};
+pub use element::{ClientWindow, client_window};
+pub use gpu::{Gpu, open_gpu};
+pub use input::Input;
+pub use seat::Cursor;
+pub use toplevel::WindowKind;
+pub use windows::{WindowId, WindowInfo};

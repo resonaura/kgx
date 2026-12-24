@@ -203,7 +203,9 @@ jobs:
           sudo apt-get install --yes --no-install-recommends \
             pkg-config libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libxcb1-dev libasound2-dev libfontconfig1-dev libssl-dev libvulkan-dev \
-            dbus libglib2.0-bin mesa-vulkan-drivers
+            dbus libglib2.0-bin mesa-vulkan-drivers \
+            weston gtk-4-examples qt6-wayland qt6ct xwayland xclip \
+            adwaita-icon-theme fonts-dejavu-core
       - name: Rust toolchain
         run: |
           channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
@@ -232,6 +234,15 @@ jobs:
         run: |
           node scripts/cargo.ts crates/engine/runtime test -p kgx_wgpu --lib \
             --features kgx/test-support
+      - name: Compositor tests with real Wayland and X11 clients, on a software Vulkan driver
+        # The driver only imports dma-bufs when it can open this device; the tests make theirs there.
+        run: |
+          sudo chmod 666 /dev/udmabuf
+          sudo mkdir -p -m 1777 /tmp/.X11-unix
+          node scripts/cargo.ts crates/engine/runtime test -p kgx_compositor
+        env:
+          KGX_REQUIRE_DMABUF: '1'
+          KGX_REQUIRE_PROGRAMS: '1'
       - name: Charts, C ABI, and Rust SDK crate tests
         run: |
           node scripts/cargo.ts crates/engine/packages/charts test

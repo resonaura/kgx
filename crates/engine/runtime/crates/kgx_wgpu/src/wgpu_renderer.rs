@@ -120,6 +120,12 @@ impl From<Bounds<ScaledPixels>> for PodBounds {
 struct SurfaceParams {
     bounds: PodBounds,
     content_mask: PodBounds,
+    alpha: u32,
+    opacity: f32,
+    corner_smoothing: f32,
+    is_rounded: u32,
+    corner_bounds: PodBounds,
+    corner_radii: [f32; 4],
 }
 
 #[repr(C)]
@@ -1491,7 +1497,7 @@ impl WgpuRenderer {
             &layouts.instances,
             Some(&layouts.texture),
             wgpu::PrimitiveTopology::TriangleStrip,
-            &[Some(premultiplied_target)],
+            &[Some(premultiplied_target.clone())],
             1,
             &shader_module,
         );
@@ -1652,7 +1658,7 @@ impl WgpuRenderer {
             &layouts.surfaces,
             None,
             wgpu::PrimitiveTopology::TriangleStrip,
-            &[Some(color_target.clone())],
+            &[Some(premultiplied_target)],
             1,
             &shader_module,
         );
@@ -3286,9 +3292,22 @@ impl WgpuRenderer {
 
             let texture_view = wgpu_texture.create_view(&wgpu::TextureViewDescriptor::default());
 
+            let radii = surface.corner_radii;
+            let corner_radii = [
+                radii.top_left.0,
+                radii.top_right.0,
+                radii.bottom_right.0,
+                radii.bottom_left.0,
+            ];
             let params = SurfaceParams {
                 bounds: surface.bounds.into(),
                 content_mask: surface.content_mask.bounds.into(),
+                alpha: surface.alpha as u32,
+                opacity: surface.opacity,
+                corner_smoothing: surface.corner_smoothing,
+                is_rounded: corner_radii.iter().any(|radius| *radius > 0.).into(),
+                corner_bounds: surface.corner_bounds.into(),
+                corner_radii,
             };
 
             // A buffer for each surface: writes to a shared one all land before the pass runs, and
@@ -4292,37 +4311,45 @@ mod tests {
         assert!(WEBGL_SHADERS.contains("@group(1) @binding(1) var t_surface: texture_2d<f32>"));
     }
 
+    /// A texture of one pixel.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    fn texture_of(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        colour: [u8; 4],
+    ) -> Arc<dyn std::any::Any + Send + Sync> {
+        use wgpu::util::DeviceExt as _;
+
+        Arc::new(device.create_texture_with_data(
+            queue,
+            &wgpu::TextureDescriptor {
+                label: Some("client window"),
+                size: wgpu::Extent3d {
+                    width: 1,
+                    height: 1,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            },
+            wgpu::util::TextureDataOrder::LayerMajor,
+            &colour,
+        ))
+    }
+
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     #[test]
     fn surfaces_keep_their_own_places_on_wgpu() {
-        use wgpu::util::DeviceExt as _;
-
         let viewport = size(DevicePixels(64), DevicePixels(64));
         let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
         let mut renderer =
             WgpuRenderer::new_offscreen(&context, viewport).expect("offscreen WGPU renderer");
         let (device, queue) = renderer.gpu_context();
-        let filled = |colour: [u8; 4]| -> Arc<dyn std::any::Any + Send + Sync> {
-            Arc::new(device.create_texture_with_data(
-                &queue,
-                &wgpu::TextureDescriptor {
-                    label: Some("client window"),
-                    size: wgpu::Extent3d {
-                        width: 1,
-                        height: 1,
-                        depth_or_array_layers: 1,
-                    },
-                    mip_level_count: 1,
-                    sample_count: 1,
-                    dimension: wgpu::TextureDimension::D2,
-                    format: wgpu::TextureFormat::Rgba8Unorm,
-                    usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                    view_formats: &[],
-                },
-                wgpu::util::TextureDataOrder::LayerMajor,
-                &colour,
-            ))
-        };
+        let filled = |colour| texture_of(&device, &queue, colour);
         let mask = ContentMask {
             bounds: Bounds::new(
                 point(ScaledPixels(0.), ScaledPixels(0.)),
@@ -4331,17 +4358,21 @@ mod tests {
         };
 
         let mut scene = Scene::default();
-        for (left, colour) in [(0., [255, 0, 0, 255]), (32., [0, 255, 0, 255])] {
-            scene.insert_primitive(kgx::PaintSurface {
-                order: 0,
-                bounds: Bounds::new(
-                    point(ScaledPixels(left), ScaledPixels(0.)),
+        for (left, top, colour) in [
+            (0., 0., [255, 0, 0, 255]),
+            (32., 0., [0, 255, 0, 255]),
+            // Half transparent, with a colour that is not multiplied.
+            (32., 40., [0, 0, 255, 128]),
+        ] {
+            scene.insert_primitive(kgx::PaintSurface::new(
+                Bounds::new(
+                    point(ScaledPixels(left), ScaledPixels(top)),
                     size(ScaledPixels(32.), ScaledPixels(64.)),
                 ),
-                content_mask: mask,
-                texture: filled(colour),
-                texture_size: size(DevicePixels(1), DevicePixels(1)),
-            });
+                mask,
+                filled(colour),
+                size(DevicePixels(1), DevicePixels(1)),
+            ));
         }
         scene.finish();
 
@@ -4349,12 +4380,61 @@ mod tests {
         renderer
             .render_to_pixels(&scene, viewport, &mut pixels)
             .expect("WGPU offscreen render succeeds");
-        let pixel = |x: usize| {
-            let offset = (32 * 64 + x) * 4;
+        let pixel = |x: usize, y: usize| {
+            let offset = (y * 64 + x) * 4;
             [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
         };
-        assert_eq!(pixel(16), [255, 0, 0], "the first window");
-        assert_eq!(pixel(48), [0, 255, 0], "the second window");
+        assert_eq!(pixel(16, 32), [255, 0, 0], "the first window");
+        assert_eq!(pixel(48, 32), [0, 255, 0], "the second window");
+        let [red, green, blue] = pixel(48, 50);
+        assert_eq!(red, 0);
+        assert!(green.abs_diff(127) <= 1 && blue.abs_diff(128) <= 1);
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    #[test]
+    fn surfaces_share_the_corners_of_their_box_and_fade_on_wgpu() {
+        let viewport = size(DevicePixels(64), DevicePixels(64));
+        let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+        let mut renderer =
+            WgpuRenderer::new_offscreen(&context, viewport).expect("offscreen WGPU renderer");
+        let (device, queue) = renderer.gpu_context();
+        let area = |x: f32, y: f32, w: f32, h: f32| {
+            Bounds::new(
+                point(ScaledPixels(x), ScaledPixels(y)),
+                size(ScaledPixels(w), ScaledPixels(h)),
+            )
+        };
+        let mask = ContentMask {
+            bounds: area(0., 0., 64., 64.),
+        };
+
+        // Two halves of one box with round corners, the right one at half its opacity.
+        let mut scene = Scene::default();
+        for (left, opacity) in [(0., 1.), (32., 0.5)] {
+            let mut surface = kgx::PaintSurface::new(
+                area(left, 0., 32., 64.),
+                mask,
+                texture_of(&device, &queue, [255, 255, 255, 255]),
+                size(DevicePixels(1), DevicePixels(1)),
+            );
+            surface.opacity = opacity;
+            surface.corner_bounds = area(0., 0., 64., 64.);
+            surface.corner_radii = Corners::all(ScaledPixels(16.));
+            scene.insert_primitive(surface);
+        }
+        scene.finish();
+
+        let mut pixels = vec![0u8; 64 * 64 * 4];
+        renderer
+            .render_to_pixels(&scene, viewport, &mut pixels)
+            .expect("WGPU offscreen render succeeds");
+        let red = |x: usize, y: usize| pixels[(y * 64 + x) * 4];
+        assert_eq!([red(1, 1), red(62, 1), red(1, 62), red(62, 62)], [0; 4]);
+        assert_eq!(red(8, 8), 255, "inside of the arc");
+        assert_eq!([red(31, 0), red(31, 63), red(0, 32)], [255; 3]);
+        assert!(red(32, 0).abs_diff(128) <= 1, "no corner between the halves");
+        assert!(red(48, 32).abs_diff(128) <= 1, "half as much");
     }
 
     #[cfg(not(target_family = "wasm"))]

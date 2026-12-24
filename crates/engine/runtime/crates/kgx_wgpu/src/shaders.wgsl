@@ -1383,6 +1383,14 @@ fn fs_poly_sprite(input: PolySpriteVarying) -> @location(0) vec4<f32> {
 struct SurfaceParams {
     bounds: Bounds,
     content_mask: Bounds,
+    // `SurfaceAlpha`: 0 straight, 1 premultiplied, 2 opaque.
+    alpha: u32,
+    opacity: f32,
+    corner_smoothing: f32,
+    // Whether the corners are cut at all: the box they belong to may be smaller than the surface.
+    is_rounded: u32,
+    corner_bounds: Bounds,
+    corner_radii: vec4<f32>,
 }
 
 @group(1) @binding(0) var<uniform> surface_locals: SurfaceParams;
@@ -1412,7 +1420,22 @@ fn fs_surface(input: SurfaceVarying) -> @location(0) vec4<f32> {
         return vec4<f32>(0.0);
     }
 
-    return textureSampleLevel(t_surface, s_surface, input.texture_position, 0.0);
+    // The surface pipeline blends premultiplied colours, whatever the frame does.
+    var color = textureSampleLevel(t_surface, s_surface, input.texture_position, 0.0);
+    if (surface_locals.alpha == 2u) {
+        color.a = 1.0;
+    } else if (surface_locals.alpha == 0u) {
+        color = vec4<f32>(color.rgb * color.a, color.a);
+    }
+    var coverage = surface_locals.opacity;
+    if (surface_locals.is_rounded != 0u) {
+        let radii = surface_locals.corner_radii;
+        let distance = quad_sdf(input.position.xy, surface_locals.corner_bounds,
+                                Corners(radii.x, radii.y, radii.z, radii.w),
+                                surface_locals.corner_smoothing);
+        coverage *= saturate(0.5 - distance);
+    }
+    return color * coverage;
 }
 
 // --- backdrops --- //

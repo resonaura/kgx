@@ -30,6 +30,32 @@ pub enum SurfaceSource {
     },
 }
 
+/// A GPU texture for [`Window::paint_texture`].
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[derive(Clone)]
+pub struct SurfaceTexture {
+    /// `Arc<wgpu::Texture>` of the device this window draws with, type-erased.
+    pub texture: Arc<dyn std::any::Any + Send + Sync>,
+    /// Dimensions of the texture in device pixels
+    pub size: Size<DevicePixels>,
+    /// What its alpha channel means.
+    pub alpha: crate::SurfaceAlpha,
+    /// See [`PaintSurface::version`](crate::PaintSurface::version).
+    pub version: Option<std::num::NonZeroU64>,
+}
+
+/// The box whose corners cut a texture that is painted in it.
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SurfaceCorners {
+    /// The box. Outside of it nothing is cut unless it has rounded corners.
+    pub bounds: Bounds<Pixels>,
+    /// Their radii.
+    pub radii: crate::Corners<Pixels>,
+    /// From 0 for arcs to 1 for continuous corners.
+    pub smoothing: f32,
+}
+
 impl Clone for SurfaceSource {
     fn clone(&self) -> Self {
         match *self {
@@ -197,21 +223,16 @@ mod tests {
         fn texture_surface_inserts_into_scene() {
             let mut scene = Scene::default();
             let texture: Arc<dyn std::any::Any + Send + Sync> = Arc::new(DummyTexture);
-            scene.insert_primitive(PaintSurface {
-                order: 0,
-                bounds: bounds(
-                    point(ScaledPixels(0.), ScaledPixels(0.)),
-                    size(ScaledPixels(64.), ScaledPixels(64.)),
-                ),
-                content_mask: ContentMask {
-                    bounds: bounds(
-                        point(ScaledPixels(0.), ScaledPixels(0.)),
-                        size(ScaledPixels(64.), ScaledPixels(64.)),
-                    ),
-                },
-                texture: Arc::clone(&texture),
-                texture_size: size(DevicePixels(64), DevicePixels(64)),
-            });
+            let area = bounds(
+                point(ScaledPixels(0.), ScaledPixels(0.)),
+                size(ScaledPixels(64.), ScaledPixels(64.)),
+            );
+            scene.insert_primitive(PaintSurface::new(
+                area,
+                ContentMask { bounds: area },
+                Arc::clone(&texture),
+                size(DevicePixels(64), DevicePixels(64)),
+            ));
             assert_eq!(scene.surfaces.len(), 1);
             assert!(
                 scene.surfaces[0]
