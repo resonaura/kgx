@@ -20,6 +20,7 @@ import {
 import { Box, Pressable, Row, VectorGraphic } from '../../elements.js';
 import { GlassRim } from '../../glass-rim.js';
 import { useIconOptions } from '../../icons/context.js';
+import { KgxPopover } from '../../feedback.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import type { IconPackOptions } from '../../icons/types.js';
 import { useKgxUi } from '../../context.js';
@@ -32,6 +33,11 @@ export interface WindowControlsProps {
   readonly onMinimize?: () => void;
   readonly onZoom?: () => void;
   readonly zoomed?: boolean;
+  /**
+   * A menu of the zoom button: it opens when the pointer rests on the button, and with the down
+   * arrow. It is given what closes it.
+   */
+  readonly zoomMenu?: (close: () => void) => React.ReactNode;
   /** Optional per-control override for the button style. Defaults to provider `windowChrome`. */
   readonly variant?: WindowButtonStyle;
   /** Optional per-control override for the traffic light look. Defaults to provider `windowChrome`. */
@@ -99,6 +105,62 @@ const lights: readonly LightSpec[] = [
   },
 ];
 
+const REST_MS = 450;
+const LEAVE_MS = 260;
+
+/** Opens the menu of the zoom button after a rest, and closes it when the pointer has left both. */
+function ZoomMenu({
+  menu,
+  children,
+}: {
+  readonly menu: (close: () => void) => React.ReactNode;
+  readonly children: React.ReactElement;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const after = (ms: number, next: boolean): void => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(next), ms);
+  };
+  React.useEffect(() => () => clearTimeout(timer.current), []);
+  const close = (): void => {
+    clearTimeout(timer.current);
+    setOpen(false);
+  };
+  return (
+    <KgxPopover
+      viewportLayer
+      bare
+      open={open}
+      placement="bottom"
+      align="start"
+      onOpenChange={(next) => !next && close()}
+      trigger={
+        <Box
+          onPointerEnter={() => after(REST_MS, true)}
+          onPointerLeave={() => after(LEAVE_MS, false)}
+          onPointerDown={close}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            setOpen(true);
+          }}
+          style={{ layout: { flexShrink: 0 } }}
+        >
+          {children}
+        </Box>
+      }
+    >
+      <Box
+        onPointerEnter={() => clearTimeout(timer.current)}
+        onPointerLeave={() => after(LEAVE_MS, false)}
+      >
+        {menu(close)}
+      </Box>
+    </KgxPopover>
+  );
+}
+
 const aquaInactive = [
   rgba(142, 146, 154, 0.92),
   rgba(176, 180, 188, 0.92),
@@ -113,6 +175,7 @@ export function WindowControls({
   onMinimize,
   onZoom,
   zoomed = false,
+  zoomMenu,
   variant,
   trafficLightStyle,
 }: WindowControlsProps) {
@@ -218,7 +281,7 @@ export function WindowControls({
                   focus: { border: { width: 1, color: colorToken('focusRing') } },
                 },
               };
-          return (
+          const button = (
             <Pressable
               key={action}
               ariaLabel={label}
@@ -236,6 +299,12 @@ export function WindowControls({
                 }
               />
             </Pressable>
+          );
+          if (zoomMenu === undefined || click !== onZoom || !click) return button;
+          return (
+            <ZoomMenu key={action} menu={zoomMenu}>
+              {button}
+            </ZoomMenu>
           );
         })}
       </Row>
@@ -328,7 +397,7 @@ export function WindowControls({
                 : [{ offsetX: 0, offsetY: 0.5, blurRadius: 1, color: rgba(0, 0, 0, 0.18) }]
               : undefined;
 
-          return (
+          const button = (
             <Pressable
               key={label}
               ariaLabel={zoomed && index === 2 ? 'Restore' : label}
@@ -398,6 +467,12 @@ export function WindowControls({
                 <GlassRim preset="pill" radiusPx={7} continuous={false} opacity={0.76} />
               )}
             </Pressable>
+          );
+          if (zoomMenu === undefined || index !== 2 || !enabled) return button;
+          return (
+            <ZoomMenu key={label} menu={zoomMenu}>
+              {button}
+            </ZoomMenu>
           );
         },
       )}

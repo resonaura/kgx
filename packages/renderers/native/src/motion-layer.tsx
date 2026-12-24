@@ -251,6 +251,10 @@ export function KgxPointerBox({
       pointerType: 'mouse',
       button: event.button ?? 0,
       buttons: event.pressedButton ?? 1,
+      altKey: event.modifiers?.alt ?? false,
+      shiftKey: event.modifiers?.shift ?? false,
+      ctrlKey: event.modifiers?.ctrl ?? false,
+      metaKey: event.modifiers?.cmd ?? false,
       clientX: event.x ?? 0,
       clientY: event.y ?? 0,
       rect: {

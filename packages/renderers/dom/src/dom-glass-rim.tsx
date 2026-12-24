@@ -9,6 +9,7 @@ import * as React from 'react';
 import {
   GLASS_RIM_PRESETS,
   getGlassRimPreset,
+  isContinuousRim,
   renderGlassRimNineSlice,
   type GlassRimEffectMotion,
   type GlassRimPresetSpec,
@@ -339,7 +340,7 @@ export function DomGlassRim({
     return () => animation.cancel();
   }, [motion, suppressed, viewport.reducedMotion]);
 
-  const isRoundPill = !preset.circular && props.continuous === false;
+  const isRoundPill = !preset.circular && !isContinuousRim(preset, props.continuous);
   const needsMeasuredRadius =
     !suppressed &&
     isRoundPill &&

@@ -328,6 +328,7 @@ export interface PressableProps {
   readonly ariaSelected?: boolean;
   readonly ariaPressed?: boolean;
   readonly ariaExpanded?: boolean;
+  readonly ariaKeyShortcuts?: string;
   readonly ariaControls?: string;
   readonly ariaActiveDescendant?: string;
   readonly ariaRequired?: boolean;

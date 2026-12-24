@@ -35,7 +35,7 @@ import type { KgxStyleSheet, StyleSlotMap } from '../styles/sheet.js';
 import { RouterProvider } from '../router/context.js';
 import { resolveDesign, type DesignSelection, type DesignState } from '../design/resolve.js';
 import { resolveCaretStyleSetting, resolveSelectionColorSetting } from '../design/caret.js';
-import { tintWindowTheme } from '../tokens/window.js';
+import { tintWindowTheme, type WindowTint } from '../tokens/window.js';
 import type { WindowChromeSettings } from '../tokens/chrome.js';
 import type { ControlSize } from '../tokens/controls.js';
 import type { HapticPort } from '../controls/haptics.js';
@@ -159,26 +159,32 @@ export function useKgxStyles<TSlots extends StyleSlotMap, TProps = void>(
 export function KgxUiThemeScope({
   mode,
   theme: themeOverride,
+  windowTint,
   children,
 }: {
   readonly mode: ThemeMode;
   readonly theme?: Theme;
+  /** As that of the provider, for a part of the page. */
+  readonly windowTint?: WindowTint;
   readonly children: React.ReactNode;
 }): React.ReactElement {
   const parent = useKgxUi();
   const value = React.useMemo(() => {
+    const tint = parent.viewport.highContrast ? undefined : windowTint;
     const design =
-      parent.design && parent.design.resolved.appearance !== mode
+      parent.design && (tint || parent.design.resolved.appearance !== mode)
         ? resolveDesign(
             parent.design.source,
             parent.design.selection,
             mode,
             parent.viewport,
             parent.design.liquidGlass,
+            tint,
           )
         : parent.design;
     const activeDefinition =
-      themeOverride ?? (design ? design.resolved.definition : parent.themeDefinition);
+      themeOverride ??
+      (design ? design.resolved.definition : tintWindowTheme(parent.themeDefinition, tint));
     if (parent.theme.mode === mode && activeDefinition === parent.themeDefinition) return parent;
     const theme =
       activeDefinition === Theme.default
@@ -201,7 +207,7 @@ export function KgxUiThemeScope({
       compileToNativeIR: (node: UiNode) => parent.nativeRenderer.render(node, context),
       compileToReactNative: (node: UiNode) => parent.reactNativeRenderer.render(node, context),
     };
-  }, [parent, mode, themeOverride]);
+  }, [parent, mode, themeOverride, windowTint]);
   return <KgxUiContext.Provider value={value}>{children}</KgxUiContext.Provider>;
 }
 

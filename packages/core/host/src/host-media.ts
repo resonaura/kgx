@@ -46,6 +46,11 @@ export interface HostSurfacePointerEvent {
   readonly pointerType: string;
   readonly button: number;
   readonly buttons: number;
+  /** Keys held with the pointer, where the platform tells. */
+  readonly altKey?: boolean;
+  readonly shiftKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly metaKey?: boolean;
   readonly clientX: number;
   readonly clientY: number;
   readonly rect: {

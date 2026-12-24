@@ -203,6 +203,7 @@ export class DomHostAdapter implements UiHostAdapter {
         aria-selected={props.ariaSelected}
         aria-pressed={props.ariaPressed}
         aria-expanded={props.ariaExpanded}
+        aria-keyshortcuts={props.ariaKeyShortcuts}
         aria-controls={props.ariaControls}
         aria-activedescendant={props.ariaActiveDescendant}
         aria-required={props.ariaRequired}

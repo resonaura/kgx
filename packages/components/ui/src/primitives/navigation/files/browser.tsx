@@ -4,7 +4,7 @@ import { Window } from '../window.js';
 import { useSkin } from '../../../design/skin.js';
 import { windowContract } from '@kgx/contracts';
 import { corners, px, transparentColor, type UiStyleSpec } from '@kgx/ir';
-import { Box, Text } from '../../elements.js';
+import { Box, Text, Row } from '../../elements.js';
 import { SidebarLayout } from '../sidebar-layout.js';
 import type { SidebarBackdrop } from '../sidebar.js';
 import { useControllable } from '../../kit/controllable.js';
@@ -274,7 +274,17 @@ export function FileBrowser(props: FileBrowserProps) {
       }
       toolbar={(trigger) => (
         <FileToolbar
-          leading={locations ? trigger : controls}
+          // The sidebar has the buttons of the window, but a narrow window hides it.
+          leading={
+            locations
+              ? trigger && (
+                  <Row gapPx={8} align="center">
+                    {controls}
+                    {trigger}
+                  </Row>
+                )
+              : controls
+          }
           title={mode === 'columns' && selected?.children ? selected.name : current.name}
           mode={mode}
           onModeChange={(next) => {

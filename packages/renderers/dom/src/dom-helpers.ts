@@ -26,6 +26,10 @@ export interface RawPointerEventLike {
   readonly buttons: number;
   readonly clientX: number;
   readonly clientY: number;
+  readonly altKey?: boolean;
+  readonly shiftKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly metaKey?: boolean;
   readonly currentTarget: Element;
   preventDefault?(): void;
   stopPropagation?(): void;
@@ -46,6 +50,10 @@ export function wrapSurfacePointerEvent(event: RawPointerEventLike): HostSurface
     pointerType: event.pointerType,
     button: event.button,
     buttons: event.buttons,
+    altKey: event.altKey,
+    shiftKey: event.shiftKey,
+    ctrlKey: event.ctrlKey,
+    metaKey: event.metaKey,
     clientX: event.clientX,
     clientY: event.clientY,
     rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
@@ -212,6 +220,10 @@ export function buildDomBoxProps(
                       buttons: ev.buttons,
                       clientX: ev.clientX,
                       clientY: ev.clientY,
+                      altKey: ev.altKey,
+                      shiftKey: ev.shiftKey,
+                      ctrlKey: ev.ctrlKey,
+                      metaKey: ev.metaKey,
                       currentTarget: targetEl,
                     }),
                   );
@@ -227,6 +239,10 @@ export function buildDomBoxProps(
                       buttons: ev.buttons,
                       clientX: ev.clientX,
                       clientY: ev.clientY,
+                      altKey: ev.altKey,
+                      shiftKey: ev.shiftKey,
+                      ctrlKey: ev.ctrlKey,
+                      metaKey: ev.metaKey,
                       currentTarget: targetEl,
                     }),
                   );
