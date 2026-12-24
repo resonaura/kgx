@@ -170,6 +170,32 @@ fn blur_layer(layer: &mut [u8], stride: usize, region: ClipRect, sigma: f32) {
     }
 }
 
+/// Lays a row of a layer over what is under it, `strength` of 255 strong.
+fn blend_row(below: &mut [u8], above: &[u8], strength: u32) {
+    if strength == 0 {
+        return;
+    }
+    for (below, above) in below.chunks_exact_mut(4).zip(above.chunks_exact(4)) {
+        let alpha = match strength {
+            255 => u32::from(above[3]),
+            _ => u32::from(div255_round(u32::from(above[3]) * strength)),
+        };
+        if alpha == 255 {
+            below.copy_from_slice(above);
+        } else if alpha != 0 {
+            let through = 255 - alpha;
+            for (below, above) in below.iter_mut().zip(above) {
+                let above = match strength {
+                    255 => u32::from(*above),
+                    _ => u32::from(div255_round(u32::from(*above) * strength)),
+                };
+                let below_shown = u32::from(div255_round(u32::from(*below) * through));
+                *below = (above + below_shown).min(255) as u8;
+            }
+        }
+    }
+}
+
 /// Composites a completed offscreen `layer_buf` back onto `dst_buf`, applying
 /// `layer.filter` (blur, corner clip, edge fade, 2D affine transform). `need`
 /// is the part of `dst_buf` that has to come out right.
@@ -253,7 +279,32 @@ pub(crate) fn composite_layer(
             (x1, x1)
         };
         let src_row_off = (y as usize) * stride;
-        for x in x0..x1 {
+        // Away from corners and fading sides a row is equally strong all along.
+        let even = if transforms || filter.fade_left > 0.0 || filter.fade_right > 0.0 {
+            x1..x1
+        } else if clips_corners {
+            in_x0..in_x1
+        } else {
+            x0..x1
+        };
+        if !even.is_empty() {
+            let mut mask = 1.0f32;
+            if filter.fade_top > 0.0 {
+                mask *= ((py - cb_y0) / filter.fade_top).clamp(0.0, 1.0);
+            }
+            if filter.fade_bottom > 0.0 {
+                mask *= ((cb_y0 + cb_h - py) / filter.fade_bottom).clamp(0.0, 1.0);
+            }
+            let strength = match mask {
+                mask if mask >= 0.999 => 255,
+                mask if mask <= 0.001 => 0,
+                mask => u32::from(u8_from_norm(mask)),
+            };
+            let bytes = even.start as usize * 4..even.end as usize * 4;
+            let above = &src_ref[src_row_off + bytes.start..src_row_off + bytes.end];
+            blend_row(&mut dst_row[bytes], above, strength);
+        }
+        for x in (x0..even.start).chain(even.end..x1) {
             let di = (x as usize) * 4;
             if !transforms && src_ref[src_row_off + di + 3] == 0 {
                 continue;

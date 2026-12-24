@@ -26,6 +26,7 @@ mod primitives;
 pub mod program;
 mod sdf;
 mod shaders;
+mod shadow;
 mod sprites;
 mod steps;
 mod tiles;
@@ -42,6 +43,7 @@ use self::glass::rasterize_backdrop;
 use self::layers::{LayerPool, composite_layer, content_clip};
 use self::plan::{Glass, ground_of};
 use self::shaders::rasterize_shader_quad;
+use self::shadow::ShadowMasks;
 use self::steps::{Layer, Step, steps};
 use self::tiles::TileMap;
 
@@ -79,6 +81,7 @@ pub struct SoftwareRenderer {
     clear_bgra: [u8; 4],
     backdrop_cache: SoftBackdropCache,
     layer_pool: LayerPool,
+    shadow_masks: ShadowMasks,
     frame_seq: u64,
     /// What `framebuffer` shows. Nothing after a change that no scene tells of.
     tiles: Option<TileMap>,
@@ -100,6 +103,7 @@ impl SoftwareRenderer {
             clear_bgra: [0x14, 0x12, 0x10, 0xff],
             backdrop_cache: SoftBackdropCache::new(),
             layer_pool: LayerPool::new(),
+            shadow_masks: ShadowMasks::default(),
             frame_seq: 0,
             tiles: None,
         }
@@ -146,6 +150,7 @@ impl SoftwareRenderer {
     pub fn release_buffers(&mut self) {
         self.scratch = Vec::new();
         self.layer_pool.clear();
+        self.shadow_masks.clear();
     }
 
     pub fn width(&self) -> u32 {
@@ -257,7 +262,8 @@ impl SoftwareRenderer {
     ) {
         let stride = self.width as usize * 4;
         let frame = self.frame();
-        let slices = SceneSlices::from_scene(scene);
+        let masks = self.shadow_masks.for_shadows(&scene.shadows, clip);
+        let slices = SceneSlices::new(scene, masks);
         let mut glass = glass.iter();
         let mut pending: Vec<&PrimitiveBatch> = Vec::new();
         // The open layers: where each is drawn, and what it is drawn into.

@@ -202,7 +202,8 @@ const SOLID: f32 = 0.94;
 impl Scene {
     /// Takes effects out of a finished scene, down to `quality`. What the app painted stays in
     /// the paint operations, so later frames replay it unchanged.
-    pub(crate) fn simplify(&mut self, quality: RenderQuality) {
+    /// Windows do this by themselves; it is for hosts that draw scenes of their own.
+    pub fn simplify(&mut self, quality: RenderQuality) {
         if quality == RenderQuality::Full {
             return;
         }

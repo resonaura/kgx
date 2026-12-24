@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-use kgx::{BorderStyle, Bounds, Path, Quad, ScaledPixels, Shadow, Underline};
+use kgx::{BorderStyle, Path, Quad, ScaledPixels, Underline};
 
 use super::clip::{Band, ClipRect};
 use super::color::{
@@ -14,8 +14,8 @@ use super::color::{
 };
 use super::flush::fill_bgra_words;
 use super::sdf::{
-    QuadCornerShapes, fast_erf, quarter_ellipse_inner_sdf, rounded_rect_interior_span,
-    rounded_rect_sdf_prepared, superellipse_sdf,
+    QuadCornerShapes, quarter_ellipse_inner_sdf, rounded_rect_interior_span,
+    superellipse_sdf,
 };
 
 pub(crate) fn rasterize_quad(quad: &Quad, band: &mut Band<'_>) {
@@ -180,7 +180,11 @@ pub(crate) fn rasterize_quad(quad: &Quad, band: &mut Band<'_>) {
                 for px_dst in row[(in_x0 as usize) * 4..(in_x1 as usize) * 4].chunks_exact_mut(4) {
                     blend_bgra_u8(px_dst, c[0], c[1], c[2], c[3]);
                 }
-            } else {
+            } else if !prepared.fill_opaque_row(
+                in_x0,
+                py,
+                &mut row[(in_x0 as usize) * 4..(in_x1 as usize) * 4],
+            ) {
                 for x in in_x0..in_x1 {
                     let fill = prepared.eval(x as f32 + 0.5, py, x0, y0, w, h);
                     let dst = &mut row[(x as usize) * 4..(x as usize) * 4 + 4];
@@ -190,115 +194,6 @@ pub(crate) fn rasterize_quad(quad: &Quad, band: &mut Band<'_>) {
         }
         for x in in_x1..clip.x1 {
             shade_edge(x, py, row);
-        }
-    }
-}
-
-/// Analytical blurred rounded-box shadow (drop `inset == 0` and inset `inset == 1`).
-pub(crate) fn rasterize_shadow(
-    shadow: &Shadow,
-    band: &mut Band<'_>,
-) {
-    if shadow.color.is_transparent() {
-        return;
-    }
-    let sigma = shadow.blur_radius.0.max(0.5);
-    let margin = (sigma * 3.0).ceil();
-    let expanded = Bounds {
-        origin: kgx::point(
-            ScaledPixels(shadow.bounds.origin.x.0 - margin),
-            ScaledPixels(shadow.bounds.origin.y.0 - margin),
-        ),
-        size: kgx::size(
-            ScaledPixels(shadow.bounds.size.width.0 + margin * 2.0),
-            ScaledPixels(shadow.bounds.size.height.0 + margin * 2.0),
-        ),
-    };
-    let Some(clip) =
-        ClipRect::from_bounds(&expanded, &shadow.content_mask.bounds, band.clip)
-    else {
-        return;
-    };
-
-    let rgba = hsla_to_rgba(shadow.color);
-    let sr = u8_from_norm(rgba[0]);
-    let sg = u8_from_norm(rgba[1]);
-    let sb = u8_from_norm(rgba[2]);
-    let sa = u8_from_norm(rgba[3]);
-    if sa == 0 {
-        return;
-    }
-
-    let scx = shadow.bounds.origin.x.0 + shadow.bounds.size.width.0 * 0.5;
-    let scy = shadow.bounds.origin.y.0 + shadow.bounds.size.height.0 * 0.5;
-    let shw = shadow.bounds.size.width.0 * 0.5;
-    let shh = shadow.bounds.size.height.0 * 0.5;
-    let shadow_shapes =
-        QuadCornerShapes::new(shadow.corner_radii, shadow.element_corner_smoothing, shw, shh);
-
-    let has_elem =
-        shadow.element_bounds.size.width.0 > 0.0 && shadow.element_bounds.size.height.0 > 0.0;
-    let ecx = shadow.element_bounds.origin.x.0 + shadow.element_bounds.size.width.0 * 0.5;
-    let ecy = shadow.element_bounds.origin.y.0 + shadow.element_bounds.size.height.0 * 0.5;
-    let ehw = shadow.element_bounds.size.width.0 * 0.5;
-    let ehh = shadow.element_bounds.size.height.0 * 0.5;
-    let elem_shapes = QuadCornerShapes::new(
-        shadow.element_corner_radii,
-        shadow.element_corner_smoothing,
-        ehw,
-        ehh,
-    );
-    let same_geom = has_elem
-        && shadow.bounds == shadow.element_bounds
-        && shadow.corner_radii == shadow.element_corner_radii;
-    let inv_sqrt2_sigma = 1.0 / (std::f32::consts::SQRT_2 * sigma);
-    let cutoff = sigma * 3.2;
-
-    for y in clip.y0..clip.y1 {
-        let py = y as f32 + 0.5;
-        let row = band.row(y);
-        let (skip_x0, skip_x1) = if shadow.inset == 0 && has_elem {
-            rounded_rect_interior_span(
-                py, ecx, ecy, ehw, ehh, elem_shapes.max_extent, 0.501, clip.x0, clip.x1,
-            )
-        } else {
-            (clip.x1, clip.x1)
-        };
-        let mut x = clip.x0;
-        while x < clip.x1 {
-            if x == skip_x0 && skip_x0 < skip_x1 {
-                x = skip_x1;
-                continue;
-            }
-            let px = x as f32 + 0.5;
-            let dist = rounded_rect_sdf_prepared(px - scx, py - scy, shw, shh, &shadow_shapes);
-            if shadow.inset == 0 && dist > cutoff {
-                x += 1;
-                continue;
-            }
-            let mut alpha = 0.5 * (1.0 - fast_erf(dist * inv_sqrt2_sigma));
-            if shadow.inset != 0 {
-                alpha = 1.0 - alpha;
-            }
-            if has_elem {
-                let elem_dist = if same_geom {
-                    dist
-                } else {
-                    rounded_rect_sdf_prepared(px - ecx, py - ecy, ehw, ehh, &elem_shapes)
-                };
-                let elem_clip = if shadow.inset != 0 {
-                    (0.5 - elem_dist).clamp(0.0, 1.0)
-                } else {
-                    (0.5 + elem_dist).clamp(0.0, 1.0)
-                };
-                alpha *= elem_clip;
-            }
-            if alpha > 0.002 {
-                let a = div255_round(sa as u32 * u8_from_norm(alpha) as u32);
-                let dst = &mut row[(x as usize) * 4..(x as usize) * 4 + 4];
-                blend_bgra_u8(dst, sr, sg, sb, a);
-            }
-            x += 1;
         }
     }
 }

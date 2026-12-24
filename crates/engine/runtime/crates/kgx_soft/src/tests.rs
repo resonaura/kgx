@@ -384,3 +384,62 @@ fn draw_changes_skips_identical_frames_and_invalidates_on_change() {
     renderer.resize(size(DevicePixels(80), DevicePixels(64)));
     assert!(!renderer.draw_changes(&s2).is_empty(), "resize must invalidate");
 }
+
+#[test]
+fn a_shadow_looks_the_same_from_its_mask() {
+    let area = |x: f32, y: f32, width: f32, height: f32| Bounds {
+        origin: point(ScaledPixels(x), ScaledPixels(y)),
+        size: size(ScaledPixels(width), ScaledPixels(height)),
+    };
+    for inset in [0, 1] {
+        let shadow = Shadow {
+            order: 0,
+            blur_radius: ScaledPixels(6.0),
+            bounds: area(30.25, 24.5, 70.0, 50.0),
+            corner_radii: Corners::all(ScaledPixels(14.0)),
+            content_mask: full_mask(110.0, 160.0),
+            color: Hsla::from(rgba(0x204060cc)),
+            element_bounds: area(30.25, 20.5, 70.0, 50.0),
+            element_corner_radii: Corners::all(ScaledPixels(14.0)),
+            inset,
+            element_corner_smoothing: 0.6,
+        };
+        let mut scene = Scene::default();
+        scene.shadows.push(shadow);
+        scene.finish();
+
+        let mut renderer = SoftwareRenderer::new();
+        renderer.resize(size(DevicePixels(160), DevicePixels(160)));
+        renderer.draw_scene(&scene);
+        assert_eq!(renderer.shadow_masks.len(), 0);
+        let formula = renderer.framebuffer_bgra().to_vec();
+        renderer.draw_scene(&scene);
+        assert_eq!(renderer.shadow_masks.len(), 1);
+        assert!(renderer.framebuffer_bgra() == formula, "inset {inset}");
+        assert!(formula.chunks_exact(4).any(|pixel| pixel != &formula[..4]));
+    }
+}
+
+#[test]
+fn rows_of_opaque_gradients_have_the_pixels_of_the_formula() {
+    use super::color::{PreparedBackground, blend_bgra_over, decode_background};
+    for angle in [0.0, 37.0, 90.0, 160.0, 270.0] {
+        let background = decode_background(linear_gradient(
+            angle,
+            linear_color_stop(rgba(0x10f040ff), 0.2),
+            linear_color_stop(rgba(0xe02090ff), 0.9),
+        ));
+        let prepared = PreparedBackground::new(background, 3.0, 5.0, 150.0, 90.0);
+        for y in [5, 40, 94] {
+            let y = y as f32 + 0.5;
+            let mut row = vec![0; 150 * 4];
+            assert!(prepared.fill_opaque_row(3, y, &mut row));
+            for (pixel, x) in row.chunks_exact(4).zip(3..) {
+                let [r, g, b, a] = prepared.eval(x as f32 + 0.5, y, 3.0, 5.0, 150.0, 90.0);
+                let mut expected = [0; 4];
+                blend_bgra_over(&mut expected, r, g, b, a);
+                assert_eq!(pixel, expected);
+            }
+        }
+    }
+}
