@@ -19,6 +19,27 @@ pub(super) struct VisualTestState {
     pub(super) view: kgx::Entity<KazumiGXView>,
     pub(super) window: kgx::AnyWindowHandle,
     pub(super) cx: kgx::VisualTestAppContext,
+    /// A motion value changed, and no frame shows it yet.
+    pub(super) motion_changed: bool,
+}
+
+impl VisualTestState {
+    fn show_motion(&mut self) -> Result<()> {
+        if !std::mem::take(&mut self.motion_changed) {
+            return Ok(());
+        }
+        let view = self.view.clone();
+        self.cx
+            .update_window(self.window, |_, window, app| {
+                view.update(app, |_, cx| cx.notify());
+                if window.drawn_frames() == 0 {
+                    window.refresh();
+                }
+            })
+            .map_err(|error| Error::from_reason(error.to_string()))?;
+        self.cx.run_until_parked();
+        Ok(())
+    }
 }
 
 /// Release every `Entity` handle the view is holding, while the `App` is alive.
@@ -77,14 +98,7 @@ pub(super) fn active(id: StateId) -> bool {
     STATES.with(|pool| pool.borrow().contains_key(&id))
 }
 
-pub(super) fn with_state<R>(
-    id: StateId,
-    f: impl FnOnce(
-        &mut kgx::VisualTestAppContext,
-        kgx::AnyWindowHandle,
-        &kgx::Entity<KazumiGXView>,
-    ) -> Result<R>,
-) -> Result<R> {
+fn lease<R>(id: StateId, f: impl FnOnce(&mut VisualTestState) -> Result<R>) -> Result<R> {
     // Release the pool borrow before entering KGX. Owner disposal during an update may
     // remove the slot; this local Rc keeps the application alive until its lease ends.
     let owned = STATES
@@ -95,8 +109,38 @@ pub(super) fn with_state<R>(
     let mut state = owned
         .try_borrow_mut()
         .map_err(|_| Error::from_reason("Native test renderer is already updating"))?;
-    let VisualTestState { cx, window, view } = &mut *state;
-    f(cx, *window, view)
+    f(&mut state)
+}
+
+/// Changes a motion value. A page sets hundreds of them while it mounts, and a window in a test
+/// draws at once, so the frame waits for the next call that is about anything else.
+pub(super) fn change_motion(
+    id: StateId,
+    change: impl FnOnce(std::time::Instant) -> Result<bool>,
+) -> Result<()> {
+    lease(id, |state| {
+        let view = state.view.clone();
+        let now = state.cx.update(|cx| view.read(cx).clock.now());
+        state.motion_changed |= change(now)?;
+        Ok(())
+    })
+}
+
+pub(super) fn with_state<R>(
+    id: StateId,
+    f: impl FnOnce(
+        &mut kgx::VisualTestAppContext,
+        kgx::AnyWindowHandle,
+        &kgx::Entity<KazumiGXView>,
+    ) -> Result<R>,
+) -> Result<R> {
+    lease(id, |state| {
+        state.show_motion()?;
+        let VisualTestState {
+            cx, window, view, ..
+        } = state;
+        f(cx, *window, view)
+    })
 }
 
 pub(super) fn release(id: StateId) {
