@@ -3249,6 +3249,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kgx_soft"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "collections",
+ "etagere",
+ "kgx",
+ "log",
+ "parking_lot",
+ "rayon",
+]
+
+[[package]]
 name = "kgx_terminal"
 version = "0.1.0"
 dependencies = [
@@ -3335,6 +3348,7 @@ dependencies = [
  "itertools 0.14.0",
  "kgx",
  "kgx_cosmic_text",
+ "kgx_soft",
  "kgx_util",
  "log",
  "parking_lot",
