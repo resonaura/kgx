@@ -419,6 +419,8 @@ export interface ThemePalette {
     readonly md: number;
     readonly lg: number;
     readonly glass: number;
+    /** How frosted all glass is, from 0 to 1. Without it each glass is as its recipe says. */
+    readonly strength?: number;
   };
   readonly breakpoints: BreakpointScale;
 }

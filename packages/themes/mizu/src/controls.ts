@@ -9,6 +9,8 @@ import { colorToken, rgba, type ColorValue, type ShadowSpec } from '@kgx/ir';
 import { resolvePersistentBarGlass, type PersistentBarGlassConfig } from '@kgx/ir';
 import {
   BackdropMaterial,
+  glassMaterialControls,
+  LIQUID_GLASS_RECIPES,
   LiquidGlassMaterial,
   SolidMaterial,
   type RimLightingPreset,
@@ -161,6 +163,16 @@ export const THUMB_SHADOWS: readonly ShadowSpec[] = [
 // Moved to the IR so renderers can parse colors without depending on a theme.
 export { parseColorInput } from '@kgx/ir';
 
+/** Blur and backing at a strength, up to those of the recipe. They grow by one curve. */
+function frosted(strength: number, fullBlur: number, fullTint: number) {
+  const { amount, blurRadius } = glassMaterialControls(
+    { ...LIQUID_GLASS_RECIPES.dock, maxBlurRadius: fullBlur },
+    strength,
+  );
+  const least = fullTint / 1.8;
+  return { blurRadius, tintOpacity: least + (fullTint - least) * amount ** 1.3 };
+}
+
 /**
  * Builds Haus's `LiquidGlassMaterial` (`haus.liquid-glass.v1` WGSL/GLSL/SVG)
  * parameterized from the unified `UiTheme` tokens.
@@ -175,6 +187,7 @@ export function createGlassSurfaceMaterial(
     readonly blurRadius?: number;
     readonly refractionStrength?: number;
     readonly chromaticDispersion?: number;
+    readonly saturation?: number;
     readonly reducedTransparency?: boolean;
   } = {},
 ): SurfaceMaterial {
@@ -195,7 +208,8 @@ export function createGlassSurfaceMaterial(
     return new SolidMaterial(variant === 'clear' ? theme.color('surfaceElevated') : baseTint);
   }
 
-  const blurRadius =
+  const strength = options.blurRadius === undefined ? theme.palette.blur.strength : undefined;
+  const fullBlur =
     options.blurRadius ??
     (variant === 'clear'
       ? 2
@@ -206,8 +220,9 @@ export function createGlassSurfaceMaterial(
           : variant === 'field'
             ? 14
             : 16);
-  const saturation = variant === 'field' ? (theme.mode === 'dark' ? 1.7 : 1.95) : 1.5;
-  const tintOpacity =
+  const saturation =
+    options.saturation ?? (variant === 'field' ? (theme.mode === 'dark' ? 1.7 : 1.95) : 1.5);
+  const fullTint =
     options.tint !== undefined
       ? variant === 'clear'
         ? 0.7
@@ -215,6 +230,10 @@ export function createGlassSurfaceMaterial(
       : baseTint.kind === 'rgba' || baseTint.kind === 'oklch'
         ? baseTint.a
         : 0.42;
+  const { blurRadius, tintOpacity } =
+    strength === undefined || variant === 'clear'
+      ? { blurRadius: fullBlur, tintOpacity: fullTint }
+      : frosted(strength, fullBlur, fullTint);
 
   return new LiquidGlassMaterial({
     blurRadius,

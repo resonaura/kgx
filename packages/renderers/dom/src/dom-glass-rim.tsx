@@ -385,7 +385,8 @@ export function DomGlassRim({
   const hasExplicitSmallRadius =
     explicitRadiusPx !== undefined &&
     explicitRadiusPx > 0 &&
-    explicitRadiusPx < PILL_RADIUS_THRESHOLD;
+    // Only a round end may leave its radius to the height; a continuous corner has a size.
+    (!isRoundPill || explicitRadiusPx < PILL_RADIUS_THRESHOLD);
   const customRadius = isRoundPill
     ? hasExplicitSmallRadius
       ? Math.max(4, Math.round(explicitRadiusPx))

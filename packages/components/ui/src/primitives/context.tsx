@@ -160,12 +160,15 @@ export function KgxUiThemeScope({
   mode,
   theme: themeOverride,
   windowTint,
+  glassStrength,
   children,
 }: {
   readonly mode: ThemeMode;
   readonly theme?: Theme;
   /** As that of the provider, for a part of the page. */
   readonly windowTint?: WindowTint;
+  /** How frosted glass is, from 0 to 1, here and in the scopes inside. */
+  readonly glassStrength?: number;
   readonly children: React.ReactNode;
 }): React.ReactElement {
   const parent = useKgxUi();
@@ -182,9 +185,14 @@ export function KgxUiThemeScope({
             tint,
           )
         : parent.design;
-    const activeDefinition =
+    const found =
       themeOverride ??
       (design ? design.resolved.definition : tintWindowTheme(parent.themeDefinition, tint));
+    const strength = glassStrength ?? parent.themeDefinition.definition.blur?.strength;
+    const activeDefinition =
+      strength === undefined || found.definition.blur?.strength === strength
+        ? found
+        : found.extend({ blur: { strength } });
     if (parent.theme.mode === mode && activeDefinition === parent.themeDefinition) return parent;
     const theme =
       activeDefinition === Theme.default
@@ -207,7 +215,7 @@ export function KgxUiThemeScope({
       compileToNativeIR: (node: UiNode) => parent.nativeRenderer.render(node, context),
       compileToReactNative: (node: UiNode) => parent.reactNativeRenderer.render(node, context),
     };
-  }, [parent, mode, themeOverride, windowTint]);
+  }, [parent, mode, themeOverride, windowTint, glassStrength]);
   return <KgxUiContext.Provider value={value}>{children}</KgxUiContext.Provider>;
 }
 
