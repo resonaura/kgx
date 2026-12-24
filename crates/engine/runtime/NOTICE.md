@@ -10,3 +10,5 @@ bindings are in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 - GPU surfaces and compositing build on [GPUI Community Edition](https://github.com/gpui-ce/gpui-ce/commit/6d043b22e477),
   including its [surface rendering](https://github.com/gpui-ce/gpui-ce/pull/78) and
   [texture support](https://github.com/gpui-ce/gpui-ce/pull/121).
+- The dispatch between layout algorithms in `crates/kgx/src/taffy/tree.rs` follows `taffy_tree.rs` of
+  [Taffy](https://github.com/DioxusLabs/taffy) 0.13 (MIT, by its authors).

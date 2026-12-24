@@ -13,7 +13,7 @@ use crate::{
     AsyncWindowContext, AtlasTile, AvailableSpace, Backdrop, BackdropTone, Background,
     BorderStyle, Bounds, BoxShadow, Capslock, Context, Corners, CursorHideMode, CursorStyle, Decorations, DevicePixels,
     DispatchActionListener, DispatchNodeId, DispatchTree, DisplayId, Edges, Effect, Entity,
-    EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId,
+    ElementIdStack, EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId,
     GpuSpecs, Hsla, InputHandler, IsZero, KeyBinding, KeyContext, KeyDownEvent, KeyEvent,
     KeyListener, Keystroke, KeystrokeEvent, LayerFilter, LayoutId, LineLayoutIndex, Modifiers,
     ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent, MouseUpEvent,
@@ -1120,51 +1120,6 @@ pub(crate) struct TooltipRequest {
     tooltip: AnyTooltip,
 }
 
-const EMPTY_PATH_HASH: u64 = 0xcbf2_9ce4_8422_2325;
-
-fn extend_path_hash(prefix: u64, id: &ElementId) -> u64 {
-    let mut hasher = collections::FxHasher::default();
-    hasher.write_u64(prefix);
-    id.hash(&mut hasher);
-    hasher.finish()
-}
-
-#[derive(Clone, Default)]
-pub(crate) struct ElementIdStack {
-    ids: SmallVec<[ElementId; 32]>,
-    hashes: SmallVec<[u64; 32]>,
-}
-
-impl ElementIdStack {
-    pub(crate) fn push(&mut self, id: ElementId) {
-        self.hashes.push(extend_path_hash(self.hash(), &id));
-        self.ids.push(id);
-    }
-
-    pub(crate) fn pop(&mut self) -> Option<ElementId> {
-        self.hashes.pop();
-        self.ids.pop()
-    }
-
-    pub(crate) fn clear(&mut self) {
-        self.ids.clear();
-        self.hashes.clear();
-    }
-
-    /// The hash of the whole path on the stack.
-    pub(crate) fn hash(&self) -> u64 {
-        self.hashes.last().copied().unwrap_or(EMPTY_PATH_HASH)
-    }
-}
-
-impl std::ops::Deref for ElementIdStack {
-    type Target = [ElementId];
-
-    fn deref(&self) -> &Self::Target {
-        &self.ids
-    }
-}
-
 /// Names every layout request of a frame by the place it is asked from, so that the request
 /// for the same place on a later frame finds the layout node this one made. A name is a hash of
 /// the path of elements whose `request_layout` is running: an element with an id is a step by
@@ -1690,6 +1645,13 @@ pub struct WindowDrawTimings {
     pub scene_finish_ms: f64,
     /// Duration of `platform_window.draw(&scene)` GPU submission (ms).
     pub present_ms: f64,
+    /// The part of the stages above that Taffy spent solving layouts, text it measured
+    /// included (ms).
+    pub solve_ms: f64,
+    /// The part of the stages above that the platform spent shaping lines no cache held (ms).
+    pub text_ms: f64,
+    /// How many lines the platform shaped for the last drawn frame.
+    pub shaped_lines: u64,
     /// Total duration of `Window::draw` (ms).
     pub total_draw_ms: f64,
     /// Number of `Window::draw` passes executed.
@@ -3398,7 +3360,7 @@ impl Window {
         f: impl FnOnce(&GlobalElementId, &mut Self) -> R,
     ) -> R {
         self.with_id(element_id, |this| {
-            let global_id = GlobalElementId(Arc::from(&*this.element_id_stack));
+            let global_id = this.element_id_stack.global_id();
 
             f(&global_id, this)
         })
@@ -3689,6 +3651,9 @@ impl Window {
         self.last_draw_timings.taffy_writes = layout_engine.take_writes() as u64;
         layout_engine.clear();
         self.layout_keys.clear();
+        let (shaping, shaped_lines) = self.text_system().take_shaping();
+        self.last_draw_timings.text_ms = shaping.as_secs_f64() * 1000.0;
+        self.last_draw_timings.shaped_lines = shaped_lines;
         self.text_system().finish_frame();
         self.next_frame.finish(&mut self.rendered_frame);
         self.last_draw_timings.scene_primitives = self.next_frame.scene.primitive_count() as u64;
@@ -3960,6 +3925,7 @@ impl Window {
     fn draw_roots(&mut self, cx: &mut App) {
         self.begin_glyph_frame();
         self.last_draw_timings.replayed_views = 0;
+        self.last_draw_timings.solve_ms = 0.0;
         self.invalidator.set_phase(DrawPhase::Prepaint);
         self.tooltip_bounds.take();
 
@@ -6375,8 +6341,10 @@ impl Window {
     ) {
         self.invalidator.debug_assert_prepaint();
 
+        let solve_start = Instant::now();
         let mut layout_engine = self.layout_engine.take().unwrap();
         layout_engine.compute_layout(layout_id, available_space, self, cx);
+        self.last_draw_timings.solve_ms += solve_start.elapsed().as_secs_f64() * 1000.0;
         self.layout_engine = Some(layout_engine);
     }
 
@@ -6411,7 +6379,7 @@ impl Window {
         let mut id = self.next_hitbox_id;
         self.next_hitbox_id = self.next_hitbox_id.next();
         let identity = (!self.element_id_stack.is_empty())
-            .then(|| GlobalElementId(Arc::from(&*self.element_id_stack)));
+            .then(|| self.element_id_stack.global_id());
         if identity.is_some() && self.captured_identity == identity {
             self.captured_hitbox = Some(id);
         }
