@@ -25,6 +25,7 @@ that part transparent and says where it is; the compositor and the shell do the 
 2. The window has it in its state as `backdrop`: places only, no radius and no colour.
 3. The shell puts a KGX material there, below the pixels of the client. It is `LiquidGlassMaterial`
    (`haus.liquid-glass.v1`), a vibrancy (`BackdropMaterial`) or a colour, as the person wishes.
+   Vibrancy is the default: always fully blurred, whatever the strength of the shell's glass.
 
 The material is the same data on each renderer. The engine draws it with `liquid-glass.wgsl` and
 samples the scene, which has the windows of other clients in it; a browser uses its own path for the
@@ -98,6 +99,12 @@ more passes over the whole screen. At rest the shell has almost none, and draws 
   shown (`Scene::layer_views`), on wgpu and Metal; DirectX still reads it where it was laid out.
 - The hands of a small dial move 16 times a second, each time by less than an eighth of a point, so
   they flow and the screen is not drawn 60 times a second for them. Large dials have an animation.
+- A window in the hand is taken along by a motion layer (`mover` of `WindowFrame`). A step of the
+  pointer changes the state and one transform; React renders nothing until the window is dropped,
+  changes its size or shows what it will fill (`moves.test.tsx`).
+- On the DOM a glass is an SVG filter whose pictures are compiled for one size, which takes
+  milliseconds. One that changes its size, such as the tray of the dock, gets the filter of a near
+  size stretched, off by a fortieth at most, and its own when it has been still for 140 ms.
 - Icons in layers have their shadows and edge light as shapes and masks. The engine draws SVG on the
   CPU, where the blur filters of the first version took 13 s for the icons of one dock.
 

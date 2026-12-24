@@ -87,7 +87,7 @@ export const WISHES: Wishes = {
   tint: 'automatic',
   shade: 'auto',
   wallpaper: 'dawn',
-  material: 'glass',
+  material: 'vibrancy',
   bar: 'none',
   strength: DOCK_STRENGTH,
   tintWindows: true,
