@@ -219,6 +219,28 @@ export function buildSvgFilterPrimitives(
   return nodes;
 }
 
+/**
+ * The size to compile a filter for while its element changes its size: the same for sizes that are
+ * near to each other. Stretched to the true size it is off by a fortieth at most.
+ */
+export function coarseFilterSize(size: number): number {
+  const step = 2 ** Math.floor(Math.log2(Math.max(1, size / 40)));
+  return Math.max(2, Math.round(size / step) * step);
+}
+
+/** Fits a filter that was compiled for a near size to an element. */
+export function stretchSvgFilterElement(
+  filterEl: SVGFilterElement,
+  width: number,
+  height: number,
+): void {
+  for (const el of [filterEl, ...filterEl.children]) {
+    if (!el.hasAttribute('width')) continue;
+    el.setAttribute('width', String(width));
+    el.setAttribute('height', String(height));
+  }
+}
+
 /** Populates a live SVG `<filter>` DOM node from a compiled backdrop shader spec. */
 export function populateSvgFilterElement(
   doc: Document,

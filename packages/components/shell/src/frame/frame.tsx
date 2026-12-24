@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import type { HostSurfacePointerEvent } from '@kgx/host';
+import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
 import {
   colorToken,
   corners,
@@ -46,6 +46,11 @@ export interface WindowFrameProps {
   readonly title: string;
   readonly icon?: React.ReactNode;
   readonly rect: Rect;
+  /**
+   * Moves the window (`left` and `top`) without a render, for an owner that follows the pointer
+   * with it. A `rect` at another place puts it there.
+   */
+  readonly mover?: React.RefObject<HostMotionLayerHandle | null>;
   readonly active: boolean;
   /** Fills a part of the screen. */
   readonly snapped?: boolean;
@@ -210,6 +215,10 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
   const backdrop = props.material === undefined ? [] : (props.backdrop ?? []);
   const pressed = React.useRef(0);
   const titleId = React.useId();
+  const own = React.useRef<HostMotionLayerHandle>(null);
+  const mover = props.mover ?? own;
+  const { x: left, y: top } = rect;
+  React.useLayoutEffect(() => mover.current?.set({ left, top }), [mover, left, top]);
 
   const drag = useHold({
     rect,
@@ -231,10 +240,12 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
       ariaLabel={bare ? title : undefined}
       dataKind="window-frame"
       onPointerDown={onFocus}
+      motionLayer={{ left, top }}
+      motionLayerRef={mover}
       style={{
         layout: {
           position: 'absolute',
-          inset: { left: px(rect.x), top: px(rect.y) },
+          inset: { left: px(left), top: px(top) },
           width: px(rect.width),
           height: px(rect.height),
         },

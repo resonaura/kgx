@@ -109,6 +109,9 @@ const UNSEEN = 1 / 8;
 /** How often the hands of all small dials move, together: one frame draws them all. */
 const BEATS = 16;
 
+/** Parts of a degree that a small dial shows. The slow hands stand still in between. */
+const FINE = 8;
+
 /** How often the hand of a dial this large has to move to look as if it never stood still. */
 function movesPerSecond(size: number, { length }: ClockHand): number {
   return (Math.PI * size * length) / (MINUTE / SECOND) / UNSEEN;
@@ -135,11 +138,17 @@ function Creep({ hands }: { readonly hands: readonly (readonly [number, ClockHan
   const [wall, setWall] = React.useState(() => wallTime(new Date()));
   React.useEffect(() => onBeat(() => setWall(wallTime(new Date()))), []);
   return hands.map(([period, hand]) => (
-    <Placed key={period} turn={turnOf(wall, period)} hand={hand} />
+    <Placed key={period} turn={Math.round(turnOf(wall, period) * FINE) / FINE} hand={hand} />
   ));
 }
 
-function Placed({ turn, hand }: { readonly turn: number; readonly hand: ClockHand }) {
+const Placed = React.memo(function Placed({
+  turn,
+  hand,
+}: {
+  readonly turn: number;
+  readonly hand: ClockHand;
+}) {
   return (
     <Box
       dataKind="clock-hand"
@@ -151,7 +160,7 @@ function Placed({ turn, hand }: { readonly turn: number; readonly hand: ClockHan
       <Shape {...hand} />
     </Box>
   );
-}
+});
 
 /** For people who want no movement: the hands take their place once a second. */
 function Steps({ hands }: { readonly hands: readonly (readonly [number, ClockHand])[] }) {

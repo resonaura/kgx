@@ -15,7 +15,7 @@ import {
 } from '@kgx/spaces';
 import { Box, useKgxUi } from '@kgx/ui';
 import type { WindowsPort } from '../core/ports.js';
-import { useLiveWindow, useShell, useShellState } from './context.js';
+import { useClientLook, useLiveWindow, useShell, useShellState } from './context.js';
 import { useWindowControls } from './controls.js';
 import { useWindowMaterial } from './material.js';
 
@@ -57,14 +57,33 @@ export function DesktopWindow({
   const { desktop, held, wishes } = useShellState();
   const still = useKgxUi().viewport.reducedMotion;
   const { id } = resting;
-  const window = useLiveWindow(id, (now) => now) ?? resting;
+  // While it is only moved, `mover` takes it along and nothing is rendered.
+  const window =
+    useLiveWindow(id, (now) =>
+      now?.rect.width === resting.rect.width && now.rect.height === resting.rect.height
+        ? resting
+        : now,
+    ) ?? resting;
   const { rect } = window;
   const { windows } = shell.ports;
-  const read = (): ClientWindowState | undefined =>
-    windows.state().windows.find((entry) => entry.id === id);
-  const client = React.useSyncExternalStore(windows.subscribe, read, read);
+  const client = useClientLook(id);
   const full = spaceById(desktop, window.space)?.kind === 'full';
   const mine = held?.window === id;
+  const mover = React.useRef<HostMotionLayerHandle>(null);
+  React.useLayoutEffect(() => {
+    if (!mine) return undefined;
+    const follow = (): void => {
+      const at = shell.state().desktop.windows[id]?.rect;
+      if (at) mover.current?.set({ left: at.x, top: at.y });
+    };
+    follow();
+    const stop = shell.subscribe(follow);
+    return () => {
+      stop();
+      // A drag that is given up ends where it began, and no render would tell.
+      follow();
+    };
+  }, [mine, shell, id]);
 
   // All transforms count from the corner of the screen, which is where this box is.
   const about = (scale: number, x: number, y: number) => ({
@@ -139,6 +158,7 @@ export function DesktopWindow({
             <WindowFrame
               title={window.title}
               rect={rect}
+              mover={mover}
               active={desktop.focused === id}
               snapped={window.zone === 'fill'}
               resizable={window.resizable}

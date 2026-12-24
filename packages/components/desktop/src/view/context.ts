@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import type { ModelWindow } from '@kgx/spaces';
+import type { ClientWindowState, ModelWindow } from '@kgx/spaces';
 import type { DesktopShell, ShellState } from '../core/shell.js';
 import type { Port } from '../core/ports.js';
 import { iconLook } from '../core/wishes.js';
@@ -34,6 +34,29 @@ export function useLiveWindow<Part>(
   const shell = useShell();
   const read = (): Part => pick(shell.state().desktop.windows[id]);
   return React.useSyncExternalStore(shell.subscribe, read, read);
+}
+
+type ClientLook = Pick<ClientWindowState, 'wantsFrame' | 'fullscreen' | 'backdrop'>;
+
+const lookOf = ({ wantsFrame, fullscreen, backdrop }: ClientLook): string =>
+  [
+    wantsFrame,
+    fullscreen,
+    ...(backdrop ?? []).flatMap(({ x, y, width, height }) => [x, y, width, height]),
+  ].join(' ');
+
+/** What a program asks its frame to look like. A compositor tells it anew at every move. */
+export function useClientLook(id: number): ClientLook | undefined {
+  const { windows } = useShell().ports;
+  const read = React.useMemo(() => {
+    let known: ClientLook | undefined;
+    return (): ClientLook | undefined => {
+      const now = windows.state().windows.find((window) => window.id === id);
+      if (!now || !known || lookOf(now) !== lookOf(known)) known = now;
+      return known;
+    };
+  }, [windows, id]);
+  return React.useSyncExternalStore(windows.subscribe, read, read);
 }
 
 export const usePort = <State>(port: Port<State>): State =>
