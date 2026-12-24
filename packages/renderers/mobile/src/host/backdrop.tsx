@@ -10,8 +10,15 @@ import {
   type ReactNode,
 } from 'react';
 import { View } from 'react-native';
-import { resolveColorToCss, type HostProgressiveBlurProps, type RenderContext } from '@kgx/host';
-import { colorToken, normalizeMaterialIR, type UiStyleSpec } from '@kgx/ir';
+import type { HostProgressiveBlurProps, RenderContext } from '@kgx/host';
+import {
+  colorToken,
+  GradientMaterial,
+  normalizeMaterialIR,
+  transparentColor,
+  type UiStyleSpec,
+} from '@kgx/ir';
+import { gradient } from './paint/gradient.js';
 import { useNativePorts, type NativeBackdropProps } from './ports.js';
 import { nativeStyle } from './style.js';
 
@@ -156,8 +163,13 @@ export function NativeProgressiveBlur({
         })}
       </View>
     );
-  const solid = resolveColorToCss(colorToken('backdropFallback'), context.theme, false);
-  const direction = props.edge === 'top' ? 'to top' : 'to bottom';
+  const fade = new GradientMaterial(
+    [
+      { offset: start, color: transparentColor },
+      { offset: 1, color: colorToken('backdropFallback') },
+    ],
+    props.edge === 'top' ? 0 : 180,
+  );
   return (
     <View
       aria-hidden
@@ -166,7 +178,7 @@ export function NativeProgressiveBlur({
         box,
         {
           pointerEvents: 'none',
-          backgroundImage: `linear-gradient(${direction}, transparent ${Math.round(start * 100)}%, ${solid} 100%)`,
+          backgroundImage: gradient(fade.toIR(), context),
         },
       ]}
     />
