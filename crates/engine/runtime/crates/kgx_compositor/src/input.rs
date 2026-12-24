@@ -223,7 +223,7 @@ impl State {
             .as_ref()
             .and_then(|grab| grab.current_grab());
         if let Some(popup) = popup
-            && !hit.is_some_and(|hit| hit.surface.id().same_client_as(&popup.id()))
+            && !hit.is_some_and(|hit| hit.surface.id().same_client_as(&popup.surface.id()))
         {
             self.dismiss_popups();
         }

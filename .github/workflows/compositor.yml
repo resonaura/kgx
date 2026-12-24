@@ -22,7 +22,7 @@ jobs:
             pkg-config libxkbcommon-dev libwayland-dev libfontconfig1-dev \
             libvulkan-dev mesa-vulkan-drivers vulkan-tools vulkan-validationlayers \
             weston gtk-4-examples qt6-wayland qt6ct adwaita-icon-theme fonts-dejavu-core \
-            xvfb imagemagick xdotool libxkbcommon-x11-dev libx11-xcb-dev
+            xvfb imagemagick xdotool xwayland xclip libxkbcommon-x11-dev libx11-xcb-dev
       - name: What the runner has
         run: |
           uname -r; ls -l /dev/udmabuf /dev/dri || true
@@ -42,7 +42,7 @@ jobs:
             ~/.cargo/git/db
             target
           key: compositor-${{ hashFiles('crates/engine/runtime/Cargo.lock') }}
-      - run: mkdir -p /tmp/pictures; sudo chmod 666 /dev/udmabuf || true
+      - run: mkdir -p /tmp/pictures; sudo mkdir -p -m 1777 /tmp/.X11-unix; sudo chmod 666 /dev/udmabuf || true
       - run: node scripts/cargo.ts crates/engine/runtime test -p kgx_compositor --no-fail-fast
         env:
           KGX_REQUIRE_DMABUF: '1'

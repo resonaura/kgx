@@ -9,7 +9,6 @@ use smithay::reexports::wayland_server::Resource as _;
 use smithay::reexports::wayland_server::protocol::wl_data_source::WlDataSource;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::wayland::output::OutputHandler;
-use smithay::wayland::selection::SelectionHandler;
 use smithay::wayland::selection::data_device::{
     ClientDndGrabHandler, DataDeviceHandler, DataDeviceState, ServerDndGrabHandler,
     set_data_device_focus,
@@ -23,6 +22,7 @@ use smithay::{
     delegate_seat,
 };
 
+use crate::focus::KeyboardFocus;
 use crate::state::State;
 
 /// How the pointer looks.
@@ -47,7 +47,7 @@ impl State {
 }
 
 impl SeatHandler for State {
-    type KeyboardFocus = WlSurface;
+    type KeyboardFocus = KeyboardFocus;
     type PointerFocus = WlSurface;
     type TouchFocus = WlSurface;
 
@@ -56,8 +56,8 @@ impl SeatHandler for State {
     }
 
     /// Only the client with the keyboard sees the clipboard.
-    fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {
-        let client = focused.and_then(|surface| surface.client());
+    fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&KeyboardFocus>) {
+        let client = focused.and_then(|focus| focus.surface.client());
         set_data_device_focus(&self.display, seat, client.clone());
         set_primary_focus(&self.display, seat, client);
     }
@@ -72,10 +72,6 @@ impl SeatHandler for State {
 impl TabletSeatHandler for State {}
 
 impl OutputHandler for State {}
-
-impl SelectionHandler for State {
-    type SelectionUserData = ();
-}
 
 impl DataDeviceHandler for State {
     fn data_device_state(&self) -> &DataDeviceState {

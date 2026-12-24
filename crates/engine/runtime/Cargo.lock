@@ -3230,6 +3230,7 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wgpu",
+ "x11rb",
 ]
 
 [[package]]
@@ -5993,12 +5994,14 @@ dependencies = [
  "cursor-icon",
  "downcast-rs",
  "drm-fourcc",
+ "encoding_rs",
  "errno",
  "indexmap",
  "libc",
  "profiling",
  "rand 0.9.5",
  "rustix 1.1.6",
+ "scopeguard",
  "sha2",
  "smallvec",
  "tempfile",
@@ -6008,6 +6011,7 @@ dependencies = [
  "wayland-protocols-misc",
  "wayland-protocols-wlr",
  "wayland-server",
+ "x11rb",
  "xkbcommon",
 ]
 

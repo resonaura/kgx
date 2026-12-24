@@ -210,7 +210,7 @@ impl State {
 
     /// A window and its popups, from the back to the front.
     fn window_trees(&self, window: &Window) -> Vec<Tree> {
-        let surface = window.toplevel.wl_surface();
+        let surface = window.toplevel.surface();
         if !surface.is_alive() || !self.shown.contains_key(&surface.id()) {
             return Vec::new();
         }
@@ -222,6 +222,7 @@ impl State {
             let origin = window.position + place - popup.geometry().loc;
             (popup.wl_surface().clone(), origin)
         }));
+        trees.extend(self.x11_popups(window));
         trees
     }
 

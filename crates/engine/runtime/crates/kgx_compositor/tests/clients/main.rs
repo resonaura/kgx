@@ -13,6 +13,7 @@ mod programs;
 mod seat;
 mod support;
 mod windows;
+mod x11;
 
 use std::process::{Command, Stdio};
 use std::time::Instant;

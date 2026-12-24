@@ -163,7 +163,7 @@ impl Compositor {
     pub fn place(&mut self, id: WindowId, (x, y): (i32, i32)) -> bool {
         match self.state.window_mut(id) {
             Some(window) => {
-                window.position = (x, y).into();
+                window.move_to((x, y).into());
                 self.state.changed = true;
                 true
             }
@@ -215,7 +215,7 @@ impl Compositor {
     /// Asks the client to close a window. It may ask the user about it first.
     pub fn close(&mut self, id: WindowId) -> bool {
         let window = self.state.window(id);
-        let found = window.map(|window| window.toplevel.send_close()).is_some();
+        let found = window.map(|window| window.toplevel.close()).is_some();
         self.send();
         found
     }

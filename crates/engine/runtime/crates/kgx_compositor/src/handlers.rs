@@ -28,7 +28,9 @@ use smithay::wayland::shm::{ShmHandler, ShmState};
 use smithay::{delegate_compositor, delegate_dmabuf, delegate_shm, delegate_xdg_decoration, delegate_xdg_shell};
 
 use crate::state::{ClientState, State};
+use crate::toplevel::Toplevel;
 use crate::windows::Fill;
+use crate::x11;
 
 impl CompositorHandler for State {
     fn compositor_state(&mut self) -> &mut CompositorState {
@@ -36,10 +38,10 @@ impl CompositorHandler for State {
     }
 
     fn client_compositor_state<'a>(&self, client: &'a Client) -> &'a CompositorClientState {
-        &client
-            .get_data::<ClientState>()
-            .expect("every client is inserted with a ClientState")
-            .compositor
+        let ours = client.get_data::<ClientState>();
+        ours.map(|state| &state.compositor)
+            .or_else(|| x11::compositor_state(client))
+            .expect("every client but Xwayland is inserted with a ClientState")
     }
 
     fn new_surface(&mut self, surface: &WlSurface) {
@@ -128,11 +130,13 @@ impl XdgShellHandler for State {
 
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
         // The configure goes out with the first commit, as the protocol wants it.
-        self.add_window(surface);
+        self.add_window(Toplevel::Wayland(surface));
     }
 
     fn toplevel_destroyed(&mut self, surface: ToplevelSurface) {
-        self.remove_window(&surface);
+        if let Some(id) = self.window_of(surface.wl_surface()).map(|window| window.id) {
+            self.remove_window(id);
+        }
     }
 
     fn title_changed(&mut self, _: ToplevelSurface) {
@@ -162,7 +166,7 @@ impl XdgShellHandler for State {
     }
 
     fn move_request(&mut self, surface: ToplevelSurface, _: WlSeat, serial: Serial) {
-        self.drag_window(surface.wl_surface(), serial);
+        self.drag_window(surface.wl_surface(), Some(serial));
     }
 
     fn resize_request(
@@ -172,7 +176,7 @@ impl XdgShellHandler for State {
         serial: Serial,
         edge: ResizeEdge,
     ) {
-        self.resize_window(surface.wl_surface(), serial, edge.into());
+        self.resize_window(surface.wl_surface(), Some(serial), edge.into());
     }
 
     fn maximize_request(&mut self, surface: ToplevelSurface) {

@@ -36,6 +36,7 @@ use crate::dmabuf::DmabufImporter;
 use crate::gpu::Gpu;
 use crate::touches::NoTouches;
 use crate::windows::{Aim, Window, WindowId};
+use crate::x11::X11;
 
 /// What is on a `wl_surface` now.
 pub(crate) struct Shown {
@@ -83,6 +84,7 @@ pub(crate) struct State {
     /// The window with the keyboard, also while one of its popups has it.
     pub(crate) focused: Option<WindowId>,
     pub(crate) next_window: u64,
+    pub(crate) x11: Option<X11>,
     pub(crate) popups: PopupManager,
     pub(crate) popup_grab: Option<PopupGrab<State>>,
     pub(crate) shown: HashMap<ObjectId, Shown>,
@@ -169,6 +171,7 @@ impl State {
             windows: Vec::new(),
             focused: None,
             next_window: 0,
+            x11: None,
             popups: PopupManager::default(),
             popup_grab: None,
             shown: HashMap::new(),
@@ -240,7 +243,7 @@ impl State {
                 let window = self.window_of(surface);
                 let allowed = match self.popups.find_popup(surface) {
                     Some(PopupKind::Xdg(popup)) => popup.ensure_configured(),
-                    _ => window.is_none_or(|window| window.toplevel.ensure_configured()),
+                    _ => window.is_none_or(|window| window.toplevel.may_draw()),
                 };
                 if allowed {
                     self.show(surface, id, buffer, damage, scale);

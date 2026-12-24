@@ -11,6 +11,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{SERIAL_COUNTER, Serial};
 use smithay::wayland::shell::xdg::{PopupSurface, PositionerState};
 
+use crate::focus::KeyboardFocus;
 use crate::state::State;
 
 impl State {
@@ -78,7 +79,7 @@ impl State {
             return;
         }
         let seat = self.seat.clone();
-        let mut grab = match self.popups.grab_popup(root, kind, &seat, serial) {
+        let mut grab = match self.popups.grab_popup(root.into(), kind, &seat, serial) {
             Ok(grab) => grab,
             Err(error) => {
                 log::debug!("a popup does not get the input: {error}");
@@ -116,7 +117,8 @@ impl State {
         let popups = &self.popups;
         let is_over = |grab: &mut PopupGrab<Self>| {
             let surface = grab.current_grab();
-            grab.has_ended() || surface.is_none_or(|surface| popups.find_popup(&surface).is_none())
+            grab.has_ended()
+                || surface.is_none_or(|surface| popups.find_popup(&surface.surface).is_none())
         };
         if let Some(grab) = self.popup_grab.take_if(is_over) {
             self.end_popup_grab(grab.serial());
@@ -136,7 +138,7 @@ impl State {
         let focus = self
             .focused
             .and_then(|id| self.window(id))
-            .map(|window| window.toplevel.wl_surface().clone());
+            .map(|window| KeyboardFocus::from(&window.toplevel));
         keyboard.set_focus(self, focus, SERIAL_COUNTER.next_serial());
     }
 }

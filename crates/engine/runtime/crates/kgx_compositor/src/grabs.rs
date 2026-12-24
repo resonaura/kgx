@@ -11,7 +11,7 @@ use smithay::input::pointer::{
 };
 use smithay::reexports::wayland_server::Resource as _;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
-use smithay::utils::{Logical, Point, Serial};
+use smithay::utils::{Logical, Point, SERIAL_COUNTER, Serial};
 
 use crate::state::State;
 use crate::windows::{Edges, WindowId};
@@ -31,48 +31,48 @@ enum Dragged {
 }
 
 impl State {
-    pub(crate) fn drag_window(&mut self, surface: &WlSurface, serial: Serial) {
+    pub(crate) fn drag_window(&mut self, surface: &WlSurface, serial: Option<Serial>) {
         let Some((window, start)) = self.drag_start(surface, serial) else {
             return;
         };
         let Some(position) = self.window(window).map(|window| window.position) else {
             return;
         };
-        self.drag(start, window, Dragged::Window(position), serial);
+        self.drag(start, window, Dragged::Window(position));
     }
 
-    pub(crate) fn resize_window(&mut self, surface: &WlSurface, serial: Serial, edges: Edges) {
+    pub(crate) fn resize_window(
+        &mut self,
+        surface: &WlSurface,
+        serial: Option<Serial>,
+        edges: Edges,
+    ) {
         if let Some((window, start)) = self.drag_start(surface, serial)
             && self.start_resize(window, edges)
         {
-            self.drag(start, window, Dragged::Edges, serial);
+            self.drag(start, window, Dragged::Edges);
         }
     }
 
-    fn drag(
-        &mut self,
-        start: GrabStartData<Self>,
-        window: WindowId,
-        what: Dragged,
-        serial: Serial,
-    ) {
+    fn drag(&mut self, start: GrabStartData<Self>, window: WindowId, what: Dragged) {
         let grab = Drag {
             start,
             window,
             what,
         };
         let pointer = self.pointer.clone();
-        pointer.set_grab(self, grab, serial, Focus::Clear);
+        pointer.set_grab(self, grab, SERIAL_COUNTER.next_serial(), Focus::Clear);
     }
 
     /// The press that begins the drag. Without one of its own, a client may not drag anything.
+    /// Programs of X11 do not name it.
     fn drag_start(
         &self,
         surface: &WlSurface,
-        serial: Serial,
+        serial: Option<Serial>,
     ) -> Option<(WindowId, GrabStartData<Self>)> {
         let window = self.window_of(surface)?.id;
-        if !self.pointer.has_grab(serial) || !self.is_loose(window) {
+        if serial.is_some_and(|serial| !self.pointer.has_grab(serial)) || !self.is_loose(window) {
             return None;
         }
         let start = self.pointer.grab_start_data()?;
@@ -97,7 +97,7 @@ impl PointerGrab<State> for Drag {
         match self.what {
             Dragged::Window(from) => {
                 if let Some(window) = state.window_mut(self.window) {
-                    window.position = from + by;
+                    window.move_to(from + by);
                 }
                 state.changed = true;
             }
