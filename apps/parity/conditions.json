@@ -104,20 +104,6 @@
     "semantics": 3,
     "reason": "The first thing that takes the focus is another one: on a phone the field is a button that opens the list with a field of its own."
   },
-  "nav-overlays-Tooltip.mobile.390.dark.pressed": {
-    "pixels": 0.0077,
-    "height": 0,
-    "text": 999,
-    "semantics": 1,
-    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
-  },
-  "nav-overlays-Tooltip.mobile.900.light.pressed": {
-    "pixels": 0,
-    "height": 0,
-    "text": 999,
-    "semantics": 1,
-    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
-  },
   "nav-overlays-NavigationSplitView.mobile.390.dark.rtl": {
     "pixels": 0,
     "height": 0,
@@ -292,20 +278,6 @@
     "text": 3,
     "semantics": 0,
     "reason": "English text from right to left: React Native Web keeps the space at the end of a line, which moves the line by its width."
-  },
-  "ai-components-ChatMessageActions.mobile.390.dark.pressed": {
-    "pixels": 0.0016,
-    "height": 0,
-    "text": 999,
-    "semantics": 1,
-    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
-  },
-  "ai-components-ChatMessageActions.mobile.900.light.pressed": {
-    "pixels": 0,
-    "height": 0,
-    "text": 999,
-    "semantics": 1,
-    "reason": "A finger that stays on a phone shows the hint. A browser shows it for a mouse and the focus only."
   },
   "ai-components-PromptInput.mobile.390.dark.rtl": {
     "pixels": 0.0017,
