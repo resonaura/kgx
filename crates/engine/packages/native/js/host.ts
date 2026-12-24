@@ -885,6 +885,7 @@ export type NativeRenderer = MutationHost &
       | "setWindowKeyEvents"
       | "setWindowSelectionChange"
       | "getElementBounds"
+      | "getLayoutBounds"
       | "getElementsAt"
       | "scrollTo"
       | "scrollToItem"
