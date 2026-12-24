@@ -15,6 +15,7 @@
  * which other programs disturb less than the clock. GPU time, missed refreshes and the time
  * from the key to the screen are not measured: the engine does not count them.
  */
+import "./production.ts"
 import { createElement, type ReactNode } from "react"
 import { openWindow, type KgxWindow } from "@kgx/react"
 import { LARGE } from "./large.ts"
