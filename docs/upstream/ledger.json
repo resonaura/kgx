@@ -1512,6 +1512,29 @@
       "tests": "The layout tests of `kgx`; the geometry does not change.",
       "benchmarks": "Not measured on its own.",
       "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
+    },
+    {
+      "source": "gpui",
+      "commit": "abae003c2345f882ac5898c5e4425a056f48dd51",
+      "pr": "https://github.com/zed-industries/zed/pull/64209",
+      "date": "2026-10-05T12:31:30Z",
+      "title": "gpui: Hash a GlobalElementId once, when it is built (#64209)",
+      "categories": ["PERFORMANCE"],
+      "subsystems": ["element", "window"],
+      "state": "done",
+      "decision": "ADAPTED",
+      "summary": "A `GlobalElementId` carries the hash of its path.",
+      "applicability": "Every lookup of an element state hashed the whole path.",
+      "overlap": "`ElementIdStack` of KGX had the hash of every prefix already, for the layout keys; the id takes it from there. The ids of accesskit are hashed as before, so they do not change.",
+      "reason": "The deeper the tree, the more a lookup cost. `GlobalElementId` can no longer be changed in place (`DerefMut`), which nothing did.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/src/element.rs",
+        "crates/engine/runtime/crates/kgx/src/element/path.rs",
+        "crates/engine/runtime/crates/kgx/src/window.rs"
+      ],
+      "tests": "`element::path::tests`.",
+      "benchmarks": "Not measured on its own.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
     }
   ]
 }

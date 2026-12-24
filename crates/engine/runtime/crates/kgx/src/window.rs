@@ -13,7 +13,7 @@ use crate::{
     AsyncWindowContext, AtlasTile, AvailableSpace, Backdrop, BackdropTone, Background,
     BorderStyle, Bounds, BoxShadow, Capslock, Context, Corners, CursorHideMode, CursorStyle, Decorations, DevicePixels,
     DispatchActionListener, DispatchNodeId, DispatchTree, DisplayId, Edges, Effect, Entity,
-    EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId,
+    ElementIdStack, EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId,
     GpuSpecs, Hsla, InputHandler, IsZero, KeyBinding, KeyContext, KeyDownEvent, KeyEvent,
     KeyListener, Keystroke, KeystrokeEvent, LayerFilter, LayoutId, LineLayoutIndex, Modifiers,
     ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent, MouseUpEvent,
@@ -1118,51 +1118,6 @@ pub(crate) struct TooltipBounds {
 pub(crate) struct TooltipRequest {
     id: TooltipId,
     tooltip: AnyTooltip,
-}
-
-const EMPTY_PATH_HASH: u64 = 0xcbf2_9ce4_8422_2325;
-
-fn extend_path_hash(prefix: u64, id: &ElementId) -> u64 {
-    let mut hasher = collections::FxHasher::default();
-    hasher.write_u64(prefix);
-    id.hash(&mut hasher);
-    hasher.finish()
-}
-
-#[derive(Clone, Default)]
-pub(crate) struct ElementIdStack {
-    ids: SmallVec<[ElementId; 32]>,
-    hashes: SmallVec<[u64; 32]>,
-}
-
-impl ElementIdStack {
-    pub(crate) fn push(&mut self, id: ElementId) {
-        self.hashes.push(extend_path_hash(self.hash(), &id));
-        self.ids.push(id);
-    }
-
-    pub(crate) fn pop(&mut self) -> Option<ElementId> {
-        self.hashes.pop();
-        self.ids.pop()
-    }
-
-    pub(crate) fn clear(&mut self) {
-        self.ids.clear();
-        self.hashes.clear();
-    }
-
-    /// The hash of the whole path on the stack.
-    pub(crate) fn hash(&self) -> u64 {
-        self.hashes.last().copied().unwrap_or(EMPTY_PATH_HASH)
-    }
-}
-
-impl std::ops::Deref for ElementIdStack {
-    type Target = [ElementId];
-
-    fn deref(&self) -> &Self::Target {
-        &self.ids
-    }
 }
 
 /// Names every layout request of a frame by the place it is asked from, so that the request
@@ -3405,7 +3360,7 @@ impl Window {
         f: impl FnOnce(&GlobalElementId, &mut Self) -> R,
     ) -> R {
         self.with_id(element_id, |this| {
-            let global_id = GlobalElementId(Arc::from(&*this.element_id_stack));
+            let global_id = this.element_id_stack.global_id();
 
             f(&global_id, this)
         })
@@ -6424,7 +6379,7 @@ impl Window {
         let mut id = self.next_hitbox_id;
         self.next_hitbox_id = self.next_hitbox_id.next();
         let identity = (!self.element_id_stack.is_empty())
-            .then(|| GlobalElementId(Arc::from(&*self.element_id_stack)));
+            .then(|| self.element_id_stack.global_id());
         if identity.is_some() && self.captured_identity == identity {
             self.captured_hitbox = Some(id);
         }
