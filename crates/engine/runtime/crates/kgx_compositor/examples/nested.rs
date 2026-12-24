@@ -7,14 +7,15 @@
 //! cargo run -p kgx_compositor --example nested -- foot
 //! ```
 //!
-//! Every argument is a program to start. Others can join later through the `WAYLAND_DISPLAY` that
-//! the example prints. The lens can be dragged over the windows.
+//! Every argument is a program to start. Others can join later through the `WAYLAND_DISPLAY`, or for
+//! X11 the `DISPLAY`, that the example prints. The lens can be dragged over the windows.
 
 #[cfg(target_os = "linux")]
 mod desktop {
     use std::collections::HashSet;
     use std::path::Path;
     use std::process::{Child, Command};
+    use std::time::Duration;
 
     use anyhow::Context as _;
     use kgx::{
@@ -86,13 +87,45 @@ mod desktop {
         ((pixels(size.width), pixels(size.height)), scale)
     }
 
-    #[expect(clippy::disallowed_methods, reason = "once, before the first frame")]
-    fn start(program: &str, socket: &Path) -> std::io::Result<Child> {
-        Command::new(program)
+    #[expect(clippy::disallowed_methods, reason = "once, when the desktop begins")]
+    fn start(program: &str, socket: &Path, x11: Option<u32>) -> std::io::Result<Child> {
+        let mut command = Command::new(program);
+        command
             .env("WAYLAND_DISPLAY", socket)
-            .env("GDK_BACKEND", "wayland")
-            .env("QT_QPA_PLATFORM", "wayland")
-            .spawn()
+            .env("GDK_BACKEND", "wayland,x11")
+            .env("QT_QPA_PLATFORM", "wayland;xcb");
+        // Without XWayland, nothing is to open beside the desktop.
+        match x11 {
+            Some(display) => command.env("DISPLAY", format!(":{display}")),
+            None => command.env_remove("DISPLAY"),
+        };
+        command.spawn()
+    }
+
+    /// Starts the programs once XWayland is ready for them, or is not coming.
+    fn start_programs(compositor: &Entity<Compositor>, cx: &mut App) {
+        let compositor = compositor.clone();
+        cx.spawn(async move |cx| {
+            let mut x11 = None;
+            for _ in 0..100 {
+                x11 = cx.update(|cx| compositor.read(cx).x11_display());
+                if x11.is_some() {
+                    break;
+                }
+                let moment = Duration::from_millis(30);
+                cx.background_executor().timer(moment).await;
+            }
+            if let Some(display) = x11 {
+                println!("DISPLAY=:{display}");
+            }
+            let socket = cx.update(|cx| compositor.read(cx).socket().to_owned());
+            for program in std::env::args().skip(1) {
+                if let Err(error) = start(&program, &socket, x11) {
+                    eprintln!("{program} does not start: {error}");
+                }
+            }
+        })
+        .detach();
     }
 
     impl Desktop {
@@ -104,16 +137,14 @@ mod desktop {
                 scale,
                 socket: None,
             };
-            let compositor = Compositor::for_elements(options, &gpu)?;
-            let socket = compositor.socket().to_owned();
-            println!("WAYLAND_DISPLAY={}", socket.display());
+            let mut compositor = Compositor::for_elements(options, &gpu)?;
+            println!("WAYLAND_DISPLAY={}", compositor.socket().display());
+            if let Err(error) = compositor.start_xwayland() {
+                eprintln!("no programs of X11: {error:#}");
+            }
             let compositor = cx.new(|_| compositor);
             let clients = Compositor::run(&compositor, cx)?;
-            for program in std::env::args().skip(1) {
-                if let Err(error) = start(&program, &socket) {
-                    eprintln!("{program} does not start: {error}");
-                }
-            }
+            start_programs(&compositor, cx);
             Ok(Self {
                 compositor,
                 placed: HashSet::new(),
@@ -270,7 +301,7 @@ mod desktop {
                 .p(px(8.))
                 .rounded(px(18.))
                 .backdrop_blur(px(18.))
-                .bg(white().opacity(0.14))
+                .bg(rgb(0x1e1e2e).opacity(0.6))
                 .border_1()
                 .border_color(white().opacity(0.28))
                 .text_color(white())
