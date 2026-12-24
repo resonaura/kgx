@@ -143,6 +143,9 @@ importers:
       '@kgx/renderer-native':
         specifier: workspace:*
         version: link:../../packages/renderers/native
+      '@kgx/shell':
+        specifier: workspace:*
+        version: link:../../packages/components/shell
       '@kgx/theme':
         specifier: workspace:*
         version: link:../../packages/core/theme
@@ -380,6 +383,49 @@ importers:
       '@types/react-dom':
         specifier: ~19.3.0
         version: 19.3.0(@types/react@19.3.3)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/components/shell:
+    dependencies:
+      '@kgx/host':
+        specifier: workspace:*
+        version: link:../../core/host
+      '@kgx/icons':
+        specifier: workspace:*
+        version: link:../../graphics/icons
+      '@kgx/ir':
+        specifier: workspace:*
+        version: link:../../core/ir
+      '@kgx/ui':
+        specifier: workspace:*
+        version: link:../ui
+    devDependencies:
+      '@kgx/renderer-dom':
+        specifier: workspace:*
+        version: link:../../renderers/dom
+      '@kgx/theme-mizu':
+        specifier: workspace:*
+        version: link:../../themes/mizu
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ~19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
       react:
         specifier: ^19.3.1
         version: 19.3.1

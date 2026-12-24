@@ -14,6 +14,7 @@ import { layout } from './layout.js';
 import { navigation } from './navigation.js';
 import { overlays } from './overlays.js';
 import { selection } from './selection.js';
+import { shell } from './shell.js';
 import { effects, surfaces } from './surfaces.js';
 import { text } from './text.js';
 import type { Category } from './types.js';
@@ -36,3 +37,9 @@ export function categories(variant: Variant): readonly Category[] {
     ...catalogCategories,
   ];
 }
+
+/** What Studio shows: the kit, and the parts of a shell, which the parity report leaves out. */
+export const studioCategories = (variant: Variant): readonly Category[] => [
+  ...categories(variant),
+  shell,
+];

@@ -97,6 +97,9 @@ is no longer needed.
   `PresenceGrid`, `VirtualSections`, `SmoothImage`); the root entry never imports it.
 - **`@kgx/charts`** — renderer-neutral chart scenes, Canvas 2D and SVG painters, sparklines,
   and chart cards. The data contracts are structural and can be supplied by the application.
+- **`@kgx/shell`** — the parts of a desktop shell: dock, menu bar with its panels, Launchpad,
+  switcher, notifications, level displays and window frames. Data and callbacks in, no services:
+  a shell connects them (`apps/yuzuos`). Icons come from the pack of the `KgxUiProvider`.
 - **`@kgx/canvas`** — host-backed Canvas, ThreeCanvas, and OrbitRig. Load the optional
   `three` peer when using the Three.js integration. React Native canvas adapters live in
   `@kgx/renderer-mobile`.

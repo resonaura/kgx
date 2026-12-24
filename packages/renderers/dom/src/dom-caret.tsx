@@ -162,6 +162,9 @@ function measureCaret(
   return { left, top, height };
 }
 
+/** Longer than dialogs, sheets and menus take to open. */
+const FOLLOW_MS = 600;
+
 export interface DomCaretProps<T extends HTMLInputElement | HTMLTextAreaElement> {
   readonly targetRef: React.RefObject<T | null>;
   readonly context: RenderContext;
@@ -217,12 +220,26 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
       else target.removeAttribute(CARET_HIDDEN_ATTR);
       setPlacement((current) => (samePlacement(current, next) ? current : next));
     };
+    // A field that takes the focus as its dialog opens still moves: follow it until it rests.
+    let frame = 0;
+    const follow = () => {
+      cancelAnimationFrame(frame);
+      const until = performance.now() + FOLLOW_MS;
+      const step = () => {
+        update();
+        if (document.activeElement === target && performance.now() < until) {
+          frame = requestAnimationFrame(step);
+        }
+      };
+      frame = requestAnimationFrame(step);
+    };
     const activity = () => {
       update();
       setMotionVersion((version) => version + 1);
     };
 
     target.addEventListener('focus', activity);
+    target.addEventListener('focus', follow);
     target.addEventListener('input', activity);
     target.addEventListener('keyup', activity);
     target.addEventListener('mouseup', activity);
@@ -234,9 +251,12 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
     observer?.observe(target);
     update();
+    if (document.activeElement === target) follow();
 
     return () => {
+      cancelAnimationFrame(frame);
       target.removeEventListener('focus', activity);
+      target.removeEventListener('focus', follow);
       target.removeEventListener('input', activity);
       target.removeEventListener('keyup', activity);
       target.removeEventListener('mouseup', activity);

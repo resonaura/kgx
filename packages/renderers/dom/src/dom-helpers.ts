@@ -249,6 +249,13 @@ export function buildDomBoxProps(
             }
           }
         : undefined,
+    // Between a press and its end the listeners of the window above report the moves.
+    onPointerMove: props.onPointerMoveEvent
+      ? (event: React.PointerEvent<HTMLElement>) => {
+          if (event.buttons === 0 && event.pointerType !== 'touch')
+            props.onPointerMoveEvent?.(wrapSurfacePointerEvent(event));
+        }
+      : undefined,
     onScroll: props.onScroll
       ? (event: React.UIEvent<HTMLElement>) =>
           props.onScroll?.({

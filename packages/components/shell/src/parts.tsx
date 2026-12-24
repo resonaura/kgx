@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { colorToken, insets, mixColor, px, rgba, type ColorValue } from '@kgx/ir';
+import { UNIFIED_ICON_SQUIRCLE_PATH } from '@kgx/icons';
+import { resolveColorToCss } from '@kgx/host';
+import { Box, Image, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
+
+/** A picture's address (a finished icon, such as one of `@kgx/icons`), or something drawn. */
+export type ShellIcon = string | React.ReactElement;
+
+const HUES = ['hueBlue', 'hueTeal', 'hueGreen', 'hueOrange', 'hueRose', 'hueViolet'] as const;
+
+const hueOf = (name: string): ColorValue => {
+  let sum = 0;
+  for (const letter of name) sum = (sum * 31 + (letter.codePointAt(0) ?? 0)) >>> 0;
+  return colorToken(HUES[sum % HUES.length] ?? 'hueBlue');
+};
+
+/** What the tile of an icon takes of its canvas, and its corners, as the icon engine makes them. */
+export const ICON_TILE = { part: 0.9, radius: 0.26 } as const;
+
+/** A coloured tile in the shape of the icon engine, with a letter. */
+function LetterTile({ name, size }: { readonly name: string; readonly size: number }) {
+  const { theme } = useKgxUi();
+  return (
+    <>
+      <Box style={{ layout: { position: 'absolute', inset: insets(0) } }}>
+        <VectorGraphic
+          viewWidth={1024}
+          viewHeight={1024}
+          width={size}
+          height={size}
+          preserveColors
+          paths={[
+            {
+              d: UNIFIED_ICON_SQUIRCLE_PATH,
+              fill: resolveColorToCss(mixColor(hueOf(name), rgba(0, 0, 0), 0.12), theme, false),
+            },
+          ]}
+        />
+      </Box>
+      <Text
+        style={{
+          layout: { position: 'relative' },
+          typography: { size: size * 0.44, weight: 600, lineHeight: 1, color: rgba(255, 255, 255) },
+        }}
+      >
+        {[...name.trim()][0]?.toUpperCase() ?? '?'}
+      </Text>
+    </>
+  );
+}
+
+/** The icon of a program, or its first letter on a coloured tile while there is none. */
+export function AppIcon({
+  icon,
+  name,
+  size,
+  opacity,
+}: {
+  readonly icon?: ShellIcon;
+  readonly name: string;
+  readonly size: number;
+  readonly opacity?: number;
+}): React.ReactElement {
+  if (typeof icon === 'string') {
+    return (
+      <Image
+        src={icon}
+        alt=""
+        ariaHidden
+        objectFit="contain"
+        style={{
+          layout: { width: px(size), height: px(size), flexShrink: 0 },
+          pointerEvents: 'none',
+          ...(opacity === undefined ? {} : { opacity }),
+        }}
+      />
+    );
+  }
+  return (
+    <Box
+      ariaHidden
+      style={{
+        layout: {
+          position: 'relative',
+          width: px(size),
+          height: px(size),
+          flexShrink: 0,
+          display: 'flex',
+          direction: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        pointerEvents: 'none',
+        ...(opacity === undefined ? {} : { opacity }),
+      }}
+    >
+      {icon ?? <LetterTile name={name} size={size} />}
+    </Box>
+  );
+}
+
+/** Moves the keyboard to an element of whatever host drew it. */
+export function focusNode(node: unknown): void {
+  if (typeof node !== 'object' || node === null || !('focus' in node)) return;
+  if (typeof node.focus === 'function') node.focus({ preventScroll: true });
+}
+
+/** Elements by the id of what they stand for, with refs that stay the same between renders. */
+export class NodeMap {
+  private readonly nodes = new Map<string, unknown>();
+  private readonly refs = new Map<string, (node: unknown) => void>();
+
+  ref(id: string): (node: unknown) => void {
+    const known = this.refs.get(id);
+    if (known) return known;
+    const ref = (node: unknown): void => {
+      if (node) this.nodes.set(id, node);
+      else this.nodes.delete(id);
+    };
+    this.refs.set(id, ref);
+    return ref;
+  }
+
+  focus(id: string | undefined): void {
+    if (id !== undefined) focusNode(this.nodes.get(id));
+  }
+}

@@ -14,7 +14,7 @@ import {
   useOptionalRouter,
   type KgxRouter,
 } from '@kgx/ui';
-import { categories, type Category, type Specimen } from './gallery/index.js';
+import { studioCategories, type Category, type Specimen } from './gallery/index.js';
 import {
   STUDIO_ROUTES,
   studioCategoryPath,
@@ -65,7 +65,7 @@ export function usePreviewNavigation(name: string, variant: Variant): PreviewNav
     () => router.location,
   );
 
-  const allCategories = categories(variant);
+  const allCategories = studioCategories(variant);
   const [query, setQuery] = useState('');
 
   const flat = useMemo<readonly IndexedSpecimen[]>(

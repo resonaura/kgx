@@ -1,0 +1,146 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import type { HostMotionLayerHandle } from '@kgx/host';
+import { createSpring } from '@kgx/ui';
+import { DOCK, placeSlots, rowWidth, type DockPlaces, type DockSlot } from './geometry.js';
+
+type Spring = ReturnType<typeof createSpring>;
+
+interface Shift {
+  readonly spring: Spring;
+  rest: number;
+}
+
+/** Critically damped at 42 rad/s: the dock is at the hand in about a tenth of a second. */
+const STIFFNESS = 42 * 42;
+const DAMPING = 84;
+
+export interface DockShape {
+  readonly slots: readonly DockSlot[];
+  readonly tile: number;
+  readonly gap: number;
+  readonly paddingX: number;
+  readonly max: number;
+}
+
+/**
+ * Moves the tiles of a dock without rendering them again. A tile is laid out at its largest size
+ * and shown smaller, so that it is sharp when it grows.
+ */
+export class DockMotion {
+  private shape: DockShape = { slots: [], tile: DOCK.tile, gap: DOCK.gap, paddingX: 0, max: 1 };
+  private pointer = 0;
+  private held: { readonly id: string; x: number; y: number } | null = null;
+  private readonly layers = new Map<string, HostMotionLayerHandle>();
+  private readonly refs = new Map<string, (handle: HostMotionLayerHandle | null) => void>();
+  private readonly shifts = new Map<string, Shift>();
+  private readonly swell: Spring;
+  private readonly still: () => boolean;
+
+  constructor(still: () => boolean) {
+    this.still = still;
+    this.swell = createSpring(0, STIFFNESS, DAMPING, () => this.paint(), still);
+  }
+
+  /** The layer with this name: a slot's id, `dot:` and its id, `tray` or `label`. */
+  layer(name: string): (handle: HostMotionLayerHandle | null) => void {
+    const known = this.refs.get(name);
+    if (known) return known;
+    const ref = (handle: HostMotionLayerHandle | null): void => {
+      if (handle) this.layers.set(name, handle);
+      else this.layers.delete(name);
+    };
+    this.refs.set(name, ref);
+    return ref;
+  }
+
+  update(shape: DockShape): void {
+    const known = this.shape.slots.length > 0;
+    this.shape = shape;
+    const ids = new Set(shape.slots.map(({ id }) => id));
+    for (const [id, { spring }] of this.shifts) {
+      if (ids.has(id)) continue;
+      spring.set(0, true);
+      this.shifts.delete(id);
+    }
+    let start = 0;
+    for (const { id, width } of shape.slots) {
+      const rest = start + width / 2;
+      const shift = this.shifts.get(id);
+      if (!shift) {
+        const spring = createSpring(0, 420, 38, () => this.paint(), this.still);
+        this.shifts.set(id, { spring, rest });
+      } else if (shift.rest !== rest) {
+        const from = shift.spring.value + shift.rest - rest;
+        shift.rest = rest;
+        if (known) shift.spring.set(from, true);
+        shift.spring.set(0);
+      }
+      start += width + shape.gap;
+    }
+    this.paint();
+  }
+
+  /** `x` counts from the left end of the row. */
+  point(x: number): void {
+    this.pointer = x;
+    if (this.swell.target !== 1) this.swell.set(1);
+    this.paint();
+  }
+
+  rest(): void {
+    this.swell.set(0);
+  }
+
+  hold(id: string, x: number, y: number): void {
+    this.held = { id, x, y };
+    this.paint();
+  }
+
+  /** Lets the held tile go to its place from where it is. */
+  release(): void {
+    const { held } = this;
+    this.held = null;
+    if (held) {
+      const shift = this.shifts.get(held.id);
+      if (shift) {
+        shift.spring.set(held.x - shift.rest, true);
+        shift.spring.set(0);
+      }
+    }
+    this.paint();
+  }
+
+  dispose(): void {
+    this.swell.set(0, true);
+    for (const { spring } of this.shifts.values()) spring.set(0, true);
+  }
+
+  places(): DockPlaces {
+    const { slots, gap, max, tile } = this.shape;
+    const strength = this.held ? 0 : this.swell.value;
+    return placeSlots(slots, this.pointer, strength, { gap, max, reach: DOCK.reach * tile });
+  }
+
+  private paint(): void {
+    const { slots, tile, max, paddingX, gap } = this.shape;
+    const { places, left, right } = this.places();
+    let start = 0;
+    slots.forEach(({ id, width }, index) => {
+      const place = places[index];
+      const rest = start + width / 2;
+      start += width + gap;
+      if (!place) return;
+      const held = this.held?.id === id ? this.held : null;
+      const x = held ? held.x - rest : place.x - rest + (this.shifts.get(id)?.spring.value ?? 0);
+      const y = held ? held.y : (-(place.scale - 1) * tile) / 2;
+      this.layers.get(id)?.set({ x, y, scale: place.scale / max });
+      this.layers.get(`dot:${id}`)?.set({ x, opacity: held ? 0 : 1 });
+      this.layers.get(`label:${id}`)?.set({ x, y: -(place.scale - 1) * tile });
+    });
+    const full = rowWidth(slots, gap);
+    this.layers
+      .get('tray')
+      ?.set({ x: left, width: Math.max(0, right - left || full) + paddingX * 2 });
+  }
+}

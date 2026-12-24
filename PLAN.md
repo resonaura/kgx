@@ -812,8 +812,14 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   Limits: the two engines differ from each other as they do in Haus; one table of noise needs the
   owner's decision before publishing (`THIRD_PARTY_NOTICES.md` of the package). The worker is not
   built by CI and was compared on arm64 only.
-- [~] K10.11 Parts of a shell: `@kgx/shell` with dock, menu bar and panels, Launchpad, switcher,
-  notifications, level displays and title bars.
+- [+] K10.11 Parts of a shell: `@kgx/shell` with dock, menu bar and panels, Launchpad, switcher,
+  notifications, level displays and window frames, all from glass, rims and icons of KGX. The icon
+  packs got `wifi`, `wifi-medium`, `wifi-low`, `wifi-off`, `bluetooth`, `volume-1` and `sliders`;
+  the battery is the one of Haus. The DOM renderer reports hover moves to boxes, as the engine
+  does, and its caret follows a field that opens with an animation.
+  Checks: component tests in `packages/components/shell/test`, stories in the Studio.
+  Limits: seen in a browser only, not drawn by the engine; packs without one of the new icons
+  (the extended ones, filled Tabler, Bluetooth in Heroicons) show Lucide's.
 - [~] K10.12 The base of YuzuOS: `apps/yuzuos` on `@kgx/compositor`, with ports for the services.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
