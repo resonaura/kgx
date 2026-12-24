@@ -2,6 +2,8 @@
 
 //! Batches without glass, drawn by all threads at once.
 
+use std::sync::Arc;
+
 use kgx::{
     MonochromeSprite, Path, PolychromeSprite, PrimitiveBatch, Quad, ScaledPixels, Scene, Shadow,
     SubpixelSprite, Underline,
@@ -11,8 +13,9 @@ use super::atlas::SoftwareAtlasState;
 use super::bands::for_each_band;
 use super::clip::{Band, ClipRect};
 use super::primitives::{
-    opaque_area, rasterize_path, rasterize_quad, rasterize_shadow, rasterize_underline,
+    opaque_area, rasterize_path, rasterize_quad, rasterize_underline,
 };
+use super::shadow::{Mask, rasterize_shadow};
 use super::sprites::{
     rasterize_monochrome_sprite, rasterize_polychrome_sprite, rasterize_subpixel_sprite,
 };
@@ -22,6 +25,8 @@ const BAND_HEIGHT: usize = 32;
 
 pub(super) struct SceneSlices<'a> {
     pub(super) shadows: &'a [Shadow],
+    /// The masks of those shadows that have one.
+    pub(super) shadow_masks: Vec<Option<Arc<Mask>>>,
     pub(super) quads: &'a [Quad],
     pub(super) paths: &'a [Path<ScaledPixels>],
     pub(super) underlines: &'a [Underline],
@@ -31,9 +36,10 @@ pub(super) struct SceneSlices<'a> {
 }
 
 impl<'a> SceneSlices<'a> {
-    pub(super) fn from_scene(scene: &'a Scene) -> Self {
+    pub(super) fn new(scene: &'a Scene, shadow_masks: Vec<Option<Arc<Mask>>>) -> Self {
         Self {
             shadows: &scene.shadows,
+            shadow_masks,
             quads: &scene.quads,
             paths: &scene.paths,
             underlines: &scene.underlines,
@@ -110,8 +116,9 @@ fn render_band(
     for (index, batch) in batches.iter().enumerate().skip(first) {
         match batch {
             PrimitiveBatch::Shadows(range) => {
-                for shadow in &scene.shadows[range.clone()] {
-                    rasterize_shadow(shadow, &mut band);
+                for index in range.clone() {
+                    let mask = scene.shadow_masks[index].as_deref();
+                    rasterize_shadow(&scene.shadows[index], mask, &mut band);
                 }
             }
             PrimitiveBatch::Quads(range) => {

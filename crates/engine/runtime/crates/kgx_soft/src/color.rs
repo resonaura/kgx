@@ -214,6 +214,45 @@ impl PreparedBackground {
         }
     }
 
+    /// Fills a row from `x` on with an opaque gradient, to the same bytes as [`eval`](Self::eval)
+    /// gives pixel by pixel. Answers `false`, with nothing drawn, for any other background.
+    pub(crate) fn fill_opaque_row(&self, x: i32, py: f32, row: &mut [u8]) -> bool {
+        let Self::LinearGradient {
+            dx,
+            dy,
+            cx,
+            cy,
+            inv_len,
+            p0,
+            p1,
+            c0,
+            c1,
+            oklab: false,
+            ..
+        } = self
+        else {
+            return false;
+        };
+        let opaque = u8_from_norm(c0[3]) == 255 && u8_from_norm(c1[3]) == 255;
+        if !opaque || *inv_len <= 0.0 || (*p1 - *p0).abs() <= 1e-5 {
+            return false;
+        }
+        let down = (py - *cy) * *dy;
+        let length = *p1 - *p0;
+        for (index, pixel) in row.chunks_exact_mut(4).enumerate() {
+            let px = (x + index as i32) as f32 + 0.5;
+            let t = (((px - *cx) * *dx + down) * *inv_len + 0.5 - *p0) / length;
+            let t = t.clamp(0.0, 1.0);
+            let byte = |channel: usize| {
+                let value = c0[channel] + (c1[channel] - c0[channel]) * t;
+                (value.clamp(0.0, 1.0) * 255.0 + 0.5) as i32 as u32
+            };
+            let bgra = byte(2) | byte(1) << 8 | byte(0) << 16 | 0xff00_0000;
+            pixel.copy_from_slice(&bgra.to_le_bytes());
+        }
+        true
+    }
+
     #[inline]
     pub(crate) fn eval(&self, px: f32, py: f32, x0: f32, y0: f32, w: f32, h: f32) -> [f32; 4] {
         match self {
