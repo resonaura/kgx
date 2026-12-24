@@ -785,7 +785,12 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   Not there: popups that follow a rotated or scaled window; text input for input methods. Keys
   are found by their name in the layout. Giving a dma-buf back waits for the GPU on the thread
   of the shell.
-- [ ] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.
+- [~] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.
+  Done: the package with a stand-in for other systems (`@kgx/compositor/fake`), tested on a fake
+  renderer; the bridge in `crates/engine/packages/native/src/desktop` behind the Cargo feature
+  `compositor`: state, commands, shortcuts of the shell and the element `client-window`.
+  NOT VERIFIED: the bridge has not been compiled, neither for Linux nor elsewhere, and `index.d.ts`
+  of `@kgx/native` is not generated again. Open: the template.
 - [ ] K10.5 Session on real hardware: KMS, libinput, libseat, several screens, scale, direct
       scanout, hardware pointer, explicit sync. Needs a Linux machine of the owner.
 - [~] K10.6 XWayland: windows, clipboard, drag and drop, scale.

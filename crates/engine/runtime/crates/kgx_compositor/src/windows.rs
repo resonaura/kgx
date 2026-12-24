@@ -19,6 +19,18 @@ use crate::toplevel::{Toplevel, WindowKind};
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct WindowId(pub(crate) u64);
 
+impl WindowId {
+    /// For a shell in another language, which holds ids as numbers. One that no window has names
+    /// no window.
+    pub fn from_raw(id: u64) -> Self {
+        Self(id)
+    }
+
+    pub fn to_raw(self) -> u64 {
+        self.0
+    }
+}
+
 /// A window as a shell sees it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WindowInfo {

@@ -100,6 +100,8 @@ is no longer needed.
 - **`@kgx/shell`** — the parts of a desktop shell: dock, menu bar with its panels, Launchpad,
   switcher, notifications, level displays and window frames. Data and callbacks in, no services:
   a shell connects them (`apps/yuzuos`). Icons come from the pack of the `KgxUiProvider`.
+- **`@kgx/compositor`** — the windows of other programs for a shell (ADR 0010): their state,
+  commands and `<ClientWindow>`; `./fake` stands in where there is no Linux.
 - **`@kgx/canvas`** — host-backed Canvas, ThreeCanvas, and OrbitRig. Load the optional
   `three` peer when using the Three.js integration. React Native canvas adapters live in
   `@kgx/renderer-mobile`.

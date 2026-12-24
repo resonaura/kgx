@@ -287,6 +287,7 @@ const RESERVED_ELEMENT_TYPES: &[&str] = &[
     "code",
     "diff",
     "markdown",
+    "client-window",
 ];
 
 /// Why [`register_custom_element`] refused a factory.
@@ -411,6 +412,8 @@ impl CustomElementRegistry {
         registry.register(Box::new(code::CodeFactory));
         registry.register(Box::new(diff::DiffFactory));
         registry.register(Box::new(markdown::MarkdownFactory));
+        #[cfg(all(target_os = "linux", feature = "compositor", feature = "napi-binding"))]
+        registry.register(Box::new(crate::desktop::ClientWindowFactory));
         for make in registered_factories() {
             registry.register(make());
         }
