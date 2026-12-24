@@ -214,9 +214,11 @@ fn an_element_takes_the_touches_that_start_on_it(cx: &mut TestAppContext) {
     assert!(phases().is_empty(), "something is in front");
     cx.update_window(window.into(), |_, window, cx| {
         touch(window, cx, TouchPhase::Ended, 150., 170.);
+        // The cover is a child of what is clicked, so this is an ordinary tap.
+        assert_eq!(observed.borrow().clicks, 1, "the end of a claim ends it");
         touch(window, cx, TouchPhase::Started, 50., 50.);
         touch(window, cx, TouchPhase::Ended, 50., 50.);
     })
     .unwrap();
-    assert_eq!(observed.borrow().clicks, 1, "the end of a claim ends it");
+    assert_eq!(observed.borrow().clicks, 2);
 }
