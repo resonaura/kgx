@@ -422,6 +422,11 @@ export class TestRenderer implements NativeRenderer {
     return this.native.getElementBounds(elementId)
   }
 
+  /** Where an element is, painted or left out of the frame as too far from what is in view. */
+  getLayoutBounds(elementId: number): ElementBounds | null {
+    return this.native.getLayoutBounds(elementId)
+  }
+
   /** Bounds from the last published frame, with no new paint. This is what
    *  `getElementBounds` reads on a live Windows or Linux renderer. */
   getPublishedElementBounds(elementId: number): ElementBounds | null {

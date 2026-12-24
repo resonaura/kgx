@@ -17,7 +17,7 @@ pub struct ElementBounds {
 }
 
 impl ElementBounds {
-    fn from_kgx(bounds: Bounds<Pixels>) -> Self {
+    pub(crate) fn from_kgx(bounds: Bounds<Pixels>) -> Self {
         Self {
             x: f64::from(f32::from(bounds.origin.x)),
             y: f64::from(f32::from(bounds.origin.y)),

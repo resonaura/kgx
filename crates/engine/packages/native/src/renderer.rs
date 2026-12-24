@@ -457,6 +457,10 @@ pub(crate) enum UiCommand {
     ListFonts {
         response: SyncSender<Vec<String>>,
     },
+    GetLayoutBounds {
+        id: u64,
+        response: SyncSender<Option<crate::automation::ElementBounds>>,
+    },
     GetScrollOffset {
         id: u64,
         response: SyncSender<Option<[f64; 2]>>,
@@ -677,6 +681,9 @@ pub(crate) async fn run_ui_commands(
                     response.send(view.list_fonts(window)).ok();
                 })
             }
+            UiCommand::GetLayoutBounds { id, response } => window.update(cx, |view, window, _| {
+                response.send(view.layout_bounds(id, window)).ok();
+            }),
             UiCommand::GetScrollOffset { id, response } => window.update(cx, |view, _, _| {
                 response.send(view.scroll_offset(id)).ok();
             }),
@@ -2848,6 +2855,37 @@ impl KazumiGXRenderer {
         Ok(self.element_bounds(id)?.map(ElementBounds::from_painted))
     }
 
+    /// Where the last frame laid an element out: its painted bounds, or, for an element of a
+    /// scroll container that was left out of the frame as too far from what is in view, the
+    /// place it would be painted at. Null when it is not laid out yet.
+    #[napi]
+    pub fn get_layout_bounds(&self, id: f64) -> Result<Option<ElementBounds>> {
+        let id = to_element_id(id)?;
+        #[cfg(target_os = "macos")]
+        return self.update_window(move |view, window, _cx| {
+            view.layout_bounds(id, window).map(ElementBounds::from_painted)
+        });
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        {
+            let (response, receiver) = sync_channel(1);
+            self.send_ui_command(UiCommand::GetLayoutBounds { id, response })?;
+            return Ok(recv_ui_response(receiver, "the KGX layout query")?
+                .map(ElementBounds::from_painted));
+        }
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        {
+            let _ = id;
+            Err(Error::from_reason("Unsupported operating system"))
+        }
+    }
+
     /// The elements whose last painted box holds the window point `(x, y)`,
     /// topmost first, like the DOM's `elementsFromPoint`. An element that did
     /// not paint is never listed, `overflow: hidden | scroll` clips what lies
@@ -3882,6 +3920,19 @@ impl WebKazumiGXRenderer {
         element_bounds_js(bounds)
     }
 
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = getLayoutBounds)]
+    pub fn get_layout_bounds(
+        &self,
+        element_id: f64,
+    ) -> Result<wasm_bindgen::JsValue, wasm_bindgen::JsValue> {
+        let id = web_element_id(element_id)?;
+        if WEB_WINDOW.with(|window| window.borrow().is_none()) { return Ok(wasm_bindgen::JsValue::NULL); }
+        let Some(bounds) = update_web_window(move |view, window, _| view.layout_bounds(id, window))? else {
+            return Ok(wasm_bindgen::JsValue::NULL);
+        };
+        element_bounds_js(bounds)
+    }
+
     #[wasm_bindgen::prelude::wasm_bindgen(js_name = getAllText)]
     pub fn get_all_text(&self) -> wasm_bindgen::JsValue {
         let tree = self.tree.lock().unwrap();
@@ -4681,6 +4732,19 @@ impl KazumiGXView {
             return true;
         }
         false
+    }
+
+    /// See `getLayoutBounds`.
+    pub(crate) fn layout_bounds(
+        &mut self,
+        id: u64,
+        window: &kgx::Window,
+    ) -> Option<crate::automation::ElementBounds> {
+        crate::automation::get_bounds(window, id).or_else(|| {
+            let tree = self.tree.lock().unwrap();
+            let bounds = self.viewport.place(id, &tree, &self.scroll_handles)?;
+            Some(crate::automation::ElementBounds::from_kgx(bounds))
+        })
     }
 
     fn scroll_target(&self, id: u64) -> Option<(u64, usize)> {
@@ -7948,10 +8012,15 @@ pub(crate) fn build_host_container(
                     .viewport
                     .should_cull_children_of(element, is_scroll_container) =>
         {
+            let scrolls_to_child = is_scroll_container
+                && ctx
+                    .scroll_handles
+                    .get(&element.id)
+                    .is_some_and(|handle| handle.has_pending_scroll());
             Some(crate::viewport::plan::plan_host_children(
                 element,
                 style,
-                overflow_x_only,
+                overflow_x_only || scrolls_to_child,
                 ctx.viewport,
                 clip,
                 ctx.ancestor_own_hash,
@@ -7962,12 +8031,7 @@ pub(crate) fn build_host_container(
         _ => None,
     };
 
-    if let Some(plan) = child_plan {
-        let scroll_root_id = ctx
-            .viewport_clip
-            .as_ref()
-            .map(|clip| clip.scroll_root_id)
-            .unwrap_or(0);
+    if let (Some(plan), Some(clip)) = (child_plan, ctx.viewport_clip.clone()) {
         for item in plan {
             let child = match item {
                 crate::viewport::plan::ChildPlan::Build(child_id) => {
@@ -7981,7 +8045,7 @@ pub(crate) fn build_host_container(
                 crate::viewport::plan::ChildPlan::Placeholder(child_id) => {
                     if let Some(child_el) = ctx.tree.elements.get(&child_id) {
                         ctx.viewport
-                            .make_single_placeholder(child_el, ctx.tree, ctx.focus_handles)
+                            .make_single_placeholder(child_el, ctx.tree, ctx.focus_handles, &clip)
                             .unwrap_or_else(|| build_element(child_id, ctx, window, cx))
                     } else {
                         kgx::Empty.into_any_element()
@@ -7991,14 +8055,16 @@ pub(crate) fn build_host_container(
                     slot,
                     start,
                     end,
+                    main,
                     style: spacer_style,
                     has_focusable,
                 } => ctx.viewport.make_collapsed_run_spacer(
                     element.id,
                     slot,
                     &element.children[start..end],
+                    main,
                     spacer_style,
-                    scroll_root_id,
+                    &clip,
                     has_focusable,
                     ctx.tree,
                     ctx.focus_handles,
