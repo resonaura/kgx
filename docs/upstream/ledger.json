@@ -1535,6 +1535,25 @@
       "tests": "`element::path::tests`.",
       "benchmarks": "Not measured on its own.",
       "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
+    },
+    {
+      "source": "gpui",
+      "commit": "75bdde21a9f6428c688f26c282eb92bb22823c79",
+      "pr": "https://github.com/zed-industries/zed/pull/67600",
+      "date": "2026-12-02T22:55:45Z",
+      "title": "gpui_apple: Reuse sized CTFonts across layout_line calls (#67600)",
+      "categories": ["PERFORMANCE", "TEXT SYSTEM"],
+      "subsystems": ["kgx_macos text system"],
+      "state": "done",
+      "decision": "ADAPTED",
+      "summary": "The CoreText fonts of a size are kept between lines.",
+      "applicability": "`layout_line` made a new font object for every run of every line.",
+      "overlap": "KGX drops the kept fonts when there are 256, because it animates font sizes.",
+      "reason": "CoreText builds its table of advances anew for each font object, and shaping is the largest part of a scroll through new rows.",
+      "kgxFiles": ["crates/engine/runtime/crates/kgx_macos/src/text_system.rs"],
+      "tests": "`test_layout_line_reuses_sized_fonts` and `test_layout_line_bounds_its_sized_fonts`.",
+      "benchmarks": "Not measured on its own.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
     }
   ]
 }
