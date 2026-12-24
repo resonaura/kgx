@@ -986,11 +986,27 @@ impl RetainedTree {
             }
         }
 
+        // A list paints a few of its rows. The others have nothing on the screen, and reading what is
+        // in thousands of them in every frame costs more than drawing the few. A layer is the
+        // exception: it is painted elsewhere and has no box of its own.
+        let painted_box = walk.painted_box;
+        let is_list = element.element_type == "virtual-list";
+        let has_layers = self.anchored_count > 0;
+        let shown = |child: &u64| {
+            !is_list
+                || painted_box(*child).is_some()
+                || has_layers
+                    && self
+                        .elements
+                        .get(child)
+                        .is_some_and(|row| row.element_type == "anchored")
+        };
+
         let is_sticky = style.and_then(|s| s.position.as_deref()) == Some("sticky");
         if is_sticky {
             if let Some(sink) = sticky_sink.as_deref_mut() {
                 let mut local_sticky = Vec::new();
-                for &child in element.children.iter().rev() {
+                for &child in element.children.iter().rev().filter(|child| shown(child)) {
                     self.collect_hits(child, none, clipped, walk, &mut local_sticky, None);
                 }
                 if !clipped && !none && own_box.is_some_and(|bounds| inside(&bounds, true, true)) {
@@ -1004,7 +1020,7 @@ impl RetainedTree {
         if is_scroll {
             let mut scroll_sticky = Vec::new();
             let mut scroll_normal = Vec::new();
-            for &child in element.children.iter().rev() {
+            for &child in element.children.iter().rev().filter(|child| shown(child)) {
                 self.collect_hits(
                     child,
                     none,
@@ -1017,7 +1033,7 @@ impl RetainedTree {
             hits.extend(scroll_sticky);
             hits.extend(scroll_normal);
         } else {
-            for &child in element.children.iter().rev() {
+            for &child in element.children.iter().rev().filter(|child| shown(child)) {
                 self.collect_hits(
                     child,
                     none,
@@ -1541,6 +1557,40 @@ mod tests {
         let (tree, painted) = hit_test_tree();
         let without_the_sibling = |id: u64| if id == 4 { None } else { painted(id) };
         assert_eq!(tree.elements_at(45.0, 10.0, &without_the_sibling), vec![2, 1]);
+    }
+
+    #[test]
+    fn elements_at_looks_into_painted_rows_of_a_list_only() {
+        let mut tree = RetainedTree::new();
+        tree.create_element(1, "virtual-list".to_string());
+        tree.set_root(1);
+        for row in 0..1000 {
+            let (row_id, text_id) = (2 + row * 2, 3 + row * 2);
+            tree.create_element(row_id, "div".to_string());
+            tree.create_element(text_id, "div".to_string());
+            tree.append_child(1, row_id);
+            tree.append_child(row_id, text_id);
+        }
+        let asked = std::cell::Cell::new(0);
+        let painted = |id: u64| {
+            asked.set(asked.get() + 1);
+            let y = match id {
+                1 => 0.0,
+                // Rows 500 and 501, with what is in them.
+                1002 | 1003 => 0.0,
+                1004 | 1005 => 20.0,
+                _ => return None,
+            };
+            Some(crate::automation::ElementBounds {
+                x: 0.0,
+                y,
+                width: 100.0,
+                height: if id == 1 { 40.0 } else { 20.0 },
+            })
+        };
+        assert_eq!(tree.elements_at(10.0, 30.0, &painted), vec![1005, 1004, 1]);
+        // Every row once, and nothing in the rows that are not there.
+        assert!(asked.get() < 1010, "{} boxes were asked for", asked.get());
     }
 
     fn boxed(

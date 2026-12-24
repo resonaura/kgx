@@ -5236,6 +5236,18 @@ struct VirtualListEntry {
     child_revisions: Vec<u64>,
     row_focus_handles: Vec<Option<kgx::FocusHandle>>,
     seen_rows: HashSet<u64>,
+    /// What the rows were last read from. While it stays the same, a frame does not look at them:
+    /// a list may have thousands, and most frames only scroll it.
+    source: Option<VirtualListSource>,
+}
+
+#[derive(PartialEq)]
+struct VirtualListSource {
+    /// `subtree_revision` of the list, which every change to a row or to their order raises.
+    revision: u64,
+    config: VirtualListConfig,
+    window_start: usize,
+    focusable_rows: HashSet<u64>,
 }
 
 impl VirtualListEntry {
@@ -5269,6 +5281,7 @@ impl VirtualListEntry {
             child_revisions,
             row_focus_handles,
             seen_rows: HashSet::new(),
+            source: None,
         }
     }
 
@@ -6946,21 +6959,6 @@ fn build_virtual_list(
 ) -> kgx::AnyElement {
     use kgx::prelude::*;
 
-    let child_ids: Vec<u64> = element
-        .children
-        .iter()
-        .copied()
-        .filter(|child_id| ctx.tree.elements.contains_key(child_id))
-        .collect();
-    let child_revisions: Vec<u64> = child_ids
-        .iter()
-        .filter_map(|child_id| {
-            ctx.tree
-                .elements
-                .get(child_id)
-                .map(|child| child.subtree_revision)
-        })
-        .collect();
     let focusable_rows: HashSet<u64> = ctx
         .focus_handles
         .keys()
@@ -6991,17 +6989,38 @@ fn build_virtual_list(
     } else {
         0
     };
+    let source = VirtualListSource {
+        revision: element.subtree_revision,
+        config,
+        window_start,
+        focusable_rows,
+    };
+    let tree = ctx.tree;
+    let rows = || -> (Vec<u64>, Vec<u64>) {
+        element
+            .children
+            .iter()
+            .filter_map(|child_id| {
+                let child = tree.elements.get(child_id)?;
+                Some((*child_id, child.subtree_revision))
+            })
+            .unzip()
+    };
     let list_state = match ctx.virtual_lists.entry(element.id) {
-        std::collections::hash_map::Entry::Occupied(mut entry) => {
-            entry.get_mut().sync(
-                config,
-                window_start,
-                child_ids.clone(),
-                child_revisions,
-                &focusable_rows,
-                cx,
-            );
+        std::collections::hash_map::Entry::Occupied(entry) => {
             let entry = entry.into_mut();
+            if entry.source.as_ref() != Some(&source) {
+                let (child_ids, child_revisions) = rows();
+                entry.sync(
+                    config,
+                    window_start,
+                    child_ids,
+                    child_revisions,
+                    &source.focusable_rows,
+                    cx,
+                );
+                entry.source = Some(source);
+            }
             if let Some(row_id) = focused_row.filter(|row_id| !entry.seen_rows.contains(row_id)) {
                 if let Some(index) = entry.logical_index_of(row_id) {
                     entry.state.scroll_to(kgx::ListOffset {
@@ -7013,17 +7032,19 @@ fn build_virtual_list(
             entry.state.clone()
         }
         std::collections::hash_map::Entry::Vacant(entry) => {
+            let (child_ids, child_revisions) = rows();
             let row_focus_handles = child_ids
                 .iter()
-                .map(|id| focusable_rows.contains(id).then(|| cx.focus_handle()))
+                .map(|id| source.focusable_rows.contains(id).then(|| cx.focus_handle()))
                 .collect();
             let entry = entry.insert(VirtualListEntry::new(
                 config,
                 window_start,
-                child_ids.clone(),
+                child_ids,
                 child_revisions,
                 row_focus_handles,
             ));
+            entry.source = Some(source);
             if let Some(row_id) = focused_row {
                 if let Some(index) = entry.logical_index_of(row_id) {
                     entry.state.scroll_to(kgx::ListOffset {
