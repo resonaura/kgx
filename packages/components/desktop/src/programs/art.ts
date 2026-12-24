@@ -69,29 +69,42 @@ const files: LayeredIcon = {
   ],
 };
 
-const KEYS = [287, 437, 587, 737] as const;
-const key = (x: number, y: number): string => circlePath(x, y, 59);
+const COLUMNS = [402, 512, 622] as const;
+const ROWS = [500, 610, 720] as const;
+const key = (x: number, y: number): string => circlePath(x, y, 41);
 
+/** A pocket calculator: a display and three rows of three round keys, the last ones in orange. */
 const calculator: LayeredIcon = {
-  ground: { light: GRAPHITE, dark: ['#2a2a2d', '#0e0e0f'] },
+  ground: { light: ['#dcdde0', '#b6b8bd'], dark: ['#2f3034', '#121214'] },
   groups: [
     {
-      shadow: { kind: 'neutral', opacity: 0.4 },
+      shadow: { kind: 'neutral', opacity: 0.45 },
       layers: [
         {
-          path: grid(KEYS.slice(0, 3), KEYS.slice(0, 1), key),
-          light: ['#c9cbd1', '#b4b6bd'],
-          dark: ['#8e9097', '#7c7e85'],
-          tintable: 0.62,
+          path: rectPath(312, 204, 400, 616, 64),
+          light: ['#35363a', '#1b1b1e'],
+          dark: ['#4b4c52', '#303136'],
+          tintable: [0.34, 0.24],
+        },
+      ],
+    },
+    {
+      shadow: { kind: 'neutral', opacity: 0.3 },
+      layers: [
+        {
+          path: rectPath(361, 256, 302, 146, 26),
+          light: ['#83868d', '#6d7077'],
+          dark: ['#8d9098', '#73767d'],
+          tintable: 0.55,
         },
         {
-          path: grid(KEYS.slice(0, 3), KEYS.slice(1), key),
-          light: ['#6b6d74', '#54565c'],
-          dark: ['#4a4b50', '#38393d'],
-          tintable: [0.4, 0.32],
+          path: grid(COLUMNS.slice(0, 2), ROWS, key),
+          light: ['#ffffff', '#d5d6da'],
+          dark: ['#e6e7ea', '#bfc0c5'],
+          tintable: [0.8, 0.66],
         },
         {
-          path: grid(KEYS.slice(3), KEYS, key),
+          path: grid(COLUMNS.slice(2), ROWS, key),
           light: ['#ffa928', '#ff8800'],
           dark: ['#ff9f1c', '#ef7d00'],
           tintable: 1,

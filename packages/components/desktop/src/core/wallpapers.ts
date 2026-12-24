@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { GradientMaterial, rgba, type ColorValue } from '@kgx/ir';
+import type { WindowTint } from '@kgx/ui';
 
 type Color = readonly [number, number, number];
 
@@ -8,6 +9,7 @@ type Color = readonly [number, number, number];
 const PICTURES = {
   dawn: {
     angle: 155,
+    tint: { light: [150, 112, 226], dark: [112, 66, 178] },
     light: [
       [122, 178, 232],
       [214, 190, 226],
@@ -21,6 +23,7 @@ const PICTURES = {
   },
   yuzu: {
     angle: 160,
+    tint: { light: [240, 186, 60], dark: [156, 104, 20] },
     light: [
       [250, 226, 120],
       [246, 190, 90],
@@ -34,6 +37,7 @@ const PICTURES = {
   },
   sea: {
     angle: 180,
+    tint: { light: [52, 156, 214], dark: [14, 92, 148] },
     light: [
       [168, 220, 240],
       [96, 180, 210],
@@ -47,6 +51,7 @@ const PICTURES = {
   },
   stone: {
     angle: 170,
+    tint: { light: [118, 128, 150], dark: [60, 68, 88] },
     light: [
       [226, 228, 232],
       [200, 204, 212],
@@ -59,7 +64,16 @@ const PICTURES = {
     ],
   },
 } as const satisfies Readonly<
-  Record<string, { angle: number; light: readonly Color[]; dark: readonly Color[] }>
+  Record<
+    string,
+    {
+      angle: number;
+      /** What windows over it take on: a gradient as a whole is close to gray. */
+      tint: { light: Color; dark: Color };
+      light: readonly Color[];
+      dark: readonly Color[];
+    }
+  >
 >;
 
 export type WallpaperName = keyof typeof PICTURES;
@@ -85,21 +99,26 @@ export function wallpaperMaterial(name: WallpaperName, dark: boolean): GradientM
   );
 }
 
-const average = (colors: readonly Color[]): ColorValue => {
-  const mean = (channel: 0 | 1 | 2): number =>
-    Math.round(colors.reduce((sum, color) => sum + color[channel], 0) / colors.length);
-  return rgba(mean(0), mean(1), mean(2));
-};
+const colorOf = ([red, green, blue]: Color): ColorValue => rgba(red, green, blue);
+/** How much more of it windows take than of an accent. */
+const TINT_STRENGTH = { light: 1.6, dark: 2.6 } as const;
 const TINTS = new Map(
-  Object.entries(PICTURES).map(([name, { light, dark }]) => [
+  Object.entries(PICTURES).map(([name, { tint }]) => [
     name,
-    { light: average(light), dark: average(dark) },
+    {
+      light: { color: colorOf(tint.light), strength: TINT_STRENGTH.light },
+      dark: { color: colorOf(tint.dark), strength: TINT_STRENGTH.dark },
+    },
   ]),
 );
 
-/** The colour of a wallpaper as a whole, for windows that take a little of it. */
-export const wallpaperTint = (name: WallpaperName, dark: boolean): ColorValue | undefined =>
+/** The colour of a wallpaper for the windows over it. The same object every time. */
+export const wallpaperTint = (name: WallpaperName, dark: boolean): WindowTint | undefined =>
   TINTS.get(name)?.[dark ? 'dark' : 'light'];
+
+/** The colour that dark icons take on over a wallpaper, as a hex colour. */
+export const wallpaperWash = (name: WallpaperName): string =>
+  `#${PICTURES[name].tint.dark.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
 
 /** The mode in which text reads on the top of a wallpaper, for the menu bar. */
 export function wallpaperTop(name: WallpaperName, dark: boolean): 'light' | 'dark' {

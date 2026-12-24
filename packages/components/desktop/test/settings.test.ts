@@ -149,3 +149,24 @@ describe('the icons of the programs', () => {
     }
   });
 });
+
+describe('accent, caret and tint', () => {
+  it('takes what a saved text says well, and its own choice for the rest', () => {
+    const caret = { variant: 'plain', animation: 'nonsense', width: 40, color: 'text' };
+    expect(readWishes({ accent: 'Green', onAccent: 'black', caret })).toMatchObject({
+      accent: 'Green',
+      onAccent: 'black',
+      caret: { ...WISHES.caret, color: 'text' },
+    });
+    expect(readWishes({ accent: 'toString', onAccent: 'red', caret: 1 })).toEqual(WISHES);
+  });
+
+  it('gives icons a little of the wallpaper in the dark theme alone', () => {
+    const look = (change: object) => iconLook({ ...WISHES, ...change });
+    expect(look({ dark: false })).not.toHaveProperty('wash');
+    expect(look({ dark: true, tintWindows: false })).not.toHaveProperty('wash');
+    const { wash } = look({ dark: true, wallpaper: 'dawn' });
+    expect(wash).toMatch(/^#[0-9a-f]{6}$/);
+    expect(look({ dark: true, wallpaper: 'sea' }).wash).not.toBe(wash);
+  });
+});

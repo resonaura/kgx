@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 export { Desktop, type DesktopProps, type ScreenLayout } from './view/desktop.js';
+export { Themed, type ThemedProps } from './view/themed.js';
 export { useApps, useShell, useShellState, type AppView } from './view/context.js';
 export { useWindowControls } from './view/controls.js';
 export { DesktopShell, type ShellState, type View } from './core/shell.js';

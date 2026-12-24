@@ -9,7 +9,8 @@ import { Calendar, firstEvents } from '../programs/calendar.js';
 import { FilesApp } from '../programs/files.js';
 import type { ProgramWindow } from '../programs/host.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
-import { Calculator, Clock, NO_SUM, Notes, Photos, type Sum } from '../programs/small.js';
+import { NotesApp, NotesSession } from '../programs/notes/index.js';
+import { Calculator, Clock, NO_SUM, Photos, type Sum } from '../programs/small.js';
 import { useLiveWindow, useShell } from '../view/context.js';
 import { useWindowControls } from '../view/controls.js';
 import { createMockFiles } from './disk.js';
@@ -35,6 +36,10 @@ function Files({ disk, ...props }: Props & { readonly disk: FileSystemAdapter })
   return <FilesApp window={useProgramWindow(props)} disk={disk} />;
 }
 
+function Notes({ session, ...props }: Props & { readonly session: NotesSession }) {
+  return <NotesApp window={useProgramWindow(props)} session={session} />;
+}
+
 function Settings({ more, ...props }: Props & { readonly more?: readonly SettingsPage[] }) {
   const shell = useShell();
   const settings = React.useMemo(() => settingsOf(shell), [shell]);
@@ -52,23 +57,18 @@ function Settings({ more, ...props }: Props & { readonly more?: readonly Setting
 
 /** The mock programs. What the person does in a window stays with the system it belongs to. */
 export function createPrograms(
+  notes: NotesSession,
   more?: readonly SettingsPage[],
 ): (id: number, app: string, system: MockSystem) => React.ReactNode {
-  const texts = new Map<number, Value<string>>();
   const disk = createMockFiles();
   const sums = new Map<number, Value<Sum>>();
-  const text = (id: number, first: string): Value<string> => {
-    const value = texts.get(id) ?? createValue(first);
-    texts.set(id, value);
-    return value;
-  };
   const events = createValue(firstEvents());
   return (id, app, system) => {
     switch (app) {
       case 'files':
         return <Files id={id} disk={disk} system={system} />;
       case 'notes':
-        return <Notes value={text(id, 'Shopping\n\nYuzu, rice, green tea.\n')} />;
+        return <Notes id={id} system={system} session={notes} />;
       case 'photos':
         return <Photos />;
       case 'clock':

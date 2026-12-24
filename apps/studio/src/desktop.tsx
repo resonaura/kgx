@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
-import { MockDesktop, type SettingsPage } from '@kgx/desktop/mocks';
+import { createPageStore, MockDesktop, type SettingsPage } from '@kgx/desktop/mocks';
 import type { ScreenLayout } from '@kgx/desktop';
 import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
@@ -10,7 +10,7 @@ import { KgxUiProvider, Picker, Section } from '@kgx/ui';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
 import { startWasm } from './wasm.js';
 
-/** `?screens=2` puts two screens side by side, `?dark` begins in the dark. */
+/** `?screens=2` puts two screens side by side, `?dark` begins in the dark where no settings are saved. */
 const wanted = new URLSearchParams(location.search);
 const RENDERER_KEY = 'kgx.desktop.renderer.v1';
 
@@ -77,6 +77,10 @@ function layout(): readonly ScreenLayout[] {
   ];
 }
 
+/** Settings, open windows and notes stay in this browser from one visit to the next. */
+const STORE = createPageStore('kgx.desktop.shell.v1');
+const NOTES = createPageStore('kgx.desktop.notes.v1');
+
 /** The shell on a whole page, as on a computer of its own. */
 function Page({ host }: { readonly host?: UiContentHost }) {
   const [screens, setScreens] = React.useState(layout);
@@ -91,6 +95,8 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         screens={screens}
         wishes={{ dark: wanted.has('dark') }}
         pages={PAGES}
+        store={STORE}
+        notes={NOTES}
         {...(host ? { keyboard: document.body } : {})}
       />
     </KgxUiProvider>

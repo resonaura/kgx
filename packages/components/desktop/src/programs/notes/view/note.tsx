@@ -1,0 +1,224 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
+import { Box, Button, Input, KgxIcon, KgxUiThemeScope, SecureField, Text } from '@kgx/ui';
+import { Editor } from '../editor/editor.js';
+import type { Note } from '../library/types.js';
+import { titleOf } from '../library/view.js';
+import type { NotesSession } from '../session.js';
+import { Nothing } from './list.js';
+import { column, Tool, useLibrary, useView } from './parts.js';
+
+function FindBar({ session }: { readonly session: NotesSession }) {
+  const { find } = useView(session);
+  if (!find) return null;
+  const count = session.hits().length;
+  const close = (): void => session.set({ find: null, writing: session.view.state().writing + 1 });
+  return (
+    <Box
+      role="search"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        close();
+      }}
+      style={{
+        layout: {
+          display: 'flex',
+          direction: 'row',
+          alignItems: 'center',
+          gap: px(6),
+          padding: insets(4, 16, 8, 28),
+          flexShrink: 0,
+        },
+      }}
+    >
+      <Input
+        autoFocus
+        fullWidth
+        clearable
+        aria-label="Find in Note"
+        placeholder="Find in Note"
+        icon={<KgxIcon name="search" size={14} />}
+        value={find.query}
+        onChange={(query) => session.set({ find: { query, at: 0 } })}
+        onSubmit={() => session.findNext(1)}
+        style={{ layout: { flexGrow: 1, minWidth: px(0) } }}
+      />
+      <Text
+        size={12}
+        tone="secondary"
+        ariaLive="polite"
+        style={{ layout: { flexShrink: 0 }, typography: { tabularNums: true } }}
+      >
+        {find.query === '' ? '' : count === 0 ? 'Not found' : `${find.at + 1} of ${count}`}
+      </Text>
+      <Tool
+        label="Previous"
+        icon="chevron-up"
+        action={count > 0 ? () => session.findNext(-1) : undefined}
+      />
+      <Tool
+        label="Next"
+        icon="chevron-down"
+        action={count > 0 ? () => session.findNext(1) : undefined}
+      />
+      <Tool label="Close" icon="close" action={close} />
+    </Box>
+  );
+}
+
+function Locked({ session, note }: { readonly session: NotesSession; readonly note: Note }) {
+  const [password, setPassword] = React.useState('');
+  const [state, setState] = React.useState<'idle' | 'busy' | 'wrong'>('idle');
+  const open = (): void => {
+    if (password === '' || state === 'busy') return;
+    setState('busy');
+    session.unlock(note.id, password).then(
+      (fits) => {
+        if (fits) return;
+        setPassword('');
+        setState('wrong');
+      },
+      (error: unknown) => {
+        setState('idle');
+        session.set({ notice: error instanceof Error ? error.message : String(error) });
+      },
+    );
+  };
+  return (
+    <Box
+      style={{
+        layout: {
+          display: 'flex',
+          direction: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexGrow: 1,
+          gap: px(12),
+        },
+      }}
+    >
+      <KgxIcon name="lock" size={42} strokeWidth={1.4} color={colorToken('textMuted')} />
+      <Text size={15} weight={600} tone="primary">
+        This note is locked.
+      </Text>
+      <Box
+        style={{
+          layout: { display: 'flex', direction: 'row', alignItems: 'center', gap: px(8) },
+        }}
+      >
+        <SecureField
+          value={password}
+          onChange={setPassword}
+          onSubmit={open}
+          style={{ layout: { width: px(200) } }}
+        />
+        <Button disabled={password === '' || state === 'busy'} onClick={open}>
+          Open
+        </Button>
+      </Box>
+      <Text size={12} tone="critical" role="status">
+        {state === 'wrong' ? 'That is not the password.' : ' '}
+      </Text>
+    </Box>
+  );
+}
+
+function Above({ session, note }: { readonly session: NotesSession; readonly note: Note }) {
+  return (
+    <Box
+      style={{
+        layout: {
+          display: 'flex',
+          direction: 'column',
+          alignItems: 'center',
+          gap: px(8),
+          width: pct(100),
+          padding: insets(2, 0, 10, 0),
+        },
+      }}
+    >
+      <Text size={11} tone="muted" weight={500}>
+        {new Date(note.edited).toLocaleString(undefined, {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        })}
+      </Text>
+      {note.deleted !== undefined && (
+        <Box
+          style={{
+            layout: {
+              display: 'flex',
+              direction: 'row',
+              alignItems: 'center',
+              gap: px(10),
+              padding: insets(6, 8, 6, 14),
+            },
+            corners: corners(12, 'superellipse', 1.4),
+            material: new SolidMaterial(colorToken('textPrimary', 0.08)),
+          }}
+        >
+          <Text size={12} tone="secondary">
+            Recover this note to edit it.
+          </Text>
+          <Button size="sm" onClick={() => session.restore(note.id)}>
+            Recover
+          </Button>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+/** The note that is open: its text, or the lock in front of it. */
+export function NotePane({
+  session,
+  onHere,
+}: {
+  readonly session: NotesSession;
+  readonly onHere: () => void;
+}) {
+  const library = useLibrary(session);
+  const { zoom, find, writing } = useView(session);
+  const note = session.note();
+  const writer = session.writer();
+  if (!note) return <Nothing>No Note Selected</Nothing>;
+  if (!writer) return <Locked key={note.id} session={session} note={note} />;
+  const paste = session.host.paste;
+  const { preferences } = library;
+  const body = (
+    <Box
+      style={{
+        layout: { ...column.layout, flexGrow: 1, width: pct(100) },
+        ...(preferences.lightPaper ? { material: new SolidMaterial(colorToken('surface')) } : {}),
+      }}
+    >
+      <FindBar session={session} />
+      <Editor
+        key={note.id}
+        writer={writer}
+        library={library}
+        title={titleOf({ blocks: session.blocksOf(note) ?? [] })}
+        readOnly={note.deleted !== undefined}
+        size={preferences.size * zoom}
+        hits={session.hits()}
+        hit={find?.at ?? 0}
+        wanted={writing}
+        above={<Above session={session} note={note} />}
+        onCopy={session.host.copy}
+        {...(paste ? { onPaste: paste } : {})}
+        onLink={session.host.openLink}
+        onSave={(file) => void session.saveFile(file)}
+        onFocusChange={(focused) => {
+          if (focused) onHere();
+        }}
+      />
+    </Box>
+  );
+  return preferences.lightPaper ? <KgxUiThemeScope mode="light">{body}</KgxUiThemeScope> : body;
+}

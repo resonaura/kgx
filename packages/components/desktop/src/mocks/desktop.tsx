@@ -8,8 +8,11 @@ import type { Wishes } from '../core/wishes.js';
 import type { SettingsPage } from '../programs/settings.js';
 import { Desktop, type ScreenLayout } from '../view/desktop.js';
 import { bindKeyboard, PAGE_KEYS } from './keyboard.js';
+import { firstNotes, NotesSession, notesMenus, openNotes } from '../programs/notes/index.js';
+import type { StorePort } from '../core/ports.js';
+import { createPageHost } from './page.js';
 import { createPrograms } from './programs.js';
-import { createMockSystem, type MockSystem } from './system.js';
+import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
 
 export interface MockDesktopProps {
   readonly screens: readonly ScreenLayout[];
@@ -17,6 +20,10 @@ export interface MockDesktopProps {
   readonly startMs?: number;
   /** Pages that the settings show below their own. */
   readonly pages?: readonly SettingsPage[];
+  /** Keeps the settings and which windows are open; they begin anew where it is left out. */
+  readonly store?: StorePort;
+  /** Keeps the notes; they are gone with the page where it is left out. */
+  readonly notes?: StorePort;
   /** Where keys come from when the shell is not made of elements of the page. */
   readonly keyboard?: HTMLElement;
   readonly onReady?: (shell: DesktopShell, system: MockSystem) => void;
@@ -38,12 +45,32 @@ export function MockDesktop({
   wishes,
   startMs,
   pages,
+  store,
+  notes,
   keyboard,
   onReady,
 }: MockDesktopProps): React.ReactElement {
-  const [system] = React.useState(() =>
-    createMockSystem({ content: createPrograms(pages), startMs }),
+  const [session] = React.useState(
+    () => new NotesSession(openNotes(notes ?? createMemoryStore(), firstNotes), createPageHost()),
   );
+  const [system] = React.useState(() =>
+    createMockSystem({
+      content: createPrograms(session, pages),
+      menus: (app) => (app === 'notes' ? notesMenus(session) : undefined),
+      startMs,
+      ...(store ? { store } : {}),
+    }),
+  );
+  const shell = React.useRef<DesktopShell>(null);
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const end = (): void => {
+      shell.current?.save();
+      void session.end();
+    };
+    window.addEventListener('pagehide', end);
+    return () => window.removeEventListener('pagehide', end);
+  }, [session]);
   const [first] = React.useState(() => ({ ...FIRST, ...wishes }));
   const root = React.useRef<unknown>(null);
   React.useEffect(() => {
@@ -52,7 +79,13 @@ export function MockDesktop({
     return bindKeyboard(node, system.compositor);
   }, [system, keyboard]);
   const ready = React.useRef(onReady);
-  const tell = React.useCallback((shell: DesktopShell) => ready.current?.(shell, system), [system]);
+  const tell = React.useCallback(
+    (next: DesktopShell) => {
+      shell.current = next;
+      ready.current?.(next, system);
+    },
+    [system],
+  );
   return (
     <Box boxRef={root} style={{ layout: { position: 'absolute', inset: insets(0) } }}>
       <Desktop ports={system.ports} screens={screens} wishes={first} onShell={tell} />

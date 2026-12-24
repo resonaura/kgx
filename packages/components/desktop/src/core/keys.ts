@@ -6,8 +6,8 @@ const MODIFIERS = ['ctrl', 'alt', 'shift', 'super'] as const;
 type Modifier = (typeof MODIFIERS)[number];
 
 /**
- * The keys of a Mac, with Super in the place of Command; Fn-Control, which other keyboards do not
- * have, is Ctrl-Super. A command may have several.
+ * Super is the main modifier, and Ctrl-Super the one that arranges windows. A command may have
+ * several keys.
  */
 export const KEYS: Readonly<Record<string, readonly string[]>> = {
   overview: ['ctrl-up'],

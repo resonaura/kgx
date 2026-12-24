@@ -240,6 +240,8 @@ export class DesktopShell {
       this.launch(app);
       return;
     }
+    // Its first window is on the way.
+    if (this.current.starting.includes(app)) return;
     const { windows, focused } = this.current.desktop;
     if (Object.values(windows).some((window) => window.app === app)) {
       this.act((desktop) => activateApp(desktop, app, { restore: true }));

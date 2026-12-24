@@ -3,31 +3,36 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as React from 'react';
-import { createValue, type SettingsPort } from '@kgx/desktop';
+import { Themed, type SettingsPort, createValue } from '@kgx/desktop';
 import {
   Calculator,
   Calendar,
   Clock,
   FilesApp,
   firstEvents,
-  Notes,
+  firstNotes,
   NO_SUM,
+  NotesApp,
+  NotesSession,
+  openNotes,
   Photos,
   PROGRAMS,
   SettingsApp,
   type ProgramWindow,
 } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
-import { openWindow, useWindowSize } from '@kgx/react';
+import { openWindow, openWindows, useWindowSize } from '@kgx/react';
 import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
-import { Box, KgxUiProvider, KgxUiThemeScope } from '@kgx/ui';
+import { Box, KgxUiProvider } from '@kgx/ui';
 import { colorToken, insets, SolidMaterial } from '@kgx/ir';
 import { dataFolders } from '../apps/folders.js';
 import { activate, answer } from '../services/activation.js';
 import { openSettings } from '../services/settings.js';
+import { openStore } from '../services/store.js';
 import { openDisk } from './disk.js';
-import { appIdOf, FILES, WAIT } from './names.js';
+import { appIdOf, FILES, NOTES, WAIT } from './names.js';
+import { createNotesHost } from './notes.js';
 
 const [name = ''] = process.argv.slice(2);
 const report = (message: string): void => console.error(`yuzuos ${name}: ${message}`);
@@ -87,7 +92,18 @@ function notify(): void {
     .catch((error: unknown) => report(String(error)));
 }
 
-const text = createValue('');
+/** The notes of this person. Only one process has them open, so none writes over another. */
+const notes =
+  appId === NOTES
+    ? new NotesSession(
+        openNotes(openStore(join(data, 'yuzuos/notes.json'), report), firstNotes),
+        createNotesHost({
+          window: () => openWindows().at(-1)?.renderer ?? null,
+          folder: join(home, 'Downloads'),
+          report,
+        }),
+      )
+    : null;
 const sum = createValue(NO_SUM);
 const events = createValue(firstEvents());
 
@@ -108,7 +124,7 @@ function Content({ port }: { readonly port: SettingsPort }) {
     case 'photos':
       return <Photos />;
     default:
-      return <Notes value={text} />;
+      return notes && <NotesApp window={window} session={notes} />;
   }
 }
 
@@ -122,7 +138,7 @@ function Program() {
       design={mizu}
       mode={wishes.dark ? 'dark' : 'light'}
     >
-      <KgxUiThemeScope mode={wishes.dark ? 'dark' : 'light'} glassStrength={wishes.strength}>
+      <Themed wishes={wishes}>
         <Box
           style={{
             layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
@@ -132,14 +148,19 @@ function Program() {
         >
           <Content port={port} />
         </Box>
-      </KgxUiThemeScope>
+      </Themed>
     </KgxUiProvider>
   );
 }
 
 const open = (): void => {
+  const [shown] = openWindows();
+  if (notes && shown) {
+    shown.focus();
+    return;
+  }
   const { title, width, height, limits } = program;
-  openWindow(<Program />, {
+  const window = openWindow(<Program />, {
     title,
     appId,
     width,
@@ -147,10 +168,21 @@ const open = (): void => {
     ...(limits ? { minWidth: limits.minWidth, minHeight: limits.minHeight } : {}),
     resizable: limits?.maxWidth === undefined,
   });
+  window.onClose(() => {
+    notes?.end().catch((error: unknown) => report(`The notes are not saved: ${String(error)}`));
+  });
 };
 
-// The desktop belongs to Files, so there is one process of it, which the shell keeps alive.
-const second = appId === FILES && bus !== null && !(await answer(bus, appId, open));
+if (notes) {
+  // The session of the person ends: what was written last is saved before.
+  process.once('SIGTERM', () => {
+    void notes.end().finally(() => process.exit(0));
+  });
+}
+
+// The desktop belongs to Files and the notes to Notes, so there is one process of each.
+const single = appId === FILES || appId === NOTES;
+const second = single && bus !== null && !(await answer(bus, appId, open));
 if (second) {
   await activate(bus, appId);
   process.exit(0);

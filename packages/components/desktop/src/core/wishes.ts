@@ -8,10 +8,20 @@ import {
   type IconTintColor,
   type IconVariation,
 } from '@kgx/icons';
+import {
+  normalizeCaretAnimation,
+  normalizeCaretVariant,
+  type CaretAnimation,
+  type CaretVariant,
+} from '@kgx/ir';
+import { systemSwatches, type SystemAccent } from '@kgx/theme-mizu';
 import { DOCK_STRENGTH } from '@kgx/shell';
 import type { LaunchpadCell, LaunchpadPages } from '@kgx/shell';
 import type { IconLook } from './ports.js';
-import { isWallpaper, type WallpaperName } from './wallpapers.js';
+import { isWallpaper, wallpaperWash, type WallpaperName } from './wallpapers.js';
+
+const isAccent = (name: string): name is SystemAccent => Object.hasOwn(systemSwatches, name);
+const ACCENT_NAMES: readonly SystemAccent[] = Object.keys(systemSwatches).filter(isAccent);
 
 /** What is behind the parts of a window that let it through: sidebars above all. */
 export const WINDOW_MATERIALS = ['glass', 'vibrancy', 'solid'] as const;
@@ -21,9 +31,29 @@ export type WindowMaterial = (typeof WINDOW_MATERIALS)[number];
 export const BAR_MATERIALS = ['none', 'glass', 'solid'] as const;
 export type BarMaterial = (typeof BAR_MATERIALS)[number];
 
+/** `theme` is the accent that the design itself has. */
+export const ACCENTS = ['theme', ...ACCENT_NAMES] as const;
+export type Accent = (typeof ACCENTS)[number];
+
+/** What is written on the accent; `auto` is what reads best on it. */
+export const ACCENT_INKS = ['auto', 'white', 'black'] as const;
+export type AccentInk = (typeof ACCENT_INKS)[number];
+
+/** The caret of every text field and of every program that writes. */
+export interface CaretWish {
+  readonly variant: CaretVariant;
+  readonly animation: CaretAnimation;
+  /** Beside letters of the usual size; it grows with them. */
+  readonly width: number;
+  readonly color: 'accent' | 'text';
+}
+
 /** What the person has chosen for the shell. */
 export interface Wishes {
   readonly dark: boolean;
+  readonly accent: Accent;
+  readonly onAccent: AccentInk;
+  readonly caret: CaretWish;
   readonly icons: IconAppearance;
   readonly tint: IconTintColor;
   /** Whether clear and tinted icons are light or dark; `auto` goes with the rest. */
@@ -50,6 +80,9 @@ export interface Wishes {
 
 export const WISHES: Wishes = {
   dark: false,
+  accent: 'Blue',
+  onAccent: 'auto',
+  caret: { variant: 'plain', animation: 'pulse', width: 2, color: 'accent' },
   icons: 'default',
   tint: 'automatic',
   shade: 'auto',
@@ -70,9 +103,17 @@ export function iconLook({
   tint,
   shade,
   dark,
-}: Pick<Wishes, 'icons' | 'tint' | 'shade' | 'dark'>): IconLook {
+  tintWindows,
+  wallpaper,
+}: Pick<Wishes, 'icons' | 'tint' | 'shade' | 'dark' | 'tintWindows' | 'wallpaper'>): IconLook {
   const own = shade !== 'auto' && (icons === 'clear' || icons === 'tinted');
-  return { appearance: icons, tint, dark: own ? shade === 'dark' : dark };
+  const wash = dark && tintWindows ? wallpaperWash(wallpaper) : undefined;
+  return {
+    appearance: icons,
+    tint,
+    dark: own ? shade === 'dark' : dark,
+    ...(wash ? { wash } : {}),
+  };
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -97,8 +138,17 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
   if (!isFields(value)) return or;
   const dock = isFields(value.dock) ? value.dock : {};
   const keys = isFields(value.keys) ? value.keys : {};
+  const caret = isFields(value.caret) ? value.caret : {};
   return {
     dark: flag(value.dark, or.dark),
+    accent: ACCENTS.find((name) => name === value.accent) ?? or.accent,
+    onAccent: ACCENT_INKS.find((name) => name === value.onAccent) ?? or.onAccent,
+    caret: {
+      variant: normalizeCaretVariant(caret.variant) ?? or.caret.variant,
+      animation: normalizeCaretAnimation(caret.animation) ?? or.caret.animation,
+      width: number(caret.width, or.caret.width, 1, 6),
+      color: caret.color === 'text' || caret.color === 'accent' ? caret.color : or.caret.color,
+    },
     icons: isIconAppearance(value.icons) ? value.icons : or.icons,
     tint: isIconTintColor(value.tint) ? value.tint : or.tint,
     shade: isIconVariation(value.shade) ? value.shade : or.shade,

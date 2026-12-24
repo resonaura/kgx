@@ -12,10 +12,9 @@ import {
   type Screen,
   type Spread,
 } from '@kgx/spaces';
-import { Box, KgxUiThemeScope, useKgxUi } from '@kgx/ui';
+import { Box, useKgxUi } from '@kgx/ui';
 import type { DesktopPorts } from '../core/ports.js';
 import { DesktopShell } from '../core/shell.js';
-import { wallpaperTint } from '../core/wallpapers.js';
 import { WISHES, type Wishes } from '../core/wishes.js';
 import { Above } from './above.js';
 import { ShellProvider, useApps, useShell, useShellState } from './context.js';
@@ -24,6 +23,7 @@ import { Ground, Preview } from './ground.js';
 import { OVERVIEW, overviewSpread, overviewWindows } from './overview.js';
 import { Question } from './question.js';
 import { RESTING, Slides } from './slides.js';
+import { Themed } from './themed.js';
 import { useWallpaper } from './wallpaper.js';
 import { DesktopWindow } from './window.js';
 
@@ -205,18 +205,13 @@ export interface DesktopProps {
   readonly onShell?: (shell: DesktopShell) => void;
 }
 
-function Themed({ children }: { readonly children: React.ReactNode }) {
+function InFront({ children }: { readonly children: React.ReactNode }) {
   const { desktop, wishes } = useShellState();
-  const { dark, tintWindows, strength } = wishes;
   const wallpaper = useWallpaper(spaceOn(desktop, desktop.screen));
   return (
-    <KgxUiThemeScope
-      mode={dark ? 'dark' : 'light'}
-      glassStrength={strength}
-      windowTint={tintWindows ? wallpaperTint(wallpaper, dark) : undefined}
-    >
+    <Themed wishes={wishes} wallpaper={wallpaper}>
       {children}
-    </KgxUiThemeScope>
+    </Themed>
   );
 }
 
@@ -238,9 +233,9 @@ export function Desktop({ ports, screens, wishes, onShell }: DesktopProps): Reac
   React.useLayoutEffect(() => shell.screens(withInsets(screens, dock)), [shell, screens, dock]);
   return (
     <ShellProvider value={shell}>
-      <Themed>
+      <InFront>
         <Surface slides={slides} />
-      </Themed>
+      </InFront>
     </ShellProvider>
   );
 }

@@ -1,20 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import {
-  colorToken,
-  corners,
-  insets,
-  pct,
-  px,
-  rgba,
-  SolidMaterial,
-  type UiStyleSpec,
-} from '@kgx/ir';
+import { colorToken, corners, insets, px, rgba, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { resolveColorToCss } from '@kgx/host';
 import { around, linePath } from '@kgx/icons';
 import { ClockHands, useClock } from '@kgx/shell';
-import { Box, Pressable, Text, TextArea, useKgxUi, VectorGraphic } from '@kgx/ui';
+import { Box, Pressable, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
 import { WALLPAPERS, wallpaperMaterial } from '../core/wallpapers.js';
 import type { Value } from '../core/value.js';
 
@@ -23,26 +14,6 @@ const fill: UiStyleSpec = { layout: { position: 'absolute', inset: insets(0) } }
 /** What a program knows of one of its windows. It outlives the picture of the window. */
 const useValue = <State,>(value: Value<State>) =>
   [React.useSyncExternalStore(value.subscribe, value.state, value.state), value.set] as const;
-
-export function Notes({ value }: { readonly value: Value<string> }) {
-  const [text, setText] = useValue(value);
-  return (
-    <Box style={fill}>
-      <TextArea
-        ariaLabel="Note"
-        value={text}
-        onChange={(next) => setText(() => next)}
-        style={{
-          layout: { width: pct(100), height: pct(100), padding: insets(6, 18) },
-          material: new SolidMaterial(rgba(0, 0, 0, 0)),
-          border: { width: 0, style: 'none', color: rgba(0, 0, 0, 0) },
-          corners: corners(0),
-          typography: { size: 15, lineHeight: 1.5, color: colorToken('textPrimary') },
-        }}
-      />
-    </Box>
-  );
-}
 
 const MARKS = Array.from({ length: 60 }, (_, index) => index);
 const TOP = [0, 0] as const;

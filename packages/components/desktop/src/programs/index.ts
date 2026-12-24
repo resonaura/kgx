@@ -6,5 +6,16 @@ export { PROGRAMS, type Program } from './catalogue.js';
 export { FilesApp } from './files.js';
 export type { ProgramWindow, SettingsHost } from './host.js';
 export { LayeredIcons } from './icons.js';
+export {
+  dataBytes,
+  firstNotes,
+  NotesApp,
+  notesMenus,
+  NotesSession,
+  openNotes,
+  textData,
+  type NotesHost,
+  type OpenedFile,
+} from './notes/index.js';
 export { SettingsApp } from './settings.js';
-export { Calculator, Clock, NO_SUM, Notes, Photos, type Sum } from './small.js';
+export { Calculator, Clock, NO_SUM, Photos, type Sum } from './small.js';

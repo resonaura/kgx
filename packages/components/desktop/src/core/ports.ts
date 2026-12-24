@@ -38,6 +38,8 @@ export interface IconLook {
   readonly appearance: IconAppearance;
   readonly tint: IconTintColor;
   readonly dark: boolean;
+  /** The colour of the wallpaper, which dark icons take on as windows do. */
+  readonly wash?: string;
 }
 
 export interface AppsPort extends Port<AppsState> {

@@ -80,9 +80,9 @@ describe('a walk through the desktop', () => {
   });
 
   it('opens programs from the dock and moves a window by its title', () => {
-    start('notes');
+    start('photos');
     const before = shell.state().desktop.windows[1]?.rect;
-    const title = windowOf('notes').querySelector('[data-kgx-kind="window-title"]');
+    const title = windowOf('photos').querySelector('[data-kgx-kind="window-title"]');
     if (!title) throw new Error('the window has no title');
     page.pointer(title, 'pointerdown', 500, 150);
     page.pointer(title, 'pointermove', 560, 200, { metaKey: true });
@@ -95,7 +95,7 @@ describe('a walk through the desktop', () => {
   });
 
   it('draws nothing but the window that moves', () => {
-    start('notes');
+    start('photos');
     const [title] = page.all('[data-kgx-kind="window-title"]');
     if (!title) throw new Error('no title');
     page.pointer(title, 'pointerdown', 500, 150);
@@ -113,8 +113,8 @@ describe('a walk through the desktop', () => {
   });
 
   it('shows where a window will go, and puts it there', () => {
-    start('notes');
-    const title = windowOf('notes').querySelector('[data-kgx-kind="window-title"]');
+    start('photos');
+    const title = windowOf('photos').querySelector('[data-kgx-kind="window-title"]');
     if (!title) throw new Error('the window has no title');
     // The page has no layout here: the window's corner is at 0, 0, wherever the shell put it.
     const { x = 0, y = 0 } = shell.state().desktop.windows[1]?.rect ?? {};
@@ -196,14 +196,14 @@ describe('a walk through the desktop', () => {
     act(() => shell.wish({ material: 'solid' }));
     expect(filter()).not.toContain('blur');
     // The other programs keep a ground of their own.
-    start('notes');
-    expect(windowOf('notes').querySelector('[data-kgx-kind="window-backdrop"]')).toBeNull();
+    start('photos');
+    expect(windowOf('photos').querySelector('[data-kgx-kind="window-backdrop"]')).toBeNull();
   });
 
   it('gives windows a little of the colour of the wallpaper', () => {
-    start('notes');
+    start('photos');
     const ground = (): string =>
-      windowOf('notes')
+      windowOf('photos')
         .querySelector('[data-kgx-kind="window-title"] > *')
         ?.getAttribute('style') ?? '';
     const sea = (tintWindows: boolean): string => {

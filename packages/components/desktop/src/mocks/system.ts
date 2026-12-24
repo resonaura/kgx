@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type {
+  BarMenu,
   BatteryState,
   BluetoothState,
   DisplayState,
@@ -29,6 +30,8 @@ export interface MockOptions {
   /** How long a program takes to open its window. */
   readonly startMs?: number;
   readonly store?: StorePort;
+  /** The menus of a program between its first one and that of its windows. */
+  readonly menus?: (app: string) => readonly BarMenu[] | undefined;
   readonly onEnd?: (how: SessionEnd) => void;
 }
 
@@ -94,6 +97,7 @@ export function createMockSystem({
   content,
   startMs = 260,
   store = createMemoryStore(),
+  menus = () => undefined,
   onEnd = () => undefined,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
@@ -171,13 +175,14 @@ export function createMockSystem({
             running: state.running.filter((other) => other !== id),
           }));
         },
-        menus: (id) => [
-          {
-            id: 'file',
-            label: 'File',
-            items: [{ label: 'New Window', onSelect: () => system.ports.apps.launch(id) }],
-          },
-        ],
+        menus: (id) =>
+          menus(id) ?? [
+            {
+              id: 'file',
+              label: 'File',
+              items: [{ label: 'New Window', onSelect: () => system.ports.apps.launch(id) }],
+            },
+          ],
       },
       wifi: {
         ...wifi,

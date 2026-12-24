@@ -49,10 +49,18 @@ describe('windows between the shell and the compositor', () => {
     expect(shell.state().desktop.apps).toEqual(['notes', 'files']);
   });
 
+  it('opens one window however often a program is asked for while it starts', () => {
+    shell.open('photos');
+    shell.open('photos');
+    vi.advanceTimersByTime(1000);
+    const windows = Object.values(shell.state().desktop.windows);
+    expect(windows.filter(({ app }) => app === 'photos')).toHaveLength(1);
+  });
+
   it('leaves room for the title bar that it draws, and none where the program draws one', () => {
-    const notes = open('notes');
-    const rect = model(notes)?.rect;
-    expect(client(notes)).toMatchObject({
+    const photos = open('photos');
+    const rect = model(photos)?.rect;
+    expect(client(photos)).toMatchObject({
       x: rect?.x,
       y: (rect?.y ?? 0) + TITLE,
       height: (rect?.height ?? 0) - TITLE,
@@ -62,19 +70,19 @@ describe('windows between the shell and the compositor', () => {
   });
 
   it('gives a snapped window its size at the compositor', () => {
-    const id = open('notes');
+    const id = open('photos');
     shell.command('left');
     expect(client(id)).toMatchObject({ x: 8, y: 30 + 8 + TITLE });
     expect(client(id)?.width).toBe(708);
   });
 
   it('takes a size that the program chose by itself, but not an answer that is on its way', () => {
-    const id = open('notes');
-    system.compositor.change(id, { width: 500 });
-    expect(model(id)?.rect.width).toBe(480);
+    const id = open('photos');
+    system.compositor.change(id, { width: 620 });
+    expect(model(id)?.rect.width).toBe(600);
     vi.advanceTimersByTime(1000);
-    system.compositor.change(id, { width: 510 });
-    expect(model(id)?.rect.width).toBe(510);
+    system.compositor.change(id, { width: 630 });
+    expect(model(id)?.rect.width).toBe(630);
   });
 
   it('keeps the drag while programs do things, and catches up after it', () => {

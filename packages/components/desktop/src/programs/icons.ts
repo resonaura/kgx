@@ -15,14 +15,15 @@ export class LayeredIcons {
   get(id: string, look: IconLook): IconPicture | undefined {
     const icon = this.art[id];
     if (!icon) return undefined;
-    const name = [id, look.appearance, look.tint, look.dark].join('/');
+    const name = [id, look.appearance, look.tint, look.dark, look.wash].join('/');
     const known = this.made.get(name);
     if (known !== undefined) return known;
     const glass = look.appearance === 'clear' || look.appearance === 'tinted';
     const part = LIVE[id];
     const picture: IconPicture = {
-      src: `data:image/svg+xml,${encodeURIComponent(renderLayeredIcon(icon, { ...look, glass }))}`,
+      src: `data:image/svg+xml,${encodeURIComponent(renderLayeredIcon(icon, { ...look, glass, rim: false }))}`,
       glass,
+      rim: true,
       ...(part ? { live: part(look) } : {}),
     };
     this.made.set(name, picture);

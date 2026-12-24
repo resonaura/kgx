@@ -67,7 +67,7 @@ export const LIVE: Readonly<Record<string, LivePart>> = {
     const ink = colorOf(INK, look);
     const hour = { length: 0.36, width: 0.046, tail: 0.05, color: ink };
     const minute = { length: 0.55, width: 0.034, tail: 0.05, color: ink };
-    const second = { length: 0.6, width: 0.013, tail: 0.12, color: colorOf(ORANGE, look) };
+    const second = { length: 0.62, width: 0.028, tail: 0.14, color: colorOf(ORANGE, look) };
     return (size) => <ClockHands hour={hour} minute={minute} second={second} size={size} />;
   },
   calendar: (look) => {
