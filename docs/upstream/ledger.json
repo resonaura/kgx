@@ -1493,6 +1493,25 @@
       "benchmarks": "Not measured.",
       "license": "Apache-2.0 (upstream); no code was taken.",
       "ownerReview": "Replaces the public executor API. Decide together with #482."
+    },
+    {
+      "source": "gpui",
+      "commit": "a9978fdbfad51e29a19d3914cceed980f9ff08c3",
+      "pr": "https://github.com/zed-industries/gpui/pull/333",
+      "date": "2026-12-10T12:50:45Z",
+      "title": "gpui: Keep each node's absolute bounds and origin in one cache entry (#333)",
+      "categories": ["PERFORMANCE", "LAYOUT"],
+      "subsystems": ["taffy"],
+      "state": "done",
+      "decision": "ADOPTED",
+      "summary": "One map entry holds a node's bounds and origin.",
+      "applicability": "The engine kept the two in separate maps.",
+      "overlap": "`raw_layout_geometry` of KGX reads the same entry.",
+      "reason": "One lookup for each node in prepaint instead of two or three.",
+      "kgxFiles": ["crates/engine/runtime/crates/kgx/src/taffy.rs"],
+      "tests": "The layout tests of `kgx`; the geometry does not change.",
+      "benchmarks": "Not measured on its own.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
     }
   ]
 }
