@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [main, feat/compositor]
+    branches: [main]
   pull_request:
 
 permissions:
