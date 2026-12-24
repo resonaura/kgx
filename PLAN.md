@@ -804,6 +804,17 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
 - [ ] K10.7 The shell's JavaScript may crash: windows stay, the shell starts again.
 - [ ] K10.8 Lock screen, portal backend, capture with consent, refusals for sandboxed programs.
 - [ ] K10.9 Distribution: base, login screen, services, settings, installer, updates.
+- [+] K10.10 Icons of applications: `@kgx/icons`, the engine of Haus with its C++ worker and cache, a
+  thread for machines without the worker, SVG through Skia, and `createAppIcons` for shells.
+  Checks: planes of nine drawn sources equal those of Haus byte for byte, for both engines
+  (`test/haus.test.ts`); cache, thread and API tests. Of the two engines of the owner (Haus and
+  the GNOME project) this is the newer one; the GNOME one is not taken over.
+  Limits: the two engines differ from each other as they do in Haus; one table of noise needs the
+  owner's decision before publishing (`THIRD_PARTY_NOTICES.md` of the package). The worker is not
+  built by CI and was compared on arm64 only.
+- [~] K10.11 Parts of a shell: `@kgx/shell` with dock, menu bar and panels, Launchpad, switcher,
+  notifications, level displays and title bars.
+- [~] K10.12 The base of YuzuOS: `apps/yuzuos` on `@kgx/compositor`, with ports for the services.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 

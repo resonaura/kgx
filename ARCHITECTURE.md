@@ -41,6 +41,9 @@ is no longer needed.
   `EffectRegistry` (aliases, app-scoped child registries, `error | keep-first | replace` collision
   policy) and `resolve(id, capabilities)` returning an explicit, portable, or fallback decision with
   a reason. Built-ins keep their `haus.*` ids with `kgx.*` aliases.
+- **`@kgx/icons`** — the light, dark, clear and tinted looks of application icons: a pure engine, and
+  `./node` with a C++ worker, a thread and a cache. No user interface; `./canvas` reads SVG with an
+  optional peer.
 - **`@kgx/styles`** — typed recipes over `UiStyleSpec` (`defineRecipe`, variants, compound
   variants, defaults, per-selection cache). Not a CSS dialect.
 - **`@kgx/contracts`** — component contracts: the named slots a theme may fill
