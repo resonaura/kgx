@@ -90,6 +90,7 @@
   "scripts": {
     "prepublishOnly": "node -e \"if (!process.env.CI) { console.error('Never publish @kgx/react locally. The release workflow is the only release path. See AGENTS.md.'); process.exit(1) }\"",
     "build": "tsc",
+    "bench:scenes": "node bench/scenes.ts",
     "check:windows": "node verify/check.ts",
     "clean": "rm -rf dist tsconfig.tsbuildinfo",
     "dev": "tsc --watch",
