@@ -516,6 +516,8 @@ pub struct StyleDesc {
     pub font_family: Option<String>,
     pub font_weight: Option<FontWeightValue>,
     pub text_align: Option<String>,
+    /// `"ltr"` or `"rtl"`: the side that lines, rows and grids begin on, inherited.
+    pub direction: Option<String>,
     pub line_height: Option<f64>,
     /// The room after every character, in pixels.
     pub letter_spacing: Option<f64>,

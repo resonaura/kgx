@@ -387,7 +387,6 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
     borderCurve: _bc,
     zIndex: _zi,
     textTransform: _tt,
-    direction: _dr,
     textShadowColor: _tsc,
     textShadowOffset: _tso,
     textShadowRadius: _tsr,

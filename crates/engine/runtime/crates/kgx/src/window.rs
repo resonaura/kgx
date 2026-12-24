@@ -17,17 +17,17 @@ use crate::{
     GpuSpecs, Hsla, InputHandler, IsZero, KeyBinding, KeyContext, KeyDownEvent, KeyEvent,
     KeyListener, Keystroke, KeystrokeEvent, LayerFilter, LayoutId, LineLayoutIndex, Modifiers,
     ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent, MouseUpEvent,
-    OverscrollOffer, Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler,
+    Overflow, OverscrollOffer, Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler,
     PlatformWindow, Point, PolychromeSprite, Priority, PromptButton, PromptLevel, Quad, Render,
     RenderGlyphParams, RenderImage, RenderImageParams, RenderSvgParams, Replay, ResizeEdge,
     SHADER_FLAG_CUSTOM_SHAPE_ALPHA, SHADER_FLAG_SAMPLES_BACKDROP, SMOOTH_SVG_SCALE_FACTOR,
     SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shader, ShaderInstance,
     ShaderQuad, Shadow, SharedString, Size, SpanId, StrikethroughStyle, Style, SubpixelSprite,
     SubscriberSet, Subscription, SystemWindowTab, SystemWindowTabController, TabStopMap,
-    TaffyLayoutEngine, Task, TextRenderingMode, TextStyle, TextStyleRefinement,
+    TaffyLayoutEngine, Task, TextAlign, TextRenderingMode, TextStyle, TextStyleRefinement,
     TransformationMatrix, Underline, UnderlineStyle, WindowAppearance, WindowBackgroundAppearance,
     WindowBounds, WindowControls, WindowDecorations, WindowInsets, WindowOptions, WindowParams,
-    WindowTextSystem, point, prelude::*, px, rems, size, text_system::WindowGlyphCache,
+    WindowTextSystem, WritingDirection, point, prelude::*, px, rems, size, text_system::WindowGlyphCache,
     transparent_black,
 };
 
@@ -2802,7 +2802,34 @@ impl Window {
         for refinement in &self.text_style_stack {
             style.refine(refinement);
         }
+        let aligned = self
+            .text_style_stack
+            .iter()
+            .any(|refinement| refinement.text_align.is_some());
+        if style.direction == WritingDirection::Rtl && !aligned {
+            style.text_align = TextAlign::Right;
+        }
         style
+    }
+
+    /// What scrolls sideways begins on the left, where its scroll offset is zero: content that
+    /// begins on the right would reach past the left edge, where no offset goes. What is in it
+    /// still has the direction of the page.
+    fn layout_direction(&self, style: &Style) -> WritingDirection {
+        if style.overflow.x == Overflow::Scroll {
+            WritingDirection::Ltr
+        } else {
+            self.writing_direction()
+        }
+    }
+
+    /// The side that lines, rows and grids begin on for the element that is being laid out.
+    pub fn writing_direction(&self) -> WritingDirection {
+        self.text_style_stack
+            .iter()
+            .rev()
+            .find_map(|refinement| refinement.direction)
+            .unwrap_or_default()
     }
 
     /// Check if the platform window is maximized.
@@ -6183,11 +6210,12 @@ impl Window {
     #[must_use]
     pub fn request_layout(
         &mut self,
-        style: Style,
+        mut style: Style,
         children: impl IntoIterator<Item = LayoutId>,
         cx: &mut App,
     ) -> LayoutId {
         self.invalidator.debug_assert_prepaint();
+        style.direction = self.layout_direction(&style);
 
         cx.layout_id_buffer.clear();
         cx.layout_id_buffer.extend(children);
@@ -6209,10 +6237,11 @@ impl Window {
     #[must_use]
     pub fn request_replayed_layout(
         &mut self,
-        style: Style,
+        mut style: Style,
         raw_device_size: Size<f32>,
     ) -> LayoutId {
         self.invalidator.debug_assert_prepaint();
+        style.direction = self.layout_direction(&style);
         let rem_size = self.rem_size();
         let scale_factor = self.scale_factor();
         let key = self.layout_keys.take(self.element_id_stack.hash());
@@ -6276,10 +6305,11 @@ impl Window {
     /// [`Self::request_measured_layout`] for an element that may leave a memo with the node.
     pub(crate) fn request_measured(
         &mut self,
-        style: Style,
+        mut style: Style,
         measured: crate::taffy::Measured,
     ) -> LayoutId {
         self.invalidator.debug_assert_prepaint();
+        style.direction = self.layout_direction(&style);
 
         let rem_size = self.rem_size();
         let scale_factor = self.scale_factor();

@@ -447,6 +447,8 @@ export interface StyleDesc extends StyleEffects {
   fontFamily?: string
   fontWeight?: string | number
   textAlign?: string
+  /** The side that lines, rows and grids begin on, for this element and everything in it. */
+  direction?: "ltr" | "rtl"
   lineHeight?: number
   /** The room after every character, in pixels. */
   letterSpacing?: number

@@ -103,4 +103,16 @@ describe('extended style effects lower on every renderer', () => {
       styleFor({ states: { focus: style } }, context()).focusVisible?.boxShadowPulse,
     ).toBeDefined();
   });
+
+  it('every renderer turns a part of a page around', () => {
+    const turned: UiStyleSpec = { layout: { writingDirection: 'rtl' } };
+    const css = compileStyleToReactCss(turned, context()).style as Record<string, unknown>;
+    const phone = new ReactNativeRenderer().render(
+      new UiNode({ kind: 'box', style: turned }),
+      context(),
+    );
+    expect(css.direction).toBe('rtl');
+    expect(phone.style.direction).toBe('rtl');
+    expect(styleFor(turned, context()).direction).toBe('rtl');
+  });
 });

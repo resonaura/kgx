@@ -273,6 +273,9 @@ pub struct Style {
     // Flexbox properties
     /// Which direction does the main axis flow in?
     pub flex_direction: FlexDirection,
+    /// Which side a row and a grid begin on. The window sets it from
+    /// [`TextStyle::direction`], which is inherited, when the layout is asked for.
+    pub direction: WritingDirection,
     /// Should elements wrap, or stay in a single line?
     pub flex_wrap: FlexWrap,
     /// Sets the initial main axis size of the item
@@ -496,6 +499,17 @@ pub enum TextOverflow {
     TruncateMiddle(SharedString),
 }
 
+/// The side that lines, rows and grids begin on.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum WritingDirection {
+    /// From left to right, as Latin and Cyrillic do
+    #[default]
+    Ltr,
+
+    /// From right to left, as Arabic and Hebrew do
+    Rtl,
+}
+
 /// How to align text within the element
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum TextAlign {
@@ -647,6 +661,10 @@ pub struct TextStyle {
     /// How the text should be aligned within the element
     pub text_align: TextAlign,
 
+    /// The side that lines, rows and grids begin on. Text without an alignment of its own
+    /// is on that side too.
+    pub direction: WritingDirection,
+
     /// The number of lines to display before truncating the text
     pub line_clamp: Option<usize>,
 
@@ -675,6 +693,7 @@ impl Default for TextStyle {
             white_space: WhiteSpace::Normal,
             text_overflow: None,
             text_align: TextAlign::default(),
+            direction: WritingDirection::default(),
             line_clamp: None,
             shadows: Vec::new(),
             letter_spacing: px(0.),
@@ -1177,6 +1196,7 @@ impl Default for Style {
             justify_content: None,
             // Flexbox
             flex_direction: FlexDirection::Row,
+            direction: WritingDirection::Ltr,
             flex_wrap: FlexWrap::NoWrap,
             flex_grow: 0.0,
             flex_shrink: 1.0,
@@ -1722,6 +1742,15 @@ impl From<FlexDirection> for taffy::style::FlexDirection {
             FlexDirection::Column => Self::Column,
             FlexDirection::RowReverse => Self::RowReverse,
             FlexDirection::ColumnReverse => Self::ColumnReverse,
+        }
+    }
+}
+
+impl From<WritingDirection> for taffy::style::Direction {
+    fn from(value: WritingDirection) -> Self {
+        match value {
+            WritingDirection::Ltr => Self::Ltr,
+            WritingDirection::Rtl => Self::Rtl,
         }
     }
 }

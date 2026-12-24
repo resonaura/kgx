@@ -6434,6 +6434,11 @@ fn wrap_portal_typography(
             Some("left") | Some("start") => wrapper = wrapper.text_left(),
             _ => {}
         }
+        match style.direction.as_deref() {
+            Some("rtl") => wrapper = wrapper.writing_direction(kgx::WritingDirection::Rtl),
+            Some("ltr") => wrapper = wrapper.writing_direction(kgx::WritingDirection::Ltr),
+            _ => {}
+        }
         match style.white_space.as_deref() {
             Some("nowrap") => wrapper = wrapper.whitespace_nowrap(),
             Some("normal") => wrapper = wrapper.whitespace_normal(),
@@ -8643,6 +8648,11 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
         Some("center") => el = el.text_center(),
         Some("right") => el = el.text_right(),
         Some("left") | Some("start") => el = el.text_left(),
+        _ => {}
+    }
+    match style.direction.as_deref() {
+        Some("rtl") => el = el.writing_direction(kgx::WritingDirection::Rtl),
+        Some("ltr") => el = el.writing_direction(kgx::WritingDirection::Ltr),
         _ => {}
     }
     match style.white_space.as_deref() {

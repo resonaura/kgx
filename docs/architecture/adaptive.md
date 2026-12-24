@@ -44,10 +44,9 @@ system. A watch runs no JavaScript, so its components are in `@kgx/watch`.
 
 ## Direction
 
-`layout.writingDirection` turns a part of a page around in a browser and in React Native, and
-`direction` of the environment tells components. Paddings and positions are still left and right, so a
-component that is not symmetrical does not turn itself around yet. KGX Native lays everything out from
-left to right.
+`layout.writingDirection` turns a part of a page around, and `direction` of the environment tells
+components. Paddings and positions are still left and right, so a component that is not symmetrical
+does not turn itself around yet.
 
 ## One outline
 
@@ -77,5 +76,5 @@ times as large, and from right to left.
 
 A row turns over by itself. `KgxIcon` turns the arrows and chevrons that are named by their side, and
 in tabs, menus, calendars and choices the arrow key that points at an item goes to it. Code, one-time
-codes and times stay from left to right. A slider and a chart do too. KGX Native has no writing
-direction yet and lays everything out from left to right.
+codes and times stay from left to right. A slider and a chart do too. In KGX
+Native what scrolls sideways still begins on the left; what is in it begins on the right.

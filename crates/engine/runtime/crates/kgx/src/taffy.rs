@@ -911,6 +911,7 @@ fn layout_fingerprint(style: &Style, rem_size: Pixels, scale_factor: f32) -> u64
     h.write_u32(scale_factor.to_bits());
 
     discriminant(&style.display).hash(h);
+    discriminant(&style.direction).hash(h);
     discriminant(&style.overflow.x).hash(h);
     discriminant(&style.overflow.y).hash(h);
     absolute(h, &style.scrollbar_width);
@@ -1084,6 +1085,7 @@ impl ToTaffy<taffy::style::Style> for Style {
             justify_content: self.justify_content.map(|x| x.into()),
             gap: self.gap.to_taffy(rem_size, scale_factor),
             flex_direction: self.flex_direction.into(),
+            direction: self.direction.into(),
             flex_wrap: self.flex_wrap.into(),
             flex_basis: self.flex_basis.to_taffy(rem_size, scale_factor),
             flex_grow: self.flex_grow,
@@ -1345,6 +1347,8 @@ impl TaffyLayoutEngine {
 }
 
 #[cfg(test)]
+mod direction;
+#[cfg(test)]
 mod retention;
 
 #[cfg(test)]
@@ -1398,10 +1402,12 @@ mod tests {
         relabeled: bool,
         /// Changes the colour of the text, which measures the same.
         recolored: bool,
+        /// Begins every row on the right.
+        mirrored: bool,
     }
 
     impl Shown {
-        const FIELDS: usize = 7;
+        const FIELDS: usize = 8;
 
         fn flip(&mut self, field: usize) {
             let field = match field {
@@ -1411,7 +1417,8 @@ mod tests {
                 3 => &mut self.extra,
                 4 => &mut self.scrolled,
                 5 => &mut self.relabeled,
-                _ => &mut self.recolored,
+                6 => &mut self.recolored,
+                _ => &mut self.mirrored,
             };
             *field = !*field;
         }
@@ -1442,6 +1449,9 @@ mod tests {
                 .gap_2()
                 .p_2()
                 .when(self.recolored, |this| this.text_color(red()))
+                .when(self.mirrored, |this| {
+                    this.writing_direction(crate::WritingDirection::Rtl)
+                })
                 .child(
                     div()
                         .id("title")

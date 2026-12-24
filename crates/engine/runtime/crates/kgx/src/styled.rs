@@ -3,7 +3,8 @@ use crate::{
     DefiniteLength, Display, Fill, FlexDirection, FlexWrap, Font, FontFeatures, FontStyle,
     FontWeight, GridPlacement, GridTemplate, GridTemplateMinSize, Hsla, JustifyContent, Length,
     Pixels, ScrollFadeStyle, SharedString, StrikethroughStyle, StyleRefinement, TextAlign,
-    TextOverflow, TextStyleRefinement, UnderlineStyle, WhiteSpace, px, relative, rems,
+    TextOverflow, TextStyleRefinement, UnderlineStyle, WhiteSpace, WritingDirection, px,
+    relative, rems,
 };
 pub use kgx_macros::{
     border_style_methods, box_shadow_style_methods, cursor_style_methods, margin_style_methods,
@@ -123,6 +124,12 @@ pub trait Styled: Sized {
     /// Set the text alignment of the element.
     fn text_align(mut self, align: TextAlign) -> Self {
         self.text_style().text_align = Some(align);
+        self
+    }
+
+    /// Sets the side that lines, rows and grids begin on, for this element and what is in it.
+    fn writing_direction(mut self, direction: WritingDirection) -> Self {
+        self.text_style().direction = Some(direction);
         self
     }
 
