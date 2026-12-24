@@ -309,4 +309,25 @@ export const MS_SHARP_OUTLINE: Readonly<Record<SemanticIconName, IconifyIconData
   sliders: {
     body: '<path fill="currentColor" d="M11 21v-6h2v2h8v2h-8v2zm-8-2v-2h6v2zm4-4v-2H3v-2h4V9h2v6zm4-2v-2h10v2zm4-4V3h2v2h4v2h-4v2zM3 7V5h10v2z"/>',
   },
+  compose: {
+    body: '<path fill="currentColor" d="M3 21V3h10.925l-2 2H5v14h14v-6.95l2-2V21zm6-6v-4.25L19.625.125L23.8 4.4L13.25 15zM21.025 4.4l-1.4-1.4zM11 13h1.4l5.8-5.8l-.7-.7l-.725-.7L11 11.575zm6.5-6.5l-.725-.7zl.7.7z"/>',
+  },
+  checklist: {
+    body: '<path fill="currentColor" d="M5.55 19L2 15.45l1.4-1.4l2.125 2.125l4.25-4.25l1.4 1.425zm0-8L2 7.45l1.4-1.4l2.125 2.125l4.25-4.25l1.4 1.425zM13 17v-2h9v2zm0-8V7h9v2z"/>',
+  },
+  table: {
+    body: '<path fill="currentColor" d="M3 21V3h18v18zm8-6H5v4h6zm2 0v4h6v-4zm-2-2V9H5v4zm2 0h6V9h-6zM5 7h14V5H5z"/>',
+  },
+  pin: {
+    body: '<path fill="currentColor" d="m16 12l2 2v2h-5v6l-1 1l-1-1v-6H6v-2l2-2V5H7V3h10v2h-1zm-7.15 2h6.3L14 12.85V5h-4v7.85zM12 14"/>',
+  },
+  unlock: {
+    body: '<path fill="currentColor" d="M4 22V8h11V6q0-1.25-.875-2.125T12 3t-2.125.875T9 6H7q0-2.075 1.463-3.537T12 1t3.538 1.463T17 6v2h3v14zm2-2h12V10H6zm7.413-3.588Q14 15.826 14 15t-.587-1.412T12 13t-1.412.588T10 15t.588 1.413T12 17t1.413-.587M6 20V10z"/>',
+  },
+  'folder-plus': {
+    body: '<path fill="currentColor" d="M2 20V4h8l2 2h10v14zm2-2h16V8h-8.825l-2-2H4zm0 0V6zm10-2h2v-2h2v-2h-2v-2h-2v2h-2v2h2z"/>',
+  },
+  highlighter: {
+    body: '<path fill="currentColor" d="M2 24v-4h20v4zm12.6-12l-1.3-1.3L12 9.4l-4 4l2.575 2.6zm-1.175-4l1.3 1.275l1.275 1.3L20 6.6L17.4 4zM3.5 18l3.15-3.15l-.75-.725V12.7l5.425-5.425l5.4 5.4L11.3 18.1H9.9l-.75-.75l-.65.65zm7.825-10.725l6.1-6.1L22.85 6.6l-6.125 6.075z"/>',
+  },
 };

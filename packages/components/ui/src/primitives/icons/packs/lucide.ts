@@ -106,6 +106,13 @@ import {
   Wrench,
   X,
   XCircle,
+  FolderPlus,
+  Highlighter,
+  ListChecks,
+  LockOpen,
+  Pin,
+  SquarePen,
+  Table,
   type LucideIcon,
 } from 'lucide-react';
 import { strokeWidthOption } from '../factories.js';
@@ -218,6 +225,13 @@ const LUCIDE_MAP: Readonly<Record<SemanticIconName, LucideIcon>> = {
   bluetooth: Bluetooth,
   'volume-1': Volume1,
   sliders: SlidersHorizontal,
+  compose: SquarePen,
+  checklist: ListChecks,
+  table: Table,
+  pin: Pin,
+  unlock: LockOpen,
+  'folder-plus': FolderPlus,
+  highlighter: Highlighter,
 };
 
 export const LUCIDE_OPTIONS: readonly IconOptionDescriptor[] = [

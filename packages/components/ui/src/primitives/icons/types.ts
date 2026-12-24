@@ -108,7 +108,14 @@ export type SemanticIconName =
   | 'wifi-off'
   | 'bluetooth'
   | 'volume-1'
-  | 'sliders';
+  | 'sliders'
+  | 'compose'
+  | 'checklist'
+  | 'table'
+  | 'pin'
+  | 'unlock'
+  | 'folder-plus'
+  | 'highlighter';
 
 /** Heroicons has no mark of Bluetooth; it comes from Lucide, as any icon a pack lacks. */
 export type HeroiconName = Exclude<SemanticIconName, 'bluetooth'>;
