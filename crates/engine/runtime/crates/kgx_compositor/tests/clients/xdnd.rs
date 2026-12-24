@@ -26,6 +26,9 @@ use crate::{GREEN, RED, desktop, named, seat};
 
 /// A desktop with two windows, 32 by 32: "left" at the corner and "right" 64 beside it.
 trait Desk: Stage + Sized {
+    /// How many pixels of X11 make one of the clients of Wayland.
+    const SCALE: u16;
+
     fn connect(&mut self) -> Client;
     fn point(&mut self, x: f32, y: f32);
     fn press(&mut self, x: f32, y: f32);
@@ -50,6 +53,8 @@ trait Desk: Stage + Sized {
 }
 
 impl Desk for Compositor {
+    const SCALE: u16 = 1;
+
     fn connect(&mut self) -> Client {
         Client::connect(self)
     }
@@ -68,6 +73,8 @@ impl Desk for Compositor {
 }
 
 impl Desk for Shell {
+    const SCALE: u16 = 2;
+
     fn connect(&mut self) -> Client {
         Shell::connect(self)
     }
@@ -139,12 +146,22 @@ impl Program {
     }
 }
 
+/// A place for X11.
+fn pixels<D: Desk>(x: u16, y: u16) -> (i16, i16) {
+    ((x * D::SCALE) as i16, (y * D::SCALE) as i16)
+}
+
+/// The same in one number, as messages have it.
+fn packed<D: Desk>(x: u16, y: u16) -> u32 {
+    u32::from(x * D::SCALE) << 16 | u32::from(y * D::SCALE)
+}
+
 fn from_wayland_to_x11<D: Desk>(mut desk: D) {
     if !start(&mut desk) {
         return;
     }
     let program = desk.with(|compositor| Program::new(compositor));
-    let window = program.named_window("right", (32, 32), 0x00ff00);
+    let window = program.named_window("right", (32 * D::SCALE, 32 * D::SCALE), 0x00ff00);
     program.takes_part(window);
     let client = desk.connect();
     let mut from = Side::new(client, "left", RED, &mut desk);
@@ -161,12 +178,12 @@ fn from_wayland_to_x11<D: Desk>(mut desk: D) {
     assert!(kinds.contains(&text), "{kinds:?} without {text}");
     let copy = program.atom("XdndActionCopy");
     let position = program.hear_message(&mut desk, "XdndPosition");
-    assert_eq!(position, [source, 0, 70 << 16 | 6, 0, copy]);
+    assert_eq!(position, [source, 0, packed::<D>(70, 6), 0, copy]);
     desk.point(74., 8.);
     program.tell(source, "XdndStatus", [window, 1, 0, 0, copy]);
     // The next place comes once the last one was answered.
     let position = program.hear_message(&mut desk, "XdndPosition");
-    assert_eq!(position[2], 74 << 16 | 8);
+    assert_eq!(position[2], packed::<D>(74, 8));
     program.tell(source, "XdndStatus", [window, 1, 0, 0, copy]);
     wait(&mut desk, "the answer", |desk| {
         from.client.settle(desk);
@@ -211,7 +228,7 @@ fn from_x11_to_wayland<D: Desk>(mut desk: D) {
         return;
     }
     let program = desk.with(|compositor| Program::new(compositor));
-    let window = program.named_window("left", (32, 32), 0xff0000);
+    let window = program.named_window("left", (32 * D::SCALE, 32 * D::SCALE), 0xff0000);
     let client = desk.connect();
     let mut to = Side::new(client, "right", GREEN, &mut desk);
     desk.arrange();
@@ -246,14 +263,15 @@ fn from_x11_to_wayland<D: Desk>(mut desk: D) {
         x = if x == 70. { 71. } else { 70. };
         desk.point(x, 6.);
         let root = program.root;
-        let found = program.server.translate_coordinates(root, root, 70, 6);
+        let (x, y) = pixels::<D>(70, 6);
+        let found = program.server.translate_coordinates(root, root, x, y);
         let child = found.expect("sent").reply().expect("an answer").child;
         (child != x11rb::NONE).then_some(child)
     });
     let text = program.atom("UTF8_STRING");
     program.tell(under, "XdndEnter", [window, 5 << 24, text, 0, 0]);
     let copy = program.atom("XdndActionCopy");
-    let position = [window, 0, 70 << 16 | 6, 0, copy];
+    let position = [window, 0, packed::<D>(70, 6), 0, copy];
     program.tell(under, "XdndPosition", position);
     to.client.events.user.dragged = None;
     let offer = wait(&mut desk, "the offer", |desk| {
@@ -270,7 +288,9 @@ fn from_x11_to_wayland<D: Desk>(mut desk: D) {
     });
     desk.point(74., 8.);
     program.hear(&mut desk, "the pointer", |event| match event {
-        Event::MotionNotify(motion) => ((motion.root_x, motion.root_y) == (74, 8)).then_some(()),
+        Event::MotionNotify(motion) => {
+            ((motion.root_x, motion.root_y) == pixels::<D>(74, 8)).then_some(())
+        }
         _ => None,
     });
 
