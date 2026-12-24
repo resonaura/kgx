@@ -835,6 +835,12 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   programs that draw their own title bar.
 - [~] K10.13 Regions for effects: `ext-background-effect-v1` and `org_kde_kwin_blur` in
   `kgx_compositor`; the shell draws Liquid Glass there.
+- [+] K10.14 Notes: a program for notes in `@kgx/desktop`, for a page and for Linux, with one caret, one
+  accent and one colour on the accent for every program of the shell. What it does and what is left
+  out is in `docs/architecture/notes.md`.
+  Checks: `packages/components/desktop/test/notes`, `apps/yuzuos/test/notes.test.ts`, and a walk
+  in a browser over the DOM and the engine.
+  Limits: not run on a real Linux desktop; files in a locked note are not encrypted.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 

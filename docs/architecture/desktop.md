@@ -54,10 +54,21 @@ What crosses the border goes over the session bus. Settings reads and changes th
 other programs follow the light or dark mode from there. The shell draws the title bars of these
 windows, because KGX cannot ask the compositor for a window without one yet.
 
-**Files is the program of the desktop**, as the Finder is. The shell starts it with the session,
+**Files is the program of the desktop.** The shell starts it with the session,
 without a window (`--wait`), and again when it ends. It has the first place in the dock, no Quit,
 and the menu bar when nothing else is in front. A press on it asks the running process for a window
 by `org.freedesktop.Application`. Other shells name such a program in `AppsPort.desktopApp`.
+
+## Accent and caret
+
+One accent and one caret serve the shell and its programs. The settings change them, and `Themed`
+gives them to a program, in a page and in a process of its own.
+
+- `accentForeground` is the colour of what lies on the accent. It is white, and dark on yellow; the
+  settings can fix it. The thumb of a switch is white on every colour that is not almost white.
+- The caret grows with the letters beside it (`fit: 'text'`): 14 points give the width that was
+  set, 28 points give twice that. `fit: 'line'` keeps the width and takes the height of the line.
+- Settings and open windows are saved in the store of the shell, in a page as well.
 
 ## Icons in layers
 
@@ -73,13 +84,18 @@ the day of the calendar. The hands of a large dial are one endless rotation each
 a render; once a second a timer only compares the clocks and starts them anew after sleep or a
 changed time. Small dials move in steps too small to see (below).
 
+The light on the edge of an icon is `GlassRim`, a quarter as strong as on glass. In the dark, gray
+plates take on a tenth of the colour of the wallpaper and gray parts half of that, when windows are
+tinted. Icons of other programs keep their colours.
+
 ## What a frame costs
 
 In the engine each part with a scale, a turn or an opacity of its own is a layer, and a layer is two
 more passes over the whole screen. At rest the shell has almost none, and draws only what changes:
 
 - The tiles of the dock are laid out large only while the pointer is over it. Scaled down at rest,
-  ten tiles made twenty passes a frame.
+  ten tiles made twenty passes a frame. Glass in a scaled tile reads the frame where the tile is
+  shown (`Scene::layer_views`), on wgpu and Metal; DirectX still reads it where it was laid out.
 - The hands of a small dial move 16 times a second, each time by less than an eighth of a point, so
   they flow and the screen is not drawn 60 times a second for them. Large dials have an animation.
 - Icons in layers have their shadows and edge light as shapes and masks. The engine draws SVG on the
@@ -101,11 +117,11 @@ Tiling is off by default and belongs to a desktop. Each window keeps its own pla
 
 ## Behaviour
 
-The model is **macOS 27**. Sources: the guide of Apple for it, and what the owner's GNOME project
-measured on build 26A5425a (27.0). Super stands for Command and Ctrl-Super for Fn-Control; all keys
-can be changed. "Unconfirmed" marks what neither source says for 27: the value is our choice.
+What the desktop has to do, and what tests it. The sizes and times are those the owner measured.
+Super is the main modifier and Ctrl-Super the one for windows; all keys can be changed.
+"Unconfirmed" marks what was not measured: the value is our choice.
 
-| Action                                  | macOS 27                                             | Here                                         | Test                             |
+| Action                                  | Wanted                                               | Here                                         | Test                             |
 | --------------------------------------- | ---------------------------------------------------- | -------------------------------------------- | -------------------------------- |
 | Close the last window                   | the program goes on                                  | the same; its dot stays in the dock          | `shell.test`, `windows.test`     |
 | Press a window                          | it alone comes to the front                          | the same                                     | `windows.test`                   |
@@ -113,8 +129,8 @@ can be changed. "Unconfirmed" marks what neither source says for 27: the value i
 | Go to a program on another desktop      | its desktop comes                                    | the same; a setting turns it off             | `spaces.test`                    |
 | Cmd-Tab                                 | by program, chosen on release                        | the same; windows of the chosen one below    | `shell.test`                     |
 | Cmd-`                                   | next window of the program                           | the same                                     | `windows.test`                   |
-| Finder                                  | always runs, no Quit, owns the desktop               | Files does the same                          | `settings.test`, `programs.test` |
-| Press the wallpaper                     | windows go aside, Finder is in front                 | the same                                     | `settings.test`                  |
+| Files                                   | always runs, no Quit, owns the desktop               | the same                                     | `settings.test`, `programs.test` |
+| Press the wallpaper                     | windows go aside, Files is in front                  | the same                                     | `settings.test`                  |
 | Minimise                                | into the dock, out of Cmd-Tab                        | the same                                     | `windows.test`, `walk.test`      |
 | Green button                            | full screen; its menu has the layouts                | the same                                     | `overlay.test` of `@kgx/shell`   |
 | Drag to an edge, a corner, the top      | half, quarter, fill, with a preview                  | the same; how near is unconfirmed            | `windows.test`, `walk.test`      |
