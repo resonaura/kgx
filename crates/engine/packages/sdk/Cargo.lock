@@ -2916,6 +2916,7 @@ dependencies = [
  "futures",
  "http_client",
  "kgx",
+ "kgx_soft",
  "kgx_util",
  "kgx_wgpu",
  "libc",
@@ -3030,6 +3031,19 @@ dependencies = [
  "schemars",
  "serde",
  "smol_str",
+]
+
+[[package]]
+name = "kgx_soft"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "collections",
+ "etagere",
+ "kgx",
+ "log",
+ "parking_lot",
+ "rayon",
 ]
 
 [[package]]
