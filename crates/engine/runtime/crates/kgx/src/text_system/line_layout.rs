@@ -1,12 +1,14 @@
 use crate::{FontId, GlyphId, Pixels, PlatformTextSystem, Point, SharedString, Size, point, px};
 use collections::FxHashMap;
 use parking_lot::{Mutex, RwLock, RwLockUpgradableReadGuard};
+use scheduler::Instant;
 use smallvec::SmallVec;
 use std::{
     borrow::Borrow,
     hash::{Hash, Hasher},
     ops::Range,
     sync::Arc,
+    time::Duration,
 };
 
 use super::LineWrapper;
@@ -495,6 +497,8 @@ pub(crate) struct LineLayoutCache {
     current_frame: RwLock<FrameCache>,
     warm: Mutex<WarmLineCache>,
     platform_text_system: Arc<dyn PlatformTextSystem>,
+    /// Time the platform spent shaping lines that no cache held, and how many, for the frame.
+    shaping: Mutex<(Duration, u64)>,
 }
 
 #[derive(Default)]
@@ -531,7 +535,23 @@ impl LineLayoutCache {
             current_frame: RwLock::default(),
             warm: Mutex::default(),
             platform_text_system,
+            shaping: Mutex::default(),
         }
+    }
+
+    pub fn take_shaping(&self) -> (Duration, u64) {
+        std::mem::take(&mut *self.shaping.lock())
+    }
+
+    fn shape(&self, text: &str, font_size: Pixels, runs: &[FontRun]) -> LineLayout {
+        let start = Instant::now();
+        let layout = self
+            .platform_text_system
+            .layout_line(text, font_size, runs);
+        let mut shaping = self.shaping.lock();
+        shaping.0 += start.elapsed();
+        shaping.1 += 1;
+        layout
     }
 
     pub fn layout_index(&self) -> LineLayoutIndex {
@@ -740,9 +760,7 @@ impl LineLayoutCache {
             layout
         } else {
             let text = SharedString::from(text);
-            let mut layout = self
-                .platform_text_system
-                .layout_line(&text, font_size, runs);
+            let mut layout = self.shape(&text, font_size, runs);
             apply_letter_spacing(&mut layout, runs);
 
             if let Some(force_width) = force_width {
@@ -890,9 +908,7 @@ impl LineLayoutCache {
         }
 
         let text = materialize_text();
-        let mut layout = self
-            .platform_text_system
-            .layout_line(&text, font_size, runs);
+        let mut layout = self.shape(&text, font_size, runs);
         apply_letter_spacing(&mut layout, runs);
 
         if let Some(force_width) = force_width {

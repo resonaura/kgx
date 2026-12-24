@@ -1690,6 +1690,13 @@ pub struct WindowDrawTimings {
     pub scene_finish_ms: f64,
     /// Duration of `platform_window.draw(&scene)` GPU submission (ms).
     pub present_ms: f64,
+    /// The part of the stages above that Taffy spent solving layouts, text it measured
+    /// included (ms).
+    pub solve_ms: f64,
+    /// The part of the stages above that the platform spent shaping lines no cache held (ms).
+    pub text_ms: f64,
+    /// How many lines the platform shaped for the last drawn frame.
+    pub shaped_lines: u64,
     /// Total duration of `Window::draw` (ms).
     pub total_draw_ms: f64,
     /// Number of `Window::draw` passes executed.
@@ -3689,6 +3696,9 @@ impl Window {
         self.last_draw_timings.taffy_writes = layout_engine.take_writes() as u64;
         layout_engine.clear();
         self.layout_keys.clear();
+        let (shaping, shaped_lines) = self.text_system().take_shaping();
+        self.last_draw_timings.text_ms = shaping.as_secs_f64() * 1000.0;
+        self.last_draw_timings.shaped_lines = shaped_lines;
         self.text_system().finish_frame();
         self.next_frame.finish(&mut self.rendered_frame);
         self.last_draw_timings.scene_primitives = self.next_frame.scene.primitive_count() as u64;
@@ -3960,6 +3970,7 @@ impl Window {
     fn draw_roots(&mut self, cx: &mut App) {
         self.begin_glyph_frame();
         self.last_draw_timings.replayed_views = 0;
+        self.last_draw_timings.solve_ms = 0.0;
         self.invalidator.set_phase(DrawPhase::Prepaint);
         self.tooltip_bounds.take();
 
@@ -6375,8 +6386,10 @@ impl Window {
     ) {
         self.invalidator.debug_assert_prepaint();
 
+        let solve_start = Instant::now();
         let mut layout_engine = self.layout_engine.take().unwrap();
         layout_engine.compute_layout(layout_id, available_space, self, cx);
+        self.last_draw_timings.solve_ms += solve_start.elapsed().as_secs_f64() * 1000.0;
         self.layout_engine = Some(layout_engine);
     }
 
