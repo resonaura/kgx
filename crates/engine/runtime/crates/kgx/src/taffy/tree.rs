@@ -13,11 +13,12 @@
 
 use slotmap::{DefaultKey, SlotMap};
 use taffy::{
-    AvailableSpace, BlockContext, Cache, CacheTree, ClearState, Display, Layout,
-    LayoutBlockContainer, LayoutFlexboxContainer, LayoutGridContainer, LayoutInput, LayoutOutput,
-    LayoutPartialTree, NodeId, RunMode, Size, Style, TaffyResult, TraversePartialTree,
-    TraverseTree, compute_block_layout, compute_cached_layout, compute_flexbox_layout,
-    compute_grid_layout, compute_hidden_layout, compute_leaf_layout, compute_root_layout,
+    AvailableSpace, BlockContext, Cache, CacheTree, ClearState, DetailedGridInfo,
+    DetailedLayoutInfo, Display, Layout, LayoutBlockContainer, LayoutContainingBlock,
+    LayoutFlexboxContainer, LayoutGridContainer, LayoutInput, LayoutOutput, LayoutPartialTree,
+    NodeId, Position, RunMode, Size, Style, TaffyResult, TraversePartialTree, TraverseTree,
+    compute_block_layout, compute_cached_layout, compute_flexbox_layout, compute_grid_layout,
+    compute_hidden_layout, compute_leaf_layout, compute_oof_layout, compute_root_layout,
 };
 
 /// How many sizes a node works out before it starts to keep the further ones: most are never
@@ -40,7 +41,7 @@ impl Sizes {
         self.kept
             .iter()
             .find(|(kept, _)| kept == input)
-            .map(|(_, output)| *output)
+            .map(|(_, output)| output.clone())
     }
 
     fn store(&mut self, input: &LayoutInput, output: LayoutOutput) {
@@ -66,6 +67,8 @@ struct Node<C> {
     layout: Layout,
     cache: Cache,
     sizes: Sizes,
+    /// The tracks of a grid, while they place an absolute child.
+    grid: DetailedLayoutInfo,
     context: Option<C>,
     parent: Option<NodeId>,
     children: Vec<NodeId>,
@@ -100,6 +103,7 @@ impl<C> LayoutTree<C> {
             layout: Layout::new(),
             cache: Cache::new(),
             sizes: Sizes::default(),
+            grid: DetailedLayoutInfo::None,
             context: None,
             parent: None,
             children: Vec::new(),
@@ -278,12 +282,12 @@ where
             && let Some(output) = node.sizes.get(&input)
         {
             // Taffy's cache goes on as if the size had been worked out again.
-            node.cache.store(&input, output);
+            node.cache.store(&input, output.clone());
             return output;
         }
         compute_cached_layout(self, id, input, |run, id, input| {
             let node = run.tree.node_mut(id);
-            match (node.style.display, node.children.is_empty()) {
+            let mut output = match (node.style.display, node.children.is_empty()) {
                 (Display::None, _) => compute_hidden_layout(run, id),
                 (_, true) => {
                     let (measure, context) = (&mut run.measure, &mut node.context);
@@ -298,7 +302,12 @@ where
                 (Display::FlowRoot, false) => compute_block_layout(run, id, input, None),
                 (Display::Flex, false) => compute_flexbox_layout(run, id, input),
                 (Display::Grid, false) => compute_grid_layout(run, id, input),
+            };
+            // Places the absolute children, for which every node is the containing block.
+            if input.run_mode == RunMode::PerformLayout {
+                compute_oof_layout(run, id, &mut output);
             }
+            output
         })
     }
 }
@@ -325,13 +334,13 @@ impl<C, F> TraversePartialTree for Run<'_, C, F> {
 impl<C, F> TraverseTree for Run<'_, C, F> {}
 
 impl<C, F> CacheTree for Run<'_, C, F> {
-    fn cache_get(&self, id: NodeId, input: &LayoutInput) -> Option<LayoutOutput> {
-        self.tree.node(id).cache.get(input)
+    fn cache_get(&mut self, id: NodeId, input: &LayoutInput) -> Option<LayoutOutput> {
+        self.tree.node_mut(id).cache.get(input)
     }
 
     fn cache_store(&mut self, id: NodeId, input: &LayoutInput, output: LayoutOutput) {
         let node = self.tree.node_mut(id);
-        node.cache.store(input, output);
+        node.cache.store(input, output.clone());
         // A layout that is performed also places what is in the node, so only the last one holds.
         if input.run_mode == RunMode::ComputeSize {
             node.sizes.store(input, output);
@@ -369,6 +378,36 @@ where
 
     fn compute_child_layout(&mut self, id: NodeId, input: LayoutInput) -> LayoutOutput {
         self.child_layout(id, input, None)
+    }
+}
+
+impl<C, F> LayoutContainingBlock for Run<'_, C, F>
+where
+    F: FnMut(Size<Option<f32>>, Size<AvailableSpace>, Option<&mut C>) -> Size<f32>,
+{
+    type OofItemStyle<'a>
+        = &'a Style
+    where
+        Self: 'a;
+
+    fn get_oof_item_style(&self, id: NodeId) -> &Style {
+        &self.tree.node(id).style
+    }
+
+    // Every node is positioned, so its absolute children are placed in it and never further up.
+    fn clear_hoisted_children(&mut self, _: NodeId) {}
+
+    fn add_hoisted_children(&mut self, id: NodeId, hoisted: &[NodeId]) {
+        debug_assert!(
+            hoisted
+                .iter()
+                .all(|child| self.tree.node(*child).parent == Some(id)),
+            "an absolute node is placed in its parent"
+        );
+    }
+
+    fn get_detailed_layout_info(&self, id: NodeId) -> &DetailedLayoutInfo {
+        &self.tree.node(id).grid
     }
 }
 
@@ -446,7 +485,16 @@ where
         &self.tree.node(id).style
     }
 
-    fn set_detailed_grid_info(&mut self, _: NodeId, _: taffy::DetailedGridInfo) {}
+    fn set_detailed_grid_info(&mut self, id: NodeId, info: DetailedGridInfo) {
+        let children = &self.tree.node(id).children;
+        let places_absolute = children
+            .iter()
+            .any(|child| self.tree.node(*child).style.position == Position::Absolute);
+        self.tree.node_mut(id).grid = match places_absolute {
+            true => DetailedLayoutInfo::Grid(Box::new(info)),
+            false => DetailedLayoutInfo::None,
+        };
+    }
 }
 
 #[cfg(test)]

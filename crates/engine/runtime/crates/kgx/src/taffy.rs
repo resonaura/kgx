@@ -264,7 +264,6 @@ impl TaffyLayoutEngine {
                 hasher.write_u64(pair(layout.location.x, layout.location.y));
             }
             hasher.write_u64(pair(layout.size.width, layout.size.height));
-            hasher.write_u64(pair(layout.content_size.width, layout.content_size.height));
             for edges in [&layout.padding, &layout.border] {
                 hasher.write_u64(pair(edges.left, edges.right));
                 hasher.write_u64(pair(edges.top, edges.bottom));
@@ -534,8 +533,8 @@ impl TaffyLayoutEngine {
             taffy_style.size.width = taffy::style::Dimension::length(raw_device_size.width);
             taffy_style.size.height = taffy::style::Dimension::length(raw_device_size.height);
             taffy_style.min_size = taffy::geometry::Size {
-                width: taffy::style::Dimension::length(0.0),
-                height: taffy::style::Dimension::length(0.0),
+                width: taffy::style::LengthPercentageAuto::length(0.0),
+                height: taffy::style::LengthPercentageAuto::length(0.0),
             };
             taffy_style.max_size = taffy::geometry::Size::auto();
             taffy_style.flex_basis = taffy::style::Dimension::auto();
@@ -1167,10 +1166,10 @@ impl ToTaffy<taffy::style::Style> for Style {
             margin: self.margin.to_taffy(rem_size, scale_factor),
             padding: self.padding.to_taffy(rem_size, scale_factor),
             border: border_widths_to_taffy(&self.border_widths, rem_size, scale_factor),
-            align_items: self.align_items.map(|x| x.into()),
+            align_items: self.align_items.map(Into::into).unwrap_or_default(),
             align_self: self.align_self.map(|x| x.into()),
-            align_content: self.align_content.map(|x| x.into()),
-            justify_content: self.justify_content.map(|x| x.into()),
+            align_content: self.align_content.map(Into::into).unwrap_or_default(),
+            justify_content: self.justify_content.map(Into::into).unwrap_or_default(),
             gap: self.gap.to_taffy(rem_size, scale_factor),
             flex_direction: self.flex_direction.into(),
             direction: self.direction.into(),

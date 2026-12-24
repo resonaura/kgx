@@ -1262,17 +1262,20 @@
       "title": "gpui: Update Taffy 0.13 to 0.15 (#65950)",
       "categories": ["DEPENDENCY", "LAYOUT"],
       "subsystems": ["Cargo.toml", "taffy"],
-      "state": "analyzing",
-      "decision": "NEEDS REVIEW",
+      "state": "done",
+      "decision": "ADAPTED",
       "summary": "Taffy 0.13 to 0.15.",
-      "applicability": "Not known for KGX.",
-      "overlap": "KGX pins `=0.13.0` and depends on its rounding and cache.",
-      "reason": "Dependency; changes layouts.",
-      "kgxFiles": [],
-      "tests": "Not ported.",
-      "benchmarks": "Not measured.",
-      "license": "Apache-2.0 (upstream); no code was taken.",
-      "ownerReview": "A new version of Taffy, pinned at 0.13.0. Layouts can change; decide together with #67771."
+      "applicability": "Flex and grid are laid out in 25 to 35% less time.",
+      "overlap": "KGX has a layout tree of its own (`taffy/tree.rs`) in place of `TaffyTree`; it was moved to the new traits, and absolute children are placed by the new pass.",
+      "reason": "Less layout time, and none of the 289 reference pictures changes. The default features are off, so the CSS parser and the float layout stay out.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/Cargo.toml",
+        "crates/engine/runtime/crates/kgx/src/taffy.rs",
+        "crates/engine/runtime/crates/kgx/src/taffy/tree.rs"
+      ],
+      "tests": "`taffy::tree::tests` compare the tree with a fresh `TaffyTree` on random plans, now with absolute children; the React tests and pictures.",
+      "benchmarks": "Best of three rounds, 0.13 to 0.15, p50 of the solve in ms: 40 columns 40 deep 0.75 to 0.49, 60 sections resized 7.84 to 5.17, a divider dragged 10.2 to 7.6, 600 paragraphs 17.1 to 17.9 (text, within noise).",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
     },
     {
       "source": "gpui",
