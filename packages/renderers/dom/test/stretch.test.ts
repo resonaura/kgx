@@ -12,12 +12,12 @@ it('compiles few sizes for an element that grows, each near to the true one', ()
   const sizes = new Set<number>();
   for (let size = 740; size <= 860; size += 1) {
     const coarse = coarseFilterSize(size);
-    expect(Math.abs(coarse - size) / size).toBeLessThanOrEqual(1 / 40);
+    expect(Math.abs(coarse - size) / size).toBeLessThanOrEqual(1 / 30);
     sizes.add(coarse);
   }
-  expect(sizes.size).toBeLessThanOrEqual(9);
+  expect(sizes.size).toBeLessThanOrEqual(5);
   // A lens that is small shows every point, and is cheap to compile.
-  for (let size = 2; size < 80; size += 1) expect(coarseFilterSize(size)).toBe(size);
+  for (let size = 2; size < 32; size += 1) expect(coarseFilterSize(size)).toBe(size);
 });
 
 it('stretches the pictures of a filter and leaves the other steps alone', () => {

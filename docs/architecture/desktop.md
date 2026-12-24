@@ -104,7 +104,7 @@ more passes over the whole screen. At rest the shell has almost none, and draws 
   changes its size or shows what it will fill (`moves.test.tsx`).
 - On the DOM a glass is an SVG filter whose pictures are compiled for one size, which takes
   milliseconds. One that changes its size, such as the tray of the dock, gets the filter of a near
-  size stretched, off by a fortieth at most, and its own when it has been still for 140 ms.
+  size stretched, off by a thirtieth at most, and its own when it has been still for 140 ms.
 - Icons in layers have their shadows and edge light as shapes and masks. The engine draws SVG on the
   CPU, where the blur filters of the first version took 13 s for the icons of one dock.
 

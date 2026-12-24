@@ -221,10 +221,10 @@ export function buildSvgFilterPrimitives(
 
 /**
  * The size to compile a filter for while its element changes its size: the same for sizes that are
- * near to each other. Stretched to the true size it is off by a fortieth at most.
+ * near to each other. Stretched to the true size it is off by a thirtieth at most.
  */
 export function coarseFilterSize(size: number): number {
-  const step = 2 ** Math.floor(Math.log2(Math.max(1, size / 40)));
+  const step = 2 ** Math.floor(Math.log2(Math.max(1, size / 16)));
   return Math.max(2, Math.round(size / step) * step);
 }
 
