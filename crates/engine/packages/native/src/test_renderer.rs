@@ -192,7 +192,12 @@ impl TestKazumiGXRenderer {
         cx.run_until_parked();
 
         // Store !Send types on the JS main thread.
-        let state_id = state::insert(VisualTestState { cx, window, view })?;
+        let state_id = state::insert(VisualTestState {
+            cx,
+            window,
+            view,
+            motion_changed: false,
+        })?;
 
         Ok(Self {
             state_id,
@@ -1035,84 +1040,34 @@ impl TestKazumiGXRenderer {
 
     #[napi]
     pub fn set_motion_value(&self, id: String, value: f64) -> Result<()> {
-        self.with_state(|cx, window, view| {
-            let view = view.clone();
-            let mut changed = false;
-            cx.update_window(window, |_, window, app| {
-                view.update(app, |view, cx| {
-                    let now = view.clock.now();
-                    if crate::motion_values::set_motion_value(&id, value, now) {
-                        changed = true;
-                        cx.notify();
-                        if window.drawn_frames() == 0 {
-                            window.refresh();
-                        }
-                    }
-                });
-            })
-            .map_err(|e| Error::from_reason(e.to_string()))?;
-            if changed {
-                cx.run_until_parked();
-            }
-            Ok(())
+        state::change_motion(self.state_id, |now| {
+            Ok(crate::motion_values::set_motion_value(&id, value, now))
         })
     }
 
     #[napi]
     pub fn get_motion_value(&self, id: String) -> Result<Option<f64>> {
+        if state::active(self.state_id) {
+            // A value in motion is read as the latest frame shows it.
+            self.with_state(|_, _, _| Ok(()))?;
+        }
         Ok(crate::motion_values::get_motion_value(&id))
     }
 
     #[napi]
     pub fn animate_motion_value(&self, id: String, spec_json: String) -> Result<()> {
-        self.with_state(|cx, window, view| {
-            let view = view.clone();
-            let res = cx
-                .update_window(window, |_, window, app| {
-                    view.update(app, |view, cx| {
-                        let now = view.clock.now();
-                        let res = crate::motion_values::animate_motion_value(&id, &spec_json, now);
-                        if res.is_ok() {
-                            cx.notify();
-                            if window.drawn_frames() == 0 {
-                                window.refresh();
-                            }
-                        }
-                        res
-                    })
-                })
-                .map_err(|e| Error::from_reason(e.to_string()))?;
-            res.map_err(Error::from_reason)?;
-            cx.run_until_parked();
-            Ok(())
+        state::change_motion(self.state_id, |now| {
+            crate::motion_values::animate_motion_value(&id, &spec_json, now)
+                .map(|_| true)
+                .map_err(Error::from_reason)
         })
     }
 
     #[napi]
     pub fn configure_motion_value(&self, id: String, config_json: String) -> Result<()> {
-        self.with_state(|cx, window, view| {
-            let view = view.clone();
-            let res = cx
-                .update_window(window, |_, window, app| {
-                    view.update(app, |view, cx| {
-                        let now = view.clock.now();
-                        let res =
-                            crate::motion_values::configure_motion_value(&id, &config_json, now);
-                        if matches!(res, Ok(true)) {
-                            cx.notify();
-                            if window.drawn_frames() == 0 {
-                                window.refresh();
-                            }
-                        }
-                        res
-                    })
-                })
-                .map_err(|e| Error::from_reason(e.to_string()))?;
-            let needs_refresh = res.map_err(Error::from_reason)?;
-            if needs_refresh {
-                cx.run_until_parked();
-            }
-            Ok(())
+        state::change_motion(self.state_id, |now| {
+            crate::motion_values::configure_motion_value(&id, &config_json, now)
+                .map_err(Error::from_reason)
         })
     }
 
