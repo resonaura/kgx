@@ -5,12 +5,14 @@
 #![cfg(target_os = "linux")]
 
 mod data;
+mod desktop;
 mod dmabufs;
 mod elements;
 mod inputs;
 mod popups;
 mod programs;
 mod seat;
+mod shell;
 mod support;
 mod windows;
 mod x11;

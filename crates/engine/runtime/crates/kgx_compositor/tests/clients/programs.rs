@@ -13,7 +13,7 @@ use kgx::{
 };
 use kgx_compositor::{Compositor, WindowInfo, client_window};
 
-use crate::elements::{Shell, keep};
+use crate::shell::{Shell, keep};
 use crate::support::{PATIENCE, Turn as _};
 
 /// All windows, each in its place, in a frame if the client leaves that to the shell.
