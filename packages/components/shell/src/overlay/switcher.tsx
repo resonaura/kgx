@@ -4,6 +4,7 @@ import * as React from 'react';
 import type { HostKeyEvent } from '@kgx/host';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, Glass, Text, useKgxUi } from '@kgx/ui';
+import { useDockGlass } from '../glass.js';
 import { AppIcon, focusNode, type ShellIcon } from '../parts.js';
 import { switcherSizes } from './sizes.js';
 
@@ -20,6 +21,8 @@ export interface SwitcherProps {
   readonly selected: string | null;
   /** The width of the screen, which the icons share. */
   readonly width: number;
+  /** How frosted the glass is, from 0 to 1. */
+  readonly strength?: number;
   readonly onSelect: (id: string) => void;
   /** The person let go of the key, pressed Enter or an icon. */
   readonly onCommit: (id: string) => void;
@@ -49,12 +52,14 @@ export function Switcher({
   items,
   selected,
   width,
+  strength,
   onSelect,
   onCommit,
   onCancel,
   'aria-label': ariaLabel = 'Switch application',
 }: SwitcherProps): React.ReactElement | null {
   const still = useKgxUi().viewport.reducedMotion;
+  const glass = useDockGlass(strength);
   const baseId = React.useId();
   const root = React.useRef<unknown>(null);
   React.useEffect(() => focusNode(root.current), []);
@@ -97,7 +102,8 @@ export function Switcher({
             gap: px(size.gap),
             padding: insets(size.padding),
           },
-          shadows: [{ offsetX: 0, offsetY: 16, blurRadius: 50, color: colorToken('shadow') }],
+          ...(glass ? { material: glass } : {}),
+          shadows: [{ offsetX: 0, offsetY: 8, blurRadius: 30, color: rgba(0, 0, 0, 0.18) }],
         }}
       >
         {items.map((item) => {

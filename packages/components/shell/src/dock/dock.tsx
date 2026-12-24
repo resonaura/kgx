@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import type { HostKeyEvent } from '@kgx/host';
-import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { colorToken, corners, insets, px, rgba, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { ActionMenu, Box, Glass, Text, useKgxUi, type MenuEntry } from '@kgx/ui';
+import { useDockGlass } from '../glass.js';
 import { NodeMap } from '../parts.js';
 import { DOCK, rowWidth, type DockSlot } from './geometry.js';
 import { DockMotion } from './motion.js';
@@ -17,6 +18,8 @@ export interface DockProps {
   readonly tile?: number;
   /** How many times larger a tile is under the pointer; 1 turns it off. */
   readonly magnification?: number;
+  /** How frosted the glass is, from 0 to 1. */
+  readonly strength?: number;
   /** Leaves the edge of the screen free until the pointer or the keyboard comes to it. */
   readonly autoHide?: boolean;
   readonly style?: UiStyleSpec;
@@ -37,7 +40,7 @@ function Label({ text }: { readonly text: string }): React.ReactElement {
       paddingPx={0}
       style={{
         layout: { padding: insets(4, 11), flexShrink: 0 },
-        shadows: [{ offsetX: 0, offsetY: 4, blurRadius: 14, color: colorToken('shadow') }],
+        shadows: [{ offsetX: 0, offsetY: 2, blurRadius: 8, color: rgba(0, 0, 0, 0.14) }],
       }}
     >
       <Text
@@ -79,6 +82,7 @@ export function Dock({
   'aria-label': ariaLabel = 'Dock',
   tile = DOCK.tile,
   magnification = 1.6,
+  strength,
   autoHide = false,
   style,
   onActivate,
@@ -88,18 +92,22 @@ export function Dock({
 }: DockProps): React.ReactElement {
   const { viewport } = useKgxUi();
   const still = viewport.reducedMotion;
+  const [large, setLarge] = React.useState(false);
   const max = still ? 1 : Math.max(1, magnification);
+  /** How much larger than at rest the tiles are laid out. */
+  const drawn = large ? max : 1;
   const part = tile / DOCK.tile;
   const gap = DOCK.gap * part;
   const paddingX = DOCK.paddingX * part;
   const height = DOCK.height * part;
   const top = height - DOCK.baseline * part - tile;
 
+  const glass = useDockGlass(strength);
   const calm = React.useRef(still);
   React.useLayoutEffect(() => {
     calm.current = still;
   }, [still]);
-  const [motion] = React.useState(() => new DockMotion(() => calm.current));
+  const [motion] = React.useState(() => new DockMotion(() => calm.current, setLarge));
   const [nodes] = React.useState(() => new NodeMap());
   const [opened, setOpened] = React.useState<string | null>(null);
   const [focused, setFocused] = React.useState<string | null>(null);
@@ -123,7 +131,7 @@ export function Dock({
   const slots = items.map(slotOf);
   const full = rowWidth(slots, gap);
   // Placing the tiles again costs nothing when none of them has moved.
-  React.useLayoutEffect(() => motion.update({ slots, tile, gap, paddingX, max }));
+  React.useLayoutEffect(() => motion.update({ slots, tile, gap, paddingX, max, drawn }));
   React.useEffect(() => () => motion.dispose(), [motion]);
 
   const ids = items.filter(({ kind }) => kind !== 'separator').map(({ id }) => id);
@@ -209,7 +217,8 @@ export function Dock({
             radiusPx={DOCK.radius * part}
             style={{
               layout: { height: px(height) },
-              shadows: [{ offsetX: 0, offsetY: 8, blurRadius: 30, color: colorToken('shadow') }],
+              ...(glass ? { material: glass } : {}),
+              shadows: [{ offsetX: 0, offsetY: 2, blurRadius: 8, color: rgba(0, 0, 0, 0.1) }],
             }}
           />
         </Box>
@@ -222,18 +231,18 @@ export function Dock({
               <Box
                 key={item.id}
                 role="separator"
-                motionLayer={{ x: 0, y: 0, scale: 1 / max }}
+                motionLayer={{ x: 0, y: 0, scale: 1 / drawn }}
                 motionLayerRef={motion.layer(item.id)}
                 style={{
                   layout: {
                     position: 'absolute',
                     // Placed like a tile, so that the same scale puts it at its own size.
                     inset: {
-                      left: px(left + (slot.width - max) / 2),
-                      top: px(top + (tile - tile * max) / 2),
+                      left: px(left + (slot.width - drawn) / 2),
+                      top: px(top + (tile - tile * drawn) / 2),
                     },
-                    width: px(max),
-                    height: px(tile * max),
+                    width: px(drawn),
+                    height: px(tile * drawn),
                   },
                   material: new SolidMaterial(colorToken('textPrimary', 0.22)),
                 }}
@@ -245,7 +254,7 @@ export function Dock({
               <Tile
                 item={item}
                 tile={tile}
-                max={max}
+                max={drawn}
                 left={left}
                 top={top}
                 tabIndex={item.id === stop ? 0 : -1}
@@ -261,7 +270,8 @@ export function Dock({
                 onKeyDown={keys(item.id)}
                 onFocus={() => {
                   setCurrent(item.id);
-                  setFocused(item.id);
+                  // A press by the pointer needs no name that stays when the pointer has gone.
+                  if (pointer.hovered === null) setFocused(item.id);
                 }}
                 onBlur={() => setFocused(null)}
               />

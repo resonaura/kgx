@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { corners, px, rgba, SolidMaterial, superellipseToContinuousRadiusRatio } from '@kgx/ir';
+import { corners, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, createSpring, Glass, Text, useKgxUi } from '@kgx/ui';
 import type { HostMotionLayerHandle } from '@kgx/host';
-import { AppIcon, ICON_TILE, type ShellIcon } from '../parts.js';
+import { AppIcon, ICON_TILE, iconCorner, type ShellIcon } from '../parts.js';
 
 export interface LaunchpadApp {
   readonly id: string;
@@ -37,8 +37,7 @@ export function FolderIcon({
       <Glass
         variant="clear"
         paddingPx={0}
-        // A superellipse needs a larger radius to look like the continuous corner of an icon.
-        radiusPx={(plate * ICON_TILE.radius) / superellipseToContinuousRadiusRatio()}
+        radiusPx={iconCorner(size)}
         style={{
           layout: {
             position: 'absolute',

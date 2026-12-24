@@ -14,6 +14,7 @@ import {
   type LaunchpadPages,
 } from '../src/launchpad/layout.js';
 import { createPinch } from '../src/launchpad/pinch.js';
+import { DOCK_STRENGTH, dockGlass } from '../src/glass.js';
 import { switcherSizes } from '../src/overlay/sizes.js';
 
 describe('the row of a dock', () => {
@@ -145,5 +146,20 @@ describe('the app switcher', () => {
     [24, 49],
   ])('has for %i programs tiles of %i', (count, tile) => {
     expect(switcherSizes(count, 1440).tile).toBe(tile);
+  });
+});
+
+describe('the glass of the dock', () => {
+  it('is lightly backed and grows to frosted without hiding what is behind', () => {
+    for (const dark of [false, true]) {
+      const steps = [0, DOCK_STRENGTH, 0.5, 1].map((strength) => dockGlass(strength, dark));
+      const blurs = steps.map(({ blur }) => blur);
+      const tints = steps.map(({ tintOpacity }) => tintOpacity);
+      expect(blurs).toEqual(blurs.toSorted((a, b) => a - b));
+      expect(tints).toEqual(tints.toSorted((a, b) => a - b));
+      expect(tints[1]).toBeLessThan(0.33);
+      expect([blurs[3], tints[3]]).toEqual([16, 0.5]);
+    }
+    expect(dockGlass(7, true)).toEqual(dockGlass(1, true));
   });
 });

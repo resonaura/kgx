@@ -21,14 +21,24 @@ export interface DockShape {
   readonly gap: number;
   readonly paddingX: number;
   readonly max: number;
+  /** How much larger than at rest the tiles are laid out now. */
+  readonly drawn: number;
 }
 
 /**
- * Moves the tiles of a dock without rendering them again. A tile is laid out at its largest size
- * and shown smaller, so that it is sharp when it grows.
+ * Moves the tiles of a dock without rendering them again. While the pointer is there a tile is laid
+ * out at its largest size and shown smaller, so that it is sharp when it grows. At rest it has its
+ * own size: a scaled tile is a layer, and an engine pays for each layer in every frame.
  */
 export class DockMotion {
-  private shape: DockShape = { slots: [], tile: DOCK.tile, gap: DOCK.gap, paddingX: 0, max: 1 };
+  private shape: DockShape = {
+    slots: [],
+    tile: DOCK.tile,
+    gap: DOCK.gap,
+    paddingX: 0,
+    max: 1,
+    drawn: 1,
+  };
   private pointer = 0;
   private held: { readonly id: string; x: number; y: number } | null = null;
   private readonly layers = new Map<string, HostMotionLayerHandle>();
@@ -36,9 +46,12 @@ export class DockMotion {
   private readonly shifts = new Map<string, Shift>();
   private readonly swell: Spring;
   private readonly still: () => boolean;
+  private large = false;
+  private readonly onLarge: (large: boolean) => void;
 
-  constructor(still: () => boolean) {
+  constructor(still: () => boolean, onLarge: (large: boolean) => void) {
     this.still = still;
+    this.onLarge = onLarge;
     this.swell = createSpring(0, STIFFNESS, DAMPING, () => this.paint(), still);
   }
 
@@ -123,7 +136,12 @@ export class DockMotion {
   }
 
   private paint(): void {
-    const { slots, tile, max, paddingX, gap } = this.shape;
+    const large = this.held !== null || this.swell.target !== 0 || this.swell.value !== 0;
+    if (large !== this.large) {
+      this.large = large;
+      this.onLarge(large);
+    }
+    const { slots, tile, drawn, paddingX, gap } = this.shape;
     const { places, left, right } = this.places();
     let start = 0;
     slots.forEach(({ id, width }, index) => {
@@ -134,7 +152,7 @@ export class DockMotion {
       const held = this.held?.id === id ? this.held : null;
       const x = held ? held.x - rest : place.x - rest + (this.shifts.get(id)?.spring.value ?? 0);
       const y = held ? held.y : (-(place.scale - 1) * tile) / 2;
-      this.layers.get(id)?.set({ x, y, scale: place.scale / max });
+      this.layers.get(id)?.set({ x, y, scale: place.scale / drawn });
       this.layers.get(`dot:${id}`)?.set({ x, opacity: held ? 0 : 1 });
       this.layers.get(`label:${id}`)?.set({ x, y: -(place.scale - 1) * tile });
     });

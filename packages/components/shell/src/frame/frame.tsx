@@ -2,86 +2,149 @@
 
 import * as React from 'react';
 import type { HostSurfacePointerEvent } from '@kgx/host';
-import { colorToken, corners, insets, pct, px, SolidMaterial, type EdgeInsets } from '@kgx/ir';
+import {
+  colorToken,
+  corners,
+  insets,
+  pct,
+  px,
+  rgba,
+  SolidMaterial,
+  type EdgeInsets,
+  type SurfaceMaterial,
+} from '@kgx/ir';
 import { Box, WindowTitleBar } from '@kgx/ui';
 import { usePointerHandlers } from '../pointer.js';
-import {
-  moveFrame,
-  resizeFrame,
-  snapZone,
-  unsnapFrame,
-  type FrameEdge,
-  type FrameLimits,
-  type FrameRect,
-  type SnapZone,
-} from './geometry.js';
+import type { Edge, Rect } from '@kgx/spaces';
 
 /** What the shell draws around the content of a window. */
 export const FRAME = { title: 44, radius: 17, grip: 6 } as const;
 
+export type GesturePhase = 'start' | 'move' | 'end' | 'cancel';
+
+interface Gesture {
+  readonly phase: GesturePhase;
+  /** The person holds the key for other places to drop a window at (Alt). */
+  readonly alt: boolean;
+  /** Moves freely, without stops at other windows (Super). */
+  readonly free: boolean;
+}
+
+export interface FrameDrag extends Gesture {
+  /** Where the press began and where the pointer is, in the points that `rect` counts in. */
+  readonly from: { readonly x: number; readonly y: number };
+  readonly to: { readonly x: number; readonly y: number };
+}
+
+export interface FrameResize extends Gesture {
+  readonly edge: Edge;
+  readonly dx: number;
+  readonly dy: number;
+}
+
 export interface WindowFrameProps {
   readonly title: string;
   readonly icon?: React.ReactNode;
-  readonly rect: FrameRect;
-  /** The screen without the menu bar and the dock. */
-  readonly area: FrameRect;
+  readonly rect: Rect;
   readonly active: boolean;
-  /** Fills the area or a part of it, and goes back to `restore` when it is taken by its title. */
+  /** Fills a part of the screen. */
   readonly snapped?: boolean;
-  readonly restore?: FrameRect;
-  readonly limits?: FrameLimits;
   readonly resizable?: boolean;
   /** A program that draws its own title gets no bar, only the edges to resize it by. */
   readonly bare?: boolean;
+  /**
+   * How high the title is that a `bare` program draws itself. The window moves by it too, where
+   * the program does not ask for that by itself.
+   */
+  readonly grip?: number;
+  /** The parts of the content behind which `material` is, for a program that lets it through. */
+  readonly backdrop?: readonly Rect[];
+  /** Glass, a blur or a colour. */
+  readonly material?: SurfaceMaterial;
+  /** Over the whole screen, without a title, corners, shadow or edges. */
+  readonly full?: boolean;
+  /** The layouts that the zoom button offers when the pointer rests on it. */
+  readonly zoomMenu?: (close: () => void) => React.ReactNode;
   readonly children?: React.ReactNode;
   readonly onFocus: () => void;
-  readonly onRectChange: (rect: FrameRect) => void;
-  /** The window is over a side of the screen, or was let go of there (`dropped`). */
-  readonly onSnap?: (zone: SnapZone | null, dropped: boolean) => void;
+  /** The window is moved by its title. Where it goes is for the owner of `rect` to say. */
+  readonly onDrag?: (drag: FrameDrag) => void;
+  readonly onResize?: (resize: FrameResize) => void;
+  readonly onTitleDoublePress?: () => void;
   readonly onClose?: () => void;
   readonly onMinimize?: () => void;
   readonly onZoom?: () => void;
 }
 
-const LIMITS: FrameLimits = { minWidth: 240, minHeight: 140 };
-const EDGES: readonly FrameEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+const EDGES: readonly Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+const CURSORS = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+} as const;
+const DOUBLE_MS = 400;
 
 interface Hold {
   readonly pointerId: number;
+  /** Where the window's corner is in the host's points, less its place in the shell's. */
+  readonly origin: { readonly x: number; readonly y: number };
   readonly x: number;
   readonly y: number;
-  rect: FrameRect;
+  last: Omit<FrameDrag, 'phase'>;
   moving: boolean;
 }
 
-/** Follows a press on the title or an edge, with the rectangle it began with. */
+/** Follows a press on the title or an edge. */
 function useHold(steps: {
+  readonly rect: Rect;
+  /** Only what is this near to the top begins a gesture. */
+  readonly reach?: number;
   readonly begin: () => void;
-  readonly move: (hold: Hold, dx: number, dy: number, event: HostSurfacePointerEvent) => void;
-  readonly end?: (event: HostSurfacePointerEvent | null) => void;
-  readonly rect: FrameRect;
+  readonly gesture: (drag: FrameDrag) => void;
+  readonly press?: () => void;
 }) {
   const held = React.useRef<Hold | null>(null);
+  const drag = (hold: Hold, event: HostSurfacePointerEvent): Omit<FrameDrag, 'phase'> => ({
+    from: { x: hold.x - hold.origin.x, y: hold.y - hold.origin.y },
+    to: { x: event.clientX - hold.origin.x, y: event.clientY - hold.origin.y },
+    alt: event.altKey === true,
+    free: event.metaKey === true,
+  });
   const finish = (event: HostSurfacePointerEvent | null): void => {
-    const moved = held.current?.moving;
+    const hold = held.current;
     held.current = null;
-    if (moved) steps.end?.(event);
+    if (!hold) return;
+    if (!hold.moving) {
+      if (event) steps.press?.();
+    } else if (event) steps.gesture({ phase: 'end', ...drag(hold, event) });
+    else steps.gesture({ phase: 'cancel', ...hold.last });
   };
   return usePointerHandlers({
     down: (event) => {
       steps.begin();
       if (event.button !== 0) return;
-      const { pointerId, clientX: x, clientY: y } = event;
-      held.current = { pointerId, x, y, rect: steps.rect, moving: false };
+      const { pointerId, clientX: x, clientY: y, rect: at } = event;
+      if (steps.reach !== undefined && y - at.top > steps.reach) return;
+      const origin = { x: at.left - steps.rect.x, y: at.top - steps.rect.y };
+      const none = { from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, alt: false, free: false };
+      held.current = { pointerId, origin, x, y, last: none, moving: false };
     },
     move: (event) => {
       const hold = held.current;
       if (!hold || hold.pointerId !== event.pointerId) return;
-      const [dx, dy] = [event.clientX - hold.x, event.clientY - hold.y];
-      if (!hold.moving && Math.hypot(dx, dy) < 3) return;
-      if (!hold.moving) event.setPointerCapture();
-      hold.moving = true;
-      steps.move(hold, dx, dy, event);
+      if (!hold.moving && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) < 3) return;
+      hold.last = drag(hold, event);
+      if (!hold.moving) {
+        event.setPointerCapture();
+        hold.moving = true;
+        steps.gesture({ phase: 'start', ...hold.last });
+      }
+      steps.gesture({ phase: 'move', ...hold.last });
     },
     up: finish,
     cancel: () => finish(null),
@@ -90,16 +153,18 @@ function useHold(steps: {
 
 function Grip({
   edge,
-  ...frame
-}: Pick<WindowFrameProps, 'rect' | 'area' | 'onFocus' | 'onRectChange'> & {
-  readonly edge: FrameEdge;
-  readonly limits: FrameLimits;
+  rect,
+  onFocus,
+  onResize,
+}: Pick<WindowFrameProps, 'rect' | 'onFocus'> & {
+  readonly edge: Edge;
+  readonly onResize: (resize: FrameResize) => void;
 }) {
-  const { rect, area, limits, onFocus, onRectChange } = frame;
   const handlers = useHold({
     rect,
     begin: onFocus,
-    move: ({ rect: from }, dx, dy) => onRectChange(resizeFrame(from, edge, dx, dy, limits, area)),
+    gesture: ({ from, to, ...rest }) =>
+      onResize({ ...rest, edge, dx: to.x - from.x, dy: to.y - from.y }),
   });
   const grip = FRAME.grip;
   const corner = edge.length === 2;
@@ -124,6 +189,7 @@ function Grip({
       dataAttrs={{ 'data-edge': edge }}
       {...handlers}
       style={{
+        cursor: CURSORS[edge],
         layout: {
           position: 'absolute',
           inset,
@@ -137,27 +203,24 @@ function Grip({
 
 /** A window with its title and buttons, moved by the title and resized by its edges. */
 export function WindowFrame(props: WindowFrameProps): React.ReactElement {
-  const { title, icon, rect, area, active, snapped = false, restore, bare = false } = props;
-  const { limits = LIMITS, resizable = true, onFocus, onRectChange, onSnap } = props;
-  const zone = React.useRef<SnapZone | null>(null);
+  const { title, icon, rect, active, snapped = false, full = false, resizable = true } = props;
+  const { onFocus, onDrag, onResize, onTitleDoublePress } = props;
+  const bare = props.bare === true || full;
+  const ground = new SolidMaterial(colorToken('surface'));
+  const backdrop = props.material === undefined ? [] : (props.backdrop ?? []);
+  const pressed = React.useRef(0);
   const titleId = React.useId();
 
   const drag = useHold({
     rect,
+    reach: bare ? (full ? 0 : (props.grip ?? 0)) : undefined,
     begin: onFocus,
-    move: (hold, dx, dy, event) => {
-      const pointer = { x: hold.x, y: hold.y };
-      const from = snapped && restore ? unsnapFrame(hold.rect, restore, pointer) : hold.rect;
-      if (from !== hold.rect) hold.rect = from;
-      onRectChange(moveFrame(from, dx, dy, area));
-      const next = onSnap ? snapZone(event.clientX, event.clientY, area) : null;
-      if (next !== zone.current) onSnap?.(next, false);
-      zone.current = next;
-    },
-    end: (event) => {
-      const last = zone.current;
-      zone.current = null;
-      if (last !== null) onSnap?.(event ? last : null, true);
+    gesture: (gesture) => onDrag?.(gesture),
+    press: () => {
+      const now = Date.now();
+      const twice = now - pressed.current < DOUBLE_MS;
+      pressed.current = twice ? 0 : now;
+      if (twice) onTitleDoublePress?.();
     },
   });
 
@@ -186,25 +249,32 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
             direction: 'column',
             overflow: 'hidden',
           },
-          corners: corners(FRAME.radius, 'superellipse', 1.4),
-          material: new SolidMaterial(colorToken('surface')),
-          border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-          shadows: [
-            {
-              offsetX: 0,
-              offsetY: active ? 22 : 10,
-              blurRadius: active ? 60 : 28,
-              color: colorToken('shadow', active ? undefined : 0.3),
-            },
-          ],
+          corners: full ? corners(0) : corners(FRAME.radius, 'superellipse', 1.4),
+          // With a ground of its own the window would hide what the program wants to be seen.
+          ...(backdrop.length === 0 ? { material: ground } : {}),
+          ...(full
+            ? {}
+            : {
+                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                shadows: [
+                  {
+                    offsetX: 0,
+                    offsetY: active ? 14 : 6,
+                    blurRadius: active ? 40 : 20,
+                    color: rgba(0, 0, 0, active ? 0.28 : 0.16),
+                  },
+                ],
+              }),
         }}
       >
         {!bare && (
           <Box
             {...drag}
+            dataKind="window-title"
             style={{
               layout: { flexShrink: 0 },
               selectNone: true,
+              ...(backdrop.length === 0 ? {} : { material: ground }),
               ...(active ? {} : { opacity: 0.6 }),
             }}
           >
@@ -218,30 +288,43 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
                 onClose: props.onClose,
                 onMinimize: props.onMinimize,
                 onZoom: props.onZoom,
+                zoomMenu: props.zoomMenu,
               }}
               style={{ layout: { height: px(FRAME.title), padding: insets(0, 14) } }}
             />
           </Box>
         )}
         <Box
+          {...(bare ? drag : {})}
           style={{
             layout: { position: 'relative', flexGrow: 1, minHeight: px(0), overflow: 'hidden' },
           }}
         >
+          {backdrop.map((part) => (
+            <Box
+              key={`${part.x} ${part.y}`}
+              ariaHidden
+              dataKind="window-backdrop"
+              style={{
+                layout: {
+                  position: 'absolute',
+                  inset: { left: px(part.x), top: px(part.y) },
+                  width: px(part.width),
+                  height: px(part.height),
+                },
+                material: props.material,
+                pointerEvents: 'none',
+              }}
+            />
+          ))}
           {props.children}
         </Box>
       </Box>
       {resizable &&
+        !full &&
+        onResize !== undefined &&
         EDGES.map((edge) => (
-          <Grip
-            key={edge}
-            edge={edge}
-            rect={rect}
-            area={area}
-            limits={limits}
-            onFocus={onFocus}
-            onRectChange={onRectChange}
-          />
+          <Grip key={edge} edge={edge} rect={rect} onFocus={onFocus} onResize={onResize} />
         ))}
     </Box>
   );

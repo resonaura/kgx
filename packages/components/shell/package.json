@@ -24,6 +24,7 @@
     "@kgx/host": "workspace:*",
     "@kgx/icons": "workspace:*",
     "@kgx/ir": "workspace:*",
+    "@kgx/spaces": "workspace:*",
     "@kgx/ui": "workspace:*"
   },
   "devDependencies": {

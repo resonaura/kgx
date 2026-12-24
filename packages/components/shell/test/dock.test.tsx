@@ -98,6 +98,19 @@ describe('Dock', () => {
     expect(reorder).not.toHaveBeenCalled();
   });
 
+  it('lays tiles out large only while the pointer is over it, so that none is scaled at rest', () => {
+    shown = screen(<Dock items={ITEMS} magnification={1.5} onActivate={vi.fn()} />);
+    const mail = shown.named('Mail, 120');
+    const widths = () =>
+      [mail, ...mail.querySelectorAll('*')].map((el) =>
+        el instanceof HTMLElement ? el.style.width : '',
+      );
+    expect(widths()).toContain('48px');
+    expect(widths()).not.toContain('72px');
+    shown.pointer(mail, 'pointermove', middle(1), 40);
+    expect(widths()).toContain('72px');
+  });
+
   it('names the tile under the pointer and opens its menu', () => {
     const quit = vi.fn();
     shown = screen(

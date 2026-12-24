@@ -1,6 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-export { AppIcon, type ShellIcon } from './parts.js';
+export { DOCK_STRENGTH, dockGlass, useDockGlass } from './glass.js';
+export { AppIcon, focusNode, type IconPicture, type ShellIcon } from './parts.js';
+export {
+  ClockHands,
+  turnOf,
+  wallTime,
+  type ClockHand,
+  type ClockHandsProps,
+} from './clock/hands.js';
 export { Dock, type DockProps } from './dock/dock.js';
 export { DOCK } from './dock/geometry.js';
 export type { DockItem } from './dock/tile.js';
@@ -56,5 +64,12 @@ export { Switcher, type SwitcherItem, type SwitcherProps, switchTo } from './ove
 export { switcherSizes } from './overlay/sizes.js';
 export { LevelDisplay, type LevelDisplayProps } from './overlay/level.js';
 export * from './overlay/notifications.js';
-export * from './frame/geometry.js';
-export { FRAME, WindowFrame, type WindowFrameProps } from './frame/frame.js';
+export {
+  FRAME,
+  type FrameDrag,
+  type FrameResize,
+  type GesturePhase,
+  WindowFrame,
+  type WindowFrameProps,
+} from './frame/frame.js';
+export { type Layout, LayoutMenu, type LayoutMenuProps } from './frame/layouts.js';

@@ -1,13 +1,34 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, insets, mixColor, px, rgba, type ColorValue } from '@kgx/ir';
+import {
+  colorToken,
+  corners,
+  insets,
+  mixColor,
+  px,
+  rgba,
+  type ColorValue,
+  LIQUID_GLASS_RECIPES,
+  LiquidGlassMaterial,
+  SolidMaterial,
+  superellipseToContinuousRadiusRatio,
+} from '@kgx/ir';
 import { UNIFIED_ICON_SQUIRCLE_PATH } from '@kgx/icons';
 import { resolveColorToCss } from '@kgx/host';
-import { Box, Image, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
+import { Box, GlassRim, Image, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
+
+/** A picture with what a picture cannot do: the glass below it, and what moves above it. */
+export interface IconPicture {
+  readonly src: string;
+  /** Its ground lets through what is behind: the glass of KGX lies there. */
+  readonly glass?: boolean;
+  /** Such as the hands of a clock or the date of today, for an icon of this many points. */
+  readonly live?: (size: number) => React.ReactElement;
+}
 
 /** A picture's address (a finished icon, such as one of `@kgx/icons`), or something drawn. */
-export type ShellIcon = string | React.ReactElement;
+export type ShellIcon = string | IconPicture | React.ReactElement;
 
 const HUES = ['hueBlue', 'hueTeal', 'hueGreen', 'hueOrange', 'hueRose', 'hueViolet'] as const;
 
@@ -52,6 +73,52 @@ function LetterTile({ name, size }: { readonly name: string; readonly size: numb
   );
 }
 
+const GLASS = LIQUID_GLASS_RECIPES.appIcons;
+
+/**
+ * The radius of the plate of an icon this large, for `corners` of a superellipse: that curve needs
+ * a larger one than the continuous corner of the icon to lie on it.
+ */
+export const iconCorner = (size: number): number =>
+  (size * ICON_TILE.part * ICON_TILE.radius) / superellipseToContinuousRadiusRatio();
+
+/** The glass of one icon. It bends what is behind the icon, wherever that lies. */
+function IconGlass({ size }: { readonly size: number }) {
+  const { theme, viewport } = useKgxUi();
+  const { reducedTransparency } = viewport;
+  const material = React.useMemo(
+    () =>
+      reducedTransparency
+        ? new SolidMaterial(theme.color('surfaceElevated'))
+        : new LiquidGlassMaterial({
+            blurRadius: GLASS.maxBlurRadius ?? GLASS.blurRadius,
+            refractionStrength: GLASS.refractionStrength,
+            chromaticDispersion: GLASS.dispersion,
+            saturation: GLASS.saturation,
+            ior: GLASS.ior,
+            bevelWidth: Math.max(4, Math.min(28, size * 0.17)),
+            tintColor: theme.color('glassClear'),
+            tintOpacity: 0.06,
+            rimPreset: 'none',
+          }),
+    [theme, reducedTransparency, size],
+  );
+  const edge = (size * (1 - ICON_TILE.part)) / 2;
+  const radius = iconCorner(size);
+  return (
+    <Box
+      dataKind="icon-glass"
+      style={{
+        layout: { position: 'absolute', inset: insets(edge) },
+        corners: corners(radius, 'superellipse', 1.4),
+        material,
+      }}
+    >
+      <GlassRim preset="control" continuous radiusPx={radius} opacity={0.9} />
+    </Box>
+  );
+}
+
 /** The icon of a program, or its first letter on a coloured tile while there is none. */
 export function AppIcon({
   icon,
@@ -64,6 +131,25 @@ export function AppIcon({
   readonly size: number;
   readonly opacity?: number;
 }): React.ReactElement {
+  if (icon !== undefined && typeof icon !== 'string' && !React.isValidElement(icon)) {
+    const { src, glass = false, live } = icon;
+    return (
+      <Box
+        ariaHidden
+        style={{
+          layout: { position: 'relative', width: px(size), height: px(size), flexShrink: 0 },
+          pointerEvents: 'none',
+          ...(opacity === undefined ? {} : { opacity }),
+        }}
+      >
+        {glass && <IconGlass size={size} />}
+        <Box style={{ layout: { position: 'absolute', inset: insets(0) } }}>
+          <AppIcon icon={src} name={name} size={size} />
+        </Box>
+        {live?.(size)}
+      </Box>
+    );
+  }
   if (typeof icon === 'string') {
     return (
       <Image

@@ -5,18 +5,13 @@ import * as React from 'react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  LayoutMenu,
   LevelDisplay,
-  moveFrame,
   NotificationBanners,
   NotificationCenter,
-  resizeFrame,
-  snapZone,
   Switcher,
   switchTo,
-  unsnapFrame,
   WindowFrame,
-  zoneFrame,
-  type FrameRect,
   type ShellNotification,
 } from '../src/index.js';
 import { screen, type Screen } from './fixtures/screen.js';
@@ -150,47 +145,20 @@ describe('LevelDisplay', () => {
   });
 });
 
-const AREA: FrameRect = { x: 0, y: 30, width: 1200, height: 700 };
-const RECT: FrameRect = { x: 100, y: 100, width: 600, height: 400 };
+const RECT = { x: 100, y: 100, width: 600, height: 400 };
 
 describe('the frame of a window', () => {
-  it('keeps the opposite side when it is resized, and its smallest size', () => {
-    const limits = { minWidth: 200, minHeight: 100 };
-    expect(resizeFrame(RECT, 'se', 50, -20, limits)).toEqual({ ...RECT, width: 650, height: 380 });
-    expect(resizeFrame(RECT, 'nw', 900, 900, limits)).toEqual({
-      x: 500,
-      y: 400,
-      width: 200,
-      height: 100,
-    });
-    expect(resizeFrame(RECT, 'n', 0, -500, limits, AREA)).toEqual({ ...RECT, y: 30, height: 470 });
-  });
-
-  it('cannot be lost off the screen', () => {
-    expect(moveFrame(RECT, -5000, -5000, AREA)).toMatchObject({ x: 80 - 600, y: 30 });
-    expect(moveFrame(RECT, 5000, 5000, AREA)).toMatchObject({ x: 1120, y: 700 });
-  });
-
-  it('snaps to halves, quarters and the whole area', () => {
-    expect(snapZone(0, 400, AREA)).toBe('left');
-    expect(snapZone(1199, 60, AREA)).toBe('top-right');
-    expect(snapZone(600, 31, AREA)).toBe('full');
-    expect(snapZone(600, 400, AREA)).toBeNull();
-    expect(zoneFrame('bottom-right', AREA)).toEqual({ x: 600, y: 380, width: 600, height: 350 });
-    expect(unsnapFrame(AREA, RECT, { x: 900, y: 40 })).toMatchObject({ x: 450, width: 600 });
-  });
-
-  it('moves by its title, resizes by an edge and tells the shell where it was let go', () => {
-    const log = { rect: vi.fn(), snap: vi.fn(), focus: vi.fn(), close: vi.fn() };
+  it('tells how it is moved by its title and resized by an edge', () => {
+    const log = { drag: vi.fn(), resize: vi.fn(), focus: vi.fn(), close: vi.fn(), twice: vi.fn() };
     shown = screen(
       <WindowFrame
         title="Letter"
         rect={RECT}
-        area={AREA}
         active
         onFocus={log.focus}
-        onRectChange={log.rect}
-        onSnap={log.snap}
+        onDrag={log.drag}
+        onResize={log.resize}
+        onTitleDoublePress={log.twice}
         onClose={log.close}
       >
         text
@@ -199,21 +167,58 @@ describe('the frame of a window', () => {
     const title = shown.all('[data-kgx-kind="window-frame"] [data-kgx-kind="row"]')[0];
     const east = shown.all('[data-edge="e"]')[0];
     if (!title || !east) throw new Error('no frame');
-    shown.pointer(title, 'pointerdown', 300, 110, { button: 0, buttons: 1 });
-    shown.pointer(title, 'pointermove', 340, 130, { buttons: 1 });
-    expect(log.rect).toHaveBeenLastCalledWith({ ...RECT, x: 140, y: 120 });
-    shown.pointer(title, 'pointermove', 0, 400, { buttons: 1 });
-    shown.pointer(title, 'pointerup', 0, 400);
-    expect(log.snap.mock.calls).toEqual([
-      ['left', false],
-      ['left', true],
+    // The test's host has all boxes at 0, 0, so the corner of the window is there in its points.
+    shown.pointer(title, 'pointerdown', 200, 10, { button: 0, buttons: 1 });
+    shown.pointer(title, 'pointermove', 201, 10, { buttons: 1 });
+    expect(log.drag).not.toHaveBeenCalled();
+    shown.pointer(title, 'pointermove', 240, 30, { buttons: 1, altKey: true });
+    shown.pointer(title, 'pointerup', 260, 30);
+    const from = { x: 300, y: 110 };
+    expect(log.drag.mock.calls.map(([drag]) => drag)).toMatchObject([
+      { phase: 'start', from, alt: true },
+      { phase: 'move', from, to: { x: 340, y: 130 } },
+      { phase: 'end', from, to: { x: 360, y: 130 }, alt: false },
     ]);
     shown.pointer(east, 'pointerdown', 700, 300, { button: 0, buttons: 1 });
     shown.pointer(east, 'pointermove', 730, 300, { buttons: 1 });
-    expect(log.rect).toHaveBeenLastCalledWith({ ...RECT, width: 630 });
-    shown.pointer(east, 'pointerup', 730, 300);
+    expect(log.resize).toHaveBeenLastCalledWith(
+      expect.objectContaining({ phase: 'move', edge: 'e', dx: 30, dy: 0 }),
+    );
+    shown.pointer(east, 'pointercancel', 730, 300);
+    expect(log.resize).toHaveBeenLastCalledWith(expect.objectContaining({ phase: 'cancel' }));
     expect(log.focus).toHaveBeenCalled();
+
+    for (let press = 0; press < 2; press += 1) {
+      shown.pointer(title, 'pointerdown', 200, 10, { button: 0, buttons: 1 });
+      shown.pointer(title, 'pointerup', 200, 10);
+    }
+    expect(log.twice).toHaveBeenCalledOnce();
     shown.click(shown.named(/close/i));
     expect(log.close).toHaveBeenCalledOnce();
+  });
+
+  it('has no title, edges or buttons in full screen', () => {
+    shown = screen(
+      <WindowFrame title="Letter" rect={RECT} active full onFocus={vi.fn()} onResize={vi.fn()} />,
+    );
+    expect(shown.all('[data-edge]')).toHaveLength(0);
+    expect(shown.all('[data-kgx-kind="window-title"]')).toHaveLength(0);
+    expect(shown.named('Letter')).toBeTruthy();
+  });
+
+  it('offers its layouts by picture, name and shortcut', () => {
+    const choose = vi.fn();
+    shown = screen(
+      <LayoutMenu
+        disabled={['split-left']}
+        shortcuts={{ left: 'Ctrl Super ←' }}
+        onChoose={choose}
+      />,
+    );
+    shown.click(shown.named(/^Left$/, 'button'));
+    expect(choose).toHaveBeenCalledWith('left');
+    shown.click(shown.named('Left & Quarters', 'button'));
+    expect(choose).toHaveBeenLastCalledWith('left-quarters');
+    expect(shown.named('Split View, Left', 'button').hasAttribute('disabled')).toBe(true);
   });
 });

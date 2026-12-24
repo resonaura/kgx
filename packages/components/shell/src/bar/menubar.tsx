@@ -49,7 +49,7 @@ export interface MenuBarProps {
   readonly open: string | null;
   readonly onOpenChange: (id: string | null) => void;
   /** A bar without a surface lies on the wallpaper; one with it covers a window. */
-  readonly surface?: 'none' | 'glass';
+  readonly surface?: 'none' | 'glass' | 'solid';
   readonly 'aria-label'?: string;
   readonly style?: UiStyleSpec;
 }
@@ -198,6 +198,16 @@ export function MenuBar({
         },
       }}
     >
+      {surface === 'solid' && (
+        <Box
+          ariaHidden
+          style={{
+            layout: { position: 'absolute', inset: insets(0) },
+            material: new SolidMaterial(colorToken('surfaceSecondary')),
+            pointerEvents: 'none',
+          }}
+        />
+      )}
       {surface === 'glass' && (
         <Glass
           ariaHidden
@@ -272,22 +282,25 @@ export function clockLabel(
   return `${day.replaceAll(',', '')}  ${time}`;
 }
 
-/** The time, told again at the turn of each minute rather than polled. */
+const LOOK_MS = 1000;
+
+/**
+ * The time, told again at the turn of each minute or second. It looks at the clock once a second,
+ * because the time may also change by a jump: after sleep, or when the person sets it.
+ */
 export function useClock(seconds = false): Date {
   const [now, setNow] = React.useState(() => new Date());
   React.useEffect(() => {
+    const unit = seconds ? 1000 : 60_000;
     let timer: ReturnType<typeof setTimeout>;
-    const wait = (): void => {
-      const unit = seconds ? 1000 : 60_000;
-      timer = setTimeout(
-        () => {
-          setNow(new Date());
-          wait();
-        },
-        unit - (Date.now() % unit) + 5,
+    const look = (): void => {
+      const time = Date.now();
+      setNow((before) =>
+        Math.floor(before.getTime() / unit) === Math.floor(time / unit) ? before : new Date(time),
       );
+      timer = setTimeout(look, LOOK_MS - (time % LOOK_MS) + 5);
     };
-    wait();
+    look();
     return () => clearTimeout(timer);
   }, [seconds]);
   return now;
