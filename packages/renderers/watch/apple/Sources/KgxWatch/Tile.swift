@@ -75,10 +75,8 @@ public struct WatchTile: View {
         .foregroundStyle(on && !ambient ? theme.accent : theme.textSecondary)
         .frame(width: WatchSize.icon + 4)
       VStack(alignment: .leading, spacing: 1) {
-        Text(title)
-          .font(.system(size: WatchSize.text, weight: .semibold))
+        TileTitle(title)
           .foregroundStyle(theme.textPrimary)
-          .lineLimit(2)
         if let note {
           Label(note.text, systemImage: note.symbol)
             .labelStyle(.titleAndIcon)
@@ -94,9 +92,42 @@ public struct WatchTile: View {
       }
       Spacer(minLength: 0)
     }
-    .padding(.horizontal, WatchSize.inset)
+    .padding(.leading, WatchSize.inset)
+    // The arrow has room of its own around it.
+    .padding(.trailing, more == nil ? WatchSize.inset : 0)
     .padding(.vertical, 6)
     .contentShape(Rectangle())
     .opacity(ready ? 1 : 0.6)
+  }
+}
+
+/// A name on one or two lines. SwiftUI breaks a word that is wider than the line in the middle, so
+/// the type gets a little smaller for a long word on a small watch.
+private struct TileTitle: View {
+  private let title: String
+  private let longest: String
+
+  init(_ title: String) {
+    self.title = title
+    let words: [Substring] = title.split(separator: " ")
+    longest = String(words.max { $0.count < $1.count } ?? "")
+  }
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      line(WatchSize.text)
+      line(WatchSize.text * 0.88)
+      line(WatchSize.text * 0.76)
+    }
+  }
+
+  /// It asks for the width of the longest word, and takes all that there is.
+  private func line(_ size: CGFloat) -> some View {
+    ZStack(alignment: .leading) {
+      Text(longest).lineLimit(1).hidden()
+      Text(title).lineLimit(2)
+        .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+    .font(.system(size: size, weight: .semibold))
   }
 }
