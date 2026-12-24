@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0.
 import { afterEach, beforeEach, expect, it } from "vitest"
-import { createTestRoot, hasNativeTestRenderer, type TestRoot } from "../testing.js"
+import { createTestRoot, hasNativeTestRenderer, type TestRoot } from "../../testing.js"
 
 let root: TestRoot
 const frames = () => root.renderer.getPerfMetrics().drawCount
