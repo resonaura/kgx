@@ -13,7 +13,7 @@ use super::atlas::AtlasPage;
 use super::color::{
     blend_bgra_over, blend_bgra_u8, blend_subpixel_u8, div255_round, hsla_to_rgba, u8_from_norm,
 };
-use super::primitives::ClipRect;
+use super::clip::{Band, ClipRect};
 use super::sdf::{QuadCornerShapes, rounded_rect_interior_span, rounded_rect_sdf_prepared};
 
 #[inline]
@@ -41,7 +41,7 @@ fn invert_matrix(m: TransformationMatrix) -> Option<([[f32; 2]; 2], [f32; 2])> {
 }
 
 #[inline]
-fn transformed_bounds(
+pub(crate) fn transformed_bounds(
     x0: f32,
     y0: f32,
     w: f32,
@@ -70,10 +70,7 @@ fn transformed_bounds(
 pub(crate) fn rasterize_monochrome_sprite(
     sprite: &MonochromeSprite,
     page: &AtlasPage,
-    fb: &mut [u8],
-    fb_w: i32,
-    band_y0: i32,
-    band_y1: i32,
+    band: &mut Band<'_>,
 ) {
     if sprite.color.is_transparent() {
         return;
@@ -88,10 +85,10 @@ pub(crate) fn rasterize_monochrome_sprite(
     let is_unit = sprite.transformation == TransformationMatrix::unit();
     let (min_x, min_y, max_x, max_y) = transformed_bounds(bx, by, bw, bh, sprite.transformation);
     let mask = &sprite.content_mask.bounds;
-    let x0 = (min_x.max(mask.origin.x.0).floor() as i32).max(0);
-    let y0 = (min_y.max(mask.origin.y.0).floor() as i32).max(band_y0);
-    let x1 = (max_x.min(mask.origin.x.0 + mask.size.width.0).ceil() as i32).min(fb_w);
-    let y1 = (max_y.min(mask.origin.y.0 + mask.size.height.0).ceil() as i32).min(band_y1);
+    let x0 = (min_x.max(mask.origin.x.0).floor() as i32).max(band.clip.x0);
+    let y0 = (min_y.max(mask.origin.y.0).floor() as i32).max(band.clip.y0);
+    let x1 = (max_x.min(mask.origin.x.0 + mask.size.width.0).ceil() as i32).min(band.clip.x1);
+    let y1 = (max_y.min(mask.origin.y.0 + mask.size.height.0).ceil() as i32).min(band.clip.y1);
     if x0 >= x1 || y0 >= y1 {
         return;
     }
@@ -111,7 +108,6 @@ pub(crate) fn rasterize_monochrome_sprite(
     let th_i = sprite.tile.bounds.size.height.0;
     let pw = page.width as usize;
     let ph = page.height as usize;
-    let stride = (fb_w as usize) * 4;
 
     // Pure-integer fast path for 1:1 axis-aligned glyphs (99.9% of UI text/icons):
     // zero floats, zero divisions, zero x87 fldcw stalls per pixel.
@@ -125,13 +121,12 @@ pub(crate) fn rasterize_monochrome_sprite(
         let oy = by.round() as i32;
         let gx0 = x0.max(ox);
         let gy0 = y0.max(oy);
-        let gx1 = x1.min(ox + tw_i).min(fb_w);
-        let gy1 = y1.min(oy + th_i).min(band_y1);
+        let gx1 = x1.min(ox + tw_i);
+        let gy1 = y1.min(oy + th_i);
         for y in gy0..gy1 {
             let sy = (ty0_i + (y - oy)).clamp(0, ph as i32 - 1) as usize;
             let src_row = &page.pixels[sy * pw..];
-            let row_off = ((y - band_y0) as usize) * stride;
-            let dst_row = &mut fb[row_off..row_off + stride];
+            let dst_row = band.row(y);
             let mut sx = (tx0_i + (gx0 - ox)).max(0) as usize;
             for x in gx0..gx1 {
                 let cov = src_row[sx.min(pw - 1)];
@@ -162,7 +157,7 @@ pub(crate) fn rasterize_monochrome_sprite(
 
     for y in y0..y1 {
         let py = y as f32 + 0.5;
-        let row_off = ((y - band_y0) as usize) * stride;
+        let row = band.row(y);
         for x in x0..x1 {
             let px = x as f32 + 0.5;
             let (lx, ly) = if is_unit {
@@ -187,7 +182,7 @@ pub(crate) fn rasterize_monochrome_sprite(
                 } else {
                     div255_round(cov as u32 * sa as u32)
                 };
-                let dst = &mut fb[row_off + (x as usize) * 4..row_off + (x as usize) * 4 + 4];
+                let dst = &mut row[(x as usize) * 4..(x as usize) * 4 + 4];
                 blend_bgra_u8(dst, sr, sg, sb, a);
             }
         }
@@ -197,10 +192,7 @@ pub(crate) fn rasterize_monochrome_sprite(
 pub(crate) fn rasterize_subpixel_sprite(
     sprite: &SubpixelSprite,
     page: &AtlasPage,
-    fb: &mut [u8],
-    fb_w: i32,
-    band_y0: i32,
-    band_y1: i32,
+    band: &mut Band<'_>,
 ) {
     if sprite.color.is_transparent() {
         return;
@@ -215,10 +207,10 @@ pub(crate) fn rasterize_subpixel_sprite(
     let is_unit = sprite.transformation == TransformationMatrix::unit();
     let (min_x, min_y, max_x, max_y) = transformed_bounds(bx, by, bw, bh, sprite.transformation);
     let mask = &sprite.content_mask.bounds;
-    let x0 = (min_x.max(mask.origin.x.0).floor() as i32).max(0);
-    let y0 = (min_y.max(mask.origin.y.0).floor() as i32).max(band_y0);
-    let x1 = (max_x.min(mask.origin.x.0 + mask.size.width.0).ceil() as i32).min(fb_w);
-    let y1 = (max_y.min(mask.origin.y.0 + mask.size.height.0).ceil() as i32).min(band_y1);
+    let x0 = (min_x.max(mask.origin.x.0).floor() as i32).max(band.clip.x0);
+    let y0 = (min_y.max(mask.origin.y.0).floor() as i32).max(band.clip.y0);
+    let x1 = (max_x.min(mask.origin.x.0 + mask.size.width.0).ceil() as i32).min(band.clip.x1);
+    let y1 = (max_y.min(mask.origin.y.0 + mask.size.height.0).ceil() as i32).min(band.clip.y1);
     if x0 >= x1 || y0 >= y1 {
         return;
     }
@@ -238,7 +230,6 @@ pub(crate) fn rasterize_subpixel_sprite(
     let th_i = sprite.tile.bounds.size.height.0;
     let pw = page.width as usize;
     let ph = page.height as usize;
-    let stride = (fb_w as usize) * 4;
 
     if is_unit
         && (bw - tw_i as f32).abs() < 0.01
@@ -250,12 +241,11 @@ pub(crate) fn rasterize_subpixel_sprite(
         let oy = by.round() as i32;
         let gx0 = x0.max(ox);
         let gy0 = y0.max(oy);
-        let gx1 = x1.min(ox + tw_i).min(fb_w);
-        let gy1 = y1.min(oy + th_i).min(band_y1);
+        let gx1 = x1.min(ox + tw_i);
+        let gy1 = y1.min(oy + th_i);
         for y in gy0..gy1 {
             let sy = (ty0_i + (y - oy)).clamp(0, ph as i32 - 1) as usize;
-            let row_off = ((y - band_y0) as usize) * stride;
-            let dst_row = &mut fb[row_off..row_off + stride];
+            let dst_row = band.row(y);
             let mut sx = (tx0_i + (gx0 - ox)).max(0) as usize;
             for x in gx0..gx1 {
                 let idx = (sy * pw + sx.min(pw - 1)) * 4;
@@ -284,7 +274,7 @@ pub(crate) fn rasterize_subpixel_sprite(
 
     for y in y0..y1 {
         let py = y as f32 + 0.5;
-        let row_off = ((y - band_y0) as usize) * stride;
+        let row = band.row(y);
         for x in x0..x1 {
             let px = x as f32 + 0.5;
             let (lx, ly) = if is_unit {
@@ -303,7 +293,7 @@ pub(crate) fn rasterize_subpixel_sprite(
             let sx = ((tx0 + u * tw) as usize).min(pw.saturating_sub(1));
             let sy = ((ty0 + v * th) as usize).min(ph.saturating_sub(1));
             let idx = (sy * pw + sx) * 4;
-            let dst = &mut fb[row_off + (x as usize) * 4..row_off + (x as usize) * 4 + 4];
+            let dst = &mut row[(x as usize) * 4..(x as usize) * 4 + 4];
             blend_subpixel_u8(
                 dst,
                 sr,
@@ -362,10 +352,7 @@ fn sample_bgra_bilinear(
 pub(crate) fn rasterize_polychrome_sprite(
     sprite: &PolychromeSprite,
     page: &AtlasPage,
-    fb: &mut [u8],
-    fb_w: i32,
-    band_y0: i32,
-    band_y1: i32,
+    band: &mut Band<'_>,
 ) {
     if sprite.opacity <= 0.001 {
         return;
@@ -373,9 +360,7 @@ pub(crate) fn rasterize_polychrome_sprite(
     let Some(clip) = ClipRect::from_bounds(
         &sprite.bounds,
         &sprite.content_mask.bounds,
-        fb_w,
-        band_y0,
-        band_y1,
+        band.clip,
     ) else {
         return;
     };
@@ -402,7 +387,6 @@ pub(crate) fn rasterize_polychrome_sprite(
     let grayscale = sprite.grayscale != PaddedBool32::from(false);
     let shapes = QuadCornerShapes::new(sprite.corner_radii, 0.0, hw, hh);
     let has_radii = !shapes.unrounded;
-    let stride = (fb_w as usize) * 4;
     let pw = page.width as usize;
     let op_u8 = u8_from_norm(sprite.opacity);
     let inv_bw = 1.0 / bw;
@@ -410,7 +394,7 @@ pub(crate) fn rasterize_polychrome_sprite(
 
     for y in clip.y0..clip.y1 {
         let py = y as f32 + 0.5;
-        let row_off = ((y - band_y0) as usize) * stride;
+        let row = band.row(y);
         let v = (py - by) * inv_bh;
         let (in_x0, in_x1) = if has_radii {
             rounded_rect_interior_span(py, cx, cy, hw, hh, shapes.max_extent, 0.501, clip.x0, clip.x1)
@@ -429,7 +413,7 @@ pub(crate) fn rasterize_polychrome_sprite(
                 continue;
             }
             let u = (px - bx) * inv_bw;
-            let dst = &mut fb[row_off + (x as usize) * 4..row_off + (x as usize) * 4 + 4];
+            let dst = &mut row[(x as usize) * 4..(x as usize) * 4 + 4];
             if nearest {
                 let sx = (tx0 + (u * tw as f32) as i32).clamp(tx0, max_tx) as usize;
                 let sy = (ty0 + (v * th as f32) as i32).clamp(ty0, max_ty) as usize;

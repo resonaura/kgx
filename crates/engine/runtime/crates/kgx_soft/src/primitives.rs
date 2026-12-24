@@ -7,8 +7,9 @@
 
 use kgx::{BorderStyle, Bounds, Path, Quad, ScaledPixels, Shadow, Underline};
 
+use super::clip::{Band, ClipRect};
 use super::color::{
-    PreparedBackground, blend_bgra_over, blend_bgra_u8, decode_background, div255_round,
+    BG_TAG_LINEAR_GRADIENT, BG_TAG_SOLID, PreparedBackground, blend_bgra_over, blend_bgra_u8, decode_background, div255_round,
     hsla_to_rgba, u8_from_norm,
 };
 use super::flush::fill_bgra_words;
@@ -17,48 +18,9 @@ use super::sdf::{
     rounded_rect_sdf_prepared, superellipse_sdf,
 };
 
-/// Intersected integer pixel rectangle `[x0, x1) x [y0, y1)` within a tile band.
-#[derive(Clone, Copy)]
-pub(crate) struct ClipRect {
-    pub(crate) x0: i32,
-    pub(crate) y0: i32,
-    pub(crate) x1: i32,
-    pub(crate) y1: i32,
-}
-
-impl ClipRect {
-    #[inline]
-    pub(crate) fn from_bounds(
-        prim: &Bounds<ScaledPixels>,
-        mask: &Bounds<ScaledPixels>,
-        fb_w: i32,
-        band_y0: i32,
-        band_y1: i32,
-    ) -> Option<Self> {
-        let x0 = prim.origin.x.0.max(mask.origin.x.0).floor() as i32;
-        let y0 = prim.origin.y.0.max(mask.origin.y.0).floor() as i32;
-        let x1 = (prim.origin.x.0 + prim.size.width.0)
-            .min(mask.origin.x.0 + mask.size.width.0)
-            .ceil() as i32;
-        let y1 = (prim.origin.y.0 + prim.size.height.0)
-            .min(mask.origin.y.0 + mask.size.height.0)
-            .ceil() as i32;
-
-        let x0 = x0.max(0);
-        let y0 = y0.max(band_y0);
-        let x1 = x1.min(fb_w);
-        let y1 = y1.min(band_y1);
-        if x0 >= x1 || y0 >= y1 {
-            None
-        } else {
-            Some(Self { x0, y0, x1, y1 })
-        }
-    }
-}
-
-pub(crate) fn rasterize_quad(quad: &Quad, fb: &mut [u8], fb_w: i32, band_y0: i32, band_y1: i32) {
+pub(crate) fn rasterize_quad(quad: &Quad, band: &mut Band<'_>) {
     let Some(clip) =
-        ClipRect::from_bounds(&quad.bounds, &quad.content_mask.bounds, fb_w, band_y0, band_y1)
+        ClipRect::from_bounds(&quad.bounds, &quad.content_mask.bounds, band.clip)
     else {
         return;
     };
@@ -101,7 +63,6 @@ pub(crate) fn rasterize_quad(quad: &Quad, fb: &mut [u8], fb_w: i32, band_y0: i32
     let shapes = QuadCornerShapes::new(quad.corner_radii, quad.corner_smoothing, half_w, half_h);
     let interior_margin = if has_border { max_bw + 0.501 } else { 0.501 };
     let dashed = quad.border_style == BorderStyle::Dashed;
-    let stride = (fb_w as usize) * 4;
 
     let blend_fill = |dst: &mut [u8], px: f32, py: f32, cov: f32| {
         if let Some(c) = solid_rgba8 {
@@ -205,8 +166,7 @@ pub(crate) fn rasterize_quad(quad: &Quad, fb: &mut [u8], fb_w: i32, band_y0: i32
 
     for y in clip.y0..clip.y1 {
         let py = y as f32 + 0.5;
-        let row_off = ((y - band_y0) as usize) * stride;
-        let row = &mut fb[row_off..row_off + stride];
+        let row = band.row(y);
         let (in_x0, in_x1) = rounded_rect_interior_span(
             py, cx, cy, half_w, half_h, shapes.max_extent, interior_margin, clip.x0, clip.x1,
         );
@@ -237,10 +197,7 @@ pub(crate) fn rasterize_quad(quad: &Quad, fb: &mut [u8], fb_w: i32, band_y0: i32
 /// Analytical blurred rounded-box shadow (drop `inset == 0` and inset `inset == 1`).
 pub(crate) fn rasterize_shadow(
     shadow: &Shadow,
-    fb: &mut [u8],
-    fb_w: i32,
-    band_y0: i32,
-    band_y1: i32,
+    band: &mut Band<'_>,
 ) {
     if shadow.color.is_transparent() {
         return;
@@ -258,7 +215,7 @@ pub(crate) fn rasterize_shadow(
         ),
     };
     let Some(clip) =
-        ClipRect::from_bounds(&expanded, &shadow.content_mask.bounds, fb_w, band_y0, band_y1)
+        ClipRect::from_bounds(&expanded, &shadow.content_mask.bounds, band.clip)
     else {
         return;
     };
@@ -296,11 +253,10 @@ pub(crate) fn rasterize_shadow(
         && shadow.corner_radii == shadow.element_corner_radii;
     let inv_sqrt2_sigma = 1.0 / (std::f32::consts::SQRT_2 * sigma);
     let cutoff = sigma * 3.2;
-    let stride = (fb_w as usize) * 4;
 
     for y in clip.y0..clip.y1 {
         let py = y as f32 + 0.5;
-        let row_off = ((y - band_y0) as usize) * stride;
+        let row = band.row(y);
         let (skip_x0, skip_x1) = if shadow.inset == 0 && has_elem {
             rounded_rect_interior_span(
                 py, ecx, ecy, ehw, ehh, elem_shapes.max_extent, 0.501, clip.x0, clip.x1,
@@ -339,7 +295,7 @@ pub(crate) fn rasterize_shadow(
             }
             if alpha > 0.002 {
                 let a = div255_round(sa as u32 * u8_from_norm(alpha) as u32);
-                let dst = &mut fb[row_off + (x as usize) * 4..row_off + (x as usize) * 4 + 4];
+                let dst = &mut row[(x as usize) * 4..(x as usize) * 4 + 4];
                 blend_bgra_u8(dst, sr, sg, sb, a);
             }
             x += 1;
@@ -349,10 +305,7 @@ pub(crate) fn rasterize_shadow(
 
 pub(crate) fn rasterize_underline(
     underline: &Underline,
-    fb: &mut [u8],
-    fb_w: i32,
-    band_y0: i32,
-    band_y1: i32,
+    band: &mut Band<'_>,
 ) {
     if underline.color.is_transparent() {
         return;
@@ -360,9 +313,7 @@ pub(crate) fn rasterize_underline(
     let Some(clip) = ClipRect::from_bounds(
         &underline.bounds,
         &underline.content_mask.bounds,
-        fb_w,
-        band_y0,
-        band_y1,
+        band.clip,
     ) else {
         return;
     };
@@ -376,17 +327,16 @@ pub(crate) fn rasterize_underline(
     let h = underline.bounds.size.height.0.max(1.0);
     let half_thick = (underline.thickness.0.max(1.0)) * 0.5;
     let is_wavy = underline.wavy != kgx::PaddedBool32::from(false);
-    let stride = (fb_w as usize) * 4;
 
     for y in clip.y0..clip.y1 {
         let py = y as f32 + 0.5;
-        let row_off = ((y - band_y0) as usize) * stride;
+        let row = band.row(y);
         if !is_wavy {
             let cy = y0 + h * 0.5;
             let cov = (0.5 - ((py - cy).abs() - half_thick)).clamp(0.0, 1.0);
             if cov > 0.001 {
                 let a = div255_round(sa as u32 * u8_from_norm(cov) as u32);
-                let row = &mut fb[row_off + (clip.x0 as usize) * 4..row_off + (clip.x1 as usize) * 4];
+                let row = &mut row[(clip.x0 as usize) * 4..(clip.x1 as usize) * 4];
                 for dst in row.chunks_exact_mut(4) {
                     blend_bgra_u8(dst, sr, sg, sb, a);
                 }
@@ -400,7 +350,7 @@ pub(crate) fn rasterize_underline(
             let cov = (0.5 - d).clamp(0.0, 1.0);
             if cov > 0.001 {
                 let a = div255_round(sa as u32 * u8_from_norm(cov) as u32);
-                let dst = &mut fb[row_off + (x as usize) * 4..row_off + (x as usize) * 4 + 4];
+                let dst = &mut row[(x as usize) * 4..(x as usize) * 4 + 4];
                 blend_bgra_u8(dst, sr, sg, sb, a);
             }
         }
@@ -411,16 +361,13 @@ pub(crate) fn rasterize_underline(
 /// coverage and Loop-Blinn quadratic Bezier evaluation (`s*s - t <= 0`).
 pub(crate) fn rasterize_path(
     path: &Path<ScaledPixels>,
-    fb: &mut [u8],
-    fb_w: i32,
-    band_y0: i32,
-    band_y1: i32,
+    band: &mut Band<'_>,
 ) {
     if path.color.is_transparent() || path.vertices.len() < 3 {
         return;
     }
     let Some(clip) =
-        ClipRect::from_bounds(&path.bounds, &path.content_mask.bounds, fb_w, band_y0, band_y1)
+        ClipRect::from_bounds(&path.bounds, &path.content_mask.bounds, band.clip)
     else {
         return;
     };
@@ -440,7 +387,6 @@ pub(crate) fn rasterize_path(
         ]),
         _ => None,
     };
-    let stride = (fb_w as usize) * 4;
 
     for tri in path.vertices.chunks_exact(3) {
         let p0 = tri[0].xy_position;
@@ -466,7 +412,7 @@ pub(crate) fn rasterize_path(
 
         for y in min_y..max_y {
             let py = y as f32 + 0.5;
-            let row_off = ((y - band_y0) as usize) * stride;
+            let row = band.row(y);
             for x in min_x..max_x {
                 let px = x as f32 + 0.5;
                 let w0 =
@@ -482,7 +428,7 @@ pub(crate) fn rasterize_path(
                 if st_x * st_x - st_y > 0.0 {
                     continue;
                 }
-                let dst = &mut fb[row_off + (x as usize) * 4..row_off + (x as usize) * 4 + 4];
+                let dst = &mut row[(x as usize) * 4..(x as usize) * 4 + 4];
                 if let Some(c) = solid_u8 {
                     blend_bgra_u8(dst, c[0], c[1], c[2], c[3]);
                 } else {
@@ -492,4 +438,36 @@ pub(crate) fn rasterize_path(
             }
         }
     }
+}
+
+/// The pixels in which nothing under `quad` shows: inside its corners and its border.
+pub(crate) fn opaque_area(quad: &Quad) -> Option<ClipRect> {
+    let raw = decode_background(quad.background);
+    let opaque = match raw.tag {
+        BG_TAG_SOLID => u8_from_norm(raw.solid.a) == 255,
+        BG_TAG_LINEAR_GRADIENT => raw.colors.iter().all(|stop| u8_from_norm(stop.color.a) == 255),
+        _ => false,
+    };
+    if !opaque {
+        return None;
+    }
+    let (half_w, half_h) = (quad.bounds.size.width.0 * 0.5, quad.bounds.size.height.0 * 0.5);
+    let shapes = QuadCornerShapes::new(quad.corner_radii, quad.corner_smoothing, half_w, half_h);
+    let bounds = quad.bounds.intersect(&quad.content_mask.bounds);
+    let inset = shapes.max_extent;
+    // The mask cuts whole pixels, the corners only count where the quad itself has them.
+    let inner = ClipRect {
+        x0: (quad.bounds.origin.x.0 + inset).ceil() as i32,
+        y0: quad.bounds.origin.y.0.ceil() as i32,
+        x1: (quad.bounds.origin.x.0 + quad.bounds.size.width.0 - inset).floor() as i32,
+        y1: (quad.bounds.origin.y.0 + quad.bounds.size.height.0).floor() as i32,
+    };
+    let upright = ClipRect {
+        x0: quad.bounds.origin.x.0.ceil() as i32,
+        y0: (quad.bounds.origin.y.0 + inset).ceil() as i32,
+        x1: (quad.bounds.origin.x.0 + quad.bounds.size.width.0).floor() as i32,
+        y1: (quad.bounds.origin.y.0 + quad.bounds.size.height.0 - inset).floor() as i32,
+    };
+    let larger = if inner.area() > upright.area() { inner } else { upright };
+    larger.intersect(ClipRect::around(&bounds))
 }

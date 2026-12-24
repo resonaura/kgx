@@ -140,10 +140,6 @@ impl SoftwareAtlasState {
             .unwrap_or(0)
     }
 
-    pub(crate) fn mutation_generation(&self) -> u64 {
-        self.next_generation
-    }
-
     fn bump_tile_generation(&mut self, tile: &AtlasTile) {
         let generation = self.next_generation;
         self.next_generation = self.next_generation.wrapping_add(1).max(1);

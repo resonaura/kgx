@@ -14,13 +14,13 @@ use kgx::{
 use super::SoftwareRenderer;
 
 const LIQUID_GLASS_WGSL: &str =
-    include_str!("../../../../../../../../packages/graphics/shaders/src/wgsl/liquid-glass.wgsl");
+    include_str!("../../../../../../packages/graphics/shaders/src/wgsl/liquid-glass.wgsl");
 const GRADIENT_WGSL: &str =
-    include_str!("../../../../../../packages/native/src/shaders/gradient.wgsl");
+    include_str!("../../../../packages/native/src/shaders/gradient.wgsl");
 const GLASS_RIM_WGSL: &str =
-    include_str!("../../../../../../../../packages/graphics/shaders/src/wgsl/glass-rim.wgsl");
+    include_str!("../../../../../../packages/graphics/shaders/src/wgsl/glass-rim.wgsl");
 const PROGRESSIVE_BLUR_WGSL: &str =
-    include_str!("../../../../../../../../packages/graphics/shaders/src/wgsl/progressive-blur.wgsl");
+    include_str!("../../../../../../packages/graphics/shaders/src/wgsl/progressive-blur.wgsl");
 
 fn full_mask(w: f32, h: f32) -> ContentMask<ScaledPixels> {
     ContentMask {

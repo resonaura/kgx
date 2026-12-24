@@ -298,7 +298,7 @@ impl<E: IntoElement + 'static> Element for SpringAnimationElement<E> {
 
             let done = match self.playback {
                 SpringPlayback::Running => {
-                    if cx.reduce_motion() {
+                    if window.reduces_motion(cx) {
                         state.spring = SpringState {
                             position: state.target,
                             velocity: 0.0,
@@ -404,7 +404,7 @@ impl<E: IntoElement + 'static> Element for AnimationElement<E> {
                 animation_ix: 0,
                 delayed_frame_pending: Rc::new(Cell::new(false)),
             });
-            let (animation_ix, delta, done) = if cx.reduce_motion() {
+            let (animation_ix, delta, done) = if window.reduces_motion(cx) {
                 let animation_ix = self.animations.len() - 1;
                 let delta = if self.animations[animation_ix].oneshot {
                     1.0

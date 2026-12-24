@@ -13,6 +13,8 @@
 //! cube in slots `10..226` (216 colors, levels `[0, 51, 102, 153, 204, 255]`) plus 20 smooth
 //! neutral grayscale ramps in slots `226..246`.
 
+use super::DirtyRect;
+
 /// First index of the 6x6x6 halftone RGB cube inside the 256-entry Win95 logical palette.
 pub const CUBE_BASE_INDEX: u8 = 10;
 
@@ -136,6 +138,19 @@ pub fn dither_bgra_to_pal8(
     dst: &mut [u8],
     dst_stride: usize,
 ) {
+    let all = DirtyRect { x: 0, y: 0, width, height };
+    dither_part_to_pal8(bgra, width, height, all, dst, dst_stride);
+}
+
+/// Like [`dither_bgra_to_pal8`], for `part` of the frame only.
+pub fn dither_part_to_pal8(
+    bgra: &[u8],
+    width: u32,
+    height: u32,
+    part: DirtyRect,
+    dst: &mut [u8],
+    dst_stride: usize,
+) {
     let w = width as usize;
     let h = height as usize;
     let src_stride = w * 4;
@@ -143,12 +158,13 @@ pub fn dither_bgra_to_pal8(
         return;
     }
 
-    for y in 0..h {
+    let columns = (part.x as usize).min(w)..((part.x + part.width) as usize).min(w);
+    for y in part.y as usize..((part.y + part.height) as usize).min(h) {
         let src_row = &bgra[y * src_stride..(y + 1) * src_stride];
         let dst_row = &mut dst[y * dst_stride..y * dst_stride + w];
         let bayer_row = &BAYER_4X4_OFFSET[y & 3];
 
-        for x in 0..w {
+        for x in columns.clone() {
             let si = x * 4;
             let b = src_row[si];
             let g = src_row[si + 1];

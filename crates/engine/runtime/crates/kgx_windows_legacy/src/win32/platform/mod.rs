@@ -21,7 +21,7 @@ use kgx_cosmic_text::LegacyFontOptions;
 use parking_lot::RwLock;
 use smallvec::SmallVec;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-use windows::Win32::Graphics::Gdi::{RDW_INVALIDATE, RedrawWindow};
+use windows::Win32::Graphics::Gdi::{RDW_INTERNALPAINT, RedrawWindow};
 #[cfg(not(feature = "target-win95"))]
 use windows::Win32::System::Ole::{OleInitialize, OleUninitialize};
 use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
@@ -232,8 +232,10 @@ impl LegacyWindowsPlatform {
                         break;
                     };
                     for hwnd in all_windows.read().iter() {
+                        // Asks for a frame without calling the whole window lost.
                         unsafe {
-                            let _ = RedrawWindow(Some(hwnd.as_raw()), None, None, RDW_INVALIDATE);
+                            let _ =
+                                RedrawWindow(Some(hwnd.as_raw()), None, None, RDW_INTERNALPAINT);
                         }
                     }
                 }

@@ -7,8 +7,8 @@
 
 #[cfg(any(all(feature = "d3d9", not(feature = "target-win95")), test))]
 pub(crate) mod d3d9;
-pub(crate) mod shaders;
-pub mod soft;
+#[cfg(target_os = "windows")]
+pub mod gdi;
 
 use std::sync::Arc;
 
@@ -106,7 +106,7 @@ pub trait LegacyRenderer {
 pub enum WindowRenderer {
     #[cfg(all(feature = "d3d9", not(feature = "target-win95")))]
     D3d9(d3d9::draw::D3d9Renderer),
-    SoftGdi(soft::gdi::SoftGdiRenderer),
+    SoftGdi(gdi::SoftGdiRenderer),
 }
 
 #[cfg(target_os = "windows")]
@@ -123,7 +123,7 @@ impl WindowRenderer {
             }
         }
         let _ = (caps, width, height);
-        Self::SoftGdi(soft::gdi::SoftGdiRenderer::new(hwnd))
+        Self::SoftGdi(gdi::SoftGdiRenderer::new(hwnd))
     }
 
     pub fn draw_and_present(

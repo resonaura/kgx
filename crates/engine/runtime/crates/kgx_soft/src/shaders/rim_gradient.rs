@@ -10,8 +10,8 @@
 
 use kgx::ShaderQuad;
 
-use crate::renderer::shaders::{GlassRimMotion, gradient_radii};
-use crate::renderer::soft::color::{oklab_to_srgb, srgb_to_oklab};
+use crate::program::{GlassRimMotion, gradient_radii};
+use crate::color::{oklab_to_srgb, srgb_to_oklab};
 
 use super::{
     apply_saturation, dither_rgb, fract, haus_glass_rim, haus_glass_rim_composite,
