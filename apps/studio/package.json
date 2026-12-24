@@ -20,6 +20,8 @@
     "@kgx/renderer-canvas": "workspace:*",
     "@kgx/renderer-native": "workspace:*",
     "@kgx/shell": "workspace:*",
+    "@kgx/spaces": "workspace:*",
+    "@kgx/desktop": "workspace:*",
     "@kgx/theme": "workspace:*",
     "@kgx/theme-acryl": "workspace:*",
     "@kgx/theme-aero": "workspace:*",

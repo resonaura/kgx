@@ -1,0 +1,124 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import type { ReactNode } from 'react';
+import type { IconAppearance, IconTintColor } from '@kgx/icons';
+import type {
+  BarMenu,
+  BatteryState,
+  BluetoothState,
+  DisplayState,
+  InputSource,
+  ShellIcon,
+  ShellNotification,
+  SoundState,
+  WifiState,
+} from '@kgx/shell';
+import type { ClientWindowState, Compositor } from '@kgx/spaces';
+
+/** What a part of the system tells: a state that is the same object until it changes. */
+export interface Port<State> {
+  readonly state: () => State;
+  readonly subscribe: (listener: () => void) => () => void;
+}
+
+export interface AppEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly keywords?: readonly string[];
+}
+
+export interface AppsState {
+  readonly installed: readonly AppEntry[];
+  /** The programs that run, also those without a window. */
+  readonly running: readonly string[];
+}
+
+/** How the person wants the icons of programs. */
+export interface IconLook {
+  readonly appearance: IconAppearance;
+  readonly tint: IconTintColor;
+  readonly dark: boolean;
+}
+
+export interface AppsPort extends Port<AppsState> {
+  readonly launch: (id: string) => void;
+  readonly quit: (id: string) => void;
+  /** The program that the desktop belongs to. It always runs, and nothing quits it. */
+  readonly desktopApp?: string;
+  /** The program that a window belongs to. */
+  readonly ownerOf: (window: ClientWindowState) => string;
+  /** The same icon for the same look; `undefined` while it is being made. */
+  readonly icon: (id: string, look: IconLook) => ShellIcon | undefined;
+  /** The menus of a program between its own and that of its windows, where it tells them. */
+  readonly menus?: (id: string) => readonly BarMenu[];
+}
+
+export interface WindowsPort extends Compositor {
+  /** The picture of a window. It shows in several places at once in the overview. */
+  readonly content: (id: number) => ReactNode;
+  /** How high the title is that a program without a frame draws, to move the window by. */
+  readonly gripOf?: (id: number) => number;
+}
+
+export interface WifiPort extends Port<WifiState> {
+  readonly enable: (on: boolean) => void;
+  readonly connect: (id: string) => void;
+}
+
+export interface BluetoothPort extends Port<BluetoothState> {
+  readonly enable: (on: boolean) => void;
+  readonly connect: (id: string, on: boolean) => void;
+}
+
+export interface SoundPort extends Port<SoundState> {
+  readonly setVolume: (volume: number) => void;
+  readonly mute: (on: boolean) => void;
+  readonly select: (output: string) => void;
+}
+
+export interface BatteryPort extends Port<BatteryState> {
+  readonly setLowPower: (on: boolean) => void;
+}
+
+export interface DisplayPort extends Port<DisplayState> {
+  readonly setBrightness: (brightness: number) => void;
+}
+
+export interface InputPort extends Port<readonly InputSource[]> {
+  readonly select: (source: string) => void;
+}
+
+export interface NotificationsPort extends Port<readonly ShellNotification[]> {
+  readonly open: (id: string) => void;
+  readonly dismiss: (id: string) => void;
+  readonly act: (id: string, action: string) => void;
+}
+
+export type SessionEnd = 'lock' | 'sleep' | 'restart' | 'shut-down' | 'log-out';
+
+export interface SessionPort {
+  /** What this computer can do. */
+  readonly can: readonly SessionEnd[];
+  readonly end: (how: SessionEnd) => void;
+}
+
+/** Keeps the arrangement and the wishes of the person between sessions. */
+export interface StorePort {
+  readonly load: () => string | null;
+  readonly save: (text: string) => void;
+}
+
+/** All that the shell knows of the system. It is the same shell over real ports and over mocks. */
+export interface DesktopPorts {
+  readonly windows: WindowsPort;
+  readonly apps: AppsPort;
+  readonly wifi: WifiPort;
+  readonly bluetooth: BluetoothPort;
+  readonly sound: SoundPort;
+  readonly battery: BatteryPort;
+  readonly display: DisplayPort;
+  readonly input: InputPort;
+  readonly notifications: NotificationsPort;
+  readonly session: SessionPort;
+  readonly store: StorePort;
+}

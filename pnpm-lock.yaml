@@ -128,6 +128,9 @@ importers:
       '@kgx/contracts':
         specifier: workspace:*
         version: link:../../packages/core/contracts
+      '@kgx/desktop':
+        specifier: workspace:*
+        version: link:../../packages/components/desktop
       '@kgx/host':
         specifier: workspace:*
         version: link:../../packages/core/host
@@ -146,6 +149,9 @@ importers:
       '@kgx/shell':
         specifier: workspace:*
         version: link:../../packages/components/shell
+      '@kgx/spaces':
+        specifier: workspace:*
+        version: link:../../packages/core/spaces
       '@kgx/theme':
         specifier: workspace:*
         version: link:../../packages/core/theme
@@ -210,6 +216,58 @@ importers:
       vite:
         specifier: 8.4.2
         version: 8.4.2(@types/node@26.6.11)(sass@1.109.0)(terser@5.51.4)
+
+  apps/yuzuos:
+    dependencies:
+      '@kgx/compositor':
+        specifier: workspace:*
+        version: link:../../packages/hosts/compositor
+      '@kgx/desktop':
+        specifier: workspace:*
+        version: link:../../packages/components/desktop
+      '@kgx/icons':
+        specifier: workspace:*
+        version: link:../../packages/graphics/icons
+      '@kgx/ir':
+        specifier: workspace:*
+        version: link:../../packages/core/ir
+      '@kgx/platform-desktop':
+        specifier: workspace:*
+        version: link:../../packages/platform/desktop
+      '@kgx/react':
+        specifier: workspace:*
+        version: link:../../crates/engine/packages/react
+      '@kgx/renderer-native':
+        specifier: workspace:*
+        version: link:../../packages/renderers/native
+      '@kgx/shell':
+        specifier: workspace:*
+        version: link:../../packages/components/shell
+      '@kgx/spaces':
+        specifier: workspace:*
+        version: link:../../packages/core/spaces
+      '@kgx/theme-mizu':
+        specifier: workspace:*
+        version: link:../../packages/themes/mizu
+      '@kgx/ui':
+        specifier: workspace:*
+        version: link:../../packages/components/ui
+      '@napi-rs/canvas':
+        specifier: ^1.2.1
+        version: 1.2.1
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
 
   crates/engine/packages/native:
     dependencies:
@@ -393,6 +451,55 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/components/desktop:
+    dependencies:
+      '@kgx/host':
+        specifier: workspace:*
+        version: link:../../core/host
+      '@kgx/icons':
+        specifier: workspace:*
+        version: link:../../graphics/icons
+      '@kgx/ir':
+        specifier: workspace:*
+        version: link:../../core/ir
+      '@kgx/shell':
+        specifier: workspace:*
+        version: link:../shell
+      '@kgx/spaces':
+        specifier: workspace:*
+        version: link:../../core/spaces
+      '@kgx/theme-mizu':
+        specifier: workspace:*
+        version: link:../../themes/mizu
+      '@kgx/ui':
+        specifier: workspace:*
+        version: link:../ui
+    devDependencies:
+      '@kgx/renderer-dom':
+        specifier: workspace:*
+        version: link:../../renderers/dom
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ~19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/components/shell:
     dependencies:
       '@kgx/host':
@@ -404,6 +511,9 @@ importers:
       '@kgx/ir':
         specifier: workspace:*
         version: link:../../core/ir
+      '@kgx/spaces':
+        specifier: workspace:*
+        version: link:../../core/spaces
       '@kgx/ui':
         specifier: workspace:*
         version: link:../ui
@@ -657,6 +767,15 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/core/spaces:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/core/styles:
     dependencies:
       '@kgx/ir':
@@ -784,6 +903,10 @@ importers:
         version: 8.4.2(@types/node@26.6.11)(sass@1.109.0)(terser@5.51.4)
 
   packages/hosts/compositor:
+    dependencies:
+      '@kgx/spaces':
+        specifier: workspace:*
+        version: link:../../core/spaces
     devDependencies:
       '@types/node':
         specifier: ^26.6.5

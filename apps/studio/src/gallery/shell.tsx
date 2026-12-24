@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { GradientMaterial, pct, px, rgba } from '@kgx/ir';
+import { pct, px } from '@kgx/ir';
 import {
   BatteryIcon,
   BatteryPanel,
@@ -20,45 +20,17 @@ import {
   Switcher,
   WifiIcon,
   WifiPanel,
-  WindowFrame,
   YuzuLogo,
   type BluetoothState,
   type DockItem,
-  type FrameRect,
   type LaunchpadPages,
   type SoundState,
   type WifiState,
 } from '@kgx/shell';
-import { Box, Button, Glass, KgxIcon, Row, Stack, Text } from '@kgx/ui';
+import { Box, Button, Glass, KgxIcon, Row, Stack } from '@kgx/ui';
+import { DesktopStory } from './desktop.js';
+import { Desk, FrameStory, LayoutsStory } from './frame.js';
 import type { Category } from './types.js';
-
-/** A piece of a screen to put the parts of a shell on. */
-function Desk({
-  height,
-  children,
-}: {
-  readonly height: number;
-  readonly children: React.ReactNode;
-}) {
-  return (
-    <Box
-      style={{
-        layout: { position: 'relative', width: pct(100), height: px(height), overflow: 'hidden' },
-        corners: { topLeft: 14, topRight: 14, bottomRight: 14, bottomLeft: 14, shape: 'round' },
-        material: new GradientMaterial(
-          [
-            { offset: 0, color: rgba(24, 38, 92) },
-            { offset: 0.55, color: rgba(122, 74, 158) },
-            { offset: 1, color: rgba(238, 148, 110) },
-          ],
-          150,
-        ),
-      }}
-    >
-      {children}
-    </Box>
-  );
-}
 
 function Bottom({ children }: { readonly children: React.ReactNode }) {
   return (
@@ -380,34 +352,17 @@ function NoticeStory() {
   );
 }
 
-function FrameStory() {
-  const [rect, setRect] = React.useState<FrameRect>({ x: 40, y: 30, width: 420, height: 240 });
-  return (
-    <Desk height={320}>
-      <WindowFrame
-        title="Letter"
-        active
-        rect={rect}
-        area={{ x: 0, y: 0, width: 760, height: 320 }}
-        onFocus={nothing}
-        onRectChange={setRect}
-        onClose={nothing}
-        onMinimize={nothing}
-        onZoom={nothing}
-      >
-        <Box paddingPx={16}>
-          <Text tone="primary">Drag the title, or an edge.</Text>
-        </Box>
-      </WindowFrame>
-    </Desk>
-  );
-}
-
 /** The parts of a desktop shell. Studio shows them; the parity report compares the kit alone. */
 export const shell: Category = {
   id: 'shell',
   title: 'Desktop Shell',
   specimens: [
+    {
+      name: 'Desktop',
+      description: 'The whole shell of YuzuOS, with mock programs and services',
+      wide: true,
+      render: () => <DesktopStory />,
+    },
     {
       name: 'Dock',
       description: 'Programs at the edge of the screen',
@@ -449,6 +404,12 @@ export const shell: Category = {
       description: 'Moved by its title, resized by its edges',
       wide: true,
       render: () => <FrameStory />,
+    },
+    {
+      name: 'LayoutMenu',
+      description: 'What the green button offers a window',
+      wide: true,
+      render: () => <LayoutsStory />,
     },
   ],
 };
