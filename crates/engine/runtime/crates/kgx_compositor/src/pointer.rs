@@ -69,9 +69,19 @@ pub(crate) struct Shared {
 
 impl Shared {
     /// What the pointer is on, or what has captured it, and where that is for the compositor.
-    fn under(&self, position: Point<Pixels>, window: &Window) -> Option<(Hitbox, (f64, f64))> {
+    fn under(
+        &self,
+        position: Point<Pixels>,
+        window: &Window,
+        cx: &mut App,
+    ) -> Option<(Hitbox, (f64, f64))> {
+        let is_dragging = self.compositor.update(cx, |compositor, _| {
+            compositor.state.pointer_in_shell = position;
+            compositor.state.drag.is_some()
+        });
         let targets = self.targets.borrow();
-        let captured = window.captured_hitbox();
+        // Dragged data goes to the window it is over, whichever it was taken from.
+        let captured = window.captured_hitbox().filter(|_| !is_dragging);
         let (hitbox, corner) = targets.iter().rev().find(|(hitbox, _)| match captured {
             Some(captured) => hitbox.id == captured,
             None => hitbox.is_under_pointer(window),
@@ -89,6 +99,9 @@ impl Shared {
     }
 
     fn touch(&self, event: &TouchEvent, window: &mut Window, cx: &mut App) {
+        self.compositor.update(cx, |compositor, _| {
+            compositor.state.pointer_in_shell = event.position;
+        });
         if event.phase == TouchPhase::Started {
             let layer = self
                 .targets
@@ -164,7 +177,7 @@ impl Shared {
             if phase != DispatchPhase::Bubble {
                 return;
             }
-            match shared.under(event.position, window) {
+            match shared.under(event.position, window, cx) {
                 Some((_, to)) => shared.send(&[Input::PointerMoved { to }], Some(shared.id), cx),
                 None => shared.leave(cx),
             }
@@ -180,7 +193,7 @@ impl Shared {
             if phase != DispatchPhase::Bubble {
                 return;
             }
-            if let Some((hitbox, to)) = shared.under(event.position, window) {
+            if let Some((hitbox, to)) = shared.under(event.position, window, cx) {
                 // The client gets the whole drag, also where it leaves the window.
                 window.capture_pointer(hitbox.id);
                 window.focus(&shared.focus, cx);
@@ -197,12 +210,25 @@ impl Shared {
             if phase != DispatchPhase::Bubble {
                 return;
             }
-            if let Some((_, to)) = shared.under(event.position, window) {
-                let button = button_code(event.button);
-                let release = Input::PointerButton {
-                    button,
-                    pressed: false,
-                };
+            let button = button_code(event.button);
+            let release = Input::PointerButton {
+                button,
+                pressed: false,
+            };
+            let state = &shared.compositor.read(cx).state;
+            if let Some(drag) = &state.drag {
+                // It is dropped where it was moved to last. The window it was taken from says so,
+                // or any other one when that is gone.
+                let origin = drag.window.and_then(|id| state.window(id));
+                let is_gone = !origin.is_some_and(|window| window.is_visible());
+                if is_gone || drag.window == Some(shared.id) {
+                    let on = state.aimed_window();
+                    shared.send(&[release], on, cx);
+                    if is_gone {
+                        cx.stop_propagation();
+                    }
+                }
+            } else if let Some((_, to)) = shared.under(event.position, window, cx) {
                 shared.send(&[Input::PointerMoved { to }, release], Some(shared.id), cx);
             }
         });
@@ -211,7 +237,7 @@ impl Shared {
             if phase != DispatchPhase::Bubble {
                 return;
             }
-            if let Some((_, to)) = shared.under(event.position, window) {
+            if let Some((_, to)) = shared.under(event.position, window, cx) {
                 let moved = Input::PointerMoved { to };
                 shared.send(&[moved, scroll(event)], Some(shared.id), cx);
                 cx.stop_propagation();

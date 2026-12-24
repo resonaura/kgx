@@ -5,7 +5,7 @@
 use kgx::{
     App, Bounds, ContentMask, CursorStyle, Element, ElementId, GlobalElementId, Hitbox,
     HitboxBehavior, InspectorElementId, IntoElement, LayoutId, Pixels, Point, Style,
-    StyleRefinement, SurfaceCorners, Window, prelude::*, px,
+    StyleRefinement, SurfaceCorners, SurfaceTexture, Window, prelude::*, px,
 };
 
 use crate::paint::Layer;
@@ -160,10 +160,79 @@ impl Element for LayerElement {
     }
 }
 
-/// KGX has no cursor for the ones that are left out, nor for one the client draws or hides.
+/// What a window brings along with the pointer, in front of everything.
+pub(crate) struct PointerElement {
+    pub(crate) pictures: Vec<(Bounds<Pixels>, SurfaceTexture)>,
+    pub(crate) shared: Shared,
+}
+
+impl IntoElement for PointerElement {
+    type Element = Self;
+
+    fn into_element(self) -> Self {
+        self
+    }
+}
+
+impl Element for PointerElement {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        let style = Style {
+            position: kgx::Position::Absolute,
+            ..Style::default()
+        };
+        (window.request_layout(style, [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let pointer = self.shared.compositor.read(cx).state.pointer_in_shell;
+        for (place, texture) in self.pictures.drain(..) {
+            window.paint_texture(place + pointer, texture, SurfaceCorners::default());
+        }
+    }
+}
+
+/// KGX has no cursor for the ones that are left out. One that the client draws is painted by
+/// [`PointerElement`].
 fn cursor_style(cursor: Cursor) -> CursorStyle {
     let Cursor::Named(name) = cursor else {
-        return CursorStyle::Arrow;
+        return CursorStyle::Hidden;
     };
     match name {
         "text" => CursorStyle::IBeam,

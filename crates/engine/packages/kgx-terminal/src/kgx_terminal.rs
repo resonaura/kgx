@@ -478,6 +478,8 @@ impl Platform for TerminalPlatform {
             CursorStyle::DragLink => "alias",
             CursorStyle::DragCopy => "copy",
             CursorStyle::ContextualMenu => "context-menu",
+            // Terminals have no name for it.
+            CursorStyle::Hidden => "default",
         };
         self.write_to_terminal(format!("\x1b]22;{name}\x1b\\").as_bytes());
     }

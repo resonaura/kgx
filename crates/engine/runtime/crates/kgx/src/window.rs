@@ -6753,6 +6753,13 @@ impl Window {
         subscription
     }
 
+    /// The cursor the last frame asks for at the place of the pointer.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn wanted_cursor_style(&self) -> CursorStyle {
+        let style = self.rendered_frame.cursor_style(self);
+        style.unwrap_or_default()
+    }
+
     fn reset_cursor_style(&self, cx: &mut App) {
         // Set the cursor only if we're the active window.
         if self.is_window_hovered() {

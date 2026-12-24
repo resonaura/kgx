@@ -8,10 +8,10 @@ use std::sync::Arc;
 
 use image::RgbaImage;
 use kgx::{
-    AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, HeadlessAppContext,
-    IntoElement, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, ModifiersChangedEvent,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput, Render, TouchEvent,
-    TouchId, TouchPhase, Window, point, px, size,
+    AnyElement, AnyWindowHandle, App, AppContext as _, Context, CursorStyle, Entity,
+    HeadlessAppContext, IntoElement, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
+    ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    PlatformInput, Render, TouchEvent, TouchId, TouchPhase, Window, point, px, size,
 };
 use kgx_compositor::{Compositor, CompositorOptions, WindowId, open_gpu};
 use kgx_wgpu::{CosmicTextSystem, WgpuHeadlessRenderer};
@@ -136,6 +136,13 @@ impl Shell {
         self.cx
             .capture_screenshot(self.window)
             .expect("the window can be drawn")
+    }
+
+    /// How the pointer looks, by the wishes of the last frame.
+    pub fn cursor(&mut self) -> CursorStyle {
+        self.cx
+            .update_window(self.window, |_, window, _| window.wanted_cursor_style())
+            .expect("the window is open")
     }
 
     pub fn user(&mut self, input: PlatformInput) {

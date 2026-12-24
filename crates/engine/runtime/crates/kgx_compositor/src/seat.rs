@@ -3,11 +3,13 @@
 //! What belongs to the user rather than to one window: focus, the cursor, the clipboard, dragged
 //! data and the screen.
 
-use smithay::input::pointer::CursorImageStatus;
+use smithay::input::pointer::{CursorImageStatus, CursorImageSurfaceData};
 use smithay::input::{Seat, SeatHandler, SeatState};
 use smithay::reexports::wayland_server::Resource as _;
 use smithay::reexports::wayland_server::protocol::wl_data_source::WlDataSource;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::utils::{Logical, Point};
+use smithay::wayland::compositor::{SurfaceAttributes, with_states};
 use smithay::wayland::output::OutputHandler;
 use smithay::wayland::selection::data_device::{
     ClientDndGrabHandler, DataDeviceHandler, DataDeviceState, ServerDndGrabHandler,
@@ -23,7 +25,9 @@ use smithay::{
 };
 
 use crate::focus::KeyboardFocus;
+use crate::paint::Tree;
 use crate::state::State;
+use crate::windows::WindowId;
 
 /// How the pointer looks.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -31,11 +35,69 @@ pub enum Cursor {
     Hidden,
     /// One of the names CSS has for them. The shell draws it.
     Named(&'static str),
-    /// The client draws it, and it is in the picture.
+    /// The client draws it, and it is in the picture, or on the element of the window.
     Drawn,
 }
 
+/// Data on its way from one client to another.
+pub(crate) struct Drag {
+    /// Where the user took it.
+    pub(crate) window: Option<WindowId>,
+    /// How it looks, as the client draws it, and where that begins beside the pointer.
+    icon: Option<(WlSurface, Point<i32, Logical>)>,
+}
+
 impl State {
+    /// A client moves the picture of its cursor, or of what is dragged, under the pointer.
+    pub(crate) fn move_pointer_picture(&mut self, surface: &WlSurface) {
+        let icon = self.drag.as_mut().and_then(|drag| drag.icon.as_mut());
+        let icon = icon.filter(|(icon, _)| icon == surface);
+        let is_cursor =
+            matches!(&self.cursor, CursorImageStatus::Surface(cursor) if cursor == surface);
+        if icon.is_none() && !is_cursor {
+            return;
+        }
+        with_states(surface, |states| {
+            let mut cached = states.cached_state.get::<SurfaceAttributes>();
+            let Some(by) = cached.current().buffer_delta.take() else {
+                return;
+            };
+            if let Some((_, place)) = icon {
+                *place += by;
+            } else if let Some(data) = states.data_map.get::<CursorImageSurfaceData>()
+                && let Ok(mut cursor) = data.lock()
+            {
+                cursor.hotspot -= by;
+            }
+        });
+    }
+
+    /// What is dragged, and where it is when the pointer is at a place.
+    pub(crate) fn icon_at(&self, place: Point<i32, Logical>) -> Option<Tree> {
+        let (icon, offset) = self.drag.as_ref()?.icon.as_ref()?;
+        Some((icon.clone(), place + *offset))
+    }
+
+    /// The same for the cursor, when its client draws it.
+    pub(crate) fn cursor_at(&self, place: Point<i32, Logical>) -> Option<Tree> {
+        let CursorImageStatus::Surface(cursor) = &self.cursor else {
+            return None;
+        };
+        if !cursor.is_alive() {
+            return None;
+        }
+        let hotspot = with_states(cursor, |states| {
+            let data = states.data_map.get::<CursorImageSurfaceData>()?;
+            Some(data.lock().ok()?.hotspot)
+        });
+        Some((cursor.clone(), place - hotspot.unwrap_or_default()))
+    }
+
+    /// Whether something in the picture moves with the pointer.
+    pub(crate) fn pointer_has_picture(&self) -> bool {
+        self.drag.is_some() || matches!(self.cursor, CursorImageStatus::Surface(_))
+    }
+
     pub(crate) fn cursor(&self) -> Cursor {
         match &self.cursor {
             CursorImageStatus::Hidden => Cursor::Hidden,
@@ -87,11 +149,15 @@ impl PrimarySelectionHandler for State {
 
 impl ClientDndGrabHandler for State {
     fn started(&mut self, _: Option<WlDataSource>, icon: Option<WlSurface>, _: Seat<Self>) {
-        self.drag_icon = icon;
+        let window = self.aimed_window();
+        let icon = icon.map(|icon| (icon, Point::default()));
+        self.drag = Some(Drag { window, icon });
+        self.changed = true;
     }
 
     fn dropped(&mut self, _: Option<WlSurface>, _: bool, _: Seat<Self>) {
-        self.drag_icon = None;
+        self.drag = None;
+        self.changed = true;
     }
 }
 

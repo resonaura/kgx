@@ -656,6 +656,17 @@ impl WaylandClientState {
         self.cursor_hidden_window = Some(focused_window);
     }
 
+    /// Says whether there is no cursor to show: this style is one that hides it.
+    fn take_cursor_away(&self, style: CursorStyle, serial: u32) -> bool {
+        if style != CursorStyle::Hidden {
+            return false;
+        }
+        if let Some(wl_pointer) = &self.wl_pointer {
+            wl_pointer.set_cursor(serial, None, 0, 0);
+        }
+        true
+    }
+
     fn restore_cursor_after_hide(&mut self) {
         if self.cursor_hidden_window.take().is_none() {
             return;
@@ -664,6 +675,9 @@ impl WaylandClientState {
             return;
         };
         let serial = self.serial_tracker.get(SerialKind::MouseEnter);
+        if self.take_cursor_away(style, serial.as_raw()) {
+            return;
+        }
         if let Some(cursor_shape_device) = &self.cursor_shape_device {
             cursor_shape_device.set_shape(serial.as_raw(), to_shape(style));
             return;
@@ -1122,6 +1136,9 @@ impl LinuxClient for WaylandClient {
         }
 
         let serial = state.serial_tracker.get(SerialKind::MouseEnter);
+        if state.take_cursor_away(style, serial.as_raw()) {
+            return;
+        }
         if let Some(cursor_shape_device) = &state.cursor_shape_device {
             cursor_shape_device.set_shape(serial.as_raw(), to_shape(style));
         } else if let Some(focused_window) = &state.mouse_focused_window {
@@ -2108,7 +2125,9 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                         state.enter_token = None;
                     }
                     state.restore_cursor_after_hide();
-                    if let Some(style) = state.cursor_style {
+                    if let Some(style) = state.cursor_style
+                        && !state.take_cursor_away(style, serial)
+                    {
                         if let Some(cursor_shape_device) = &state.cursor_shape_device {
                             cursor_shape_device.set_shape(serial, to_shape(style));
                         } else {

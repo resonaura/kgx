@@ -11,7 +11,7 @@ use kgx::{
 };
 
 use crate::compositor::Compositor;
-use crate::layer::{Corners, LayerElement};
+use crate::layer::{Corners, LayerElement, PointerElement};
 use crate::paint::Layer;
 use crate::pointer::Shared;
 use crate::windows::WindowId;
@@ -122,6 +122,11 @@ impl RenderOnce for ClientWindow {
             .enumerate()
             .map(|(index, layer)| deferred(element(index + 1, layer, None)));
         let popups: Vec<_> = popups.collect();
+        let pictures = state.pointer_pictures(id);
+        let with_pointer = (!pictures.is_empty()).then(|| {
+            let shared = shared.clone();
+            deferred(PointerElement { pictures, shared }).with_priority(usize::MAX)
+        });
 
         let (down, up, modifiers) = (
             self.compositor.clone(),
@@ -152,6 +157,7 @@ impl RenderOnce for ClientWindow {
         })
         .children(main)
         .children(popups)
+        .children(with_pointer)
     }
 }
 

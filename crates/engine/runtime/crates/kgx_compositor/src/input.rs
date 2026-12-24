@@ -67,6 +67,7 @@ impl Input {
 impl State {
     /// Hands on what the user did to the windows it can be on.
     pub(crate) fn input(&mut self, aim: Aim, input: Input) {
+        self.changed |= self.pointer_has_picture();
         let before = std::mem::replace(&mut self.aim, aim);
         self.hand_on(input);
         if input.is_touch() {

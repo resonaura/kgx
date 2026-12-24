@@ -6,14 +6,16 @@ use std::fs::File;
 use std::io::Read as _;
 use std::os::fd::AsFd as _;
 
-use kgx_compositor::Compositor;
+use kgx::{IntoElement as _, ParentElement as _, Styled as _, div, px};
+use kgx_compositor::client_window;
 use wayland_client::protocol::wl_data_device::WlDataDevice;
 use wayland_client::protocol::wl_data_device_manager::{DndAction, WlDataDeviceManager};
 use wayland_client::protocol::wl_data_offer::WlDataOffer;
 use wayland_client::protocol::wl_data_source::WlDataSource;
 
 use crate::seat::{Seat, click, name, point, press, release};
-use crate::support::{Client, Window};
+use crate::shell::{Shell, colour as at, named};
+use crate::support::{Client, Turn, Window};
 use crate::{BLUE, GREEN, NOTHING, RED, colour, desktop, place};
 
 const TEXT: &str = "text/plain;charset=utf-8";
@@ -27,8 +29,7 @@ struct Side {
 }
 
 impl Side {
-    fn new(title: &str, colour: [u8; 4], desktop: &mut Compositor) -> Self {
-        let mut client = Client::connect(desktop);
+    fn new(mut client: Client, title: &str, colour: [u8; 4], desktop: &mut dyn Turn) -> Self {
         let seat = client.seat(desktop);
         let manager: WlDataDeviceManager = client.bind(3);
         let device = manager.get_data_device(&seat.seat, &client.handle(), ());
@@ -50,10 +51,26 @@ impl Side {
         source.offer(TEXT.into());
         source
     }
+
+    /// Begins to drag a text out of its window, with a blue square beside the pointer.
+    fn drag(&mut self, text: &str, desktop: &mut dyn Turn) {
+        let source = self.source(text);
+        source.set_actions(DndAction::Copy);
+        let handle = self.client.handle();
+        let icon = self.client.compositor.create_surface(&handle, ());
+        self.device.start_drag(
+            Some(&source),
+            &self.window.surface,
+            Some(&icon),
+            self.client.events.user.serial,
+        );
+        self.client.draw(&icon, (8, 8), BLUE);
+        self.client.settle(desktop);
+    }
 }
 
 /// Reads what `from` offers. The other side has to run meanwhile, to write it.
-fn read(offer: &WlDataOffer, to: &mut Side, from: &mut Side, desktop: &mut Compositor) -> String {
+fn read(offer: &WlDataOffer, to: &mut Side, from: &mut Side, desktop: &mut dyn Turn) -> String {
     let (reader, writer) = rustix::pipe::pipe().expect("a pipe");
     offer.receive(TEXT.into(), writer.as_fd());
     to.client.settle(desktop);
@@ -69,7 +86,7 @@ fn read(offer: &WlDataOffer, to: &mut Side, from: &mut Side, desktop: &mut Compo
 #[test]
 fn the_clipboard_goes_to_the_client_with_the_keyboard() {
     let (_folder, mut desktop) = desktop();
-    let mut first = Side::new("first", RED, &mut desktop);
+    let mut first = Side::new(Client::connect(&mut desktop), "first", RED, &mut desktop);
     click(&mut desktop, 5., 5.);
     first.client.settle(&mut desktop);
     let source = first.source("from the first");
@@ -78,7 +95,7 @@ fn the_clipboard_goes_to_the_client_with_the_keyboard() {
         .set_selection(Some(&source), first.client.events.user.serial);
     first.client.settle(&mut desktop);
 
-    let mut second = Side::new("second", GREEN, &mut desktop);
+    let mut second = Side::new(Client::connect(&mut desktop), "second", GREEN, &mut desktop);
     assert_eq!(second.client.events.user.mime_types, [TEXT]);
     let offer = second.client.events.user.selection.take();
     let offer = offer.expect("the clipboard");
@@ -109,28 +126,15 @@ fn the_clipboard_goes_to_the_client_with_the_keyboard() {
 #[test]
 fn data_is_dragged_from_one_client_to_another() {
     let (_folder, mut desktop) = desktop();
-    let mut from = Side::new("from", RED, &mut desktop);
-    let mut to = Side::new("to", GREEN, &mut desktop);
+    let mut from = Side::new(Client::connect(&mut desktop), "from", RED, &mut desktop);
+    let mut to = Side::new(Client::connect(&mut desktop), "to", GREEN, &mut desktop);
     place(&mut desktop, "to", (64, 0));
     point(&mut desktop, 5., 5.);
     press(&mut desktop);
     from.client.settle(&mut desktop);
     to.client.heard(&mut desktop);
 
-    let source = from.source("dragged");
-    source.set_actions(DndAction::Copy);
-    let icon = from
-        .client
-        .compositor
-        .create_surface(&from.client.handle(), ());
-    from.device.start_drag(
-        Some(&source),
-        &from.window.surface,
-        Some(&icon),
-        from.client.events.user.serial,
-    );
-    from.client.draw(&icon, (8, 8), BLUE);
-    from.client.settle(&mut desktop);
+    from.drag("dragged", &mut desktop);
 
     point(&mut desktop, 70., 6.);
     let heard = to.client.heard(&mut desktop);
@@ -159,4 +163,63 @@ fn data_is_dragged_from_one_client_to_another() {
     assert_eq!(colour(&frame, 76, 8), [0, 255, 0], "the icon is gone");
     assert_eq!(colour(&frame, 100, 60), NOTHING);
     drop(from.seat);
+}
+
+#[test]
+fn data_is_dragged_from_one_element_to_another() {
+    let mut shell = Shell::new((160, 80), |compositor, cx| {
+        let windows = [("from", 10.), ("to", 80.)].map(|(title, left)| {
+            named(compositor, title, cx).map(|id| {
+                let place = div().absolute().left(px(left)).top(px(10.));
+                place.child(client_window(compositor, id))
+            })
+        });
+        let [from, to] = windows;
+        // What is dragged is in front of the other window, whichever comes last.
+        div()
+            .size_full()
+            .children(to)
+            .children(from)
+            .into_any_element()
+    });
+    let mut from = Side::new(shell.connect(), "from", RED, &mut shell);
+    let mut to = Side::new(shell.connect(), "to", GREEN, &mut shell);
+    shell.picture();
+    shell.press(20., 20.);
+    from.client.settle(&mut shell);
+    from.drag("dragged", &mut shell);
+    to.client.heard(&mut shell);
+
+    shell.point(60., 40.);
+    let picture = shell.picture();
+    assert_eq!(at(&picture, 128, 88), [0, 0, 255], "between the windows");
+    shell.point(90., 20.);
+    let on = name(&to.window.surface);
+    let heard = to.client.heard(&mut shell);
+    assert_eq!(heard, [format!("drag enters {on} 10,10")]);
+    let picture = shell.picture();
+    assert_eq!(at(&picture, 188, 48), [0, 0, 255], "over the other one");
+    let offer = to.client.events.user.dragged.take().expect("an offer");
+    offer.accept(to.client.events.user.enter_serial, Some(TEXT.into()));
+    offer.set_actions(DndAction::Copy, DndAction::Copy);
+    to.client.settle(&mut shell);
+
+    shell.release(90., 20.);
+    let heard = to.client.heard(&mut shell);
+    assert!(heard.contains(&"drop".into()), "{heard:?}");
+    let text = read(&offer, &mut to, &mut from, &mut shell);
+    assert_eq!(text, "dragged");
+    let picture = shell.picture();
+    assert_eq!(at(&picture, 188, 48), [0, 255, 0], "the icon is gone");
+
+    // Dropped on nothing, it is nobody's.
+    shell.point(20., 20.);
+    shell.press(20., 20.);
+    from.client.settle(&mut shell);
+    from.drag("lost", &mut shell);
+    shell.point(60., 60.);
+    from.client.heard(&mut shell);
+    shell.release(60., 60.);
+    let heard = from.client.heard(&mut shell);
+    assert!(heard.contains(&"source cancelled".into()), "{heard:?}");
 }

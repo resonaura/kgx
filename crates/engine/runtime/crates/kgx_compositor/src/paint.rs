@@ -6,7 +6,6 @@ use kgx::{
     Bounds, ContentMask, PaintSurface, Pixels, ScaledPixels, Scene, SurfaceTexture, point, px, size,
 };
 use smithay::desktop::PopupManager;
-use smithay::input::pointer::{CursorImageStatus, CursorImageSurfaceData};
 use smithay::reexports::wayland_server::Resource as _;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, Rectangle};
@@ -20,7 +19,7 @@ use crate::state::{Shown, State};
 use crate::windows::{Aim, Window, WindowId};
 
 /// A surface with everything on it, and where its own top-left corner is.
-type Tree = (WlSurface, Point<i32, Logical>);
+pub(crate) type Tree = (WlSurface, Point<i32, Logical>);
 
 /// What is under a place in the picture.
 pub(crate) struct Hit {
@@ -79,12 +78,42 @@ impl State {
         layers
     }
 
+    /// What a window brings along with the pointer: the cursor its client draws, and what was
+    /// taken from it to be dragged. Places count from the pointer.
+    fn pointer_trees(&self, id: WindowId) -> Vec<Tree> {
+        let place = Point::default();
+        let is_dragged = self
+            .drag
+            .as_ref()
+            .is_some_and(|drag| drag.window == Some(id));
+        let icon = self.icon_at(place).filter(|_| is_dragged);
+        let cursor = self
+            .cursor_at(place)
+            .filter(|_| self.aim == Aim::Window(id));
+        icon.into_iter().chain(cursor).collect()
+    }
+
+    /// The pixels of it, from the back to the front.
+    pub(crate) fn pointer_pictures(&self, id: WindowId) -> Vec<(Bounds<Pixels>, SurfaceTexture)> {
+        let mut pictures = Vec::new();
+        for (surface, origin) in self.pointer_trees(id) {
+            self.each_shown(&surface, origin, |_, _, shown, place| {
+                let corner = point(px(place.x as f32), px(place.y as f32));
+                let (width, height) = shown.size();
+                let bounds = Bounds::new(corner, size(px(width), px(height)));
+                pictures.push((bounds, shown.content.texture()));
+            });
+        }
+        pictures
+    }
+
     /// An element has painted the window. Its clients may draw the next picture of it.
     pub(crate) fn window_painted(&self, id: WindowId) {
         let Some(window) = self.window(id) else {
             return;
         };
-        for (surface, origin) in self.window_trees(window) {
+        let trees = self.window_trees(window).into_iter();
+        for (surface, origin) in trees.chain(self.pointer_trees(id)) {
             self.each_shown(&surface, origin, |surface, states, _, _| {
                 self.output.enter(surface);
                 self.send_frame(states);
@@ -192,19 +221,8 @@ impl State {
         let mut trees: Vec<_> = windows
             .flat_map(|window| self.window_trees(window))
             .collect();
-        if let Some(icon) = &self.drag_icon {
-            trees.push((icon.clone(), self.drag_place.to_i32_round()));
-        }
-        if let CursorImageStatus::Surface(cursor) = &self.cursor
-            && cursor.is_alive()
-        {
-            let hotspot = with_states(cursor, |states| {
-                let data = states.data_map.get::<CursorImageSurfaceData>()?;
-                Some(data.lock().ok()?.hotspot)
-            });
-            let place = self.pointer.current_location().to_i32_round();
-            trees.push((cursor.clone(), place - hotspot.unwrap_or_default()));
-        }
+        trees.extend(self.icon_at(self.drag_place.to_i32_round()));
+        trees.extend(self.cursor_at(self.pointer.current_location().to_i32_round()));
         trees
     }
 

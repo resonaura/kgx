@@ -308,6 +308,14 @@ impl State {
         true
     }
 
+    /// The one window the pointer can be on.
+    pub(crate) fn aimed_window(&self) -> Option<WindowId> {
+        match self.aim {
+            Aim::Window(id) => Some(id),
+            Aim::Everywhere | Aim::Nowhere => None,
+        }
+    }
+
     /// The screen has another size.
     pub(crate) fn fit_screen(&mut self) {
         let screen = self.screen();

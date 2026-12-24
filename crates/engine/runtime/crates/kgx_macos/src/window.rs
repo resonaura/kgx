@@ -2448,6 +2448,16 @@ extern "C" fn reset_cursor_rects(this: &Object, _: Sel) {
             CursorStyle::DragLink => msg_send![class!(NSCursor), dragLinkCursor],
             CursorStyle::DragCopy => msg_send![class!(NSCursor), dragCopyCursor],
             CursorStyle::ContextualMenu => msg_send![class!(NSCursor), contextualMenuCursor],
+            CursorStyle::Hidden => {
+                // An image without a representation draws nothing.
+                let image: id = msg_send![class!(NSImage), alloc];
+                let image: id = msg_send![image, initWithSize: NSSize::new(1., 1.)];
+                let image: id = msg_send![image, autorelease];
+                let cursor: id = msg_send![class!(NSCursor), alloc];
+                let hot_spot = NSPoint::new(0., 0.);
+                let cursor: id = msg_send![cursor, initWithImage: image hotSpot: hot_spot];
+                msg_send![cursor, autorelease]
+            }
         };
 
         let bounds = NSView::bounds(this as *const Object as id);

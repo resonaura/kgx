@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use anyhow::Context as _;
+use kgx::Pixels;
 use smithay::desktop::{PopupGrab, PopupKind, PopupManager};
 use smithay::input::keyboard::{KeyboardHandle, XkbConfig};
 use smithay::input::pointer::{CursorImageStatus, PointerHandle};
@@ -35,6 +36,7 @@ use crate::buffers::{Buffers, Content, PixelRect};
 use crate::dmabuf::DmabufImporter;
 use crate::gpu::Gpu;
 use crate::pointer::ElementTouch;
+use crate::seat::Drag;
 use crate::touches::NoTouches;
 use crate::windows::{Aim, Window, WindowId};
 use crate::x11::X11;
@@ -92,10 +94,12 @@ pub(crate) struct State {
     /// The surface the pointer was last found on, and where that begins.
     pub(crate) pointer_target: Option<(WlSurface, Point<f64, Logical>)>,
     pub(crate) cursor: CursorImageStatus,
-    /// What the user drags from one client to another, as the client draws it.
-    pub(crate) drag_icon: Option<WlSurface>,
+    /// The user drags something out of a client.
+    pub(crate) drag: Option<Drag>,
     /// Where the pointer or the finger was last.
     pub(crate) drag_place: Point<f64, Logical>,
+    /// The same in the window of KGX, when elements show the clients.
+    pub(crate) pointer_in_shell: kgx::Point<Pixels>,
     /// Where each finger that is down was last.
     pub(crate) fingers: Vec<MotionEvent>,
     /// The fingers that came down on elements of KGX.
@@ -180,8 +184,9 @@ impl State {
             shown: HashMap::new(),
             pointer_target: None,
             cursor: CursorImageStatus::default_named(),
-            drag_icon: None,
+            drag: None,
             drag_place: Point::default(),
+            pointer_in_shell: kgx::Point::default(),
             fingers: Vec::new(),
             element_touches: Vec::new(),
             aim: Aim::Nowhere,
@@ -223,6 +228,7 @@ impl State {
 
     /// Takes what a surface has committed. Says whether that took it off the picture.
     pub(crate) fn take_commit(&mut self, surface: &WlSurface) -> bool {
+        self.move_pointer_picture(surface);
         let (assignment, damage, scale) = with_states(surface, |states| {
             let mut cached = states.cached_state.get::<SurfaceAttributes>();
             let attributes = cached.current();

@@ -4,11 +4,12 @@
 //! the user.
 
 use kgx::{
-    BoxShadow, InteractiveElement as _, IntoElement as _, Modifiers, ParentElement as _,
-    PlatformInput, ScrollDelta, ScrollWheelEvent, Shader, ShaderInstance, ShaderSource,
-    Styled as _, TouchPhase, black, div, point, px, rgb, white,
+    BoxShadow, CursorStyle, InteractiveElement as _, IntoElement as _, Modifiers,
+    ParentElement as _, PlatformInput, ScrollDelta, ScrollWheelEvent, Shader, ShaderInstance,
+    ShaderSource, Styled as _, TouchPhase, black, div, point, px, rgb, white,
 };
 use kgx_compositor::client_window;
+use wayland_client::protocol::wl_shm;
 
 use crate::seat::name;
 use crate::shell::{Shell, colour, keep, named, show};
@@ -238,6 +239,65 @@ fn fingers_on_a_window_belong_to_its_client() {
     shell.touch(1, TouchPhase::Started, (90., 50.));
     shell.touch(1, TouchPhase::Ended, (90., 50.));
     assert!(client.heard(&mut shell).is_empty(), "the panel is in front");
+}
+
+#[test]
+fn a_client_draws_its_cursor_in_front_of_the_shell() {
+    let mut shell = Shell::new((100, 80), |compositor, cx| {
+        let window = named(compositor, "window", cx).map(|id| client_window(compositor, id));
+        let window = div().absolute().left(px(20.)).top(px(10.)).children(window);
+        let panel = div().absolute().left(px(42.)).w(px(10.)).h(px(80.));
+        div()
+            .size_full()
+            .child(window)
+            .child(panel.occlude().bg(rgb(0xffff00)))
+            .into_any_element()
+    });
+    let mut client = shell.connect();
+    let seat = client.seat(&mut shell);
+    let _window = show(&mut client, "window", (60, 40), RED, &mut shell);
+    shell.picture();
+    shell.point(40., 30.);
+    client.settle(&mut shell);
+    assert_eq!(shell.cursor(), CursorStyle::Arrow);
+
+    // The tip of the arrow is at (2, 3).
+    let handle = client.handle();
+    let arrow = client.compositor.create_surface(&handle, ());
+    let serial = client.events.user.enter_serial;
+    seat.pointer.set_cursor(serial, Some(&arrow), 2, 3);
+    arrow.frame(&handle, ());
+    client.draw(&arrow, (8, 8), BLUE);
+    client.settle(&mut shell);
+    let picture = shell.picture();
+    keep(&picture, "cursor.png");
+    assert_eq!(shell.cursor(), CursorStyle::Hidden, "only one of them");
+    assert_eq!(colour(&picture, 77, 55), [0, 0, 255], "its corner");
+    assert_eq!(colour(&picture, 74, 55), [255, 0, 0], "beside it");
+    assert_eq!(colour(&picture, 88, 60), [0, 0, 255], "over the panel");
+    client.settle(&mut shell);
+    assert_eq!(client.events.frames, 1, "it may move");
+
+    shell.point(30., 30.);
+    let picture = shell.picture();
+    assert_eq!(colour(&picture, 57, 55), [0, 0, 255], "with the pointer");
+    assert_eq!(colour(&picture, 77, 55), [255, 0, 0]);
+
+    // A new picture may lie elsewhere under the same tip.
+    let next = client.picture(8, 8, wl_shm::Format::Argb8888);
+    next.fill(BLUE);
+    arrow.attach(Some(&next.buffer), 4, 0);
+    arrow.damage_buffer(0, 0, 8, 8);
+    arrow.commit();
+    client.settle(&mut shell);
+    let picture = shell.picture();
+    assert_eq!(colour(&picture, 57, 55), [255, 0, 0]);
+    assert_eq!(colour(&picture, 65, 55), [0, 0, 255], "four to the right");
+
+    shell.point(47., 30.);
+    let picture = shell.picture();
+    assert_eq!(shell.cursor(), CursorStyle::Arrow, "that of the shell");
+    assert_eq!(colour(&picture, 96, 56), [255, 255, 0]);
 }
 
 #[test]
