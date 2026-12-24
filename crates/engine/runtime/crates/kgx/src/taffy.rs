@@ -57,6 +57,26 @@ struct RetainedNode {
     memo: Option<Rc<dyn Any>>,
 }
 
+/// A layout node of an earlier frame, see [`TaffyLayoutEngine::hold`].
+#[derive(Clone, Copy, Debug)]
+pub struct HeldLayout {
+    pub(crate) id: LayoutId,
+    generation: u64,
+    frame: u64,
+}
+
+impl HeldLayout {
+    /// The node itself.
+    pub fn layout_id(&self) -> LayoutId {
+        self.id
+    }
+}
+
+fn pair(a: f32, b: f32) -> u64 {
+    // Both zeros are the same place.
+    u64::from((a + 0.).to_bits()) << 32 | u64::from((b + 0.).to_bits())
+}
+
 /// What a request passes for a node that measures itself.
 pub(crate) struct Measured {
     measure: Box<MeasureFn>,
@@ -109,6 +129,10 @@ pub struct TaffyLayoutEngine {
     /// Kept nodes that lost a child outside their own request, when [`Self::compute_layout`]
     /// laid that child out as a root, so their children fingerprint no longer holds.
     uprooted: FxHashSet<LayoutId>,
+    /// Nodes under a [`Self::hold`] of this frame, which are kept though no request took them.
+    held: FxHashSet<LayoutId>,
+    /// Changes whenever a node may have gone that a caller of [`Self::hold`] still names.
+    generation: u64,
     retain: bool,
     /// How many nodes the frame being drawn made or wrote to, which is what lays a tree out
     /// again. Tests and perf telemetry read it to check how many layout nodes were mutated.
@@ -141,6 +165,8 @@ impl TaffyLayoutEngine {
             frame: 0,
             stretched: FxHashMap::default(),
             uprooted: FxHashSet::default(),
+            held: FxHashSet::default(),
+            generation: 0,
             retain: *RETAIN,
             writes: 0,
             #[cfg(test)]
@@ -166,20 +192,14 @@ impl TaffyLayoutEngine {
     }
 
     #[inline]
-    fn retain_active(&self) -> bool {
+    pub(crate) fn retain_active(&self) -> bool {
         self.retain && crate::incremental_rendering_enabled()
     }
 
     pub fn clear(&mut self) {
         match self.retain_active() {
             true => self.release_unclaimed(),
-            false => {
-                self.taffy.clear();
-                self.retained.clear();
-                self.transient.clear();
-                self.stretched.clear();
-                self.uprooted.clear();
-            }
+            false => self.reset_retained(),
         }
         self.take_writes();
         self.absolute_layouts.clear();
@@ -193,6 +213,68 @@ impl TaffyLayoutEngine {
         self.transient.clear();
         self.stretched.clear();
         self.uprooted.clear();
+        self.held.clear();
+        self.generation += 1;
+    }
+
+    /// Names the layout `id` has, for [`Self::hold`] on the next frame.
+    pub(crate) fn held_layout(&self, id: LayoutId) -> HeldLayout {
+        HeldLayout {
+            id,
+            generation: self.generation,
+            frame: self.frame,
+        }
+    }
+
+    /// Keeps a node and all under it as the last frame left them, though nothing asks for them.
+    /// The node can be given to a parent as if it had been asked for. Returns how the nodes
+    /// under it are laid out so far, see [`Self::layout_digest`], or nothing when they are gone.
+    pub(crate) fn hold(&mut self, layout: HeldLayout) -> Option<u64> {
+        // A node that was not in the last frame is gone.
+        if !self.retain_active()
+            || layout.generation != self.generation
+            || layout.frame + 1 != self.frame
+        {
+            return None;
+        }
+        let mut held = std::mem::take(&mut self.held);
+        let digest = self.walk_layouts(layout.id, |id| {
+            held.insert(id);
+        });
+        self.held = held;
+        Some(digest)
+    }
+
+    /// A hash of how everything under a node is laid out in it, and of the size of the node, but
+    /// not of where the node itself is. While it stays the same, so does what is drawn there,
+    /// apart from the place.
+    pub(crate) fn layout_digest(&mut self, id: LayoutId) -> u64 {
+        self.walk_layouts(id, |_| {})
+    }
+
+    fn walk_layouts(&mut self, root: LayoutId, mut visit: impl FnMut(LayoutId)) -> u64 {
+        use std::hash::Hasher as _;
+        let mut hasher = collections::FxHasher::default();
+        let stack = &mut self.layout_bounds_scratch_space;
+        stack.push(root);
+        while let Some(id) = stack.pop() {
+            visit(id);
+            let layout = self.taffy.layout(id.0).expect(EXPECT_MESSAGE);
+            if id != root {
+                hasher.write_u64(pair(layout.location.x, layout.location.y));
+            }
+            hasher.write_u64(pair(layout.size.width, layout.size.height));
+            hasher.write_u64(pair(layout.content_size.width, layout.content_size.height));
+            for edges in [&layout.padding, &layout.border] {
+                hasher.write_u64(pair(edges.left, edges.right));
+                hasher.write_u64(pair(edges.top, edges.bottom));
+            }
+            let children = self.taffy.child_ids(id.0).map(LayoutId);
+            let from = stack.len();
+            stack.extend(children);
+            hasher.write_usize(stack.len() - from);
+        }
+        hasher.finish()
     }
 
     /// Releases every node no request took this frame, and starts the next frame.
@@ -201,16 +283,23 @@ impl TaffyLayoutEngine {
         let taffy = &mut self.taffy;
         let stretched = &mut self.stretched;
         let uprooted = &mut self.uprooted;
+        // A node without a place of its own lives for one frame, wherever it is in the tree.
+        if self.transient.iter().any(|id| taffy.parent(id.0).is_some()) {
+            self.generation += 1;
+        }
         for id in self.transient.drain(..) {
             Self::release(taffy, stretched, uprooted, id);
         }
+        let held = std::mem::take(&mut self.held);
         self.retained.retain(|_, node| {
-            let keep = node.claimed == frame;
+            let keep = node.claimed == frame || held.contains(&node.id);
             if !keep {
                 Self::release(taffy, stretched, uprooted, node.id);
             }
             keep
         });
+        self.held = held;
+        self.held.clear();
         self.frame += 1;
     }
 

@@ -4,10 +4,11 @@ use std::cell::RefCell;
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use kgx::{
-    Bounds, ContentMask, EntityId, IsZero, PaintIndex, Pixels, Point, PrepaintStateIndex, Size,
-    Style, TextStyle, Window,
+    Bounds, ContentMask, EntityId, HeldLayout, IsZero, LayoutPlace, PaintIndex, Pixels, Point,
+    PrepaintStateIndex, Size, Style, TextStyle, Window,
 };
 use rustc_hash::{FxHashMap, FxHashSet, FxHasher};
 
@@ -15,7 +16,9 @@ pub(crate) use super::element::CachedSubtreeElement;
 use crate::automation::bounds_range_translatable_axes;
 use crate::renderer::Inherited;
 use crate::retained_tree::RetainedTree;
+use crate::style::StyleDesc;
 use crate::text::paint::TextPaintCheckpoint;
+use crate::viewport::ViewportPlace;
 
 /// Minimum retained element count for an interior container to maintain a replay boundary.
 pub(crate) const MIN_INTERIOR_SUBTREE_ELEMENTS: u32 = 8;
@@ -40,6 +43,8 @@ pub(crate) struct SubtreeFallbackSpec {
     pub is_background_layer: bool,
     pub hoist_portals: bool,
     pub inherited: Inherited,
+    /// Where the subtree is in the scroll container that leaves out what is not in view.
+    pub in_viewport: Option<ViewportPlace>,
 }
 
 pub(crate) struct SubtreeRecord {
@@ -49,6 +54,12 @@ pub(crate) struct SubtreeRecord {
     pub bounds: Bounds<Pixels>,
     pub raw_origin: Point<f32>,
     pub raw_device_size: Size<f32>,
+    /// The layout nodes of the subtree, held while it is replayed.
+    pub layout: HeldLayout,
+    /// The style of the parent, which decides whether a child gives up room in it.
+    /// Where the nodes of `layout` were asked for.
+    pub layout_place: LayoutPlace,
+    pub parent_style: Option<Arc<StyleDesc>>,
     pub recorded_scroll_offset: Point<Pixels>,
     pub content_mask: ContentMask<Pixels>,
     pub text_style: TextStyle,
@@ -63,6 +74,9 @@ pub(crate) struct SubtreeRecord {
     pub text_paint_range: (TextPaintCheckpoint, TextPaintCheckpoint),
     pub element_count: u64,
     pub replayable: bool,
+    /// Whether every scroll container in it knew what is in view. Otherwise it also holds what is
+    /// not, and is built once more as soon as a layout changes, rather than drawn so for good.
+    pub settled: bool,
     pub prepaint_translatable: (bool, bool),
     pub translatable_x: bool,
     pub translatable_y: bool,
@@ -143,17 +157,21 @@ impl SubtreeCache {
         }
     }
 
-    /// Returns `(outer_style, raw_device_size, element_count)` when `cache_id` can replay.
+    /// Returns `(outer_style, raw_device_size, settled)` when `cache_id` can replay.
     pub fn can_replay(
         &self,
         cache_id: u64,
         key: &SubtreeCacheKey,
+        parent_style: Option<&Arc<StyleDesc>>,
         current_scroll_offset: Point<Pixels>,
+        layout_clean: bool,
         window: &Window,
-    ) -> Option<(Style, Size<f32>, u64)> {
+    ) -> Option<(Style, Size<f32>, bool)> {
         let record = self.records.get(&cache_id)?;
         if !record.replayable
+            || !(record.settled || layout_clean)
             || &record.key != key
+            || !same_style(record.parent_style.as_ref(), parent_style)
             || record.painted_frame != Some(record.recorded_frame)
             || !window.can_replay_subtree(record.recorded_frame)
             || record.rem_size != window.rem_size()
@@ -179,8 +197,16 @@ impl SubtreeCache {
         Some((
             record.outer_style.clone(),
             record.raw_device_size,
-            record.element_count,
+            record.settled,
         ))
+    }
+}
+
+fn same_style(a: Option<&Arc<StyleDesc>>, b: Option<&Arc<StyleDesc>>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => Arc::ptr_eq(a, b) || a == b,
+        (None, None) => true,
+        _ => false,
     }
 }
 

@@ -5,6 +5,7 @@
 //! outside the viewport + overscan band collapse into geometry-preserving
 //! proxies (`spacer.rs`) and contiguous flex/grid runs (`plan.rs`).
 
+mod place;
 pub(crate) mod plan;
 pub(crate) mod record;
 pub(crate) mod spacer;
@@ -20,8 +21,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::retained_tree::{RetainedElement, RetainedTree};
 
+pub(crate) use self::place::ViewportPlace;
 pub(crate) use self::record::{
-    mix_ancestor_hash, ViewportEpoch, ViewportPaintCollector, ViewportRecordTarget,
+    mix_ancestor_hash, PaintedRecord, ViewportEpoch, ViewportPaintCollector, ViewportRecordTarget,
 };
 use self::record::collect_focusables_preorder;
 use self::spacer::{placeholder_style, ViewportSpacerElement};
@@ -69,6 +71,8 @@ pub(crate) struct ViewportCache {
     collector: Rc<RefCell<ViewportPaintCollector>>,
     focusable_cache: FxHashMap<u64, (u64, Vec<u64>)>,
     last_tree_len: usize,
+    /// Counts the elements that were built because nobody knows yet whether they are in view.
+    pub(crate) unplaced: u64,
 }
 
 impl Default for ViewportCache {
@@ -82,6 +86,7 @@ impl Default for ViewportCache {
             collector: Rc::new(RefCell::new(ViewportPaintCollector::default())),
             focusable_cache: FxHashMap::default(),
             last_tree_len: 0,
+            unplaced: 0,
         }
     }
 }
@@ -304,6 +309,19 @@ impl ViewportCache {
             }
             None => true,
         }
+    }
+
+    /// Whether a child is built only because its place in the scroll container is not known.
+    pub(crate) fn is_unplaced(&self, child: &RetainedElement, clip: &ActiveScrollClip) -> bool {
+        let style = child.style.as_deref();
+        matches!(child.element_type.as_str(), "div" | "text")
+            && style.is_none_or(|style| {
+                style.display.as_deref() != Some("none")
+                    && !matches!(style.position.as_deref(), Some("fixed" | "sticky"))
+            })
+            && self.boxes.get(&child.id).is_none_or(|cached| {
+                cached.scroll_root_id != clip.scroll_root_id || cached.epoch != clip.epoch
+            })
     }
 
     pub(crate) fn cullable_child(
