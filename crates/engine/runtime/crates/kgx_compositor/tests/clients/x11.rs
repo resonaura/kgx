@@ -225,13 +225,17 @@ fn a_program_of_x11_has_a_window_like_the_others() {
     // The program puts its menu where it thinks that its window is, and is right.
     let menu = program.window((30, 20), (20, 10), 0x0000ff, true);
     program.map(menu);
-    wait_for_colour(&mut desktop, (31, 21), [0, 0, 255]);
+    // Not beside the pointer: X11 draws an arrow there.
+    wait_for_colour(&mut desktop, (48, 21), [0, 0, 255]);
+    let frame = desktop.render().expect("a picture");
+    assert_eq!(colour(&frame, 49, 29), [0, 0, 255], "its last pixel");
+    assert_eq!(colour(&frame, 50, 29), [255, 0, 0], "the window beside it");
     assert_eq!(desktop.windows().len(), 1, "a menu is not a window");
     point(&mut desktop, 33., 24.);
     program.hear_motion(&mut desktop, menu, (3, 4));
     program.server.unmap_window(menu).expect("sent");
     program.server.flush().expect("sent");
-    wait_for_colour(&mut desktop, (31, 21), [255, 0, 0]);
+    wait_for_colour(&mut desktop, (48, 21), [255, 0, 0]);
 
     assert!(desktop.resize(info.id, (50, 34)));
     program.hear(&mut desktop, "the size", |event| match event {

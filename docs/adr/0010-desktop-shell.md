@@ -17,17 +17,18 @@ never gets to touch the pixels or the places of other windows.
 
 ### What KGX has today
 
-| Part                                                | State                                                       |
-| --------------------------------------------------- | ----------------------------------------------------------- |
-| Wayland and X11 **client**                          | `kgx_linux`; windows, input, clipboard, popups              |
-| Panels, docks and wallpaper on another compositor   | `wlr-layer-shell` through the `layerShell` window option    |
-| A foreign GPU texture inside a scene                | `PaintSurface` in `kgx_wgpu`, Linux and FreeBSD             |
-| Blur, glass and custom shaders over what lies below | backdrop passes in `kgx_wgpu`; they already read surfaces   |
-| Springs and gestures without a React commit         | the native motion engine                                    |
-| Rendering without a window                          | `WgpuRenderer::new_offscreen`                               |
-| Wayland **server**, screens, input devices, session | none                                                        |
-| Import of a client's dma-buf                        | none                                                        |
-| Rounded corners, opacity and transforms of surfaces | none: `PaintSurface` has bounds and a rectangular mask only |
+| Part                                                | State                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------- |
+| Wayland and X11 **client**                          | `kgx_linux`; windows, input, clipboard, popups                |
+| Panels, docks and wallpaper on another compositor   | `wlr-layer-shell` through the `layerShell` window option      |
+| A foreign GPU texture inside a scene                | `PaintSurface` in `kgx_wgpu`, Linux and FreeBSD               |
+| Blur, glass and custom shaders over what lies below | backdrop passes in `kgx_wgpu`; they already read surfaces     |
+| Springs and gestures without a React commit         | the native motion engine                                      |
+| Rendering without a window                          | `WgpuRenderer::new_offscreen`                                 |
+| Wayland **server**                                  | `kgx_compositor`, headless and nested (K10.2, K10.3)          |
+| Screens, input devices, session                     | none                                                          |
+| Import of a client's dma-buf                        | `kgx_compositor` with a device of its own, one plane          |
+| Rounded corners, opacity and transforms of surfaces | `PaintSurface` and `client_window`, Linux and FreeBSD (K10.1) |
 
 ## Decision
 
@@ -101,10 +102,11 @@ A crash or a pause of the shell's JavaScript must not take down the programs of 
 
 ### 6. X11
 
-XWayland runs without a root window of its own (`rootless`), started when the first X11 program
-connects. Smithay's X11 window manager turns its windows into the same `ClientWindow`. A shell can
-tell them apart by `window.kind`, and never has to. KGX does not become a window manager for a bare
-X server: XWayland covers the programs, and Xorg is on its way out.
+XWayland runs without a root window of its own (`rootless`). The shell starts it; starting it only
+when the first X11 program connects is open. Smithay's X11 window manager turns its windows into the
+same `ClientWindow`. A shell can tell them apart by `window.kind`, and never has to. KGX does not
+become a window manager for a bare X server: XWayland covers the programs, and Xorg is on its way
+out.
 
 ### 7. What a program may ask for
 
@@ -118,7 +120,8 @@ A program on Wayland cannot see other windows or read their input. KGX keeps it 
 
 ### 8. Working on it without a spare machine
 
-- **Nested**: the desktop runs in a window of the present one (Smithay's `winit` backend).
+- **Nested**: the desktop runs in a window of the present one. It is a window of `kgx_linux`, so the
+  shell is an app like any other, and the same elements show the clients.
 - **Headless**: no screen and no input device, a software Vulkan driver; tests start real clients
   against it and compare pictures. This is what CI runs.
 - **Session**: a TTY or an entry in the login screen.
@@ -145,5 +148,5 @@ NetworkManager, BlueZ, UPower, polkit agent, secrets), settings, updates and an 
   shows matter here.
 - Effects over a playing video read a new frame each time, so the blur is computed on each one.
 - Colour management and HDR are young in Wayland. They are not in the first version.
-- Only the headless form has run, on a software Vulkan driver in CI (K10.2). The rest of this
-  document is a plan, not evidence.
+- The headless and the nested form have run, on a software Vulkan driver in CI (K10.2, K10.3), and
+  XWayland in them (K10.6). The rest of this document is a plan, not evidence.

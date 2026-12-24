@@ -743,9 +743,12 @@ The owner wants to write a desktop shell with KGX, and a distribution on it late
 windows of other programs, runs its own shaders over them, and takes Wayland programs and X11
 programs through XWayland. Design: ADR 0010 (proposed). Order against the phases above: the owner's.
 
-- [~] K10.1 Surfaces fit for windows: each surface of a frame at its own place (done; the test runs in
-  the Linux job) and premultiplied alpha (done with K10.2), then corners, opacity, transforms and
-  damage of `PaintSurface`.
+- [+] K10.1 Surfaces fit for windows: each surface of a frame at its own place, premultiplied alpha,
+  corners (with smoothing), opacity, and a version of the pixels, so that a blur over a window
+  is computed again only when the window has changed. The transforms of layers apply to them.
+  Checks: pixel tests in `kgx_wgpu` and `kgx`, and the element tests of `kgx_compositor`.
+  Not there: the corners and the opacity on macOS and Windows, whose renderers show no foreign
+  windows; drawing only the damaged part of a frame.
 - [+] K10.2 `kgx_compositor` headless: Smithay, `xdg-shell`, shared-memory and dma-buf buffers, one
   real client on a picture in CI.
   Done: a Wayland socket with `wl_compositor` (subsurfaces, buffer scale, window geometry),
@@ -758,15 +761,38 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   One run under the Vulkan validation layer had no errors.
   Not verified: any real GPU, tiled modifiers, buffers of several planes, waiting for the
   fence of a client's GPU, `linux-dmabuf` feedback (the software driver has only linear buffers
-  and no DRM node), and programs built on libwayland, GTK or Qt.
-  Not there: popups (dismissed at once until K10.3), input, `wl_output`, buffer transforms,
-  YUV and 10-bit formats, planes in several dma-bufs. The crate is driven by its own
-  `Compositor`, not by a `kgx::Platform` yet, so no KGX element can be drawn around a window.
-- [ ] K10.3 Nested in a window: keyboard, pointer, focus, popups, moving and resizing windows.
+  and no DRM node).
+  Not there: buffer transforms, YUV and 10-bit formats, planes in several dma-bufs. The crate
+  is driven by its own `Compositor`, not by a `kgx::Platform` yet.
+- [+] K10.3 Nested in a window: keyboard, pointer, focus, popups, moving and resizing windows.
+  Done: keyboard, pointer, wheel and touch for clients; focus; `wl_output` with a whole scale;
+  popups that keep to the screen, take the input and close; dragging and resizing that a client
+  asks for; maximize, fullscreen, minimize, close; `xdg-decoration`; cursors by name; clipboard,
+  primary selection and dragged data. `client_window` is an element of KGX: a shell puts frames
+  around it, shaders and panels over it, corners, shadows, opacity and transforms on it, and it
+  hands on what its KGX window hears, in the coordinates of the client. `Compositor::run` answers
+  the clients in the loop of the app. The example `nested` is a small desktop in a window:
+  `cargo run -p kgx_compositor --example nested -- foot`.
+  Checks: `cargo test -p kgx_compositor` in the Linux job: injected input against clients that
+  report what they heard; pictures of KGX elements around and over windows; `weston-terminal`
+  (libwayland), `gtk4-widget-factory` and `qt6ct` open, take input, draw and close. The example
+  ran on Xvfb with those programs. A run under the Vulkan validation layer had no errors.
+  Not verified: the example on a desktop with a GPU.
+  Not there: fingers on the element (KGX has no touch events for elements; the compositor takes
+  them); cursors and drag icons that a client draws, on the element; dma-bufs in the nested form
+  (the device of `kgx_linux` cannot import them); fractional scale; popups that follow a rotated
+  or scaled window; text input for input methods. Keys are found by their name in the layout.
 - [ ] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.
 - [ ] K10.5 Session on real hardware: KMS, libinput, libseat, several screens, scale, direct
       scanout, hardware pointer, explicit sync. Needs a Linux machine of the owner.
-- [ ] K10.6 XWayland: windows, clipboard, drag and drop, scale.
+- [~] K10.6 XWayland: windows, clipboard, drag and drop, scale.
+  Done: `Compositor::start_xwayland`; windows of X11 are the same `client_window`, told apart by
+  `WindowInfo::kind`; menus and tooltips at their place, focus, input, sizes, states and closing;
+  clipboard and primary selection in both directions, only for the side with the keyboard;
+  XWayland ends with its last program and starts again under the same number.
+  Checks: a client on `x11rb` and `xclip` in `cargo test -p kgx_compositor`.
+  Open: drag and drop, a sharp picture at a scale above 1 (the pixels are enlarged), starting
+  only when the first program connects.
 - [ ] K10.7 The shell's JavaScript may crash: windows stay, the shell starts again.
 - [ ] K10.8 Lock screen, portal backend, capture with consent, refusals for sandboxed programs.
 - [ ] K10.9 Distribution: base, login screen, services, settings, installer, updates.
