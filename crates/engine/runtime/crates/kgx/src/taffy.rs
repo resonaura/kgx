@@ -9,12 +9,16 @@ use crate::{
 use collections::{FxHashMap, FxHashSet};
 use std::{any::Any, collections::hash_map::Entry, fmt::Debug, ops::Range, rc::Rc, sync::LazyLock};
 use taffy::{
-    TaffyTree, TraversePartialTree as _,
+    TraversePartialTree as _,
     geometry::{Point as TaffyPoint, Rect as TaffyRect, Size as TaffySize},
     prelude::{max_content, min_content},
     style::AvailableSpace as TaffyAvailableSpace,
     tree::NodeId,
 };
+
+mod tree;
+
+use tree::LayoutTree;
 
 #[cfg(feature = "stacker")]
 type StackSafe<T> = stacksafe::StackSafe<T>;
@@ -90,7 +94,7 @@ impl Measured {
 }
 
 pub struct TaffyLayoutEngine {
-    taffy: TaffyTree<NodeContext>,
+    taffy: LayoutTree<NodeContext>,
     /// The nodes kept across frames, by the key of the place that asks for them.
     retained: FxHashMap<u64, RetainedNode>,
     /// Nodes made this frame for a request with no key, or whose key another request had
@@ -130,10 +134,8 @@ const EXPECT_MESSAGE: &str = "we should avoid taffy layout errors by constructio
 
 impl TaffyLayoutEngine {
     pub fn new() -> Self {
-        let mut taffy = TaffyTree::new();
-        taffy.disable_rounding();
         TaffyLayoutEngine {
-            taffy,
+            taffy: LayoutTree::new(),
             retained: FxHashMap::default(),
             transient: Vec::new(),
             frame: 0,
@@ -215,7 +217,7 @@ impl TaffyLayoutEngine {
     /// Removes a node. A parent that outlives it was laid out around it, so it is laid out
     /// again.
     fn release(
-        taffy: &mut TaffyTree<NodeContext>,
+        taffy: &mut LayoutTree<NodeContext>,
         stretched: &mut FxHashMap<LayoutId, Size<bool>>,
         uprooted: &mut FxHashSet<LayoutId>,
         id: LayoutId,
@@ -649,7 +651,7 @@ impl TaffyLayoutEngine {
             .compute_layout_with_measure(
                 id.into(),
                 available_space.into(),
-                |known_dimensions, available_space, _id, node_context, _style| {
+                |known_dimensions, available_space, node_context| {
                     let Some(node_context) = node_context else {
                         return taffy::geometry::Size::default();
                     };
