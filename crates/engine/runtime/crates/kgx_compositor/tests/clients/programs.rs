@@ -138,7 +138,10 @@ fn a_program_works(program: &str, arguments: &[&str]) {
         child.try_wait().expect("the program can be asked")
     });
     assert!(status.success(), "{program}: {status}");
-    assert_eq!(first_window(&mut shell), None);
+    // The compositor hears of the end a little after the system does.
+    wait(&mut shell, &mut child, "the end of its window", |shell, _| {
+        first_window(shell).is_none().then_some(())
+    });
 }
 
 #[test]

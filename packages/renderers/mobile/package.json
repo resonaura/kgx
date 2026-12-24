@@ -23,6 +23,12 @@
       "react-native": "./src/expo.tsx",
       "development": "./src/expo.tsx",
       "default": "./dist/expo.js"
+    },
+    "./glass": {
+      "types": "./src/glass.tsx",
+      "react-native": "./src/glass.tsx",
+      "development": "./src/glass.tsx",
+      "default": "./dist/glass.js"
     }
   },
   "files": [
@@ -38,6 +44,7 @@
     "@kgx/ir": "workspace:*"
   },
   "devDependencies": {
+    "@kgx/glass": "workspace:*",
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
@@ -54,6 +61,7 @@
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
+    "@kgx/glass": "workspace:*",
     "expo-blur": ">=58",
     "expo-gl": ">=58",
     "expo-glass-effect": ">=58",
@@ -63,6 +71,9 @@
     "react-native-svg": ">=15"
   },
   "peerDependenciesMeta": {
+    "@kgx/glass": {
+      "optional": true
+    },
     "expo-blur": {
       "optional": true
     },
@@ -97,6 +108,10 @@
       "./expo": {
         "types": "./dist/expo.d.ts",
         "default": "./dist/expo.js"
+      },
+      "./glass": {
+        "types": "./dist/glass.d.ts",
+        "default": "./dist/glass.js"
       }
     }
   }

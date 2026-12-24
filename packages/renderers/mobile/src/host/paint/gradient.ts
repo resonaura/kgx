@@ -48,6 +48,25 @@ const percent = (offset: number): string => `${Number((offset * 100).toFixed(1))
 const STEPS = 8;
 
 /**
+ * A clear colour is a black one, and iOS mixes it as such: halfway to white it is grey. So a clear
+ * stop has the colours beside it, twice where those differ.
+ */
+function stopColors(
+  { color }: Stops[number],
+  beside: readonly (Stops[number] | undefined)[],
+  theme: UiTheme,
+): string[] {
+  const own = resolveColorToSrgb(color, theme);
+  if (own[3] > 0) return [css(own)];
+  const colors = beside.flatMap((stop) => {
+    if (!stop) return [];
+    const [r, g, b] = resolveColorToSrgb(stop.color, theme);
+    return [css([r, g, b, 0])];
+  });
+  return colors.length > 0 ? [...new Set(colors)] : [css(own)];
+}
+
+/**
  * The stops of a gradient. A browser mixes colours given in OKLCH by how they look, and React
  * Native mixes all of them as red, green and blue, which is another colour in the middle. So the
  * colours in the middle are written out.
@@ -56,7 +75,6 @@ function gradientStops(stops: Stops, context: RenderContext): string {
   const looks = stops.some((stop) => stop.color.kind === 'oklch');
   const parts: string[] = [];
   stops.forEach((stop, index) => {
-    const color = resolveColorToSrgb(stop.color, context.theme);
     const before = stops[index - 1];
     if (looks && before) {
       const from = toLab(before.color, context.theme);
@@ -68,7 +86,8 @@ function gradientStops(stops: Stops, context: RenderContext): string {
         );
       }
     }
-    parts.push(`${css(color)} ${percent(stop.offset)}`);
+    for (const color of stopColors(stop, [before, stops[index + 1]], context.theme))
+      parts.push(`${color} ${percent(stop.offset)}`);
   });
   return parts.join(', ');
 }

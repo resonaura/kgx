@@ -2825,6 +2825,7 @@ dependencies = [
  "memchr",
  "minisign-verify",
  "napi-build",
+ "objc",
  "parking_lot",
  "percent-encoding",
  "pulldown-cmark",
@@ -3095,6 +3096,7 @@ name = "kgx_wgpu"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ash",
  "bytemuck",
  "collections",
  "etagere",

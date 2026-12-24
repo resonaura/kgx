@@ -172,6 +172,30 @@ describe('styles', () => {
     expect(image.match(/%/g)).toHaveLength(9);
   });
 
+  it('has no grey between a clear colour and a light one', () => {
+    const image = (...colors: Parameters<typeof rgba>[]) =>
+      Reflect.get(
+        compile({
+          material: new GradientMaterial(
+            colors.map((color, index) => ({
+              offset: index / (colors.length - 1),
+              color: rgba(...color),
+            })),
+            180,
+          ),
+        }),
+        'backgroundImage',
+      );
+    expect(image([0, 0, 0, 0], [250, 240, 230, 0.5])).toBe(
+      'linear-gradient(180deg, rgba(250, 240, 230, 0) 0%, rgba(250, 240, 230, 0.5) 100%)',
+    );
+    // Between two colours it goes out as the first and comes back as the second.
+    expect(image([255, 0, 0, 1], [0, 0, 0, 0], [0, 0, 255, 1])).toBe(
+      'linear-gradient(180deg, rgb(255, 0, 0) 0%, rgba(255, 0, 0, 0) 50%, ' +
+        'rgba(0, 0, 255, 0) 50%, rgb(0, 0, 255) 100%)',
+    );
+  });
+
   it('has dashed borders', () => {
     const border = { width: 1, style: 'dashed', color: rgba(255, 0, 0, 1) } as const;
     expect(compile({ border })).toMatchObject({ borderStyle: 'dashed', borderWidth: 1 });

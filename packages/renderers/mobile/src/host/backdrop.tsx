@@ -6,14 +6,22 @@ import {
   useEffect,
   useMemo,
   useSyncExternalStore,
-  type ComponentType,
   type ReactNode,
 } from 'react';
-import { View } from 'react-native';
-import { resolveColorToCss, type HostProgressiveBlurProps, type RenderContext } from '@kgx/host';
-import { colorToken, normalizeMaterialIR, type UiStyleSpec } from '@kgx/ir';
-import { useNativePorts, type NativeBackdropProps } from './ports.js';
+import { View, type ViewStyle } from 'react-native';
+import type { HostProgressiveBlurProps, RenderContext } from '@kgx/host';
+import {
+  colorToken,
+  GradientMaterial,
+  normalizeMaterialIR,
+  transparentColor,
+  type UiStyleSpec,
+} from '@kgx/ir';
+import { gradient } from './paint/gradient.js';
+import { useNativePorts } from './ports.js';
 import { nativeStyle } from './style.js';
+
+const FILL = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const;
 
 const InsideSource = createContext(false);
 
@@ -45,69 +53,71 @@ export function BackdropSource({ children }: { readonly children: ReactNode }): 
   );
 }
 
-/** The app's blur, if it can show anything here. A view cannot blur a picture that it is part of. */
-function useBackdrop(): ComponentType<NativeBackdropProps> | undefined {
-  const { Backdrop, BackdropSource: Source } = useNativePorts();
+/** Whether a view here can blur what is behind it. A view cannot see a picture it is part of. */
+function useSight(): { readonly inside: boolean; readonly page: boolean } {
+  const { BackdropSource: Source } = useNativePorts();
   const inside = useContext(InsideSource);
   const found = useSyncExternalStore(subscribe, hasSource, hasSource);
-  return Source && (inside || !found) ? undefined : Backdrop;
+  return { inside, page: !Source || (found && !inside) };
 }
 
-/** The context to compile a surface's style in: without a blur to put behind it, glass is solid. */
-export function useSurfaceContext(context: RenderContext): RenderContext {
-  const blurred = useBackdrop() !== undefined || context.viewport.reducedTransparency;
-  return useMemo(
-    () =>
-      blurred
-        ? context
-        : { ...context, viewport: { ...context.viewport, reducedTransparency: true } },
-    [blurred, context],
-  );
+export interface Glass {
+  /** The context to compile the style in: without a blur to put behind it, glass is solid. */
+  readonly surface: RenderContext;
+  /** A compiled box without the tint, which `backdrop` draws over the blur. */
+  clear(box: ViewStyle): ViewStyle;
+  /** The blur of the surface. `box` is the compiled style that has the tint. */
+  backdrop(box: ViewStyle): ReactNode;
 }
 
 /** The blur a surface asks for behind itself, when the app supplied a view that can do it. */
-export function NativeBackdrop({
-  style,
-  context,
-}: {
-  readonly style: UiStyleSpec | undefined;
-  readonly context: RenderContext;
-}): ReactNode {
-  const Backdrop = useBackdrop();
+export function useGlass(style: UiStyleSpec | undefined, context: RenderContext): Glass {
+  const { Backdrop: Outer, InnerBackdrop: Inner } = useNativePorts();
+  const { inside, page } = useSight();
+  const { reducedTransparency } = context.viewport;
   const material = normalizeMaterialIR(style?.material);
-  const radius =
-    material?.kind === 'backdrop' || material?.kind === 'shader'
-      ? (material.backdrop?.blurRadius ?? 0)
-      : 0;
-  if (!Backdrop || radius <= 0 || context.viewport.reducedTransparency) return null;
-  const { corners } = style ?? {};
-  return (
-    <View
-      aria-hidden
-      style={{
-        position: 'absolute',
-        top: 0,
-        right: 0,
-        bottom: 0,
-        left: 0,
-        zIndex: -1,
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        borderTopLeftRadius: corners?.topLeft,
-        borderTopRightRadius: corners?.topRight,
-        borderBottomRightRadius: corners?.bottomRight,
-        borderBottomLeftRadius: corners?.bottomLeft,
-      }}
-    >
-      <Backdrop
-        radius={radius}
-        glass={material?.kind === 'shader'}
-        cornerRadius={corners?.topLeft ?? 0}
-        dark={context.theme.mode === 'dark'}
-        style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
-      />
-    </View>
+  const lens = material?.kind === 'shader';
+  const radius = (lens || material?.kind === 'backdrop' ? material.backdrop?.blurRadius : 0) ?? 0;
+  const Backdrop = page ? Outer : inside && lens ? Inner : undefined;
+  const solid = !Backdrop && !reducedTransparency;
+  const surface = useMemo(
+    () =>
+      solid
+        ? { ...context, viewport: { ...context.viewport, reducedTransparency: true } }
+        : context,
+    [context, solid],
   );
+  if (!Backdrop || radius <= 0 || reducedTransparency)
+    return { surface, clear: (box) => box, backdrop: () => null };
+  const { corners } = style ?? {};
+  return {
+    surface,
+    clear: (box) => ({ ...box, backgroundColor: undefined }),
+    backdrop: ({ backgroundColor }) => (
+      <View
+        aria-hidden
+        style={{
+          ...FILL,
+          zIndex: -1,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          borderTopLeftRadius: corners?.topLeft,
+          borderTopRightRadius: corners?.topRight,
+          borderBottomRightRadius: corners?.bottomRight,
+          borderBottomLeftRadius: corners?.bottomLeft,
+        }}
+      >
+        <Backdrop
+          radius={radius}
+          glass={lens}
+          cornerRadius={corners?.topLeft ?? 0}
+          dark={context.theme.mode === 'dark'}
+          tint={typeof backgroundColor === 'string' ? backgroundColor : 'transparent'}
+          style={FILL}
+        />
+      </View>
+    ),
+  };
 }
 
 /**
@@ -128,10 +138,24 @@ export function NativeProgressiveBlur({
   readonly props: HostProgressiveBlurProps;
   readonly context: RenderContext;
 }): ReactNode {
-  const Backdrop = useBackdrop();
+  const { Backdrop, ProgressiveBlur } = useNativePorts();
+  const { inside, page } = useSight();
+  const { reducedTransparency } = context.viewport;
   const start = Math.max(0, Math.min(1, props.start));
   const box = nativeStyle(props.style, context);
-  if (Backdrop && !context.viewport.reducedTransparency)
+  if (ProgressiveBlur && (page || inside) && !reducedTransparency)
+    return (
+      <View aria-hidden style={[box, { pointerEvents: 'none' }]}>
+        <ProgressiveBlur
+          radius={props.maxRadius}
+          start={start}
+          edge={props.edge === 'top' ? 'top' : 'bottom'}
+          dark={context.theme.mode === 'dark'}
+          style={FILL}
+        />
+      </View>
+    );
+  if (Backdrop && page && !reducedTransparency)
     return (
       <View aria-hidden style={[box, { pointerEvents: 'none', overflow: 'hidden' }]}>
         {Array.from({ length: BLUR_LAYERS }, (_, layer) => {
@@ -144,6 +168,7 @@ export function NativeProgressiveBlur({
               glass={false}
               cornerRadius={0}
               dark={context.theme.mode === 'dark'}
+              tint="transparent"
               style={{
                 position: 'absolute',
                 left: 0,
@@ -156,8 +181,13 @@ export function NativeProgressiveBlur({
         })}
       </View>
     );
-  const solid = resolveColorToCss(colorToken('backdropFallback'), context.theme, false);
-  const direction = props.edge === 'top' ? 'to top' : 'to bottom';
+  const fade = new GradientMaterial(
+    [
+      { offset: start, color: transparentColor },
+      { offset: 1, color: colorToken('backdropFallback') },
+    ],
+    props.edge === 'top' ? 0 : 180,
+  );
   return (
     <View
       aria-hidden
@@ -166,7 +196,7 @@ export function NativeProgressiveBlur({
         box,
         {
           pointerEvents: 'none',
-          backgroundImage: `linear-gradient(${direction}, transparent ${Math.round(start * 100)}%, ${solid} 100%)`,
+          backgroundImage: gradient(fade.toIR(), context),
         },
       ]}
     />

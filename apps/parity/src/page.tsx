@@ -26,12 +26,13 @@ import { parts } from './scenes/index.js';
 import type { PageApi, Scene, Shown } from './types.js';
 import './fonts.css';
 
-function Backdrop({ radius, cornerRadius }: NativeBackdropProps): ReactNode {
+function Backdrop({ radius, cornerRadius, tint }: NativeBackdropProps): ReactNode {
   return createElement('div', {
     style: {
       position: 'absolute',
       inset: 0,
       borderRadius: cornerRadius,
+      backgroundColor: tint,
       backdropFilter: `blur(${radius}px)`,
     },
   });

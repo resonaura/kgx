@@ -5,8 +5,8 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import type { HostVideoProps } from '@kgx/host';
 
 /**
- * Blurs what is behind it, as `expo-blur` does. `radius` is in logical pixels. KGX draws the tint,
- * the rim and the shadows over it, so it adds none of its own.
+ * Blurs what is behind it, as `expo-blur` does, and lays `tint` over that. `radius` is in logical
+ * pixels. KGX draws the rim and the shadows, so it adds none of its own.
  */
 export interface NativeBackdropProps {
   readonly radius: number;
@@ -14,6 +14,26 @@ export interface NativeBackdropProps {
   readonly glass: boolean;
   readonly cornerRadius: number;
   readonly dark: boolean;
+  /** A CSS colour. Glass of the system that has a colour of its own may leave it out. */
+  readonly tint: string;
+  readonly style: StyleProp<ViewStyle>;
+}
+
+/** Blurs what is behind it, from nothing at `start` to `radius` at `edge`. */
+export interface NativeProgressiveBlurProps {
+  readonly radius: number;
+  /** Where the blur begins, as a part of the height. */
+  readonly start: number;
+  readonly edge: 'top' | 'bottom';
+  readonly dark: boolean;
+  readonly style: StyleProp<ViewStyle>;
+}
+
+/** Lies in a list, takes no room, and fades the list towards an end that has more behind it. */
+export interface NativeScrollFadeProps {
+  readonly size: number;
+  readonly atStart: boolean;
+  readonly atEnd: boolean;
   readonly style: StyleProp<ViewStyle>;
 }
 
@@ -44,6 +64,12 @@ export interface NativePorts {
    * on Android. It wraps that view. Glass inside the view keeps its solid fallback.
    */
   readonly BackdropSource?: ComponentType<NativeBackdropSourceProps>;
+  /** Liquid glass inside `BackdropSource`, which shows what the page has below it. */
+  readonly InnerBackdrop?: ComponentType<NativeBackdropProps>;
+  /** Without it, a blur that grows is made of several layers of `Backdrop`. */
+  readonly ProgressiveBlur?: ComponentType<NativeProgressiveBlurProps>;
+  /** Without it, a list ends without a fade. */
+  readonly ScrollFade?: ComponentType<NativeScrollFadeProps>;
   readonly Video?: ComponentType<NativeVideoProps>;
   readonly pickFile?: (accept: string | undefined) => Promise<NativeFile | null>;
 }

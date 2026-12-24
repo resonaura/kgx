@@ -19,7 +19,7 @@ use crate::{
     ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent, MouseUpEvent,
     Overflow, OverscrollOffer, Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler,
     PlatformWindow, Point, PolychromeSprite, Priority, PromptButton, PromptLevel, Quad, Render,
-    RenderGlyphParams, RenderImage, RenderImageParams, RenderSvgParams, Replay, ResizeEdge,
+    RenderGlyphParams, RenderImage, RenderImageParams, RenderQuality, RenderSvgParams, Replay, ResizeEdge,
     SHADER_FLAG_CUSTOM_SHAPE_ALPHA, SHADER_FLAG_SAMPLES_BACKDROP, SMOOTH_SVG_SCALE_FACTOR,
     SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shader, ShaderInstance,
     ShaderQuad, Shadow, SharedString, Size, SpanId, StrikethroughStyle, Style, SubpixelSprite,
@@ -34,6 +34,7 @@ use crate::{
 /// A gaussian is cut off after three standard deviations.
 const BLUR_REACH: f32 = 3.;
 
+use crate::quality::QualityGovernor;
 use anyhow::{Context as _, Result, anyhow};
 use collections::{FxHashMap, FxHashSet};
 #[cfg(target_os = "macos")]
@@ -1527,6 +1528,7 @@ pub struct Window {
     active: Rc<Cell<bool>>,
     hovered: Rc<Cell<bool>>,
     pub(crate) needs_present: Rc<Cell<bool>>,
+    quality: QualityGovernor,
     /// Tracks recent input event timestamps to determine if input is arriving at a high rate.
     /// Used to selectively enable VRR optimization only when input rate exceeds 60fps.
     pub(crate) input_rate_tracker: Rc<RefCell<InputRateTracker>>,
@@ -1835,6 +1837,16 @@ impl Window {
         let active = Rc::new(Cell::new(platform_window.is_active()));
         let hovered = Rc::new(Cell::new(platform_window.is_hovered()));
         let needs_present = Rc::new(Cell::new(false));
+        let quality = {
+            let on_cpu = platform_window
+                .gpu_specs()
+                .is_some_and(|specs| specs.is_software_emulated);
+            let pixels = f32::from(content_size.width)
+                * f32::from(content_size.height)
+                * scale_factor
+                * scale_factor;
+            QualityGovernor::new(on_cpu, pixels as u64)
+        };
         let next_frame_callbacks: Rc<RefCell<Vec<FrameCallback>>> = Default::default();
         let input_rate_tracker = Rc::new(RefCell::new(InputRateTracker::default()));
         let last_frame_time = Rc::new(Cell::new(None));
@@ -2061,7 +2073,16 @@ impl Window {
                     })
                 } else if needs_present {
                     handle
-                        .update(&mut cx, |_, window, _| window.present())
+                        .update(&mut cx, |_, window, _| {
+                            // The clock that input keeps up is the GPU's. A CPU would only draw
+                            // the frame it already shows once more.
+                            if request_frame_options.require_presentation
+                                || window.needs_present.get()
+                                || !window.quality.on_cpu()
+                            {
+                                window.present();
+                            }
+                        })
                         .log_err();
                 }
 
@@ -2283,6 +2304,7 @@ impl Window {
             active,
             hovered,
             needs_present,
+            quality,
             input_rate_tracker,
             #[cfg(feature = "profiler")]
             window_profiler: profiler::WindowProfiler::new(handle.window_id())?,
@@ -3664,6 +3686,7 @@ impl Window {
         self.last_draw_timings.shaped_lines = shaped_lines;
         self.text_system().finish_frame();
         self.next_frame.finish(&mut self.rendered_frame);
+        self.next_frame.scene.simplify(self.quality.level());
         self.last_draw_timings.scene_primitives = self.next_frame.scene.primitive_count() as u64;
         self.last_draw_timings.scene_finish_ms = finish_start.elapsed().as_secs_f64() * 1000.0;
 
@@ -3843,8 +3866,8 @@ impl Window {
         let (backdrop_passes, backdrop_cache_hits) = crate::take_backdrop_stats();
         self.last_draw_timings.backdrop_passes = backdrop_passes;
         self.last_draw_timings.backdrop_cache_hits = backdrop_cache_hits;
-        self.last_draw_timings.present_ms =
-            present_end.duration_since(present_start).as_secs_f64() * 1000.0;
+        let present_time = present_end.duration_since(present_start);
+        self.last_draw_timings.present_ms = present_time.as_secs_f64() * 1000.0;
         self.last_draw_timings.present_count =
             self.last_draw_timings.present_count.saturating_add(1);
         #[cfg(feature = "profiler")]
@@ -3855,7 +3878,31 @@ impl Window {
             !self.next_frame_callbacks.borrow().is_empty(),
         );
         self.needs_present.set(false);
+        if self.quality.record(present_time) {
+            log::info!("render quality is {:?} now", self.quality.level());
+            self.refresh();
+        }
         profiling::finish_frame!();
+    }
+
+    /// How much this window spends on effects.
+    pub fn render_quality(&self) -> RenderQuality {
+        self.quality.level()
+    }
+
+    /// Holds the window at one level of effects. With `None` the window finds the level its
+    /// machine keeps up with, as it does from the start: everything on a GPU, and on a CPU what
+    /// the time of its frames allows. `KGX_QUALITY` sets the level before the app does.
+    pub fn set_render_quality(&mut self, quality: Option<RenderQuality>) {
+        if self.quality.pin(quality) {
+            self.refresh();
+        }
+    }
+
+    /// Whether motion that is not essential stands still, because the user or the level of
+    /// effects asks for it.
+    pub fn reduces_motion(&self, cx: &App) -> bool {
+        cx.reduce_motion() || self.quality.level() == RenderQuality::Basic
     }
 
     /// Returns the most recent per-stage draw/present timings recorded for this window.

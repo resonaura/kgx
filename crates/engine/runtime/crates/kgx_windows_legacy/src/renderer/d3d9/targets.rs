@@ -20,7 +20,7 @@ use windows::Win32::Graphics::Direct3D9::{
     IDirect3DSurface9, IDirect3DTexture9,
 };
 
-use crate::renderer::shaders::BackdropCacheKey;
+use kgx_soft::program::BackdropCacheKey;
 
 use super::device::{D3d9Device, QuadVertex};
 

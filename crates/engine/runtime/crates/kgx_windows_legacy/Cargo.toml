@@ -16,7 +16,7 @@ path = "src/kgx_windows_legacy.rs"
 default = ["soft", "d3d9"]
 soft = []
 d3d9 = []
-target-win95 = ["soft", "kgx_cosmic_text/target-win95"]
+target-win95 = ["soft", "kgx_cosmic_text/target-win95", "kgx_soft/serial"]
 
 [dependencies]
 anyhow.workspace = true
@@ -25,6 +25,7 @@ etagere.workspace = true
 futures.workspace = true
 kgx.workspace = true
 kgx_cosmic_text.workspace = true
+kgx_soft.workspace = true
 kgx_util.workspace = true
 image.workspace = true
 itertools.workspace = true

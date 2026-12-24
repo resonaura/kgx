@@ -13,6 +13,7 @@ members = [
     "crates/kgx_macros",
     "crates/kgx_platform",
     "crates/kgx_shared_string",
+    "crates/kgx_soft",
     "crates/kgx_util",
     "crates/kgx_web",
     "crates/kgx_wgpu",
@@ -51,6 +52,7 @@ kgx_macos = { path = "crates/kgx_macos", default-features = false }
 kgx_macros = { path = "crates/kgx_macros" }
 kgx_platform = { path = "crates/kgx_platform", default-features = false }
 kgx_shared_string = { path = "crates/kgx_shared_string" }
+kgx_soft = { path = "crates/kgx_soft" }
 kgx_util = { path = "crates/kgx_util" }
 kgx_web = { path = "crates/kgx_web", default-features = false }
 kgx_wgpu = { path = "crates/kgx_wgpu" }
