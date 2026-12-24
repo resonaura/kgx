@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { ReactNode } from 'react';
+import type { Rect } from './types.js';
 
 /** The window of another program. Places and sizes count in the points of the shell. */
 export interface ClientWindowState {
@@ -21,6 +21,18 @@ export interface ClientWindowState {
   readonly fullscreen: boolean;
   /** The program leaves the title bar to the shell. */
   readonly wantsFrame: boolean;
+  /** The sizes its program allows. The same least and most size is a window of one size. */
+  readonly minWidth?: number;
+  readonly minHeight?: number;
+  readonly maxWidth?: number;
+  readonly maxHeight?: number;
+  /**
+   * Where the program lets through what is behind it, from the corner of the window. It asks for
+   * that by `ext-background-effect-v1` or `org_kde_kwin_blur`; with which glass is for the shell.
+   */
+  readonly backdrop?: readonly Rect[];
+  /** The window it belongs to, for a dialog. */
+  readonly parent?: number;
 }
 
 export interface CompositorState {
@@ -38,7 +50,10 @@ export type ShortcutEvent =
   /** The person let go of the modifiers of the last shortcut. */
   | { readonly type: 'released' };
 
-/** Commands about a window that is gone do nothing: its program may have closed it meanwhile. */
+/**
+ * What a shell needs of a compositor. Commands about a window that is gone do nothing: its
+ * program may have closed it meanwhile.
+ */
 export interface Compositor {
   /** The same object until something changes. */
   readonly state: () => CompositorState;
@@ -60,6 +75,4 @@ export interface Compositor {
     listener: (event: ShortcutEvent) => void,
   ) => () => void;
   readonly stop: () => void;
-  /** What a stand-in shows for a window, where there is no program to draw it. */
-  readonly picture?: (id: number) => ReactNode;
 }

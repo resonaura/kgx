@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { describe, expect, it, vi } from 'vitest';
-import { createFakeCompositor } from '../src/fake.js';
 import { createCompositor, type CompositorRenderer } from '../src/index.js';
 
 /** The engine as far as this package sees it. */
@@ -90,27 +89,5 @@ describe('createCompositor', () => {
     expect(one).toHaveBeenCalledWith({ type: 'released' });
     leave();
     expect(sent.at(-1)).toEqual({ type: 'shortcuts', keys: ['alt-tab'] });
-  });
-});
-
-describe('createFakeCompositor', () => {
-  it('has windows that do what they are asked', () => {
-    const compositor = createFakeCompositor({ width: 1000, height: 700 });
-    const first = compositor.open({ title: 'One', width: 300, height: 200 });
-    const second = compositor.open({ title: 'Two' });
-    const window = (id: number) => compositor.state().windows.find((entry) => entry.id === id);
-    expect(window(first)?.focused).toBe(false);
-    compositor.minimize(second);
-    compositor.focus(first);
-    expect(compositor.state().windows.map(({ id }) => id)).toEqual([second, first]);
-    compositor.place(first, 5, 6);
-    compositor.maximize(first, true);
-    expect(window(first)).toMatchObject({ x: 0, width: 1000, height: 700 });
-    compositor.maximize(first, false);
-    expect(window(first)).toMatchObject({ x: 5, y: 6, width: 300, height: 200 });
-    compositor.focus(second);
-    expect(window(second)).toMatchObject({ minimized: false, focused: true });
-    compositor.close(second);
-    expect(window(second)).toBeUndefined();
   });
 });

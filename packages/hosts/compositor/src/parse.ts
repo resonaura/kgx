@@ -1,11 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { ClientWindowState, CompositorState, ShortcutEvent } from './types.js';
+import type { ClientWindowState, CompositorState, Rect, ShortcutEvent } from '@kgx/spaces';
 
 type Fields = Readonly<Record<string, unknown>>;
 
 const isFields = (value: unknown): value is Fields =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The parts of a window that let through what is behind, as `[x, y, width, height]`. */
+function partsOf(value: unknown): readonly Rect[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.map((part: unknown): Rect => {
+    const numbers = Array.isArray(part) ? part.filter((side) => Number.isFinite(side)) : [];
+    const [x, y, width, height] = numbers;
+    if (numbers.length !== 4) throw new TypeError('The compositor sent a part without a place.');
+    return { x, y, width, height };
+  });
+}
 
 function windowOf(value: unknown): ClientWindowState {
   if (!isFields(value)) throw new TypeError('The compositor sent a window that is none.');
@@ -32,6 +43,7 @@ function windowOf(value: unknown): ClientWindowState {
     maximized: value.maximized === true,
     fullscreen: value.fullscreen === true,
     wantsFrame: value.wantsFrame === true,
+    backdrop: partsOf(value.backdrop),
   };
 }
 

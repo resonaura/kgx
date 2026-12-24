@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use kgx::{App, Context, Entity, KeystrokeEvent, Keystroke, Subscription, Task, Window};
+use kgx::{App, Context, Entity, Keystroke, KeystrokeEvent, Subscription, Task, Window};
 use kgx_compositor::{Compositor, CompositorOptions, Gpu, WindowId, WindowInfo, WindowKind};
 use serde::Serialize;
 
@@ -71,6 +71,8 @@ struct WindowState {
     maximized: bool,
     fullscreen: bool,
     wants_frame: bool,
+    /// `[x, y, width, height]` of each part that lets through what is behind.
+    backdrop: Vec<(i32, i32, i32, i32)>,
 }
 
 impl From<WindowInfo> for WindowState {
@@ -93,6 +95,7 @@ impl From<WindowInfo> for WindowState {
             maximized: window.maximized,
             fullscreen: window.fullscreen,
             wants_frame: window.wants_frame,
+            backdrop: window.backdrop,
         }
     }
 }

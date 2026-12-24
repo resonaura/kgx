@@ -3120,6 +3120,7 @@ dependencies = [
  "log",
  "smithay",
  "wayland-client",
+ "wayland-protocols-plasma",
  "wgpu",
 ]
 
@@ -7178,6 +7179,7 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-scanner",
+ "wayland-server",
 ]
 
 [[package]]

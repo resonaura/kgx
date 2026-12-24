@@ -8,6 +8,7 @@ mod data;
 mod desktop;
 mod dmabufs;
 mod elements;
+mod glass;
 mod inputs;
 mod popups;
 mod programs;

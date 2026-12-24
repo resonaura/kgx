@@ -330,6 +330,18 @@ export declare class KazumiGXRenderer {
    * A later call replaces the handler.
    */
   onApplicationMenu(callback: (id: string) => void): void
+  /** Whether this build can show the windows of other programs. */
+  hasCompositor(): boolean
+  /**
+   * Start the Wayland compositor inside this renderer's window, and XWayland with it when
+   * `x11` is true. `callback` gets the state as JSON now and after each change; when it does
+   * not start, the state has an `error`. A renderer has one compositor.
+   */
+  startCompositor(callback: (state: string) => void, x11: boolean): void
+  /** Ask the compositor for something, as JSON from `@kgx/compositor`. */
+  sendCompositorCommand(json: string): void
+  /** End the compositor. Its clients lose their display. */
+  stopCompositor(): void
 }
 
 /**

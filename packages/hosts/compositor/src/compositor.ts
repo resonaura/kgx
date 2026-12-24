@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { parseReport } from './parse.js';
-import type { Compositor, CompositorState, ShortcutEvent } from './types.js';
+import type { Compositor, CompositorState, ShortcutEvent } from '@kgx/spaces';
 
 /** The methods of the `KazumiGXRenderer` of `@kgx/native` that this package needs. */
 export interface CompositorRenderer {

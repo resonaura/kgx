@@ -10,6 +10,7 @@ use smithay::utils::{Logical, Point, Rectangle, SERIAL_COUNTER, Serial, Size};
 use smithay::wayland::compositor::with_states;
 use smithay::wayland::shell::xdg::ToplevelSurface;
 
+use crate::effects::blurred;
 use crate::focus::KeyboardFocus;
 use crate::paint::geometry;
 use crate::state::State;
@@ -50,6 +51,9 @@ pub struct WindowInfo {
     /// The client leaves the frame of the window to the shell (`xdg-decoration`, or the
     /// hints of Motif in X11).
     pub wants_frame: bool,
+    /// Where the client lets through what is behind it and wants an effect on it: `(x, y,
+    /// width, height)`, from the corner of the window. Which one is for the shell.
+    pub backdrop: Vec<(i32, i32, i32, i32)>,
 }
 
 pub(crate) struct Window {
@@ -178,9 +182,23 @@ impl State {
                 maximized: window.toplevel.is(Fill::Maximized),
                 fullscreen: window.toplevel.is(Fill::Fullscreen),
                 wants_frame: window.toplevel.wants_frame(),
+                backdrop: self.window_backdrop(window),
             }
         });
         infos.collect()
+    }
+
+    fn window_backdrop(&self, window: &Window) -> Vec<(i32, i32, i32, i32)> {
+        let Some(size) = self.window_size(window) else {
+            return Vec::new();
+        };
+        let areas = with_states(window.toplevel.surface(), |states| {
+            let corner = geometry(states).map(|geometry| geometry.loc);
+            blurred(states, Rectangle::new(corner.unwrap_or_default(), size))
+        });
+        let numbers =
+            |area: Rectangle<i32, Logical>| (area.loc.x, area.loc.y, area.size.w, area.size.h);
+        areas.into_iter().map(numbers).collect()
     }
 
     /// Of the window without the shadow its client may draw. Nothing when it shows nothing.

@@ -1,15 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { ReactNode } from 'react';
-import type { ClientWindowState, Compositor, CompositorState, ShortcutEvent } from './types.js';
+import type { ClientWindowState, Compositor, CompositorState, ShortcutEvent } from './port.js';
 
 /** A window of the stand-in. */
-export interface FakeWindow extends Partial<Omit<ClientWindowState, 'id'>> {
-  readonly picture?: ReactNode;
-}
+export type FakeWindow = Partial<Omit<ClientWindowState, 'id'>>;
 
 export interface FakeCompositor extends Compositor {
-  readonly picture: (id: number) => ReactNode;
   /** A program opens a window, in front and with the keyboard. */
   readonly open: (window?: FakeWindow) => number;
   /** A program changes its window. */
@@ -26,7 +22,6 @@ export interface FakeCompositor extends Compositor {
 export function createFakeCompositor(screen: { width: number; height: number }): FakeCompositor {
   let state: CompositorState = { socket: 'wayland-fake', windows: [] };
   let next = 1;
-  const pictures = new Map<number, ReactNode>();
   const places = new Map<number, Pick<ClientWindowState, 'x' | 'y' | 'width' | 'height'>>();
   const listeners = new Set<() => void>();
   const keys = new Map<(event: ShortcutEvent) => void, readonly string[]>();
@@ -57,11 +52,9 @@ export function createFakeCompositor(screen: { width: number; height: number }):
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    picture: (id) => pictures.get(id),
-    open: ({ picture, ...window } = {}) => {
+    open: (window = {}) => {
       const id = next;
       next += 1;
-      pictures.set(id, picture);
       set([
         ...state.windows,
         {
@@ -102,7 +95,6 @@ export function createFakeCompositor(screen: { width: number; height: number }):
     },
     minimize: (id) => change(id, { minimized: true, focused: false }),
     close: (id) => {
-      pictures.delete(id);
       places.delete(id);
       set(state.windows.filter((window) => window.id !== id));
     },

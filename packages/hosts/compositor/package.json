@@ -2,7 +2,7 @@
   "name": "@kgx/compositor",
   "version": "0.1.0-alpha.0",
   "license": "Apache-2.0",
-  "description": "The Wayland compositor of KGX for shells: the windows of other programs as elements, their state and commands, and a stand-in without Linux.",
+  "description": "The Wayland compositor of KGX for shells: the windows of other programs as elements, their state and commands.",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -10,11 +10,6 @@
       "types": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
-    },
-    "./fake": {
-      "types": "./src/fake.ts",
-      "development": "./src/fake.ts",
-      "default": "./dist/fake.js"
     }
   },
   "files": [
@@ -24,6 +19,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kgx/spaces": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
@@ -41,10 +39,6 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
-      },
-      "./fake": {
-        "types": "./dist/fake.d.ts",
-        "default": "./dist/fake.js"
       }
     }
   }
