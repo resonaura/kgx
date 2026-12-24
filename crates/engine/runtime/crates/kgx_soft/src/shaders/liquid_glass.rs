@@ -9,7 +9,7 @@
 
 use kgx::ShaderQuad;
 
-use crate::renderer::soft::blur::BlurredBackdrop;
+use crate::blur::BlurredBackdrop;
 
 use super::{
     apply_saturation, haus_glass_rim, haus_glass_rim_composite, haus_glass_shape, hypot2,

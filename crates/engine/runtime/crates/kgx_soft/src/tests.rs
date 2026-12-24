@@ -351,7 +351,7 @@ fn zero_width_border_sides_never_paint_spurious_edges() {
 }
 
 #[test]
-fn draw_scene_if_changed_skips_identical_frames_and_invalidates_on_change() {
+fn draw_changes_skips_identical_frames_and_invalidates_on_change() {
     let mut renderer = SoftwareRenderer::new();
     renderer.resize(size(DevicePixels(64), DevicePixels(64)));
 
@@ -371,16 +371,16 @@ fn draw_scene_if_changed_skips_identical_frames_and_invalidates_on_change() {
     };
 
     let s1 = make_scene(0x3366ccff);
-    assert!(renderer.draw_scene_if_changed(&s1), "first frame must render");
-    assert!(!renderer.draw_scene_if_changed(&s1), "identical scene must skip redraw");
+    assert!(!renderer.draw_changes(&s1).is_empty(), "first frame must render");
+    assert!(renderer.draw_changes(&s1).is_empty(), "identical scene must skip redraw");
 
     let s2 = make_scene(0x33cc66ff);
-    assert!(renderer.draw_scene_if_changed(&s2), "changed color must trigger redraw");
-    assert!(!renderer.draw_scene_if_changed(&s2), "second identical s2 must skip redraw");
+    assert!(!renderer.draw_changes(&s2).is_empty(), "changed color must trigger redraw");
+    assert!(renderer.draw_changes(&s2).is_empty(), "second identical s2 must skip redraw");
 
     renderer.set_clear_color_bgra([0x20, 0x20, 0x20, 0xff]);
-    assert!(renderer.draw_scene_if_changed(&s2), "clear color change must invalidate");
+    assert!(!renderer.draw_changes(&s2).is_empty(), "clear color change must invalidate");
 
     renderer.resize(size(DevicePixels(80), DevicePixels(64)));
-    assert!(renderer.draw_scene_if_changed(&s2), "resize must invalidate");
+    assert!(!renderer.draw_changes(&s2).is_empty(), "resize must invalidate");
 }

@@ -18,7 +18,10 @@ use windows::Win32::{
 };
 
 #[cfg(target_os = "windows")]
-use super::pal8::{WIN95_PALETTE_RGB, dib8_stride, dither_bgra_to_pal8};
+use kgx_soft::{
+    DirtyRect,
+    pal8::{WIN95_PALETTE_RGB, dib8_stride, dither_part_to_pal8},
+};
 
 #[cfg(target_os = "windows")]
 #[repr(C)]
@@ -210,33 +213,60 @@ impl GdiPresenter {
         self.has_frame
     }
 
-    /// Uploads a BGRA8 framebuffer and blits it onto the target HWND (or supplied paint HDC).
-    pub fn present(&mut self, bgra: &[u8], width: u32, height: u32, target_hdc: Option<HDC>) {
+    /// Uploads the `damage` of a BGRA8 framebuffer and blits it onto the target HWND. A supplied
+    /// paint HDC gets the whole frame, clipped to the part the system lost.
+    pub fn present(
+        &mut self,
+        bgra: &[u8],
+        width: u32,
+        height: u32,
+        damage: &[DirtyRect],
+        target_hdc: Option<HDC>,
+    ) {
         if !self.ensure_surface(width, height) {
             return;
         }
-        let byte_len = (width as usize) * (height as usize) * 4;
+        let row = width as usize * 4;
+        let byte_len = row * height as usize;
         if bgra.len() < byte_len || self.bits.is_null() {
             return;
         }
-        unsafe {
+        let whole = [DirtyRect { x: 0, y: 0, width, height }];
+        // A new surface shows nothing yet.
+        let damage = if self.has_frame { damage } else { &whole };
+        for part in damage {
             if self.palettized_8bpp {
                 let stride = dib8_stride(width);
-                let dst = std::slice::from_raw_parts_mut(self.bits, stride * (height as usize));
-                dither_bgra_to_pal8(bgra, width, height, dst, stride);
-            } else {
-                std::ptr::copy_nonoverlapping(bgra.as_ptr(), self.bits, byte_len);
+                // SAFETY: `ensure_surface` made a DIB of this stride and height at `bits`.
+                let dst = unsafe {
+                    std::slice::from_raw_parts_mut(self.bits, stride * height as usize)
+                };
+                dither_part_to_pal8(bgra, width, height, *part, dst, stride);
+                continue;
+            }
+            // SAFETY: `ensure_surface` made a DIB of `byte_len` bytes at `bits`.
+            let dst = unsafe { std::slice::from_raw_parts_mut(self.bits, byte_len) };
+            for y in part.y..(part.y + part.height).min(height) {
+                let start = y as usize * row;
+                let end = (part.x + part.width).min(width) as usize * 4;
+                let bytes = start + part.x as usize * 4..start + end;
+                dst[bytes.clone()].copy_from_slice(&bgra[bytes]);
             }
         }
         self.has_frame = true;
-        self.blit_surface(target_hdc);
+        // The paint HDC only reaches what the system asks for, and damage can lie outside of it.
+        self.blit_surface(None, damage);
+        if target_hdc.is_some() {
+            self.blit_surface(target_hdc, &whole);
+        }
     }
 
     /// Re-blits the last uploaded DIB surface directly (zero memcpy / zero 8bpp re-dither).
     /// Before the first frame finishes rendering, fills the client rect with Haus dark background.
     pub fn present_cached(&mut self, target_hdc: Option<HDC>) {
         if self.has_frame && !self.mem_dc.is_invalid() && self.width > 0 && self.height > 0 {
-            self.blit_surface(target_hdc);
+            let whole = DirtyRect { x: 0, y: 0, width: self.width, height: self.height };
+            self.blit_surface(target_hdc, &[whole]);
             return;
         }
         unsafe {
@@ -260,7 +290,7 @@ impl GdiPresenter {
         }
     }
 
-    fn blit_surface(&self, target_hdc: Option<HDC>) {
+    fn blit_surface(&self, target_hdc: Option<HDC>, parts: &[DirtyRect]) {
         unsafe {
             let (hdc, must_release) = match target_hdc {
                 Some(hdc) => (hdc, false),
@@ -274,17 +304,20 @@ impl GdiPresenter {
                 } else {
                     None
                 };
-                let _ = BitBlt(
-                    hdc,
-                    0,
-                    0,
-                    self.width as i32,
-                    self.height as i32,
-                    Some(self.mem_dc),
-                    0,
-                    0,
-                    SRCCOPY,
-                );
+                for part in parts {
+                    let (x, y) = (part.x as i32, part.y as i32);
+                    let _ = BitBlt(
+                        hdc,
+                        x,
+                        y,
+                        part.width as i32,
+                        part.height as i32,
+                        Some(self.mem_dc),
+                        x,
+                        y,
+                        SRCCOPY,
+                    );
+                }
                 if let Some(prev) = old_pal {
                     if !prev.is_invalid() {
                         SelectPalette(hdc, prev, false);
@@ -335,7 +368,7 @@ impl Drop for GdiPresenter {
 /// with the Win32 GDI `CreateDIBSection` + `BitBlt` presenter (`GdiPresenter`).
 #[cfg(target_os = "windows")]
 pub struct SoftGdiRenderer {
-    software: super::SoftwareRenderer,
+    software: kgx_soft::SoftwareRenderer,
     presenter: GdiPresenter,
 }
 
@@ -343,17 +376,19 @@ pub struct SoftGdiRenderer {
 impl SoftGdiRenderer {
     pub fn new(hwnd: HWND) -> Self {
         Self {
-            software: super::SoftwareRenderer::new(),
+            software: kgx_soft::SoftwareRenderer::new(),
             presenter: GdiPresenter::new(hwnd),
         }
     }
 
     pub fn draw_and_present(&mut self, scene: &kgx::Scene, target_hdc: Option<HDC>) {
-        if self.software.draw_scene_if_changed(scene) || !self.presenter.has_frame() {
+        let damage = self.software.draw_changes(scene);
+        if !damage.is_empty() || !self.presenter.has_frame() {
             self.presenter.present(
                 self.software.framebuffer_bgra(),
                 self.software.width(),
                 self.software.height(),
+                &damage,
                 target_hdc,
             );
         } else if target_hdc.is_some() {

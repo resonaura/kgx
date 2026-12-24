@@ -272,10 +272,12 @@ impl LegacyWindowInner {
     fn handle_paint_msg(&self, handle: HWND) -> Option<isize> {
         let mut ps = PAINTSTRUCT::default();
         let paint_hdc = unsafe { BeginPaint(handle, &mut ps) };
-        self.state.paint_hdc.set(Some(paint_hdc));
+        // A frame of our own comes without a lost part, and only its damage has to be shown.
+        let lost = ps.rcPaint.right > ps.rcPaint.left && ps.rcPaint.bottom > ps.rcPaint.top;
+        self.state.paint_hdc.set(lost.then_some(paint_hdc));
         self.state.drew_this_paint.set(false);
         let res = self.draw_window(handle, false);
-        if !self.state.drew_this_paint.get() {
+        if lost && !self.state.drew_this_paint.get() {
             // Uncovered region on non-composited XP desktop: blit the cached framebuffer cleanly.
             self.state
                 .renderer

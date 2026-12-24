@@ -12,7 +12,7 @@ use kgx::{Bounds, ScaledPixels, ShaderId, ShaderQuad};
 
 /// Canonical Haus custom shaders dispatched natively on legacy Windows backends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum HausShaderKind {
+pub enum HausShaderKind {
     /// `haus.liquid-glass.v1`: superellipse SDF, Snell bevel refraction, chromatic dispersion, rim.
     LiquidGlass,
     /// `haus.gradient.v1`: 4-stop linear/radial/conic with optional Oklab mixing.
@@ -26,14 +26,14 @@ pub(crate) enum HausShaderKind {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct ClassifiedShader {
-    pub(crate) kind: HausShaderKind,
-    pub(crate) samples_backdrop: bool,
-    pub(crate) custom_shape_alpha: bool,
+pub struct ClassifiedShader {
+    pub kind: HausShaderKind,
+    pub samples_backdrop: bool,
+    pub custom_shape_alpha: bool,
 }
 
 /// Resolves a KGX `ShaderId` to its canonical Haus shader kind and behavior flags.
-pub(crate) fn classify_shader(shader_id: ShaderId, instance_flags: u32) -> ClassifiedShader {
+pub fn classify_shader(shader_id: ShaderId, instance_flags: u32) -> ClassifiedShader {
     let flag_backdrop = (instance_flags & kgx::SHADER_FLAG_SAMPLES_BACKDROP) != 0;
     let flag_custom_alpha = (instance_flags & kgx::SHADER_FLAG_CUSTOM_SHAPE_ALPHA) != 0;
 
@@ -61,23 +61,23 @@ pub(crate) fn classify_shader(shader_id: ShaderId, instance_flags: u32) -> Class
 
 /// Content-addressed backdrop cache key mirroring `kgx_wgpu`'s `BackdropCacheKey`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) struct BackdropCacheKey {
-    pub(crate) frame_size: (u32, u32),
-    pub(crate) atlas_reset_epoch: u64,
-    pub(crate) is_shader_zero_blur: bool,
-    pub(crate) sigma_bits: u32,
-    pub(crate) clip_bits: Option<[u32; 4]>,
-    pub(crate) source_clip_bits: Option<[u32; 4]>,
-    pub(crate) underneath_digest: u64,
+pub struct BackdropCacheKey {
+    pub frame_size: (u32, u32),
+    pub atlas_reset_epoch: u64,
+    pub is_shader_zero_blur: bool,
+    pub sigma_bits: u32,
+    pub clip_bits: Option<[u32; 4]>,
+    pub source_clip_bits: Option<[u32; 4]>,
+    pub underneath_digest: u64,
 }
 
 #[inline]
-pub(crate) fn canonical_f32_bits(value: f32) -> u32 {
+pub fn canonical_f32_bits(value: f32) -> u32 {
     if value == 0.0 { 0.0f32.to_bits() } else { value.to_bits() }
 }
 
 #[inline]
-pub(crate) fn bounds_to_bits(bounds: Bounds<ScaledPixels>) -> [u32; 4] {
+pub fn bounds_to_bits(bounds: Bounds<ScaledPixels>) -> [u32; 4] {
     [
         canonical_f32_bits(bounds.origin.x.0),
         canonical_f32_bits(bounds.origin.y.0),
@@ -92,11 +92,11 @@ pub(crate) fn bounds_to_bits(bounds: Bounds<ScaledPixels>) -> [u32; 4] {
 /// `ShaderQuad`, evaluating this once per draw call preserves exact `glass-rim.wgsl`
 /// motion optics while keeping `ps_2_0` within its 64-ALU hardware instruction budget.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct GlassRimMotion {
-    pub(crate) fx_op: f32,
-    pub(crate) hue_deg: f32,
-    pub(crate) sat: f32,
-    pub(crate) bright: f32,
+pub struct GlassRimMotion {
+    pub fx_op: f32,
+    pub hue_deg: f32,
+    pub sat: f32,
+    pub bright: f32,
 }
 
 impl Default for GlassRimMotion {
@@ -129,7 +129,7 @@ fn kf2(a: f32, b: f32, t: f32, ta: f32, tb: f32) -> f32 {
 
 /// The radii of a radial gradient in parts of the box. A circle (mode 3) reaches to the farthest
 /// corner in pixels, so its two parts differ in a box that is not square.
-pub(crate) fn gradient_radii(quad: &ShaderQuad) -> [f32; 2] {
+pub fn gradient_radii(quad: &ShaderQuad) -> [f32; 2] {
     if quad.params[4] <= 2.5 {
         return [quad.params[10].max(1e-4), quad.params[11].max(1e-4)];
     }
@@ -142,7 +142,7 @@ pub(crate) fn gradient_radii(quad: &ShaderQuad) -> [f32; 2] {
     ]
 }
 
-pub(crate) fn eval_glass_rim_motion(quad: &ShaderQuad) -> GlassRimMotion {
+pub fn eval_glass_rim_motion(quad: &ShaderQuad) -> GlassRimMotion {
     let mode = quad.params[5].round() as i32;
     let motion_id = quad.params[6].round() as i32;
     let reduced_motion = quad.params[9] > 0.5;

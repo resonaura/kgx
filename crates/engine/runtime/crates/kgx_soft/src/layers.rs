@@ -9,14 +9,15 @@
 //! clipping (`clip_radii` + `clip_smoothing`), edge fade masks, and 2D affine transforms.
 
 use kgx::{Bounds, LayerEffect, ScaledPixels};
-#[cfg(not(feature = "target-win95"))]
-use rayon::prelude::*;
 
-use super::blur::blur_bgra_in_place;
+use super::bands::for_each_band;
+use super::blur::{blur_bgra_in_place, blur_support};
+use super::clip::ClipRect;
 use super::color::{div255_round, u8_from_norm};
 use super::sdf::{QuadCornerShapes, rounded_rect_interior_span, rounded_rect_sdf_prepared};
 
-/// Reusable pool of full-frame transparent BGRA8 buffers for nested `LayerEffect`s.
+/// Transparent buffers as large as the frame, for layers. Whoever returns one says where it was
+/// drawn on, so that only this part has to be cleared.
 pub(crate) struct LayerPool {
     buffers: Vec<Vec<u8>>,
 }
@@ -29,17 +30,85 @@ impl LayerPool {
     }
 
     pub(crate) fn acquire(&mut self, byte_len: usize) -> Vec<u8> {
-        let mut buf = self.buffers.pop().unwrap_or_default();
-        buf.resize(byte_len, 0);
-        buf.fill(0);
-        buf
-    }
-
-    pub(crate) fn release(&mut self, buf: Vec<u8>) {
-        if self.buffers.len() < 4 {
-            self.buffers.push(buf);
+        match self.buffers.pop() {
+            Some(buffer) if buffer.len() == byte_len => buffer,
+            _ => vec![0; byte_len],
         }
     }
+
+    pub(crate) fn release(&mut self, mut buffer: Vec<u8>, stride: usize, drawn: ClipRect) {
+        if self.buffers.len() >= 4 || drawn.y1 as usize * stride > buffer.len() {
+            return;
+        }
+        for y in drawn.y0..drawn.y1 {
+            let row = y as usize * stride;
+            buffer[row + drawn.x0 as usize * 4..row + drawn.x1 as usize * 4].fill(0);
+        }
+        self.buffers.push(buffer);
+    }
+
+    /// Lets go of all buffers, for a frame of another size or a window at rest.
+    pub(crate) fn clear(&mut self) {
+        self.buffers.clear();
+    }
+}
+
+/// Where a layer has to be drawn so that it comes back right in `need` of what is under it.
+pub(crate) fn content_clip(
+    layer: &LayerEffect,
+    clip: Bounds<ScaledPixels>,
+    need: ClipRect,
+    frame: ClipRect,
+) -> ClipRect {
+    let shown = sampled(layer, clip, need, frame);
+    if shown.area() == 0 || !layer.filter.blurs() {
+        return shown;
+    }
+    let blurred = shown.dilate(blur_support(layer.filter.blur));
+    blurred.intersect(frame).unwrap_or(shown)
+}
+
+/// The pixels of a layer that are read to fill `need`, after its blur.
+fn sampled(
+    layer: &LayerEffect,
+    clip: Bounds<ScaledPixels>,
+    need: ClipRect,
+    frame: ClipRect,
+) -> ClipRect {
+    let nothing = ClipRect { x1: frame.x0, y1: frame.y0, ..frame };
+    let scissor = ClipRect::around(&layer.destination_scissor_bounds(clip));
+    let Some(mut shown) = need.intersect(scissor) else {
+        return nothing;
+    };
+    if layer.filter.transforms() {
+        let inverse = layer.filter.inverse_matrix();
+        let origin = (layer.transform_origin.x.0, layer.transform_origin.y.0);
+        let shift = layer.filter.translate;
+        let corners = [
+            (shown.x0, shown.y0),
+            (shown.x1, shown.y0),
+            (shown.x0, shown.y1),
+            (shown.x1, shown.y1),
+        ]
+        .map(|(x, y)| {
+            let dx = x as f32 - shift.x.0 - origin.0;
+            let dy = y as f32 - shift.y.0 - origin.1;
+            let x = inverse[0][0] * dx + inverse[0][1] * dy + origin.0;
+            let y = inverse[1][0] * dx + inverse[1][1] * dy + origin.1;
+            ClipRect {
+                x0: x.floor() as i32,
+                y0: y.floor() as i32,
+                x1: x.ceil() as i32,
+                y1: y.ceil() as i32,
+            }
+        });
+        // One pixel for the taps between pixels, one for what the corners lost to rounding.
+        shown = corners[1..]
+            .iter()
+            .fold(corners[0], |all, corner| all.union(*corner))
+            .dilate(2);
+    }
+    shown.intersect(frame).unwrap_or(nothing)
 }
 
 /// Bilinearly samples a premultiplied or straight BGRA8 layer buffer at `(fx, fy)`.
@@ -83,13 +152,34 @@ fn sample_layer_bilinear(src: &[u8], w: i32, h: i32, px: f32, py: f32) -> [f32; 
     ]
 }
 
+/// Blurs `region` of a layer in place.
+fn blur_layer(layer: &mut [u8], stride: usize, region: ClipRect, sigma: f32) {
+    let width = (region.x1 - region.x0) as usize;
+    let height = (region.y1 - region.y0) as usize;
+    let row = |y: usize| {
+        let start = (region.y0 as usize + y) * stride + region.x0 as usize * 4;
+        start..start + width * 4
+    };
+    let mut pixels = Vec::with_capacity(width * height * 4);
+    for y in 0..height {
+        pixels.extend_from_slice(&layer[row(y)]);
+    }
+    blur_bgra_in_place(&mut pixels, width, height, sigma);
+    for (y, blurred) in pixels.chunks_exact(width * 4).enumerate() {
+        layer[row(y)].copy_from_slice(blurred);
+    }
+}
+
 /// Composites a completed offscreen `layer_buf` back onto `dst_buf`, applying
-/// `layer.filter` (blur, corner clip, edge fade, 2D affine transform).
+/// `layer.filter` (blur, corner clip, edge fade, 2D affine transform). `need`
+/// is the part of `dst_buf` that has to come out right.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn composite_layer(
     layer: LayerEffect,
     clip: Bounds<ScaledPixels>,
     layer_buf: &mut [u8],
     dst_buf: &mut [u8],
+    need: ClipRect,
     fb_w: u32,
     fb_h: u32,
 ) {
@@ -99,40 +189,24 @@ pub(crate) fn composite_layer(
         return;
     }
 
-    if layer.filter.blurs() {
-        let blur_bounds = layer.blur_bounds(clip);
-        let bx0 = (blur_bounds.origin.x.0.floor() as i32).clamp(0, w);
-        let by0 = (blur_bounds.origin.y.0.floor() as i32).clamp(0, h);
-        let bx1 = ((blur_bounds.origin.x.0 + blur_bounds.size.width.0).ceil() as i32).clamp(bx0, w);
-        let by1 =
-            ((blur_bounds.origin.y.0 + blur_bounds.size.height.0).ceil() as i32).clamp(by0, h);
-        let rw = (bx1 - bx0) as usize;
-        let rh = (by1 - by0) as usize;
-        if rw > 0 && rh > 0 {
-            let stride = (fb_w as usize) * 4;
-            let mut region = vec![0u8; rw * rh * 4];
-            for y in 0..rh {
-                let src_off = (by0 as usize + y) * stride + (bx0 as usize) * 4;
-                region[y * rw * 4..(y + 1) * rw * 4]
-                    .copy_from_slice(&layer_buf[src_off..src_off + rw * 4]);
-            }
-            blur_bgra_in_place(&mut region, rw, rh, layer.filter.blur);
-            for y in 0..rh {
-                let dst_off = (by0 as usize + y) * stride + (bx0 as usize) * 4;
-                layer_buf[dst_off..dst_off + rw * 4]
-                    .copy_from_slice(&region[y * rw * 4..(y + 1) * rw * 4]);
-            }
+    let stride = (fb_w as usize) * 4;
+    let frame = ClipRect::frame(fb_w, fb_h);
+    if layer.filter.blurs()
+        && let Some(source) = ClipRect::around(&layer.blur_bounds(clip)).intersect(frame)
+    {
+        let shown = sampled(&layer, clip, need, frame);
+        if shown.area() > 0
+            && let Some(region) = source.intersect(shown.dilate(blur_support(layer.filter.blur)))
+        {
+            blur_layer(layer_buf, stride, region, layer.filter.blur);
         }
     }
 
-    let scissor = layer.destination_scissor_bounds(clip);
-    let x0 = (scissor.origin.x.0.floor() as i32).clamp(0, w);
-    let y0 = (scissor.origin.y.0.floor() as i32).clamp(0, h);
-    let x1 = ((scissor.origin.x.0 + scissor.size.width.0).ceil() as i32).clamp(x0, w);
-    let y1 = ((scissor.origin.y.0 + scissor.size.height.0).ceil() as i32).clamp(y0, h);
-    if x0 >= x1 || y0 >= y1 {
+    let scissor = ClipRect::around(&layer.destination_scissor_bounds(clip));
+    let Some(shown) = need.intersect(scissor) else {
         return;
-    }
+    };
+    let (x0, x1) = (shown.x0, shown.x1);
 
     let filter = layer.filter;
     let transforms = filter.transforms();
@@ -159,12 +233,9 @@ pub(crate) fn composite_layer(
     let clip_shapes = QuadCornerShapes::new(filter.clip_radii, filter.clip_smoothing, cb_hw, cb_hh);
     let fades = filter.fades();
 
-    let stride = (fb_w as usize) * 4;
     let src_ref: &[u8] = layer_buf;
-    let dst_slice = &mut dst_buf[(y0 as usize) * stride..(y1 as usize) * stride];
 
-    let composite_row = |(rel_y, dst_row): (usize, &mut [u8])| {
-        let y = y0 + rel_y as i32;
+    let composite_row = |y: i32, dst_row: &mut [u8]| {
         let py = y as f32 + 0.5;
         let (in_x0, in_x1) = if clips_corners && !transforms {
             rounded_rect_interior_span(
@@ -275,16 +346,9 @@ pub(crate) fn composite_layer(
         }
     };
 
-    #[cfg(not(feature = "target-win95"))]
-    if super::flush::use_parallel_tiles() && (y1 - y0) >= 64 {
-        dst_slice
-            .par_chunks_exact_mut(stride)
-            .enumerate()
-            .for_each(composite_row);
-        return;
-    }
-    dst_slice
-        .chunks_exact_mut(stride)
-        .enumerate()
-        .for_each(composite_row);
+    for_each_band(dst_buf, stride, shown, 16, |mut band| {
+        for y in band.clip.y0..band.clip.y1 {
+            composite_row(y, band.row(y));
+        }
+    });
 }

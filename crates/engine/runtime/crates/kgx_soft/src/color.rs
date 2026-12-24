@@ -12,25 +12,25 @@ use kgx::{Background, ColorSpace, Hsla, LinearColorStop, Rgba};
 /// Exact `#[repr(C)]` mirror of `kgx::Background` (`crates/kgx/src/color.rs`).
 #[derive(Clone, Copy)]
 #[repr(C)]
-pub(crate) struct RawBackground {
-    pub(crate) tag: u32,
-    pub(crate) color_space: ColorSpace,
-    pub(crate) solid: Hsla,
-    pub(crate) gradient_angle_or_pattern_height: f32,
-    pub(crate) colors: [LinearColorStop; 2],
-    pub(crate) _pad: u32,
+pub struct RawBackground {
+    pub tag: u32,
+    pub color_space: ColorSpace,
+    pub solid: Hsla,
+    pub gradient_angle_or_pattern_height: f32,
+    pub colors: [LinearColorStop; 2],
+    pub _pad: u32,
 }
 
 const _: () = assert!(std::mem::size_of::<Background>() == std::mem::size_of::<RawBackground>());
 const _: () = assert!(std::mem::align_of::<Background>() == std::mem::align_of::<RawBackground>());
 
-pub(crate) const BG_TAG_SOLID: u32 = 0;
-pub(crate) const BG_TAG_LINEAR_GRADIENT: u32 = 1;
-pub(crate) const BG_TAG_PATTERN_SLASH: u32 = 2;
-pub(crate) const BG_TAG_CHECKERBOARD: u32 = 3;
+pub const BG_TAG_SOLID: u32 = 0;
+pub const BG_TAG_LINEAR_GRADIENT: u32 = 1;
+pub const BG_TAG_PATTERN_SLASH: u32 = 2;
+pub const BG_TAG_CHECKERBOARD: u32 = 3;
 
 #[inline]
-pub(crate) fn decode_background(bg: Background) -> RawBackground {
+pub fn decode_background(bg: Background) -> RawBackground {
     // SAFETY: Both `Background` and `RawBackground` are `#[repr(C)]` with
     // statically verified identical size, alignment, and field types.
     unsafe { std::mem::transmute::<Background, RawBackground>(bg) }

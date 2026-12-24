@@ -16,14 +16,13 @@ use std::sync::Mutex;
 
 use collections::FxHashSet;
 use kgx::{ShaderId, ShaderQuad};
-#[cfg(not(feature = "target-win95"))]
-use rayon::prelude::*;
 
-use crate::renderer::shaders::{ClassifiedShader, HausShaderKind, eval_glass_rim_motion};
+use crate::program::{ClassifiedShader, HausShaderKind, eval_glass_rim_motion};
 
+use super::bands::for_each_band;
 use super::blur::BlurredBackdrop;
 use super::color::blend_bgra_over;
-use super::primitives::ClipRect;
+use super::clip::ClipRect;
 use super::sdf::{QuadCornerShapes, rounded_rect_interior_span, rounded_rect_sdf_prepared};
 
 static WARNED_UNKNOWN_SHADERS: std::sync::OnceLock<Mutex<FxHashSet<ShaderId>>> =
@@ -228,14 +227,14 @@ pub(crate) fn rasterize_shader_quad(
     classified: ClassifiedShader,
     backdrop: Option<&BlurredBackdrop>,
     fb: &mut [u8],
-    fb_w: i32,
-    fb_h: i32,
+    stride: usize,
+    within: ClipRect,
 ) {
     if quad.opacity <= 0.001 {
         return;
     }
     let Some(clip) =
-        ClipRect::from_bounds(&quad.bounds, &quad.content_mask.bounds, fb_w, 0, fb_h)
+        ClipRect::from_bounds(&quad.bounds, &quad.content_mask.bounds, within)
     else {
         return;
     };
@@ -331,13 +330,8 @@ pub(crate) fn rasterize_shader_quad(
     });
 
     let opacity = quad.opacity.clamp(0.0, 1.0);
-    let stride = (fb_w as usize) * 4;
-    let y0 = clip.y0 as usize;
-    let y1 = clip.y1 as usize;
-    let slice = &mut fb[y0 * stride..y1 * stride];
 
-    let shade_row = |(rel_y, row): (usize, &mut [u8])| {
-        let y = (y0 + rel_y) as i32;
+    let shade_row = |y: i32, row: &mut [u8]| {
         let fy = y as f32 + 0.5;
         let dy = fy - by;
         let uv_y = dy * inv_bh;
@@ -478,10 +472,9 @@ pub(crate) fn rasterize_shader_quad(
         }
     };
 
-    #[cfg(not(feature = "target-win95"))]
-    if super::flush::use_parallel_tiles() && y1 - y0 >= 32 {
-        slice.par_chunks_exact_mut(stride).enumerate().for_each(shade_row);
-        return;
-    }
-    slice.chunks_exact_mut(stride).enumerate().for_each(shade_row);
+    for_each_band(fb, stride, clip, 16, |mut band| {
+        for y in band.clip.y0..band.clip.y1 {
+            shade_row(y, band.row(y));
+        }
+    });
 }
