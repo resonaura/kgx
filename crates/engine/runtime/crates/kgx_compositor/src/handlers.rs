@@ -45,6 +45,7 @@ impl CompositorHandler for State {
     }
 
     fn new_surface(&mut self, surface: &WlSurface) {
+        self.know_bridge(surface);
         add_pre_commit_hook::<Self, _>(surface, |state, _, surface| state.wait_for_pixels(surface));
     }
 

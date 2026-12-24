@@ -18,18 +18,18 @@ use crate::shell::{Shell, colour as at, named};
 use crate::support::{Client, Turn, Window};
 use crate::{BLUE, GREEN, NOTHING, RED, colour, desktop, place};
 
-const TEXT: &str = "text/plain;charset=utf-8";
+pub const TEXT: &str = "text/plain;charset=utf-8";
 
-struct Side {
-    client: Client,
+pub struct Side {
+    pub client: Client,
     seat: Seat,
-    window: Window,
+    pub window: Window,
     manager: WlDataDeviceManager,
     device: WlDataDevice,
 }
 
 impl Side {
-    fn new(mut client: Client, title: &str, colour: [u8; 4], desktop: &mut dyn Turn) -> Self {
+    pub fn new(mut client: Client, title: &str, colour: [u8; 4], desktop: &mut dyn Turn) -> Self {
         let seat = client.seat(desktop);
         let manager: WlDataDeviceManager = client.bind(3);
         let device = manager.get_data_device(&seat.seat, &client.handle(), ());
@@ -53,7 +53,7 @@ impl Side {
     }
 
     /// Begins to drag a text out of its window, with a blue square beside the pointer.
-    fn drag(&mut self, text: &str, desktop: &mut dyn Turn) {
+    pub fn drag(&mut self, text: &str, desktop: &mut dyn Turn) {
         let source = self.source(text);
         source.set_actions(DndAction::Copy);
         let handle = self.client.handle();

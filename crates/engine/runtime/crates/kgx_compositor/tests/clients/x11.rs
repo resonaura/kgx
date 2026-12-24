@@ -21,18 +21,36 @@ use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
 use crate::seat::{LEFT, click, key, point, press, release};
-use crate::support::{Client, PATIENCE, Turn as _};
+use crate::shell::Shell;
+use crate::support::{Client, PATIENCE, Turn};
 use crate::{NOTHING, RED, colour, desktop, desktop_of, place};
 
 const TEXT: &str = "text/plain;charset=utf-8";
 /// Tells the clipboard of the client from the one of xclip.
 const OWN: &str = "text/x-from-this-test";
 
+/// The compositor, whoever draws it.
+pub trait Stage: Turn {
+    fn draw(&mut self);
+}
+
+impl Stage for Compositor {
+    fn draw(&mut self) {
+        self.render().expect("a picture");
+    }
+}
+
+impl Stage for Shell {
+    fn draw(&mut self) {
+        Shell::draw(self);
+    }
+}
+
 /// Turns and draws until something is there.
-fn wait<T>(
-    desktop: &mut Compositor,
+pub fn wait<S: Stage, T>(
+    desktop: &mut S,
     what: &str,
-    mut ready: impl FnMut(&mut Compositor) -> Option<T>,
+    mut ready: impl FnMut(&mut S) -> Option<T>,
 ) -> T {
     let start = Instant::now();
     loop {
@@ -42,12 +60,12 @@ fn wait<T>(
         assert!(start.elapsed() < PATIENCE, "{what} does not come");
         desktop.turn();
         // XWayland sends the next picture of a window once the last one was drawn.
-        desktop.render().expect("a picture");
+        desktop.draw();
     }
 }
 
 /// Says whether XWayland is there.
-fn start(desktop: &mut Compositor) -> bool {
+pub fn start(desktop: &mut Compositor) -> bool {
     if let Err(error) = desktop.start_xwayland() {
         let required = std::env::var_os("KGX_REQUIRE_PROGRAMS").is_some();
         assert!(!required, "XWayland does not start: {error:#}");
@@ -59,13 +77,13 @@ fn start(desktop: &mut Compositor) -> bool {
 }
 
 /// A program of X11 small enough to say exactly what it does.
-struct Program {
-    server: RustConnection,
-    root: XWindow,
+pub struct Program {
+    pub server: RustConnection,
+    pub root: XWindow,
 }
 
 impl Program {
-    fn new(desktop: &Compositor) -> Self {
+    pub fn new(desktop: &Compositor) -> Self {
         let display = desktop.x11_display().expect("XWayland runs");
         let (server, screen) =
             RustConnection::connect(Some(&format!(":{display}"))).expect("a connection");
@@ -73,7 +91,7 @@ impl Program {
         Self { server, root }
     }
 
-    fn atom(&self, name: &str) -> u32 {
+    pub fn atom(&self, name: &str) -> u32 {
         let atom = self.server.intern_atom(false, name.as_bytes());
         atom.expect("sent").reply().expect("an atom").atom
     }
@@ -108,7 +126,7 @@ impl Program {
         window
     }
 
-    fn named_window(&self, title: &str, size: (u16, u16), colour: u32) -> XWindow {
+    pub fn named_window(&self, title: &str, size: (u16, u16), colour: u32) -> XWindow {
         let window = self.window((0, 0), size, colour, false);
         let text = |property: AtomEnum, value: &[u8]| {
             self.server
@@ -138,9 +156,9 @@ impl Program {
     }
 
     /// Waits for an event that says something about it.
-    fn hear<T>(
+    pub fn hear<S: Stage, T>(
         &self,
-        desktop: &mut Compositor,
+        desktop: &mut S,
         what: &str,
         mut find: impl FnMut(Event) -> Option<T>,
     ) -> T {
@@ -195,7 +213,7 @@ fn window(desktop: &Compositor, title: &str) -> Option<WindowInfo> {
         .find(|window| window.title.as_deref() == Some(title))
 }
 
-fn shown(desktop: &mut Compositor, title: &str) -> WindowInfo {
+pub fn shown(desktop: &mut Compositor, title: &str) -> WindowInfo {
     wait(desktop, title, |desktop| window(desktop, title))
 }
 

@@ -11,6 +11,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, SERIAL_COUNTER};
 
 use crate::paint::Hit;
+use crate::pointer_focus::PointerFocus;
 use crate::state::State;
 use crate::windows::Aim;
 
@@ -112,15 +113,14 @@ impl State {
                 } else {
                     ButtonState::Released
                 };
-                pointer.button(
-                    self,
-                    &ButtonEvent {
-                        serial,
-                        time,
-                        button,
-                        state,
-                    },
-                );
+                let event = ButtonEvent {
+                    serial,
+                    time,
+                    button,
+                    state,
+                };
+                self.release_held(&event);
+                pointer.button(self, &event);
                 pointer.frame(self);
                 self.clean_popups();
                 if pressed && had_popups && self.popup_grab.is_none() {
@@ -220,6 +220,7 @@ impl State {
     }
 
     fn move_pointer(&mut self, location: Point<f64, Logical>) {
+        self.guide_x11(location);
         self.pointer_target = self.target(location);
         let event = MotionEvent {
             location,
@@ -227,11 +228,12 @@ impl State {
             time: self.now(),
         };
         let (pointer, target) = (self.pointer.clone(), self.pointer_target.clone());
+        let target = target.map(|(surface, origin)| (PointerFocus(surface), origin));
         pointer.motion(self, target, &event);
     }
 
     fn target(&self, location: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
-        self.hit(location).map(|hit| (hit.surface, hit.origin))
+        self.hit(location).and_then(|hit| self.takes_pointer(hit))
     }
 
     fn focus_at(&mut self, location: Point<f64, Logical>) {

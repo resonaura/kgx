@@ -9,6 +9,7 @@
 
 #![cfg(target_os = "linux")]
 
+mod bridge;
 mod buffers;
 mod compositor;
 mod density;
@@ -16,6 +17,7 @@ mod dmabuf;
 mod element;
 mod focus;
 mod formats;
+mod from_x11;
 mod gpu;
 mod grabs;
 mod handlers;
@@ -26,15 +28,19 @@ mod layouts;
 mod paint;
 mod picture;
 mod pointer;
+mod pointer_focus;
 mod popups;
 mod run;
 mod seat;
 mod shm;
 mod state;
+mod to_x11;
 mod toplevel;
 mod touches;
+mod transfer;
 mod windows;
 mod x11;
+mod xdnd;
 
 pub use compositor::{Compositor, CompositorOptions, Frame};
 pub use element::{ClientWindow, client_window};

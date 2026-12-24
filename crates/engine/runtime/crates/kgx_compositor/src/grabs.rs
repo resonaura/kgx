@@ -12,11 +12,13 @@ use smithay::input::pointer::{
 use smithay::reexports::wayland_server::Resource as _;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, SERIAL_COUNTER, Serial};
+use smithay::wayland::seat::WaylandFocus as _;
 
+use crate::pointer_focus::PointerFocus;
 use crate::state::State;
 use crate::windows::{Edges, WindowId};
 
-type Target = Option<(WlSurface, Point<f64, Logical>)>;
+type Target = Option<(PointerFocus, Point<f64, Logical>)>;
 
 struct Drag {
     start: GrabStartData<State>,
@@ -78,7 +80,6 @@ impl State {
         let start = self.pointer.grab_start_data()?;
         let (pressed, _) = start.focus.as_ref()?;
         pressed
-            .id()
             .same_client_as(&surface.id())
             .then_some((window, start))
     }

@@ -175,7 +175,12 @@ impl State {
             })
             .find_map(|window| {
                 let mut found = None;
-                for (root, origin) in self.window_trees(window) {
+                let mut trees = self.window_trees(window);
+                // Programs of X11 make a window like a menu of what they drag.
+                if self.is_dragged_by_x11() {
+                    trees.truncate(1);
+                }
+                for (root, origin) in trees {
                     // The last one that is visited is in front.
                     self.each_shown(&root, origin, |surface, states, shown, origin| {
                         let (width, height) = shown.size();

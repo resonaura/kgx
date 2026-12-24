@@ -81,6 +81,7 @@ impl State {
 
     /// Forgets XWayland, so that a shell may start it again.
     fn stop_x11(&mut self) {
+        self.stop_xdnd();
         if let Some(x11) = self.x11.take() {
             self.display.remove_global::<Self>(x11.shell.global());
         }
@@ -122,6 +123,9 @@ impl State {
                         (Ok(_), None) => {}
                     }
                     state.scale_x11();
+                    if let Some(display) = state.x11.as_ref().and_then(|x11| x11.display) {
+                        state.start_xdnd(display);
+                    }
                     state.changed = true;
                 }
                 XWaylandEvent::Error => {
@@ -420,6 +424,7 @@ impl XwmHandler for State {
 
     /// XWayland has ended with its last program, or has crashed. The next program finds a new one.
     fn disconnected(&mut self, _: XwmId) {
+        self.stop_xdnd();
         let mut display = None;
         if let Some(x11) = &mut self.x11 {
             display = x11.display.take();

@@ -17,6 +17,7 @@ mod shell;
 mod support;
 mod windows;
 mod x11;
+mod xdnd;
 
 use std::process::{Command, Stdio};
 use std::time::Instant;

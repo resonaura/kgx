@@ -26,6 +26,7 @@ use smithay::{
 
 use crate::focus::KeyboardFocus;
 use crate::paint::Tree;
+use crate::pointer_focus::PointerFocus;
 use crate::state::State;
 use crate::windows::WindowId;
 
@@ -44,7 +45,7 @@ pub(crate) struct Drag {
     /// Where the user took it.
     pub(crate) window: Option<WindowId>,
     /// How it looks, as the client draws it, and where that begins beside the pointer.
-    icon: Option<(WlSurface, Point<i32, Logical>)>,
+    pub(crate) icon: Option<(WlSurface, Point<i32, Logical>)>,
 }
 
 impl State {
@@ -110,7 +111,7 @@ impl State {
 
 impl SeatHandler for State {
     type KeyboardFocus = KeyboardFocus;
-    type PointerFocus = WlSurface;
+    type PointerFocus = PointerFocus;
     type TouchFocus = WlSurface;
 
     fn seat_state(&mut self) -> &mut SeatState<Self> {
@@ -149,6 +150,12 @@ impl PrimarySelectionHandler for State {
 
 impl ClientDndGrabHandler for State {
     fn started(&mut self, _: Option<WlDataSource>, icon: Option<WlSurface>, _: Seat<Self>) {
+        // Under a pointer that rests there may be somebody who wants to hear of it.
+        self.pointer_target = None;
+        if self.is_dragged_by_x11() {
+            self.grab_for_x11();
+            return;
+        }
         let window = self.aimed_window();
         let icon = icon.map(|icon| (icon, Point::default()));
         self.drag = Some(Drag { window, icon });

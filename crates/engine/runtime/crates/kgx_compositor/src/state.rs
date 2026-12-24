@@ -42,6 +42,7 @@ use crate::seat::Drag;
 use crate::touches::NoTouches;
 use crate::windows::{Aim, Window, WindowId};
 use crate::x11::X11;
+use crate::xdnd::Xdnd;
 
 #[derive(Default)]
 pub(crate) struct ClientState {
@@ -72,6 +73,8 @@ pub(crate) struct State {
     pub(crate) focused: Option<WindowId>,
     pub(crate) next_window: u64,
     pub(crate) x11: Option<X11>,
+    /// Drags between X11 and Wayland, while XWayland runs.
+    pub(crate) xdnd: Option<Xdnd>,
     pub(crate) popups: PopupManager,
     pub(crate) popup_grab: Option<PopupGrab<State>>,
     pub(crate) shown: HashMap<ObjectId, Shown>,
@@ -164,6 +167,7 @@ impl State {
             focused: None,
             next_window: 0,
             x11: None,
+            xdnd: None,
             popups: PopupManager::default(),
             popup_grab: None,
             shown: HashMap::new(),

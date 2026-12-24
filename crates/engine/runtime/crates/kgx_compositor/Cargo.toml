@@ -20,6 +20,7 @@ kgx_wgpu.workspace = true
 libc.workspace = true
 log.workspace = true
 smithay = { version = "0.7.1", default-features = false, features = ["desktop", "wayland_frontend", "xwayland"] }
+wayland-client = "0.31.11"
 wgpu = { workspace = true, features = ["vulkan"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
@@ -30,6 +31,5 @@ libc.workspace = true
 image.workspace = true
 rustix = { version = "1", features = ["fs", "pipe"] }
 tempfile.workspace = true
-wayland-client = "0.31.11"
 wayland-protocols = { version = "0.32.9", features = ["client", "staging", "unstable"] }
 x11rb = "0.13.2"
