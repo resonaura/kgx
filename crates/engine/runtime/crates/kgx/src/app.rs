@@ -645,6 +645,10 @@ impl KgxMode {
         }
     }
 
+    pub(crate) fn is_test(&self) -> bool {
+        !matches!(self, KgxMode::Production)
+    }
+
     #[inline]
     pub(crate) fn skip_drawing(&self) -> bool {
         match self {
