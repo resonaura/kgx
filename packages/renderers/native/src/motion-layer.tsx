@@ -226,8 +226,8 @@ export function KgxImperativeMotionBox({
 /**
  * Native KazumiGX surface-pointer box. Registers `onMouseMove` whenever `onPointerMoveEvent`
  * is provided so the Rust engine attaches `capture_pointer()` on `mouseDown` frame 0 (allowing
- * drags to continue reliably even after leaving the element's bounds), while ignoring idle
- * moves before press.
+ * drags to continue reliably even after leaving the element's bounds). Moves without a press come
+ * with no button, as in the DOM, for surfaces that follow the pointer.
  */
 export function KgxPointerBox({
   boxProps,
@@ -250,7 +250,7 @@ export function KgxPointerBox({
       pointerId: 1,
       pointerType: 'mouse',
       button: event.button ?? 0,
-      buttons: event.pressedButton ?? 1,
+      buttons: capturedRef.current ? (event.pressedButton ?? 1) : 0,
       altKey: event.modifiers?.alt ?? false,
       shiftKey: event.modifiers?.shift ?? false,
       ctrlKey: event.modifiers?.ctrl ?? false,
@@ -285,7 +285,6 @@ export function KgxPointerBox({
     },
     onMouseMove: hasMove
       ? (event: EventPayload) => {
-          if (!capturedRef.current) return;
           propsRef.current.onPointerMoveEvent?.(toSurfaceEvent(event));
         }
       : undefined,

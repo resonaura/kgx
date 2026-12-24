@@ -220,12 +220,26 @@ function renderKgxBox(
       : resolvedStyle,
     children,
   };
+  const hasPointerEvents = Boolean(
+    onPointerDown ||
+    onPointerDownEvent ||
+    onPointerMoveEvent ||
+    onPointerUpEvent ||
+    onPointerCancel,
+  );
+  /** An animated box hears the pointer like any other. */
+  const heard = (render: (elementProps: Record<string, unknown>) => ReactElement): ReactElement =>
+    hasPointerEvents ? (
+      <KgxPointerBox boxProps={boxProps} divProps={props} renderElement={render} />
+    ) : (
+      render(props)
+    );
   if (boxMotion) {
     if (context.viewport.reducedMotion) {
       const staticMotion = kgxStaticMotionStyle(boxMotion);
-      return (
+      return heard((elementProps) => (
         <div
-          {...props}
+          {...elementProps}
           style={{
             ...props.style,
             ...(staticMotion.opacity !== undefined ? { opacity: staticMotion.opacity } : {}),
@@ -247,12 +261,12 @@ function renderKgxBox(
               : {}),
           }}
         />
-      );
+      ));
     }
     const effectiveEase = boxMotion.ease ?? boxMotion.propertyEases?.transform;
-    return (
+    return heard((elementProps) => (
       <motion.div
-        {...props}
+        {...elementProps}
         initial={kgxMotionInitial(boxMotion.initial)}
         animate={kgxMotionTarget(boxMotion.animate)}
         transition={{
@@ -264,7 +278,7 @@ function renderKgxBox(
           ...(boxMotion.repeatType ? { repeatType: boxMotion.repeatType } : {}),
         }}
       />
-    );
+    ));
   }
   const transitionAnimate: Record<string, number> = {};
   if (style?.transitionMs && !context.viewport.reducedMotion) {
@@ -302,13 +316,6 @@ function renderKgxBox(
       />
     );
   }
-  const hasPointerEvents = Boolean(
-    onPointerDown ||
-    onPointerDownEvent ||
-    onPointerMoveEvent ||
-    onPointerUpEvent ||
-    onPointerCancel,
-  );
   if (boxProps.motionLayerRef) {
     return (
       <KgxImperativeMotionBox
