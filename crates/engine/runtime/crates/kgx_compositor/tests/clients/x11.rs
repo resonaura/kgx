@@ -28,7 +28,7 @@ const TEXT: &str = "text/plain;charset=utf-8";
 /// Tells the clipboard of the client from the one of xclip.
 const OWN: &str = "text/x-from-this-test";
 
-/// Turns until something is there.
+/// Turns and draws until something is there.
 fn wait<T>(
     desktop: &mut Compositor,
     what: &str,
@@ -41,6 +41,8 @@ fn wait<T>(
         }
         assert!(start.elapsed() < PATIENCE, "{what} does not come");
         desktop.turn();
+        // XWayland sends the next picture of a window once the last one was drawn.
+        desktop.render().expect("a picture");
     }
 }
 
