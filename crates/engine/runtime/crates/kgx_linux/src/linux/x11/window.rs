@@ -1,7 +1,7 @@
 use anyhow::{Context as _, anyhow};
 use x11rb::connection::RequestConnection;
 
-use crate::linux::X11ClientStatePtr;
+use crate::linux::{X11ClientStatePtr, cpu::WindowRenderer};
 use kgx::{
     AnyWindowHandle, Bounds, Decorations, DevicePixels, ForegroundExecutor, GpuSpecs, Modifiers,
     Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformWindow,
@@ -32,7 +32,7 @@ use std::{
     cell::RefCell, ffi::c_void, fmt::Display, num::NonZeroU32, ptr::NonNull, rc::Rc, sync::Arc,
 };
 
-use super::{X11Display, XINPUT_ALL_DEVICE_GROUPS, XINPUT_ALL_DEVICES};
+use super::{X11Display, image::ImagePresenter, XINPUT_ALL_DEVICE_GROUPS, XINPUT_ALL_DEVICES};
 
 x11rb::atom_manager! {
     pub XcbAtoms: AtomsCookie {
@@ -268,7 +268,7 @@ pub struct X11WindowState {
     pub(crate) last_sync_counter: Option<sync::Int64>,
     bounds: Bounds<Pixels>,
     scale_factor: f32,
-    renderer: WgpuRenderer,
+    renderer: WindowRenderer,
     display: Rc<dyn PlatformDisplay>,
     input_handler: Option<PlatformInputHandler>,
     appearance: WindowAppearance,
@@ -744,6 +744,7 @@ impl X11WindowState {
             xcb_flush(xcb);
 
             let mut renderer = {
+                let size = query_render_extent(xcb, x_window)?;
                 let raw_window = RawWindow {
                     connection: as_raw_xcb_connection::AsRawXcbConnection::as_raw_xcb_connection(
                         xcb,
@@ -752,10 +753,10 @@ impl X11WindowState {
                     window_id: x_window,
                     visual_id: visual.id,
                 };
-                let config = WgpuSurfaceConfig {
+                let config = || WgpuSurfaceConfig {
                     // Note: this has to be done after the GPU init, or otherwise
                     // the sizes are immediately invalidated.
-                    size: query_render_extent(xcb, x_window)?,
+                    size,
                     // We set it to transparent by default, even if we have client-side
                     // decorations, since those seem to work on X11 even without `true` here.
                     // If the window appearance changes, then the renderer will get updated
@@ -763,7 +764,20 @@ impl X11WindowState {
                     transparent: false,
                     preferred_present_mode: None,
                 };
-                WgpuRenderer::new(gpu_context, &raw_window, config, compositor_gpu)?
+                WindowRenderer::new(
+                    size,
+                    false,
+                    |accept_software| {
+                        WgpuRenderer::new_with_options(
+                            gpu_context.clone(),
+                            &raw_window,
+                            config(),
+                            compositor_gpu,
+                            accept_software,
+                        )
+                    },
+                    || Ok(Box::new(ImagePresenter::new(xcb, x_window, visual.depth)?)),
+                )?
             };
 
             renderer.set_subpixel_layout(is_bgr);
@@ -1171,6 +1185,13 @@ impl X11WindowStatePtr {
         let mut callbacks = self.callbacks.borrow_mut();
         if let Some(fun) = callbacks.close.take() {
             fun()
+        }
+    }
+
+    /// The server lost a part of what the window showed.
+    pub(crate) fn lose_contents(&self) {
+        if let Ok(mut state) = self.state.try_borrow_mut() {
+            state.renderer.lose_contents();
         }
     }
 
@@ -1746,7 +1767,7 @@ impl PlatformWindow for X11Window {
 
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
         let inner = self.0.state.borrow();
-        inner.renderer.sprite_atlas().clone()
+        inner.renderer.sprite_atlas()
     }
 
     fn show_window_menu(&self, position: Point<Pixels>) {
@@ -1939,8 +1960,8 @@ impl PlatformWindow for X11Window {
     }
 
     fn gpu_context(&self) -> Option<Box<dyn std::any::Any>> {
-        let (device, queue) = self.0.state.borrow().renderer.gpu_context();
-        Some(Box::new((device, queue)))
+        let context = self.0.state.borrow().renderer.gpu_context()?;
+        Some(Box::new(context))
     }
 
     fn gpu_device_lost(&self) -> Option<bool> {

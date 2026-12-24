@@ -626,6 +626,26 @@ impl WgpuRenderer {
     where
         W: HasWindowHandle + HasDisplayHandle + std::fmt::Debug + Send + Sync + Clone + 'static,
     {
+        Self::new_with_options(gpu_context, window, config, compositor_gpu, true)
+    }
+
+    /// Like [`new`](Self::new), but fails on a machine that has only drivers running on the CPU
+    /// unless `accept_software` is set.
+    ///
+    /// # Safety
+    /// The caller must ensure that the window handle remains valid for the lifetime
+    /// of the returned renderer.
+    #[cfg(not(target_family = "wasm"))]
+    pub fn new_with_options<W>(
+        gpu_context: GpuContext,
+        window: &W,
+        config: WgpuSurfaceConfig,
+        compositor_gpu: Option<CompositorGpuHint>,
+        accept_software: bool,
+    ) -> anyhow::Result<Self>
+    where
+        W: HasWindowHandle + HasDisplayHandle + std::fmt::Debug + Send + Sync + Clone + 'static,
+    {
         let window_handle = window
             .window_handle()
             .map_err(|e| anyhow::anyhow!("Failed to get window handle: {e}"))?;
@@ -660,7 +680,14 @@ impl WgpuRenderer {
                 context.check_compatible_with_surface(&surface)?;
                 context
             }
-            None => ctx_ref.insert(WgpuContext::new(instance, &surface, compositor_gpu)?),
+            None if accept_software => {
+                ctx_ref.insert(WgpuContext::new(instance, &surface, compositor_gpu)?)
+            }
+            None => ctx_ref.insert(WgpuContext::new_rejecting_software(
+                instance,
+                &surface,
+                compositor_gpu,
+            )?),
         };
 
         let atlas = Arc::new(WgpuAtlas::from_context(context));

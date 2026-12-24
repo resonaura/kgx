@@ -30,8 +30,8 @@ use wayland_protocols::{
 use wayland_protocols_plasma::blur::client::org_kde_kwin_blur;
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1;
 
-use crate::linux::wayland::{display::WaylandDisplay, serial::SerialKind};
-use crate::linux::{Globals, Output, WaylandClientStatePtr, get_window};
+use crate::linux::wayland::{display::WaylandDisplay, serial::SerialKind, shm::ShmPresenter};
+use crate::linux::{Globals, Output, WaylandClientStatePtr, cpu::WindowRenderer, get_window};
 use kgx::{
     AnyWindowHandle, Bounds, Capslock, Decorations, DevicePixels, ExternalDragPayload, GpuSpecs,
     Modifiers, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler,
@@ -108,7 +108,7 @@ pub struct WaylandWindowState {
     outputs: HashMap<ObjectId, Output>,
     display: Option<(ObjectId, Output)>,
     globals: Globals,
-    renderer: WgpuRenderer,
+    renderer: WindowRenderer,
     bounds: Bounds<Pixels>,
     scale: f32,
     input_handler: Option<PlatformInputHandler>,
@@ -565,16 +565,30 @@ impl WaylandWindowState {
                     .display_ptr()
                     .cast::<c_void>(),
             };
-            let config = WgpuSurfaceConfig {
-                size: Size {
-                    width: DevicePixels(f32::from(options.bounds.size.width) as i32),
-                    height: DevicePixels(f32::from(options.bounds.size.height) as i32),
-                },
+            let size = Size {
+                width: DevicePixels(f32::from(options.bounds.size.width) as i32),
+                height: DevicePixels(f32::from(options.bounds.size.height) as i32),
+            };
+            let config = || WgpuSurfaceConfig {
+                size,
                 transparent: true,
                 // Prefer Mailbox to avoid blocking. Falls back to FIFO if Mailbox is unsupported.
                 preferred_present_mode: Some(wgpu::PresentMode::Mailbox),
             };
-            WgpuRenderer::new(gpu_context, &raw_window, config, compositor_gpu)?
+            WindowRenderer::new(
+                size,
+                true,
+                |accept_software| {
+                    WgpuRenderer::new_with_options(
+                        gpu_context.clone(),
+                        &raw_window,
+                        config(),
+                        compositor_gpu,
+                        accept_software,
+                    )
+                },
+                || Ok(Box::new(ShmPresenter::new(&surface, &globals))),
+            )?
         };
 
         if let WaylandSurfaceState::Xdg(ref xdg_state) = surface_state {
@@ -1948,7 +1962,7 @@ impl PlatformWindow for WaylandWindow {
 
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
         let state = self.borrow();
-        state.renderer.sprite_atlas().clone()
+        state.renderer.sprite_atlas()
     }
 
     fn show_window_menu(&self, position: Point<Pixels>) {
@@ -2102,8 +2116,8 @@ impl PlatformWindow for WaylandWindow {
     }
 
     fn gpu_context(&self) -> Option<Box<dyn std::any::Any>> {
-        let (device, queue) = self.borrow().renderer.gpu_context();
-        Some(Box::new((device, queue)))
+        let context = self.borrow().renderer.gpu_context()?;
+        Some(Box::new(context))
     }
 
     fn gpu_device_lost(&self) -> Option<bool> {
