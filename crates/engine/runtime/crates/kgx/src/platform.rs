@@ -1054,6 +1054,12 @@ pub trait PlatformHeadlessRenderer {
 
     /// Returns the sprite atlas used by this renderer.
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas>;
+
+    /// What [`Window::gpu_context`] gives for a window that this draws.
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    fn gpu_context(&self) -> Option<Box<dyn std::any::Any>> {
+        None
+    }
 }
 
 /// Type alias for runnables with metadata.

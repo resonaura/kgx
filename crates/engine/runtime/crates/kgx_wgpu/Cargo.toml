@@ -34,6 +34,10 @@ kgx_util.workspace = true
 web-time.workspace = true
 wgpu.workspace = true
 
+[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+ash = "0.38"
+wgpu = { workspace = true, features = ["vulkan"] }
+
 [target.'cfg(target_family = "wasm")'.dependencies]
 web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }
 wgpu = { workspace = true, features = ["webgl"] }

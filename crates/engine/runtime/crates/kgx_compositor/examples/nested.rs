@@ -139,6 +139,9 @@ mod desktop {
             };
             let mut compositor = Compositor::for_elements(options, &gpu)?;
             println!("WAYLAND_DISPLAY={}", compositor.socket().display());
+            if compositor.imports_dmabufs() {
+                println!("programs may draw with the GPU");
+            }
             if let Err(error) = compositor.start_xwayland() {
                 eprintln!("no programs of X11: {error:#}");
             }

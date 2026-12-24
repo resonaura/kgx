@@ -489,6 +489,11 @@ impl PlatformWindow for TestWindow {
     fn gpu_specs(&self) -> Option<GpuSpecs> {
         None
     }
+
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    fn gpu_context(&self) -> Option<Box<dyn std::any::Any>> {
+        self.0.lock().renderer.as_ref()?.gpu_context()
+    }
 }
 
 pub(crate) struct TestAtlasState {

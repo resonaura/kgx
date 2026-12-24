@@ -44,7 +44,7 @@ mod xdnd;
 
 pub use compositor::{Compositor, CompositorOptions, Frame};
 pub use element::{ClientWindow, client_window};
-pub use gpu::{Gpu, open_gpu};
+pub use gpu::Gpu;
 pub use input::Input;
 pub use seat::Cursor;
 pub use toplevel::WindowKind;

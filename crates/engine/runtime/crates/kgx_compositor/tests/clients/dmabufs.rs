@@ -11,7 +11,8 @@ use std::fs::File;
 use std::os::fd::{AsFd as _, AsRawFd as _, FromRawFd as _, OwnedFd};
 use std::os::unix::fs::FileExt as _;
 
-use kgx_compositor::{Compositor, CompositorOptions, Frame};
+use kgx::{IntoElement as _, ParentElement as _, Styled as _, div};
+use kgx_compositor::{Compositor, CompositorOptions, Frame, client_window};
 use rustix::fs::{MemfdFlags, SealFlags, fcntl_add_seals};
 use tempfile::TempDir;
 use wayland_client::Proxy as _;
@@ -19,6 +20,7 @@ use wayland_client::protocol::wl_buffer::WlBuffer;
 use wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_buffer_params_v1::Flags;
 use wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1;
 
+use crate::shell::{self, Shell, named};
 use crate::support::{Client, PATIENCE, Turn as _, memory};
 
 const ARGB8888: u32 = u32::from_le_bytes(*b"AR24");
@@ -91,25 +93,28 @@ fn bench() -> Option<Bench> {
         socket: Some(folder.path().join("wayland")),
     })
     .expect("the compositor starts");
-    let udmabuf = File::options().read(true).write(true).open("/dev/udmabuf");
-    let missing = match &udmabuf {
-        _ if !desktop.imports_dmabufs() => "the Vulkan driver does not import dma-bufs".to_owned(),
-        Err(error) => format!("/dev/udmabuf: {error}"),
-        Ok(_) => String::new(),
-    };
-    if !missing.is_empty() {
-        assert!(
-            std::env::var_os("KGX_REQUIRE_DMABUF").is_none(),
-            "not tested: {missing}"
-        );
-        eprintln!("not tested: {missing}");
-        return None;
-    }
+    let udmabuf = udmabuf(desktop.imports_dmabufs())?;
     Some(Bench {
         _folder: folder,
         desktop,
-        udmabuf: udmabuf.expect("checked above"),
+        udmabuf,
     })
+}
+
+/// What makes the buffers, or nothing when they cannot be tested here.
+fn udmabuf(imports_dmabufs: bool) -> Option<File> {
+    let udmabuf = File::options().read(true).write(true).open("/dev/udmabuf");
+    let missing = match udmabuf {
+        _ if !imports_dmabufs => "the Vulkan driver does not import dma-bufs".to_owned(),
+        Err(error) => format!("/dev/udmabuf: {error}"),
+        Ok(udmabuf) => return Some(udmabuf),
+    };
+    assert!(
+        std::env::var_os("KGX_REQUIRE_DMABUF").is_none(),
+        "not tested: {missing}"
+    );
+    eprintln!("not tested: {missing}");
+    None
 }
 
 fn buffer(client: &Client, dmabuf: &ZwpLinuxDmabufV1, shared: &Shared, format: u32) -> WlBuffer {
@@ -222,4 +227,50 @@ fn a_dmabuf_that_is_too_small_is_refused() {
     other.settle(desktop);
     let frame = desktop.render().expect("a picture");
     assert_eq!(colour(&frame, 5, 5), [0, 255, 0], "the others go on");
+}
+
+#[test]
+fn an_element_draws_dmabufs_with_the_device_of_its_window() {
+    let mut shell = Shell::new((48, 48), |compositor, cx| {
+        let window = named(compositor, "window", cx).map(|id| client_window(compositor, id));
+        div().size_full().children(window).into_any_element()
+    });
+    let imports_dmabufs = shell.with(|compositor| compositor.imports_dmabufs());
+    let Some(udmabuf) = udmabuf(imports_dmabufs) else {
+        return;
+    };
+    let mut client = shell.connect();
+    let dmabuf = client.dmabuf(&mut shell).expect("linux-dmabuf is offered");
+    let length = (STRIDE * HEIGHT) as u64;
+    let [first, second] = [RED, GREEN].map(|colour| {
+        let shared = Shared::new(&udmabuf, length);
+        shared.fill(colour);
+        let buffer = buffer(&client, &dmabuf, &shared, ARGB8888);
+        (shared, buffer)
+    });
+
+    // Two pixels of the screen make one of the clients.
+    let window = client.window("window", &mut shell);
+    window.surface.set_buffer_scale(2);
+    client.show(&window.surface, &first.1);
+    client.settle(&mut shell);
+    let picture = shell.picture();
+    assert_eq!(shell::colour(&picture, 63, 63), [255, 0, 0]);
+    assert_ne!(shell::colour(&picture, 64, 63), [255, 0, 0], "beside it");
+    client.settle(&mut shell);
+    assert!(client.events.released.is_empty(), "it is still shown");
+
+    client.show(&window.surface, &second.1);
+    client.settle(&mut shell);
+    let picture = shell.picture();
+    assert_eq!(shell::colour(&picture, 63, 63), [0, 255, 0]);
+    client.settle(&mut shell);
+    assert_eq!(client.events.released, [first.1.id()]);
+
+    // Its new pixels, without a new import.
+    first.0.fill([255, 0, 0, 255]);
+    client.show(&window.surface, &first.1);
+    client.settle(&mut shell);
+    let picture = shell.picture();
+    assert_eq!(shell::colour(&picture, 63, 63), [0, 0, 255]);
 }

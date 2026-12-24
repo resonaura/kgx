@@ -160,27 +160,8 @@ impl WgpuContext {
             force_fallback_adapter: false,
         }))
         .context("no GPU adapter available for offscreen rendering")?;
-        Self::with_device(instance, adapter, |adapter, descriptor| {
-            kgx::block_on(adapter.request_device(descriptor))
-                .map_err(|error| anyhow::anyhow!("Failed to create wgpu device: {error}"))
-        })
-    }
-
-    /// Creates a context with no window surface on a device the caller opens, for hosts that need
-    /// more of the device than wgpu asks for, such as the import of dma-bufs. `open` has to
-    /// return a device made from the descriptor it is given.
-    #[cfg(not(target_family = "wasm"))]
-    pub fn with_device(
-        instance: wgpu::Instance,
-        adapter: wgpu::Adapter,
-        open: impl FnOnce(
-            &wgpu::Adapter,
-            &wgpu::DeviceDescriptor<'static>,
-        ) -> anyhow::Result<(wgpu::Device, wgpu::Queue)>,
-    ) -> anyhow::Result<Self> {
-        let (descriptor, dual_source_blending) = Self::device_descriptor(&adapter);
-        let color_texture_format = Self::select_color_texture_format(&adapter)?;
-        let (device, queue) = open(&adapter, &descriptor)?;
+        let (device, queue, dual_source_blending, color_texture_format) =
+            kgx::block_on(Self::create_device(&adapter))?;
 
         let device_lost = Arc::new(AtomicBool::new(false));
         device.set_device_lost_callback({
@@ -350,6 +331,9 @@ impl WgpuContext {
     ) -> anyhow::Result<(wgpu::Device, wgpu::Queue, bool, TextureFormat)> {
         let (descriptor, dual_source_blending) = Self::device_descriptor(adapter);
         let color_atlas_texture_format = Self::select_color_texture_format(adapter)?;
+        #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+        let (device, queue) = crate::dmabuf::open_device(adapter, &descriptor).await?;
+        #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
         let (device, queue) = adapter
             .request_device(&descriptor)
             .await

@@ -13,8 +13,8 @@ use kgx::{
     ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
     PlatformInput, Render, TouchEvent, TouchId, TouchPhase, Window, point, px, size,
 };
-use kgx_compositor::{Compositor, CompositorOptions, WindowId, open_gpu};
-use kgx_wgpu::{CosmicTextSystem, WgpuHeadlessRenderer};
+use kgx_compositor::{Compositor, CompositorOptions, Gpu, WindowId};
+use kgx_wgpu::{CosmicTextSystem, WgpuContext, WgpuHeadlessRenderer};
 use tempfile::TempDir;
 use wayland_client::Connection;
 
@@ -63,41 +63,45 @@ impl Shell {
         draw: impl Fn(&Entity<Compositor>, &mut App) -> AnyElement + 'static,
     ) -> Self {
         let folder = tempfile::tempdir().expect("a folder for the socket");
-        let (context, gpu) = open_gpu().expect("a GPU");
+        let context = WgpuContext::new_offscreen().expect("a GPU");
         let text = Arc::new(CosmicTextSystem::new_without_system_fonts("IBM Plex Sans"));
         let mut cx = HeadlessAppContext::with_platform(text, Arc::new(()), move || {
             let renderer = WgpuHeadlessRenderer::new(&context).expect("a renderer");
             Some(Box::new(renderer))
+        });
+        cx.update(|cx| {
+            let fonts = [
+                &include_bytes!(
+                    "../../../../assets/fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf"
+                )[..],
+                &include_bytes!(
+                    "../../../../assets/fonts/ibm-plex-sans/IBMPlexSans-SemiBold.ttf"
+                )[..],
+            ];
+            let fonts = fonts.map(Into::into).to_vec();
+            cx.text_system().add_fonts(fonts).expect("the fonts");
         });
         let options = CompositorOptions {
             size: (width * 2, height * 2),
             scale: 2.,
             socket: Some(folder.path().join("wayland")),
         };
-        let compositor = Compositor::for_elements(options, &gpu).expect("the compositor starts");
-        let compositor =
-            cx.update(|cx| {
-                let fonts = [
-                    &include_bytes!(
-                        "../../../../assets/fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf"
-                    )[..],
-                    &include_bytes!(
-                        "../../../../assets/fonts/ibm-plex-sans/IBMPlexSans-SemiBold.ttf"
-                    )[..],
-                ];
-                let fonts = fonts.map(Into::into).to_vec();
-                cx.text_system().add_fonts(fonts).expect("the fonts");
-                cx.new(|_| compositor)
-            });
-        let desk = Desk {
-            compositor: compositor.clone(),
-            draw: Rc::new(draw),
-        };
+        let mut compositor = None;
         let window = cx
-            .open_window(size(px(width as f32), px(height as f32)), |_, cx| {
-                cx.new(|_| desk)
+            .open_window(size(px(width as f32), px(height as f32)), |window, cx| {
+                // As a real shell does it: with the device of its window.
+                let gpu = Gpu::of(window).expect("the window has a GPU");
+                let made = Compositor::for_elements(options, &gpu);
+                let made = cx.new(|_| made.expect("the compositor starts"));
+                compositor = Some(made.clone());
+                let draw = Rc::new(draw);
+                cx.new(|_| Desk {
+                    compositor: made,
+                    draw,
+                })
             })
             .expect("a window");
+        let compositor = compositor.expect("made with the window");
         Self {
             compositor,
             window: window.into(),
