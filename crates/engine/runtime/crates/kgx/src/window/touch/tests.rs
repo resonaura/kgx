@@ -145,3 +145,81 @@ fn phase_only_scroll_deltas_preserve_accumulated_motion_on_both_axes() {
         "reversal still overrides only its axis"
     );
 }
+
+/// Two areas side by side; the right one takes touches as they are, below a cover at its bottom.
+struct RawView(Rc<RefCell<Observed>>, Rc<RefCell<Vec<TouchEvent>>>);
+
+impl Render for RawView {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let clicks = self.0.clone();
+        let heard = self.1.clone();
+        let raw = crate::canvas(
+            |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+            move |_, hitbox, window, _| {
+                window.on_mouse_event(move |event: &TouchEvent, phase, window, _| {
+                    if phase != DispatchPhase::Bubble {
+                        return;
+                    }
+                    if event.phase == TouchPhase::Started {
+                        if !hitbox.is_under_touch(window) {
+                            return;
+                        }
+                        window.claim_touch(event.id);
+                    }
+                    heard.borrow_mut().push(event.clone());
+                });
+            },
+        );
+        let raw = raw.absolute().left(px(100.)).w(px(100.)).h(px(200.));
+        let cover = div().absolute().left(px(100.)).top(px(150.));
+        div()
+            .id("all")
+            .size_full()
+            .on_click(move |_, _, _| clicks.borrow_mut().clicks += 1)
+            .child(raw)
+            .child(cover.w(px(100.)).h(px(50.)).occlude())
+    }
+}
+
+#[crate::test]
+fn an_element_takes_the_touches_that_start_on_it(cx: &mut TestAppContext) {
+    let observed = Rc::new(RefCell::new(Observed::default()));
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let window = cx.add_window({
+        let (observed, heard) = (observed.clone(), heard.clone());
+        move |_, _| RawView(observed, heard)
+    });
+    cx.run_until_parked();
+    let phases = || {
+        let events = std::mem::take(&mut *heard.borrow_mut());
+        events.iter().map(|event| event.phase).collect::<Vec<_>>()
+    };
+    window
+        .update(cx, |_, window, cx| {
+            touch(window, cx, TouchPhase::Started, 150., 50.);
+            touch(window, cx, TouchPhase::Moved, 20., 50.);
+            touch(window, cx, TouchPhase::Ended, 20., 50.);
+        })
+        .unwrap();
+    use TouchPhase::*;
+    assert_eq!(phases(), [Started, Moved, Ended], "also outside of it");
+    assert_eq!(observed.borrow().clicks, 0, "no tap is made of it");
+
+    window
+        .update(cx, |_, window, cx| {
+            touch(window, cx, TouchPhase::Started, 150., 50.);
+            touch(window, cx, TouchPhase::Ended, 150., 50.);
+            heard.borrow_mut().clear();
+            touch(window, cx, TouchPhase::Started, 150., 170.);
+        })
+        .unwrap();
+    assert!(phases().is_empty(), "something is in front");
+    window
+        .update(cx, |_, window, cx| {
+            touch(window, cx, TouchPhase::Ended, 150., 170.);
+            touch(window, cx, TouchPhase::Started, 50., 50.);
+            touch(window, cx, TouchPhase::Ended, 50., 50.);
+        })
+        .unwrap();
+    assert_eq!(observed.borrow().clicks, 1, "the end of a claim ends it");
+}

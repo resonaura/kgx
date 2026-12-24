@@ -6,7 +6,7 @@
 use kgx::{
     BoxShadow, InteractiveElement as _, IntoElement as _, Modifiers, ParentElement as _,
     PlatformInput, ScrollDelta, ScrollWheelEvent, Shader, ShaderInstance, ShaderSource,
-    Styled as _, black, div, point, px, rgb, white,
+    Styled as _, TouchPhase, black, div, point, px, rgb, white,
 };
 use kgx_compositor::client_window;
 
@@ -183,6 +183,61 @@ fn a_transformed_window_hears_the_user_in_its_own_coordinates() {
             "key 28 released",
         ]
     );
+}
+
+#[test]
+fn fingers_on_a_window_belong_to_its_client() {
+    let mut shell = Shell::new((200, 100), |compositor, cx| {
+        // Twice as large, around its middle, which is at (60, 50).
+        let window = named(compositor, "window", cx).map(|id| {
+            let window = client_window(compositor, id);
+            div()
+                .absolute()
+                .left(px(40.))
+                .top(px(30.))
+                .layer_scale(2.)
+                .child(window)
+        });
+        let panel = div()
+            .absolute()
+            .left(px(80.))
+            .top(px(10.))
+            .w(px(20.))
+            .h(px(80.));
+        div()
+            .size_full()
+            .children(window)
+            .child(panel.occlude())
+            .into_any_element()
+    });
+    let mut client = shell.connect();
+    let _seat = client.seat(&mut shell);
+    let window = show(&mut client, "window", (40, 40), BLUE, &mut shell);
+    shell.picture();
+    client.heard(&mut shell);
+    let surface = name(&window.surface);
+
+    // The numbers of the platform can be anything.
+    shell.touch(700, TouchPhase::Started, (40., 50.));
+    shell.touch(900, TouchPhase::Started, (30., 30.));
+    shell.touch(700, TouchPhase::Moved, (150., 50.));
+    shell.touch(700, TouchPhase::Ended, (150., 50.));
+    assert_eq!(
+        client.heard(&mut shell),
+        [
+            format!("touch 0 on {surface} 10,20"),
+            format!("touch 1 on {surface} 5,10"),
+            "touch 0 moves 65,20".into(),
+            "touch 0 up".into(),
+        ],
+        "nothing of a pointer, and no scrolling"
+    );
+    shell.touch(900, TouchPhase::Cancelled, (30., 30.));
+    assert_eq!(client.heard(&mut shell), ["touches cancelled"]);
+
+    shell.touch(1, TouchPhase::Started, (90., 50.));
+    shell.touch(1, TouchPhase::Ended, (90., 50.));
+    assert!(client.heard(&mut shell).is_empty(), "the panel is in front");
 }
 
 #[test]

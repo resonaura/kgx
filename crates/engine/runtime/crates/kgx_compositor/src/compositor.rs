@@ -222,8 +222,7 @@ impl Compositor {
 
     /// Hands on what the user did. The window that is in front at a place gets it.
     pub fn input(&mut self, input: Input) {
-        self.state.aim = Aim::Everywhere;
-        self.state.input(input);
+        self.state.input(Aim::Everywhere, input);
         self.send();
     }
 
@@ -231,8 +230,8 @@ impl Compositor {
     /// none, when the pointer has left the windows. Places are where they would be if the window
     /// was at its [position](WindowInfo::position).
     pub fn input_on(&mut self, window: Option<WindowId>, input: Input) {
-        self.state.aim = window.map_or(Aim::Nowhere, Aim::Window);
-        self.state.input(input);
+        let aim = window.map_or(Aim::Nowhere, Aim::Window);
+        self.state.input(aim, input);
         self.send();
     }
 

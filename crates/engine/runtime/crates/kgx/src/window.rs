@@ -809,7 +809,10 @@ impl HitboxId {
     }
 
     fn hit_test(self, window: &Window) -> bool {
-        let hit_test = &window.mouse_hit_test;
+        self.is_in(&window.mouse_hit_test)
+    }
+
+    fn is_in(self, hit_test: &HitTest) -> bool {
         for id in hit_test.ids.iter().take(hit_test.hover_hitbox_count) {
             if self == *id {
                 return true;
@@ -1577,6 +1580,7 @@ pub struct Window {
     last_input_modality: InputModality,
     touch_gestures: crate::gestures::TouchGestureRecognizer,
     touch_momentum_scheduled: bool,
+    raw_touches: touch::RawTouches,
     keyboard_modality_mouse_origin: Point<Pixels>,
     pub(crate) refreshing: bool,
     /// How many frames this window has finished drawing. What a frame records is read back
@@ -2326,6 +2330,7 @@ impl Window {
                     .map_or_else(crate::GestureTuning::default, |gestures| gestures.tuning()),
             ),
             touch_momentum_scheduled: false,
+            raw_touches: Default::default(),
             keyboard_modality_mouse_origin: mouse_position,
             refreshing: false,
             drawn_frames: 0,
@@ -7100,32 +7105,10 @@ impl Window {
             return;
         }
 
-        let mut mouse_listeners = mem::take(&mut self.rendered_frame.mouse_listeners);
-
-        // Capture phase, events bubble from back to front. Handlers for this phase are used for
-        // special purposes, such as detecting events outside of a given Bounds.
-        for listener in &mut mouse_listeners {
-            let listener = listener.as_mut().unwrap();
-            listener(event, DispatchPhase::Capture, self, cx);
-            if !cx.propagate_event {
-                break;
-            }
-        }
-
-        // Bubble phase, where most normal handlers do their work.
-        if cx.propagate_event {
-            for listener in mouse_listeners.iter_mut().rev() {
-                let listener = listener.as_mut().unwrap();
-                listener(event, DispatchPhase::Bubble, self, cx);
-                if !cx.propagate_event {
-                    break;
-                }
-            }
-        }
+        self.dispatch_to_mouse_listeners(event, cx);
 
         self.scroll_dispatch_delta = None;
         self.scroll_dispatch_precise = false;
-        self.rendered_frame.mouse_listeners = mouse_listeners;
         self.settle_overscroll_offers(cx);
 
         if cx.has_active_drag() {

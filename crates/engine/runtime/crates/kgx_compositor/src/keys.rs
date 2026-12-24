@@ -20,7 +20,8 @@ impl Compositor {
             log::debug!("no key of the layout is {name:?}");
             return false;
         };
-        self.state.input(Input::Key { code, pressed });
+        self.state
+            .input(self.state.aim, Input::Key { code, pressed });
         self.send();
         true
     }
@@ -37,18 +38,24 @@ impl Compositor {
         ];
         for (is, wanted, code) in keys {
             if is != wanted {
-                self.state.input(Input::Key {
-                    code,
-                    pressed: wanted,
-                });
+                self.state.input(
+                    self.state.aim,
+                    Input::Key {
+                        code,
+                        pressed: wanted,
+                    },
+                );
             }
         }
         if held.caps_lock != capslock.on {
             for pressed in [true, false] {
-                self.state.input(Input::Key {
-                    code: CAPS_LOCK,
-                    pressed,
-                });
+                self.state.input(
+                    self.state.aim,
+                    Input::Key {
+                        code: CAPS_LOCK,
+                        pressed,
+                    },
+                );
             }
         }
         self.send();

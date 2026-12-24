@@ -12,6 +12,7 @@ use smithay::utils::{Logical, Point, SERIAL_COUNTER};
 
 use crate::paint::Hit;
 use crate::state::State;
+use crate::windows::Aim;
 
 /// What the user does with an input device. Places are in the picture; keys and buttons have the
 /// numbers of Linux (`input-event-codes.h`).
@@ -51,8 +52,31 @@ pub enum Input {
     TouchCancelled,
 }
 
+impl Input {
+    fn is_touch(&self) -> bool {
+        matches!(
+            self,
+            Self::TouchDown { .. }
+                | Self::TouchMoved { .. }
+                | Self::TouchUp { .. }
+                | Self::TouchCancelled
+        )
+    }
+}
+
 impl State {
-    pub(crate) fn input(&mut self, input: Input) {
+    /// Hands on what the user did to the windows it can be on.
+    pub(crate) fn input(&mut self, aim: Aim, input: Input) {
+        let before = std::mem::replace(&mut self.aim, aim);
+        self.hand_on(input);
+        if input.is_touch() {
+            // A finger does not move the pointer to its window.
+            self.aim = before;
+        }
+        self.refresh_pointer();
+    }
+
+    fn hand_on(&mut self, input: Input) {
         let time = self.now();
         let serial = SERIAL_COUNTER.next_serial();
         let (pointer, touch) = (self.pointer.clone(), self.touch.clone());
@@ -182,7 +206,6 @@ impl State {
                 touch.cancel(self);
             }
         }
-        self.refresh_pointer();
     }
 
     /// A window that moves, opens or closes under a resting pointer changes what the pointer is on.

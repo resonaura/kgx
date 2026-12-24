@@ -8,13 +8,52 @@ use std::rc::Rc;
 use kgx::{
     App, DispatchPhase, Entity, FocusHandle, Hitbox, MouseButton, MouseDownEvent, MouseExitEvent,
     MouseMoveEvent, MouseUpEvent, NavigationDirection, Pixels, Point, ScrollDelta,
-    ScrollWheelEvent, TouchPhase, Window,
+    ScrollWheelEvent, TouchEvent, TouchId, TouchPhase, Window,
 };
 
 use crate::compositor::Compositor;
 use crate::element::notify_if_changed;
 use crate::input::Input;
-use crate::windows::WindowId;
+use crate::state::State;
+use crate::windows::{Aim, WindowId};
+
+/// A finger that came down on the element of a window. It belongs to its client until it is up.
+pub(crate) struct ElementTouch {
+    id: TouchId,
+    /// Its number for the clients: the smallest one that was free.
+    finger: u32,
+    window: WindowId,
+    /// On which of the layers it came down.
+    layer: usize,
+}
+
+impl State {
+    fn add_element_touch(&mut self, id: TouchId, window: WindowId, layer: usize) -> u32 {
+        let taken = |finger: &u32| self.element_touches.iter().any(|t| t.finger == *finger);
+        let finger = (0..).find(|finger| !taken(finger)).unwrap_or_default();
+        self.element_touches.push(ElementTouch {
+            id,
+            finger,
+            window,
+            layer,
+        });
+        finger
+    }
+
+    /// An element that is gone does not hear that a finger goes up.
+    pub(crate) fn end_lost_touches(&mut self) {
+        let touches = std::mem::take(&mut self.element_touches);
+        let (held, lost) = touches.into_iter().partition(|touch| {
+            let window = self.window(touch.window);
+            window.is_some_and(|window| window.is_visible())
+        });
+        self.element_touches = held;
+        let lost: Vec<ElementTouch> = lost;
+        for ElementTouch { finger, .. } in lost {
+            self.input(Aim::Nowhere, Input::TouchUp { finger });
+        }
+    }
+}
 
 /// What the layers of a window have in common.
 #[derive(Clone)]
@@ -41,6 +80,62 @@ impl Shared {
         Some((hitbox.clone(), (place.x.into(), place.y.into())))
     }
 
+    fn place(&self, layer: usize, position: Point<Pixels>) -> Option<(f64, f64)> {
+        let targets = self.targets.borrow();
+        // A popup may close under the finger. The window is still there.
+        let (hitbox, corner) = targets.get(layer).or_else(|| targets.first())?;
+        let place = hitbox.untransformed(position)? - *corner + self.position;
+        Some((place.x.into(), place.y.into()))
+    }
+
+    fn touch(&self, event: &TouchEvent, window: &mut Window, cx: &mut App) {
+        if event.phase == TouchPhase::Started {
+            let layer = self
+                .targets
+                .borrow()
+                .iter()
+                .rposition(|(hitbox, _)| hitbox.is_under_touch(window));
+            let place = layer.and_then(|layer| Some((layer, self.place(layer, event.position)?)));
+            let Some((layer, at)) = place else {
+                return;
+            };
+            window.claim_touch(event.id);
+            window.focus(&self.focus, cx);
+            let finger = self.compositor.update(cx, |compositor, _| {
+                let state = &mut compositor.state;
+                state.add_element_touch(event.id, self.id, layer)
+            });
+            self.send(&[Input::TouchDown { finger, at }], Some(self.id), cx);
+            cx.stop_propagation();
+            return;
+        }
+        let touches = &self.compositor.read(cx).state.element_touches;
+        let is_this = |touch: &ElementTouch| touch.id == event.id && touch.window == self.id;
+        let Some(touch) = touches.iter().find(|touch| is_this(touch)) else {
+            return;
+        };
+        let (finger, layer) = (touch.finger, touch.layer);
+        let input = match event.phase {
+            TouchPhase::Ended => Input::TouchUp { finger },
+            // In Wayland, all of them are cancelled or none.
+            TouchPhase::Cancelled => Input::TouchCancelled,
+            _ => match self.place(layer, event.position) {
+                Some(to) => Input::TouchMoved { finger, to },
+                None => return,
+            },
+        };
+        self.compositor.update(cx, |compositor, _| {
+            let touches = &mut compositor.state.element_touches;
+            match event.phase {
+                TouchPhase::Ended => touches.retain(|touch| touch.finger != finger),
+                TouchPhase::Cancelled => touches.clear(),
+                _ => {}
+            }
+        });
+        self.send(&[input], Some(self.id), cx);
+        cx.stop_propagation();
+    }
+
     fn send(&self, inputs: &[Input], on: Option<WindowId>, cx: &mut App) {
         self.compositor.update(cx, |compositor, cx| {
             for input in inputs {
@@ -58,6 +153,12 @@ impl Shared {
     }
 
     pub(crate) fn listen(&self, window: &mut Window) {
+        let shared = self.clone();
+        window.on_mouse_event(move |event: &TouchEvent, phase, window, cx| {
+            if phase == DispatchPhase::Bubble {
+                shared.touch(event, window, cx);
+            }
+        });
         let shared = self.clone();
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
             if phase != DispatchPhase::Bubble {

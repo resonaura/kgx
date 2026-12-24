@@ -34,6 +34,7 @@ use smithay::wayland::shm::ShmState;
 use crate::buffers::{Buffers, Content, PixelRect};
 use crate::dmabuf::DmabufImporter;
 use crate::gpu::Gpu;
+use crate::pointer::ElementTouch;
 use crate::touches::NoTouches;
 use crate::windows::{Aim, Window, WindowId};
 use crate::x11::X11;
@@ -97,6 +98,8 @@ pub(crate) struct State {
     pub(crate) drag_place: Point<f64, Logical>,
     /// Where each finger that is down was last.
     pub(crate) fingers: Vec<MotionEvent>,
+    /// The fingers that came down on elements of KGX.
+    pub(crate) element_touches: Vec<ElementTouch>,
     /// Which windows a place can be on.
     pub(crate) aim: Aim,
     /// Something that is seen has changed since this was last asked.
@@ -180,6 +183,7 @@ impl State {
             drag_icon: None,
             drag_place: Point::default(),
             fingers: Vec::new(),
+            element_touches: Vec::new(),
             aim: Aim::Nowhere,
             changed: false,
             started: Instant::now(),
@@ -212,6 +216,7 @@ impl State {
     /// Forgets what is gone, and finds what is under the pointer now.
     pub(crate) fn tidy(&mut self) {
         self.clean_popups();
+        self.end_lost_touches();
         self.output.cleanup();
         self.refresh_pointer();
     }

@@ -111,10 +111,12 @@ pub struct TouchId(pub u64);
 /// A raw touch event from the platform.
 ///
 ///
-/// Dispatch contract (core implementation pending): a touch is hit-tested
-/// once, at [`TouchPhase::Started`], occlusion-aware; all subsequent events
-/// for the same [`TouchId`] are delivered to the elements under the starting
-/// position, even after the touch moves outside them.
+/// An element that wants touches as they are, and not the gestures KGX makes of
+/// them, listens with [`Window::on_mouse_event`](crate::Window::on_mouse_event). At
+/// [`TouchPhase::Started`] it asks
+/// [`Hitbox::is_under_touch`](crate::Hitbox::is_under_touch) whether it is in front,
+/// and takes the touch with [`Window::claim_touch`](crate::Window::claim_touch).
+/// Listeners hear of every touch until its end, wherever it goes.
 #[derive(Clone, Debug, Default)]
 pub struct TouchEvent {
     /// Which touch this event belongs to.
@@ -128,6 +130,7 @@ pub struct TouchEvent {
 }
 
 impl Sealed for TouchEvent {}
+impl MouseEvent for TouchEvent {}
 impl InputEvent for TouchEvent {
     fn to_platform_input(self) -> PlatformInput {
         PlatformInput::Touch(self)

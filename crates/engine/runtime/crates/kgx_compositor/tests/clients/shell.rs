@@ -10,8 +10,8 @@ use image::RgbaImage;
 use kgx::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, HeadlessAppContext,
     IntoElement, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, ModifiersChangedEvent,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput, Render, Window,
-    point, px, size,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput, Render, TouchEvent,
+    TouchId, TouchPhase, Window, point, px, size,
 };
 use kgx_compositor::{Compositor, CompositorOptions, WindowId, open_gpu};
 use kgx_wgpu::{CosmicTextSystem, WgpuHeadlessRenderer};
@@ -168,6 +168,15 @@ impl Shell {
             position: point(px(x), px(y)),
             click_count: 1,
             ..Default::default()
+        }));
+    }
+
+    pub fn touch(&mut self, id: u64, phase: TouchPhase, (x, y): (f32, f32)) {
+        self.user(PlatformInput::Touch(TouchEvent {
+            id: TouchId(id),
+            phase,
+            position: point(px(x), px(y)),
+            force: None,
         }));
     }
 
