@@ -13,7 +13,7 @@ use crate::{
     AsyncWindowContext, AtlasTile, AvailableSpace, Backdrop, BackdropTone, Background,
     BorderStyle, Bounds, BoxShadow, Capslock, Context, Corners, CursorHideMode, CursorStyle, Decorations, DevicePixels,
     DispatchActionListener, DispatchNodeId, DispatchTree, DisplayId, Edges, Effect, Entity,
-    ElementIdStack, EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId,
+    ElementIdStack, EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId, HeldLayout,
     GpuSpecs, Hsla, InputHandler, IsZero, KeyBinding, KeyContext, KeyDownEvent, KeyEvent,
     KeyListener, Keystroke, KeystrokeEvent, LayerFilter, LayoutId, LineLayoutIndex, Modifiers,
     ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent, MouseUpEvent,
@@ -1136,7 +1136,12 @@ pub(crate) struct LayoutKeys {
     roots: FxHashMap<u64, LayoutKeyScope>,
 }
 
-#[derive(Default)]
+/// Where an element asks for its layout, to ask there once more in the same frame. See
+/// [`Window::with_layout_place`].
+#[derive(Clone, Copy, Debug)]
+pub struct LayoutPlace(LayoutKeyScope);
+
+#[derive(Clone, Copy, Debug, Default)]
 struct LayoutKeyScope {
     key: u64,
     /// How many elements without an id have entered under this scope.
@@ -1150,6 +1155,7 @@ impl LayoutKeys {
     const BY_ID: u64 = 1;
     const BY_POSITION: u64 = 2;
     const OWN_NODE: u64 = 3;
+    const BY_KEY: u64 = 4;
 
     fn mix(key: u64, kind: u64, value: u64) -> u64 {
         const SEED: u64 = 0x517c_c1b7_2722_0a95;
@@ -1170,12 +1176,14 @@ impl LayoutKeys {
     }
 
     /// Opens the scope of an element about to request its layout. `id` is the hash of its
-    /// global id when it has one, and `id_path` the hash of the id path around it.
-    pub(crate) fn enter(&mut self, id: Option<u64>, id_path: u64) {
+    /// global id when it has one, `key` its [`Element::layout_key`], and `id_path` the hash of the
+    /// id path around it.
+    pub(crate) fn enter(&mut self, id: Option<u64>, key: Option<u64>, id_path: u64) {
         let scope = self.scope(id_path);
-        let key = match id {
-            Some(id) => Self::mix(scope.key, Self::BY_ID, id),
-            None => {
+        let key = match (id, key) {
+            (Some(id), _) => Self::mix(scope.key, Self::BY_ID, id),
+            (None, Some(key)) => Self::mix(scope.key, Self::BY_KEY, key),
+            (None, None) => {
                 scope.children += 1;
                 Self::mix(scope.key, Self::BY_POSITION, u64::from(scope.children))
             }
@@ -6304,6 +6312,55 @@ impl Window {
             .as_mut()
             .unwrap()
             .request_replayed_layout(Some(key), style, raw_device_size, rem_size, scale_factor)
+    }
+
+    /// Whether layout nodes are kept from one frame to the next, so that they can be held.
+    pub fn keeps_layout_nodes(&self) -> bool {
+        self.layout_engine
+            .as_ref()
+            .is_some_and(TaffyLayoutEngine::retain_active)
+    }
+
+    /// Names the layout of an element of this frame, for [`Self::hold_layout`] on the next one.
+    pub fn held_layout(&self, layout_id: LayoutId) -> HeldLayout {
+        self.layout_engine.as_ref().unwrap().held_layout(layout_id)
+    }
+
+    /// Keeps the layout nodes of an element that is not built again, so that the tree is laid out
+    /// with it as if it had been. Returns a hash of how they are laid out so far, which
+    /// [`Self::layout_digest`] can be compared with, or nothing when the nodes are gone.
+    ///
+    /// The caller vouches that the element would ask for the same as it did on the last frame.
+    pub fn hold_layout(&mut self, layout: HeldLayout) -> Option<u64> {
+        self.invalidator.debug_assert_prepaint();
+        self.layout_engine.as_mut().unwrap().hold(layout)
+    }
+
+    /// A hash of the size of an element and of everything laid out in it, but not of its place.
+    pub fn layout_digest(&mut self, layout_id: LayoutId) -> u64 {
+        self.layout_engine.as_mut().unwrap().layout_digest(layout_id)
+    }
+
+    /// The place of the element that is asking for its layout now. What it asks for has other nodes
+    /// at another place, so a caller of [`Self::hold_layout`] keeps the place they were made at.
+    pub fn layout_place(&mut self) -> LayoutPlace {
+        LayoutPlace(*self.layout_keys.scope(self.element_id_stack.hash()))
+    }
+
+    /// Runs `f` as if it was called by the element at `place`, so that what asks for its layout in
+    /// it finds the nodes that were held there. Returns also whether it changed any of them, and
+    /// the layout computed before it does not hold any more.
+    pub fn with_layout_place<R>(
+        &mut self,
+        place: LayoutPlace,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> (R, bool) {
+        let writes = |window: &Self| window.layout_engine.as_ref().unwrap().writes;
+        let before = writes(self);
+        self.layout_keys.scopes.push(place.0);
+        let result = f(self);
+        self.layout_keys.scopes.pop();
+        (result, writes(self) != before)
     }
 
     /// Returns the unrounded `(absolute_outer_origin_dp, layout_size_dp)` computed by Taffy.
