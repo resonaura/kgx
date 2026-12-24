@@ -67,6 +67,8 @@ is no longer needed.
   `!important`, and unrecognized values produce diagnostics. Sass expands variables and
   nesting without loading other stylesheets. Declaration locations in SCSS output refer to
   expanded CSS, and Sass warnings and errors refer to the input.
+- **`@kgx/glass`** — native views for iOS and Android that Expo does not have: glass that bends,
+  blur that grows, lists that fade. `@kgx/renderer-mobile/glass` draws KGX with them.
 - **`@kgx/haptics`, `@kgx/touchbar`** — platform services from Haus. App-visible Touch Bar
   names come from `configureTouchBar`; native class and module names are KGX-named.
 - **`@kgx/watch`** — the kit on a wrist: the same few controls in SwiftUI for watchOS and in

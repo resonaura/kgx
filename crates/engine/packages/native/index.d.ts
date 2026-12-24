@@ -1014,6 +1014,11 @@ export interface PerfMetrics {
   a11yMs: number
   sceneFinishMs: number
   presentMs: number
+  /** Of the stages above, what Taffy spent solving layouts, measured text included. */
+  solveMs: number
+  /** Of the stages above, what the platform spent shaping lines that no cache held. */
+  textMs: number
+  shapedLines: number
   totalDrawMs: number
   drawCount: number
   presentCount: number

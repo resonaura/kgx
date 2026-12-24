@@ -41,6 +41,7 @@ pub mod prelude;
 pub mod profiler;
 #[expect(missing_docs)]
 pub mod queue;
+mod quality;
 mod scene;
 mod shader;
 mod shadow_pulse;
@@ -145,6 +146,7 @@ pub use kgx_util::arc_cow::ArcCow;
 pub use path_builder::*;
 pub use platform::*;
 pub use profiler::*;
+pub use quality::RenderQuality;
 pub use queue::{PriorityQueueReceiver, PriorityQueueSender};
 pub use refineable::*;
 pub use scene::*;
@@ -157,7 +159,7 @@ pub use subscription::*;
 pub use svg_renderer::*;
 pub(crate) use tab_stop::*;
 use taffy::TaffyLayoutEngine;
-pub use taffy::{AvailableSpace, LayoutId};
+pub use taffy::{AvailableSpace, HeldLayout, LayoutId};
 #[cfg(any(test, feature = "test-support"))]
 pub use test::*;
 pub use text_system::*;

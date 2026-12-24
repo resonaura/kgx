@@ -1,0 +1,454 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! The tree of layout nodes. It has the interface of [`taffy::TaffyTree`] as far as KGX uses it,
+//! and lays out with the same algorithms, but it remembers more of what a node was asked.
+//!
+//! Taffy keeps nine sizes for each node, one for each kind of question. A flex container asks its
+//! items several questions of a kind, with other space each time, so the answers push each other
+//! out and are worked out again, each of them with all that is under the node. Where such
+//! containers stand in each other the work doubles every two levels: sixteen of them, with text
+//! that wraps at the bottom, measured it 3,600 times instead of 140.
+//!
+//! The dispatch between the algorithms follows Taffy's `taffy_tree.rs` (MIT).
+
+use slotmap::{DefaultKey, SlotMap};
+use taffy::{
+    AvailableSpace, BlockContext, Cache, CacheTree, ClearState, Display, Layout,
+    LayoutBlockContainer, LayoutFlexboxContainer, LayoutGridContainer, LayoutInput, LayoutOutput,
+    LayoutPartialTree, NodeId, RunMode, Size, Style, TaffyResult, TraversePartialTree,
+    TraverseTree, compute_block_layout, compute_cached_layout, compute_flexbox_layout,
+    compute_grid_layout, compute_hidden_layout, compute_leaf_layout, compute_root_layout,
+};
+
+/// How many sizes a node works out before it starts to keep the further ones: most are never
+/// asked that much, and allocate nothing.
+const FEW_SIZES: u8 = 3;
+/// How many further sizes a node keeps. The oldest makes room for the next.
+const MAX_SIZES: usize = 32;
+
+/// The sizes [`Cache`] has no room for. A question is answered only when every part of it is the
+/// same, so the answer is the one that would be worked out again.
+#[derive(Default)]
+struct Sizes {
+    asked: u8,
+    next: usize,
+    kept: Vec<(LayoutInput, LayoutOutput)>,
+}
+
+impl Sizes {
+    fn get(&self, input: &LayoutInput) -> Option<LayoutOutput> {
+        self.kept
+            .iter()
+            .find(|(kept, _)| kept == input)
+            .map(|(_, output)| *output)
+    }
+
+    fn store(&mut self, input: &LayoutInput, output: LayoutOutput) {
+        if self.asked < FEW_SIZES {
+            self.asked += 1;
+        } else if self.kept.len() < MAX_SIZES {
+            self.kept.push((*input, output));
+        } else {
+            self.kept[self.next] = (*input, output);
+            self.next = (self.next + 1) % MAX_SIZES;
+        }
+    }
+
+    fn clear(&mut self) {
+        self.asked = 0;
+        self.next = 0;
+        self.kept.clear();
+    }
+}
+
+struct Node<C> {
+    style: Style,
+    layout: Layout,
+    cache: Cache,
+    sizes: Sizes,
+    context: Option<C>,
+    parent: Option<NodeId>,
+    children: Vec<NodeId>,
+}
+
+pub(super) struct LayoutTree<C> {
+    nodes: SlotMap<DefaultKey, Node<C>>,
+}
+
+impl<C> LayoutTree<C> {
+    pub(super) fn new() -> Self {
+        Self {
+            nodes: SlotMap::new(),
+        }
+    }
+
+    fn node(&self, id: NodeId) -> &Node<C> {
+        &self.nodes[id.into()]
+    }
+
+    fn node_mut(&mut self, id: NodeId) -> &mut Node<C> {
+        &mut self.nodes[id.into()]
+    }
+
+    pub(super) fn clear(&mut self) {
+        self.nodes.clear();
+    }
+
+    pub(super) fn new_leaf(&mut self, style: Style) -> TaffyResult<NodeId> {
+        let node = Node {
+            style,
+            layout: Layout::new(),
+            cache: Cache::new(),
+            sizes: Sizes::default(),
+            context: None,
+            parent: None,
+            children: Vec::new(),
+        };
+        Ok(self.nodes.insert(node).into())
+    }
+
+    pub(super) fn new_leaf_with_context(
+        &mut self,
+        style: Style,
+        context: C,
+    ) -> TaffyResult<NodeId> {
+        let id = self.new_leaf(style)?;
+        self.node_mut(id).context = Some(context);
+        Ok(id)
+    }
+
+    pub(super) fn new_with_children(
+        &mut self,
+        style: Style,
+        children: &[NodeId],
+    ) -> TaffyResult<NodeId> {
+        let id = self.new_leaf(style)?;
+        self.set_children(id, children)?;
+        Ok(id)
+    }
+
+    /// Removes a node. Its children stay in the tree without a parent.
+    pub(super) fn remove(&mut self, id: NodeId) -> TaffyResult<()> {
+        let Some(node) = self.nodes.remove(id.into()) else {
+            return Ok(());
+        };
+        if let Some(parent) = node.parent.and_then(|id| self.nodes.get_mut(id.into())) {
+            parent.children.retain(|child| *child != id);
+        }
+        for child in node.children {
+            self.node_mut(child).parent = None;
+        }
+        Ok(())
+    }
+
+    pub(super) fn set_node_context(&mut self, id: NodeId, context: Option<C>) -> TaffyResult<()> {
+        self.node_mut(id).context = context;
+        self.mark_dirty(id)
+    }
+
+    /// What a leaf is measured by. A change that measures otherwise has to mark the node dirty.
+    pub(super) fn get_node_context_mut(&mut self, id: NodeId) -> Option<&mut C> {
+        self.node_mut(id).context.as_mut()
+    }
+
+    pub(super) fn parent(&self, id: NodeId) -> Option<NodeId> {
+        self.node(id).parent
+    }
+
+    pub(super) fn children(&self, id: NodeId) -> TaffyResult<Vec<NodeId>> {
+        Ok(self.node(id).children.clone())
+    }
+
+    /// Gives a node other children, which leave the parents they had.
+    pub(super) fn set_children(&mut self, id: NodeId, children: &[NodeId]) -> TaffyResult<()> {
+        let mut own = std::mem::take(&mut self.node_mut(id).children);
+        for child in own.drain(..) {
+            self.node_mut(child).parent = None;
+        }
+        for &child in children {
+            if let Some(parent) = self.node(child).parent {
+                self.remove_child(parent, child)?;
+            }
+            self.node_mut(child).parent = Some(id);
+        }
+        own.extend_from_slice(children);
+        self.node_mut(id).children = own;
+        self.mark_dirty(id)
+    }
+
+    pub(super) fn remove_child(&mut self, parent: NodeId, child: NodeId) -> TaffyResult<()> {
+        self.node_mut(parent).children.retain(|id| *id != child);
+        self.node_mut(child).parent = None;
+        self.mark_dirty(parent)
+    }
+
+    pub(super) fn style(&self, id: NodeId) -> TaffyResult<&Style> {
+        Ok(&self.node(id).style)
+    }
+
+    pub(super) fn set_style(&mut self, id: NodeId, style: Style) -> TaffyResult<()> {
+        self.node_mut(id).style = style;
+        self.mark_dirty(id)
+    }
+
+    /// The layout of a node in its parent. It is not rounded.
+    pub(super) fn layout(&self, id: NodeId) -> TaffyResult<&Layout> {
+        Ok(&self.node(id).layout)
+    }
+
+    #[cfg(test)]
+    pub(super) fn total_node_count(&self) -> usize {
+        self.nodes.len()
+    }
+
+    /// Forgets the layout of a node and of all above it. An ancestor that has nothing to forget
+    /// has none above it that does.
+    pub(super) fn mark_dirty(&mut self, id: NodeId) -> TaffyResult<()> {
+        let mut next = Some(id);
+        while let Some(node) = next.and_then(|id| self.nodes.get_mut(id.into())) {
+            node.sizes.clear();
+            next = match node.cache.clear() {
+                ClearState::AlreadyEmpty => None,
+                ClearState::Cleared => node.parent,
+            };
+        }
+        Ok(())
+    }
+
+    pub(super) fn compute_layout_with_measure<F>(
+        &mut self,
+        root: NodeId,
+        available_space: Size<AvailableSpace>,
+        measure: F,
+    ) -> TaffyResult<()>
+    where
+        F: FnMut(Size<Option<f32>>, Size<AvailableSpace>, Option<&mut C>) -> Size<f32>,
+    {
+        let mut run = Run {
+            tree: self,
+            measure,
+        };
+        compute_root_layout(&mut run, root, available_space);
+        Ok(())
+    }
+}
+
+impl<C> TraversePartialTree for LayoutTree<C> {
+    type ChildIter<'a>
+        = std::iter::Copied<std::slice::Iter<'a, NodeId>>
+    where
+        Self: 'a;
+
+    fn child_ids(&self, id: NodeId) -> Self::ChildIter<'_> {
+        self.node(id).children.iter().copied()
+    }
+
+    fn child_count(&self, id: NodeId) -> usize {
+        self.node(id).children.len()
+    }
+
+    fn get_child_id(&self, id: NodeId, index: usize) -> NodeId {
+        self.node(id).children[index]
+    }
+}
+
+/// The tree while it is laid out, with what measures the leaves.
+struct Run<'t, C, F> {
+    tree: &'t mut LayoutTree<C>,
+    measure: F,
+}
+
+impl<C, F> Run<'_, C, F>
+where
+    F: FnMut(Size<Option<f32>>, Size<AvailableSpace>, Option<&mut C>) -> Size<f32>,
+{
+    fn child_layout(
+        &mut self,
+        id: NodeId,
+        input: LayoutInput,
+        block: Option<&mut BlockContext<'_>>,
+    ) -> LayoutOutput {
+        // Something above is not displayed, whatever this node says of itself.
+        if input.run_mode == RunMode::PerformHiddenLayout {
+            return compute_hidden_layout(self, id);
+        }
+        let node = self.tree.node_mut(id);
+        if input.run_mode == RunMode::ComputeSize
+            && node.cache.get(&input).is_none()
+            && let Some(output) = node.sizes.get(&input)
+        {
+            // Taffy's cache goes on as if the size had been worked out again.
+            node.cache.store(&input, output);
+            return output;
+        }
+        compute_cached_layout(self, id, input, |run, id, input| {
+            let node = run.tree.node_mut(id);
+            match (node.style.display, node.children.is_empty()) {
+                (Display::None, _) => compute_hidden_layout(run, id),
+                (_, true) => {
+                    let (measure, context) = (&mut run.measure, &mut node.context);
+                    compute_leaf_layout(
+                        input,
+                        &node.style,
+                        |_, _| 0.0,
+                        |known, available| measure(known, available, context.as_mut()),
+                    )
+                }
+                (Display::Block, false) => compute_block_layout(run, id, input, block),
+                (Display::FlowRoot, false) => compute_block_layout(run, id, input, None),
+                (Display::Flex, false) => compute_flexbox_layout(run, id, input),
+                (Display::Grid, false) => compute_grid_layout(run, id, input),
+            }
+        })
+    }
+}
+
+impl<C, F> TraversePartialTree for Run<'_, C, F> {
+    type ChildIter<'a>
+        = std::iter::Copied<std::slice::Iter<'a, NodeId>>
+    where
+        Self: 'a;
+
+    fn child_ids(&self, id: NodeId) -> Self::ChildIter<'_> {
+        self.tree.child_ids(id)
+    }
+
+    fn child_count(&self, id: NodeId) -> usize {
+        self.tree.child_count(id)
+    }
+
+    fn get_child_id(&self, id: NodeId, index: usize) -> NodeId {
+        self.tree.get_child_id(id, index)
+    }
+}
+
+impl<C, F> TraverseTree for Run<'_, C, F> {}
+
+impl<C, F> CacheTree for Run<'_, C, F> {
+    fn cache_get(&self, id: NodeId, input: &LayoutInput) -> Option<LayoutOutput> {
+        self.tree.node(id).cache.get(input)
+    }
+
+    fn cache_store(&mut self, id: NodeId, input: &LayoutInput, output: LayoutOutput) {
+        let node = self.tree.node_mut(id);
+        node.cache.store(input, output);
+        // A layout that is performed also places what is in the node, so only the last one holds.
+        if input.run_mode == RunMode::ComputeSize {
+            node.sizes.store(input, output);
+        }
+    }
+
+    fn cache_clear(&mut self, id: NodeId) {
+        let node = self.tree.node_mut(id);
+        node.cache.clear();
+        node.sizes.clear();
+    }
+}
+
+impl<C, F> LayoutPartialTree for Run<'_, C, F>
+where
+    F: FnMut(Size<Option<f32>>, Size<AvailableSpace>, Option<&mut C>) -> Size<f32>,
+{
+    type CoreContainerStyle<'a>
+        = &'a Style
+    where
+        Self: 'a;
+    type CustomIdent = String;
+
+    fn get_core_container_style(&self, id: NodeId) -> &Style {
+        &self.tree.node(id).style
+    }
+
+    fn set_unrounded_layout(&mut self, id: NodeId, layout: &Layout) {
+        self.tree.node_mut(id).layout = *layout;
+    }
+
+    fn resolve_calc_value(&self, _: *const (), _: f32) -> f32 {
+        0.0
+    }
+
+    fn compute_child_layout(&mut self, id: NodeId, input: LayoutInput) -> LayoutOutput {
+        self.child_layout(id, input, None)
+    }
+}
+
+impl<C, F> LayoutBlockContainer for Run<'_, C, F>
+where
+    F: FnMut(Size<Option<f32>>, Size<AvailableSpace>, Option<&mut C>) -> Size<f32>,
+{
+    type BlockContainerStyle<'a>
+        = &'a Style
+    where
+        Self: 'a;
+    type BlockItemStyle<'a>
+        = &'a Style
+    where
+        Self: 'a;
+
+    fn get_block_container_style(&self, id: NodeId) -> &Style {
+        &self.tree.node(id).style
+    }
+
+    fn get_block_child_style(&self, id: NodeId) -> &Style {
+        &self.tree.node(id).style
+    }
+
+    fn compute_block_child_layout(
+        &mut self,
+        id: NodeId,
+        input: LayoutInput,
+        block: Option<&mut BlockContext<'_>>,
+    ) -> LayoutOutput {
+        self.child_layout(id, input, block)
+    }
+}
+
+impl<C, F> LayoutFlexboxContainer for Run<'_, C, F>
+where
+    F: FnMut(Size<Option<f32>>, Size<AvailableSpace>, Option<&mut C>) -> Size<f32>,
+{
+    type FlexboxContainerStyle<'a>
+        = &'a Style
+    where
+        Self: 'a;
+    type FlexboxItemStyle<'a>
+        = &'a Style
+    where
+        Self: 'a;
+
+    fn get_flexbox_container_style(&self, id: NodeId) -> &Style {
+        &self.tree.node(id).style
+    }
+
+    fn get_flexbox_child_style(&self, id: NodeId) -> &Style {
+        &self.tree.node(id).style
+    }
+}
+
+impl<C, F> LayoutGridContainer for Run<'_, C, F>
+where
+    F: FnMut(Size<Option<f32>>, Size<AvailableSpace>, Option<&mut C>) -> Size<f32>,
+{
+    type GridContainerStyle<'a>
+        = &'a Style
+    where
+        Self: 'a;
+    type GridItemStyle<'a>
+        = &'a Style
+    where
+        Self: 'a;
+
+    fn get_grid_container_style(&self, id: NodeId) -> &Style {
+        &self.tree.node(id).style
+    }
+
+    fn get_grid_child_style(&self, id: NodeId) -> &Style {
+        &self.tree.node(id).style
+    }
+
+    fn set_detailed_grid_info(&mut self, _: NodeId, _: taffy::DetailedGridInfo) {}
+}
+
+#[cfg(test)]
+#[path = "tree_tests.rs"]
+mod tests;

@@ -122,8 +122,8 @@ impl D3d9Renderer {
                 q.corner_radii.bottom_right.0,
                 q.corner_radii.bottom_left.0,
             ];
-            let raw = crate::renderer::soft::color::decode_background(q.background);
-            if raw.tag == crate::renderer::soft::color::BG_TAG_LINEAR_GRADIENT {
+            let raw = kgx_soft::color::decode_background(q.background);
+            if raw.tag == kgx_soft::color::BG_TAG_LINEAR_GRADIENT {
                 let ang = raw.gradient_angle_or_pattern_height.to_radians();
                 let p0 = raw.colors[0].percentage;
                 let span = (raw.colors[1].percentage - p0).abs().max(1e-4);
@@ -177,7 +177,7 @@ impl D3d9Renderer {
                 continue;
             }
             self.set_scissor_mask(&p.content_mask);
-            let raw = crate::renderer::soft::color::decode_background(p.color);
+            let raw = kgx_soft::color::decode_background(p.color);
             let color = hsla_to_rgba(raw.solid);
             verts.clear();
             for v in &p.vertices {

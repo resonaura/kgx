@@ -4868,6 +4868,7 @@ impl KazumiGXView {
             weak_view: cx.weak_entity(),
             hoist_portals: false,
             interior_cache_allowed: false,
+            layout_clean: false,
             sub_scroll_hashes: &empty_scroll_hashes,
             settling_scroll_ancestors: &empty_pinned,
             focus_hash: 0,
@@ -5055,6 +5056,8 @@ pub(crate) struct BuildCtx<'a> {
     weak_view: kgx::WeakEntity<KazumiGXView>,
     hoist_portals: bool,
     interior_cache_allowed: bool,
+    /// Whether no layout changed since the last frame.
+    layout_clean: bool,
     sub_scroll_hashes: &'a rustc_hash::FxHashMap<u64, u64>,
     settling_scroll_ancestors: &'a rustc_hash::FxHashSet<u64>,
     focus_hash: u64,
@@ -6026,13 +6029,20 @@ impl kgx::Render for KazumiGXView {
                 let root_el = tree.elements.get(&root_id);
                 let root_layout_rev = root_el.map(|e| e.layout_revision).unwrap_or(0);
                 let root_portal_free_rev = root_el.map(|e| e.portal_free_revision).unwrap_or(0);
-                let root_layout_clean = {
+                let (root_layout_clean, same_viewport) = {
                     let cache = self.subtree_cache.borrow();
-                    cache.last_root_layout_revision == Some(root_layout_rev)
-                        && cache.last_viewport_bits == Some(vp_bits)
+                    let same_viewport = cache.last_viewport_bits == Some(vp_bits);
+                    (
+                        same_viewport && cache.last_root_layout_revision == Some(root_layout_rev),
+                        same_viewport,
+                    )
                 };
+                // Of a tree whose layout changed, what did not change itself is laid out again
+                // without being built, as long as its layout nodes are there.
+                let replay_allowed =
+                    root_layout_clean || (same_viewport && window.keeps_layout_nodes());
 
-                if !root_layout_clean {
+                if !replay_allowed {
                     self.subtree_cache.borrow_mut().records.clear();
                 }
 
@@ -6063,7 +6073,9 @@ impl kgx::Render for KazumiGXView {
                     self.subtree_cache.borrow().can_replay(
                         crate::cache::subtree::BACKGROUND_LAYER_CACHE_ID,
                         &bg_key,
+                        None,
                         kgx::Point::default(),
+                        root_layout_clean,
                         window,
                     )
                 } else {
@@ -6076,21 +6088,25 @@ impl kgx::Render for KazumiGXView {
                     crate::cache::subtree::CachedSubtreeElement::replaying(
                         crate::cache::subtree::BACKGROUND_LAYER_CACHE_ID,
                         bg_key,
+                        None,
                         kgx::Point::default(),
                         self.subtree_cache.clone(),
                         kazumigx_view_id,
                         outer_style,
                         raw_device_size,
+                        root_layout_clean,
                         weak_view.clone(),
                         crate::cache::subtree::SubtreeFallbackSpec {
                             element_id: root_id,
                             is_background_layer: true,
                             hoist_portals,
                             inherited: root_inherited.clone(),
+                            in_viewport: None,
                         },
                     )
                     .into_any_element()
                 } else {
+                    let prev_unplaced = self.viewport.unplaced;
                     let mut ctx = BuildCtx {
                         tree: &tree,
                         host_styles: &mut self.host_styles,
@@ -6127,7 +6143,8 @@ impl kgx::Render for KazumiGXView {
                         hoist_portals,
                         interior_cache_allowed: culling_allowed
                             && incremental_enabled
-                            && root_layout_clean,
+                            && replay_allowed,
+                        layout_clean: root_layout_clean,
                         sub_scroll_hashes: &scoped_scroll.per_subtree_hash,
                         settling_scroll_ancestors: &scoped_scroll.settling_ancestors,
                         focus_hash,
@@ -6146,12 +6163,14 @@ impl kgx::Render for KazumiGXView {
                         crate::cache::subtree::CachedSubtreeElement::recording(
                             crate::cache::subtree::BACKGROUND_LAYER_CACHE_ID,
                             bg_key,
+                            None,
                             kgx::Point::default(),
                             self.subtree_cache.clone(),
                             kazumigx_view_id,
                             inner,
                             base_style,
                             ctx.has_blocked_cache_feature || !culling_allowed,
+                            ctx.viewport.unplaced == prev_unplaced,
                             ctx.built_elements as u64,
                         )
                         .into_any_element()
@@ -6202,6 +6221,7 @@ impl kgx::Render for KazumiGXView {
                         weak_view: weak_view.clone(),
                         hoist_portals: false,
                         interior_cache_allowed: false,
+                        layout_clean: root_layout_clean,
                         sub_scroll_hashes: &empty_scroll_hashes,
                         settling_scroll_ancestors: &empty_settling_ancestors,
                         focus_hash,
@@ -6547,10 +6567,27 @@ fn collect_hoisted_portals(
 }
 
 impl KazumiGXView {
+    /// A subtree in a scroll container was replayed, `moved` from where it was laid out before.
+    pub(crate) fn viewport_replayed(
+        &mut self,
+        id: u64,
+        moved: kgx::Point<kgx::Pixels>,
+        place: crate::viewport::ViewportPlace,
+    ) {
+        let tree = self.tree.lock().unwrap();
+        self.viewport.replayed(id, moved, place, &tree);
+    }
+
+    /// A subtree in a scroll container is built where nothing records its place.
+    pub(crate) fn viewport_forget(&mut self, id: u64) {
+        let tree = self.tree.lock().unwrap();
+        self.viewport.forget(id, &tree);
+    }
+
     pub(crate) fn build_fallback_subtree(
         &mut self,
         spec: &crate::cache::subtree::SubtreeFallbackSpec,
-        bounds_size: kgx::Size<kgx::Pixels>,
+        bounds_size: Option<kgx::Size<kgx::Pixels>>,
         window: &mut kgx::Window,
         cx: &mut kgx::Context<Self>,
     ) -> (kgx::AnyElement, kgx::Style, bool, u64) {
@@ -6629,6 +6666,7 @@ impl KazumiGXView {
             weak_view,
             hoist_portals: spec.hoist_portals,
             interior_cache_allowed: false,
+            layout_clean: false,
             sub_scroll_hashes: &empty_scroll_hashes,
             settling_scroll_ancestors: &empty_pointer_branch,
             focus_hash,
@@ -6637,8 +6675,9 @@ impl KazumiGXView {
             bg_pointer_hash: 0,
             pointer_branch: &empty_pointer_branch,
             has_blocked_cache_feature: false,
-            fallback_root_size: (!spec.is_background_layer)
-                .then_some((spec.element_id, bounds_size)),
+            fallback_root_size: bounds_size
+                .filter(|_| !spec.is_background_layer)
+                .map(|size| (spec.element_id, size)),
         };
         let element = build_element_uncached(spec.element_id, &mut ctx, window, cx);
         let base_style = outer_layout_style_for(
@@ -6724,27 +6763,46 @@ pub(crate) fn build_element(
             motion_epoch: sub_motion_epoch,
             pointer_hash: sub_pointer_hash,
         };
+        let parent = element
+            .parent
+            .and_then(|parent| ctx.tree.elements.get(&parent));
+        let parent_style = parent.and_then(|parent| parent.style.clone());
         if ctx.interior_cache_allowed {
-            if let Some((outer_style, raw_device_size, _)) = ctx.subtree_cache.borrow().can_replay(
+            let replay = ctx.subtree_cache.borrow().can_replay(
                 id,
                 &sub_key,
+                parent_style.as_ref(),
                 current_scroll_offset,
+                ctx.layout_clean,
                 window,
-            ) {
+            );
+            if let Some((outer_style, raw_device_size, settled)) = replay {
+                ctx.viewport.unplaced += u64::from(!settled);
                 return crate::cache::subtree::CachedSubtreeElement::replaying(
                     id,
                     sub_key,
+                    parent_style,
                     current_scroll_offset,
                     ctx.subtree_cache.clone(),
                     ctx.kazumigx_view_id,
                     outer_style,
                     raw_device_size,
+                    ctx.layout_clean,
                     ctx.weak_view.clone(),
                     crate::cache::subtree::SubtreeFallbackSpec {
                         element_id: id,
                         is_background_layer: false,
                         hoist_portals: ctx.hoist_portals,
                         inherited: ctx.inherited.clone(),
+                        in_viewport: ctx.viewport_clip.as_ref().map(|clip| {
+                            crate::viewport::ViewportPlace {
+                                scroll_root_id: clip.scroll_root_id,
+                                epoch: clip.epoch,
+                                parent_own_revision: parent
+                                    .map_or(0, |parent| parent.own_revision),
+                                ancestor_own_hash: ctx.ancestor_own_hash,
+                            }
+                        }),
                     },
                 )
                 .into_any_element();
@@ -6753,6 +6811,7 @@ pub(crate) fn build_element(
 
         let prev_blocked = ctx.has_blocked_cache_feature;
         let prev_built = ctx.built_elements;
+        let prev_unplaced = ctx.viewport.unplaced;
         ctx.has_blocked_cache_feature = false;
         let inner = build_element_uncached(id, ctx, window, cx);
         let sub_blocked = ctx.has_blocked_cache_feature;
@@ -6768,12 +6827,14 @@ pub(crate) fn build_element(
         return crate::cache::subtree::CachedSubtreeElement::recording(
             id,
             sub_key,
+            parent_style,
             current_scroll_offset,
             ctx.subtree_cache.clone(),
             ctx.kazumigx_view_id,
             inner,
             base_style,
             sub_blocked,
+            ctx.viewport.unplaced == prev_unplaced,
             sub_count,
         )
         .into_any_element();
@@ -7868,13 +7929,15 @@ pub(crate) fn build_host_container(
     if is_scroll_container {
         if let Some(handle) = ctx.scroll_handles.get(&element.id).cloned() {
             let allow = ctx.culling_allowed && ctx.inherited.highlight.is_none();
-            ctx.viewport_clip = Some(ctx.viewport.enter_scroll_container(
+            let clip = ctx.viewport.enter_scroll_container(
                 element,
                 &handle,
                 prev_clip.as_ref(),
                 window,
                 allow,
-            ));
+            );
+            ctx.viewport.unplaced += u64::from(allow && !clip.culling_enabled);
+            ctx.viewport_clip = Some(clip);
         }
     } else if sticky_insets.is_some() {
         // Sticky elements stay pinned inside the enclosing scrollport even when
@@ -7913,6 +7976,11 @@ pub(crate) fn build_host_container(
         for item in plan {
             let child = match item {
                 crate::viewport::plan::ChildPlan::Build(child_id) => {
+                    let unplaced = ctx.viewport_clip.as_ref().is_some_and(|clip| {
+                        let child = ctx.tree.elements.get(&child_id);
+                        child.is_some_and(|child| ctx.viewport.is_unplaced(child, clip))
+                    });
+                    ctx.viewport.unplaced += u64::from(unplaced);
                     build_element(child_id, ctx, window, cx)
                 }
                 crate::viewport::plan::ChildPlan::Placeholder(child_id) => {

@@ -100,6 +100,11 @@ export class NativeAdaptiveSource {
       Platform.OS === 'ios'
         ? (['keyboardWillChangeFrame', 'keyboardWillHide'] as const)
         : (['keyboardDidShow', 'keyboardDidHide'] as const);
+    // A keyboard may have opened or closed while nobody listened.
+    const open = Keyboard.isVisible() ? Keyboard.metrics() : undefined;
+    this.keyboard = open
+      ? Math.max(0, Platform.OS === 'ios' ? height - open.screenY : open.height)
+      : 0;
     this.subscriptions = [
       Dimensions.addEventListener('change', this.emit),
       Keyboard.addListener(shows, ({ endCoordinates }) =>

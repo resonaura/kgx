@@ -33,6 +33,7 @@ export {
   type FieldsetPartProps,
 } from './meta.js';
 export { Form, type FormProps } from './form.js';
+export { useDragDraft, useGestureDraft, useSliderDraft, type DraftSlider } from './draft.js';
 export { TextField, type TextFieldProps, type TextFieldRenderState } from './text-field.js';
 export {
   InputGroup,

@@ -36,6 +36,7 @@ use std::{
         Arc,
         atomic::{AtomicUsize, Ordering},
     },
+    time::Duration,
 };
 
 /// An opaque identifier for a specific font.
@@ -686,6 +687,11 @@ impl WindowTextSystem {
         self.font_runs_pool.lock().push(font_runs);
 
         Ok(lines)
+    }
+
+    /// How long the platform shaped lines, and how many, since this was last asked.
+    pub(crate) fn take_shaping(&self) -> (Duration, u64) {
+        self.line_layout_cache.take_shaping()
     }
 
     pub(crate) fn finish_frame(&self) {

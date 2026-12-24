@@ -9,12 +9,16 @@ use crate::{
 use collections::{FxHashMap, FxHashSet};
 use std::{any::Any, collections::hash_map::Entry, fmt::Debug, ops::Range, rc::Rc, sync::LazyLock};
 use taffy::{
-    TaffyTree, TraversePartialTree as _,
+    TraversePartialTree as _,
     geometry::{Point as TaffyPoint, Rect as TaffyRect, Size as TaffySize},
     prelude::{max_content, min_content},
     style::AvailableSpace as TaffyAvailableSpace,
     tree::NodeId,
 };
+
+mod tree;
+
+use tree::LayoutTree;
 
 #[cfg(feature = "stacker")]
 type StackSafe<T> = stacksafe::StackSafe<T>;
@@ -51,6 +55,26 @@ struct RetainedNode {
     /// What the element that last measured the node left for the next one to compare itself
     /// against. See [`Window::retained_measure`].
     memo: Option<Rc<dyn Any>>,
+}
+
+/// A layout node of an earlier frame, see [`TaffyLayoutEngine::hold`].
+#[derive(Clone, Copy, Debug)]
+pub struct HeldLayout {
+    pub(crate) id: LayoutId,
+    generation: u64,
+    frame: u64,
+}
+
+impl HeldLayout {
+    /// The node itself.
+    pub fn layout_id(&self) -> LayoutId {
+        self.id
+    }
+}
+
+fn pair(a: f32, b: f32) -> u64 {
+    // Both zeros are the same place.
+    u64::from((a + 0.).to_bits()) << 32 | u64::from((b + 0.).to_bits())
 }
 
 /// What a request passes for a node that measures itself.
@@ -90,7 +114,7 @@ impl Measured {
 }
 
 pub struct TaffyLayoutEngine {
-    taffy: TaffyTree<NodeContext>,
+    taffy: LayoutTree<NodeContext>,
     /// The nodes kept across frames, by the key of the place that asks for them.
     retained: FxHashMap<u64, RetainedNode>,
     /// Nodes made this frame for a request with no key, or whose key another request had
@@ -105,6 +129,10 @@ pub struct TaffyLayoutEngine {
     /// Kept nodes that lost a child outside their own request, when [`Self::compute_layout`]
     /// laid that child out as a root, so their children fingerprint no longer holds.
     uprooted: FxHashSet<LayoutId>,
+    /// Nodes under a [`Self::hold`] of this frame, which are kept though no request took them.
+    held: FxHashSet<LayoutId>,
+    /// Changes whenever a node may have gone that a caller of [`Self::hold`] still names.
+    generation: u64,
     retain: bool,
     /// How many nodes the frame being drawn made or wrote to, which is what lays a tree out
     /// again. Tests and perf telemetry read it to check how many layout nodes were mutated.
@@ -112,32 +140,38 @@ pub struct TaffyLayoutEngine {
     /// Writes of the frames before the one being drawn, which tests compare across frames.
     #[cfg(test)]
     earlier_writes: usize,
-    absolute_layout_bounds: FxHashMap<LayoutId, Bounds<Pixels>>,
-    /// Unrounded absolute border-box top-left per-node coordinate in device pixels.
-    absolute_outer_origins: FxHashMap<LayoutId, Point<f32>>,
+    absolute_layouts: FxHashMap<LayoutId, AbsoluteLayout>,
     computed_layouts: FxHashSet<LayoutId>,
     layout_bounds_scratch_space: Vec<LayoutId>,
+}
+
+/// Where a node ended up in the window, computed from the layouts of its ancestors.
+#[derive(Clone, Copy)]
+struct AbsoluteLayout {
+    /// Pixel-snapped bounds in logical pixels.
+    bounds: Bounds<Pixels>,
+    /// Unrounded border-box top-left in device pixels, which children are placed from.
+    outer_origin: Point<f32>,
 }
 
 const EXPECT_MESSAGE: &str = "we should avoid taffy layout errors by construction if possible";
 
 impl TaffyLayoutEngine {
     pub fn new() -> Self {
-        let mut taffy = TaffyTree::new();
-        taffy.disable_rounding();
         TaffyLayoutEngine {
-            taffy,
+            taffy: LayoutTree::new(),
             retained: FxHashMap::default(),
             transient: Vec::new(),
             frame: 0,
             stretched: FxHashMap::default(),
             uprooted: FxHashSet::default(),
+            held: FxHashSet::default(),
+            generation: 0,
             retain: *RETAIN,
             writes: 0,
             #[cfg(test)]
             earlier_writes: 0,
-            absolute_layout_bounds: FxHashMap::default(),
-            absolute_outer_origins: FxHashMap::default(),
+            absolute_layouts: FxHashMap::default(),
             computed_layouts: FxHashSet::default(),
             layout_bounds_scratch_space: Vec::new(),
         }
@@ -158,24 +192,17 @@ impl TaffyLayoutEngine {
     }
 
     #[inline]
-    fn retain_active(&self) -> bool {
+    pub(crate) fn retain_active(&self) -> bool {
         self.retain && crate::incremental_rendering_enabled()
     }
 
     pub fn clear(&mut self) {
         match self.retain_active() {
             true => self.release_unclaimed(),
-            false => {
-                self.taffy.clear();
-                self.retained.clear();
-                self.transient.clear();
-                self.stretched.clear();
-                self.uprooted.clear();
-            }
+            false => self.reset_retained(),
         }
         self.take_writes();
-        self.absolute_layout_bounds.clear();
-        self.absolute_outer_origins.clear();
+        self.absolute_layouts.clear();
         self.computed_layouts.clear();
     }
 
@@ -186,6 +213,68 @@ impl TaffyLayoutEngine {
         self.transient.clear();
         self.stretched.clear();
         self.uprooted.clear();
+        self.held.clear();
+        self.generation += 1;
+    }
+
+    /// Names the layout `id` has, for [`Self::hold`] on the next frame.
+    pub(crate) fn held_layout(&self, id: LayoutId) -> HeldLayout {
+        HeldLayout {
+            id,
+            generation: self.generation,
+            frame: self.frame,
+        }
+    }
+
+    /// Keeps a node and all under it as the last frame left them, though nothing asks for them.
+    /// The node can be given to a parent as if it had been asked for. Returns how the nodes
+    /// under it are laid out so far, see [`Self::layout_digest`], or nothing when they are gone.
+    pub(crate) fn hold(&mut self, layout: HeldLayout) -> Option<u64> {
+        // A node that was not in the last frame is gone.
+        if !self.retain_active()
+            || layout.generation != self.generation
+            || layout.frame + 1 != self.frame
+        {
+            return None;
+        }
+        let mut held = std::mem::take(&mut self.held);
+        let digest = self.walk_layouts(layout.id, |id| {
+            held.insert(id);
+        });
+        self.held = held;
+        Some(digest)
+    }
+
+    /// A hash of how everything under a node is laid out in it, and of the size of the node, but
+    /// not of where the node itself is. While it stays the same, so does what is drawn there,
+    /// apart from the place.
+    pub(crate) fn layout_digest(&mut self, id: LayoutId) -> u64 {
+        self.walk_layouts(id, |_| {})
+    }
+
+    fn walk_layouts(&mut self, root: LayoutId, mut visit: impl FnMut(LayoutId)) -> u64 {
+        use std::hash::Hasher as _;
+        let mut hasher = collections::FxHasher::default();
+        let stack = &mut self.layout_bounds_scratch_space;
+        stack.push(root);
+        while let Some(id) = stack.pop() {
+            visit(id);
+            let layout = self.taffy.layout(id.0).expect(EXPECT_MESSAGE);
+            if id != root {
+                hasher.write_u64(pair(layout.location.x, layout.location.y));
+            }
+            hasher.write_u64(pair(layout.size.width, layout.size.height));
+            hasher.write_u64(pair(layout.content_size.width, layout.content_size.height));
+            for edges in [&layout.padding, &layout.border] {
+                hasher.write_u64(pair(edges.left, edges.right));
+                hasher.write_u64(pair(edges.top, edges.bottom));
+            }
+            let children = self.taffy.child_ids(id.0).map(LayoutId);
+            let from = stack.len();
+            stack.extend(children);
+            hasher.write_usize(stack.len() - from);
+        }
+        hasher.finish()
     }
 
     /// Releases every node no request took this frame, and starts the next frame.
@@ -194,23 +283,30 @@ impl TaffyLayoutEngine {
         let taffy = &mut self.taffy;
         let stretched = &mut self.stretched;
         let uprooted = &mut self.uprooted;
+        // A node without a place of its own lives for one frame, wherever it is in the tree.
+        if self.transient.iter().any(|id| taffy.parent(id.0).is_some()) {
+            self.generation += 1;
+        }
         for id in self.transient.drain(..) {
             Self::release(taffy, stretched, uprooted, id);
         }
+        let held = std::mem::take(&mut self.held);
         self.retained.retain(|_, node| {
-            let keep = node.claimed == frame;
+            let keep = node.claimed == frame || held.contains(&node.id);
             if !keep {
                 Self::release(taffy, stretched, uprooted, node.id);
             }
             keep
         });
+        self.held = held;
+        self.held.clear();
         self.frame += 1;
     }
 
     /// Removes a node. A parent that outlives it was laid out around it, so it is laid out
     /// again.
     fn release(
-        taffy: &mut TaffyTree<NodeContext>,
+        taffy: &mut LayoutTree<NodeContext>,
         stretched: &mut FxHashMap<LayoutId, Size<bool>>,
         uprooted: &mut FxHashSet<LayoutId>,
         id: LayoutId,
@@ -615,8 +711,7 @@ impl TaffyLayoutEngine {
             let stack = &mut self.layout_bounds_scratch_space;
             stack.push(id);
             while let Some(id) = stack.pop() {
-                self.absolute_layout_bounds.remove(&id);
-                self.absolute_outer_origins.remove(&id);
+                self.absolute_layouts.remove(&id);
                 stack.extend(
                     self.taffy
                         .children(id.into())
@@ -645,7 +740,7 @@ impl TaffyLayoutEngine {
             .compute_layout_with_measure(
                 id.into(),
                 available_space.into(),
-                |known_dimensions, available_space, _id, node_context, _style| {
+                |known_dimensions, available_space, node_context| {
                     let Some(node_context) = node_context else {
                         return taffy::geometry::Size::default();
                     };
@@ -752,48 +847,41 @@ impl TaffyLayoutEngine {
     // 1dp residual into descendants.
 
     pub fn layout_bounds(&mut self, id: LayoutId, scale_factor: f32) -> Bounds<Pixels> {
-        if let Some(layout) = self.absolute_layout_bounds.get(&id).cloned() {
-            return layout;
+        self.absolute_layout(id, scale_factor).bounds
+    }
+
+    fn absolute_layout(&mut self, id: LayoutId, scale_factor: f32) -> AbsoluteLayout {
+        if let Some(layout) = self.absolute_layouts.get(&id) {
+            return *layout;
         }
 
         let layout = self.taffy.layout(id.into()).expect(EXPECT_MESSAGE);
-        let layout_location = layout.location;
-        let layout_size = layout.size;
-        let parent = self.taffy.parent(id.0);
-
-        let absolute_outer_origin = match parent {
-            Some(parent_id) => {
-                let parent_id = LayoutId::from(parent_id);
-                self.layout_bounds(parent_id, scale_factor);
-                let parent_origin = *self
-                    .absolute_outer_origins
-                    .get(&parent_id)
-                    .expect("parent absolute outer origin should be cached");
-                parent_origin + Point::from(layout_location)
+        let location = Point::from(layout.location);
+        let size = Size::from(layout.size);
+        let outer_origin = match self.taffy.parent(id.0) {
+            Some(parent) => {
+                self.absolute_layout(parent.into(), scale_factor)
+                    .outer_origin
+                    + location
             }
-            None => Point::from(layout_location),
+            None => location,
         };
-        self.absolute_outer_origins
-            .insert(id, absolute_outer_origin);
 
-        let absolute_far = absolute_outer_origin + Point::from(Size::from(layout_size));
+        let outer_far = outer_origin + Point::from(size);
         let snapped_bounds = Bounds::from_corners(
-            absolute_outer_origin.map(round_half_toward_zero),
-            absolute_far.map(round_half_toward_zero),
+            outer_origin.map(round_half_toward_zero),
+            outer_far.map(round_half_toward_zero),
         );
-
-        let bounds = (snapped_bounds / scale_factor).map(Pixels);
-        self.absolute_layout_bounds.insert(id, bounds);
-        bounds
+        let layout = AbsoluteLayout {
+            bounds: (snapped_bounds / scale_factor).map(Pixels),
+            outer_origin,
+        };
+        self.absolute_layouts.insert(id, layout);
+        layout
     }
 
     pub fn raw_layout_geometry(&mut self, id: LayoutId, scale_factor: f32) -> (Point<f32>, Size<f32>) {
-        self.layout_bounds(id, scale_factor);
-        let origin = self
-            .absolute_outer_origins
-            .get(&id)
-            .copied()
-            .unwrap_or_default();
+        let origin = self.absolute_layout(id, scale_factor).outer_origin;
         let layout = self.taffy.layout(id.into()).expect(EXPECT_MESSAGE);
         (origin, Size::from(layout.size))
     }

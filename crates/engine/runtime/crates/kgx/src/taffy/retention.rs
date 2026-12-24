@@ -10,6 +10,8 @@ use crate::{
 };
 use std::{cell::Cell, rc::Rc};
 
+mod held;
+
 type Frame = Box<dyn Fn(&mut Window) -> AnyElement>;
 
 struct FrameView {

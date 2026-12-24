@@ -5,6 +5,7 @@
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { Keyboard } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultShaderRegistry, DEFAULT_VIEWPORT, Theme, type UiMotionSpec } from '@kgx/ir';
 import type { RenderContext, UiContentHost } from '@kgx/host';
@@ -110,5 +111,19 @@ describe('the environment of a native window', () => {
       keyboard: 0,
     });
     stop();
+  });
+
+  it('forgets a keyboard that closed while no screen was there to hear it', () => {
+    const open = vi.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+    // The web implementation has no keyboard to measure.
+    Object.assign(Keyboard, {
+      metrics: () => ({ screenX: 0, screenY: 500, width: 390, height: 344 }),
+    });
+    const source = new NativeAdaptiveSource();
+    source.subscribe(vi.fn())();
+    expect(source.get().keyboard).toBe(344);
+    open.mockReturnValue(false);
+    source.subscribe(vi.fn())();
+    expect(source.get().keyboard).toBe(0);
   });
 });

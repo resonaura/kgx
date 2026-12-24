@@ -13,7 +13,7 @@ use anyhow::Result;
 use kgx::{BlurPasses, ScaledPixels, Scene, ShaderQuad};
 use windows::Win32::Graphics::Direct3D9::{IDirect3DPixelShader9, IDirect3DSurface9};
 
-use crate::renderer::shaders::{
+use kgx_soft::program::{
     BackdropCacheKey, HausShaderKind, bounds_to_bits, canonical_f32_bits, classify_shader,
     eval_glass_rim_motion, gradient_radii,
 };

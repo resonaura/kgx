@@ -13,13 +13,13 @@ use crate::{
     AsyncWindowContext, AtlasTile, AvailableSpace, Backdrop, BackdropTone, Background,
     BorderStyle, Bounds, BoxShadow, Capslock, Context, Corners, CursorHideMode, CursorStyle, Decorations, DevicePixels,
     DispatchActionListener, DispatchNodeId, DispatchTree, DisplayId, Edges, Effect, Entity,
-    EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId,
+    ElementIdStack, EntityId, EventEmitter, FileDropEvent, Filter, FontId, Global, GlobalElementId, GlyphId, HeldLayout,
     GpuSpecs, Hsla, InputHandler, IsZero, KeyBinding, KeyContext, KeyDownEvent, KeyEvent,
     KeyListener, Keystroke, KeystrokeEvent, LayerFilter, LayoutId, LineLayoutIndex, Modifiers,
     ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent, MouseUpEvent,
     Overflow, OverscrollOffer, Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler,
     PlatformWindow, Point, PolychromeSprite, Priority, PromptButton, PromptLevel, Quad, Render,
-    RenderGlyphParams, RenderImage, RenderImageParams, RenderSvgParams, Replay, ResizeEdge,
+    RenderGlyphParams, RenderImage, RenderImageParams, RenderQuality, RenderSvgParams, Replay, ResizeEdge,
     SHADER_FLAG_CUSTOM_SHAPE_ALPHA, SHADER_FLAG_SAMPLES_BACKDROP, SMOOTH_SVG_SCALE_FACTOR,
     SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shader, ShaderInstance,
     ShaderQuad, Shadow, SharedString, Size, SpanId, StrikethroughStyle, Style, SubpixelSprite,
@@ -34,6 +34,7 @@ use crate::{
 /// A gaussian is cut off after three standard deviations.
 const BLUR_REACH: f32 = 3.;
 
+use crate::quality::QualityGovernor;
 use anyhow::{Context as _, Result, anyhow};
 use collections::{FxHashMap, FxHashSet};
 #[cfg(target_os = "macos")]
@@ -1120,51 +1121,6 @@ pub(crate) struct TooltipRequest {
     tooltip: AnyTooltip,
 }
 
-const EMPTY_PATH_HASH: u64 = 0xcbf2_9ce4_8422_2325;
-
-fn extend_path_hash(prefix: u64, id: &ElementId) -> u64 {
-    let mut hasher = collections::FxHasher::default();
-    hasher.write_u64(prefix);
-    id.hash(&mut hasher);
-    hasher.finish()
-}
-
-#[derive(Clone, Default)]
-pub(crate) struct ElementIdStack {
-    ids: SmallVec<[ElementId; 32]>,
-    hashes: SmallVec<[u64; 32]>,
-}
-
-impl ElementIdStack {
-    pub(crate) fn push(&mut self, id: ElementId) {
-        self.hashes.push(extend_path_hash(self.hash(), &id));
-        self.ids.push(id);
-    }
-
-    pub(crate) fn pop(&mut self) -> Option<ElementId> {
-        self.hashes.pop();
-        self.ids.pop()
-    }
-
-    pub(crate) fn clear(&mut self) {
-        self.ids.clear();
-        self.hashes.clear();
-    }
-
-    /// The hash of the whole path on the stack.
-    pub(crate) fn hash(&self) -> u64 {
-        self.hashes.last().copied().unwrap_or(EMPTY_PATH_HASH)
-    }
-}
-
-impl std::ops::Deref for ElementIdStack {
-    type Target = [ElementId];
-
-    fn deref(&self) -> &Self::Target {
-        &self.ids
-    }
-}
-
 /// Names every layout request of a frame by the place it is asked from, so that the request
 /// for the same place on a later frame finds the layout node this one made. A name is a hash of
 /// the path of elements whose `request_layout` is running: an element with an id is a step by
@@ -1180,7 +1136,12 @@ pub(crate) struct LayoutKeys {
     roots: FxHashMap<u64, LayoutKeyScope>,
 }
 
-#[derive(Default)]
+/// Where an element asks for its layout, to ask there once more in the same frame. See
+/// [`Window::with_layout_place`].
+#[derive(Clone, Copy, Debug)]
+pub struct LayoutPlace(LayoutKeyScope);
+
+#[derive(Clone, Copy, Debug, Default)]
 struct LayoutKeyScope {
     key: u64,
     /// How many elements without an id have entered under this scope.
@@ -1194,6 +1155,7 @@ impl LayoutKeys {
     const BY_ID: u64 = 1;
     const BY_POSITION: u64 = 2;
     const OWN_NODE: u64 = 3;
+    const BY_KEY: u64 = 4;
 
     fn mix(key: u64, kind: u64, value: u64) -> u64 {
         const SEED: u64 = 0x517c_c1b7_2722_0a95;
@@ -1214,12 +1176,14 @@ impl LayoutKeys {
     }
 
     /// Opens the scope of an element about to request its layout. `id` is the hash of its
-    /// global id when it has one, and `id_path` the hash of the id path around it.
-    pub(crate) fn enter(&mut self, id: Option<u64>, id_path: u64) {
+    /// global id when it has one, `key` its [`Element::layout_key`], and `id_path` the hash of the
+    /// id path around it.
+    pub(crate) fn enter(&mut self, id: Option<u64>, key: Option<u64>, id_path: u64) {
         let scope = self.scope(id_path);
-        let key = match id {
-            Some(id) => Self::mix(scope.key, Self::BY_ID, id),
-            None => {
+        let key = match (id, key) {
+            (Some(id), _) => Self::mix(scope.key, Self::BY_ID, id),
+            (None, Some(key)) => Self::mix(scope.key, Self::BY_KEY, key),
+            (None, None) => {
                 scope.children += 1;
                 Self::mix(scope.key, Self::BY_POSITION, u64::from(scope.children))
             }
@@ -1564,6 +1528,7 @@ pub struct Window {
     active: Rc<Cell<bool>>,
     hovered: Rc<Cell<bool>>,
     pub(crate) needs_present: Rc<Cell<bool>>,
+    quality: QualityGovernor,
     /// Tracks recent input event timestamps to determine if input is arriving at a high rate.
     /// Used to selectively enable VRR optimization only when input rate exceeds 60fps.
     pub(crate) input_rate_tracker: Rc<RefCell<InputRateTracker>>,
@@ -1690,6 +1655,13 @@ pub struct WindowDrawTimings {
     pub scene_finish_ms: f64,
     /// Duration of `platform_window.draw(&scene)` GPU submission (ms).
     pub present_ms: f64,
+    /// The part of the stages above that Taffy spent solving layouts, text it measured
+    /// included (ms).
+    pub solve_ms: f64,
+    /// The part of the stages above that the platform spent shaping lines no cache held (ms).
+    pub text_ms: f64,
+    /// How many lines the platform shaped for the last drawn frame.
+    pub shaped_lines: u64,
     /// Total duration of `Window::draw` (ms).
     pub total_draw_ms: f64,
     /// Number of `Window::draw` passes executed.
@@ -1865,6 +1837,16 @@ impl Window {
         let active = Rc::new(Cell::new(platform_window.is_active()));
         let hovered = Rc::new(Cell::new(platform_window.is_hovered()));
         let needs_present = Rc::new(Cell::new(false));
+        let quality = {
+            let on_cpu = platform_window
+                .gpu_specs()
+                .is_some_and(|specs| specs.is_software_emulated);
+            let pixels = f32::from(content_size.width)
+                * f32::from(content_size.height)
+                * scale_factor
+                * scale_factor;
+            QualityGovernor::new(on_cpu, pixels as u64)
+        };
         let next_frame_callbacks: Rc<RefCell<Vec<FrameCallback>>> = Default::default();
         let input_rate_tracker = Rc::new(RefCell::new(InputRateTracker::default()));
         let last_frame_time = Rc::new(Cell::new(None));
@@ -2091,7 +2073,16 @@ impl Window {
                     })
                 } else if needs_present {
                     handle
-                        .update(&mut cx, |_, window, _| window.present())
+                        .update(&mut cx, |_, window, _| {
+                            // The clock that input keeps up is the GPU's. A CPU would only draw
+                            // the frame it already shows once more.
+                            if request_frame_options.require_presentation
+                                || window.needs_present.get()
+                                || !window.quality.on_cpu()
+                            {
+                                window.present();
+                            }
+                        })
                         .log_err();
                 }
 
@@ -2313,6 +2304,7 @@ impl Window {
             active,
             hovered,
             needs_present,
+            quality,
             input_rate_tracker,
             #[cfg(feature = "profiler")]
             window_profiler: profiler::WindowProfiler::new(handle.window_id())?,
@@ -3398,7 +3390,7 @@ impl Window {
         f: impl FnOnce(&GlobalElementId, &mut Self) -> R,
     ) -> R {
         self.with_id(element_id, |this| {
-            let global_id = GlobalElementId(Arc::from(&*this.element_id_stack));
+            let global_id = this.element_id_stack.global_id();
 
             f(&global_id, this)
         })
@@ -3689,8 +3681,12 @@ impl Window {
         self.last_draw_timings.taffy_writes = layout_engine.take_writes() as u64;
         layout_engine.clear();
         self.layout_keys.clear();
+        let (shaping, shaped_lines) = self.text_system().take_shaping();
+        self.last_draw_timings.text_ms = shaping.as_secs_f64() * 1000.0;
+        self.last_draw_timings.shaped_lines = shaped_lines;
         self.text_system().finish_frame();
         self.next_frame.finish(&mut self.rendered_frame);
+        self.next_frame.scene.simplify(self.quality.level());
         self.last_draw_timings.scene_primitives = self.next_frame.scene.primitive_count() as u64;
         self.last_draw_timings.scene_finish_ms = finish_start.elapsed().as_secs_f64() * 1000.0;
 
@@ -3870,8 +3866,8 @@ impl Window {
         let (backdrop_passes, backdrop_cache_hits) = crate::take_backdrop_stats();
         self.last_draw_timings.backdrop_passes = backdrop_passes;
         self.last_draw_timings.backdrop_cache_hits = backdrop_cache_hits;
-        self.last_draw_timings.present_ms =
-            present_end.duration_since(present_start).as_secs_f64() * 1000.0;
+        let present_time = present_end.duration_since(present_start);
+        self.last_draw_timings.present_ms = present_time.as_secs_f64() * 1000.0;
         self.last_draw_timings.present_count =
             self.last_draw_timings.present_count.saturating_add(1);
         #[cfg(feature = "profiler")]
@@ -3882,7 +3878,31 @@ impl Window {
             !self.next_frame_callbacks.borrow().is_empty(),
         );
         self.needs_present.set(false);
+        if self.quality.record(present_time) {
+            log::info!("render quality is {:?} now", self.quality.level());
+            self.refresh();
+        }
         profiling::finish_frame!();
+    }
+
+    /// How much this window spends on effects.
+    pub fn render_quality(&self) -> RenderQuality {
+        self.quality.level()
+    }
+
+    /// Holds the window at one level of effects. With `None` the window finds the level its
+    /// machine keeps up with, as it does from the start: everything on a GPU, and on a CPU what
+    /// the time of its frames allows. `KGX_QUALITY` sets the level before the app does.
+    pub fn set_render_quality(&mut self, quality: Option<RenderQuality>) {
+        if self.quality.pin(quality) {
+            self.refresh();
+        }
+    }
+
+    /// Whether motion that is not essential stands still, because the user or the level of
+    /// effects asks for it.
+    pub fn reduces_motion(&self, cx: &App) -> bool {
+        cx.reduce_motion() || self.quality.level() == RenderQuality::Basic
     }
 
     /// Returns the most recent per-stage draw/present timings recorded for this window.
@@ -3960,6 +3980,7 @@ impl Window {
     fn draw_roots(&mut self, cx: &mut App) {
         self.begin_glyph_frame();
         self.last_draw_timings.replayed_views = 0;
+        self.last_draw_timings.solve_ms = 0.0;
         self.invalidator.set_phase(DrawPhase::Prepaint);
         self.tooltip_bounds.take();
 
@@ -6293,6 +6314,55 @@ impl Window {
             .request_replayed_layout(Some(key), style, raw_device_size, rem_size, scale_factor)
     }
 
+    /// Whether layout nodes are kept from one frame to the next, so that they can be held.
+    pub fn keeps_layout_nodes(&self) -> bool {
+        self.layout_engine
+            .as_ref()
+            .is_some_and(TaffyLayoutEngine::retain_active)
+    }
+
+    /// Names the layout of an element of this frame, for [`Self::hold_layout`] on the next one.
+    pub fn held_layout(&self, layout_id: LayoutId) -> HeldLayout {
+        self.layout_engine.as_ref().unwrap().held_layout(layout_id)
+    }
+
+    /// Keeps the layout nodes of an element that is not built again, so that the tree is laid out
+    /// with it as if it had been. Returns a hash of how they are laid out so far, which
+    /// [`Self::layout_digest`] can be compared with, or nothing when the nodes are gone.
+    ///
+    /// The caller vouches that the element would ask for the same as it did on the last frame.
+    pub fn hold_layout(&mut self, layout: HeldLayout) -> Option<u64> {
+        self.invalidator.debug_assert_prepaint();
+        self.layout_engine.as_mut().unwrap().hold(layout)
+    }
+
+    /// A hash of the size of an element and of everything laid out in it, but not of its place.
+    pub fn layout_digest(&mut self, layout_id: LayoutId) -> u64 {
+        self.layout_engine.as_mut().unwrap().layout_digest(layout_id)
+    }
+
+    /// The place of the element that is asking for its layout now. What it asks for has other nodes
+    /// at another place, so a caller of [`Self::hold_layout`] keeps the place they were made at.
+    pub fn layout_place(&mut self) -> LayoutPlace {
+        LayoutPlace(*self.layout_keys.scope(self.element_id_stack.hash()))
+    }
+
+    /// Runs `f` as if it was called by the element at `place`, so that what asks for its layout in
+    /// it finds the nodes that were held there. Returns also whether it changed any of them, and
+    /// the layout computed before it does not hold any more.
+    pub fn with_layout_place<R>(
+        &mut self,
+        place: LayoutPlace,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> (R, bool) {
+        let writes = |window: &Self| window.layout_engine.as_ref().unwrap().writes;
+        let before = writes(self);
+        self.layout_keys.scopes.push(place.0);
+        let result = f(self);
+        self.layout_keys.scopes.pop();
+        (result, writes(self) != before)
+    }
+
     /// Returns the unrounded `(absolute_outer_origin_dp, layout_size_dp)` computed by Taffy.
     pub fn raw_layout_geometry(&mut self, layout_id: LayoutId) -> (Point<f32>, Size<f32>) {
         let scale_factor = self.scale_factor();
@@ -6375,8 +6445,10 @@ impl Window {
     ) {
         self.invalidator.debug_assert_prepaint();
 
+        let solve_start = Instant::now();
         let mut layout_engine = self.layout_engine.take().unwrap();
         layout_engine.compute_layout(layout_id, available_space, self, cx);
+        self.last_draw_timings.solve_ms += solve_start.elapsed().as_secs_f64() * 1000.0;
         self.layout_engine = Some(layout_engine);
     }
 
@@ -6411,7 +6483,7 @@ impl Window {
         let mut id = self.next_hitbox_id;
         self.next_hitbox_id = self.next_hitbox_id.next();
         let identity = (!self.element_id_stack.is_empty())
-            .then(|| GlobalElementId(Arc::from(&*self.element_id_stack)));
+            .then(|| self.element_id_stack.global_id());
         if identity.is_some() && self.captured_identity == identity {
             self.captured_hitbox = Some(id);
         }
