@@ -119,19 +119,21 @@ pub struct LegacyJsHost {
     gc_requested: Arc<Mutex<bool>>,
 }
 
+/// The most memory that the app may use. An app that reaches it does not stop: it catches the
+/// error and tries again, which looks like a hang. The app of Haus needs 55 MB to start.
+#[cfg(feature = "target-win95")]
+pub const JS_MEMORY_LIMIT: usize = 128 * 1024 * 1024;
+#[cfg(not(feature = "target-win95"))]
+pub const JS_MEMORY_LIMIT: usize = 512 * 1024 * 1024;
+
 impl LegacyJsHost {
     pub fn new(config: HostConfig) -> Result<Self> {
         let rt = Runtime::new().map_err(|e| anyhow!("Failed to create QuickJS-NG runtime: {e}"))?;
         #[cfg(feature = "target-win95")]
-        {
-            rt.set_max_stack_size(2 * 1024 * 1024);
-            rt.set_memory_limit(64 * 1024 * 1024);
-        }
+        rt.set_max_stack_size(2 * 1024 * 1024);
         #[cfg(not(feature = "target-win95"))]
-        {
-            rt.set_max_stack_size(8 * 1024 * 1024);
-            rt.set_memory_limit(512 * 1024 * 1024);
-        }
+        rt.set_max_stack_size(8 * 1024 * 1024);
+        rt.set_memory_limit(JS_MEMORY_LIMIT);
         let ctx = Context::full(&rt).map_err(|e| anyhow!("Failed to create QuickJS-NG context: {e}"))?;
 
         let (events_tx, events_rx) = mpsc::channel::<HostEvent>();
@@ -395,6 +397,11 @@ impl LegacyJsHost {
 
     pub fn latest_renderer(&self) -> Option<Arc<EmbeddedKazumiGXRenderer>> {
         self.kazumigx.lock().unwrap().latest_renderer()
+    }
+
+    /// Bytes that count towards [`JS_MEMORY_LIMIT`].
+    pub fn js_memory(&self) -> usize {
+        usize::try_from(self.rt.memory_usage().malloc_size).unwrap_or(0)
     }
 
     pub fn diagnostics(&self) -> Arc<Mutex<HostDiagnostics>> {

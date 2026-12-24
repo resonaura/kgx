@@ -51,5 +51,5 @@ jobs:
         working-directory: packages/renderers/watch/apple
         run: xcodebuild test -scheme KgxWatch -destination "platform=watchOS Simulator,id=$WATCH"
       - name: Test the example
-        working-directory: examples/timers/watch/apple
+        working-directory: examples/timers/watch/watchos
         run: xcodebuild test -scheme KgxTimers -destination "platform=watchOS Simulator,id=$WATCH"

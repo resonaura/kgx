@@ -158,6 +158,26 @@ impl Interactivity {
             }));
     }
 
+    /// Bind the given callback to the press of the given button over this element, during the
+    /// capture phase. It is told whether a child of the element that blocks the mouse was pressed.
+    /// The imperative API equivalent to [`InteractiveElement::capture_mouse_press`].
+    pub fn capture_mouse_press(
+        &mut self,
+        button: MouseButton,
+        listener: impl Fn(&MouseDownEvent, bool, &mut Window, &mut App) + 'static,
+    ) {
+        self.mouse_down_listeners
+            .push(Box::new(move |event, phase, hitbox, window, cx| {
+                if phase == DispatchPhase::Capture
+                    && event.button == button
+                    && hitbox.is_hovered(window)
+                {
+                    let covered = hitbox.id.is_covered_by_descendant(window);
+                    (listener)(event, covered, window, cx)
+                }
+            }));
+    }
+
     /// Bind the given callback to the mouse down event for any button, during the bubble phase.
     /// The imperative API equivalent to [`InteractiveElement::on_any_mouse_down`].
     ///
@@ -228,12 +248,13 @@ impl Interactivity {
 
     /// Bind the given callback to the release of the given button over this element, during the
     /// bubble phase. Unlike [`Self::on_mouse_up`] it is also called while another element has the
-    /// pointer, so a button is pressed also inside of something that follows the pointer.
+    /// pointer, so a button is pressed also inside of something that follows the pointer. The
+    /// callback is told whether a child of the element that blocks the mouse is under it.
     /// The imperative API equivalent to [`InteractiveElement::on_mouse_release`].
     pub fn on_mouse_release(
         &mut self,
         button: MouseButton,
-        listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
+        listener: impl Fn(&MouseUpEvent, bool, &mut Window, &mut App) + 'static,
     ) {
         self.mouse_up_listeners
             .push(Box::new(move |event, phase, hitbox, window, cx| {
@@ -241,7 +262,8 @@ impl Interactivity {
                     && event.button == button
                     && (hitbox.is_hovered(window) || hitbox.is_under_pointer(window))
                 {
-                    (listener)(event, window, cx)
+                    let covered = hitbox.id.is_covered_by_descendant(window);
+                    (listener)(event, covered, window, cx)
                 }
             }));
     }
@@ -944,6 +966,18 @@ pub trait InteractiveElement: Sized {
         self
     }
 
+    /// Bind the given callback to the press of the given button over this element, during the
+    /// capture phase.
+    /// The fluent API equivalent to [`Interactivity::capture_mouse_press`].
+    fn capture_mouse_press(
+        mut self,
+        button: MouseButton,
+        listener: impl Fn(&MouseDownEvent, bool, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.interactivity().capture_mouse_press(button, listener);
+        self
+    }
+
     /// Bind the given callback to the mouse down event for any button, during the capture phase.
     /// The fluent API equivalent to [`Interactivity::on_any_mouse_down`].
     ///
@@ -975,7 +1009,7 @@ pub trait InteractiveElement: Sized {
     fn on_mouse_release(
         mut self,
         button: MouseButton,
-        listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
+        listener: impl Fn(&MouseUpEvent, bool, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.interactivity().on_mouse_release(button, listener);
         self
@@ -2440,7 +2474,9 @@ impl Interactivity {
 
                                     let scroll_offset =
                                         self.clamp_scroll_position(bounds, &style, window, cx);
+                                    let children = window.begin_hitbox_children(hitbox.as_ref());
                                     let result = f(&style, scroll_offset, hitbox, window, cx);
+                                    window.end_hitbox_children(children);
                                     (result, element_state)
                                 },
                             )
@@ -3037,8 +3073,10 @@ impl Interactivity {
                 if phase == DispatchPhase::Bubble
                     && event.button == MouseButton::Left
                     && hitbox.is_hovered(window)
+                    // What is inside comes first and keeps it.
+                    && window.captured_hitbox().is_none()
                 {
-                    window.capture_pointer(hitbox.id);
+                    window.capture_pressed(hitbox.id);
                 }
             });
         }
@@ -6396,7 +6434,10 @@ mod tests {
                             .id("button")
                             .size_full()
                             .on_mouse_up(MouseButton::Left, log("button-up"))
-                            .on_mouse_release(MouseButton::Left, log("button-release")),
+                            .on_mouse_release(MouseButton::Left, {
+                                let log = log("button-release");
+                                move |event, _, window, cx| log(event, window, cx)
+                            }),
                     ),
             )
         }
@@ -6422,6 +6463,207 @@ mod tests {
             Modifiers::none(),
         );
         assert_eq!(events.borrow().as_slice(), ["lens-up"]);
+    }
+
+    struct CaptureInsideView {
+        events: Rc<RefCell<Vec<&'static str>>>,
+    }
+
+    impl Render for CaptureInsideView {
+        fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+            let log = |name: &'static str| {
+                let events = self.events.clone();
+                move || events.borrow_mut().push(name)
+            };
+            let (enter, leave) = (log("enter"), log("leave"));
+            let (down, up, moved) = (log("down"), log("up"), log("move"));
+            let (inner_move, beside) = (log("inner-move"), log("beside"));
+            div()
+                .size_full()
+                .child(
+                    div()
+                        .id("wrapper")
+                        .size(px(50.))
+                        .capture_pointer()
+                        .on_hover(move |hovered, _, _| if *hovered { enter() } else { leave() })
+                        .on_mouse_down(MouseButton::Left, move |_, _, _| down())
+                        .on_mouse_up(MouseButton::Left, move |_, _, _| up())
+                        .on_mouse_move(move |_, _, _| moved())
+                        .child(
+                            div()
+                                .id("inner")
+                                .size_full()
+                                .block_mouse_except_scroll()
+                                .capture_pointer()
+                                .on_mouse_move(move |_, _, _| inner_move()),
+                        ),
+                )
+                .child(div().size(px(50.)).on_mouse_move(move |_, _, _| beside()))
+        }
+    }
+
+    #[kgx::test]
+    fn what_a_child_captures_is_heard_around_it(cx: &mut TestAppContext) {
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let (view, cx) = cx.add_window_view({
+            let events = events.clone();
+            move |_, _| CaptureInsideView { events }
+        });
+        let take = || std::mem::take(&mut *events.borrow_mut());
+        cx.simulate_mouse_move(point(px(10.), px(10.)), None, Modifiers::none());
+        take();
+        cx.simulate_mouse_down(point(px(10.), px(10.)), MouseButton::Left, Modifiers::none());
+        // Capture is found again in the next frame, with what is around it.
+        view.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        cx.simulate_mouse_move(point(px(10.), px(70.)), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(point(px(10.), px(70.)), MouseButton::Left, Modifiers::none());
+        assert_eq!(take(), ["down", "inner-move", "move", "up"]);
+        cx.simulate_mouse_move(point(px(10.), px(70.)), None, Modifiers::none());
+        assert_eq!(take(), ["beside", "leave"]);
+    }
+
+    struct CaptureAroundView {
+        events: Rc<RefCell<Vec<&'static str>>>,
+    }
+
+    impl Render for CaptureAroundView {
+        fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+            let log = |name: &'static str| {
+                let events = self.events.clone();
+                move || events.borrow_mut().push(name)
+            };
+            let (moved, up) = (log("move"), log("up"));
+            let (enter, leave, button_up) = (log("enter"), log("leave"), log("button-up"));
+            div().size_full().child(
+                div()
+                    .id("wrapper")
+                    .size(px(50.))
+                    .capture_pointer()
+                    .on_mouse_move(move |_, _, _| moved())
+                    .on_mouse_up(MouseButton::Left, move |_, _, _| up())
+                    .child(
+                        div()
+                            .id("button")
+                            .size_full()
+                            .block_mouse_except_scroll()
+                            .on_hover(move |hovered, _, _| if *hovered { enter() } else { leave() })
+                            .on_mouse_up(MouseButton::Left, move |_, _, _| button_up()),
+                    ),
+            )
+        }
+    }
+
+    #[kgx::test]
+    fn a_wrapper_that_captures_does_not_let_go_of_its_filled_button(cx: &mut TestAppContext) {
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let (view, cx) = cx.add_window_view({
+            let events = events.clone();
+            move |_, _| CaptureAroundView { events }
+        });
+        let take = || std::mem::take(&mut *events.borrow_mut());
+        cx.simulate_mouse_move(point(px(10.), px(10.)), None, Modifiers::none());
+        assert_eq!(take(), ["enter", "move"]);
+        cx.simulate_mouse_down(point(px(10.), px(10.)), MouseButton::Left, Modifiers::none());
+        view.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        assert!(take().is_empty());
+        cx.simulate_mouse_move(point(px(10.), px(90.)), MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(point(px(10.), px(90.)), MouseButton::Left, Modifiers::none());
+        assert_eq!(take(), ["move", "button-up", "up"]);
+    }
+
+    /// A wrapper with a filled child, a filled sibling over a part of both, and a layer over a
+    /// part of all.
+    struct FilledChildView {
+        events: Rc<RefCell<Vec<&'static str>>>,
+        layer: bool,
+    }
+
+    impl Render for FilledChildView {
+        fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+            let log = |name: &'static str| {
+                let events = self.events.clone();
+                move || events.borrow_mut().push(name)
+            };
+            let (enter, leave) = (log("enter"), log("leave"));
+            let (down, up, moved) = (log("down"), log("up"), log("move"));
+            let child_down = log("child-down");
+            let (own_press, child_press) = (log("press"), log("press-on-child"));
+            div()
+                .size_full()
+                .child(
+                    div()
+                        .id("wrapper")
+                        .w(px(100.))
+                        .h(px(100.))
+                        .on_hover(move |hovered, _, _| if *hovered { enter() } else { leave() })
+                        .capture_mouse_press(MouseButton::Left, move |_, covered, _, _| {
+                            if covered { child_press() } else { own_press() }
+                        })
+                        .on_mouse_down(MouseButton::Left, move |_, _, _| down())
+                        .on_mouse_up(MouseButton::Left, move |_, _, _| up())
+                        .on_mouse_move(move |_, _, _| moved())
+                        .child(
+                            div()
+                                .id("child")
+                                .w(px(100.))
+                                .h(px(50.))
+                                .block_mouse_except_scroll()
+                                .on_mouse_down(MouseButton::Left, move |_, _, _| child_down()),
+                        ),
+                )
+                .child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left(px(80.))
+                        .w(px(20.))
+                        .h(px(100.))
+                        .block_mouse_except_scroll(),
+                )
+                .when(self.layer, |root| {
+                    root.child(div().absolute().top_0().left_0().size(px(40.)).occlude())
+                })
+        }
+    }
+
+    #[kgx::test]
+    fn a_blocking_child_does_not_block_its_ancestors(cx: &mut TestAppContext) {
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let (view, cx) = cx.add_window_view({
+            let events = events.clone();
+            move |_, _| FilledChildView { events, layer: false }
+        });
+        let take = || std::mem::take(&mut *events.borrow_mut());
+        let press = |cx: &mut crate::VisualTestContext, x: f32, y: f32| {
+            cx.simulate_mouse_down(point(px(x), px(y)), MouseButton::Left, Modifiers::none());
+            cx.simulate_mouse_up(point(px(x), px(y)), MouseButton::Left, Modifiers::none());
+        };
+
+        cx.simulate_mouse_move(point(px(10.), px(10.)), None, Modifiers::none());
+        assert_eq!(take(), ["enter", "move"]);
+        press(cx, 10., 10.);
+        assert_eq!(take(), ["press-on-child", "child-down", "down", "up"]);
+        press(cx, 10., 70.);
+        assert_eq!(take(), ["press", "down", "up"]);
+
+        // What lies on both and is in neither still blocks both.
+        cx.simulate_mouse_move(point(px(90.), px(10.)), None, Modifiers::none());
+        assert_eq!(take(), ["leave"]);
+        press(cx, 90., 10.);
+        assert!(take().is_empty());
+
+        view.update(cx, |view, cx| {
+            view.layer = true;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        cx.simulate_mouse_move(point(px(10.), px(10.)), None, Modifiers::none());
+        press(cx, 10., 10.);
+        assert!(take().is_empty());
+        press(cx, 60., 10.);
+        assert_eq!(take(), ["press-on-child", "child-down", "down", "up"]);
     }
 
     #[kgx::test]

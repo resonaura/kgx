@@ -268,7 +268,7 @@ impl MetalCompositor {
         *self.frame_pacing.wake.lock() = Some(Box::new(wake));
     }
 
-    #[cfg(any(test, feature = "test-support"))]
+    #[cfg(any(test, feature = "test-support", feature = "screenshots"))]
     pub fn render_to_image(&mut self, scene: &Scene) -> anyhow::Result<image::RgbaImage> {
         self.shared
             .with_renderer_sync(|renderer| renderer.render_to_image(scene))

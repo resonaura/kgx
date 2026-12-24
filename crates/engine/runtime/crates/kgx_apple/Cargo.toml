@@ -15,6 +15,7 @@ path = "src/kgx_apple.rs"
 default = []
 bench-support = ["kgx/bench-support"]
 test-support = ["kgx/test-support"]
+screenshots = ["kgx/screenshots"]
 runtime_shaders = []
 
 [dependencies]

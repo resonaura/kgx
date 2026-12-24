@@ -722,6 +722,12 @@ export interface EventPayload {
    */
   isRightClick?: boolean
   /**
+   * true when the press began or ended on a child that covers the element,
+   * and not on the element itself, like `target !== currentTarget` in the DOM.
+   * Populated for: click.
+   */
+  fromChild?: boolean
+  /**
    * Which mouse button is currently held during a mouseMove.
    * Same encoding as `button`: 0=left, 1=middle, 2=right.
    * Populated for: mouseMove.

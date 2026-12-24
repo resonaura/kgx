@@ -11,7 +11,7 @@
  *   --conditions        more contrast, the focus, a finger on a control, large type and writing
  *                       from right to left instead
  *   --part <1/4>        every fourth specimen from the first, for machines that share the work
- *   --merge <folder>    draws nothing and takes the reports of such parts as one run
+ *   --merge <folder>    draws nothing and takes the reports of all such parts as one run
  *   --pictures          keeps the pictures of every specimen, and not only of those that differ
  *   --record            writes what differs now to known.json, where each needs a reason by hand
  *
@@ -22,7 +22,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { launch, ParityPage, serve, type Capture, type Pointer } from './browser.ts';
@@ -35,6 +35,7 @@ import {
   semanticDifference,
 } from './compare.ts';
 import { missingComponents, writeCoverage } from './coverage.ts';
+import { joinReports, readReports } from './merge.ts';
 import { comparePixels } from './pixels.ts';
 import { decodePng, encodePng } from './png.ts';
 import { report, sceneName } from './report.ts';
@@ -314,21 +315,15 @@ async function draw(): Promise<void> {
   }
 }
 
-/** Every `report.json` in the folder and below it, as `draw` of the parts left them. */
+/** Takes what the parts drew in place of drawing it. */
 function merge(folder: string): void {
-  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) =>
-    file.endsWith('report.json'),
-  );
-  if (files.length === 0) throw new Error(`No report.json in ${folder}`);
-  for (const file of files) {
-    const read = JSON.parse(readFileSync(resolve(folder, file), 'utf8')) as { results: Result[] };
-    results.push(...read.results);
-  }
+  const joined = joinReports(readReports(folder));
+  results.push(...joined.results);
+  for (const name of joined.drawn.components) seen.add(name);
+  for (const name of joined.drawn.doubled) doubled.add(name);
   mkdirSync(out, { recursive: true });
 }
 
-if (options.merge && !options.conditions)
-  throw new Error('--merge is for --conditions: a report does not say which components were drawn');
 if (options.merge) merge(resolve(options.merge));
 else await draw();
 
@@ -339,7 +334,10 @@ const readKnown = (file: string): Record<string, Known> => {
 const outcome = report(
   results,
   readKnown(knownFile),
-  resolve(out, 'report.json'),
+  {
+    file: resolve(out, 'report.json'),
+    drawn: { part: [part, parts], components: [...seen], doubled: [...doubled] },
+  },
   options.conditions ? readKnown('known.json') : {},
 );
 if (options.record && !partial)

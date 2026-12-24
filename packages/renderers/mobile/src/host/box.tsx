@@ -248,8 +248,8 @@ function BoxView({
               onSecondaryPress({ x: nativeEvent.pageX, y: nativeEvent.pageY })
           : undefined
       }
-      onHoverIn={props.onPointerEnter}
-      onHoverOut={props.onPointerLeave}
+      onPointerEnter={props.onPointerEnter}
+      onPointerLeave={props.onPointerLeave}
       style={[box, shrink, minWidth === undefined ? undefined : { minWidth }, live, hidden]}
     >
       {content}

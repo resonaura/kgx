@@ -90,7 +90,8 @@ describeNative("text element identity", () => {
   it("blocks a click behind a filled <text>", () => {
     const behind = vi.fn()
     testRoot.render(
-      <div style={{ width: 600, height: 400 }} onClick={behind}>
+      <div style={{ width: 600, height: 400 }}>
+        <div style={{ width: 600, height: 400 }} onClick={behind} />
         <div
           style={{
             position: "absolute",

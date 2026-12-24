@@ -160,7 +160,12 @@ export function createRendererState(renderer: NativeRenderer): RendererState {
   // Native emits one keystroke's events back to back, in KGX bubble order,
   // and the window event last. So only the latest keystroke needs flags.
   let keystroke: KeystrokeFlags = { id: undefined, prevented: false, stopped: false }
-  let pointerDispatch: KeystrokeFlags = { id: undefined, prevented: false, stopped: false }
+  // One release gives both a mouse-up and a click. As in the DOM, stopping one
+  // leaves the other alone, so each event type has flags of its own.
+  let pointerDispatch: { id: number | undefined; types: Map<string, KeystrokeFlags> } = {
+    id: undefined,
+    types: new Map(),
+  }
   const flagsFor = (event: EventPayload): KeystrokeFlags => {
     // A synthetic event without an id never shares flags with another event.
     if (event.keystrokeId == null) return { id: undefined, prevented: false, stopped: false }
@@ -172,10 +177,13 @@ export function createRendererState(renderer: NativeRenderer): RendererState {
   const dispatchFlagsFor = (event: EventPayload): KeystrokeFlags => {
     const id = (event as EventPayload & { dispatchId?: number }).dispatchId
     if (id == null) return { id: undefined, prevented: false, stopped: false }
-    if (pointerDispatch.id !== id) {
-      pointerDispatch = { id, prevented: false, stopped: false }
+    if (pointerDispatch.id !== id) pointerDispatch = { id, types: new Map() }
+    let flags = pointerDispatch.types.get(event.eventType)
+    if (!flags) {
+      flags = { id, prevented: false, stopped: false }
+      pointerDispatch.types.set(event.eventType, flags)
     }
-    return pointerDispatch
+    return flags
   }
 
   const state: RendererState = {

@@ -15,6 +15,7 @@ path = "src/kgx_macos.rs"
 default = ["kgx/default"]
 bench-support = ["kgx/bench-support", "kgx_apple/bench-support"]
 test-support = ["kgx/test-support", "kgx_apple/test-support"]
+screenshots = ["kgx/screenshots", "kgx_apple/screenshots"]
 runtime_shaders = ["kgx_apple/runtime_shaders"]
 font-kit = ["dep:font-kit"]
 screen-capture = ["kgx/screen-capture"]
