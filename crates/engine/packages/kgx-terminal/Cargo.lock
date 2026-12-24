@@ -1971,6 +1971,7 @@ dependencies = [
  "kgx_util",
  "log",
  "lyon",
+ "naga",
  "num_cpus",
  "parking",
  "parking_lot",
@@ -2027,6 +2028,26 @@ dependencies = [
  "metal",
  "objc",
  "parking_lot",
+]
+
+[[package]]
+name = "kgx_cosmic_text"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "collections",
+ "cosmic-text",
+ "itertools 0.14.0",
+ "kgx",
+ "log",
+ "parking_lot",
+ "profiling",
+ "smallvec",
+ "swash",
+ "unicode-bidi",
+ "unicode-segmentation",
+ "windows 0.61.3",
+ "zed-font-kit",
 ]
 
 [[package]]
@@ -2128,24 +2149,22 @@ name = "kgx_wgpu"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ash",
  "bytemuck",
  "collections",
- "cosmic-text",
  "etagere",
  "itertools 0.14.0",
  "kgx",
+ "kgx_cosmic_text",
  "kgx_util",
  "log",
  "parking_lot",
  "profiling",
  "raw-window-handle",
  "smallvec",
- "swash",
- "unicode-bidi",
- "unicode-segmentation",
  "web-sys",
+ "web-time",
  "wgpu",
- "zed-font-kit",
 ]
 
 [[package]]
