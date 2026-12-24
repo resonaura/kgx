@@ -19,7 +19,7 @@ export interface EnclosureSdfSample {
   normalY: number;
 }
 
-/** Analytical continuous-corner supercircle signed distance and radial normal (macosGlassShape). */
+/** Analytical continuous-corner supercircle signed distance and radial normal (glassShape). */
 export function evaluateEnclosureSdf(
   pointX: number,
   pointY: number,
@@ -93,7 +93,7 @@ function enclosureRimBand(
   return a / Math.max(1 + bias * (1 - a), 0.0001);
 }
 
-/** Dual-opposing specular + diffuse rim highlight intensity (macosGlassRim). */
+/** Dual-opposing specular + diffuse rim highlight intensity (glassRim). */
 export function enclosureGlassRim(
   distanceInside: number,
   outwardNormalY: number,
@@ -125,7 +125,7 @@ export function enclosureGlassRim(
   );
 }
 
-/** Vibrancy-aware color matrix composite (macosGlassRimComposite). */
+/** Vibrancy-aware color matrix composite (glassRimComposite). */
 export function enclosureRimComposite(
   r: number,
   g: number,

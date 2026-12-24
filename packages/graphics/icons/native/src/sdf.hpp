@@ -19,7 +19,7 @@ struct EnclosureSdfSample {
   float normalY;
 };
 
-/** Analytical continuous-corner supercircle SDF (macosGlassShape). */
+/** Analytical continuous-corner supercircle SDF (glassShape). */
 inline EnclosureSdfSample evaluateEnclosureSdf(
     float pointX,
     float pointY,
@@ -91,7 +91,7 @@ inline float enclosureRimBand(
   return a / std::max(1.0f + bias * (1.0f - a), 0.0001f);
 }
 
-/** Dual-opposing specular + diffuse glass rim (macosGlassRim). */
+/** Dual-opposing specular + diffuse glass rim (glassRim). */
 inline float enclosureGlassRim(float distanceInside, float outwardNormalY, float aaWidth) noexcept {
   constexpr float kHeight = 1.0f;
   constexpr float kAmount = 0.5f;
@@ -117,7 +117,7 @@ inline float enclosureGlassRim(float distanceInside, float outwardNormalY, float
              aa);
 }
 
-/** Vibrancy-aware rim color composite (macosGlassRimComposite). */
+/** Vibrancy-aware rim color composite (glassRimComposite). */
 inline std::array<float, 3> enclosureRimComposite(
     float r,
     float g,

@@ -95,7 +95,7 @@ export function maskOpaqueColorPresentation(
 
 /**
  * Composites a cached semantic glyph (`clear` or `tinted`) with the
- * Liquid Glass / Tinted backing tile, `macosGlassRim` specular crest, and
+ * Liquid Glass / Tinted backing tile, `glassRim` specular crest, and
  * lighten-first semantic glyph shader (1:1 pixel lookup, 4x4 boundary AA).
  */
 export function compositeSemanticPresentation(

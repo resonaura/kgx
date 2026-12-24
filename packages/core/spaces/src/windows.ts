@@ -195,7 +195,7 @@ export function openWindow(state: DesktopState, opened: OpenedWindow): DesktopSt
 
 /**
  * Gives the keyboard to what is next after a window has gone: another window of the program on
- * this desktop. Without one the program stays in front with its menus, as a Mac does it.
+ * this desktop. Without one the program stays in front with its menus.
  */
 export function settleFocus(state: DesktopState, app: string): DesktopState {
   const next = state.order.findLast((id) => {
