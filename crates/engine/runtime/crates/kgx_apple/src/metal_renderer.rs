@@ -9,8 +9,8 @@ use cocoa::{
 use collections::FxHashMap;
 use kgx::{
     AtlasTextureId, Background, BlurPasses, Bounds, ContentMask, Corners, DevicePixels,
-    GAUSSIAN_REACH, KAWASE_LEVELS, Kawase, LayerEffect, PaintSurface, Path, Point, PrimitiveBatch,
-    ScaledPixels, Scene, ShaderId, Size, point, size,
+    GAUSSIAN_REACH, KAWASE_LEVELS, Kawase, LayerEffect, LayerView, PaintSurface, Path, Point,
+    PrimitiveBatch, ScaledPixels, Scene, ShaderId, Size, point, size,
 };
 #[cfg(any(
     test,
@@ -1856,6 +1856,7 @@ impl MetalRenderer {
                         command_buffer,
                         &main_texture,
                         &wiped,
+                        &scene.layer_views(&stack),
                         viewport_size,
                         clip.map(|clip| clip.dilate(BlurPasses::for_sigma(sigma).source_margin())),
                     );
@@ -1962,6 +1963,7 @@ impl MetalRenderer {
                                     command_buffer,
                                     &main_texture,
                                     &wiped,
+                                    &scene.layer_views(&stack),
                                     viewport_size,
                                     source_clip,
                                 );
@@ -2592,6 +2594,7 @@ impl MetalRenderer {
         command_buffer: &metal::CommandBufferRef,
         frame: &metal::TextureRef,
         wiped: &[Bounds<ScaledPixels>],
+        views: &[LayerView],
         viewport_size: Size<DevicePixels>,
         clip: Option<Bounds<ScaledPixels>>,
     ) -> metal::Texture {
@@ -2607,27 +2610,29 @@ impl MetalRenderer {
                 ScaledPixels(viewport_size.height.0 as f32),
             ),
         );
-        let params = MaskParams {
-            source_bounds: bounds,
-            fade_bounds: bounds,
-            inv_matrix: [1., 0., 0., 1.],
-            fwd_matrix: [1., 0., 0., 1.],
-            transform_flags: 1,
-            ..Default::default()
-        };
         // Each open layer is read only where it was wiped when it opened, since the rest of its
-        // target still holds whatever an earlier layer left there.
-        let mut sources = vec![(frame.to_owned(), clip)];
-        sources.extend((0..depth).map(|level| {
-            let within = match clip {
-                Some(clip) => clip.intersect(&wiped[level]),
-                None => wiped[level],
+        // target still holds whatever an earlier layer left there. All of them are read as the
+        // innermost layer sees them.
+        let mut sources = Vec::with_capacity(views.len());
+        for (level, view) in views.iter().enumerate() {
+            let below = level.checked_sub(1);
+            let source = match below {
+                Some(layer) => self.filter_texture(FilterTarget::Layer(layer), viewport_size),
+                None => frame.to_owned(),
             };
-            (
-                self.filter_texture(FilterTarget::Layer(level), viewport_size),
-                Some(within),
-            )
-        }));
+            let held = below.map(|layer| wiped[layer]);
+            // Where it lies as it is drawn, the scissor alone keeps to what was wiped.
+            let (readable, within) = match (held, clip) {
+                (Some(held), clip) if view.is_identity() => (
+                    bounds,
+                    Some(clip.map_or(held, |clip| clip.intersect(&held))),
+                ),
+                (held, clip) => (held.unwrap_or(bounds), clip),
+            };
+            if let Some(params) = view_params(*view, readable) {
+                sources.push((source, params, within));
+            }
+        }
         let encoder = new_command_encoder_for_texture(
             command_buffer,
             &target,
@@ -2640,12 +2645,7 @@ impl MetalRenderer {
             mem::size_of_val(&viewport_size) as u64,
             &viewport_size as *const _ as *const _,
         );
-        encoder.set_fragment_bytes(
-            FilterInputIndex::Params as u64,
-            mem::size_of_val(&params) as u64,
-            &params as *const _ as *const _,
-        );
-        for (source, within) in sources {
+        for (source, params, within) in sources {
             let scissor = match within {
                 Some(within) => match Self::scissor(within, viewport_size, 1) {
                     Some(scissor) => scissor,
@@ -2654,6 +2654,11 @@ impl MetalRenderer {
                 None => whole_scissor(viewport_size),
             };
             encoder.set_scissor_rect(scissor);
+            encoder.set_fragment_bytes(
+                FilterInputIndex::Params as u64,
+                mem::size_of_val(&params) as u64,
+                &params as *const _ as *const _,
+            );
             encoder.set_fragment_texture(FilterInputIndex::Source as u64, Some(&source));
             encoder.draw_primitives(metal::MTLPrimitiveType::TriangleStrip, 0, 4);
         }
@@ -3566,6 +3571,29 @@ fn mask_params(layer: LayerEffect, destination_clip: Bounds<ScaledPixels>) -> Ma
         pad0: 0,
         pad1: 0,
     }
+}
+
+/// Reads the `readable` part of a target through a view of it: the pass draws in the coordinates of
+/// the layer. Nothing when the layer has no area in the target.
+fn view_params(view: LayerView, readable: Bounds<ScaledPixels>) -> Option<MaskParams> {
+    let back = view.inverse()?;
+    let [[a, b], [c, d]] = view.matrix;
+    let [[e, f], [g, h]] = back.matrix;
+    Some(MaskParams {
+        source_bounds: readable,
+        fade_bounds: readable,
+        translation: [back.offset.x.0, back.offset.y.0],
+        inv_matrix: [a, b, c, d],
+        fwd_matrix: [e, f, g, h],
+        transform_flags: if view.is_identity() {
+            1
+        } else if b == 0. && c == 0. {
+            2
+        } else {
+            0
+        },
+        ..Default::default()
+    })
 }
 
 /// How a filter pipeline lands on what it covers.

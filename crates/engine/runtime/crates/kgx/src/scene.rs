@@ -1,6 +1,9 @@
 // todo("windows"): remove
 #![cfg_attr(windows, allow(dead_code))]
 
+mod view;
+pub use view::LayerView;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -1322,6 +1325,11 @@ impl Scene {
         // destination touches our capture region and transforms or blurs its offscreen source.
         let mut effective_clip = source_clip;
         if let Some(mut clip) = effective_clip {
+            // A layer with a transform sees what lies elsewhere in the targets below it.
+            let seen = clip;
+            for view in self.layer_views(open_effects) {
+                clip = clip.union(&view.apply_bounds(seen));
+            }
             for effect in self.effects.iter().rev() {
                 if effect.end <= effect.start + 1 || effect.end > before_order {
                     continue;
