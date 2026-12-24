@@ -15,7 +15,7 @@ import { colorToken } from '@kgx/ir';
 import type { UiMotionEase, UiMotionSpec, UiMotionTarget, UiMotionValue } from '@kgx/ir';
 import { resolveColorToCss } from '@kgx/host';
 import type { HostBoxProps, RenderContext, UiContentHost } from '@kgx/host';
-import type { ReactElement } from 'react';
+import type { ReactElement, Ref } from 'react';
 import { KgxPressArea } from './bubble.js';
 import { assignRef } from '@kgx/host';
 import { KgxCanvasMissing } from './canvas.js';
@@ -345,6 +345,9 @@ function renderKgxBox(
   return renderAnimatedOrPlain ? renderAnimatedOrPlain(props) : <div {...props} />;
 }
 
+const fieldRef = (ref: Ref<unknown> | undefined) =>
+  ref ? (node: PublicInstance | null) => assignRef(ref, node) : undefined;
+
 export const KGX_CONTENT_HOST: UiContentHost = {
   nativeInteractiveStates: true,
   portal: kgxPortal,
@@ -432,6 +435,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       spellCheck={props.spellCheck}
       readOnly={props.disabled || props.readOnly}
       autoFocus={props.autoFocus}
+      ref={fieldRef(props.inputRef)}
       theme={nativeThemeFor(context)}
       onChange={
         props.onChange && !props.disabled
@@ -463,12 +467,26 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       maxRows={props.rows ?? 8}
       readOnly={props.disabled || props.readOnly}
       theme={nativeThemeFor(context)}
+      ref={fieldRef(props.textAreaRef)}
+      bareKeys={props.bareKeys}
       onChange={
         props.onChange && !props.disabled
           ? (event: EventPayload) => props.onChange?.(event.value ?? '')
           : undefined
       }
+      onKeyDown={props.disabled ? undefined : kgxKeyHandler(props.onKeyDown)}
+      onFocus={props.disabled ? undefined : props.onFocus}
+      onBlur={props.disabled ? undefined : props.onBlur}
       style={{ lineHeight: fieldLine(props.style), ...styleFor(props.style, context) }}
+    />
+  ),
+  renderCaret: ({ fontSize, lineHeight, beat, caretRef }, context) => (
+    <caret
+      ref={fieldRef(caretRef)}
+      fontSize={fontSize}
+      lineHeight={lineHeight}
+      beat={beat}
+      theme={nativeThemeFor(context)}
     />
   ),
   renderPressable: (props, context) => <KgxPressable props={props} context={context} />,

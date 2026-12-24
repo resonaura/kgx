@@ -34,10 +34,25 @@ pub enum CaretAnimation {
     Steady,
 }
 
+/// What the size of the caret goes by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaretFit {
+    /// The size of the letters: bigger text has a taller and thicker caret.
+    Text,
+    /// The height of the line, with the same width everywhere.
+    Line,
+}
+
+/// The letters `width`, `radius` and `glow_radius` are given for.
+const FIT_FONT_SIZE: f32 = 14.0;
+/// Of the letters, from the top of the tallest to the bottom of the lowest.
+const FIT_HEIGHT: f32 = 1.25;
+
 /// Resolved caret style. See [`CaretStyleOverride`] for the JS-facing shape.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CaretStyle {
     pub variant: CaretVariant,
+    pub fit: CaretFit,
     /// Overrides the theme's caret colour when present.
     pub color: Option<Hsla>,
     /// Glow colour for `glow`/`prismatic`; defaults to the caret colour.
@@ -73,6 +88,7 @@ impl Default for CaretStyle {
     fn default() -> Self {
         Self {
             variant: CaretVariant::Plain,
+            fit: CaretFit::Text,
             color: None,
             glow_color: None,
             glow_radius: 6.0,
@@ -103,6 +119,13 @@ impl CaretStyle {
                     self.variant = CaretVariant::Prismatic
                 }
                 _ => log::warn!("ignoring invalid caret style variant: {raw}"),
+            }
+        }
+        if let Some(raw) = &o.fit {
+            match normalize_key(raw).as_str() {
+                "text" => self.fit = CaretFit::Text,
+                "line" => self.fit = CaretFit::Line,
+                _ => log::warn!("ignoring invalid caret style fit: {raw}"),
             }
         }
         override_color(&mut self.color, &o.color, "color");
@@ -182,6 +205,20 @@ impl CaretStyle {
     pub fn resolved_glow_color(&self, theme_caret: Hsla) -> Hsla {
         self.glow_color
             .unwrap_or_else(|| self.resolved_color(theme_caret))
+    }
+
+    /// The style for letters of a size, the space above the caret in its line, and its height.
+    pub fn fitted(&self, font_size: f32, line_height: f32) -> (Self, f32, f32) {
+        let mut style = self.clone();
+        if self.fit == CaretFit::Line {
+            return (style, 0.0, line_height);
+        }
+        let scale = (font_size / FIT_FONT_SIZE).clamp(0.5, 16.0);
+        style.width *= scale;
+        style.glow_radius *= scale;
+        style.radius = self.radius.map(|radius| radius * scale);
+        let height = (font_size * FIT_HEIGHT).min(line_height);
+        (style, (line_height - height) * 0.5, height)
     }
 
     /// Corner radius: the pill default is half the bar width.
@@ -296,6 +333,8 @@ fn override_number(
 pub struct CaretStyleOverride {
     /// `"plain" | "glow" | "prismatic"`.
     pub variant: Option<String>,
+    /// `"text" | "line"`.
+    pub fit: Option<String>,
     pub color: Option<String>,
     pub glow_color: Option<String>,
     pub glow_radius: Option<f32>,
@@ -317,6 +356,24 @@ pub struct CaretStyleOverride {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_caret_goes_by_the_letters_or_by_the_line() {
+        let style = CaretStyle::default();
+        let (same, rise, height) = style.fitted(14.0, 20.0);
+        assert_eq!((same.width, rise, height), (2.0, 1.25, 17.5));
+        let (big, _, height) = style.fitted(28.0, 40.0);
+        assert_eq!((big.width, big.glow_radius, height), (4.0, 12.0, 35.0));
+        // It never leaves its line.
+        assert_eq!(style.fitted(28.0, 30.0).2, 30.0);
+
+        let mut line = CaretStyle::default();
+        line.apply_override(&CaretStyleOverride {
+            fit: Some("line".into()),
+            ..CaretStyleOverride::default()
+        });
+        assert_eq!(line.fitted(28.0, 40.0), (line.clone(), 0.0, 40.0));
+    }
 
     #[test]
     fn defaults_match_the_documented_caret() {

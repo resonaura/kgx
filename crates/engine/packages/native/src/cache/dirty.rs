@@ -111,6 +111,7 @@ fn layout_fields_differ(a: &StyleDesc, b: &StyleDesc) -> bool {
         || a.font_size != b.font_size
         || a.font_family != b.font_family
         || a.font_weight != b.font_weight
+        || a.font_style != b.font_style
         || a.text_align != b.text_align
         || a.direction != b.direction
         || a.line_height != b.line_height

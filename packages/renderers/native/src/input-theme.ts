@@ -20,6 +20,7 @@ function caretStyleFor(context: RenderContext): KazumiGXCaretStyle {
   const caret = mergeCaretStyle(context.caret);
   return {
     variant: caret.variant,
+    fit: caret.fit,
     ...(caret.color !== undefined
       ? { color: resolvePaintColorToCss(caret.color, context.theme, false) }
       : {}),

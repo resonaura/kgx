@@ -10,7 +10,9 @@ import {
   DEFAULT_CARET_STYLE,
   DEFAULT_SELECTION_ALPHA,
   DEFAULT_SELECTION_COLOR,
+  fitCaret,
   mergeCaretStyle,
+  normalizeCaretFit,
   normalizeCaretAnimation,
   normalizeCaretVariant,
   rgba,
@@ -31,10 +33,21 @@ describe('caret style IR', () => {
       hueSpan: -160,
       saturation: 0.85,
       angle: 180,
+      fit: 'text',
     });
     expect(mergeCaretStyle()).toEqual(DEFAULT_CARET_STYLE);
     expect(DEFAULT_SELECTION_ALPHA).toBe(0.35);
     expect(DEFAULT_SELECTION_COLOR).toEqual({ kind: 'token', name: 'accent', alpha: 0.35 });
+  });
+
+  it('fits the caret to the letters, or to the line as it was given', () => {
+    expect(fitCaret('text', 14, 20)).toEqual({ scale: 1, rise: 1.25, height: 17.5 });
+    expect(fitCaret('text', 28, 60)).toEqual({ scale: 2, rise: 12.5, height: 35 });
+    // Letters larger than their line never push the caret out of it.
+    expect(fitCaret('text', 28, 30)).toEqual({ scale: 2, rise: 0, height: 30 });
+    expect(fitCaret('line', 28, 60)).toEqual({ scale: 1, rise: 0, height: 60 });
+    expect(normalizeCaretFit('line')).toBe('line');
+    expect(normalizeCaretFit('page')).toBeUndefined();
   });
 
   it('normalizes tolerant variant and animation aliases', () => {
@@ -88,6 +101,7 @@ describe('caret style IR', () => {
 
     expect(merged).toEqual({
       variant: 'prismatic',
+      fit: 'text',
       animation: 'blink',
       color: '#abcdef',
       glowColor,

@@ -446,6 +446,7 @@ export interface StyleDesc extends StyleEffects {
   fontSize?: number
   fontFamily?: string
   fontWeight?: string | number
+  fontStyle?: "normal" | "italic"
   textAlign?: string
   /** The side that lines, rows and grids begin on, for this element and everything in it. */
   direction?: "ltr" | "rtl"
@@ -455,7 +456,7 @@ export interface StyleDesc extends StyleEffects {
   whiteSpace?: "normal" | "nowrap"
   textOverflow?: "ellipsis" | "ellipsis-start"
   lineClamp?: number
-  textDecoration?: "underline" | "line-through" | "none"
+  textDecoration?: "underline" | "line-through" | "underline line-through" | "none"
 
   overflow?: string
   overflowX?: string
@@ -513,6 +514,7 @@ export type ElementType =
   | "canvas"
   | "input"
   | "textarea"
+  | "caret"
   | "anchored"
   | "code"
   | "diff"
@@ -716,7 +718,23 @@ export interface InputProps extends HostProps {
   inputMode?: string
   name?: string
   spellCheck?: boolean
+  /**
+   * Sends every key to `onKeyDown`, those too that an editor uses itself, such as the arrows and
+   * Backspace. Text, also composed or pasted, still comes in as a change.
+   */
+  bareKeys?: boolean
   autoCapitalize?: string
+  theme?: KazumiGXTheme
+}
+
+/** The caret of the text fields for an editor that draws its own text. It has no width. */
+export interface CaretProps {
+  /** Of the letters beside it, which decide its size. */
+  fontSize: number
+  lineHeight: number
+  /** Another number whenever the caret moved, so that it is seen at once. */
+  beat?: number
+  /** The same that `<input>` takes. */
   theme?: KazumiGXTheme
 }
 

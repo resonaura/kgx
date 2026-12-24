@@ -373,3 +373,12 @@ export interface HostCanvasProps {
   readonly preventWheelScroll?: boolean;
   readonly onKeyDown?: (event: HostMediaKeyEvent) => void;
 }
+
+/** The caret of the app beside letters that a component draws itself. It takes no width. */
+export interface HostCaretProps {
+  readonly fontSize: number;
+  readonly lineHeight: number;
+  /** Another number whenever a person types or moves the caret, which is then seen at once. */
+  readonly beat?: number;
+  readonly caretRef?: React.Ref<unknown>;
+}

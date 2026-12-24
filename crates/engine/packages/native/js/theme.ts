@@ -85,6 +85,8 @@ export interface KazumiGXMetrics {
 export interface KazumiGXCaretStyle {
   /** `"glow"` (default) paints the caret with a soft halo. */
   variant?: "plain" | "glow" | "prismatic"
+  /** `"text"` (default) sizes the caret by the letters, `"line"` by the height of the line. */
+  fit?: "text" | "line"
   /** CSS colour; defaults to the theme caret (which defaults to the text colour). */
   color?: string
   /** CSS colour for the halo; defaults to the caret colour. */
@@ -93,7 +95,7 @@ export interface KazumiGXCaretStyle {
   glowRadius?: number
   /** Halo opacity multiplier. Defaults to 0.55. */
   glowIntensity?: number
-  /** Caret bar width in pixels. Defaults to 2. */
+  /** Caret bar width in pixels, beside letters of 14 with `fit: "text"`. Defaults to 2. */
   width?: number
   /** Corner radius in pixels; defaults to a pill (`width / 2`). */
   radius?: number

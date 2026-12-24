@@ -14,6 +14,7 @@ use std::collections::{HashMap, HashSet};
 use crate::renderer::{EventCallback, SharedClickPress};
 
 pub mod anchored;
+pub mod caret;
 pub mod code;
 pub mod diff;
 pub mod img;
@@ -283,6 +284,7 @@ const RESERVED_ELEMENT_TYPES: &[&str] = &[
     "canvas",
     "input",
     "textarea",
+    "caret",
     "anchored",
     "code",
     "diff",
@@ -406,6 +408,7 @@ impl CustomElementRegistry {
         let mut registry = Self::new();
         registry.register(Box::new(input::InputFactory));
         registry.register(Box::new(input::TextareaFactory));
+        registry.register(Box::new(caret::CaretFactory));
         registry.register(Box::new(anchored::AnchoredFactory));
         registry.register(Box::new(img::ImgFactory::new(registry.img_cache.clone())));
         registry.register(Box::new(img::SvgFactory));

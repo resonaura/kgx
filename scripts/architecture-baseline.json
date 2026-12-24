@@ -10,7 +10,7 @@
     "crates/engine/packages/react/src/__tests__/render.test.tsx": 555,
     "crates/engine/packages/react/src/__tests__/styles.test.tsx": 1831,
     "crates/engine/packages/react/src/__tests__/virtual-list.test.tsx": 583,
-    "crates/engine/packages/react/src/reconciler/host-config.ts": 598
+    "crates/engine/packages/react/src/reconciler/host-config.ts": 575
   },
   "dirs": {
     "crates/engine/packages/react/src/__tests__": 39

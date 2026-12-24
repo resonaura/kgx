@@ -22,7 +22,6 @@ import type {
   Container,
   ElementType,
   HostContext,
-  ImgInstance,
   Instance,
   MutationRenderer,
   Props,
@@ -34,6 +33,7 @@ import {
   unregisterEventHandler,
   unregisterEventHandlers,
 } from "./event-registry.js"
+import { attachHostMethods } from "./methods.js"
 
 let currentUpdatePriority = NoEventPriority
 
@@ -52,29 +52,6 @@ interface HostNodeState {
 }
 
 const hostNodeStates = new WeakMap<HostNode, HostNodeState>()
-
-function attachHostMethods(instance: Instance): void {
-  if (instance.scrollIntoView) return
-  const container = hostNodeStates.get(instance)?.container
-  if (!container) return
-  instance.scrollIntoView = () => {
-    container.nativeRenderer.scrollIntoView?.(instance.id)
-  }
-  if (instance.type !== "img") return
-  const img = instance as ImgInstance
-  img.setImage = (bytes) => {
-    container.nativeRenderer.setImage?.(img.id, bytes as Buffer)
-  }
-  img.setImagePixels = (width, height, pixels, options) => {
-    container.nativeRenderer.setImagePixels?.(
-      img.id,
-      width,
-      height,
-      pixels as Buffer,
-      options?.format,
-    )
-  }
-}
 
 function stateFor(node: HostNode): HostNodeState {
   const state = hostNodeStates.get(node)
@@ -577,7 +554,7 @@ export const hostConfig = {
   },
 
   getPublicInstance(instance: Instance): PublicInstance {
-    attachHostMethods(instance)
+    attachHostMethods(instance, containerFor(instance))
     return instance
   },
 

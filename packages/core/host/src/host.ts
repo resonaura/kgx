@@ -30,6 +30,7 @@ import type {
   HostTouchEvent,
 } from './host-events.js';
 import type {
+  HostCaretProps,
   HostCanvasProps,
   HostImageProps,
   HostProgressiveBlurProps,
@@ -68,8 +69,6 @@ export type {
   HostVectorText,
   HostVideoEvent,
   HostVideoAudioState,
-  HostVideoFramePlayback,
-  HostVideoFrame,
   HostVideoProps,
 } from './host-media.js';
 
@@ -353,7 +352,15 @@ export interface HostTextAreaProps extends HostPlaceholderProps {
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly textAreaRef?: React.Ref<unknown>;
+  /**
+   * The field only takes text in, for an editor that draws the text itself. The engine then sends
+   * every key to `onKeyDown`; in a page `preventDefault` keeps a key from the field.
+   */
+  readonly bareKeys?: boolean;
   readonly onChange?: (value: string) => void;
+  readonly onFocus?: () => void;
+  readonly onBlur?: () => void;
+  readonly onKeyDown?: (event: HostKeyEvent) => void;
 }
 
 export interface HostCodeProps {
@@ -426,6 +433,7 @@ export interface UiHostAdapter extends UiHostExtensions {
   renderRangeInput(props: HostRangeInputProps, context: RenderContext): React.ReactElement;
   renderTextInput(props: HostTextInputProps, context: RenderContext): React.ReactElement;
   renderTextArea(props: HostTextAreaProps, context: RenderContext): React.ReactElement;
+  renderCaret(props: HostCaretProps, context: RenderContext): React.ReactElement;
   renderSelect(props: HostSelectProps, context: RenderContext): React.ReactElement;
   renderCheckbox(props: HostCheckboxProps, context: RenderContext): React.ReactElement;
   renderFileInput(props: HostFileInputProps, context: RenderContext): React.ReactElement;
@@ -459,6 +467,7 @@ export type UiContentHost = Pick<
     Pick<
       UiHostAdapter,
       | 'renderCanvas'
+      | 'renderCaret'
       | 'renderCheckbox'
       | 'renderCode'
       | 'renderDisclosure'

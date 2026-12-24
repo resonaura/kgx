@@ -45,6 +45,7 @@ export const kazumigxComponents = {
   canvas: "canvas",
   input: "input",
   textarea: "textarea",
+  caret: "caret",
   anchored: "anchored",
   "virtual-list": "virtual-list",
 } as const

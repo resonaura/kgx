@@ -55,6 +55,18 @@ function placeholderOf(
   };
 }
 
+const hostKey = (event: React.KeyboardEvent) => ({
+  key: event.key,
+  altKey: event.altKey,
+  shiftKey: event.shiftKey,
+  ctrlKey: event.ctrlKey,
+  metaKey: event.metaKey,
+  target: event.target,
+  currentTarget: event.currentTarget,
+  preventDefault: () => event.preventDefault(),
+  stopPropagation: () => event.stopPropagation(),
+});
+
 export function DomTextInput({
   props,
   context,
@@ -124,17 +136,7 @@ export function DomTextInput({
       onKeyDown={
         props.onKeyDown || props.onSubmit
           ? (event) => {
-              props.onKeyDown?.({
-                key: event.key,
-                altKey: event.altKey,
-                shiftKey: event.shiftKey,
-                ctrlKey: event.ctrlKey,
-                metaKey: event.metaKey,
-                target: event.target,
-                currentTarget: event.currentTarget,
-                preventDefault: () => event.preventDefault(),
-                stopPropagation: () => event.stopPropagation(),
-              });
+              props.onKeyDown?.(hostKey(event));
               if (
                 event.key === 'Enter' &&
                 !event.defaultPrevented &&
@@ -214,6 +216,15 @@ export function DomTextArea({
         aria-label={props.ariaLabel}
         data-kgx-kind="textarea"
         onChange={(event) => props.onChange?.(event.target.value)}
+        onFocus={props.onFocus}
+        onBlur={props.onBlur}
+        // Keys of a composition belong to the method that composes.
+        onKeyDown={
+          props.onKeyDown &&
+          ((event) => {
+            if (!event.nativeEvent.isComposing) props.onKeyDown?.(hostKey(event));
+          })
+        }
         style={placeholder.style}
       />
       <DomCaret targetRef={internalRef} context={context} multiline />

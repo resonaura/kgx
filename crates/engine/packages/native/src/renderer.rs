@@ -6433,6 +6433,11 @@ fn wrap_portal_typography(
         if let Some(ref weight) = style.font_weight {
             wrapper = wrapper.font_weight(parse_font_weight(weight));
         }
+        match style.font_style.as_deref() {
+            Some("italic") => wrapper = wrapper.italic(),
+            Some("normal") => wrapper = wrapper.not_italic(),
+            _ => {}
+        }
         if let Some(lh) = style.line_height {
             if lh > 0.0 {
                 wrapper = wrapper.line_height(kgx::px(lh as f32));
@@ -8664,6 +8669,11 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
     if let Some(ref weight) = style.font_weight {
         el = el.font_weight(parse_font_weight(weight));
     }
+    match style.font_style.as_deref() {
+        Some("italic") => el = el.italic(),
+        Some("normal") => el = el.not_italic(),
+        _ => {}
+    }
     // `textAlign` was in the style type but implemented nowhere.
     match style.text_align.as_deref() {
         Some("center") => el = el.text_center(),
@@ -8694,6 +8704,7 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
     match style.text_decoration.as_deref() {
         Some("underline") => el = el.underline(),
         Some("line-through") => el = el.line_through(),
+        Some("underline line-through") => el = el.underline().line_through(),
         Some("none") => el = el.text_decoration_none(),
         _ => {}
     }

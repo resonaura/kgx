@@ -33,6 +33,8 @@ export function applyTypographyCss(
   if (typography.size !== undefined) target.fontSize = fontRem(typography.size);
   if (typography.lineHeight !== undefined) target.lineHeight = typography.lineHeight;
   if (typography.weight !== undefined) target.fontWeight = typography.weight;
+  if (typography.italic !== undefined) target.fontStyle = typography.italic ? 'italic' : 'normal';
+  if (typography.decoration) target.textDecorationLine = typography.decoration;
   if (typography.letterSpacing !== undefined) {
     target.letterSpacing = `${typography.letterSpacing}em`;
   }

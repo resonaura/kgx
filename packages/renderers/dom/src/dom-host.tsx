@@ -6,6 +6,7 @@
  */
 
 import * as React from 'react';
+import { DomTextCaret } from './dom-caret-bar.js';
 import type { RenderContext } from '@kgx/host';
 import type {
   HostBoxProps,
@@ -26,6 +27,7 @@ import type {
   HostRangeInputProps,
   HostScrollViewProps,
   HostSelectProps,
+  HostCaretProps,
   HostTextAreaProps,
   HostTextInputProps,
   HostTextProps,
@@ -384,6 +386,10 @@ export class DomHostAdapter implements UiHostAdapter {
         style={{ border: 'none', margin: 0, ...style }}
       />
     );
+  }
+
+  renderCaret(props: HostCaretProps, context: RenderContext): React.ReactElement {
+    return <DomTextCaret props={props} context={context} />;
   }
 
   renderTextArea(props: HostTextAreaProps, context: RenderContext): React.ReactElement {
