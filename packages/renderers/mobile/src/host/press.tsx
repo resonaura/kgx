@@ -10,7 +10,7 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { pressableAccessibility, useReachable } from './accessibility.js';
-import { NativeBackdrop, useSurfaceContext } from './backdrop.js';
+import { useGlass } from './backdrop.js';
 import { PressBubble, useBubble } from '@kgx/host';
 import { whenOver } from './pointer.js';
 import { RoomScope, useKeepsWidth } from './layout/room.js';
@@ -68,7 +68,8 @@ export function NativePressable({
   const hovered = over && !disabled;
   const lastPress = useRef(0);
 
-  const surface = useSurfaceContext(context);
+  const glass = useGlass(style, context);
+  const { surface } = glass;
   const resting = nativeStyle(style, surface);
   const shrink = useControlShrink(style, resting);
   useKeepsWidth(
@@ -79,6 +80,16 @@ export function NativePressable({
         : size?.width,
   );
   const states = style?.states;
+  const styled = (pressed: boolean) =>
+    splitInherited({
+      ...resting,
+      ...shrink,
+      ...(hovered ? stateStyle(states?.hover, surface) : {}),
+      ...(focused && !disabled ? stateStyle(states?.focus, surface) : {}),
+      ...(pressed && !disabled ? stateStyle(states?.pressed, surface) : {}),
+      ...(props.ariaSelected ? stateStyle(states?.selected, surface) : {}),
+      ...(disabled ? stateStyle(states?.disabled, surface) : {}),
+    });
   const stop = useReachable(!disabled && props.tabIndex !== -1);
   const activate = () => {
     if (onDoublePress) {
@@ -148,17 +159,7 @@ export function NativePressable({
             }
           : undefined
       }
-      style={({ pressed }) =>
-        splitInherited({
-          ...resting,
-          ...shrink,
-          ...(hovered ? stateStyle(states?.hover, surface) : {}),
-          ...(focused && !disabled ? stateStyle(states?.focus, surface) : {}),
-          ...(pressed && !disabled ? stateStyle(states?.pressed, surface) : {}),
-          ...(props.ariaSelected ? stateStyle(states?.selected, surface) : {}),
-          ...(disabled ? stateStyle(states?.disabled, surface) : {}),
-        }).box
-      }
+      style={({ pressed }) => glass.clear(styled(pressed).box)}
     >
       {({ pressed }) => (
         <TextScope
@@ -173,7 +174,7 @@ export function NativePressable({
             }).text
           }
         >
-          <NativeBackdrop style={style} context={context} />
+          {glass.backdrop(styled(pressed).box)}
           <PressBubble.Provider value={press}>
             <RoomScope room={null}>
               <ViewChildren context={context}>{props.children}</ViewChildren>

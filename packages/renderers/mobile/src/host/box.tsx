@@ -33,7 +33,7 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { boxAccessibility, InertContext, reachable } from './accessibility.js';
-import { BackdropSource, NativeBackdrop, useSurfaceContext } from './backdrop.js';
+import { BackdropSource, useGlass } from './backdrop.js';
 import { useBounds } from './layout/bounds.js';
 import { PressBubble, useBubble } from '@kgx/host';
 import { wordsOf } from './labels.js';
@@ -142,7 +142,9 @@ function BoxView({
   useLayoutTransition(props.layoutTransition, context.viewport.reducedMotion);
   const pointer = useSurfacePointer(props);
   const merged = animated ? props.style : mergeMotionLayerIntoStyle(props.style, props.motionLayer);
-  const { box, text } = splitInherited(nativeStyle(merged, useSurfaceContext(context)));
+  const glass = useGlass(merged, context);
+  const { box: compiled, text } = splitInherited(nativeStyle(merged, glass.surface));
+  const box = glass.clear(compiled);
   const shrink = useShrink(props.style, box);
   const { layout } = props.style ?? {};
   const keeps = useKeepsContent(props.style, box);
@@ -199,7 +201,7 @@ function BoxView({
   const inert = props.inert || props.disabled ? ({ pointerEvents: 'none' } as const) : undefined;
   const inner = (
     <TextScope style={text} row={isRow(box)}>
-      <NativeBackdrop style={merged} context={context} />
+      {glass.backdrop(compiled)}
       {props.onBackdropPress && (
         <Pressable
           accessible={false}

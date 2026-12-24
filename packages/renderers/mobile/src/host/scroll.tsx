@@ -5,6 +5,7 @@ import { Animated, type HostInstance, type NativeScrollEvent, type ViewProps } f
 import {
   assignRef,
   resolveOverscroll,
+  resolveScrollShadowEdges,
   type HostScrollViewProps,
   type KgxScrollHandle,
   type KgxScrollIntoViewOptions,
@@ -13,6 +14,7 @@ import {
 } from '@kgx/host';
 import { nativeRole } from './accessibility.js';
 import { ScrollSurfaceContext, type ScrollSurface } from './layout/sticky.js';
+import { useNativePorts } from './ports.js';
 import { nativeStyle, splitContent, splitInherited } from './style.js';
 import { TextScope, useShrink, ViewChildren } from './text.js';
 
@@ -128,6 +130,9 @@ export function NativeScrollView({
   }, [scrollRef, handle]);
 
   const horizontal = props.orientation === 'horizontal';
+  const { ScrollFade } = useNativePorts();
+  const { shadowSizePx: fade = 0 } = props;
+  const ends = resolveScrollShadowEdges(horizontal ? 'horizontal' : 'vertical', props.edges);
   const surface = useMemo<ScrollSurface>(
     () => ({
       horizontal,
@@ -221,6 +226,14 @@ export function NativeScrollView({
       <TextScope style={text}>
         <ScrollSurfaceContext.Provider value={surface}>
           <ViewChildren context={context}>{props.children}</ViewChildren>
+          {ScrollFade && fade > 0 && (
+            <ScrollFade
+              size={fade}
+              atStart={ends.start}
+              atEnd={ends.end}
+              style={{ position: 'absolute', width: 0, height: 0 }}
+            />
+          )}
         </ScrollSurfaceContext.Provider>
       </TextScope>
     </Animated.ScrollView>
