@@ -208,10 +208,12 @@ async function measure(scene: Scene) {
   let built = 0
   let spent = 0
   for (let index = 0; index < WARM + STEPS; index++) {
+    const drawn = window.renderer.getPerfMetrics().drawCount
     const before = process.cpuUsage()
     const from = performance.now()
     scene.step(window, index)
-    draw()
+    // A change of the tree is drawn as it is made, and what only scrolls waits for a frame.
+    if (window.renderer.getPerfMetrics().drawCount === drawn) draw()
     const took = performance.now() - from
     const cpu = process.cpuUsage(before)
     if (index < WARM) continue
@@ -259,3 +261,5 @@ for (const scene of SCENES) {
 }
 console.table(results)
 keep.renderer.closeWindow()
+// A window that is still closing would keep the process.
+process.exit()
