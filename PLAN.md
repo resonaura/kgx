@@ -842,6 +842,22 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   in a browser over the DOM and the engine.
   Limits: not run on a real Linux desktop; files in a locked note are not encrypted.
 
+## Phase 11 — Applications of YuzuOS (owner, 2026-12-24)
+
+The design is ADR 0011, which is proposed: no step begins before the owner agrees to it.
+
+- [ ] K11.1 `YuzuHost` with conformance tests, a memory and a page adapter, and the virtual disk.
+- [ ] K11.2 Bundles and their build, the runner `yuzu-host`, IPC with the shell, a process per program.
+- [ ] K11.3 The registry of applications: four sources, watching, installing and removing.
+- [ ] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.
+- [ ] K11.5 Calendar on data, with `RRULE` and `.ics`.
+- [ ] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
+- [ ] K11.7 `Applications` in Files, preview by Space, opening with another program.
+- [ ] K11.8 Launchpad on the registry, with a saved arrangement and removal.
+- [ ] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
+- [ ] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.
+- [ ] K11.11 TextEdit, and the ways between all programs.
+
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 
 The source is public and alpha packages are on the private registry (K0.2, K0.9).
