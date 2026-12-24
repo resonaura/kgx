@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-/** Sizes in points. The tray, its corners and the gap were measured on macOS 27 for tiles of 48. */
+/** Sizes in points. The tray, its corners and the gap were measured for tiles of 48. */
 export const DOCK = {
   tile: 48,
   gap: 4,
   paddingX: 10,
   height: 72,
-  /** From the edge of the tray to the tiles; the dots of running programs are in it. */
-  baseline: 14,
+  /** From the edge of the tray to the tiles, as much as above them; the dots are in it. */
+  baseline: 12,
   radius: 24,
   separator: 13,
   /** How far, in tiles, the pointer reaches to each side. */

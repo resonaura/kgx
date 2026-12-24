@@ -10,6 +10,10 @@ export interface LayeredIconLook {
   readonly tint?: IconTintColor | string;
   /** Real glass lies below the picture, so that its own ground is only a breath of colour. */
   readonly glass?: boolean;
+  /** The colour of the place around the icon, as a hex colour: dark icons take on some of it. */
+  readonly wash?: string;
+  /** `false` where whoever shows the picture lights its edge. */
+  readonly rim?: boolean;
 }
 
 type Stop = readonly [color: string, opacity: number];
@@ -53,6 +57,9 @@ const solid = (paint: IconPaint): Ramp => {
   ];
 };
 
+/** How much of the colour of the place a gray plate and gray parts on it take on. */
+const WASH = { ground: 0.1, part: 0.05 } as const;
+
 interface Style {
   readonly ground: Ramp;
   readonly paint: (colors: IconColors) => Ramp;
@@ -61,9 +68,22 @@ interface Style {
   readonly shadow: number;
 }
 
+/** Gray takes on the colour of the place, and a plate with a colour of its own keeps it. */
+function washed([top, bottom]: Ramp, wash: string, part: number): Ramp {
+  const paint = ([color, opacity]: Stop): Stop => {
+    const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((at) =>
+      Number.parseInt(color.slice(at, at + 2), 16),
+    );
+    const most = Math.max(red, green, blue, 1);
+    const gray = 1 - (most - Math.min(red, green, blue)) / most;
+    return [mixHex(color, wash, part * gray ** 2), opacity];
+  };
+  return [paint(top), paint(bottom)];
+}
+
 function styleOf(
   icon: LayeredIcon,
-  { appearance, dark, tint = 'automatic', glass = false }: LayeredIconLook,
+  { appearance, dark, tint = 'automatic', glass = false, wash }: LayeredIconLook,
 ): Style {
   const bright =
     (paint: (level: number) => Stop) =>
@@ -73,15 +93,15 @@ function styleOf(
     };
   if (appearance === 'clear') {
     return {
+      // The dark one is smoked glass and the light one is frosted.
       ground: dark
         ? [
-            [glass ? '#ffffff' : '#000000', glass ? 0.12 : 0.34],
-            [glass ? '#ffffff' : '#000000', glass ? 0.04 : 0.46],
+            ['#000000', glass ? 0.14 : 0.34],
+            ['#000000', glass ? 0.24 : 0.46],
           ]
         : [
-            // White parts need something darker than a light desktop behind them.
-            [glass ? '#000000' : '#ffffff', glass ? 0.1 : 0.34],
-            [glass ? '#000000' : '#ffffff', glass ? 0.2 : 0.2],
+            ['#ffffff', glass ? 0.22 : 0.34],
+            ['#ffffff', glass ? 0.1 : 0.2],
           ],
       // Dim parts are clear glass, bright ones are frosted.
       paint: bright((level) => ['#ffffff', 0.1 + 0.86 * level]),
@@ -105,9 +125,13 @@ function styleOf(
     };
   }
   const night = appearance === 'dark' || dark;
+  const ground = solid(night ? (icon.ground.dark ?? DARK_GROUND) : icon.ground.light);
   return {
-    ground: solid(night ? (icon.ground.dark ?? DARK_GROUND) : icon.ground.light),
-    paint: (colors) => solid(night ? (colors.dark ?? colors.light) : colors.light),
+    ground: night && wash ? washed(ground, wash, WASH.ground) : ground,
+    paint: (colors) => {
+      const own = solid(night ? (colors.dark ?? colors.light) : colors.light);
+      return night && wash ? washed(own, wash, WASH.part) : own;
+    },
     light: night ? 0.5 : 0.8,
     shadow: 1,
   };
@@ -225,8 +249,7 @@ export function renderLayeredIcon(icon: LayeredIcon, look: LayeredIconLook): str
     '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">' +
     `<defs>${defs.join('')}</defs><path d="${UNIFIED_ICON_SQUIRCLE_PATH}" fill="url(#ground)"/>` +
     `<g clip-path="url(#tile)">${groups.join('')}` +
-    // Glass has a rim of its own.
-    (look.glass
+    (look.glass || look.rim === false
       ? ''
       : `<path d="${UNIFIED_ICON_SQUIRCLE_PATH}" fill="none" stroke="url(#rim)" stroke-width="10"/>`) +
     '</g></svg>'

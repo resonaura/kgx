@@ -56,6 +56,8 @@ describe('an icon in layers', () => {
   });
 
   it('has an open ground where glass lies below it, and a full one when it is tinted', () => {
+    expect(stops(draw({ appearance: 'clear', dark: true }), 'ground')[0]).toMatch(/^#000000/);
+    expect(stops(draw({ appearance: 'clear' }), 'ground')[0]).toMatch(/^#ffffff/);
     for (const dark of [false, true]) {
       const ground = (appearance: 'clear' | 'tinted'): readonly number[] =>
         stops(draw({ appearance, dark, glass: true }), 'ground').map((stop) =>
@@ -66,6 +68,7 @@ describe('an icon in layers', () => {
     }
     expect(draw({ appearance: 'clear', glass: true })).not.toContain('url(#rim)');
     expect(draw({ appearance: 'clear' })).toContain('url(#rim)');
+    expect(draw({ appearance: 'default', rim: false })).not.toContain('url(#rim)');
   });
 
   it('gives light and shadow to the groups that ask for them', () => {

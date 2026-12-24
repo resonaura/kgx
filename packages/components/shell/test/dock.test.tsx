@@ -7,7 +7,7 @@ import { Dock, type DockItem } from '../src/index.js';
 import { screen, type Screen } from './fixtures/screen.js';
 
 const ITEMS: readonly DockItem[] = [
-  { id: 'finder', label: 'Files', running: true },
+  { id: 'files', label: 'Files', running: true },
   { id: 'mail', label: 'Mail', badge: 120, movable: true },
   { id: 'music', label: 'Music', movable: true, bouncing: true },
   { id: 'maps', label: 'Maps', movable: true },
@@ -62,7 +62,7 @@ describe('Dock', () => {
     shown.key(shown.named('Mail, 120'), 'ArrowLeft', { altKey: true });
     expect(reorder).not.toHaveBeenCalled();
     shown.key(shown.named('Mail, 120'), 'ArrowRight', { altKey: true });
-    expect(reorder).toHaveBeenCalledWith(['finder', 'music', 'mail', 'maps', 'line', 'window']);
+    expect(reorder).toHaveBeenCalledWith(['files', 'music', 'mail', 'maps', 'line', 'window']);
   });
 
   it('carries a tile along with the pointer and does not press it at the end', () => {
@@ -72,12 +72,12 @@ describe('Dock', () => {
     const mail = shown.named('Mail, 120');
     shown.pointer(mail, 'pointerdown', middle(1), 40, { button: 0 });
     shown.pointer(mail, 'pointermove', middle(1) + 3, 40);
-    expect(names()).toEqual(['finder', 'mail', 'music', 'maps', 'window']);
+    expect(names()).toEqual(['files', 'mail', 'music', 'maps', 'window']);
     shown.pointer(mail, 'pointermove', middle(3), 40);
-    expect(names()).toEqual(['finder', 'music', 'maps', 'mail', 'window']);
+    expect(names()).toEqual(['files', 'music', 'maps', 'mail', 'window']);
     shown.pointer(mail, 'pointerup', middle(3), 40);
     shown.click(mail);
-    expect(reorder).toHaveBeenCalledWith(['finder', 'music', 'maps', 'mail', 'line', 'window']);
+    expect(reorder).toHaveBeenCalledWith(['files', 'music', 'maps', 'mail', 'line', 'window']);
     expect(activate).not.toHaveBeenCalled();
   });
 

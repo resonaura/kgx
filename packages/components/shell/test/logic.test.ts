@@ -157,7 +157,7 @@ describe('the glass of the dock', () => {
       const tints = steps.map(({ tintOpacity }) => tintOpacity);
       expect(blurs).toEqual(blurs.toSorted((a, b) => a - b));
       expect(tints).toEqual(tints.toSorted((a, b) => a - b));
-      expect(tints[1]).toBeLessThan(0.33);
+      expect(tints[1]).toBeLessThan(0.16);
       expect([blurs[3], tints[3]]).toEqual([16, 0.5]);
     }
     expect(dockGlass(7, true)).toEqual(dockGlass(1, true));

@@ -4,7 +4,7 @@ import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import { Box, Glass, KgxIcon, KgxSwitch, Pressable, Row, Slider, Stack, Text } from '@kgx/ui';
 
-/** Sizes of the panels in points, as the owner measured them on macOS 27. */
+/** Sizes of the panels in points, as the owner measured them. */
 export const PANEL = {
   width: 308,
   radius: 14,
@@ -66,7 +66,7 @@ export function PanelHeader({
       )}
       {checked !== undefined && (
         <KgxSwitch
-          size="sm"
+          size="md"
           aria-label={title}
           checked={checked}
           disabled={disabled}

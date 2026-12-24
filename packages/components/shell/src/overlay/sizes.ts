@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-/** Sizes of the app switcher in points, as the owner measured them on macOS 27. */
+/** Sizes of the app switcher in points, as the owner measured them. */
 export function switcherSizes(count: number, screen: number) {
   const items = Math.max(1, count);
   const gap = 6;

@@ -16,7 +16,7 @@ import { ActionMenu, Box, Glass, KgxPopover, Pressable, Row, Text, type MenuEntr
 import { NodeMap } from '../parts.js';
 import { PANEL } from '../panel/rows.js';
 
-/** Sizes of the menu bar in points, as the owner measured them on macOS 27. */
+/** Sizes of the menu bar in points, as the owner measured them. */
 export const BAR = { height: 30, selection: 24, font: 13, inset: 9, edge: 8 } as const;
 
 export interface BarMenu {

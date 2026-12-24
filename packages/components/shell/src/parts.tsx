@@ -23,6 +23,8 @@ export interface IconPicture {
   readonly src: string;
   /** Its ground lets through what is behind: the glass of KGX lies there. */
   readonly glass?: boolean;
+  /** The picture has no light on its edge: the rim of KGX lies on it, as it does on glass. */
+  readonly rim?: boolean;
   /** Such as the hands of a clock or the date of today, for an icon of this many points. */
   readonly live?: (size: number) => React.ReactElement;
 }
@@ -104,17 +106,32 @@ function IconGlass({ size }: { readonly size: number }) {
     [theme, reducedTransparency, size],
   );
   const edge = (size * (1 - ICON_TILE.part)) / 2;
-  const radius = iconCorner(size);
   return (
     <Box
       dataKind="icon-glass"
       style={{
         layout: { position: 'absolute', inset: insets(edge) },
-        corners: corners(radius, 'superellipse', 1.4),
+        corners: corners(iconCorner(size), 'superellipse', 1.4),
         material,
       }}
-    >
-      <GlassRim preset="control" continuous radiusPx={radius} opacity={0.9} />
+    />
+  );
+}
+
+/** An icon is no pane of glass: it only catches a little of the light that glass does. */
+const RIM = { glass: 0.5, solid: 0.25 } as const;
+
+/** The rim of KGX along the edge of the plate of an icon, above all that is on it. */
+function IconRim({ size, glass }: { readonly size: number; readonly glass: boolean }) {
+  const edge = (size * (1 - ICON_TILE.part)) / 2;
+  return (
+    <Box dataKind="icon-rim" style={{ layout: { position: 'absolute', inset: insets(edge) } }}>
+      <GlassRim
+        preset="control"
+        continuous
+        radiusPx={iconCorner(size)}
+        opacity={RIM[glass ? 'glass' : 'solid']}
+      />
     </Box>
   );
 }
@@ -132,7 +149,7 @@ export function AppIcon({
   readonly opacity?: number;
 }): React.ReactElement {
   if (icon !== undefined && typeof icon !== 'string' && !React.isValidElement(icon)) {
-    const { src, glass = false, live } = icon;
+    const { src, glass = false, rim = glass, live } = icon;
     return (
       <Box
         ariaHidden
@@ -147,6 +164,7 @@ export function AppIcon({
           <AppIcon icon={src} name={name} size={size} />
         </Box>
         {live?.(size)}
+        {rim && <IconRim size={size} glass={glass} />}
       </Box>
     );
   }

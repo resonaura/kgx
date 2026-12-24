@@ -17,6 +17,9 @@ export const DOCK_STRENGTH = 0.25;
 /** More than this hides what is behind; it is what the middle of the recipe came to. */
 const FROSTED = 16;
 
+/** What backs the clearest glass: just enough for the icons to stand on something. */
+const CLEAREST = 0.06;
+
 /** Blur and backing of the glass of the dock. Both grow together, slowly at first. */
 export function dockGlass(
   strength: number,
@@ -24,7 +27,6 @@ export function dockGlass(
 ): { readonly blur: number; readonly tint: ColorValue; readonly tintOpacity: number } {
   const recipe = LIQUID_GLASS_RECIPES.dock;
   const { r, g, b, a } = dark ? recipe.tintDark : recipe.tintLight;
-  const least = recipe.minTintOpacity ?? a;
   const most = recipe.maxTintOpacity ?? a;
   const { amount, blurRadius } = glassMaterialControls(
     { ...recipe, maxBlurRadius: FROSTED },
@@ -33,7 +35,7 @@ export function dockGlass(
   return {
     blur: blurRadius,
     tint: rgba(Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)),
-    tintOpacity: least + (most - least) * amount ** 1.3,
+    tintOpacity: CLEAREST + (most - CLEAREST) * amount ** 1.3,
   };
 }
 
