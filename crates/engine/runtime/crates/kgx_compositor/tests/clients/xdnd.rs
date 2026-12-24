@@ -27,7 +27,6 @@ use crate::{GREEN, RED, desktop, named, seat};
 /// A desktop with two windows, 32 by 32: "left" at the corner and "right" 64 beside it.
 trait Desk: Stage + Sized {
     fn connect(&mut self) -> Client;
-    fn with<R>(&mut self, change: impl FnOnce(&mut Compositor) -> R) -> R;
     fn point(&mut self, x: f32, y: f32);
     fn press(&mut self, x: f32, y: f32);
     fn release(&mut self, x: f32, y: f32);
@@ -55,10 +54,6 @@ impl Desk for Compositor {
         Client::connect(self)
     }
 
-    fn with<R>(&mut self, change: impl FnOnce(&mut Compositor) -> R) -> R {
-        change(self)
-    }
-
     fn point(&mut self, x: f32, y: f32) {
         seat::point(self, x.into(), y.into());
     }
@@ -75,10 +70,6 @@ impl Desk for Compositor {
 impl Desk for Shell {
     fn connect(&mut self) -> Client {
         Shell::connect(self)
-    }
-
-    fn with<R>(&mut self, change: impl FnOnce(&mut Compositor) -> R) -> R {
-        Shell::with(self, change)
     }
 
     fn point(&mut self, x: f32, y: f32) {
@@ -149,7 +140,7 @@ impl Program {
 }
 
 fn from_wayland_to_x11<D: Desk>(mut desk: D) {
-    if !desk.with(start) {
+    if !start(&mut desk) {
         return;
     }
     let program = desk.with(|compositor| Program::new(compositor));
@@ -178,8 +169,8 @@ fn from_wayland_to_x11<D: Desk>(mut desk: D) {
     assert_eq!(position[2], 74 << 16 | 8);
     program.tell(source, "XdndStatus", [window, 1, 0, 0, copy]);
     wait(&mut desk, "the answer", |desk| {
-        let heard = from.client.heard(desk);
-        heard.contains(&"drag may copy".into()).then_some(())
+        from.client.settle(desk);
+        (from.client.events.user.action == Some(DndAction::Copy)).then_some(())
     });
 
     desk.release(74., 8.);
@@ -216,7 +207,7 @@ fn from_wayland_to_x11<D: Desk>(mut desk: D) {
 }
 
 fn from_x11_to_wayland<D: Desk>(mut desk: D) {
-    if !desk.with(start) {
+    if !start(&mut desk) {
         return;
     }
     let program = desk.with(|compositor| Program::new(compositor));

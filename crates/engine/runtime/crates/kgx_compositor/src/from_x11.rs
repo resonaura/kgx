@@ -38,7 +38,8 @@ pub(crate) struct FromX11 {
     kinds: Vec<(String, u32)>,
     /// When the program last said something, by the clock of X11.
     time: u32,
-    pub(crate) is_accepted: bool,
+    /// The surface under the pointer, and what its client would do with it.
+    over: Option<WlSurface>,
     pub(crate) action: DndAction,
     is_dropped: bool,
     /// Who waits for which kind. The first one is read now.
@@ -73,7 +74,7 @@ impl State {
             source: x11rb::NONE,
             kinds: Vec::new(),
             time: x11rb::CURRENT_TIME,
-            is_accepted: false,
+            over: None,
             action: DndAction::empty(),
             is_dropped: false,
             wanted: VecDeque::new(),
@@ -194,6 +195,15 @@ impl Xdnd {
         self.answer_source(|from| from.time = data[3])
     }
 
+    /// Another client has not said yet what it would do.
+    pub(crate) fn pass_over(&mut self, surface: Option<WlSurface>) -> anyhow::Result<()> {
+        match &mut self.from {
+            Some(from) if from.over != surface => from.over = surface,
+            _ => return Ok(()),
+        }
+        self.answer_source(|from| from.action = DndAction::empty())
+    }
+
     pub(crate) fn answer_source(
         &mut self,
         change: impl FnOnce(&mut FromX11),
@@ -205,15 +215,10 @@ impl Xdnd {
         if from.source == x11rb::NONE || from.is_dropped {
             return Ok(());
         }
-        let is_accepted = from.is_accepted && !from.action.is_empty();
         let (source, wanted) = (from.source, from.action);
-        let action = if is_accepted {
-            self.action_atom(wanted)
-        } else {
-            x11rb::NONE
-        };
+        let action = self.action_atom(wanted);
         // The second bit asks for every move of the pointer.
-        let about = [2 | u32::from(is_accepted), 0, 0, action];
+        let about = [2 | u32::from(action != x11rb::NONE), 0, 0, action];
         self.tell(source, self.atoms.XdndStatus, about)
     }
 

@@ -35,7 +35,8 @@ pub(crate) enum Told {
         kind: String,
         to: OwnedFd,
     },
-    Accepted(bool),
+    /// What the client under the pointer would do with it. It takes it if that is anything:
+    /// Smithay does not pass on whether a client likes the kinds, and cancels the drop if not.
     Action(DndAction),
     Finished,
     Cancelled,
@@ -223,7 +224,6 @@ impl Dispatch<WlDataSource, ()> for Ears {
         _: &QueueHandle<Self>,
     ) {
         ears.told.push(match event {
-            wl_data_source::Event::Target { mime_type } => Told::Accepted(mime_type.is_some()),
             wl_data_source::Event::Send { mime_type, fd } => Told::Wanted {
                 kind: mime_type,
                 to: fd,

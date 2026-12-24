@@ -217,7 +217,6 @@ impl State {
                 Told::Left => xdnd.lose_offer(),
                 Told::Dropped => xdnd.drop_offer(),
                 Told::Wanted { kind, to } => xdnd.want(&kind, to),
-                Told::Accepted(accepted) => xdnd.answer_source(|from| from.is_accepted = accepted),
                 Told::Action(action) => xdnd.answer_source(|from| from.action = action),
                 Told::Finished => xdnd.end_from_x11(true),
                 Told::Cancelled => xdnd.end_from_x11(false),
@@ -297,6 +296,7 @@ impl State {
             return;
         }
         let hit = self.hit(location);
+        let surface = hit.as_ref().map(|hit| hit.surface.clone());
         let window = hit.and_then(|hit| self.window(hit.window));
         let is_wayland = window.is_some_and(|w| matches!(w.toplevel, Toplevel::Wayland(_)));
         let over = window.and_then(|window| match &window.toplevel {
@@ -314,6 +314,7 @@ impl State {
         };
         let result = if xdnd.from.is_some() {
             xdnd.cover(is_wayland)
+                .and_then(|()| xdnd.pass_over(surface))
         } else {
             xdnd.hover(over)
         };

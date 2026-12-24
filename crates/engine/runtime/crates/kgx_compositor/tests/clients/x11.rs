@@ -32,17 +32,26 @@ const OWN: &str = "text/x-from-this-test";
 /// The compositor, whoever draws it.
 pub trait Stage: Turn {
     fn draw(&mut self);
+    fn with<R>(&mut self, change: impl FnOnce(&mut Compositor) -> R) -> R;
 }
 
 impl Stage for Compositor {
     fn draw(&mut self) {
         self.render().expect("a picture");
     }
+
+    fn with<R>(&mut self, change: impl FnOnce(&mut Compositor) -> R) -> R {
+        change(self)
+    }
 }
 
 impl Stage for Shell {
     fn draw(&mut self) {
         Shell::draw(self);
+    }
+
+    fn with<R>(&mut self, change: impl FnOnce(&mut Compositor) -> R) -> R {
+        Shell::with(self, change)
     }
 }
 
@@ -65,14 +74,16 @@ pub fn wait<S: Stage, T>(
 }
 
 /// Says whether XWayland is there.
-pub fn start(desktop: &mut Compositor) -> bool {
-    if let Err(error) = desktop.start_xwayland() {
+pub fn start<S: Stage>(desktop: &mut S) -> bool {
+    if let Err(error) = desktop.with(Compositor::start_xwayland) {
         let required = std::env::var_os("KGX_REQUIRE_PROGRAMS").is_some();
         assert!(!required, "XWayland does not start: {error:#}");
         eprintln!("skipped: XWayland does not start: {error:#}");
         return false;
     }
-    wait(desktop, "XWayland", |desktop| desktop.x11_display());
+    wait(desktop, "XWayland", |desktop| {
+        desktop.with(|compositor| compositor.x11_display())
+    });
     true
 }
 

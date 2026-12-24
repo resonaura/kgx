@@ -41,6 +41,8 @@ pub struct Heard {
     /// What is dragged over this client.
     pub dragged: Option<wl_data_offer::WlDataOffer>,
     pub mime_types: Vec<String>,
+    /// What would be done with what this client drags.
+    pub action: Option<wl_data_device_manager::DndAction>,
 }
 
 pub struct Seat {
@@ -339,6 +341,9 @@ impl Dispatch<wl_data_source::WlDataSource, String> for Events {
                 .write_all(text.as_bytes())
                 .expect("the other client reads"),
             wl_data_source::Event::Cancelled => events.user.log.push("source cancelled".into()),
+            wl_data_source::Event::Action { dnd_action } => {
+                events.user.action = dnd_action.into_result().ok();
+            }
             wl_data_source::Event::DndFinished => events.user.log.push("drag finished".into()),
             _ => {}
         }
