@@ -9,10 +9,10 @@ use std::sync::LazyLock;
 
 use anyhow::Result;
 use collections::FxHashMap;
+use itertools::Itertools;
 use kgx::{
     ClipboardEntry, ClipboardItem, ClipboardString, ExternalPaths, Image, ImageFormat, hash,
 };
-use itertools::Itertools;
 use windows::Win32::Foundation::{HANDLE, HGLOBAL};
 use windows::Win32::System::DataExchange::{
     CloseClipboard, CountClipboardFormats, EmptyClipboard, EnumClipboardFormats, GetClipboardData,
@@ -39,10 +39,10 @@ use windows::Win32::UI::Shell::DragQueryFileW;
 #[cfg(not(feature = "target-win95"))]
 use windows::core::PCWSTR;
 
-#[cfg(feature = "target-win95")]
-use super::util::{acp_to_utf8, utf8_to_acp_null};
 #[cfg(not(feature = "target-win95"))]
 use super::util::to_wide_null;
+#[cfg(feature = "target-win95")]
+use super::util::{acp_to_utf8, utf8_to_acp_null};
 
 const DRAGDROP_GET_FILES_COUNT: u32 = 0xFFFF_FFFF;
 
@@ -254,16 +254,18 @@ fn is_image_format(format: u32) -> bool {
 }
 
 fn write_string(item: &ClipboardString) -> Result<()> {
+    // Text on the clipboard ends at the first NUL, so one inside of it becomes a space.
+    let text = item.text.replace('\0', " ");
     #[cfg(feature = "target-win95")]
     {
-        let ansi = utf8_to_acp_null(&item.text);
+        let ansi = utf8_to_acp_null(&text);
         set_clipboard_bytes(&ansi, CF_TEXT.0 as u32)?;
     }
-    let wide: Vec<u16> = item.text.encode_utf16().chain(Some(0)).collect_vec();
+    let wide: Vec<u16> = text.encode_utf16().chain(Some(0)).collect_vec();
     set_clipboard_bytes(&wide, CF_UNICODETEXT.0 as u32)?;
 
     if let Some(metadata) = item.metadata.as_ref() {
-        let hash_bytes = ClipboardString::text_hash(&item.text).to_ne_bytes();
+        let hash_bytes = ClipboardString::text_hash(&text).to_ne_bytes();
         set_clipboard_bytes(&hash_bytes, *CLIPBOARD_HASH_FORMAT)?;
         let wide: Vec<u16> = metadata.encode_utf16().chain(Some(0)).collect_vec();
         set_clipboard_bytes(&wide, *CLIPBOARD_METADATA_FORMAT)?;

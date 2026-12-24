@@ -373,10 +373,12 @@ impl CosmicTextSystemState {
                 "Segoe Fluent Icons",
             ];
 
+            // Such a face cannot be the font of an editor, which measures with 'm'. It stays in the
+            // database: fonts for Arabic, Devanagari and emoji often have no Latin letters, and they
+            // are what a missing glyph falls back to.
             if font.as_swash().charmap().map('m') == 0
                 && !allowed_bad_font_names.contains(&postscript_name.as_str())
             {
-                self.font_system.db_mut().remove_face(font.id());
                 continue;
             };
 
@@ -861,10 +863,7 @@ fn find_best_match(
     }
 
     let target_weight = font.weight.0;
-    let target_italic = matches!(
-        font.style,
-        kgx::FontStyle::Italic | kgx::FontStyle::Oblique
-    );
+    let target_italic = matches!(font.style, kgx::FontStyle::Italic | kgx::FontStyle::Oblique);
 
     let mut best_index = 0;
     let mut best_score = u32::MAX;
@@ -1116,6 +1115,23 @@ mod tests {
             letter_spacing: kgx::px(0.),
         }];
         Ok(text_system.layout_line(text, kgx::px(14.0), &runs))
+    }
+
+    #[test]
+    fn a_font_without_latin_letters_stays_for_fallback() -> Result<()> {
+        // It has "A" and "B" and no "m", as many fonts for one script have not.
+        const NO_M: &[u8] = include_bytes!(
+            "../../../../packages/react/src/__tests__/fixtures/kazumigx-test-square.ttf"
+        );
+        let text_system = text_system()?;
+        text_system.add_fonts(vec![Cow::Borrowed(NO_M)])?;
+        let faces = || text_system.0.read().font_system.db().faces().count();
+        let before = faces();
+
+        let _ = text_system.font_id(&kgx::font("KazumiGXTestSquare"));
+
+        assert_eq!(faces(), before);
+        Ok(())
     }
 
     /// Mirrors the original crash: mixed-direction text reaching the shaper
