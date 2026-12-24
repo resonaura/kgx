@@ -189,37 +189,34 @@ fn an_element_takes_the_touches_that_start_on_it(cx: &mut TestAppContext) {
         let (observed, heard) = (observed.clone(), heard.clone());
         move |_, _| RawView(observed, heard)
     });
-    cx.run_until_parked();
     let phases = || {
         let events = std::mem::take(&mut *heard.borrow_mut());
         events.iter().map(|event| event.phase).collect::<Vec<_>>()
     };
-    window
-        .update(cx, |_, window, cx| {
-            touch(window, cx, TouchPhase::Started, 150., 50.);
-            touch(window, cx, TouchPhase::Moved, 20., 50.);
-            touch(window, cx, TouchPhase::Ended, 20., 50.);
-        })
-        .unwrap();
+    cx.update_window(window.into(), |_, window, cx| {
+        window.draw(cx).clear(cx);
+        touch(window, cx, TouchPhase::Started, 150., 50.);
+        touch(window, cx, TouchPhase::Moved, 20., 50.);
+        touch(window, cx, TouchPhase::Ended, 20., 50.);
+    })
+    .unwrap();
     use TouchPhase::*;
     assert_eq!(phases(), [Started, Moved, Ended], "also outside of it");
     assert_eq!(observed.borrow().clicks, 0, "no tap is made of it");
 
-    window
-        .update(cx, |_, window, cx| {
-            touch(window, cx, TouchPhase::Started, 150., 50.);
-            touch(window, cx, TouchPhase::Ended, 150., 50.);
-            heard.borrow_mut().clear();
-            touch(window, cx, TouchPhase::Started, 150., 170.);
-        })
-        .unwrap();
+    cx.update_window(window.into(), |_, window, cx| {
+        touch(window, cx, TouchPhase::Started, 150., 50.);
+        touch(window, cx, TouchPhase::Ended, 150., 50.);
+        heard.borrow_mut().clear();
+        touch(window, cx, TouchPhase::Started, 150., 170.);
+    })
+    .unwrap();
     assert!(phases().is_empty(), "something is in front");
-    window
-        .update(cx, |_, window, cx| {
-            touch(window, cx, TouchPhase::Ended, 150., 170.);
-            touch(window, cx, TouchPhase::Started, 50., 50.);
-            touch(window, cx, TouchPhase::Ended, 50., 50.);
-        })
-        .unwrap();
+    cx.update_window(window.into(), |_, window, cx| {
+        touch(window, cx, TouchPhase::Ended, 150., 170.);
+        touch(window, cx, TouchPhase::Started, 50., 50.);
+        touch(window, cx, TouchPhase::Ended, 50., 50.);
+    })
+    .unwrap();
     assert_eq!(observed.borrow().clicks, 1, "the end of a claim ends it");
 }
