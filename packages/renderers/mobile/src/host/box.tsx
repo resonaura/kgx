@@ -38,7 +38,7 @@ import { useBounds } from './layout/bounds.js';
 import { PressBubble, useBubble } from '@kgx/host';
 import { wordsOf } from './labels.js';
 import { PeriodicMotionBox, useImperativeMotion, type AnimatedViewStyle } from './motion.js';
-import { useSurfacePointer } from './pointer.js';
+import { useSurfacePointer, whenOver } from './pointer.js';
 import { toHostKeyEvent } from './press.js';
 import { RoomScope, useKeepsWidth, useRoom } from './layout/room.js';
 import { NativeScrollView } from './scroll.js';
@@ -248,8 +248,8 @@ function BoxView({
               onSecondaryPress({ x: nativeEvent.pageX, y: nativeEvent.pageY })
           : undefined
       }
-      onPointerEnter={props.onPointerEnter}
-      onPointerLeave={props.onPointerLeave}
+      onPointerEnter={whenOver(props.onPointerEnter)}
+      onPointerLeave={whenOver(props.onPointerLeave)}
       style={[box, shrink, minWidth === undefined ? undefined : { minWidth }, live, hidden]}
     >
       {content}
@@ -258,8 +258,8 @@ function BoxView({
     <Surface
       moves={moves.current}
       {...shared}
-      onPointerEnter={props.onPointerEnter}
-      onPointerLeave={props.onPointerLeave}
+      onPointerEnter={whenOver(props.onPointerEnter)}
+      onPointerLeave={whenOver(props.onPointerLeave)}
       style={[box, shrink, minWidth === undefined ? undefined : { minWidth }, live, hidden, inert]}
     >
       {content}

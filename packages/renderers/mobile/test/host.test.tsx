@@ -270,9 +270,17 @@ describe('the React Native host', () => {
         context,
       );
     const opacity = () => getComputedStyle(find('#lamp')).opacity;
-    const point = (type: 'pointerover' | 'pointerout') =>
-      act(() => void find('#lamp').dispatchEvent(new PointerEvent(type, { bubbles: true })));
+    const point = (type: 'pointerover' | 'pointerout', pointerType = 'mouse') =>
+      act(
+        () =>
+          void find('#lamp').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType })),
+      );
     show(lamp(false));
+    // A finger comes in with a press and rests on nothing.
+    point('pointerover', 'touch');
+    expect(over).not.toHaveBeenCalled();
+    expect(opacity()).toBe('0.9');
+    point('pointerout', 'touch');
     point('pointerover');
     expect(over).toHaveBeenCalledTimes(1);
     expect(opacity()).toBe('0.5');

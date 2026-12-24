@@ -143,3 +143,15 @@ export function useSurfacePointer(props: HostBoxProps): {
     },
   };
 }
+
+interface OverEvent {
+  readonly nativeEvent: { readonly pointerType: string };
+}
+
+/** Hears what rests over a view: a mouse, a pen or a gaze. A finger enters too, but only to press. */
+export function whenOver(heard: (() => void) | undefined) {
+  if (!heard) return undefined;
+  return ({ nativeEvent }: OverEvent): void => {
+    if (nativeEvent.pointerType !== 'touch') heard();
+  };
+}

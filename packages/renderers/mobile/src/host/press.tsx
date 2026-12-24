@@ -12,6 +12,7 @@ import {
 import { pressableAccessibility, useReachable } from './accessibility.js';
 import { NativeBackdrop, useSurfaceContext } from './backdrop.js';
 import { PressBubble, useBubble } from '@kgx/host';
+import { whenOver } from './pointer.js';
 import { RoomScope, useKeepsWidth } from './layout/room.js';
 import { nativeStyle, splitInherited, stateStyle } from './style.js';
 import { isRow, TextScope, useControlShrink, ViewChildren } from './text.js';
@@ -120,14 +121,14 @@ export function NativePressable({
       onPressIn={props.onPointerDown}
       onPressOut={props.onPointerUp}
       // Not `onHoverIn`, which React Native leaves out on iOS and Android.
-      onPointerEnter={() => {
+      onPointerEnter={whenOver(() => {
         setOver(true);
         props.onPointerEnter?.();
-      }}
-      onPointerLeave={() => {
+      })}
+      onPointerLeave={whenOver(() => {
         setOver(false);
         props.onPointerLeave?.();
-      }}
+      })}
       onKeyDown={props.onKeyDown ? (event) => props.onKeyDown?.(toHostKeyEvent(event)) : undefined}
       onKeyUp={props.onKeyUp ? (event) => props.onKeyUp?.(toHostKeyEvent(event)) : undefined}
       {...(props.preferredFocus ? { hasTVPreferredFocus: true } : {})}
