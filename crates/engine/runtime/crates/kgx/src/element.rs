@@ -36,13 +36,12 @@ use crate::{
     FocusHandle, InspectorElementId, LayoutId, Pixels, Point, Size, Style, Window,
     util::FluentBuilder, window::with_element_arena,
 };
-use derive_more::{Deref, DerefMut};
-use std::{
-    any::Any,
-    fmt::{self, Debug, Display},
-    mem, panic,
-    sync::Arc,
-};
+use std::{any::Any, mem, panic};
+
+mod path;
+
+pub use path::GlobalElementId;
+pub(crate) use path::ElementIdStack;
 
 /// Implemented by types that participate in laying out and painting the contents of a window.
 /// Elements form a tree and are laid out according to web-based layout rules, as implemented by Taffy.
@@ -208,31 +207,6 @@ pub trait ParentElement {
     }
 }
 
-/// A globally unique identifier for an element, used to track state across frames.
-#[derive(Deref, DerefMut, Clone, Default, Debug, Eq, PartialEq, Hash)]
-pub struct GlobalElementId(pub(crate) Arc<[ElementId]>);
-
-impl Display for GlobalElementId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (i, element_id) in self.0.iter().enumerate() {
-            if i > 0 {
-                write!(f, ".")?;
-            }
-            write!(f, "{}", element_id)?;
-        }
-        Ok(())
-    }
-}
-
-impl GlobalElementId {
-    pub(crate) fn accesskit_node_id(&self) -> accesskit::NodeId {
-        use std::hash::{Hash, Hasher};
-        let mut hasher = std::hash::DefaultHasher::default();
-        self.hash(&mut hasher);
-        accesskit::NodeId(hasher.finish())
-    }
-}
-
 trait ElementObject {
     fn inner_element(&mut self) -> &mut dyn Any;
 
@@ -302,7 +276,7 @@ impl<E: Element> Drawable<E> {
                 let global_id = self.element.id().map(|element_id| {
                     window.element_id_stack.push(element_id);
                     global_id_hash = Some(window.element_id_stack.hash());
-                    GlobalElementId(Arc::from(&*window.element_id_stack))
+                    window.element_id_stack.global_id()
                 });
                 window.layout_keys.enter(global_id_hash, id_path);
 
@@ -311,7 +285,7 @@ impl<E: Element> Drawable<E> {
                 {
                     inspector_id = self.element.source_location().map(|source| {
                         let path = crate::InspectorElementPath {
-                            global_id: GlobalElementId(Arc::from(&*window.element_id_stack)),
+                            global_id: window.element_id_stack.global_id(),
                             source_location: source,
                         };
                         window.build_inspector_element_id(path)
@@ -363,7 +337,7 @@ impl<E: Element> Drawable<E> {
             } => {
                 if let Some(element_id) = self.element.id() {
                     window.element_id_stack.push(element_id);
-                    debug_assert_eq!(&*global_id.as_ref().unwrap().0, &*window.element_id_stack);
+                    debug_assert_eq!(&**global_id.as_ref().unwrap(), &*window.element_id_stack);
                 }
 
                 let bounds = window.layout_bounds(layout_id);
@@ -396,7 +370,7 @@ impl<E: Element> Drawable<E> {
                                     crate::window::a11y::debug::NodeDebugInfo {
                                         synthetic: false,
                                         view,
-                                        element_id: global_id.0.last().map(|id| format!("{id:?}")),
+                                        element_id: global_id.last().map(|id| format!("{id:?}")),
                                         source_location,
                                     },
                                 );
@@ -425,7 +399,7 @@ impl<E: Element> Drawable<E> {
                                 .view_type_names
                                 .get(&window.current_view())
                                 .copied(),
-                            element_id: global_id.0.last().map(|id| format!("{id:?}")),
+                            element_id: global_id.last().map(|id| format!("{id:?}")),
                             source_location: self.element.source_location(),
                         };
                         let mut builder = A11ySubtreeBuilder::new(
@@ -476,7 +450,7 @@ impl<E: Element> Drawable<E> {
             } => {
                 if let Some(element_id) = self.element.id() {
                     window.element_id_stack.push(element_id);
-                    debug_assert_eq!(&*global_id.as_ref().unwrap().0, &*window.element_id_stack);
+                    debug_assert_eq!(&**global_id.as_ref().unwrap(), &*window.element_id_stack);
                 }
 
                 window.next_frame.dispatch_tree.set_active_node(node_id);

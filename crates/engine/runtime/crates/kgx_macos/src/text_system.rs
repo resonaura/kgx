@@ -71,7 +71,13 @@ struct MacTextSystemState {
     font_ids_by_postscript_name: HashMap<String, FontId>,
     font_ids_by_font_key: HashMap<FontKey, SmallVec<[FontId; 4]>>,
     postscript_names_by_font_id: HashMap<FontId, String>,
+    /// The fonts lines were set in. CoreText builds the table of glyph advances anew for every
+    /// `CTFont`, so a line does not make its own (zed-industries/zed#67600, Apache-2.0).
+    sized_fonts: HashMap<(FontId, u32), CTFont>,
 }
+
+/// Font sizes can be animated, so the sized fonts are dropped rather than left to grow.
+const MAX_SIZED_FONTS: usize = 256;
 
 impl MacTextSystem {
     /// Create a new MacTextSystem.
@@ -84,6 +90,7 @@ impl MacTextSystem {
             font_ids_by_postscript_name: HashMap::default(),
             font_ids_by_font_key: HashMap::default(),
             postscript_names_by_font_id: HashMap::default(),
+            sized_fonts: HashMap::default(),
         }))
     }
 }
@@ -529,6 +536,21 @@ impl MacTextSystemState {
         }
     }
 
+    fn sized_font(&mut self, font_id: FontId, size: Pixels) -> CTFont {
+        let key = (font_id, f32::from(size).to_bits());
+        if let Some(font) = self.sized_fonts.get(&key) {
+            return font.clone();
+        }
+        if self.sized_fonts.len() >= MAX_SIZED_FONTS {
+            self.sized_fonts.clear();
+        }
+        let font = self.fonts[font_id.0]
+            .native_font()
+            .clone_with_font_size(size.into());
+        self.sized_fonts.insert(key, font.clone());
+        font
+    }
+
     fn layout_line(&mut self, text: &str, font_size: Pixels, font_runs: &[FontRun]) -> LineLayout {
         // Construct the attributed string, converting UTF8 ranges to UTF16 ranges.
         let mut string = CFMutableAttributedString::new();
@@ -565,7 +587,7 @@ impl MacTextSystemState {
                     string.set_attribute(
                         cf_range,
                         kCTFontAttributeName,
-                        &font.native_font().clone_with_font_size(font_size.into()),
+                        &self.sized_font(run.font_id, font_size),
                     );
                 }
                 break_ligature = !break_ligature;
@@ -766,8 +788,51 @@ mod lenient_font_attributes {
 
 #[cfg(test)]
 mod tests {
+    use super::MAX_SIZED_FONTS;
     use crate::MacTextSystem;
+    use core_foundation::base::TCFType;
     use kgx::{FontRun, GlyphId, PlatformTextSystem, font, px};
+
+    fn runs(font_id: kgx::FontId, lengths: &[usize]) -> Vec<FontRun> {
+        let run = |&len| FontRun {
+            font_id,
+            len,
+            letter_spacing: px(0.),
+        };
+        lengths.iter().map(run).collect()
+    }
+
+    #[test]
+    fn test_layout_line_reuses_sized_fonts() {
+        let fonts = MacTextSystem::new();
+        let font_id = fonts.font_id(&font("Helvetica")).unwrap();
+        let sized = |fonts: &MacTextSystem| {
+            fonts.layout_line("fi fl", px(16.), &runs(font_id, &[2, 3]));
+            fonts.0.read().sized_fonts.clone()
+        };
+        let (first, second) = (sized(&fonts), sized(&fonts));
+
+        // The size itself, and the next one after it that keeps two runs from joining.
+        assert_eq!(first.len(), 2);
+        for (key, font) in &first {
+            // `==` of a `CTFont` holds for a copy too, so the objects are compared.
+            assert_eq!(
+                font.as_concrete_TypeRef(),
+                second[key].as_concrete_TypeRef()
+            );
+        }
+    }
+
+    #[test]
+    fn test_layout_line_bounds_its_sized_fonts() {
+        let fonts = MacTextSystem::new();
+        let font_id = fonts.font_id(&font("Helvetica")).unwrap();
+        for step in 0..MAX_SIZED_FONTS + 10 {
+            let size = px(10. + step as f32 / 64.);
+            fonts.layout_line("a", size, &runs(font_id, &[1]));
+        }
+        assert!(fonts.0.read().sized_fonts.len() <= MAX_SIZED_FONTS);
+    }
 
     #[test]
     fn test_layout_line_bom_char() {

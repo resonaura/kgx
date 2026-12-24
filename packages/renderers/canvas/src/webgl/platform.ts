@@ -65,11 +65,17 @@ function createMacOsContext(koffi: KoffiModule): PlatformContextHandle {
   const destroyPix = glLib.func('int CGLDestroyPixelFormat(void *pix)');
   const destroyCtx = glLib.func('int CGLDestroyContext(void *ctx)');
 
-  // kCGLPFAOpenGLProfile(99)=GL4_Core(0x4100), kCGLPFAAccelerated(73), kCGLPFAAllowOfflineRenderers(96)
-  const attribs = new Int32Array([99, 0x4100, 73, 96, 0]);
+  // kCGLPFAOpenGLProfile(99)=GL4_Core(0x4100), kCGLPFAAccelerated(73), kCGLPFAAllowOfflineRenderers(96).
+  // A virtual Mac has no accelerated format: there Apple's renderer on the CPU draws.
   const pixOut: unknown[] = [null];
-  const npixOut = new Int32Array(1);
-  const err1 = choose(attribs, pixOut, npixOut) as number;
+  let err1 = 0;
+  for (const attribs of [
+    [99, 0x4100, 73, 96, 0],
+    [99, 0x4100, 0],
+  ]) {
+    err1 = choose(new Int32Array(attribs), pixOut, new Int32Array(1)) as number;
+    if (err1 === 0 && pixOut[0]) break;
+  }
   if (err1 !== 0 || !pixOut[0]) {
     throw new Error(`macOS CGLChoosePixelFormat failed (${err1})`);
   }

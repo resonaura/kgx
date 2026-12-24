@@ -15,7 +15,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Platform, type View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
@@ -60,7 +60,12 @@ function ExpoBackdropSource({ style, children }: NativeBackdropSourceProps): Rea
   );
 }
 
-function AndroidBackdrop({ radius, dark, style }: NativeBackdropProps): ReactNode {
+/** The tint lies over the blur, which would soften it away. */
+const Tint = ({ color }: { readonly color: string }): ReactNode => (
+  <View style={[StyleSheet.absoluteFill, { backgroundColor: color }]} />
+);
+
+function AndroidBackdrop({ radius, dark, tint, style }: NativeBackdropProps): ReactNode {
   const blurTarget = useSyncExternalStore(subscribe, topTarget, topTarget);
   return (
     <BlurView
@@ -71,7 +76,9 @@ function AndroidBackdrop({ radius, dark, style }: NativeBackdropProps): ReactNod
       intensity={Math.min(ANDROID_MAX_BLUR_PX, radius)}
       tint={dark ? 'dark' : 'light'}
       style={style}
-    />
+    >
+      <Tint color={tint} />
+    </BlurView>
   );
 }
 
@@ -83,8 +90,10 @@ function AppleBackdrop({
   glass,
   cornerRadius,
   dark,
+  tint,
   style,
 }: NativeBackdropProps): ReactNode {
+  // The glass of iOS has a colour of its own and needs no other.
   if (glass && hasLiquidGlass())
     return (
       <GlassView
@@ -98,7 +107,9 @@ function AppleBackdrop({
       intensity={Math.max(1, Math.min(100, (radius / IOS_FULL_BLUR_PX) * 100))}
       tint={dark ? 'systemUltraThinMaterialDark' : 'systemUltraThinMaterialLight'}
       style={style}
-    />
+    >
+      <Tint color={tint} />
+    </BlurView>
   );
 }
 

@@ -17,7 +17,7 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { reachable } from './accessibility.js';
-import { NativeBackdrop, useSurfaceContext } from './backdrop.js';
+import { useGlass } from './backdrop.js';
 import { PressBubble } from '@kgx/host';
 import { nativeStyle, splitInherited } from './style.js';
 import { TextScope, ViewChildren } from './text.js';
@@ -99,7 +99,8 @@ export function NativePopover({
     if (placement) onResolvedPlacementChange?.(placement);
   }, [placement, onResolvedPlacementChange]);
 
-  const { box, text } = splitInherited(nativeStyle(props.surfaceStyle, useSurfaceContext(context)));
+  const glass = useGlass(props.surfaceStyle, context);
+  const { box, text } = splitInherited(nativeStyle(props.surfaceStyle, glass.surface));
   const close = () => onOpenChange(false);
   return (
     <>
@@ -132,7 +133,7 @@ export function NativePopover({
             )
           }
           style={[
-            box,
+            glass.clear(box),
             {
               position: 'absolute',
               left: position?.left ?? 0,
@@ -152,7 +153,7 @@ export function NativePopover({
           ]}
         >
           <TextScope style={text}>
-            <NativeBackdrop style={props.surfaceStyle} context={context} />
+            {glass.backdrop(box)}
             {/* What is in the popover is not part of the trigger. */}
             <PressBubble.Provider value={null}>
               <ViewChildren context={context}>{props.children}</ViewChildren>

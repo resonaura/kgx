@@ -4,33 +4,26 @@
  * Heavy scenes in a real window: what one step of each costs from the change to the drawn frame.
  *
  *   node bench/scenes.ts [steps]
+ *   KGX_SCENE=large node bench/scenes.ts 60     only the scenes with that in their name
  *
  * Every step is drawn at once and not at the next refresh of the display, so that the numbers do
- * not depend on the screen. `step` is the whole of it (React, the change of the tree and the frame);
- * the others are what the engine says about the last frame. GPU time, missed refreshes and the time
+ * not depend on the screen. `step` is the whole of it (React, the change of the tree and the frame),
+ * and `reconcile` is what of it is not the frame. The others are what the engine says about the last
+ * frame: `build` makes the elements and asks for their layout, `prepaint` solves the layout and places
+ * them. `solve` and `text` are parts of those two: the layout itself with the text it measures, and the
+ * shaping of lines that no cache held. `processor` is the time the process used in a step on average,
+ * which other programs disturb less than the clock. GPU time, missed refreshes and the time
  * from the key to the screen are not measured: the engine does not count them.
  */
+import "./production.ts"
 import { createElement, type ReactNode } from "react"
 import { openWindow, type KgxWindow } from "@kgx/react"
+import { LARGE } from "./large.ts"
+import { box, DARK, fill, LIGHT, type Look, type Scene, word } from "./parts.ts"
 
 const STEPS = Number(process.argv[2] ?? 240)
 const WARM = 30
 const SIZE = { width: 1200, height: 800 }
-const WORDS = ["Kitchen", "Hallway", "Reading lamp", "Blinds", "Thermostat", "Camera"]
-const word = (index: number) => WORDS[index % WORDS.length] ?? ""
-
-interface Look {
-  readonly page: string
-  readonly card: string
-  readonly text: string
-  readonly line: string
-}
-const DARK: Look = { page: "#101114", card: "#1c1e24", text: "#f2f3f5", line: "#2c2f38" }
-const LIGHT: Look = { page: "#f4f5f7", card: "#ffffff", text: "#15171c", line: "#d9dce3" }
-
-const box = (key: number | string, style: object, ...children: ReactNode[]) =>
-  createElement("div", { key, style }, ...children)
-const fill = { display: "flex", width: "100%", height: "100%" } as const
 
 function row(index: number, look: Look, value = index): ReactNode {
   return box(
@@ -147,11 +140,6 @@ function glass(turn: number, look: Look): ReactNode {
   )
 }
 
-interface Scene {
-  readonly name: string
-  readonly start: ReactNode
-  step(window: KgxWindow, index: number): void
-}
 const wheel = (window: KgxWindow, x: number, dx: number, dy: number, phase = "moved") =>
   window.renderer.simulateScrollWheel(x, 400, dx, dy, undefined, phase)
 
@@ -195,6 +183,7 @@ const SCENES: readonly Scene[] = [
     start: glass(0, DARK),
     step: (window, index) => window.render(glass(index, DARK)),
   },
+  ...LARGE,
 ]
 
 const at = (sorted: readonly number[], part: number) =>
@@ -212,19 +201,33 @@ async function measure(scene: Scene) {
   draw()
   const first = performance.now() - opened
   const steps: number[] = []
-  const frames = { layout: [] as number[], paint: [] as number[], frame: [] as number[] }
+  const names = ["reconcile", "build", "prepaint", "solve", "text", "paint", "frame"] as const
+  const phases = Object.fromEntries(names.map((name) => [name, [] as number[]])) as Record<
+    (typeof names)[number],
+    number[]
+  >
   let built = 0
+  let spent = 0
   for (let index = 0; index < WARM + STEPS; index++) {
+    const drawn = window.renderer.getPerfMetrics().drawCount
+    const before = process.cpuUsage()
     const from = performance.now()
     scene.step(window, index)
-    draw()
+    // A change of the tree is drawn as it is made, and what only scrolls waits for a frame.
+    if (window.renderer.getPerfMetrics().drawCount === drawn) draw()
     const took = performance.now() - from
+    const cpu = process.cpuUsage(before)
     if (index < WARM) continue
+    spent += cpu.user + cpu.system
     const metrics = window.renderer.getPerfMetrics()
     steps.push(took)
-    frames.layout.push(metrics.requestLayoutMs + metrics.prepaintMs)
-    frames.paint.push(metrics.paintMs)
-    frames.frame.push(metrics.totalDrawMs)
+    phases.reconcile.push(took - metrics.totalDrawMs)
+    phases.build.push(metrics.requestLayoutMs)
+    phases.prepaint.push(metrics.prepaintMs)
+    phases.solve.push(metrics.solveMs)
+    phases.text.push(metrics.textMs)
+    phases.paint.push(metrics.paintMs)
+    phases.frame.push(metrics.totalDrawMs)
     built += metrics.builtElements
     // Lets the events of the window run, as they do between two frames.
     if (index % 8 === 0) await pause(0)
@@ -237,9 +240,8 @@ async function measure(scene: Scene) {
     scene: scene.name,
     "first frame, ms": first.toFixed(0),
     "step p50/p95/p99, ms": spread(steps),
-    "frame": spread(frames.frame),
-    "layout": spread(frames.layout),
-    "paint": spread(frames.paint),
+    ...Object.fromEntries(names.map((name) => [name, spread(phases[name])])),
+    "processor, ms": (spent / STEPS / 1000).toFixed(2),
     "built elements": Math.round(built / STEPS),
     "draws at rest in 1 s": window.renderer.getPerfMetrics().drawCount - rest,
     "memory, MB": Math.round(process.memoryUsage.rss() / 2 ** 20),
@@ -260,3 +262,5 @@ for (const scene of SCENES) {
 }
 console.table(results)
 keep.renderer.closeWindow()
+// A window that is still closing would keep the process.
+process.exit()

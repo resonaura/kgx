@@ -34,6 +34,11 @@ pub struct PerfMetrics {
     pub a11y_ms: f64,
     pub scene_finish_ms: f64,
     pub present_ms: f64,
+    /// Of the stages above, what Taffy spent solving layouts, measured text included.
+    pub solve_ms: f64,
+    /// Of the stages above, what the platform spent shaping lines that no cache held.
+    pub text_ms: f64,
+    pub shaped_lines: f64,
     pub total_draw_ms: f64,
     pub draw_count: f64,
     pub present_count: f64,
@@ -88,6 +93,9 @@ pub(crate) fn snapshot_perf_metrics(
         a11y_ms: timings.a11y_ms,
         scene_finish_ms: timings.scene_finish_ms,
         present_ms: timings.present_ms,
+        solve_ms: timings.solve_ms,
+        text_ms: timings.text_ms,
+        shaped_lines: timings.shaped_lines as f64,
         total_draw_ms: timings.total_draw_ms,
         draw_count: timings.draw_count as f64,
         present_count: timings.present_count as f64,
