@@ -355,5 +355,19 @@
     "text": 0,
     "semantics": 0,
     "reason": "The systems choose the saturation of what they blur, and React Native has no other. The blur and the tint are KGX's, so words on glass are read alike."
+  },
+  "parts-display-Mirror.mobile.390.dark": {
+    "pixels": 0.0835,
+    "height": 0,
+    "text": 0,
+    "semantics": 0,
+    "reason": "React Native cannot show a view a second time, so a mirror is an empty box on a phone."
+  },
+  "parts-display-Mirror.mobile.900.light": {
+    "pixels": 0.0366,
+    "height": 0,
+    "text": 0,
+    "semantics": 0,
+    "reason": "React Native cannot show a view a second time, so a mirror is an empty box on a phone."
   }
 }

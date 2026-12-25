@@ -23,6 +23,7 @@ import {
   KgxNodeView,
   KgxUiThemeScope,
   ListView,
+  Mirror,
   NumberValue,
   PressableFeedback,
   ProgressBar,
@@ -33,6 +34,7 @@ import {
   Stack,
   Surface,
   Text,
+  TextCaret,
   Toolbar,
   ToolbarTitle,
   TouchBarProvider,
@@ -99,6 +101,27 @@ export const display: readonly Specimen[] = [
           </AvatarGroup>
         </Row>
       </Stack>
+    ),
+  },
+  {
+    name: 'TextCaret',
+    render: () => (
+      <Row align="center">
+        <Text size={20}>Living r</Text>
+        <TextCaret fontSize={20} lineHeight={28} />
+        <Text size={20}>oom</Text>
+      </Row>
+    ),
+  },
+  {
+    name: 'Mirror',
+    render: () => (
+      <Row gapPx={12} align="center">
+        <Box mirrorName="lamp">
+          <Badge>Lamp</Badge>
+        </Box>
+        <Mirror source="lamp" style={{ layout: { width: px(80), height: px(32) } }} />
+      </Row>
     ),
   },
   {
