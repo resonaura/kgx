@@ -14,6 +14,7 @@ import * as React from 'react';
 import { useSkin } from '../../../design/skin.js';
 import {
   resolveWindowChrome,
+  WINDOW_LIGHTS_CLEARANCE,
   type TrafficLightStyle,
   type WindowButtonStyle,
 } from '../../../tokens/chrome.js';
@@ -283,7 +284,12 @@ export function WindowControls({
         press(undefined);
       }}
       // Smaller lights have the centres of the larger ones, and stay as far from both edges.
-      style={{ layout: { flexShrink: 0, padding: insets(5, 0, 5, (14 - diameter) / 2) } }}
+      style={{
+        layout: {
+          flexShrink: 0,
+          padding: insets(5, chrome.leading ? WINDOW_LIGHTS_CLEARANCE : 0, 5, (14 - diameter) / 2),
+        },
+      }}
     >
       {painted.map(
         (
