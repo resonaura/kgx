@@ -50,12 +50,18 @@ function TabScreen({
   actions,
   palette,
   handle,
+  active,
+  free,
 }: {
   readonly tab: Tab;
   readonly window: TerminalWindow;
   readonly actions: TerminalActions;
   readonly palette: TerminalPalette;
   readonly handle: React.Ref<ConsoleHandle>;
+  /** The window is the one in use. */
+  readonly active: boolean;
+  /** Nothing else in the window wants the keys. */
+  readonly free: boolean;
 }) {
   const { session } = window;
   const style = useKeyStyle();
@@ -80,7 +86,8 @@ function TabScreen({
         shape={wishes.caret}
         boldBright={wishes.boldBright}
         {...(wishes.altIsMeta === undefined ? {} : { altIsMeta: wishes.altIsMeta })}
-        autoFocus
+        autoFocus={free}
+        active={active}
         onCopy={session.port.copy}
         {...(session.port.paste ? { onPaste: session.port.paste } : {})}
         onLink={session.port.link}
@@ -170,6 +177,10 @@ export function TerminalApp({
       >
         <Row
           gapPx={8}
+          onPointerDownEvent={() => {
+            // A press on the title leaves the keyboard with the shell.
+            if (!over && shown === null) setTimeout(() => console.current?.focus(), 0);
+          }}
           style={{ layout: { height: px(BAR), padding: insets(0, 8, 0, 12), flexShrink: 0 } }}
         >
           {controls && (
@@ -229,6 +240,8 @@ export function TerminalApp({
                 actions={actions}
                 palette={palette}
                 handle={console}
+                active={controls?.active !== false}
+                free={shown === null && ending === null}
               />
             )}
           </Box>

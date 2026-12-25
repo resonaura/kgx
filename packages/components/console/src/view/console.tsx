@@ -30,6 +30,8 @@ export interface ConsoleProps {
   /** Alt sends Escape first; by the habit of the keyboard where it is left out. */
   readonly altIsMeta?: boolean;
   readonly autoFocus?: boolean;
+  /** Its window is the one in use. In any other the caret is an outline and takes no keys. */
+  readonly active?: boolean;
   readonly padding?: number;
   readonly onCopy: (text: string) => void;
   /** The text on the clipboard, or null where only the keyboard brings it. */
@@ -138,6 +140,7 @@ export function Console({
   boldBright = true,
   altIsMeta,
   autoFocus = false,
+  active = true,
   padding = 8,
   onCopy,
   onPaste,
@@ -180,7 +183,12 @@ export function Console({
   }, [screen, cell, area]);
   React.useEffect(() => screen.setPalette(palette), [screen, palette]);
 
-  const focus = React.useCallback(() => field.current?.focus(), []);
+  const current = React.useRef(active);
+  current.current = active;
+  // Another window may come to the front before a focus that was put off.
+  const focus = React.useCallback(() => {
+    if (current.current) field.current?.focus();
+  }, []);
   React.useEffect(() => {
     if (!autoFocus) return undefined;
     const timer = setTimeout(focus, 0);
@@ -193,6 +201,20 @@ export function Console({
     screen.focus(now);
     onFocusChange?.(now);
   };
+
+  const before = React.useRef(active);
+  React.useEffect(() => {
+    if (before.current === active) return undefined;
+    before.current = active;
+    if (!active) {
+      field.current?.blur();
+      return undefined;
+    }
+    if (!autoFocus) return undefined;
+    // The press that chose the window takes the keyboard to where it was, after this.
+    const timer = setTimeout(focus, 0);
+    return () => clearTimeout(timer);
+  }, [active, autoFocus, focus]);
 
   /** Tells whether nothing is left for the field to do. */
   const run = (command: ConsoleCommand): boolean => {
@@ -414,7 +436,7 @@ export function Console({
             cell={cell}
             palette={palette}
             shape={shape}
-            focused={focused}
+            focused={focused && active}
             beat={beat.current}
           />
         )}
