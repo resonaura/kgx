@@ -304,8 +304,7 @@ export function createMemoryFileSystem(
         ),
       };
     },
-    async execute(operation, signal) {
-      signal.throwIfAborted();
+    async execute(operation) {
       const before = { records: new Map(records), parents: new Map(previousParents) };
       const result = apply(operation);
       if (operation.type === 'delete' || operation.type === 'emptyTrash') past.length = 0;

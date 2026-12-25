@@ -73,6 +73,13 @@ export interface FileListOptions {
   /** Filter by name within this location. Implementations may also return descendants. */
   readonly query?: string;
 }
+/** Goes with an operation that may take long. */
+export interface FileWatch {
+  /** The person does not want it any more, and all is to be as it was. */
+  readonly stop: AbortSignal;
+  /** In bytes, or in whatever the adapter counts. */
+  readonly onProgress: (done: number, total: number) => void;
+}
 export interface FileSystemAdapter {
   readonly rootId: string;
   readonly trashId?: string;
@@ -82,7 +89,12 @@ export interface FileSystemAdapter {
   /** Read-only adapters omit both operations and execute. Enforce permissions at the adapter. */
   readonly operations?: readonly FileOperation['type'][];
   list(directoryId: string, options: FileListOptions): Promise<FileListing>;
-  execute?(operation: FileOperation, signal: AbortSignal): Promise<FileEntry | null>;
+  /** With `signal` nobody waits for the answer any more; only `watch.stop` takes the wish back. */
+  execute?(
+    operation: FileOperation,
+    signal: AbortSignal,
+    watch?: FileWatch,
+  ): Promise<FileEntry | null>;
   /** Opens with the program for such files, or with the one named by `opener`. */
   open?(entry: FileEntry, signal: AbortSignal, opener?: string): Promise<void>;
   /** Whether `extract` can take the entry apart. */
@@ -95,6 +107,12 @@ export interface FileSystemAdapter {
   contentsOf?(item: Pick<FileItem, 'id' | 'kind'>): string | undefined;
   /** How many bytes are left on the volume of a folder; null where that says nothing. */
   space?(directoryId: string): Promise<number | null>;
+  /** Adds up what is in a folder, and tells the sum also while it grows. */
+  measure?(
+    entry: FileEntry,
+    signal: AbortSignal,
+    tell: (bytes: number, items: number) => void,
+  ): Promise<void>;
   /** Notify the view when another client changes the volume. */
   subscribe?(invalidate: () => void): () => void;
 }
@@ -110,7 +128,13 @@ export interface FileOpener {
 export class FileSystemError extends Error {
   constructor(
     readonly code:
-      'notFound' | 'conflict' | 'invalidName' | 'readOnly' | 'invalidDestination' | 'invalidData',
+      | 'stopped'
+      | 'notFound'
+      | 'conflict'
+      | 'invalidName'
+      | 'readOnly'
+      | 'invalidDestination'
+      | 'invalidData',
     message: string,
   ) {
     super(message);

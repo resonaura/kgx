@@ -901,7 +901,9 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   There: all else; disks by UDisks2, servers by `gio`, settings. Tests use a
   fake bus and a fake `gio`; not tried on a real Linux system. Tags are in a book of ours, not in
   the files (`user.xdg.tags`): the runtime has no call for that. Also groups, the size of icons, the space
-  that is left, and folders of the person at the side.
+  that is left, and folders of the person at the side. A copy that takes long shows how far it is, can be
+  stopped so that nothing is changed (`host/src/local/copy.ts`), and goes on when its window is closed. Not
+  there: changing who may read and write a file.
 - [~] K11.7 `Applications` in Files, preview by Space, opening with another program.
   There: all but the preview; choices are in `mimeapps.list`, as all desktops have them.
   Also tabs, archives (zip and tar, both without a program of the system; hard links are refused), disks

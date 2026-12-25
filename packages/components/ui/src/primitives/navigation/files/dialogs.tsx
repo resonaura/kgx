@@ -7,10 +7,10 @@ import { AlertDialog } from '../../kit/alert.js';
 import { Button } from '../../kit/button.js';
 import { Checkbox } from '../../kit/checkbox.js';
 import { Select } from '../../kit/select.js';
-import type { FileEntry, FileOpener } from './filesystem.js';
+import type { FileEntry, FileOpener, FileSystemAdapter } from './filesystem.js';
 import { fileKind, formatDate, formatSize, type FileItem } from './model.js';
 import { FileIcon } from './preview.js';
-import type { Conflict } from './work.js';
+import { useMeasure, type Conflict } from './work.js';
 
 const WIDE = { layout: { maxWidth: px(380) } } as const;
 
@@ -94,6 +94,7 @@ function Fact({ name, value }: { readonly name: string; readonly value: string }
 
 /** What is known of an entry, and which program opens its kind. */
 export function InfoDialog({
+  source,
   entry,
   item,
   where,
@@ -101,6 +102,7 @@ export function InfoDialog({
   onOpener,
   onClose,
 }: {
+  readonly source: FileSystemAdapter;
   readonly entry: FileEntry;
   readonly item: FileItem;
   readonly where: string;
@@ -108,12 +110,13 @@ export function InfoDialog({
   readonly onOpener?: (id: string) => void;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const measured = useMeasure(source, entry);
   const facts: readonly (readonly [string, string | undefined])[] = [
     ['Kind', fileKind(item)],
-    ['Size', entry.size === undefined ? undefined : formatSize(entry.size)],
+    ['Size', entry.size === undefined ? measured : formatSize(entry.size)],
     [
       'Items',
-      entry.type === 'directory' && entry.childCount !== undefined
+      measured === undefined && entry.type === 'directory' && entry.childCount !== undefined
         ? String(entry.childCount)
         : undefined,
     ],

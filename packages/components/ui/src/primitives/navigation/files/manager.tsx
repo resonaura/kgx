@@ -9,6 +9,7 @@ import type { FileItem, FileViewMode } from './model.js';
 import { useDirectory } from './directory.js';
 import {
   FileEditor,
+  FileNotices,
   fileCommands,
   namesOf,
   type Editor,
@@ -160,8 +161,8 @@ export function FileManager({
   const known = new Map([...carried.current, ...index]);
   for (const entry of clipboard?.entries ?? []) known.set(entry.id, entry);
   const perform = (operations: readonly FileOperation[], after?: (made: string[]) => void) =>
-    void work.perform(operations, known, (made) => {
-      if (locationRef.current === location) {
+    void work.perform(operations, known, (made, long) => {
+      if (locationRef.current === location && !long) {
         edit(undefined);
         const gone = operations.some(({ type }) => type === 'trash' || type === 'delete');
         const ids = made.map(({ id }) => id);
@@ -412,24 +413,16 @@ export function FileManager({
                 busy={busy}
               />
             )}
-            {failure || error ? (
-              <Row paddingPx={6} role="alert">
-                <Text size={12}>{failure ?? error}</Text>
-                <Button
-                  size="sm"
-                  onPress={() => {
-                    if (failure) fail(undefined);
-                    else refresh();
-                  }}
-                >
-                  {failure ? 'Dismiss' : 'Retry'}
-                </Button>
-              </Row>
-            ) : reading > 0 ? (
-              <Row paddingPx={6} role="status">
-                <Text size={12}>Loading folder…</Text>
-              </Row>
-            ) : null}
+            <FileNotices
+              progress={work.progress}
+              failure={failure ?? error}
+              onFailure={
+                failure
+                  ? { label: 'Dismiss', act: () => fail(undefined) }
+                  : { label: 'Retry', act: refresh }
+              }
+              reading={reading > 0}
+            />
             {location === source.trashId && can('emptyTrash') && (
               <Row justify="between" paddingPx={8}>
                 <Text tone="secondary" size={12}>
@@ -466,6 +459,7 @@ export function FileManager({
       )}
       {info && (
         <InfoDialog
+          source={source}
           entry={info}
           item={itemOf(info, directory)}
           where={

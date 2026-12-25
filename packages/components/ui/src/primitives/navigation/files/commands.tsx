@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial, transparentColor } from '@kgx/ir';
-import { Row, Pressable, Text } from '../../elements.js';
+import { Box, Row, Pressable, Text } from '../../elements.js';
 import { Button } from '../../kit/button.js';
+import { Progress } from '../../kit/stepper.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { normalizeSystemIcon } from '../../layout/style-context.js';
 import type { MenuActionItem, MenuEntry } from '../../kit/menu.js';
@@ -13,6 +14,8 @@ import type {
   FileSystemAdapter,
   FileTag,
 } from './filesystem.js';
+import { formatSize } from './model.js';
+import type { FileProgress } from './work.js';
 
 export type Editor = { readonly type: 'setTags' | 'setShared' };
 export interface ClipboardItem {
@@ -104,6 +107,57 @@ export function FileEditor({
         Cancel
       </Button>
     </Row>
+  );
+}
+
+const ONE_LINE = {
+  layout: { minWidth: px(0), overflow: 'hidden' },
+  text: { whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
+} as const;
+
+/** What does not go right, what is being read, and how far a long change is. */
+export function FileNotices({
+  progress,
+  failure,
+  onFailure,
+  reading,
+}: {
+  readonly progress: FileProgress | null;
+  readonly failure?: string;
+  readonly onFailure: { readonly label: string; readonly act: () => void };
+  readonly reading: boolean;
+}) {
+  return (
+    <>
+      {progress && (
+        <Row gapPx={10} style={{ layout: { padding: insets(6, 12) } }}>
+          <Text size={12} style={ONE_LINE}>
+            {`${progress.type === 'move' ? 'Moving' : 'Copying'} “${progress.name}”${progress.left > 0 ? ` and ${progress.left} more` : ''}`}
+          </Text>
+          <Box style={{ layout: { flexGrow: 1, width: px(60), minWidth: px(40) } }}>
+            <Progress aria-label="Progress" value={progress.done} max={progress.total} />
+          </Box>
+          <Text size={12} tone="secondary" style={{ layout: { flexShrink: 0 } }}>
+            {`${formatSize(progress.done)} of ${formatSize(progress.total)}`}
+          </Text>
+          <Button size="sm" variant="secondary" onPress={progress.stop}>
+            Stop
+          </Button>
+        </Row>
+      )}
+      {failure !== undefined ? (
+        <Row paddingPx={6} role="alert">
+          <Text size={12}>{failure}</Text>
+          <Button size="sm" onPress={onFailure.act}>
+            {onFailure.label}
+          </Button>
+        </Row>
+      ) : reading ? (
+        <Row paddingPx={6} role="status">
+          <Text size={12}>Loading folder…</Text>
+        </Row>
+      ) : null}
+    </>
   );
 }
 

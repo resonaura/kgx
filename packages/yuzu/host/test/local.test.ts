@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { constants } from 'node:fs';
 import {
   chmod,
   lstat,
@@ -23,10 +24,17 @@ import { system } from './system.js';
 
 /** A path that lies on another disk, as far as `rename` says. */
 const other = vi.hoisted(() => ({ disk: '' }));
+/** No file is copied at once by the disk itself. */
+const slow = vi.hoisted(() => ({ disk: false }));
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>();
   return {
     ...real,
+    copyFile: async (from: string, to: string, mode = 0) => {
+      if (slow.disk && (mode & constants.COPYFILE_FICLONE_FORCE) !== 0)
+        throw Object.assign(new Error('no clones'), { code: 'ENOTSUP' });
+      return real.copyFile(from, to, mode);
+    },
     rename: async (from: string, to: string) => {
       const far = (path: string): boolean => other.disk !== '' && path.startsWith(other.disk);
       if (far(from) !== far(to)) throw Object.assign(new Error('far'), { code: 'EXDEV' });
@@ -48,6 +56,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   other.disk = '';
+  slow.disk = false;
   await files.dispose();
   await rm(root, { recursive: true, force: true });
   report.mockClear();
@@ -56,6 +65,58 @@ afterEach(async () => {
 describe('the files of a computer', () => {
   const create = () => ({ ...system().host('files'), fs: files });
   for (const { name, run } of fileChecks({ create })) it(name, run);
+
+  it('tells how far a copy is, and leaves all as it was when it is stopped', async () => {
+    other.disk = join(root, 'disk');
+    await mkdir(join(home, 'film'));
+    await mkdir(other.disk);
+    await writeFile(join(home, 'film/a.mov'), new Uint8Array(9 * 1024 * 1024));
+    await writeFile(join(home, 'film/b.txt'), 'words');
+    await writeFile(join(other.disk, 'film'), 'old');
+    const told: (readonly [number, number])[] = [];
+    const total = 9 * 1024 * 1024 + 5;
+    await files.copy(join(home, 'film'), join(home, 'again'), 'fail', {
+      onProgress: (...now) => void told.push(now),
+    });
+    expect(told.at(-1)).toEqual([total, total]);
+    const stopper = new AbortController();
+    await expect(
+      files.move(join(home, 'film'), join(other.disk, 'film'), 'replace', {
+        stop: stopper.signal,
+        onProgress: () => stopper.abort(),
+      }),
+    ).rejects.toMatchObject({ code: 'stopped' });
+    expect(await readdir(other.disk)).toEqual(['film']);
+    expect(await readFile(join(other.disk, 'film'), 'utf8')).toBe('old');
+    expect((await readdir(join(home, 'film'))).toSorted()).toEqual(['a.mov', 'b.txt']);
+    expect(await files.trashed()).toEqual([]);
+  });
+
+  it('copies in parts where a disk cannot do it at once', async () => {
+    slow.disk = true;
+    const bytes = new Uint8Array(9 * 1024 * 1024).map((_, at) => at % 251);
+    await writeFile(join(home, 'a.bin'), bytes, { mode: 0o640 });
+    const told: number[] = [];
+    await files.copy(join(home, 'a.bin'), join(home, 'b.bin'), 'fail', {
+      onProgress: (done) => void told.push(done),
+    });
+    expect(told).toHaveLength(3);
+    expect(Buffer.compare(await readFile(join(home, 'b.bin')), bytes)).toBe(0);
+    const [from, to] = [await stat(join(home, 'a.bin')), await stat(join(home, 'b.bin'))];
+    expect([to.mode, Math.round(to.mtimeMs / 10)]).toEqual([
+      from.mode,
+      Math.round(from.mtimeMs / 10),
+    ]);
+    const stopper = new AbortController();
+    const copied = files.copy(join(home, 'a.bin'), join(home, 'c.bin'), 'fail', {
+      stop: stopper.signal,
+      onProgress: () => stopper.abort(),
+    });
+    await expect(copied).rejects.toMatchObject({ code: 'stopped' });
+    expect(
+      (await readdir(home)).filter((name) => name.includes('part') || name === 'c.bin'),
+    ).toEqual([]);
+  });
 
   it('leaves nothing half made in a folder', async () => {
     await files.write(join(home, 'a.txt'), 'one');

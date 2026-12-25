@@ -14,6 +14,7 @@ import {
   type FileItem,
   type FileManagerProps,
   type FileSystemAdapter,
+  type FileWatch,
 } from '../../src/index.js';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
@@ -343,4 +344,79 @@ it('gives the keys back to the list when a name is written', async () => {
     field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
   );
   expect(document.activeElement?.getAttribute('aria-label')).toBe('Files');
+});
+
+describe('a change that takes long', () => {
+  /** Copies only when the test says so. */
+  function slow() {
+    const fs = disk();
+    const runs: { readonly watch: FileWatch | undefined; readonly end: () => void }[] = [];
+    const execute: FileSystemAdapter['execute'] = async (operation, aborted, watch) => {
+      if (operation.type === 'duplicate')
+        await new Promise<void>((resolve, reject) => {
+          runs.push({ watch, end: resolve });
+          watch?.stop.addEventListener('abort', () => reject(new Error('stopped')));
+        });
+      return (await fs.execute?.(operation, aborted)) ?? null;
+    };
+    return { fs: { ...fs, execute }, runs };
+  }
+  const bar = () => document.querySelector('[role="progressbar"]');
+  const tell = (watch: FileWatch | undefined, done: number) =>
+    act(async () => watch?.onProgress(done, 4_000_000));
+
+  it('is shown with its way to stop it, and other things go on', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(0);
+    const { fs, runs } = slow();
+    await mount(fs);
+    await click('a.txt');
+    await click('b.txt', { metaKey: true });
+    await press('d', { metaKey: true });
+    await tell(runs[0]?.watch, 1);
+    expect(bar()).toBeNull();
+    now.mockReturnValue(1000);
+    await tell(runs[0]?.watch, 1_000_000);
+    expect(bar()?.getAttribute('aria-valuenow')).toBe('1000000');
+    expect(document.body.textContent).toContain('Copying “a.txt” and 1 more');
+    // Something else meanwhile.
+    await click('c.txt');
+    await press('Backspace', { metaKey: true });
+    expect(await names(fs)).not.toContain('c.txt');
+    await command('Stop');
+    expect(bar()).toBeNull();
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    expect(runs).toHaveLength(1);
+    expect(await names(fs)).toEqual(['Docs', 'Trash', 'Work', 'a.txt', 'b.txt']);
+  });
+
+  it('comes to its end also when the window is closed', async () => {
+    const { fs, runs } = slow();
+    await mount(fs);
+    await click('a.txt');
+    await click('b.txt', { metaKey: true });
+    await press('d', { metaKey: true });
+    cleanup.pop()?.();
+    runs[0]?.end();
+    await vi.waitFor(() => expect(runs).toHaveLength(2));
+    runs[1]?.end();
+    await vi.waitFor(async () => expect(await names(fs)).toHaveLength(8));
+  });
+});
+
+it('says how large a folder is, and stops counting when nobody looks', async () => {
+  let watched: AbortSignal | undefined;
+  let end = (): void => undefined;
+  const measure: FileSystemAdapter['measure'] = (_entry, aborted, tell) => {
+    watched = aborted;
+    tell(2048, 3);
+    return new Promise((resolve) => (end = resolve));
+  };
+  await mount({ ...disk(), measure });
+  await click('Docs');
+  await press('i', { metaKey: true });
+  expect(document.body.textContent).toMatch(/3 items…/);
+  await act(async () => end());
+  expect(document.body.textContent).toMatch(/3 items(?!…)/);
+  await command('Done');
+  expect(watched?.aborted).toBe(true);
 });

@@ -9,6 +9,7 @@ import {
   type FileOpener,
   type FileOperation,
   type FileSystemAdapter,
+  type FileWatch,
 } from '@kgx/ui';
 import {
   FsError,
@@ -63,6 +64,7 @@ const CODES: Readonly<Record<FsErrorCode, FileSystemError['code']>> = {
   protected: 'readOnly',
   full: 'invalidData',
   failed: 'invalidData',
+  stopped: 'stopped',
 };
 
 /** Which programs open a file, and how they are started. */
@@ -248,7 +250,7 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
     return null;
   };
 
-  const work = async (operation: FileOperation): Promise<FileEntry | null> => {
+  const work = async (operation: FileOperation, watch?: FileWatch): Promise<FileEntry | null> => {
     switch (operation.type) {
       case 'createDirectory':
       case 'createFile': {
@@ -270,10 +272,12 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
         if (id.startsWith(PROGRAM)) throw new FileSystemError('readOnly', NOT_A_FILE);
         const to = inside(parentId, nameOf(id));
         const how = conflict === 'keepBoth' ? 'keep-both' : (conflict ?? 'fail');
-        return entry(await (operation.type === 'move' ? fs.move : fs.copy).call(fs, id, to, how));
+        return entry(
+          await (operation.type === 'move' ? fs.move : fs.copy).call(fs, id, to, how, watch),
+        );
       }
       case 'duplicate':
-        return entry(await fs.copy(operation.id, operation.id, 'keep-both'));
+        return entry(await fs.copy(operation.id, operation.id, 'keep-both', watch));
       case 'compress':
         return entry(await fs.compress(operation.ids, operation.parentId));
       case 'extract':
@@ -385,9 +389,26 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       signal.throwIfAborted();
       return { path, entries };
     },
-    execute: async (operation, signal) => {
-      signal.throwIfAborted();
-      return told(work(operation));
+    execute: (operation, _signal, watch) => told(work(operation, watch)),
+    measure: async ({ id }, signal, tell) => {
+      // The whole computer has files that are none, and disks of others.
+      if (!id.startsWith('/') || id === '/') return;
+      let [bytes, items, told] = [0, 0, Date.now()];
+      const folders = [id];
+      for (const folder of folders) {
+        const entries = await fs.list(folder).catch(() => []);
+        signal.throwIfAborted();
+        for (const { path, kind, link, size = 0 } of entries) {
+          items += 1;
+          if (link === true) continue;
+          if (kind === 'folder') folders.push(path);
+          else bytes += size;
+        }
+        if (Date.now() - told < 200) continue;
+        told = Date.now();
+        tell(bytes, items);
+      }
+      tell(bytes, items);
     },
     isArchive: ({ type, name }) => type === 'file' && isArchive(name),
     ...(opening

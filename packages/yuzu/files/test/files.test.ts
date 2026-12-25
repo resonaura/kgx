@@ -154,6 +154,20 @@ describe('the files of the page', () => {
     expect(await files.space?.('Trash')).toBeNull();
   });
 
+  it('adds up what is in a folder', async () => {
+    const { files, fs } = open();
+    await fs.makeFolder(`${HOME}/Sum/deep`);
+    await fs.write(`${HOME}/Sum/a.txt`, '12345');
+    await fs.write(`${HOME}/Sum/deep/b.txt`, '123');
+    const folder = { type: 'directory', id: `${HOME}/Sum`, name: 'Sum', parentId: HOME } as const;
+    const tell = vi.fn();
+    await files.measure?.(folder, signal, tell);
+    expect(tell).toHaveBeenLastCalledWith(8, 3);
+    const away = vi.fn();
+    await files.measure?.({ ...folder, id: '/' }, signal, away);
+    expect(away).not.toHaveBeenCalled();
+  });
+
   it('packs files, takes archives apart, and opens one by doing so', async () => {
     const { files } = open();
     const folder = `${HOME}/Documents`;
