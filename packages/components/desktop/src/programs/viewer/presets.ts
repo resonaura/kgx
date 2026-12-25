@@ -106,8 +106,8 @@ export const FILTER_PRESETS: readonly FilterPresetSpec[] = [
     shadowTint: [-6, 2, 12],
   },
   {
-    id: 'portra',
-    label: 'Portra',
+    id: 'portrait',
+    label: 'Portrait',
     category: 'film',
     exposure: 8,
     contrast: -6,
@@ -121,8 +121,8 @@ export const FILTER_PRESETS: readonly FilterPresetSpec[] = [
     suggestedGrain: 22,
   },
   {
-    id: 'velvia',
-    label: 'Velvia',
+    id: 'slide',
+    label: 'Slide',
     category: 'film',
     contrast: 22,
     saturation: 38,
@@ -158,7 +158,7 @@ export const FILTER_PRESETS: readonly FilterPresetSpec[] = [
     suggestedGrain: 26,
   },
   {
-    id: 'polaroid',
+    id: 'instant',
     label: 'Instant',
     category: 'film',
     contrast: 8,
@@ -207,21 +207,28 @@ export function presetById(id: FilterPresetId): FilterPresetSpec {
   return FILTER_PRESETS.find((preset) => preset.id === id) ?? FILTER_PRESETS[0]!;
 }
 
+/** Its colours are not those of the photo any more. */
+export const isGraded = ({
+  preset,
+  presetIntensity,
+  grain,
+  adjustments,
+}: PhotoEditState): boolean =>
+  (preset !== 'original' && presetIntensity > 0) ||
+  grain.amount > 0 ||
+  Object.values(adjustments).some((value) => Math.abs(value) > 0.01);
+
 export function isPhotoEdited(edit: PhotoEditState): boolean {
-  if (edit.preset !== 'original' && edit.presetIntensity > 0) return true;
-  if (edit.grain.amount > 0) return true;
+  if (isGraded(edit)) return true;
   if (edit.markup.length > 0) return true;
-  const { transform, adjustments } = edit;
-  if (
+  const { transform } = edit;
+  return (
     transform.rotation !== 0 ||
     transform.flipH ||
     transform.flipV ||
     Math.abs(transform.straighten) > 0.05 ||
     transform.crop !== null
-  ) {
-    return true;
-  }
-  return Object.values(adjustments).some((value) => Math.abs(value) > 0.01);
+  );
 }
 
 /** Computes balanced auto-enhancement values from a sample pixel buffer's luminance range. */

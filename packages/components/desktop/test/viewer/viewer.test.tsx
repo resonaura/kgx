@@ -108,7 +108,7 @@ describe('PDF parser, editor, search, and binary writer', () => {
   it('round-trips multi-page PDFs with page edits, rotations, metadata, and markup', async () => {
     const raw = buildSamplePdf('field-guide');
     const header = new TextDecoder('latin1').decode(raw.subarray(0, 8));
-    expect(header).toBe('%PDF-1.4');
+    expect(header).toBe('%PDF-1.7');
 
     const parsed = await parsePdf(raw);
     expect(parsed.title).toBe('Desktop Field Guide');
@@ -124,7 +124,7 @@ describe('PDF parser, editor, search, and binary writer', () => {
     await session.openById('Documents/Field Guide.pdf');
     expect(session.state().pdf?.pages).toHaveLength(4);
 
-    session.setPdfSearch('Grain');
+    await session.setPdfSearch('Grain');
     expect(session.state().pdfMatches.length).toBeGreaterThan(0);
 
     session.rotatePdfPage(0, 90);
@@ -287,6 +287,8 @@ describe('Files thumbnails, Quick View, and Viewer UI integration', () => {
     const host = await mount(<ViewerApp window={{ width: 960, height: 640 }} session={session} />);
     expect(host.querySelector('[data-kgx-kind="viewer"]')).not.toBeNull();
     expect(host.textContent).toContain('Kyoto Dusk.png');
+    expect(host.querySelector('[data-kgx-kind="viewer-inspector"]')).toBeNull();
+    act(() => session.toggleInspector('filters'));
     expect(host.textContent).toContain('FILM GRAIN & OPTICS');
 
     // Select a film preset via UI

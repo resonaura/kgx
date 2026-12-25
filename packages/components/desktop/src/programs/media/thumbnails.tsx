@@ -12,16 +12,24 @@ import {
   transparentColor,
 } from '@kgx/ir';
 import { Box, CanvasSurface, Image, KgxIcon, Row, Text } from '@kgx/ui';
-import { asCanvasLike, mediaKindOf, presentCanvas, type MediaBridge } from './types.js';
+import {
+  asCanvasLike,
+  mediaKindOf,
+  pixelRatio,
+  presentCanvas,
+  sharpContext,
+  type MediaBridge,
+} from './types.js';
+import { isDocument } from './preview.js';
 import { invalidateThumbnails, useThumbnail } from './thumb-cache.js';
 import { renderMarkupLayer } from '../viewer/markup.js';
-import { renderPdfPageContent } from '../viewer/pdf/content.js';
+import { usePaper } from '../viewer/pdf/paper.js';
 import { effectivePageSize, type PdfPageModel } from '../viewer/pdf/types.js';
 
 export { invalidateThumbnails };
 
 /** What is in images, movies, PDFs, and text documents across all view sizes. */
-export function FileThumbnail({
+export const FileThumbnail = React.memo(function FileThumbnail({
   id,
   name,
   bridge,
@@ -247,7 +255,7 @@ export function FileThumbnail({
     );
   }
 
-  if (kind === 'text' && !tiny) {
+  if ((kind === 'text' || isDocument(name)) && !tiny) {
     const w = Math.round(size * 0.78);
     return (
       <Box
@@ -283,9 +291,9 @@ export function FileThumbnail({
   }
 
   return <KgxIcon name="file" size={size} color={colorToken('textSecondary')} />;
-}
+});
 
-/** Live canvas thumbnail for a single PDF page (updates immediately on rotation & markup edits). */
+/** A page of a PDF with its markup, as wide as it is asked to be. */
 export function PdfPageThumb({
   page,
   width = 112,
@@ -295,22 +303,22 @@ export function PdfPageThumb({
 }): React.ReactElement {
   const dim = effectivePageSize(page);
   const scale = width / Math.max(1, dim.width);
-  const height = Math.max(48, Math.round(dim.height * scale));
+  const height = Math.max(1, Math.round(dim.height * scale));
   const canvasRef = React.useRef<unknown>(null);
+  const paper = usePaper(page, scale * pixelRatio());
 
   const paint = React.useCallback(
     (node: unknown) => {
       const canvas = asCanvasLike(node);
-      if (!canvas) return;
-      if (canvas.width !== width) canvas.width = width;
-      if (canvas.height !== height) canvas.height = height;
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas && sharpContext(canvas, width, height);
       if (!ctx) return;
-      renderPdfPageContent(ctx, page, scale);
-      renderMarkupLayer(ctx, page.markup, width, height);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      if (paper) ctx.drawImage(paper, 0, 0, width, height);
+      renderMarkupLayer(ctx, page.markup, width, height, { unit: scale });
       presentCanvas(canvas);
     },
-    [page, scale, width, height],
+    [page, paper, scale, width, height],
   );
 
   React.useLayoutEffect(() => {

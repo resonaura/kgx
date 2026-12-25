@@ -26,18 +26,18 @@ import {
 import { renderClipFrame, type CinemaClip } from './clips.js';
 import { PdfPageThumb } from './thumbnails.js';
 import { asCanvasLike, formatDuration, mimeOf, presentCanvas } from './types.js';
-import { renderMarkupLayer } from '../viewer/markup.js';
-import { renderPdfPageContent } from '../viewer/pdf/content.js';
 import { effectivePageSize, type PdfDocumentModel } from '../viewer/pdf/types.js';
 
 export function QuickVideoPlayer({
   clip,
   bytes,
   name,
+  room,
 }: {
   readonly clip: CinemaClip | null;
   readonly bytes: Uint8Array;
   readonly name: string;
+  readonly room: { readonly width: number; readonly height: number };
 }): React.ReactElement {
   const [playing, setPlaying] = React.useState(true);
   const [muted, setMuted] = React.useState(false);
@@ -48,8 +48,9 @@ export function QuickVideoPlayer({
   const stateRef = React.useRef({ playing, time });
   stateRef.current = { playing, time };
 
-  const W = 560;
-  const H = 315;
+  const shape = (clip?.width ?? 16) / (clip?.height ?? 9);
+  const W = Math.round(Math.min(room.width, room.height * shape));
+  const H = Math.round(W / shape);
 
   React.useEffect(() => {
     if (clip || typeof document === 'undefined') {
@@ -119,7 +120,7 @@ export function QuickVideoPlayer({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [clip]);
+  }, [clip, W, H]);
 
   return (
     <Box
@@ -207,38 +208,19 @@ export function QuickVideoPlayer({
 
 export function QuickPdfCanvas({
   doc,
+  room,
   pageIndex,
   onPageChange,
 }: {
   readonly doc: PdfDocumentModel;
+  readonly room: { readonly width: number; readonly height: number };
   readonly pageIndex: number;
   readonly onPageChange: (index: number) => void;
 }): React.ReactElement {
   const page = doc.pages[pageIndex] ?? doc.pages[0];
-  const canvasRef = React.useRef<unknown>(null);
   const dim = page ? effectivePageSize(page) : { width: 612, height: 792 };
-  const scale = Math.min(370 / dim.width, 330 / dim.height);
+  const scale = Math.min((room.width - 110) / dim.width, (room.height - 44) / dim.height);
   const w = Math.max(80, Math.round(dim.width * scale));
-  const h = Math.max(80, Math.round(dim.height * scale));
-
-  const paint = React.useCallback(
-    (node: unknown) => {
-      const canvas = asCanvasLike(node);
-      if (!canvas || !page) return;
-      if (canvas.width !== w) canvas.width = w;
-      if (canvas.height !== h) canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      renderPdfPageContent(ctx, page, scale);
-      renderMarkupLayer(ctx, page.markup, w, h);
-      presentCanvas(canvas);
-    },
-    [page, scale, w, h],
-  );
-
-  React.useLayoutEffect(() => {
-    paint(canvasRef.current);
-  }, [paint]);
 
   return (
     <Row
@@ -248,23 +230,7 @@ export function QuickPdfCanvas({
       style={{ layout: { width: pct(100), height: pct(100) } }}
     >
       <Stack align="center" gapPx={8}>
-        <Box
-          style={{
-            layout: { width: px(w), height: px(h), overflow: 'hidden' },
-            corners: corners(5, 'round'),
-            material: new SolidMaterial(rgba(255, 255, 255)),
-            shadows: [{ offsetX: 0, offsetY: 10, blurRadius: 28, color: rgba(0, 0, 0, 0.28) }],
-          }}
-        >
-          <CanvasSurface
-            canvasRef={canvasRef}
-            onCanvasReady={paint}
-            width={w}
-            height={h}
-            ariaLabel={`PDF page ${pageIndex + 1}`}
-            style={{ layout: { width: px(w), height: px(h) } }}
-          />
-        </Box>
+        {page && <PdfPageThumb page={page} width={w} />}
         {doc.pages.length > 1 && (
           <Row gapPx={8} align="center">
             <Button
@@ -291,7 +257,7 @@ export function QuickPdfCanvas({
       </Stack>
       {doc.pages.length > 1 && (
         <ScrollView
-          style={{ layout: { width: px(78), height: px(320), flexShrink: 0 } }}
+          style={{ layout: { width: px(78), height: px(room.height), flexShrink: 0 } }}
           shadowSizePx={0}
         >
           <Stack gapPx={8} align="center" style={{ layout: { padding: insets(4) } }}>

@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { encodePng } from '../media/png.js';
 import { renderMarkupLayer } from './markup.js';
 import { presetById } from './presets.js';
-import type { PhotoEditState, RgbHistogram } from './types.js';
+import type { ImageTransform, PhotoEditState, RgbHistogram } from './types.js';
 
 const clamp = (v: number): number => (v <= 0 ? 0 : v >= 255 ? 255 : v);
 
@@ -19,43 +18,46 @@ function filmHash(x: number, y: number, seed: number): number {
   return h1 / 4294967295 + h2 / 4294967295 - 1;
 }
 
-function boxBlur3x3(
+/** One way of a blur: every pixel becomes the mean of those up to `radius` away on its line. */
+function blurLines(
+  src: Uint8ClampedArray,
+  out: Uint8ClampedArray,
+  lines: number,
+  length: number,
+  lineStep: number,
+  step: number,
+  radius: number,
+): void {
+  const size = radius * 2 + 1;
+  for (let line = 0; line < lines; line += 1) {
+    const start = line * lineStep;
+    const last = start + (length - 1) * step;
+    for (let ch = 0; ch < 3; ch += 1) {
+      let sum = (src[start + ch] ?? 0) * (radius + 1);
+      for (let i = 1; i <= radius; i += 1) sum += src[Math.min(last, start + i * step) + ch] ?? 0;
+      for (let i = 0; i < length; i += 1) {
+        const at = start + i * step;
+        out[at + ch] = sum / size;
+        const enters = src[Math.min(last, at + (radius + 1) * step) + ch] ?? 0;
+        const leaves = src[Math.max(start, at - radius * step) + ch] ?? 0;
+        sum += enters - leaves;
+      }
+    }
+  }
+}
+
+function boxBlur(
   src: Uint8ClampedArray,
   width: number,
   height: number,
   passes: number,
+  radius: number,
 ): Uint8ClampedArray<ArrayBuffer> {
-  let cur = new Uint8ClampedArray(src.length);
-  cur.set(src);
-  let next = new Uint8ClampedArray(src.length);
-  for (let p = 0; p < passes; p += 1) {
-    for (let y = 0; y < height; y += 1) {
-      const ym = Math.max(0, y - 1) * width;
-      const y0 = y * width;
-      const yp = Math.min(height - 1, y + 1) * width;
-      for (let x = 0; x < width; x += 1) {
-        const xm = Math.max(0, x - 1);
-        const xp = Math.min(width - 1, x + 1);
-        const dst = (y0 + x) * 4;
-        for (let ch = 0; ch < 3; ch += 1) {
-          const sum =
-            (cur[(ym + xm) * 4 + ch] ?? 0) +
-            (cur[(ym + x) * 4 + ch] ?? 0) +
-            (cur[(ym + xp) * 4 + ch] ?? 0) +
-            (cur[(y0 + xm) * 4 + ch] ?? 0) +
-            (cur[(y0 + x) * 4 + ch] ?? 0) +
-            (cur[(y0 + xp) * 4 + ch] ?? 0) +
-            (cur[(yp + xm) * 4 + ch] ?? 0) +
-            (cur[(yp + x) * 4 + ch] ?? 0) +
-            (cur[(yp + xp) * 4 + ch] ?? 0);
-          next[dst + ch] = Math.round(sum / 9);
-        }
-        next[dst + 3] = cur[dst + 3] ?? 255;
-      }
-    }
-    const swap = cur;
-    cur = next;
-    next = swap;
+  const cur = new Uint8ClampedArray(src);
+  const half = new Uint8ClampedArray(src);
+  for (let pass = 0; pass < passes; pass += 1) {
+    blurLines(cur, half, height, width, width * 4, 4, radius);
+    blurLines(half, cur, width, height, 4, width * 4, radius);
   }
   return cur;
 }
@@ -75,6 +77,8 @@ export function gradeImagePixels(
   height: number,
   edit: PhotoEditState,
   grainSeedOffset = 0,
+  /** How much larger these pixels are than those that the edit was made on. */
+  scale = 1,
 ): GradedResult {
   const preset = presetById(edit.preset);
   const strength = Math.max(0, Math.min(1, edit.presetIntensity));
@@ -95,8 +99,7 @@ export function gradeImagePixels(
 
   const expMul = Math.pow(2, exposure / 65);
   const brightAdd = brightness * 1.15;
-  const contrastFactor = (100 + contrast) / 100;
-  const contrastSlope = contrastFactor * contrastFactor;
+  const contrastSlope = Math.max(0, (100 + contrast) / 100);
   const satMul = Math.max(0, 1 + saturation / 100);
   const vibAmt = vibrance / 100;
   const warmR = warmth * 0.55;
@@ -112,7 +115,8 @@ export function gradeImagePixels(
   const sepiaAmt = (preset.sepia ?? 0) * strength;
 
   const grainAmt = Math.max(0, Math.min(100, edit.grain.amount));
-  const grainScale = Math.max(1, edit.grain.size);
+  const grainScale = Math.max(1, edit.grain.size * scale);
+  const radius = Math.max(1, Math.round(scale));
   const grainColored = edit.grain.colored;
   const grainSeed = (edit.grain.seed + grainSeedOffset) | 0;
 
@@ -121,9 +125,9 @@ export function gradeImagePixels(
 
   // Optional clarity (unsharp mask) or Gaussian-like soft blur before tonal grading
   if (adj.blur > 0.5) {
-    working = boxBlur3x3(working, width, height, Math.min(6, Math.ceil(adj.blur / 3)));
+    working = boxBlur(working, width, height, Math.min(6, Math.ceil(adj.blur / 3)), radius);
   } else if (adj.clarity > 2) {
-    const blurred = boxBlur3x3(working, width, height, 1);
+    const blurred = boxBlur(working, width, height, 1, radius);
     const amount = (adj.clarity / 100) * 1.15;
     for (let i = 0; i < working.length; i += 4) {
       working[i] = clamp((working[i] ?? 0) + ((working[i] ?? 0) - (blurred[i] ?? 0)) * amount);
@@ -153,14 +157,14 @@ export function gradeImagePixels(
       }
       mask[i + 3] = 255;
     }
-    haloMap = boxBlur3x3(mask, width, height, 2);
+    haloMap = boxBlur(mask, width, height, 2, radius);
   }
 
   const out = new Uint8ClampedArray(working.length);
-  const histR = new Uint16Array(64);
-  const histG = new Uint16Array(64);
-  const histB = new Uint16Array(64);
-  const histL = new Uint16Array(64);
+  const histR = new Uint32Array(64);
+  const histG = new Uint32Array(64);
+  const histB = new Uint32Array(64);
+  const histL = new Uint32Array(64);
   const halfW = width * 0.5;
   const halfH = height * 0.5;
   const invHalfW = halfW > 0 ? 1 / halfW : 0;
@@ -333,72 +337,91 @@ export interface DecodedBitmap {
   readonly width: number;
   readonly height: number;
   readonly pixels: Uint8ClampedArray;
+  /** The picture as large as it is, when it was read by the host. */
+  readonly whole?: {
+    readonly width: number;
+    readonly height: number;
+    readonly source: CanvasImageSource;
+  };
 }
 
-/** Transforms, crops, grades, and renders markup for final PNG export of an edited photograph. */
-export function bakeEditedPhotoPng(source: DecodedBitmap, edit: PhotoEditState): Uint8Array {
-  const { pixels } = gradeImagePixels(source.pixels, source.width, source.height, edit);
-  if (typeof document !== 'undefined') {
-    const base = document.createElement('canvas');
-    base.width = source.width;
-    base.height = source.height;
-    const bCtx = base.getContext('2d');
-    if (bCtx) {
-      const imgData = bCtx.createImageData(source.width, source.height);
-      imgData.data.set(pixels);
-      bCtx.putImageData(imgData, 0, 0);
+export interface BakedPhoto {
+  readonly width: number;
+  readonly height: number;
+  readonly pixels: Uint8Array;
+  /** Left out where there are no canvases. */
+  readonly canvas?: HTMLCanvasElement;
+}
 
-      const rot = edit.transform.rotation;
-      const swapped = rot === 90 || rot === 270;
-      const fullW = swapped ? source.height : source.width;
-      const fullH = swapped ? source.width : source.height;
+function newCanvas(width: number, height: number) {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  return context ? { canvas, context } : null;
+}
 
-      const transformed = document.createElement('canvas');
-      transformed.width = fullW;
-      transformed.height = fullH;
-      const tCtx = transformed.getContext('2d');
-      if (tCtx) {
-        tCtx.save();
-        tCtx.translate(fullW / 2, fullH / 2);
-        const totalRad = ((rot + edit.transform.straighten) * Math.PI) / 180;
-        tCtx.rotate(totalRad);
-        if (Math.abs(edit.transform.straighten) > 0.1) {
-          const rad = (Math.abs(edit.transform.straighten) * Math.PI) / 180;
-          const fillScale =
-            Math.cos(rad) +
-            Math.sin(rad) * Math.max(source.width / source.height, source.height / source.width);
-          tCtx.scale(fillScale, fillScale);
-        }
-        tCtx.scale(edit.transform.flipH ? -1 : 1, edit.transform.flipV ? -1 : 1);
-        tCtx.drawImage(base, -source.width / 2, -source.height / 2);
-        tCtx.restore();
+/** Turned pixels on a canvas of their own, before they are cut. */
+export function turnedPhoto(
+  { width, height }: { readonly width: number; readonly height: number },
+  source: Uint8ClampedArray | CanvasImageSource,
+  { rotation, flipH, flipV, straighten }: ImageTransform,
+): HTMLCanvasElement | null {
+  let from: CanvasImageSource;
+  if (source instanceof Uint8ClampedArray) {
+    const plain = newCanvas(width, height);
+    if (!plain) return null;
+    const data = plain.context.createImageData(width, height);
+    data.data.set(source);
+    plain.context.putImageData(data, 0, 0);
+    from = plain.canvas;
+  } else from = source;
+  const swapped = rotation === 90 || rotation === 270;
+  const wide = swapped ? height : width;
+  const high = swapped ? width : height;
+  const turned = newCanvas(wide, high);
+  if (!turned) return null;
+  const { canvas, context } = turned;
+  context.translate(wide / 2, high / 2);
+  // Straightened as it is seen, and large enough that no corner is empty.
+  context.rotate((straighten * Math.PI) / 180);
+  const lean = (Math.abs(straighten) * Math.PI) / 180;
+  const fill = Math.cos(lean) + Math.sin(lean) * Math.max(wide / high, high / wide);
+  context.scale(fill, fill);
+  context.rotate((rotation * Math.PI) / 180);
+  context.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+  context.drawImage(from, -width / 2, -height / 2, width, height);
+  return canvas;
+}
 
-        const crop = edit.transform.crop;
-        const sx = crop ? Math.round(crop.x * fullW) : 0;
-        const sy = crop ? Math.round(crop.y * fullH) : 0;
-        const sw = crop ? Math.max(16, Math.round(crop.width * fullW)) : fullW;
-        const sh = crop ? Math.max(16, Math.round(crop.height * fullH)) : fullH;
-
-        const outCanvas = document.createElement('canvas');
-        outCanvas.width = sw;
-        outCanvas.height = sh;
-        const oCtx = outCanvas.getContext('2d');
-        if (oCtx) {
-          oCtx.drawImage(transformed, sx, sy, sw, sh, 0, 0, sw, sh);
-          renderMarkupLayer(oCtx, edit.markup, sw, sh, { exporting: true });
-          const finalPixels = oCtx.getImageData(0, 0, sw, sh).data;
-          return encodePng(
-            new Uint8Array(finalPixels.buffer, finalPixels.byteOffset, finalPixels.byteLength),
-            sw,
-            sh,
-          );
-        }
-      }
+/** A photo with all that was done to it. `scale` is its size against what was worked on. */
+export function bakePhoto(source: DecodedBitmap, edit: PhotoEditState, scale = 1): BakedPhoto {
+  const { width, height } = source;
+  const { pixels } = gradeImagePixels(source.pixels, width, height, edit, 0, scale);
+  const turned = turnedPhoto(source, pixels, edit.transform);
+  if (turned) {
+    const {
+      x,
+      y,
+      width: w,
+      height: h,
+    } = edit.transform.crop ?? { x: 0, y: 0, width: 1, height: 1 };
+    const wide = Math.max(1, Math.round(w * turned.width));
+    const high = Math.max(1, Math.round(h * turned.height));
+    const out = newCanvas(wide, high);
+    if (out) {
+      const [left, top] = [Math.round(x * turned.width), Math.round(y * turned.height)];
+      out.context.drawImage(turned, left, top, wide, high, 0, 0, wide, high);
+      renderMarkupLayer(out.context, edit.markup, wide, high, { exporting: true });
+      const { data } = out.context.getImageData(0, 0, wide, high);
+      const plain = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      return { width: wide, height: high, pixels: plain, canvas: out.canvas };
     }
   }
-  return encodePng(
-    new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength),
-    source.width,
-    source.height,
-  );
+  return {
+    width,
+    height,
+    pixels: new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength),
+  };
 }

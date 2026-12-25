@@ -58,8 +58,7 @@ export class EditorTabs {
     const found = readKept(kept);
     const preferences = found?.preferences ?? DEFAULT_PREFERENCES;
     const drafts = (found?.drafts ?? []).map((draft) => this.make(draft));
-    // The page about the program itself is only for one who has never seen it.
-    const tabs = drafts.length > 0 ? drafts : [this.blank(preferences, found === null)];
+    const tabs = drafts.length > 0 ? drafts : [this.blank(preferences)];
     this.set({ preferences, recent: found?.recent ?? [], tabs, activeId: tabs.at(-1)?.id ?? '' });
   }
 
@@ -76,8 +75,8 @@ export class EditorTabs {
     return this.store.state().tabs.find((tab) => tab.id === id);
   }
 
-  private blank(preferences: EditorPreferences, first = false): EditorTab {
-    const tab = buildBlankOrTemplateTab(preferences, (id) => this.changed(id), { first });
+  private blank(preferences: EditorPreferences): EditorTab {
+    const tab = buildBlankOrTemplateTab(preferences, (id) => this.changed(id));
     this.saved.set(tab.id, tab.writer.state().draft.blocks);
     return tab;
   }

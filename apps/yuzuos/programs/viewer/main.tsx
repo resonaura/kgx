@@ -47,7 +47,10 @@ export default defineProgram({
     return {
       render: (window) => <ViewerApp window={window} session={session} />,
       open: take,
-      end: async () => stop(),
+      end: async () => {
+        stop();
+        await session.keep().catch(report);
+      },
     };
   },
 });

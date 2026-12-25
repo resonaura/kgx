@@ -57,7 +57,7 @@ export function HistogramView({
         presentCanvas(canvas);
         return;
       }
-      const drawChannel = (bins: Uint16Array, fill: string, stroke: string): void => {
+      const drawChannel = (bins: Uint32Array, fill: string, stroke: string): void => {
         ctx.beginPath();
         ctx.moveTo(0, HIST_H);
         for (let i = 0; i < 64; i += 1) {
@@ -206,8 +206,9 @@ export function FiltersAndGrainTab({
             step={0.02}
             value={photoEdit.presetIntensity}
             onChange={(presetIntensity) =>
-              session.updatePhotoEdit((prev) => ({ ...prev, presetIntensity }), false)
+              session.updatePhotoEdit((prev) => ({ ...prev, presetIntensity }), 'intensity')
             }
+            onChangeEnd={() => session.settle()}
           />
         )}
       </Stack>
@@ -238,7 +239,7 @@ export function FiltersAndGrainTab({
           max={100}
           step={1}
           value={photoEdit.grain.amount}
-          onChange={(amount) => session.setGrain({ amount }, false)}
+          onChange={(amount) => session.setGrain({ amount })}
           onChangeEnd={(amount) => session.setGrain({ amount }, true)}
         />
         <Slider
@@ -254,7 +255,8 @@ export function FiltersAndGrainTab({
           max={3}
           step={0.1}
           value={photoEdit.grain.size}
-          onChange={(size) => session.setGrain({ size }, false)}
+          onChange={(size) => session.setGrain({ size })}
+          onChangeEnd={() => session.settle()}
         />
         <Toggle
           label="Color dye grain"

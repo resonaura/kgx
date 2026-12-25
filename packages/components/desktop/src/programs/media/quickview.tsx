@@ -16,8 +16,8 @@ import {
   Box,
   Button,
   FolderIcon,
-  Image,
   KgxIcon,
+  KgxSpinner,
   Pressable,
   Row,
   ScrollView,
@@ -27,12 +27,10 @@ import {
   type FileEntry,
   type FileSystemAdapter,
 } from '@kgx/ui';
-import { parseClip, type CinemaClip } from './clips.js';
-import { QuickPdfCanvas, QuickVideoPlayer } from './quickview-media.js';
+import { previewOf, type Preview } from './preview.js';
+import { QuickViewBody } from './quickview-body.js';
 import { FileThumbnail } from './thumbnails.js';
-import { bytesToDataUrl, fileKindLabel, mediaKindOf, mimeOf, type MediaBridge } from './types.js';
-import { parsePdf } from '../viewer/pdf/parser.js';
-import type { PdfDocumentModel } from '../viewer/pdf/types.js';
+import { fileKindLabel, type MediaBridge } from './types.js';
 
 export interface QuickViewProps {
   readonly entry: FileEntry;
@@ -45,13 +43,7 @@ export interface QuickViewProps {
   readonly onOpen: (entry: FileEntry) => void;
 }
 
-type LoadedPreview =
-  | { readonly kind: 'folder' }
-  | { readonly kind: 'image'; readonly src: string }
-  | { readonly kind: 'video'; readonly clip: CinemaClip | null; readonly bytes: Uint8Array }
-  | { readonly kind: 'pdf'; readonly doc: PdfDocumentModel }
-  | { readonly kind: 'text'; readonly text: string }
-  | { readonly kind: 'other' };
+const BAR = 46;
 
 function formatBytes(size?: number): string {
   if (size === undefined || !Number.isFinite(size)) return '';
@@ -71,10 +63,18 @@ export function QuickView({
   onOpen,
 }: QuickViewProps): React.ReactElement {
   const { theme, viewport } = useKgxUi();
-  const [loaded, setLoaded] = React.useState<LoadedPreview | null>(null);
+  const [loaded, setLoaded] = React.useState<Preview | null>(null);
   const [pdfPage, setPdfPage] = React.useState(0);
   const [indexSheet, setIndexSheet] = React.useState(false);
   const [dims, setDims] = React.useState<{ width: number; height: number } | null>(null);
+  const [trouble, setTrouble] = React.useState('');
+  const [outer, setOuter] = React.useState({ width: 760, height: 520 });
+  // Around the picture are the edges of the panel and its bar.
+  const panel = {
+    width: Math.round(Math.min(920, outer.width - 40)),
+    height: Math.round(Math.min(720, outer.height - 40)),
+  };
+  const room = { width: panel.width - 24, height: panel.height - BAR - 24 };
   const rootRef = React.useRef<unknown>(null);
 
   React.useEffect(() => {
@@ -87,35 +87,26 @@ export function QuickView({
   React.useEffect(() => {
     setPdfPage(0);
     setDims(null);
+    setTrouble('');
     if (entry.type === 'directory') {
       setLoaded({ kind: 'folder' });
       return undefined;
     }
-    const kind = mediaKindOf(entry.name);
-    if (kind === 'other') {
-      setLoaded({ kind: 'other' });
-      return undefined;
-    }
     let alive = true;
     setLoaded(null);
-    void media
+    media
       .read(entry.id)
-      .then(async (bytes) => {
-        if (!alive) return;
-        if (kind === 'image') {
-          setLoaded({ kind: 'image', src: bytesToDataUrl(bytes, mimeOf(entry.name)) });
-        } else if (kind === 'video') {
-          setLoaded({ kind: 'video', clip: parseClip(bytes), bytes });
-        } else if (kind === 'pdf') {
-          const doc = await parsePdf(bytes);
-          if (alive) setLoaded({ kind: 'pdf', doc });
-        } else {
-          setLoaded({ kind: 'text', text: new TextDecoder().decode(bytes) });
-        }
-      })
-      .catch(() => {
-        if (alive) setLoaded({ kind: 'other' });
-      });
+      .then((bytes) => previewOf(entry.name, bytes))
+      .then(
+        (preview) => {
+          if (alive) setLoaded(preview);
+        },
+        (error: unknown) => {
+          if (!alive) return;
+          setTrouble(error instanceof Error ? error.message : String(error));
+          setLoaded({ kind: 'other' });
+        },
+      );
     return () => {
       alive = false;
     };
@@ -175,6 +166,7 @@ export function QuickView({
       dataKind="quick-view"
       tabIndex={0}
       onBackdropPress={onClose}
+      onLayout={setOuter}
       onKeyDown={(event) => {
         if (event.key === ' ' || event.key === 'Escape') {
           event.preventDefault();
@@ -215,10 +207,9 @@ export function QuickView({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: insets(20),
           zIndex: 60,
         },
-        material: new SolidMaterial(rgba(8, 10, 16, 0.42)),
+        material: new SolidMaterial(transparentColor),
       }}
     >
       <Box
@@ -233,10 +224,8 @@ export function QuickView({
           layout: {
             display: 'flex',
             direction: 'column',
-            width: pct(92),
-            maxWidth: px(680),
-            height: pct(90),
-            maxHeight: px(460),
+            width: px(panel.width),
+            height: px(panel.height),
             overflow: 'hidden',
           },
           corners: corners(16, 'round'),
@@ -249,7 +238,7 @@ export function QuickView({
           gapPx={8}
           align="center"
           style={{
-            layout: { height: px(46), padding: insets(0, 12), flexShrink: 0 },
+            layout: { height: px(BAR), padding: insets(0, 12), flexShrink: 0 },
             border: {
               width: 0,
               style: 'solid',
@@ -348,9 +337,10 @@ export function QuickView({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: insets(16),
+              padding: insets(12),
               overflow: 'hidden',
             },
+            material: new SolidMaterial(colorToken('surfaceElevated', 0.85)),
           }}
         >
           {indexSheet ? (
@@ -394,71 +384,18 @@ export function QuickView({
                 ))}
               </Row>
             </ScrollView>
-          ) : !loaded ? (
-            <Text size={12} tone="secondary">
-              Loading preview…
-            </Text>
-          ) : loaded.kind === 'image' ? (
-            <Box
-              key={entry.id}
-              motion={{
-                initial: { opacity: 0.3, scale: 0.96 },
-                animate: { opacity: 1, scale: 1 },
-                durationMs: 170,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              style={{
-                layout: { width: pct(100), height: pct(100), overflow: 'hidden' },
-                corners: corners(8, 'round'),
-              }}
-            >
-              <Image
-                src={loaded.src}
-                alt={entry.name}
-                objectFit="contain"
-                onLoad={setDims}
-                style={{ layout: { width: pct(100), height: pct(100) } }}
-              />
-            </Box>
-          ) : loaded.kind === 'video' ? (
-            <QuickVideoPlayer clip={loaded.clip} bytes={loaded.bytes} name={entry.name} />
-          ) : loaded.kind === 'pdf' ? (
-            <QuickPdfCanvas doc={loaded.doc} pageIndex={pdfPage} onPageChange={setPdfPage} />
-          ) : loaded.kind === 'text' ? (
-            <ScrollView style={{ layout: { width: pct(100), height: pct(100) } }}>
-              <Box
-                style={{
-                  layout: { padding: insets(16, 20) },
-                  corners: corners(10, 'round'),
-                  material: new SolidMaterial(colorToken('surface')),
-                  border: { width: 1, style: 'solid', color: colorToken('separator') },
-                }}
-              >
-                <Text size={12} mono style={{ typography: { lineHeight: 1.55 } }}>
-                  {loaded.text}
-                </Text>
-              </Box>
-            </ScrollView>
-          ) : loaded.kind === 'folder' ? (
-            <Stack align="center" gapPx={10}>
-              <FolderIcon size={110} filled />
-              <Text size={16} weight={600}>
-                {entry.name}
-              </Text>
-              <Text size={12} tone="secondary">
-                {meta}
-              </Text>
-            </Stack>
+          ) : loaded ? (
+            <QuickViewBody
+              entry={entry}
+              loaded={loaded}
+              meta={trouble || meta || 'There is no preview of this file.'}
+              room={room}
+              pdfPage={pdfPage}
+              onPdfPage={setPdfPage}
+              onSize={setDims}
+            />
           ) : (
-            <Stack align="center" gapPx={8}>
-              <KgxIcon name="file" size={64} color={colorToken('textSecondary')} />
-              <Text size={14} weight={600}>
-                {entry.name}
-              </Text>
-              <Text size={12} tone="secondary">
-                {meta || 'No quick preview available'}
-              </Text>
-            </Stack>
+            <KgxSpinner size={20} />
           )}
         </Box>
       </Box>

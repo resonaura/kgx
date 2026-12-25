@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { PdfDict, PdfValue } from './objects.js';
+
 export interface MarkupPoint {
   readonly x: number;
   readonly y: number;
@@ -70,11 +72,25 @@ export type MarkupItem =
       readonly strokes: readonly (readonly MarkupPoint[])[];
     });
 
-export interface PdfEmbeddedImage {
-  readonly width: number;
-  readonly height: number;
-  readonly data: Uint8Array;
-  readonly format: 'jpeg' | 'rgb' | 'gray';
+/** Where a page of an opened file comes from. Saving copies its objects as they were. */
+export interface PdfPageSource {
+  readonly file: PdfFile;
+  /** Its place in the file that `file.paper()` returns. */
+  readonly index: number;
+  /** The number of its object, by which links inside the document find it. */
+  readonly ref: number | undefined;
+  /** Its dictionary with everything it inherits, without markup that Viewer had drawn into it. */
+  readonly dict: PdfDict;
+}
+
+export interface PdfFile {
+  readonly objects: ReadonlyMap<number, PdfValue>;
+  readonly catalog: PdfDict;
+  readonly info: PdfDict;
+  /** Protected files can be read, but their objects cannot be copied. */
+  readonly encrypted: boolean;
+  /** The bytes to draw pages from: without the markup, which is drawn over them. */
+  readonly paper: () => Uint8Array;
 }
 
 export type PageRotation = 0 | 90 | 180 | 270;
@@ -88,7 +104,9 @@ export interface PdfPageModel {
   readonly rotation: PageRotation;
   /** Uncompressed PDF content stream operators. */
   readonly stream: string;
-  readonly images?: Readonly<Record<string, PdfEmbeddedImage>>;
+  /** The lower left corner of the visible part, when it is not 0, 0. */
+  readonly origin?: MarkupPoint;
+  readonly source?: PdfPageSource;
   readonly markup: readonly MarkupItem[];
 }
 
@@ -97,6 +115,8 @@ export interface PdfDocumentModel {
   readonly author: string;
   readonly subject: string;
   readonly pages: readonly PdfPageModel[];
+  /** The file it was read from. */
+  readonly file?: PdfFile;
 }
 
 /** Bounding box of a rendered text span in page points (top-left origin, pre-scale). */

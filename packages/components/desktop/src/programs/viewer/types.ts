@@ -27,11 +27,11 @@ export type FilterPresetId =
   | 'dramatic'
   | 'noir'
   | 'silver'
-  | 'portra'
-  | 'velvia'
+  | 'portrait'
+  | 'slide'
   | 'cine-teal'
   | 'matte-fade'
-  | 'polaroid'
+  | 'instant'
   | 'sepia';
 
 export interface ColorAdjustments {
@@ -88,10 +88,10 @@ export interface PhotoEditState {
 }
 
 export interface RgbHistogram {
-  readonly r: Uint16Array;
-  readonly g: Uint16Array;
-  readonly b: Uint16Array;
-  readonly luma: Uint16Array;
+  readonly r: Uint32Array;
+  readonly g: Uint32Array;
+  readonly b: Uint32Array;
+  readonly luma: Uint32Array;
   readonly peak: number;
 }
 

@@ -108,9 +108,10 @@ function AdjustTab({
           onChange={(straighten) =>
             session.updatePhotoEdit(
               (prev) => ({ ...prev, transform: { ...prev.transform, straighten } }),
-              false,
+              'straighten',
             )
           }
+          onChangeEnd={() => session.settle()}
         />
         <Row wrap gapPx={6}>
           <Button size="sm" variant="secondary" onClick={() => session.rotate(-90)}>
@@ -131,9 +132,7 @@ function AdjustTab({
             size="sm"
             variant={cropping ? 'primary' : 'secondary'}
             fullWidth
-            onClick={() =>
-              session.set({ cropping: !cropping, markupOpen: false, comparing: false })
-            }
+            onClick={() => session.crop(!cropping)}
           >
             {cropping ? 'Cancel Crop' : 'Crop Image'}
           </Button>
@@ -160,7 +159,12 @@ function InfoTab({
     ['Kind', fileKindLabel(state.name)],
     ['Size', state.size >= 1024 ? `${(state.size / 1024).toFixed(1)} KB` : `${state.size} B`],
     ...(state.bitmap
-      ? [['Dimensions', `${state.bitmap.width} × ${state.bitmap.height} px`] as const]
+      ? [
+          [
+            'Dimensions',
+            `${(state.bitmap.whole ?? state.bitmap).width} × ${(state.bitmap.whole ?? state.bitmap).height} px`,
+          ] as const,
+        ]
       : []),
     ...(state.clip
       ? [
@@ -307,6 +311,7 @@ export function ViewerInspector({
         }}
       >
         <SegmentedControl<InspectorTab>
+          even
           size="sm"
           aria-label="Inspector sections"
           items={tabs}

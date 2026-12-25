@@ -128,26 +128,3 @@ export const TEMPLATES: readonly DocumentTemplate[] = [
       ),
   },
 ];
-
-/** Default initial document when Editor opens fresh with no files passed. */
-export function initialRichBlocks(): readonly Block[] {
-  return [
-    textBlock('title', 'Untitled'),
-    textBlock('body', [
-      { text: 'Start writing a ', marks: {} },
-      { text: 'rich document', marks: { bold: true } },
-      { text: ', open ', marks: {} },
-      { text: '.rtf', marks: { code: true } },
-      { text: ' / ', marks: {} },
-      { text: '.docx', marks: { code: true } },
-      { text: ' / ', marks: {} },
-      { text: '.doc', marks: { code: true } },
-      { text: ' / ', marks: {} },
-      { text: '.odt', marks: { code: true } },
-      { text: ', or press ', marks: {} },
-      { text: '⇧⌘T', marks: { bold: true } },
-      { text: ' for Plain & Code mode with automatic language detection.', marks: {} },
-    ]),
-    textBlock('body'),
-  ];
-}

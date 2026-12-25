@@ -418,7 +418,10 @@ export function FilesApp({
             look({ ...looked, entry });
             managers.current.get(active)?.choose([entry.id]);
           }}
-          onClose={() => look(null)}
+          onClose={() => {
+            look(null);
+            managers.current.get(active)?.focus();
+          }}
           onOpen={(entry) => {
             look(null);
             if (entry.type === 'directory') go(entry.id);

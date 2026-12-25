@@ -267,28 +267,22 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
 
       {(
         [
-          ['left', 'Align Left', 'L'],
-          ['center', 'Align Center', 'C'],
-          ['right', 'Align Right', 'R'],
+          ['left', 'Align Left', 'align-left'],
+          ['center', 'Align Center', 'align-center'],
+          ['right', 'Align Right', 'align-right'],
         ] as readonly (readonly [Alignment, string, string])[]
-      ).map(([id, label, short]) => (
+      ).map(([id, label, icon]) => (
         <FormatButton
           key={id}
           label={label}
           active={curAlign === id}
           onClick={() => session.act((d) => align(d, id))}
         >
-          <Text
-            size={11}
-            weight={600}
-            style={{
-              typography: {
-                color: colorToken(curAlign === id ? 'accentForeground' : 'textSecondary'),
-              },
-            }}
-          >
-            {short}
-          </Text>
+          <KgxIcon
+            name={icon}
+            size={14}
+            color={colorToken(curAlign === id ? 'accentForeground' : 'textPrimary')}
+          />
         </FormatButton>
       ))}
 

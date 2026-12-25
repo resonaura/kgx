@@ -16,7 +16,6 @@ import {
   type KgxIconProps,
   type MenuEntry,
 } from '@kgx/ui';
-import { invalidateThumbnails } from '../media/thumbnails.js';
 import type { ViewerSession, ViewerState } from './session.js';
 
 export const HEADER = 52;
@@ -97,10 +96,8 @@ function ExportMenu({
     {
       label: 'Save to Files',
       shortcut: '⌘S',
-      disabled: !state.dirty && state.kind !== 'image' && state.kind !== 'pdf',
-      onSelect: () => {
-        void session.save().then(() => invalidateThumbnails(state.activeId ?? undefined));
-      },
+      disabled: !state.dirty,
+      onSelect: () => void session.save(),
     },
     { label: 'Export to Computer…', onSelect: () => void session.exportDocument() },
     'separator',
@@ -142,7 +139,7 @@ export function handleViewerKeys(
     return true;
   }
   if (mod && key === 's') {
-    void session.save().then(() => invalidateThumbnails(state.activeId ?? undefined));
+    void session.save();
     return true;
   }
   if (mod && key === 'o') {
@@ -214,19 +211,24 @@ export function ViewerToolbar({
   session,
   state,
   buttons,
+  width,
 }: {
   readonly session: ViewerSession;
   readonly state: ViewerState;
   readonly buttons: React.ReactNode;
+  /** The room it has. What does not fit is in the menus. */
+  readonly width: number;
 }): React.ReactElement {
   const isImage = state.kind === 'image';
   const isPdf = state.kind === 'pdf';
   const isVideo = state.kind === 'video';
+  const zoomFits = !isVideo && width >= 560;
+  const historyFits = !isVideo && width >= 660;
   const subtitle =
     isPdf && state.pdf
       ? `Page ${state.pageIndex + 1} of ${state.pdf.pages.length}`
       : isImage && state.bitmap
-        ? `${state.bitmap.width}×${state.bitmap.height}${state.zoom === 0 ? ' · Fit' : ` · ${Math.round(state.zoom * 100)}%`}`
+        ? `${(state.bitmap.whole ?? state.bitmap).width}×${(state.bitmap.whole ?? state.bitmap).height}${state.zoom === 0 ? ' · Fit' : ` · ${Math.round(state.zoom * 100)}%`}`
         : isVideo
           ? state.clip
             ? `${state.clip.width}×${state.clip.height}`
@@ -292,32 +294,36 @@ export function ViewerToolbar({
         )}
       </Box>
 
-      <ViewerPill>
-        <ViewerTool label="Zoom Out" icon="minus" onPress={() => session.stepZoom(-1)} />
-        <Pressable
-          ariaLabel="Toggle Fit and Actual Size"
-          onActivate={() => session.stepZoom(state.zoom === 0 ? 0 : 'fit')}
-          style={{
-            layout: {
-              padding: insets(0, 6),
-              height: px(28),
-              display: 'flex',
-              alignItems: 'center',
-            },
-            corners: corners(10, 'round'),
-            material: new SolidMaterial(transparentColor),
-          }}
-        >
-          <Text size={11} weight={600} mono>
-            {state.zoom === 0 ? 'Fit' : `${Math.round(state.zoom * 100)}%`}
-          </Text>
-        </Pressable>
-        <ViewerTool label="Zoom In" icon="plus" onPress={() => session.stepZoom(1)} />
-      </ViewerPill>
+      {zoomFits && (
+        <ViewerPill>
+          <ViewerTool label="Zoom Out" icon="minus" onPress={() => session.stepZoom(-1)} />
+          <Pressable
+            ariaLabel="Toggle Fit and Actual Size"
+            onActivate={() => session.stepZoom(state.zoom === 0 ? 0 : 'fit')}
+            style={{
+              layout: {
+                padding: insets(0, 6),
+                height: px(28),
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: px(44),
+              },
+              corners: corners(10, 'round'),
+              material: new SolidMaterial(transparentColor),
+            }}
+          >
+            <Text size={11} weight={600} mono>
+              {state.zoom === 0 ? 'Fit' : `${Math.round(state.zoom * 100)}%`}
+            </Text>
+          </Pressable>
+          <ViewerTool label="Zoom In" icon="plus" onPress={() => session.stepZoom(1)} />
+        </ViewerPill>
+      )}
 
       {(isImage || isPdf) && (
         <ViewerPill>
-          <ViewerTool label="Rotate Left" icon="refresh" onPress={() => session.rotate(-90)} />
+          <ViewerTool label="Rotate Left" icon="rotate-left" onPress={() => session.rotate(-90)} />
           {isImage && (
             <ViewerTool
               label="Compare Original"
@@ -333,7 +339,7 @@ export function ViewerToolbar({
               label="Filters & Film Grain"
               icon="sparkles"
               on={state.inspector && state.inspectorTab === 'filters'}
-              onPress={() => session.set({ inspector: true, inspectorTab: 'filters' })}
+              onPress={() => session.toggleInspector('filters')}
             />
           )}
           {isImage && (
@@ -341,7 +347,7 @@ export function ViewerToolbar({
               label="Adjust Color"
               icon="sliders"
               on={state.inspector && state.inspectorTab === 'adjust'}
-              onPress={() => session.set({ inspector: true, inspectorTab: 'adjust' })}
+              onPress={() => session.toggleInspector('adjust')}
             />
           )}
           {isPdf && (
@@ -374,34 +380,34 @@ export function ViewerToolbar({
             label="Film Grade & Grain"
             icon="sparkles"
             on={state.inspector && state.inspectorTab === 'filters'}
-            onPress={() => session.set({ inspector: !state.inspector, inspectorTab: 'filters' })}
+            onPress={() => session.toggleInspector('filters')}
+          />
+        </ViewerPill>
+      )}
+
+      {historyFits && (
+        <ViewerPill>
+          <ViewerTool
+            label="Undo"
+            icon="undo"
+            disabled={!state.canUndo}
+            onPress={() => session.undo()}
+          />
+          <ViewerTool
+            label="Redo"
+            icon="redo"
+            disabled={!state.canRedo}
+            onPress={() => session.redo()}
           />
         </ViewerPill>
       )}
 
       <ViewerPill>
         <ViewerTool
-          label="Undo"
-          icon="arrow-left"
-          disabled={!state.canUndo}
-          onPress={() => session.undo()}
-        />
-        <ViewerTool
-          label="Redo"
-          icon="arrow-right"
-          disabled={!state.canRedo}
-          onPress={() => session.redo()}
-        />
-      </ViewerPill>
-
-      <ViewerPill>
-        <ViewerTool
           label="Save"
-          icon="download"
+          icon="save"
           disabled={!state.dirty}
-          onPress={() =>
-            void session.save().then(() => invalidateThumbnails(state.activeId ?? undefined))
-          }
+          onPress={() => void session.save()}
         />
         <ExportMenu session={session} state={state} />
         <ViewerTool

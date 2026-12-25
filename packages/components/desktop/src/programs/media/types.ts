@@ -5,7 +5,8 @@ export type MediaKind = 'image' | 'video' | 'pdf' | 'text' | 'other';
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i;
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)$/i;
 const PDF_EXT = /\.pdf$/i;
-const TEXT_EXT = /\.(txt|md|markdown|json|ts|tsx|js|jsx|css|html|xml|yml|yaml|rs|toml|sh|log)$/i;
+const TEXT_EXT =
+  /\.(txt|text|log|md|markdown|mdx|jsonc?|[cm]?[tj]s|[tj]sx|css|s[ac]ss|less|html?|xml|ya?ml|toml|ini|conf|cfg|env|rs|go|py|rb|php|c|h|cc|cpp|hpp|cs|java|kts?|swift|lua|zig|sql|sh|bash|zsh|fish|wgsl|glsl|diff|patch|csv|tsv|desktop|service)$/i;
 
 export function mediaKindOf(name: string): MediaKind {
   if (IMAGE_EXT.test(name)) return 'image';
@@ -45,6 +46,9 @@ export function fileKindLabel(name: string): string {
   if (lower.endsWith('.pdf')) return 'PDF document';
   if (lower.endsWith('.md') || lower.endsWith('.markdown')) return 'Markdown document';
   if (lower.endsWith('.json')) return 'JSON file';
+  if (lower.endsWith('.rtf')) return 'Rich text document';
+  if (/\.docx?$/.test(lower)) return 'Word document';
+  if (lower.endsWith('.odt')) return 'OpenDocument text';
   if (TEXT_EXT.test(lower)) return 'Text document';
   return 'Document';
 }
@@ -110,6 +114,25 @@ export function asCanvasLike(value: unknown): CanvasLike | null {
   if (!('width' in value) || !('height' in value)) return null;
   return value as CanvasLike;
 }
+
+/** Makes a canvas as sharp as the screen. What is drawn is measured in `width` and `height`. */
+export function sharpContext(
+  canvas: CanvasLike,
+  width: number,
+  height: number,
+): CanvasRenderingContext2D | null {
+  const ratio = pixelRatio();
+  const wide = Math.max(1, Math.round(width * ratio));
+  const high = Math.max(1, Math.round(height * ratio));
+  if (canvas.width !== wide) canvas.width = wide;
+  if (canvas.height !== high) canvas.height = high;
+  const context = canvas.getContext('2d');
+  context?.setTransform(wide / width, 0, 0, high / height, 0, 0);
+  return context;
+}
+
+export const pixelRatio = (): number =>
+  Math.max(1, Math.min(2, Number(Reflect.get(globalThis, 'devicePixelRatio')) || 1));
 
 export interface MediaEntry {
   readonly id: string;

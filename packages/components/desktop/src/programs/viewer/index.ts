@@ -13,7 +13,7 @@ export {
   isPhotoEdited,
   presetById,
 } from './presets.js';
-export { bakeEditedPhotoPng, gradeImagePixels, type DecodedBitmap } from './image-ops.js';
+export { bakePhoto, gradeImagePixels, type DecodedBitmap } from './image-ops.js';
 export { hitTestMarkup, markupBoundsOf, moveMarkupItem, renderMarkupLayer } from './markup.js';
 export { extractPdfPageText, renderPdfPageContent } from './pdf/content.js';
 export { parsePdf } from './pdf/parser.js';

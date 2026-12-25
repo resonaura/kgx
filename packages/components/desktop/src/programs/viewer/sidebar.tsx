@@ -11,8 +11,10 @@ import {
   SolidMaterial,
   transparentColor,
 } from '@kgx/ir';
-import { Box, KgxIcon, Pressable, Row, ScrollView, Stack, Text } from '@kgx/ui';
+import { Box, KgxIcon, Pressable, Row, Stack, Text } from '@kgx/ui';
+import { Strip } from '../media/strip.js';
 import { FileThumbnail, PdfPageThumb } from '../media/thumbnails.js';
+import { effectivePageSize, type PdfPageModel } from './pdf/types.js';
 import type { ViewerSession, ViewerState } from './session.js';
 
 function MiniButton({
@@ -53,6 +55,9 @@ function MiniButton({
   );
 }
 
+/** The height of a picture with its name in the sidebar. */
+const ITEM = 152;
+
 /** Left Liquid Glass sidebar showing live PDF page thumbnails or folder filmstrip + quick folders. */
 export function ViewerSidebar({
   session,
@@ -63,6 +68,17 @@ export function ViewerSidebar({
 }): React.ReactElement {
   const folders = session.currentBridge.folders?.() ?? [];
   const isPdf = state.kind === 'pdf' && state.pdf !== null;
+  const pages = state.pdf?.pages;
+  const pageHeights = React.useMemo(
+    () =>
+      (pages ?? []).map((page) => {
+        const { width, height } = effectivePageSize(page);
+        return Math.round((height * 118) / width) + 50;
+      }),
+    [pages],
+  );
+  const { length } = state.siblings;
+  const itemHeights = React.useMemo(() => Array.from({ length }, () => ITEM), [length]);
 
   return (
     <Stack gapPx={0} style={{ layout: { width: pct(100), height: pct(100), minHeight: px(0) } }}>
@@ -145,13 +161,14 @@ export function ViewerSidebar({
               onPress={() => session.insertBlankPage()}
             />
           </Row>
-          <ScrollView style={{ layout: { flexGrow: 1, minHeight: px(0) } }} shadowSizePx={0}>
-            <Stack gapPx={12} align="center" style={{ layout: { padding: insets(8, 12, 16, 12) } }}>
-              {state.pdf.pages.map((page, index) => {
-                const active = index === state.pageIndex;
-                return (
+          <Strip heights={pageHeights} shown={state.pageIndex}>
+            {(index) => {
+              const page = state.pdf?.pages[index];
+              if (!page) return null;
+              const active = index === state.pageIndex;
+              return (
+                <Box style={{ layout: { padding: insets(0, 12), position: 'relative' } }}>
                   <Pressable
-                    key={page.id}
                     ariaLabel={`Page ${index + 1}`}
                     ariaPressed={active}
                     onActivate={() => session.goPage(index)}
@@ -184,34 +201,39 @@ export function ViewerSidebar({
                       >
                         {index + 1}
                       </Text>
-                      {active && (
-                        <Row gapPx={3}>
-                          <MiniButton
-                            label="Move page up"
-                            icon="arrow-up"
-                            disabled={index === 0}
-                            onPress={() => session.movePdfPage(index, -1)}
-                          />
-                          <MiniButton
-                            label="Move page down"
-                            icon="arrow-down"
-                            disabled={index === (state.pdf?.pages.length ?? 1) - 1}
-                            onPress={() => session.movePdfPage(index, 1)}
-                          />
-                          <MiniButton
-                            label="Delete page"
-                            icon="trash"
-                            disabled={(state.pdf?.pages.length ?? 0) <= 1}
-                            onPress={() => session.deletePdfPage(index)}
-                          />
-                        </Row>
-                      )}
                     </Row>
                   </Pressable>
-                );
-              })}
-            </Stack>
-          </ScrollView>
+                  {active && (
+                    <Row
+                      gapPx={3}
+                      style={{
+                        layout: { position: 'absolute', inset: { right: px(24), bottom: px(5) } },
+                      }}
+                    >
+                      <MiniButton
+                        label="Move page up"
+                        icon="arrow-up"
+                        disabled={index === 0}
+                        onPress={() => session.movePdfPage(index, -1)}
+                      />
+                      <MiniButton
+                        label="Move page down"
+                        icon="arrow-down"
+                        disabled={index === (state.pdf?.pages.length ?? 1) - 1}
+                        onPress={() => session.movePdfPage(index, 1)}
+                      />
+                      <MiniButton
+                        label="Delete page"
+                        icon="trash"
+                        disabled={(state.pdf?.pages.length ?? 0) <= 1}
+                        onPress={() => session.deletePdfPage(index)}
+                      />
+                    </Row>
+                  )}
+                </Box>
+              );
+            }}
+          </Strip>
         </Stack>
       ) : (
         <Stack gapPx={0} style={{ layout: { flexGrow: 1, minHeight: px(0) } }}>
@@ -224,13 +246,17 @@ export function ViewerSidebar({
               ITEMS ({state.siblings.length})
             </Text>
           </Row>
-          <ScrollView style={{ layout: { flexGrow: 1, minHeight: px(0) } }} shadowSizePx={0}>
-            <Stack gapPx={8} align="center" style={{ layout: { padding: insets(6, 10, 16, 10) } }}>
-              {state.siblings.map((entry) => {
-                const active = entry.id === state.activeId;
-                return (
+          <Strip
+            heights={itemHeights}
+            shown={state.siblings.findIndex((entry) => entry.id === state.activeId)}
+          >
+            {(index) => {
+              const entry = state.siblings[index];
+              if (!entry) return null;
+              const active = entry.id === state.activeId;
+              return (
+                <Box style={{ layout: { padding: insets(0, 10) } }}>
                   <Pressable
-                    key={entry.id}
                     ariaLabel={entry.name}
                     ariaPressed={active}
                     onActivate={() => void session.openEntry(entry, state.siblings)}
@@ -239,6 +265,8 @@ export function ViewerSidebar({
                         display: 'flex',
                         direction: 'column',
                         alignItems: 'center',
+                        justifyContent: 'center',
+                        height: px(ITEM - 8),
                         gap: px(5),
                         padding: insets(6),
                         width: pct(100),
@@ -273,15 +301,23 @@ export function ViewerSidebar({
                       {entry.name}
                     </Text>
                   </Pressable>
-                );
-              })}
-            </Stack>
-          </ScrollView>
+                </Box>
+              );
+            }}
+          </Strip>
         </Stack>
       )}
     </Stack>
   );
 }
+
+const TILE = { width: 172, height: 216 } as const;
+const GAP = 18;
+/** Every page has the same room, whichever way it lies. */
+const sheetWidth = (page: PdfPageModel): number => {
+  const { width, height } = effectivePageSize(page);
+  return Math.round(Math.min(148, (164 * width) / height));
+};
 
 /** All the PDF pages or folder media items. */
 export function ContactSheet({
@@ -291,100 +327,116 @@ export function ContactSheet({
   readonly session: ViewerSession;
   readonly state: ViewerState;
 }): React.ReactElement {
-  const isPdf = state.kind === 'pdf' && state.pdf !== null;
-  return (
-    <ScrollView
-      ariaLabel="Contact Sheet"
-      style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
-    >
-      <Row
-        wrap
-        gapPx={18}
-        align="start"
-        style={{ layout: { padding: insets(24), width: pct(100) } }}
+  const [width, setWidth] = React.useState(640);
+  const pages = state.kind === 'pdf' ? state.pdf?.pages : undefined;
+  const count = pages?.length ?? state.siblings.length;
+  const across = Math.max(1, Math.floor((width - GAP) / (TILE.width + GAP)));
+  const heights = React.useMemo(
+    () => Array.from({ length: Math.ceil(count / across) }, () => TILE.height + GAP),
+    [count, across],
+  );
+  const tile = (index: number): React.ReactNode => {
+    const page = pages?.[index];
+    if (page) {
+      const active = index === state.pageIndex;
+      return (
+        <Pressable
+          ariaLabel={`Open Page ${index + 1}`}
+          onActivate={() => session.goPage(index)}
+          style={{
+            layout: {
+              display: 'flex',
+              direction: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: px(8),
+              width: px(TILE.width),
+              height: px(TILE.height),
+              padding: insets(10),
+            },
+            corners: corners(12, 'round'),
+            material: new SolidMaterial(
+              active ? colorToken('selectionHighlight') : rgba(255, 255, 255, 0.04),
+            ),
+            border: {
+              width: active ? 2 : 1,
+              style: 'solid',
+              color: active ? colorToken('accent') : colorToken('separator'),
+            },
+          }}
+        >
+          <PdfPageThumb page={page} width={sheetWidth(page)} />
+          <Text size={12} weight={600}>
+            Page {index + 1}
+          </Text>
+        </Pressable>
+      );
+    }
+    const entry = pages ? undefined : state.siblings[index];
+    if (!entry) return null;
+    const active = entry.id === state.activeId;
+    return (
+      <Pressable
+        ariaLabel={`Open ${entry.name}`}
+        onActivate={() => {
+          session.set({ contactSheet: false });
+          void session.openEntry(entry, state.siblings);
+        }}
+        style={{
+          layout: {
+            display: 'flex',
+            direction: 'column',
+            alignItems: 'center',
+            gap: px(8),
+            padding: insets(10),
+            justifyContent: 'center',
+            width: px(TILE.width),
+            height: px(TILE.height),
+          },
+          corners: corners(12, 'round'),
+          material: new SolidMaterial(
+            active ? colorToken('selectionHighlight') : rgba(255, 255, 255, 0.04),
+          ),
+          border: {
+            width: active ? 2 : 1,
+            style: 'solid',
+            color: active ? colorToken('accent') : colorToken('separator'),
+          },
+        }}
       >
-        {isPdf && state.pdf
-          ? state.pdf.pages.map((page, index) => {
-              const active = index === state.pageIndex;
-              return (
-                <Pressable
-                  key={page.id}
-                  ariaLabel={`Open Page ${index + 1}`}
-                  onActivate={() => session.goPage(index)}
-                  style={{
-                    layout: {
-                      display: 'flex',
-                      direction: 'column',
-                      alignItems: 'center',
-                      gap: px(8),
-                      padding: insets(10),
-                    },
-                    corners: corners(12, 'round'),
-                    material: new SolidMaterial(
-                      active ? colorToken('selectionHighlight') : rgba(255, 255, 255, 0.04),
-                    ),
-                    border: {
-                      width: active ? 2 : 1,
-                      style: 'solid',
-                      color: active ? colorToken('accent') : colorToken('separator'),
-                    },
-                  }}
-                >
-                  <PdfPageThumb page={page} width={156} />
-                  <Text size={12} weight={600}>
-                    Page {index + 1}
-                  </Text>
-                </Pressable>
-              );
-            })
-          : state.siblings.map((entry) => {
-              const active = entry.id === state.activeId;
-              return (
-                <Pressable
-                  key={entry.id}
-                  ariaLabel={`Open ${entry.name}`}
-                  onActivate={() => {
-                    session.set({ contactSheet: false });
-                    void session.openEntry(entry, state.siblings);
-                  }}
-                  style={{
-                    layout: {
-                      display: 'flex',
-                      direction: 'column',
-                      alignItems: 'center',
-                      gap: px(8),
-                      padding: insets(10),
-                      width: px(164),
-                    },
-                    corners: corners(12, 'round'),
-                    material: new SolidMaterial(
-                      active ? colorToken('selectionHighlight') : rgba(255, 255, 255, 0.04),
-                    ),
-                    border: {
-                      width: active ? 2 : 1,
-                      style: 'solid',
-                      color: active ? colorToken('accent') : colorToken('separator'),
-                    },
-                  }}
-                >
-                  <FileThumbnail
-                    id={entry.id}
-                    name={entry.name}
-                    bridge={session.currentBridge}
-                    size={136}
-                    revision={active ? state.revision : 0}
-                  />
-                  <Text
-                    size={12}
-                    weight={500}
-                    style={{ layout: { maxWidth: px(144) }, typography: { truncate: true } }}
-                  >
-                    {entry.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-      </Row>
-    </ScrollView>
+        <FileThumbnail
+          id={entry.id}
+          name={entry.name}
+          bridge={session.currentBridge}
+          size={136}
+          revision={active ? state.revision : 0}
+        />
+        <Text
+          size={12}
+          weight={500}
+          style={{ layout: { maxWidth: px(144) }, typography: { truncate: true } }}
+        >
+          {entry.name}
+        </Text>
+      </Pressable>
+    );
+  };
+  return (
+    <Box
+      onLayout={(size) => setWidth(size.width)}
+      style={{ layout: { display: 'flex', flexGrow: 1, minWidth: px(0), minHeight: px(0) } }}
+    >
+      <Strip ariaLabel="Contact Sheet" heights={heights} padding={GAP}>
+        {(row) => (
+          <Row gapPx={GAP} align="start" justify="center">
+            {Array.from({ length: across }, (_, column) => (
+              <Box key={column} style={{ layout: { width: px(TILE.width) } }}>
+                {tile(row * across + column)}
+              </Box>
+            ))}
+          </Row>
+        )}
+      </Strip>
+    </Box>
   );
 }

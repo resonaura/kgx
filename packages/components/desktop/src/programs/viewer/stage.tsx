@@ -11,12 +11,14 @@ import {
   SolidMaterial,
   transparentColor,
 } from '@kgx/ir';
-import type { HostSurfacePointerEvent } from '@kgx/host';
+import type { HostSurfacePointerEvent, HostSurfaceWheelEvent } from '@kgx/host';
 import { Box, CanvasSurface, KgxIcon, Row, ScrollView, Stack, Text } from '@kgx/ui';
 import { renderClipFrame } from '../media/clips.js';
-import { asCanvasLike, mimeOf, presentCanvas } from '../media/types.js';
+import { asCanvasLike, mimeOf, pixelRatio, presentCanvas, sharpContext } from '../media/types.js';
+import { grabCrop, pullCrop, type CropGrab } from './crop.js';
 import { gradeImagePixels } from './image-ops.js';
 import { hitTestMarkup, moveMarkupItem } from './markup.js';
+import { usePaper } from './pdf/paper.js';
 import { nextMarkupId, type ViewerSession, type ViewerState } from './session.js';
 import {
   createMarkupDraft,
@@ -33,7 +35,7 @@ interface DragGesture {
   readonly draft?: MarkupItem;
   readonly movingId?: string;
   readonly originalItem?: MarkupItem;
-  readonly cropOrigin?: CropRect;
+  readonly crop?: { readonly from: CropRect; readonly grab: CropGrab };
 }
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -103,7 +105,7 @@ export function ViewerStage({
     else video.pause();
   }, [state.playing, state.muted, state.volume, state.loop, state.rate]);
 
-  const natural = React.useMemo(() => stageNaturalSize(state), [state]);
+  const natural = stageNaturalSize(state);
 
   const padY = state.kind === 'video' ? 104 : state.kind === 'pdf' ? 84 : 48;
   const fitScale = Math.min(
@@ -129,18 +131,19 @@ export function ViewerStage({
     if (gradedPhoto) session.set({ histogram: gradedPhoto.histogram });
   }, [gradedPhoto, session]);
 
+  const page = state.kind === 'pdf' ? state.pdf?.pages[state.pageIndex] : undefined;
+  const paper = usePaper(page, scale * pixelRatio());
+
   const paintStatic = React.useCallback(
     (node: unknown) => {
       const canvas = asCanvasLike(node);
       if (!canvas || state.kind === 'video') return;
-      if (canvas.width !== displayW) canvas.width = displayW;
-      if (canvas.height !== displayH) canvas.height = displayH;
-      const ctx = canvas.getContext('2d');
+      const ctx = sharpContext(canvas, displayW, displayH);
       if (!ctx) return;
-      paintStageCanvas(ctx, state, gradedPhoto, liveDraft, displayW, displayH, scale);
+      paintStageCanvas(ctx, state, gradedPhoto, liveDraft, displayW, displayH, scale, paper);
       presentCanvas(canvas);
     },
-    [state, displayW, displayH, scale, gradedPhoto, liveDraft],
+    [state, displayW, displayH, scale, gradedPhoto, liveDraft, paper],
   );
 
   React.useLayoutEffect(() => {
@@ -210,6 +213,28 @@ export function ViewerStage({
     return () => cancelAnimationFrame(raf);
   }, [state.kind, displayW, displayH, session]);
 
+  const turning = React.useRef({ sum: 0, at: 0 });
+  /** Zooms with Command or a pinch. A page that fits turns; what does not fit scrolls. */
+  const wheel = (event: HostSurfaceWheelEvent): void => {
+    const { deltaX, deltaY, deltaMode } = event;
+    const by = deltaMode === 0 ? deltaY : deltaY * 16;
+    if (event.zooms) {
+      event.preventDefault();
+      event.stopPropagation?.();
+      session.set({ zoom: Math.max(0.1, Math.min(8, scale * Math.exp(-by * 0.006))) });
+      return;
+    }
+    if (state.kind !== 'pdf' || displayH > stageSize.height) return;
+    if (Math.abs(deltaX) > Math.abs(deltaY)) return;
+    const now = performance.now();
+    const { current } = turning;
+    if (now - current.at < 260) return;
+    current.sum = Math.sign(by) === Math.sign(current.sum) ? current.sum + by : by;
+    if (Math.abs(current.sum) < 60) return;
+    session.goPage(state.pageIndex + Math.sign(by));
+    turning.current = { sum: 0, at: now };
+  };
+
   const handlePointerDown = (event: HostSurfacePointerEvent): void => {
     const pt = normPoint(event);
     event.setPointerCapture();
@@ -219,7 +244,13 @@ export function ViewerStage({
       return;
     }
     if (state.cropping && state.kind === 'image') {
-      gesture.current = { mode: 'crop', start: pt, cropOrigin: state.cropDraft };
+      const from = state.cropDraft;
+      const reach = { x: 14 / displayW, y: 14 / displayH };
+      gesture.current = {
+        mode: 'crop',
+        start: pt,
+        crop: { from, grab: grabCrop(from, pt, reach) },
+      };
       return;
     }
     if (!state.markupOpen || (state.kind !== 'image' && state.kind !== 'pdf')) return;
@@ -265,18 +296,8 @@ export function ViewerStage({
     if (!g) return;
     const pt = normPoint(event);
     if (g.mode === 'compare') return session.set({ splitPos: pt.x });
-    if (g.mode === 'crop') {
-      const x = Math.min(g.start.x, pt.x);
-      const y = Math.min(g.start.y, pt.y);
-      return session.set({
-        cropDraft: {
-          x,
-          y,
-          width: Math.min(1 - x, Math.max(0.1, Math.abs(pt.x - g.start.x))),
-          height: Math.min(1 - y, Math.max(0.1, Math.abs(pt.y - g.start.y))),
-        },
-      });
-    }
+    if (g.mode === 'crop' && g.crop)
+      return session.set({ cropDraft: pullCrop(g.crop.from, g.crop.grab, g.start, pt) });
     if (g.mode === 'move' && g.movingId && g.originalItem) {
       return session.replaceMarkup(
         g.movingId,
@@ -294,6 +315,7 @@ export function ViewerStage({
     const g = gesture.current;
     gesture.current = null;
     if (g?.mode === 'draw' && g.draft) session.addMarkup(g.draft);
+    if (g?.mode === 'move') session.settle();
     setLiveDraft(null);
   };
 
@@ -407,9 +429,7 @@ export function ViewerStage({
               onPointerMoveEvent={handlePointerMove}
               onPointerUpEvent={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              onWheelEvent={(event) => {
-                if (Math.abs(event.deltaY) > 10) session.stepZoom(event.deltaY < 0 ? 1 : -1);
-              }}
+              onWheelEvent={wheel}
             />
             {state.comparing && state.kind === 'image' && (
               <>

@@ -132,7 +132,7 @@ export function EditorHeader({
           ]}
         />
         <Tool label="Open" icon="folder" keys="Meta+O" action={() => session.askToOpen()} />
-        <Tool label="Save" icon="download" keys="Meta+S" action={() => void session.saveActive()} />
+        <Tool label="Save" icon="save" keys="Meta+S" action={() => void session.saveActive()} />
       </Tools>
 
       {space}

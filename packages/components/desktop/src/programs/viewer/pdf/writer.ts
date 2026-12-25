@@ -1,300 +1,403 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { MarkupItem, PdfDocumentModel, PdfPageModel } from './types.js';
+import { bakeMarkup, type PdfInk } from './bake.js';
+import {
+  getField,
+  isDict,
+  isName,
+  isRef,
+  isStream,
+  type PdfDict,
+  type PdfName,
+  type PdfRef,
+  type PdfValue,
+} from './objects.js';
+import { encodePdfText, pdfString } from './text.js';
+import type { PdfDocumentModel, PdfFile, PdfPageModel } from './types.js';
 
-const f = (n: number): string => (Number.isFinite(n) ? Number(n.toFixed(2)).toString() : '0');
+const FONTS = [
+  ['F1', 'Helvetica'],
+  ['F2', 'Helvetica-Bold'],
+  ['F3', 'Courier'],
+  ['F4', 'Times-Roman'],
+  ['F5', 'Helvetica-Oblique'],
+] as const;
+const ALPHAS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
 
-function escapePdfText(text: string): string {
-  let out = '';
-  for (let i = 0; i < text.length; i += 1) {
-    const code = text.charCodeAt(i);
-    if (code === 40) out += '\\(';
-    else if (code === 41) out += '\\)';
-    else if (code === 92) out += '\\\\';
-    else if (code === 10) out += '\\n';
-    else if (code === 13) out += '\\r';
-    else if (code === 9) out += '\\t';
-    else if (code >= 32 && code <= 126) out += text[i];
-    else out += '?';
-  }
-  return out;
-}
-
-function parseHexColor(color: string): readonly [number, number, number] {
-  const hex = color.trim().replace(/^#/, '');
-  if (hex.length === 3) {
-    return [
-      parseInt((hex[0] ?? '0') + (hex[0] ?? '0'), 16) / 255,
-      parseInt((hex[1] ?? '0') + (hex[1] ?? '0'), 16) / 255,
-      parseInt((hex[2] ?? '0') + (hex[2] ?? '0'), 16) / 255,
-    ];
-  }
-  if (hex.length >= 6) {
-    return [
-      parseInt(hex.slice(0, 2), 16) / 255,
-      parseInt(hex.slice(2, 4), 16) / 255,
-      parseInt(hex.slice(4, 6), 16) / 255,
-    ];
-  }
-  return [0.1, 0.1, 0.12];
-}
-
-function gsNameFor(opacity: number): string {
-  const step = Math.max(10, Math.min(100, Math.round(opacity * 10) * 10));
-  return `/GS${step}`;
-}
-
-/** Converts normalized Viewer markup items into standards-compliant PDF drawing operators. */
-function compileMarkupToPdfStream(
-  markup: readonly MarkupItem[],
-  pageW: number,
-  pageH: number,
-): string {
-  if (markup.length === 0) return '';
-  const ops: string[] = ['% YuzuOS Viewer Markup'];
-  const px = (nx: number): number => nx * pageW;
-  const py = (ny: number): number => pageH - ny * pageH;
-
-  for (const item of markup) {
-    const [r, g, b] = parseHexColor(item.color);
-    const alpha = Math.max(0.1, Math.min(1, item.opacity));
-    ops.push('q');
-    if (alpha < 0.98) ops.push(`${gsNameFor(alpha)} gs`);
-    ops.push(`${f(r)} ${f(g)} ${f(b)} RG ${f(r)} ${f(g)} ${f(b)} rg`);
-    ops.push('1 J 1 j');
-
-    if (item.kind === 'pen' || item.kind === 'highlighter') {
-      if (item.points.length >= 2) {
-        const width =
-          item.kind === 'highlighter' ? Math.max(8, item.strokeWidth * 3) : item.strokeWidth;
-        ops.push(`${f(width)} w`);
-        const first = item.points[0]!;
-        ops.push(`${f(px(first.x))} ${f(py(first.y))} m`);
-        for (let i = 1; i < item.points.length; i += 1) {
-          const pt = item.points[i]!;
-          ops.push(`${f(px(pt.x))} ${f(py(pt.y))} l`);
-        }
-        ops.push('S');
-      }
-    } else if (item.kind === 'redact') {
-      const rx = px(Math.min(item.x, item.x + item.width));
-      const rw = Math.abs(item.width) * pageW;
-      const rh = Math.abs(item.height) * pageH;
-      const ry = pageH - Math.max(item.y, item.y + item.height) * pageH;
-      ops.push(`0.05 0.05 0.06 rg ${f(rx)} ${f(ry)} ${f(rw)} ${f(rh)} re f`);
-    } else if (item.kind === 'rect') {
-      const rx = px(Math.min(item.x, item.x + item.width));
-      const rw = Math.abs(item.width) * pageW;
-      const rh = Math.abs(item.height) * pageH;
-      const ry = pageH - Math.max(item.y, item.y + item.height) * pageH;
-      ops.push(
-        `${f(item.strokeWidth)} w ${f(rx)} ${f(ry)} ${f(rw)} ${f(rh)} re ${item.filled ? 'B' : 'S'}`,
-      );
-    } else if (item.kind === 'ellipse') {
-      const cx = px(item.x + item.width / 2);
-      const cy = py(item.y + item.height / 2);
-      const rx = (Math.abs(item.width) * pageW) / 2;
-      const ry = (Math.abs(item.height) * pageH) / 2;
-      const k = 0.5522847498;
-      ops.push(
-        `${f(item.strokeWidth)} w`,
-        `${f(cx + rx)} ${f(cy)} m`,
-        `${f(cx + rx)} ${f(cy + ry * k)} ${f(cx + rx * k)} ${f(cy + ry)} ${f(cx)} ${f(cy + ry)} c`,
-        `${f(cx - rx * k)} ${f(cy + ry)} ${f(cx - rx)} ${f(cy + ry * k)} ${f(cx - rx)} ${f(cy)} c`,
-        `${f(cx - rx)} ${f(cy - ry * k)} ${f(cx - rx * k)} ${f(cy - ry)} ${f(cx)} ${f(cy - ry)} c`,
-        `${f(cx + rx * k)} ${f(cy - ry)} ${f(cx + rx)} ${f(cy - ry * k)} ${f(cx + rx)} ${f(cy)} c`,
-        item.filled ? 'B' : 'S',
-      );
-    } else if (item.kind === 'line' || item.kind === 'arrow') {
-      const x1 = px(item.x1);
-      const y1 = py(item.y1);
-      const x2 = px(item.x2);
-      const y2 = py(item.y2);
-      ops.push(`${f(item.strokeWidth)} w ${f(x1)} ${f(y1)} m ${f(x2)} ${f(y2)} l S`);
-      if (item.kind === 'arrow') {
-        const angle = Math.atan2(y2 - y1, x2 - x1);
-        const head = Math.max(10, item.strokeWidth * 4);
-        const a1 = angle + Math.PI * 0.82;
-        const a2 = angle - Math.PI * 0.82;
-        ops.push(
-          `${f(x2)} ${f(y2)} m ${f(x2 + Math.cos(a1) * head)} ${f(y2 + Math.sin(a1) * head)} l ${f(x2 + Math.cos(a2) * head)} ${f(y2 + Math.sin(a2) * head)} l h f`,
-        );
-      }
-    } else if (item.kind === 'text') {
-      const tx = px(item.x);
-      const ty = py(item.y);
-      const size = Math.max(8, item.fontSize);
-      const lines = item.text.split('\n');
-      if (item.background) {
-        const [br, bg, bb] = parseHexColor(item.background);
-        const boxW = Math.max(...lines.map((l) => l.length), 4) * size * 0.58 + 12;
-        const boxH = lines.length * size * 1.3 + 8;
-        ops.push(
-          `${f(br)} ${f(bg)} ${f(bb)} rg ${f(tx - 6)} ${f(ty - boxH + size + 2)} ${f(boxW)} ${f(boxH)} re f`,
-        );
-        ops.push(`${f(r)} ${f(g)} ${f(b)} rg`);
-      }
-      ops.push('BT', `/F2 ${f(size)} Tf`, `${f(tx)} ${f(ty)} Td`, `${f(size * 1.3)} TL`);
-      lines.forEach((line, idx) => {
-        ops.push(idx === 0 ? `(${escapePdfText(line)}) Tj` : `T* (${escapePdfText(line)}) Tj`);
-      });
-      ops.push('ET');
-    } else if (item.kind === 'note') {
-      const nx = px(item.x);
-      const ny = py(item.y);
-      ops.push(
-        `1 0.86 0.32 rg ${f(nx)} ${f(ny - 20)} 20 20 re f`,
-        `0.65 0.48 0.06 RG 1 w ${f(nx)} ${f(ny - 20)} 20 20 re S`,
-        `0.2 0.16 0.04 rg BT /F1 9 Tf ${f(nx + 26)} ${f(ny - 13)} Td (${escapePdfText(item.text.slice(0, 80))}) Tj ET`,
-      );
-    } else if (item.kind === 'signature') {
-      ops.push(`${f(Math.max(1.5, item.strokeWidth))} w`);
-      for (const stroke of item.strokes) {
-        if (stroke.length < 2) continue;
-        const first = stroke[0]!;
-        ops.push(
-          `${f(px(item.x + first.x * item.width))} ${f(py(item.y + first.y * item.height))} m`,
-        );
-        for (let i = 1; i < stroke.length; i += 1) {
-          const pt = stroke[i]!;
-          ops.push(`${f(px(item.x + pt.x * item.width))} ${f(py(item.y + pt.y * item.height))} l`);
-        }
-        ops.push('S');
-      }
-    }
-    ops.push('Q');
-  }
-  return ops.join('\n');
-}
+const name = (value: string): PdfName => ({ kind: 'name', name: value });
+const dict = (entries: Readonly<Record<string, PdfValue>>): PdfDict => ({ kind: 'dict', entries });
+/** The letters stand for bytes, as in every string that came from a file. */
+const ascii = (text: string): Uint8Array =>
+  Uint8Array.from(text, (char) => char.charCodeAt(0) & 0xff);
 
 /** Creates an empty letter-size page ready for notes, sketching, or insertion into a PDF. */
 export function createBlankPdfPage(id: string, width = 612, height = 792): PdfPageModel {
-  return {
-    id,
-    width,
-    height,
-    rotation: 0,
-    stream: '',
-    markup: [],
-  };
+  return { id, width, height, rotation: 0, stream: '', markup: [] };
 }
 
+/** Runs of equal bytes said once: enough for lines of text on nothing. */
+function runLengths(bytes: Uint8Array): Uint8Array {
+  const out: number[] = [];
+  let at = 0;
+  while (at < bytes.length) {
+    let run = 1;
+    while (run < 128 && at + run < bytes.length && bytes[at + run] === bytes[at]) run += 1;
+    if (run > 1) {
+      out.push(257 - run, bytes[at] ?? 0);
+      at += run;
+      continue;
+    }
+    const start = at;
+    while (at < bytes.length && at - start < 128 && bytes[at + 1] !== bytes[at]) at += 1;
+    out.push(at - start - 1, ...bytes.subarray(start, at));
+  }
+  out.push(128);
+  return Uint8Array.from(out);
+}
+
+/** A file in the making: numbered objects, and copies of those that come from opened files. */
+class Output {
+  private readonly chunks: Uint8Array[] = [];
+  private readonly offsets: number[] = [0];
+  private size = 0;
+  private readonly copies = new Map<PdfFile, Map<number, number>>();
+  private readonly waiting: {
+    readonly file: PdfFile;
+    readonly from: number;
+    readonly to: number;
+  }[] = [];
+
+  constructor() {
+    // The bytes above 127 tell a mailer or a copier that this is not text.
+    this.push(ascii('%PDF-1.7\n%\xe2\xe3\xcf\xd3\n'));
+  }
+
+  private push(bytes: Uint8Array): void {
+    this.chunks.push(bytes);
+    this.size += bytes.length;
+  }
+
+  reserve(): PdfRef {
+    this.offsets.push(0);
+    return { kind: 'ref', ref: this.offsets.length - 1, gen: 0 };
+  }
+
+  /** Says what an object of an opened file has become here; 0 when it is gone. */
+  place(file: PdfFile, from: number, to: number): void {
+    const known = this.copies.get(file) ?? new Map<number, number>();
+    known.set(from, to);
+    this.copies.set(file, known);
+  }
+
+  private numberOf(file: PdfFile, from: number): number {
+    const known = this.copies.get(file)?.get(from);
+    if (known !== undefined) return known;
+    if (!file.objects.has(from)) return 0;
+    const to = this.reserve().ref;
+    this.place(file, from, to);
+    this.waiting.push({ file, from, to });
+    return to;
+  }
+
+  private text(value: PdfValue | undefined, file: PdfFile | null): string {
+    if (value === null || value === undefined) return 'null';
+    if (typeof value === 'boolean') return String(value);
+    if (typeof value === 'number')
+      return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(6)));
+    if (typeof value === 'string') return pdfString(value);
+    if (isName(value)) return `/${value.name}`;
+    if (isRef(value)) {
+      const to = file ? this.numberOf(file, value.ref) : value.ref;
+      return to > 0 ? `${to} 0 R` : 'null';
+    }
+    if (isDict(value)) {
+      const parts = Object.entries(value.entries).map(
+        ([key, one]) => `/${key} ${this.text(one, file)}`,
+      );
+      return `<< ${parts.join(' ')} >>`;
+    }
+    if (isStream(value)) return 'null';
+    return `[${value.map((one) => this.text(one, file)).join(' ')}]`;
+  }
+
+  /** References inside the value are to `file`, or to objects of this output without one. */
+  write(at: PdfRef, value: PdfValue | undefined, file: PdfFile | null = null): void {
+    if (isStream(value)) {
+      const { Length: _length, ...entries } = value.dict.entries;
+      this.writeStream(at, this.text(dict(entries), file).slice(3, -3), value.bytes);
+      return;
+    }
+    // Said first: naming the parts may reserve numbers, but must not write between them.
+    const body = this.text(value, file);
+    this.offsets[at.ref] = this.size;
+    this.push(ascii(`${at.ref} 0 obj\n${body}\nendobj\n`));
+  }
+
+  writeStream(at: PdfRef, entries: string, bytes: Uint8Array): void {
+    this.offsets[at.ref] = this.size;
+    this.push(ascii(`${at.ref} 0 obj\n<< ${entries} /Length ${bytes.length} >>\nstream\n`));
+    this.push(bytes);
+    this.push(ascii('\nendstream\nendobj\n'));
+  }
+
+  /** An object of this output that holds a value of an opened file. */
+  adopt(value: PdfValue | undefined, file: PdfFile): PdfRef {
+    if (isRef(value)) {
+      const to = this.numberOf(file, value.ref);
+      if (to > 0) return { kind: 'ref', ref: to, gen: 0 };
+    }
+    const at = this.reserve();
+    this.write(at, value, file);
+    return at;
+  }
+
+  finish(root: PdfRef, info: PdfRef): Uint8Array {
+    for (let next = this.waiting.pop(); next; next = this.waiting.pop())
+      this.write(
+        { kind: 'ref', ref: next.to, gen: 0 },
+        next.file.objects.get(next.from),
+        next.file,
+      );
+    const start = this.size;
+    const rows = this.offsets
+      .slice(1)
+      .map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`)
+      .join('');
+    this.push(
+      ascii(
+        `xref\n0 ${this.offsets.length}\n0000000000 65535 f \n${rows}` +
+          `trailer\n<< /Size ${this.offsets.length} /Root ${root.ref} 0 R /Info ${info.ref} 0 R >>\n` +
+          `startxref\n${start}\n%%EOF\n`,
+      ),
+    );
+    const out = new Uint8Array(this.size);
+    let at = 0;
+    for (const chunk of this.chunks) {
+      out.set(chunk, at);
+      at += chunk.length;
+    }
+    return out;
+  }
+}
+
+function writeInk(out: Output, ink: PdfInk): PdfRef {
+  const mask = out.reserve();
+  const sheet = `/Type /XObject /Subtype /Image /BitsPerComponent 8`;
+  out.writeStream(
+    mask,
+    `${sheet} /Width ${ink.width} /Height ${ink.height} /ColorSpace /DeviceGray /Filter /RunLengthDecode`,
+    runLengths(ink.alpha),
+  );
+  const at = out.reserve();
+  out.writeStream(
+    at,
+    `${sheet} /Width 1 /Height 1 /ColorSpace /DeviceRGB /SMask ${mask.ref} 0 R`,
+    Uint8Array.from(ink.color, (part) => Math.round(part * 255)),
+  );
+  return at;
+}
+
+/** Page resources with the parts that the markup uses, in the numbers of the output. */
+function joinResources(
+  out: Output,
+  page: PdfPageModel,
+  own: Readonly<Record<string, Readonly<Record<string, PdfRef>>>>,
+): PdfDict {
+  const file = page.source?.file;
+  const deref = (value: PdfValue | undefined): PdfValue | undefined => {
+    let now = value;
+    for (let step = 0; isRef(now) && step < 16; step += 1) now = file?.objects.get(now.ref);
+    return now;
+  };
+  const base = page.source ? deref(getField(page.source.dict, 'Resources')) : undefined;
+  const entries: Record<string, PdfValue> = {};
+  if (file && isDict(base)) {
+    for (const [key, value] of Object.entries(base.entries)) {
+      const group = deref(value);
+      if (!own[key] || !isDict(group)) {
+        entries[key] = out.adopt(value, file);
+        continue;
+      }
+      entries[key] = dict(
+        Object.fromEntries(
+          Object.entries(group.entries).map(([at, one]) => [at, out.adopt(one, file)] as const),
+        ),
+      );
+    }
+  }
+  for (const [key, group] of Object.entries(own)) {
+    const known = entries[key];
+    entries[key] = dict({ ...(isDict(known) ? known.entries : {}), ...group });
+  }
+  return dict(entries);
+}
+
+/** Only these say something about the document as a whole that its new pages may not keep. */
+const DROPPED = new Set(['Type', 'Pages', 'Version', 'Extensions', 'Perms']);
+
 /**
- * Serializes a `PdfDocumentModel` (including reordered/rotated/inserted pages and all markup)
- * into a standards-compliant `%PDF-1.4` binary with exact byte-offset `xref` table.
+ * Writes the document as a new file. Pages that came from a file keep everything they had: fonts,
+ * pictures, links, form fields; markup is drawn over them and kept beside, to be edited again.
  */
 export function writePdf(doc: PdfDocumentModel): Uint8Array {
-  const encoder = new TextEncoder();
-  const chunks: Uint8Array[] = [];
-  const offsets: number[] = [0]; // object 0 is the free head
-  let cursor = 0;
+  if (doc.pages.some((page) => page.source?.file.encrypted))
+    throw new Error('This PDF is protected and cannot be changed.');
+  const out = new Output();
+  const root = out.reserve();
+  const tree = out.reserve();
+  const info = out.reserve();
 
-  const pushRaw = (bytes: Uint8Array): void => {
-    chunks.push(bytes);
-    cursor += bytes.length;
-  };
-  const pushStr = (text: string): void => pushRaw(encoder.encode(text));
-
-  const nextObjNum = (): number => offsets.length;
-  const reserveObj = (): number => {
-    const id = nextObjNum();
-    offsets.push(0);
-    return id;
-  };
-  const writeObj = (id: number, body: string): void => {
-    offsets[id] = cursor;
-    pushStr(`${id} 0 obj\n${body}\nendobj\n`);
-  };
-  const writeStreamObj = (id: number, dictExtra: string, payload: Uint8Array): void => {
-    offsets[id] = cursor;
-    const prefix = dictExtra ? `${dictExtra} ` : '';
-    pushStr(`${id} 0 obj\n<< ${prefix}/Length ${payload.length} >>\nstream\n`);
-    pushRaw(payload);
-    pushStr('\nendstream\nendobj\n');
-  };
-
-  // Header with 4 high-bit bytes per PDF 1.4 binary marker recommendation
-  pushStr('%PDF-1.4\n');
-  pushRaw(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
-
-  const catalogId = reserveObj();
-  const pagesId = reserveObj();
-  const infoId = reserveObj();
-  const fonts = [
-    ['F1', 'Helvetica'],
-    ['F2', 'Helvetica-Bold'],
-    ['F3', 'Courier'],
-    ['F4', 'Times-Roman'],
-    ['F5', 'Helvetica-Oblique'],
-  ] as const;
-  const fontIds = fonts.map(() => reserveObj());
-  const gsSteps = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
-  const gsIds = gsSteps.map(() => reserveObj());
-
-  fonts.forEach(([, baseFont], idx) => {
-    writeObj(
-      fontIds[idx]!,
-      `<< /Type /Font /Subtype /Type1 /BaseFont /${baseFont} /Encoding /WinAnsiEncoding >>`,
+  const fonts: Record<string, PdfRef> = {};
+  for (const [key, base] of FONTS) {
+    const at = out.reserve();
+    out.write(
+      at,
+      dict({
+        Type: name('Font'),
+        Subtype: name('Type1'),
+        BaseFont: name(base),
+        Encoding: name('WinAnsiEncoding'),
+      }),
     );
+    fonts[key] = at;
+  }
+  const states: Record<string, PdfRef> = {};
+  for (const alpha of ALPHAS) {
+    const at = out.reserve();
+    out.write(at, dict({ Type: name('ExtGState'), ca: alpha / 100, CA: alpha / 100 }));
+    states[`GS${alpha}`] = at;
+  }
+  const prefixed = (group: Readonly<Record<string, PdfRef>>): Record<string, PdfRef> =>
+    Object.fromEntries(
+      Object.entries(group).map(([key, at]) => [`YV${key.replace('GS', 'G')}`, at]),
+    );
+
+  // Links and outlines name pages by their objects: they must find the new ones, or nothing.
+  const files = new Set(doc.pages.flatMap((page) => (page.source ? [page.source.file] : [])));
+  for (const file of files)
+    for (const [id, value] of file.objects)
+      if (isDict(value)) {
+        const type = getField(value, 'Type');
+        if (isName(type) && (type.name === 'Page' || type.name === 'Pages')) out.place(file, id, 0);
+      }
+  const refs = doc.pages.map(() => out.reserve());
+  const placed = new Set<string>();
+  const fileIds = new Map([...files].map((file, at) => [file, at] as const));
+  doc.pages.forEach((page, at) => {
+    const { source } = page;
+    const ref = refs[at];
+    if (!source || source.ref === undefined || !ref) return;
+    const key = `${fileIds.get(source.file)}:${source.ref}`;
+    if (placed.has(key)) return;
+    placed.add(key);
+    out.place(source.file, source.ref, ref.ref);
   });
-  gsSteps.forEach((pctVal, idx) => {
-    const a = f(pctVal / 100);
-    writeObj(gsIds[idx]!, `<< /Type /ExtGState /ca ${a} /CA ${a} >>`);
-  });
 
-  const fontDict = fonts.map(([name], idx) => `/${name} ${fontIds[idx]} 0 R`).join(' ');
-  const gsDict = gsSteps.map((pctVal, idx) => `/GS${pctVal} ${gsIds[idx]} 0 R`).join(' ');
-
-  const pageIds: number[] = [];
-  for (const page of doc.pages) {
-    const pageId = reserveObj();
-    const contentId = reserveObj();
-    pageIds.push(pageId);
-
-    // Strip any previously baked markup comment block before re-baking current markup
-    const baseStream = page.stream.split('% YuzuOS Viewer Markup')[0]?.trimEnd() ?? '';
-    const markupOps = compileMarkupToPdfStream(page.markup, page.width, page.height);
-    const combined = markupOps ? `${baseStream}\n${markupOps}` : baseStream;
-    writeStreamObj(contentId, '', encoder.encode(combined));
-
-    let markupRefPart = '';
-    if (page.markup.length > 0) {
-      const markupObjId = reserveObj();
-      writeStreamObj(markupObjId, '', encoder.encode(JSON.stringify(page.markup)));
-      markupRefPart = ` /YuzuMarkup ${markupObjId} 0 R`;
+  doc.pages.forEach((page, at) => {
+    const ref = refs[at];
+    if (!ref) return;
+    const { source } = page;
+    const entries: Record<string, PdfValue> = {};
+    if (source)
+      for (const [key, value] of Object.entries(source.dict.entries))
+        if (!['Type', 'Parent', 'Contents', 'Resources', 'Rotate'].includes(key))
+          entries[key] = isRef(value) ? out.adopt(value, source.file) : value;
+    const content: PdfRef[] = [];
+    const plain = (text: string): PdfRef => {
+      const to = out.reserve();
+      out.writeStream(to, '', ascii(text));
+      return to;
+    };
+    if (source) {
+      const { file, dict: held } = source;
+      const had = getField(held, 'Contents');
+      const list = isRef(had) ? file.objects.get(had.ref) : had;
+      const parts = Array.isArray(list) ? list : had === undefined || had === null ? [] : [had];
+      for (const part of parts) content.push(out.adopt(part, file));
+    } else if (page.stream) {
+      content.push(plain(page.stream));
     }
-    const rotatePart = page.rotation !== 0 ? ` /Rotate ${page.rotation}` : '';
-    writeObj(
-      pageId,
-      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${f(page.width)} ${f(page.height)}]${rotatePart} /Resources << /Font << ${fontDict} >> /ExtGState << ${gsDict} >> >> /Contents ${contentId} 0 R${markupRefPart} >>`,
+
+    let own: Record<string, Record<string, PdfRef>> = source
+      ? {}
+      : { Font: fonts, ExtGState: states };
+    const before = [...content];
+    if (page.markup.length > 0) {
+      const { content: drawn, inks } = bakeMarkup(page);
+      const resources = joinResources(out, page, own);
+      const saved = out.reserve();
+      out.writeStream(saved, '', new TextEncoder().encode(JSON.stringify(page.markup)));
+      entries['YuzuMarkup'] = saved;
+      entries['YuzuContents'] = before;
+      entries['YuzuResources'] = resources;
+      // The page may leave its own space changed; the markup starts from a clean one.
+      content.unshift(plain('q'));
+      content.push(plain(`Q\n${drawn}`));
+      own = {
+        Font: { ...own['Font'], ...prefixed(fonts) },
+        ExtGState: { ...own['ExtGState'], ...prefixed(states) },
+        ...(inks.length > 0
+          ? { XObject: Object.fromEntries(inks.map((ink) => [ink.name, writeInk(out, ink)])) }
+          : {}),
+      };
+    }
+    // What came from the file is said in its numbers, the rest in those of the output.
+    const kept = dict(
+      Object.fromEntries(
+        Object.entries(entries).map(
+          ([key, value]) =>
+            [
+              key,
+              source && !key.startsWith('Yuzu') && !isRef(value)
+                ? out.adopt(value, source.file)
+                : value,
+            ] as const,
+        ),
+      ),
     );
-  }
+    const left = page.origin?.x ?? 0;
+    const bottom = page.origin?.y ?? 0;
+    out.write(
+      ref,
+      dict({
+        ...kept.entries,
+        Type: name('Page'),
+        Parent: tree,
+        MediaBox: kept.entries['MediaBox'] ?? [
+          left,
+          bottom,
+          left + page.width,
+          bottom + page.height,
+        ],
+        ...(page.rotation === 0 ? {} : { Rotate: page.rotation }),
+        Resources: joinResources(out, page, own),
+        Contents: content,
+      }),
+    );
+  });
 
-  writeObj(
-    pagesId,
-    `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`,
-  );
-  writeObj(catalogId, `<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
-  writeObj(
-    infoId,
-    `<< /Title (${escapePdfText(doc.title)}) /Author (${escapePdfText(doc.author)}) /Subject (${escapePdfText(doc.subject)}) /Producer (YuzuOS Viewer) >>`,
-  );
+  out.write(tree, dict({ Type: name('Pages'), Kids: refs, Count: refs.length }));
 
-  const xrefOffset = cursor;
-  pushStr(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
-  for (let i = 1; i < offsets.length; i += 1) {
-    pushStr(`${String(offsets[i] ?? 0).padStart(10, '0')} 00000 n \n`);
-  }
-  pushStr(
-    `trailer\n<< /Size ${offsets.length} /Root ${catalogId} 0 R /Info ${infoId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`,
-  );
+  const [first] = files;
+  const held: Record<string, PdfValue> = {};
+  if (first)
+    for (const [key, value] of Object.entries(first.catalog.entries))
+      if (!DROPPED.has(key)) held[key] = out.adopt(value, first);
+  out.write(root, dict({ ...held, Type: name('Catalog'), Pages: tree }));
 
-  const total = chunks.reduce((sum, part) => sum + part.length, 0);
-  const out = new Uint8Array(total);
-  let at = 0;
-  for (const part of chunks) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
+  const facts: Record<string, PdfValue> = {};
+  if (first)
+    for (const [key, value] of Object.entries(first.info.entries))
+      facts[key] = out.adopt(value, first);
+  out.write(
+    info,
+    dict({
+      ...facts,
+      Title: encodePdfText(doc.title),
+      Author: encodePdfText(doc.author),
+      Subject: encodePdfText(doc.subject),
+      Producer: 'YuzuOS Viewer',
+    }),
+  );
+  return out.finish(root, info);
 }

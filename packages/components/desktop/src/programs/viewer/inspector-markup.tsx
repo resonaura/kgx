@@ -24,7 +24,7 @@ const TOOLS: readonly (readonly [MarkupTool, string, string])[] = [
   ['ellipse', 'Oval', 'circle'],
   ['line', 'Line', 'minus'],
   ['arrow', 'Arrow', 'arrow-right'],
-  ['redact', 'Redact', 'eye-off'],
+  ['redact', 'Cover', 'eye-off'],
   ['note', 'Note', 'file'],
   ['signature', 'Sign', 'paintbrush'],
 ];

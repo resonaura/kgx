@@ -1,36 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { createValue } from '../../core/value.js';
+import { invalidateThumbnails } from '../media/thumb-cache.js';
 import { mediaKindOf, mimeOf, type MediaBridge, type MediaEntry } from '../media/types.js';
-import { decodeImageBytes } from './decode.js';
-import { normalizeRotation, type PdfDocumentModel } from './pdf/types.js';
-import { computeAutoEnhance, DEFAULT_PHOTO_EDIT, isPhotoEdited, presetById } from './presets.js';
-import {
-  compileViewerOutput,
-  computePdfMatches,
-  decodeMediaIntoPatch,
-  duplicatePageIn,
-  INITIAL_VIEWER_STATE,
-  insertBlankPageIn,
-  movePageIn,
-  nextMarkupId,
-  restoreSnapshotPatch,
-  rotatePageIn,
-  snapshotFor,
-  ZOOMS,
-  type HistorySnapshot,
-  type ViewerState,
-} from './session-state.js';
-import type {
-  ColorAdjustments,
-  FilterPresetId,
-  GrainConfig,
-  MarkupItem,
-  MarkupPoint,
-  MarkupStyle,
-  PhotoEditState,
-  SavedSignature,
-} from './types.js';
+import { ViewerEdits } from './edits.js';
+import { outputOf, type Output } from './output.js';
+import { DEFAULT_PHOTO_EDIT } from './presets.js';
+import { decodeMediaIntoPatch, ZOOMS, type ViewerState } from './session-state.js';
+import type { InspectorTab } from './types.js';
 
 export {
   nextMarkupId,
@@ -39,18 +15,21 @@ export {
   type ViewerState,
 } from './session-state.js';
 
-const MAX_HISTORY = 40;
+const words = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** Owns all document, editing, history, playback, and PDF state for Viewer. */
-export class ViewerSession {
-  readonly view = createValue<ViewerState>(INITIAL_VIEWER_STATE);
-  private past: HistorySnapshot[] = [];
-  private future: HistorySnapshot[] = [];
+/** Opens, shows and saves the documents of Viewer. */
+export class ViewerSession extends ViewerEdits {
   private loadToken = 0;
-  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly importedBytes = new Map<string, Uint8Array>();
+  /** The document as it was read. A photo is saved from it, and not from what the screen shows. */
+  private original: Uint8Array | null = null;
+  private saving: Promise<boolean> | null = null;
+  /** What was asked for while there were changes that are not saved. */
+  private waiting: (() => void | Promise<void>) | null = null;
 
-  constructor(private bridge: MediaBridge) {}
+  constructor(private bridge: MediaBridge) {
+    super();
+  }
 
   setBridge(bridge: MediaBridge): void {
     this.bridge = bridge;
@@ -60,69 +39,22 @@ export class ViewerSession {
     return this.bridge;
   }
 
-  state(): ViewerState {
-    return this.view.state();
-  }
-
-  set(patch: Partial<ViewerState>): void {
-    this.view.set((prev) => ({ ...prev, ...patch }));
-  }
-
-  notify(message: string): void {
-    clearTimeout(this.noticeTimer);
-    this.set({ notice: message });
-    this.noticeTimer = setTimeout(() => this.set({ notice: null }), 2600);
-  }
-
-  private resetHistory(): void {
-    this.past = [];
-    this.future = [];
-    this.set({ canUndo: false, canRedo: false });
-  }
-
-  private pushHistory(): void {
-    const snap = snapshotFor(this.state());
-    if (!snap) return;
-    this.past = [...this.past.slice(-(MAX_HISTORY - 1)), snap];
-    this.future = [];
-    this.set({ canUndo: this.past.length > 0, canRedo: false });
-  }
-
-  private travel(from: HistorySnapshot[], to: HistorySnapshot[]): void {
-    const target = from.pop();
-    if (!target) return;
-    const s = this.state();
-    const cur = snapshotFor(s);
-    const patch = restoreSnapshotPatch(target, s);
-    if (!patch) return;
-    if (cur) to.push(cur);
-    this.set({ ...patch, canUndo: this.past.length > 0, canRedo: this.future.length > 0 });
-  }
-
-  undo(): void {
-    this.travel(this.past, this.future);
-  }
-
-  redo(): void {
-    this.travel(this.future, this.past);
-  }
-
   async ensureOpened(): Promise<void> {
     if (this.state().activeId !== null || this.state().loading) return;
     for (const folder of this.bridge.folders?.() ?? []) {
       const items = (await this.bridge.list?.(folder.id)) ?? [];
-      if (items.length > 0) {
-        await this.openEntry(items[0]!, items, folder.id);
-        return;
-      }
+      const [first] = items;
+      if (first) return this.openEntry(first, items, folder.id);
     }
     const items = (await this.bridge.list?.()) ?? [];
-    if (items.length > 0) await this.openEntry(items[0]!, items);
+    const [first] = items;
+    if (first) await this.openEntry(first, items);
   }
 
   async openFolder(folderId: string): Promise<void> {
     const items = (await this.bridge.list?.(folderId)) ?? [];
-    if (items.length > 0) await this.openEntry(items[0]!, items, folderId);
+    const [first] = items;
+    if (first) await this.openEntry(first, items, folderId);
     else this.set({ folder: folderId, siblings: [] });
   }
 
@@ -138,10 +70,35 @@ export class ViewerSession {
     await this.openEntry(entry, list, folder);
   }
 
+  /** Goes on at once, or asks first what becomes of the changes. */
+  async whenKept(go: () => void | Promise<void>): Promise<void> {
+    if (!this.state().dirty) return go();
+    this.waiting = go;
+    this.set({ leaving: true });
+  }
+
+  async leave(answer: 'save' | 'drop' | 'stay'): Promise<void> {
+    const go = this.waiting;
+    this.waiting = null;
+    this.set({ leaving: false });
+    if (answer === 'stay' || !go) return;
+    if (answer === 'save' && !(await this.save())) return;
+    this.set({ dirty: false });
+    await go();
+  }
+
   async openEntry(
     entry: MediaEntry,
     siblings: readonly MediaEntry[] = this.state().siblings,
     folder = entry.folder ?? this.state().folder,
+  ): Promise<void> {
+    await this.whenKept(() => this.load(entry, siblings, folder));
+  }
+
+  private async load(
+    entry: MediaEntry,
+    siblings: readonly MediaEntry[],
+    folder: string,
   ): Promise<void> {
     const token = ++this.loadToken;
     this.resetHistory();
@@ -164,17 +121,20 @@ export class ViewerSession {
       pdfSearchOpen: false,
       pdfSearchQuery: '',
       pdfMatches: [],
+      bitmap: null,
+      pdf: null,
       zoom: 0,
     });
     try {
       const bytes = this.importedBytes.get(entry.id) ?? (await this.bridge.read(entry.id));
       if (token !== this.loadToken) return;
+      this.original = bytes;
       const patch = await decodeMediaIntoPatch(entry, bytes, this.state().inspectorTab);
       if (token !== this.loadToken) return;
       this.set(patch);
     } catch (error) {
       if (token !== this.loadToken) return;
-      this.set({ loading: false, error: error instanceof Error ? error.message : String(error) });
+      this.set({ loading: false, error: words(error) });
     }
   }
 
@@ -192,8 +152,14 @@ export class ViewerSession {
         modified: Date.now(),
       };
     });
-    await this.openEntry(added[0]!, [...added, ...this.state().siblings]);
-    this.notify(`Opened ${added.length === 1 ? added[0]!.name : `${added.length} files`}`);
+    const [first] = added;
+    if (first) await this.openEntry(first, [...added, ...this.state().siblings]);
+  }
+
+  /** Shows one part of the inspector, or puts it away when it is that one already. */
+  toggleInspector(tab: InspectorTab): void {
+    const { inspector, inspectorTab } = this.state();
+    this.set({ inspector: !inspector || inspectorTab !== tab, inspectorTab: tab });
   }
 
   stepSibling(delta: -1 | 1): void {
@@ -204,81 +170,6 @@ export class ViewerSession {
     if (next) void this.openEntry(next, siblings);
   }
 
-  updatePhotoEdit(change: (prev: PhotoEditState) => PhotoEditState, recordHistory = true): void {
-    if (recordHistory) this.pushHistory();
-    const next = change(this.state().photoEdit);
-    this.set({ photoEdit: next, dirty: isPhotoEdited(next) });
-  }
-
-  selectPreset(preset: FilterPresetId): void {
-    const spec = presetById(preset);
-    this.updatePhotoEdit((prev) => ({
-      ...prev,
-      preset,
-      presetIntensity: 1,
-      grain:
-        spec.suggestedGrain !== undefined && prev.grain.amount === 0
-          ? { ...prev.grain, amount: spec.suggestedGrain }
-          : preset === 'original'
-            ? { ...prev.grain, amount: 0 }
-            : prev.grain,
-    }));
-  }
-
-  setAdjustment(key: keyof ColorAdjustments, value: number, record = false): void {
-    this.updatePhotoEdit(
-      (prev) => ({ ...prev, adjustments: { ...prev.adjustments, [key]: value } }),
-      record,
-    );
-  }
-
-  setGrain(patch: Partial<GrainConfig>, record = false): void {
-    this.updatePhotoEdit((prev) => ({ ...prev, grain: { ...prev.grain, ...patch } }), record);
-  }
-
-  autoEnhance(): void {
-    const { bitmap } = this.state();
-    if (!bitmap) return;
-    const boost = computeAutoEnhance(bitmap.pixels);
-    this.updatePhotoEdit((prev) => ({ ...prev, adjustments: { ...prev.adjustments, ...boost } }));
-    this.notify('Auto Enhance applied');
-  }
-
-  rotate(deltaDegrees: -90 | 90): void {
-    const s = this.state();
-    if (s.kind === 'pdf' && s.pdf) {
-      this.rotatePdfPage(s.pageIndex, deltaDegrees);
-      return;
-    }
-    this.updatePhotoEdit((prev) => ({
-      ...prev,
-      transform: {
-        ...prev.transform,
-        rotation: normalizeRotation(prev.transform.rotation + deltaDegrees),
-      },
-    }));
-  }
-
-  flip(axis: 'h' | 'v'): void {
-    this.updatePhotoEdit((prev) => ({
-      ...prev,
-      transform:
-        axis === 'h'
-          ? { ...prev.transform, flipH: !prev.transform.flipH }
-          : { ...prev.transform, flipV: !prev.transform.flipV },
-    }));
-  }
-
-  applyCrop(): void {
-    const { cropDraft } = this.state();
-    this.updatePhotoEdit((prev) => ({
-      ...prev,
-      transform: { ...prev.transform, crop: cropDraft },
-    }));
-    this.set({ cropping: false });
-    this.notify('Crop applied');
-  }
-
   revertOriginal(): void {
     const s = this.state();
     if (s.kind === 'image') {
@@ -286,136 +177,10 @@ export class ViewerSession {
       this.set({ photoEdit: DEFAULT_PHOTO_EDIT, dirty: false, comparing: false, cropping: false });
       this.notify('Reverted to original');
     } else if (s.activeId) {
-      void this.openById(s.activeId, s.siblings);
-      this.notify('Reloaded original document');
+      const entry = { id: s.activeId, name: s.name, kind: s.kind };
+      void this.load(entry, s.siblings, s.folder);
+      this.notify('Reverted to what was saved');
     }
-  }
-
-  activeMarkup(): readonly MarkupItem[] {
-    const s = this.state();
-    return s.kind === 'pdf' && s.pdf
-      ? (s.pdf.pages[s.pageIndex]?.markup ?? [])
-      : s.photoEdit.markup;
-  }
-
-  private setActiveMarkup(updater: (items: readonly MarkupItem[]) => readonly MarkupItem[]): void {
-    const s = this.state();
-    if (s.kind === 'pdf' && s.pdf) {
-      this.pushHistory();
-      const pages = s.pdf.pages.map((p, idx) =>
-        idx === s.pageIndex ? { ...p, markup: updater(p.markup) } : p,
-      );
-      this.set({ pdf: { ...s.pdf, pages }, dirty: true });
-    } else if (s.kind === 'image') {
-      this.updatePhotoEdit((prev) => ({ ...prev, markup: updater(prev.markup) }));
-    }
-  }
-
-  addMarkup(item: MarkupItem): void {
-    this.setActiveMarkup((items) => [...items, item]);
-    this.set({ selectedMarkupId: item.id });
-  }
-
-  replaceMarkup(id: string, next: MarkupItem): void {
-    this.setActiveMarkup((items) => items.map((item) => (item.id === id ? next : item)));
-  }
-
-  deleteMarkup(id: string): void {
-    this.setActiveMarkup((items) => items.filter((item) => item.id !== id));
-    if (this.state().selectedMarkupId === id) this.set({ selectedMarkupId: null });
-  }
-
-  setMarkupStyle(patch: Partial<MarkupStyle>): void {
-    this.set({ markupStyle: { ...this.state().markupStyle, ...patch } });
-  }
-
-  addSignature(strokes: readonly (readonly MarkupPoint[])[], label = 'Signature'): void {
-    const sig: SavedSignature = { id: nextMarkupId('sig'), label, strokes };
-    this.set({
-      signatures: [sig, ...this.state().signatures],
-      activeSignatureId: sig.id,
-      signaturePadOpen: false,
-      markupOpen: true,
-      markupStyle: { ...this.state().markupStyle, tool: 'signature' },
-    });
-    this.notify('Signature saved — click anywhere on the document to place it');
-  }
-
-  goPage(index: number): void {
-    const pdf = this.state().pdf;
-    if (!pdf) return;
-    this.set({
-      pageIndex: Math.max(0, Math.min(pdf.pages.length - 1, index)),
-      selectedMarkupId: null,
-      contactSheet: false,
-    });
-  }
-
-  rotatePdfPage(index: number, delta: -90 | 90): void {
-    const pdf = this.state().pdf;
-    if (!pdf?.pages[index]) return;
-    this.pushHistory();
-    this.set({ pdf: rotatePageIn(pdf, index, delta), dirty: true });
-  }
-
-  movePdfPage(index: number, delta: -1 | 1): void {
-    const pdf = this.state().pdf;
-    const moved = pdf ? movePageIn(pdf, index, delta) : null;
-    if (!moved) return;
-    this.pushHistory();
-    this.set({ ...moved, dirty: true });
-  }
-
-  insertBlankPage(afterIndex = this.state().pageIndex): void {
-    const pdf = this.state().pdf;
-    if (!pdf) return;
-    this.pushHistory();
-    this.set({ ...insertBlankPageIn(pdf, afterIndex), dirty: true });
-    this.notify('Blank page inserted');
-  }
-
-  duplicatePdfPage(index = this.state().pageIndex): void {
-    const pdf = this.state().pdf;
-    const dup = pdf ? duplicatePageIn(pdf, index) : null;
-    if (!dup) return;
-    this.pushHistory();
-    this.set({ ...dup, dirty: true });
-    this.notify('Page duplicated');
-  }
-
-  deletePdfPage(index = this.state().pageIndex): void {
-    const pdf = this.state().pdf;
-    if (!pdf || pdf.pages.length <= 1) return this.notify('A PDF must keep at least one page');
-    this.pushHistory();
-    const pages = pdf.pages.filter((_, i) => i !== index);
-    this.set({ pdf: { ...pdf, pages }, pageIndex: Math.min(index, pages.length - 1), dirty: true });
-    this.notify('Page removed');
-  }
-
-  updatePdfInfo(patch: Partial<Pick<PdfDocumentModel, 'title' | 'author' | 'subject'>>): void {
-    const pdf = this.state().pdf;
-    if (!pdf) return;
-    this.pushHistory();
-    this.set({ pdf: { ...pdf, ...patch }, dirty: true });
-  }
-
-  setPdfSearch(query: string): void {
-    const matches = computePdfMatches(this.state().pdf, query);
-    const first = matches[0];
-    this.set({
-      pdfSearchQuery: query,
-      pdfMatches: matches,
-      pdfMatchIndex: 0,
-      ...(first ? { pageIndex: first.pageIndex } : {}),
-    });
-  }
-
-  stepPdfMatch(delta: -1 | 1): void {
-    const { pdfMatches, pdfMatchIndex } = this.state();
-    if (pdfMatches.length === 0) return;
-    const next = (pdfMatchIndex + delta + pdfMatches.length) % pdfMatches.length;
-    const hit = pdfMatches[next];
-    this.set({ pdfMatchIndex: next, ...(hit ? { pageIndex: hit.pageIndex } : {}) });
   }
 
   stepZoom(delta: -1 | 0 | 1 | 'fit'): void {
@@ -424,69 +189,122 @@ export class ViewerSession {
     const now = this.state().zoom === 0 ? 1 : this.state().zoom;
     const next =
       delta > 0
-        ? (ZOOMS.find((z) => z > now + 0.01) ?? ZOOMS[ZOOMS.length - 1]!)
-        : (ZOOMS.findLast((z) => z < now - 0.01) ?? ZOOMS[0]!);
+        ? (ZOOMS.find((z) => z > now + 0.01) ?? now)
+        : (ZOOMS.findLast((z) => z < now - 0.01) ?? now);
     this.set({ zoom: next });
   }
 
-  compileOutput(): {
-    readonly bytes: Uint8Array;
-    readonly name: string;
-    readonly mime: string;
-  } | null {
-    return compileViewerOutput(this.state());
+  /** Tells whether all is on the disk now. A photo that cannot keep its format goes beside it. */
+  save(): Promise<boolean> {
+    this.saving ??= this.saveNow()
+      .catch((error: unknown) => {
+        this.notify(`Not saved: ${words(error)}`);
+        return false;
+      })
+      .finally(() => {
+        this.saving = null;
+      });
+    return this.saving;
   }
 
-  async save(): Promise<void> {
+  private async output(): Promise<Output | null> {
+    this.notify('Saving…');
+    // The word is shown before the work, which takes this thread for a while.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return outputOf(this.state(), this.original);
+  }
+
+  private async saveNow(): Promise<boolean> {
     const s = this.state();
-    const built = this.compileOutput();
-    if (!built || !s.activeId) return;
-    if (this.importedBytes.has(s.activeId)) {
-      this.importedBytes.set(s.activeId, built.bytes);
-      await this.bridge.exportLocal?.(built.name, built.bytes, built.mime);
-      this.set({ dirty: false, size: built.bytes.byteLength, revision: s.revision + 1 });
+    if (!s.activeId || !s.dirty) return true;
+    const imported = this.importedBytes.has(s.activeId);
+    if (imported || !this.bridge.write) {
+      const built = await this.output();
+      if (!built || !this.bridge.exportLocal) return false;
+      await this.bridge.exportLocal(built.name, built.bytes, built.mime);
+      if (imported && !built.beside) this.importedBytes.set(s.activeId, built.bytes);
+      await this.saved(s, built.beside ? null : built.bytes);
       this.notify(`Exported ${built.name}`);
-      return;
+      return true;
     }
-    if (!this.bridge.write) {
-      await this.exportDocument();
-      return;
+    const built = await this.output();
+    if (!built) return false;
+    if (!built.beside) {
+      await this.bridge.write(s.activeId, built.bytes);
+      await this.saved(s, built.bytes);
+      this.notify(`Saved ${s.name}`);
+      return true;
     }
-    await this.bridge.write(s.activeId, built.bytes);
-    if (s.kind === 'image') {
-      const bitmap = await decodeImageBytes(built.bytes, built.name);
+    const { id, name } = await this.freeName(s.activeId, built.name);
+    await this.bridge.write(id, built.bytes);
+    this.set({ dirty: false });
+    const entry: MediaEntry = { id, name, kind: 'image', size: built.bytes.byteLength };
+    await this.load(entry, [...s.siblings, entry], s.folder);
+    this.notify(`Saved as ${name}`);
+    return true;
+  }
+
+  /** The program ends and cannot ask: the changes go to a copy, and the document stays as it was. */
+  async keep(): Promise<void> {
+    await this.saving;
+    const { activeId, name, dirty } = this.state();
+    if (!activeId || !dirty || !this.bridge.write || this.importedBytes.has(activeId)) return;
+    const built = await this.output();
+    if (!built) return;
+    const dot = built.name.lastIndexOf('.');
+    const ending = dot < 0 ? '' : built.name.slice(dot);
+    const stem = dot < 0 ? name : built.name.slice(0, dot);
+    const { id } = await this.freeName(activeId, `${stem} (edited)${ending}`);
+    await this.bridge.write(id, built.bytes);
+    this.set({ dirty: false });
+  }
+
+  /** A name beside a file that nothing has yet. */
+  private async freeName(id: string, name: string): Promise<{ id: string; name: string }> {
+    const folder = id.slice(0, id.lastIndexOf('/') + 1);
+    const listed = await this.bridge.list?.(folder.slice(0, -1) || undefined);
+    const taken = new Set((listed ?? this.state().siblings).map((entry) => entry.name));
+    const dot = name.lastIndexOf('.');
+    let free = name;
+    for (let count = 2; taken.has(free); count += 1)
+      free = `${name.slice(0, dot)} ${count}${name.slice(dot)}`;
+    return { id: `${folder}${free}`, name: free };
+  }
+
+  /** The document goes on from what is on the disk now. */
+  private async saved(before: ViewerState, bytes: Uint8Array | null): Promise<void> {
+    // Another one was opened, or this one was changed again, while it was written.
+    const now = this.state();
+    if (now.activeId !== before.activeId) return;
+    const same = now.photoEdit === before.photoEdit && now.pdf === before.pdf;
+    if (bytes === null) return this.set({ dirty: !same });
+    if (before.kind === 'image' && same) {
+      const entry = { id: before.activeId ?? '', name: before.name, kind: before.kind };
+      const patch = await decodeMediaIntoPatch(entry, bytes, now.inspectorTab);
+      this.original = bytes;
       this.resetHistory();
-      this.set({
-        bitmap,
-        photoEdit: DEFAULT_PHOTO_EDIT,
-        dirty: false,
-        size: built.bytes.byteLength,
-        modified: Date.now(),
-        revision: s.revision + 1,
-      });
-    } else {
-      this.set({
-        dirty: false,
-        size: built.bytes.byteLength,
-        modified: Date.now(),
-        revision: s.revision + 1,
-      });
+      this.set({ ...patch, photoEdit: DEFAULT_PHOTO_EDIT });
     }
-    this.notify(`Saved ${s.name}`);
+    this.set({
+      dirty: !same,
+      size: bytes.byteLength,
+      modified: Date.now(),
+      revision: now.revision + 1,
+    });
+    if (before.activeId) invalidateThumbnails(before.activeId);
   }
 
   async exportDocument(): Promise<void> {
-    const s = this.state();
-    const built = this.compileOutput();
-    if (built) {
-      await this.bridge.exportLocal?.(built.name, built.bytes, built.mime);
-      this.notify(`Exported ${built.name}`);
-      return;
-    }
-    if (s.activeId) {
-      const bytes = this.importedBytes.get(s.activeId) ?? (await this.bridge.read(s.activeId));
-      await this.bridge.exportLocal?.(s.name, bytes, mimeOf(s.name));
-      this.notify(`Exported ${s.name}`);
+    const { activeId, dirty, name } = this.state();
+    if (!activeId) return;
+    try {
+      const built = dirty ? await this.output() : null;
+      const bytes = built?.bytes ?? this.original ?? (await this.bridge.read(activeId));
+      const target = built?.name ?? name;
+      await this.bridge.exportLocal?.(target, bytes, built?.mime ?? mimeOf(name));
+      this.notify(`Exported ${target}`);
+    } catch (error) {
+      this.notify(`Not exported: ${words(error)}`);
     }
   }
 }

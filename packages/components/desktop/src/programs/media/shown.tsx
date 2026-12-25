@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { FileEntry, FileSystemAdapter } from '@kgx/ui';
+import { isDocument } from './preview.js';
 import { FileThumbnail } from './thumbnails.js';
 import { mediaKindOf, type MediaBridge } from './types.js';
 
@@ -14,7 +15,7 @@ export function withThumbnails(
     entry.type !== 'file' ||
     entry.inTrash === true ||
     entry.icon !== undefined ||
-    mediaKindOf(entry.name) === 'other'
+    (mediaKindOf(entry.name) === 'other' && !isDocument(entry.name))
       ? entry
       : {
           ...entry,

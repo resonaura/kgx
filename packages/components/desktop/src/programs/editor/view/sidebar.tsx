@@ -301,6 +301,29 @@ function FilesPane({ session }: { readonly session: EditorSession }) {
               );
             })}
           </Box>
+          {folder.includes('/') && !disk.places.some(({ path }) => path === folder) && (
+            <Pressable
+              onActivate={() => setFolder(folder.slice(0, folder.lastIndexOf('/')) || '/')}
+              style={{
+                layout: {
+                  display: 'flex',
+                  direction: 'row',
+                  alignItems: 'center',
+                  gap: px(6),
+                  width: pct(100),
+                  padding: insets(4, 8),
+                },
+                corners: corners(6, 'superellipse', 1.4),
+                material: new SolidMaterial(CLEAR),
+                states: { hover: { material: new SolidMaterial(colorToken('textPrimary', 0.07)) } },
+              }}
+            >
+              <KgxIcon name="chevron-left" size={13} color={colorToken('textSecondary')} />
+              <Text size={12} weight={600} style={{ typography: { truncate: true } }}>
+                {folder.slice(folder.lastIndexOf('/') + 1)}
+              </Text>
+            </Pressable>
+          )}
           {entries.map((entry) => (
             <Pressable
               key={entry.path}

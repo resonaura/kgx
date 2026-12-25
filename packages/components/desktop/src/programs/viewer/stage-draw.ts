@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { GradedResult } from './image-ops.js';
+import { turnedPhoto, type GradedResult } from './image-ops.js';
+import { croppedFrom, mapMarkup } from './markup-map.js';
 import { renderMarkupLayer } from './markup.js';
-import { renderPdfPageContent } from './pdf/content.js';
-import { effectivePageSize } from './pdf/types.js';
+import type { Paper } from './pdf/paper.js';
+import { effectivePageSize, type PdfPageModel } from './pdf/types.js';
+import { isGraded } from './presets.js';
 import { nextMarkupId, type ViewerState } from './session.js';
 import type { MarkupItem, MarkupPoint } from './types.js';
 
@@ -14,8 +16,9 @@ export function stageNaturalSize(state: ViewerState): {
   if (state.kind === 'image' && state.bitmap) {
     const rot = state.photoEdit.transform.rotation;
     const swapped = rot === 90 || rot === 270;
-    const fullW = swapped ? state.bitmap.height : state.bitmap.width;
-    const fullH = swapped ? state.bitmap.width : state.bitmap.height;
+    const { width, height } = state.bitmap.whole ?? state.bitmap;
+    const fullW = swapped ? height : width;
+    const fullH = swapped ? width : height;
     const crop = !state.cropping ? state.photoEdit.transform.crop : null;
     return {
       width: Math.max(1, Math.round(crop ? fullW * crop.width : fullW)),
@@ -75,6 +78,15 @@ export function extendMarkupDraft(
   return draft;
 }
 
+/** What is drawn next lies on the page as it is in the file, in points, however it is turned. */
+function onPage(ctx: CanvasRenderingContext2D, page: PdfPageModel, scale: number): void {
+  const size = effectivePageSize(page);
+  ctx.scale(scale, scale);
+  ctx.translate(size.width / 2, size.height / 2);
+  ctx.rotate((page.rotation * Math.PI) / 180);
+  ctx.translate(-page.width / 2, -page.height / 2);
+}
+
 /** Paints the active image (graded, cropped, split-compared, annotated) or PDF page onto a 2D canvas. */
 export function paintStageCanvas(
   ctx: CanvasRenderingContext2D,
@@ -84,57 +96,38 @@ export function paintStageCanvas(
   displayW: number,
   displayH: number,
   scale: number,
+  paper: Paper | null,
 ): void {
   ctx.clearRect(0, 0, displayW, displayH);
 
   if (state.kind === 'image' && state.bitmap && gradedPhoto) {
-    const drawBitmap = (pixels: Uint8ClampedArray): void => {
-      const off = document.createElement('canvas');
-      off.width = state.bitmap!.width;
-      off.height = state.bitmap!.height;
-      const oCtx = off.getContext('2d');
-      if (!oCtx) return;
-      const imgData = oCtx.createImageData(off.width, off.height);
-      imgData.data.set(pixels);
-      oCtx.putImageData(imgData, 0, 0);
-
-      const { rotation, flipH, flipV, straighten, crop } = state.photoEdit.transform;
-      const swapped = rotation === 90 || rotation === 270;
-      const fullW = swapped ? off.height : off.width;
-      const fullH = swapped ? off.width : off.height;
-      const tf = document.createElement('canvas');
-      tf.width = fullW;
-      tf.height = fullH;
-      const tCtx = tf.getContext('2d');
-      if (!tCtx) return;
-      tCtx.translate(fullW / 2, fullH / 2);
-      tCtx.rotate(((rotation + straighten) * Math.PI) / 180);
-      if (Math.abs(straighten) > 0.1) {
-        const rad = (Math.abs(straighten) * Math.PI) / 180;
-        const fillScale =
-          Math.cos(rad) + Math.sin(rad) * Math.max(off.width / off.height, off.height / off.width);
-        tCtx.scale(fillScale, fillScale);
-      }
-      tCtx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-      tCtx.drawImage(off, -off.width / 2, -off.height / 2);
-
-      const activeCrop = !state.cropping ? crop : null;
-      const sx = activeCrop ? activeCrop.x * fullW : 0;
-      const sy = activeCrop ? activeCrop.y * fullH : 0;
-      const sw = activeCrop ? activeCrop.width * fullW : fullW;
-      const sh = activeCrop ? activeCrop.height * fullH : fullH;
-      ctx.drawImage(tf, sx, sy, sw, sh, 0, 0, displayW, displayH);
+    const { bitmap, photoEdit } = state;
+    const { transform } = photoEdit;
+    const crop = state.cropping ? null : transform.crop;
+    const plain = bitmap.whole?.source;
+    const draw = (source: Uint8ClampedArray | CanvasImageSource): void => {
+      const size = source instanceof Uint8ClampedArray ? bitmap : (bitmap.whole ?? bitmap);
+      const photo = turnedPhoto(size, source, transform);
+      if (!photo) return;
+      const { x, y, width, height } = crop ?? { x: 0, y: 0, width: 1, height: 1 };
+      const { width: wide, height: high } = photo;
+      ctx.drawImage(
+        photo,
+        ...([x * wide, y * high, width * wide, height * high] as const),
+        ...([0, 0, displayW, displayH] as const),
+      );
     };
 
     if (typeof document !== 'undefined') {
-      drawBitmap(gradedPhoto.pixels);
+      // One that is only turned or cut is shown as sharp as it is.
+      draw(plain && !isGraded(photoEdit) ? plain : gradedPhoto.pixels);
       if (state.comparing) {
         const splitX = Math.round(state.splitPos * displayW);
         ctx.save();
         ctx.beginPath();
         ctx.rect(0, 0, splitX, displayH);
         ctx.clip();
-        drawBitmap(state.bitmap.pixels);
+        draw(plain ?? bitmap.pixels);
         ctx.restore();
         ctx.save();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
@@ -152,7 +145,10 @@ export function paintStageCanvas(
       }
     }
 
-    const allMarkup = liveDraft ? [...state.photoEdit.markup, liveDraft] : state.photoEdit.markup;
+    const own = state.cropping
+      ? mapMarkup(photoEdit.markup, croppedFrom(transform.crop, null))
+      : photoEdit.markup;
+    const allMarkup = liveDraft ? [...own, liveDraft] : own;
     renderMarkupLayer(ctx, allMarkup, displayW, displayH, { selectedId: state.selectedMarkupId });
 
     if (state.cropping) {
@@ -170,6 +166,19 @@ export function paintStageCanvas(
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
       ctx.strokeRect(cx, cy, cw, ch);
+      ctx.lineWidth = 4;
+      for (const [x, y, dx, dy] of [
+        [cx, cy, 1, 1],
+        [cx + cw, cy, -1, 1],
+        [cx, cy + ch, 1, -1],
+        [cx + cw, cy + ch, -1, -1],
+      ] as const) {
+        ctx.beginPath();
+        ctx.moveTo(x + dx * 18, y);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x, y + dy * 18);
+        ctx.stroke();
+      }
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
       ctx.lineWidth = 1;
       for (let g = 1; g <= 2; g += 1) {
@@ -185,23 +194,26 @@ export function paintStageCanvas(
   } else if (state.kind === 'pdf' && state.pdf) {
     const page = state.pdf.pages[state.pageIndex];
     if (page) {
-      renderPdfPageContent(ctx, page, scale);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, displayW, displayH);
+      if (paper) ctx.drawImage(paper, 0, 0, displayW, displayH);
       const pageHits = state.pdfMatches.filter((m) => m.pageIndex === state.pageIndex);
       const activeHit = state.pdfMatches[state.pdfMatchIndex];
+      ctx.save();
+      onPage(ctx, page, scale);
       for (const hit of pageHits) {
         const isCurrent = hit === activeHit;
         ctx.save();
         ctx.fillStyle = isCurrent ? 'rgba(255, 149, 0, 0.45)' : 'rgba(255, 214, 10, 0.35)';
-        ctx.fillRect(
-          hit.span.x * scale - 2,
-          hit.span.y * scale - 1,
-          hit.span.width * scale + 4,
-          hit.span.height * scale + 2,
-        );
+        ctx.fillRect(hit.span.x - 1, hit.span.y - 1, hit.span.width + 2, hit.span.height + 2);
         ctx.restore();
       }
+      ctx.restore();
       const allMarkup = liveDraft ? [...page.markup, liveDraft] : page.markup;
-      renderMarkupLayer(ctx, allMarkup, displayW, displayH, { selectedId: state.selectedMarkupId });
+      renderMarkupLayer(ctx, allMarkup, displayW, displayH, {
+        selectedId: state.selectedMarkupId,
+        unit: scale,
+      });
     }
   }
 }

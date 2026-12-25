@@ -6,6 +6,12 @@
 - **Source:** NASA's Scientific Visualization Studio, Ernie Wright — Lunar Reconnaissance Orbiter Camera (LROC) & Lunar Orbiter Laser Altimeter (LOLA), <https://svs.gsfc.nasa.gov/4720>.
 - **Licence:** Public Domain (work of the United States Federal Government, 17 U.S.C. § 105; NASA Media Usage Guidelines).
 
+## PDF.js (`pdfjs-dist`)
+
+- **Used in:** `src/programs/viewer/pdf/paper.ts` (reads and draws the pages of PDF documents, as an npm dependency; none of its code is copied here).
+- **Source:** Mozilla Foundation and contributors, <https://mozilla.github.io/pdf.js/>.
+- **Licence:** Apache-2.0.
+
 ## Esri World Dark Gray Canvas & OpenStreetMap (Runtime Map Tiles)
 
 - **Used in:** `src/programs/weather/tiles.ts` (keyless dark-theme regional map tiles + place-name reference overlays fetched at runtime for Weather Radar, Wind Map, and Thermal Map, with offline procedural fallback).

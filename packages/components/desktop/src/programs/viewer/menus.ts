@@ -24,7 +24,7 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
         {
           label: 'Save',
           shortcut: '⌘S',
-          disabled: !s.dirty && !isImage && !isPdf,
+          disabled: !s.dirty,
           onSelect: () => void session.save(),
         },
         { label: 'Export…', onSelect: () => void session.exportDocument() },
@@ -135,7 +135,7 @@ export function viewerMenus(session: ViewerSession): readonly BarMenu[] {
               {
                 label: 'Crop',
                 checked: s.cropping,
-                onSelect: () => session.set({ cropping: !s.cropping }),
+                onSelect: () => session.crop(!s.cropping),
               },
             ]
           : []),

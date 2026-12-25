@@ -25,7 +25,7 @@ import {
   type MarkdownView,
 } from './model/types.js';
 import { EditorWriter } from './model/writer.js';
-import { initialRichBlocks, TEMPLATES } from './samples.js';
+import { TEMPLATES } from './samples.js';
 
 export type EditorDialog =
   | { readonly kind: 'goto' }
@@ -204,7 +204,6 @@ export function buildBlankOrTemplateTab(
   preferences: EditorPreferences,
   onChanged: (id: string) => void,
   options: {
-    readonly first?: boolean;
     readonly mode?: 'rich' | 'plain';
     readonly templateId?: string;
     readonly index?: number;
@@ -241,11 +240,7 @@ export function buildBlankOrTemplateTab(
       languageAuto: true,
       indent: preferences.indent,
       eol: 'lf',
-      blocks: rich
-        ? options.first
-          ? initialRichBlocks()
-          : [textBlock('body')]
-        : [textBlock('mono')],
+      blocks: [textBlock(rich ? 'body' : 'mono')],
     },
     onChanged,
   );

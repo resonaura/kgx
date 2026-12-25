@@ -60,20 +60,31 @@ export function StageOverlays({
                 ? '0'
                 : ''}
           </Text>
-          <Button size="sm" variant="plain" onClick={() => session.stepPdfMatch(-1)}>
-            ↑
-          </Button>
-          <Button size="sm" variant="plain" onClick={() => session.stepPdfMatch(1)}>
-            ↓
+          <Button
+            size="sm"
+            variant="plain"
+            aria-label="Previous match"
+            onClick={() => session.stepPdfMatch(-1)}
+          >
+            <KgxIcon name="arrow-up" size={13} />
           </Button>
           <Button
             size="sm"
             variant="plain"
+            aria-label="Next match"
+            onClick={() => session.stepPdfMatch(1)}
+          >
+            <KgxIcon name="arrow-down" size={13} />
+          </Button>
+          <Button
+            size="sm"
+            variant="plain"
+            aria-label="Close search"
             onClick={() =>
               session.set({ pdfSearchOpen: false, pdfSearchQuery: '', pdfMatches: [] })
             }
           >
-            ✕
+            <KgxIcon name="close" size={13} />
           </Button>
         </Row>
       )}

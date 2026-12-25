@@ -152,7 +152,7 @@ function fieldGuidePages(): readonly PdfPageModel[] {
 
   const swatches: readonly (readonly [string, string, string])[] = [
     ['Vivid', '0.16 0.56 0.96', 'Punchy dynamic contrast & crisp chroma'],
-    ['Portra', '0.88 0.64 0.48', 'Warm skin tones & lifted pastel shadows'],
+    ['Portrait', '0.88 0.64 0.48', 'Warm skin tones & lifted pastel shadows'],
     ['Noir', '0.14 0.15 0.18', 'High-contrast cinema silver monochrome'],
     ['Cine Teal', '0.12 0.52 0.58', 'Cool teal shadows paired with amber highs'],
     ['Matte Fade', '0.46 0.44 0.52', 'Soft editorial blacks with gentle grain'],

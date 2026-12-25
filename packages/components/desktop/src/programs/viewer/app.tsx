@@ -8,6 +8,8 @@ import type { ProgramWindow } from '../host.js';
 import { ViewerInspector } from './inspector.js';
 import type { ViewerSession } from './session.js';
 import { ContactSheet, ViewerSidebar } from './sidebar.js';
+import { useWindowKeys } from '../keys.js';
+import { LeaveDialog } from './leave.js';
 import { SignaturePadDialog, TextAnnotationDialog } from './signature.js';
 import { ViewerStage } from './stage.js';
 import { handleViewerKeys, HEADER, ViewerPill, ViewerTool, ViewerToolbar } from './toolbar.js';
@@ -30,16 +32,26 @@ export function ViewerApp({
     session.view.state,
     session.view.state,
   );
+  const ground = useWindowKeys(window);
   useBackdrop(window, state.sidebar ? SIDEBAR : 0);
 
   React.useEffect(() => {
     void session.ensureOpened();
   }, [session]);
 
-  const buttons = window.controls && <WindowControls {...window.controls} />;
+  const { controls } = window;
+  const { onClose } = controls ?? {};
+  const buttons = controls && (
+    <WindowControls
+      {...controls}
+      {...(onClose ? { onClose: () => void session.whenKept(onClose) } : {})}
+    />
+  );
+  const inspector = state.inspector && !state.contactSheet;
 
   return (
     <Box
+      boxRef={ground}
       dataKind="viewer"
       tabIndex={0}
       onKeyDown={(event) => {
@@ -101,7 +113,12 @@ export function ViewerApp({
             },
           }}
         >
-          <ViewerToolbar session={session} state={state} buttons={buttons} />
+          <ViewerToolbar
+            session={session}
+            state={state}
+            buttons={buttons}
+            width={window.width - (state.sidebar ? SIDEBAR : 78)}
+          />
           <Row
             align="stretch"
             gapPx={0}
@@ -112,7 +129,7 @@ export function ViewerApp({
             ) : (
               <ViewerStage session={session} state={state} />
             )}
-            {state.inspector && <ViewerInspector session={session} state={state} />}
+            {inspector && <ViewerInspector session={session} state={state} />}
           </Row>
         </Box>
       </SidebarLayout>
@@ -152,6 +169,7 @@ export function ViewerApp({
         </Row>
       )}
 
+      {state.leaving && <LeaveDialog session={session} name={state.name} />}
       {state.signaturePadOpen && <SignaturePadDialog session={session} />}
       {state.textPrompt && <TextAnnotationDialog session={session} />}
     </Box>

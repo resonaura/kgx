@@ -145,7 +145,11 @@ export function MockDesktop({
       given ?? {
         disk: createMockFiles({
           app: (app) => opened.current(app),
-          file: (path) => opened.current(mediaKindOf(path) === 'text' ? 'editor' : 'viewer', path),
+          file: (path) =>
+            opened.current(
+              /^(image|video|pdf)$/.test(mediaKindOf(path)) ? 'viewer' : 'editor',
+              path,
+            ),
         }),
         media: createMockMediaBridge(),
         session: new FilesSession(),

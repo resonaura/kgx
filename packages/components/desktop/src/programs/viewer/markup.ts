@@ -5,6 +5,8 @@ import type { MarkupItem, MarkupPoint } from './types.js';
 export interface MarkupRenderOptions {
   readonly selectedId?: string | null;
   readonly exporting?: boolean;
+  /** The size of one unit of the widths and letters of markup. On a page of a PDF it is a point. */
+  readonly unit?: number;
 }
 
 export interface MarkupBounds {
@@ -153,8 +155,8 @@ export function renderMarkupLayer(
   options: MarkupRenderOptions = {},
 ): void {
   if (items.length === 0) return;
-  const scaleRef = Math.min(width, height) / 600;
-  const strokePx = (w: number): number => Math.max(1, w * Math.max(0.6, scaleRef));
+  const unit = options.unit ?? Math.min(width, height) / 600;
+  const strokePx = (w: number): number => Math.max(0.5, w * unit);
 
   for (const item of items) {
     ctx.save();
@@ -170,7 +172,7 @@ export function renderMarkupLayer(
     } else if (item.kind === 'highlighter') {
       ctx.globalCompositeOperation = 'multiply';
       ctx.globalAlpha = Math.min(0.42, item.opacity * 0.42);
-      ctx.lineWidth = strokePx(Math.max(12, item.strokeWidth * 3.4));
+      ctx.lineWidth = strokePx(Math.max(8, item.strokeWidth * 3));
       drawSmoothStroke(ctx, item.points, 0, 0, width, height);
     } else if (item.kind === 'rect') {
       const rx = Math.min(item.x, item.x + item.width) * width;
@@ -226,7 +228,7 @@ export function renderMarkupLayer(
       ctx.stroke();
       if (item.kind === 'arrow') {
         const angle = Math.atan2(y2 - y1, x2 - x1);
-        const head = Math.max(10, ctx.lineWidth * 4);
+        const head = Math.max(10 * unit, ctx.lineWidth * 4);
         ctx.beginPath();
         ctx.moveTo(x2, y2);
         ctx.lineTo(x2 - head * Math.cos(angle - 0.42), y2 - head * Math.sin(angle - 0.42));
@@ -237,52 +239,60 @@ export function renderMarkupLayer(
     } else if (item.kind === 'text') {
       const tx = item.x * width;
       const ty = item.y * height;
-      const fontSize = Math.max(10, Math.round(item.fontSize * Math.max(0.7, scaleRef)));
+      const fontSize = Math.max(1, item.fontSize * unit);
       ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
       const lines = item.text.split('\n');
-      const maxW = Math.max(...lines.map((l) => ctx.measureText(l).width), 24);
+      const maxW = Math.max(...lines.map((l) => ctx.measureText(l).width));
       const lineH = fontSize * 1.28;
       if (item.background) {
         ctx.save();
         ctx.fillStyle = item.background;
         ctx.beginPath();
-        ctx.roundRect(tx - 7, ty - fontSize - 2, maxW + 14, lines.length * lineH + 8, 6);
+        ctx.roundRect(
+          tx - fontSize * 0.4,
+          ty - fontSize * 1.1,
+          maxW + fontSize * 0.8,
+          lines.length * lineH + fontSize * 0.3,
+          fontSize * 0.3,
+        );
         ctx.fill();
         ctx.restore();
       }
       ctx.fillStyle = item.color;
       lines.forEach((line, idx) => ctx.fillText(line, tx, ty + idx * lineH));
     } else if (item.kind === 'note') {
-      const nx = item.x * width;
-      const ny = item.y * height;
-      const box = Math.max(20, Math.round(24 * Math.max(0.8, scaleRef)));
+      const box = 24;
+      ctx.save();
+      ctx.translate(item.x * width, item.y * height);
+      ctx.scale(unit, unit);
       ctx.shadowColor = 'rgba(0,0,0,0.25)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetY = 2;
+      ctx.shadowBlur = 8 * unit;
+      ctx.shadowOffsetY = 2 * unit;
       ctx.fillStyle = '#ffd644';
       ctx.beginPath();
-      ctx.roundRect(nx, ny, box, box, 5);
+      ctx.roundRect(0, 0, box, box, 5);
       ctx.fill();
       ctx.shadowColor = 'transparent';
       ctx.strokeStyle = '#c49312';
       ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.fillStyle = '#5c4305';
-      ctx.fillRect(nx + 4, ny + box * 0.32, box - 8, 1.8);
-      ctx.fillRect(nx + 4, ny + box * 0.54, box - 10, 1.8);
+      ctx.fillRect(4, box * 0.32, box - 8, 1.8);
+      ctx.fillRect(4, box * 0.54, box - 10, 1.8);
       if (item.text.trim()) {
         const label = item.text.length > 36 ? item.text.slice(0, 35) + '…' : item.text;
         ctx.font = '500 11px system-ui, sans-serif';
         const tw = ctx.measureText(label).width;
         ctx.fillStyle = 'rgba(255, 244, 196, 0.96)';
         ctx.beginPath();
-        ctx.roundRect(nx + box + 6, ny, tw + 14, box, 6);
+        ctx.roundRect(box + 6, 0, tw + 14, box, 6);
         ctx.fill();
         ctx.strokeStyle = 'rgba(196, 147, 18, 0.5)';
         ctx.stroke();
         ctx.fillStyle = '#2b2004';
-        ctx.fillText(label, nx + box + 13, ny + box * 0.64);
+        ctx.fillText(label, box + 13, box * 0.64);
       }
+      ctx.restore();
     } else if (item.kind === 'signature') {
       const ox = item.x * width;
       const oy = item.y * height;

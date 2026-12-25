@@ -7,8 +7,8 @@ export const WELCOME_RTF = [
   '{\\colortbl;\\red38\\green116\\blue232;\\red255\\green224\\blue138;}',
   '\\pard\\ql {\\b\\fs48 Welcome to YuzuOS Editor}\\par',
   '\\pard\\ql {\\fs28 Edit }{\\b\\fs28 Rich Text}{\\fs28  documents (}{\\f2\\fs26 .rtf, .docx, .doc, .odt, .html}{\\fs28 ) and }{\\cf1\\b\\fs28 source code}{\\fs28  with automatic language detection, syntax highlighting, and smart hanging-indent wrapping.}\\par',
-  '\\pard\\ql {\\fs28 • Press }{\\b\\fs28 \\u8679?\\u8984?T}{\\fs28  to convert between Rich Text and Plain/Code mode.}\\par',
-  '\\pard\\ql {\\fs28 • Open }{\\highlight2\\fs28 Guide.md}{\\fs28  for live split Markdown preview.}\\par',
+  '\\pard\\ql {\\fs28 \\u8226? Press }{\\b\\fs28 \\u8679?\\u8984?T}{\\fs28  to convert between Rich Text and Plain/Code mode.}\\par',
+  '\\pard\\ql {\\fs28 \\u8226? Open }{\\highlight2\\fs28 Guide.md}{\\fs28  for live split Markdown preview.}\\par',
   '}',
 ].join('\n');
 

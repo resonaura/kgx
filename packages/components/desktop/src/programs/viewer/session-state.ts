@@ -3,11 +3,11 @@
 import { parseClip } from '../media/clips.js';
 import type { MediaEntry } from '../media/types.js';
 import { decodeImageBytes } from './decode.js';
-import { bakeEditedPhotoPng, type DecodedBitmap } from './image-ops.js';
-import { extractPdfPageText } from './pdf/content.js';
-import { parsePdf } from './pdf/parser.js';
+import type { DecodedBitmap } from './image-ops.js';
+import { mapMarkup, turned } from './markup-map.js';
+import { openPdf, textOf } from './pdf/paper.js';
 import { normalizeRotation, type PdfDocumentModel, type PdfTextSpan } from './pdf/types.js';
-import { createBlankPdfPage, writePdf } from './pdf/writer.js';
+import { createBlankPdfPage } from './pdf/writer.js';
 import { DEFAULT_PHOTO_EDIT, isPhotoEdited } from './presets.js';
 import type { CinemaClip } from '../media/clips.js';
 import type { MediaKind } from '../media/types.js';
@@ -82,6 +82,8 @@ export interface ViewerState {
   readonly textPrompt: TextPromptState | null;
   /** `0` means Fit to Window; otherwise explicit zoom multiplier (0.25..4). */
   readonly zoom: number;
+  /** Asks what becomes of the changes before something else is opened. */
+  readonly leaving: boolean;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
 }
@@ -153,7 +155,7 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   textContent: null,
   sidebar: true,
   contactSheet: false,
-  inspector: true,
+  inspector: false,
   inspectorTab: 'filters',
   markupOpen: false,
   markupStyle: DEFAULT_MARKUP_STYLE,
@@ -163,6 +165,7 @@ export const INITIAL_VIEWER_STATE: ViewerState = {
   signaturePadOpen: false,
   textPrompt: null,
   zoom: 0,
+  leaving: false,
   canUndo: false,
   canRedo: false,
 };
@@ -171,18 +174,25 @@ let uid = 0;
 export const nextMarkupId = (prefix = 'mk'): string =>
   `${prefix}-${Date.now().toString(36)}-${++uid}`;
 
-export function computePdfMatches(
+/** Finds words on all pages, and where on its line each of them is. */
+export async function findInPdf(
   pdf: PdfDocumentModel | null,
   query: string,
-): readonly PdfSearchMatch[] {
+): Promise<readonly PdfSearchMatch[]> {
   const needle = query.trim().toLowerCase();
   if (!pdf || !needle) return [];
   const hits: PdfSearchMatch[] = [];
-  pdf.pages.forEach((page, pageIndex) => {
-    for (const span of extractPdfPageText(page)) {
-      if (span.text.toLowerCase().includes(needle)) hits.push({ pageIndex, span });
+  for (const [pageIndex, page] of pdf.pages.entries()) {
+    for (const span of await textOf(page)) {
+      const line = span.text.toLowerCase();
+      const wide = span.width / Math.max(1, line.length);
+      for (let at = line.indexOf(needle); at >= 0; at = line.indexOf(needle, at + needle.length)) {
+        const text = span.text.slice(at, at + needle.length);
+        const place = { x: span.x + at * wide, width: needle.length * wide };
+        hits.push({ pageIndex, span: { ...span, ...place, text } });
+      }
     }
-  });
+  }
   return hits;
 }
 
@@ -194,7 +204,13 @@ export function rotatePageIn(
   return {
     ...pdf,
     pages: pdf.pages.map((p, i) =>
-      i === index ? { ...p, rotation: normalizeRotation(p.rotation + delta) } : p,
+      i === index
+        ? {
+            ...p,
+            rotation: normalizeRotation(p.rotation + delta),
+            markup: mapMarkup(p.markup, turned(delta)),
+          }
+        : p,
     ),
   };
 }
@@ -238,26 +254,6 @@ export function duplicatePageIn(
   return { pdf: { ...pdf, pages }, pageIndex: index + 1 };
 }
 
-export function compileViewerOutput(
-  state: ViewerState,
-): { readonly bytes: Uint8Array; readonly name: string; readonly mime: string } | null {
-  if (state.kind === 'image' && state.bitmap) {
-    return {
-      bytes: bakeEditedPhotoPng(state.bitmap, state.photoEdit),
-      name: `${state.name.replace(/\.[^.]+$/, '')}.png`,
-      mime: 'image/png',
-    };
-  }
-  if (state.kind === 'pdf' && state.pdf) {
-    return {
-      bytes: writePdf(state.pdf),
-      name: state.name.toLowerCase().endsWith('.pdf') ? state.name : `${state.name}.pdf`,
-      mime: 'application/pdf',
-    };
-  }
-  return null;
-}
-
 export async function decodeMediaIntoPatch(
   entry: MediaEntry,
   bytes: Uint8Array,
@@ -297,7 +293,7 @@ export async function decodeMediaIntoPatch(
     };
   }
   if (entry.kind === 'pdf') {
-    const pdf = await parsePdf(bytes);
+    const pdf = await openPdf(bytes);
     return { ...base, pdf, pageIndex: 0, inspectorTab: 'markup' };
   }
   return { ...base, textContent: new TextDecoder().decode(bytes), inspectorTab: 'info' };
