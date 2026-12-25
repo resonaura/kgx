@@ -387,6 +387,7 @@ impl<E: Element> Drawable<E> {
                 }
 
                 let node_id = window.next_frame.dispatch_tree.push_node();
+                let parent_layout_id = window.prepaint_layout_id.replace(layout_id);
                 let mut prepaint = self.element.prepaint(
                     global_id.as_ref(),
                     inspector_id.as_ref(),
@@ -395,6 +396,7 @@ impl<E: Element> Drawable<E> {
                     window,
                     cx,
                 );
+                window.prepaint_layout_id = parent_layout_id;
                 window.next_frame.dispatch_tree.pop_node();
 
                 if pushed_a11y_node {

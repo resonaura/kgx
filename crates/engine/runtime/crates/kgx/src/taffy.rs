@@ -879,6 +879,24 @@ impl TaffyLayoutEngine {
         layout
     }
 
+    /// The padding of a node between the edges its box and its children are snapped to. All four
+    /// percentages are of the width of the parent, which only the layout knows.
+    pub(crate) fn snapped_padding(&mut self, id: LayoutId, scale_factor: f32) -> Edges<Pixels> {
+        let origin = self.absolute_layout(id, scale_factor).outer_origin;
+        let layout = self.taffy.layout(id.into()).expect(EXPECT_MESSAGE);
+        let far = crate::point(origin.x + layout.size.width, origin.y + layout.size.height);
+        let padding = layout.padding;
+        let span = |start, end| {
+            Pixels((round_half_toward_zero(end) - round_half_toward_zero(start)) / scale_factor)
+        };
+        Edges {
+            top: span(origin.y, origin.y + padding.top),
+            right: span(far.x - padding.right, far.x),
+            bottom: span(far.y - padding.bottom, far.y),
+            left: span(origin.x, origin.x + padding.left),
+        }
+    }
+
     pub fn raw_layout_geometry(&mut self, id: LayoutId, scale_factor: f32) -> (Point<f32>, Size<f32>) {
         let origin = self.absolute_layout(id, scale_factor).outer_origin;
         let layout = self.taffy.layout(id.into()).expect(EXPECT_MESSAGE);

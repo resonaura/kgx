@@ -11,9 +11,9 @@ use crate::{
     AnyElement, App, AvailableSpace, Axis, Bounds, ContentMask, DispatchPhase, Edges, Element,
     EntityId, FocusHandle, GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId,
     InteractiveElement, Interactivity, IntoElement, IsZero, Overflow, Overscroll,
-    OverscrollBehavior, OverscrollOffer, OverscrollPull, Pixels, Point, ScrollDelta,
-    ScrollWheelEvent, Size, StatefulInteractiveElement, Style, StyleRefinement, Styled, TouchPhase,
-    Window, point, px, release_overscroll, sample_overscroll, size,
+    OverscrollBehavior, OverscrollOffer, OverscrollPull, Pixels, Point, ScrollWheelEvent, Size,
+    StatefulInteractiveElement, Style, StyleRefinement, Styled, TouchPhase, Window, point, px,
+    release_overscroll, sample_overscroll, size,
 };
 use collections::VecDeque;
 use refineable::Refineable as _;
@@ -66,6 +66,9 @@ impl std::fmt::Debug for ListState {
 struct StateInner {
     last_layout_bounds: Option<Bounds<Pixels>>,
     last_padding: Option<Edges<Pixels>>,
+    /// The uniform height given to the rows. Rows spliced in later get it too, until another
+    /// one replaces it or a reset without a height clears it.
+    item_height_hint: Option<Pixels>,
     items: SumTree<ListItem>,
     logical_scroll_top: Option<ListOffset>,
     alignment: ListAlignment,
@@ -327,6 +330,7 @@ impl ListState {
         let this = Self(Rc::new(RefCell::new(StateInner {
             last_layout_bounds: None,
             last_padding: None,
+            item_height_hint: None,
             items: SumTree::default(),
             logical_scroll_top: None,
             alignment,
@@ -373,6 +377,7 @@ impl ListState {
             state.logical_scroll_top = None;
             state.pending_scroll = None;
             state.scrollbar_drag_start_height = None;
+            state.item_height_hint = None;
             state.overscroll.borrow_mut().cancel();
             state.items.summary().count
         };
@@ -394,12 +399,19 @@ impl ListState {
             height,
         };
         let mut state = self.0.borrow_mut();
+        state.item_height_hint = Some(height);
         let new_items = state
             .items
             .iter()
-            .map(|item| ListItem::Unmeasured {
-                size_hint: Some(item.size_hint().unwrap_or(size_hint)),
-                focus_handle: item.focus_handle(),
+            .map(|item| match item {
+                ListItem::Unmeasured {
+                    size_hint: None,
+                    focus_handle,
+                } => ListItem::Unmeasured {
+                    size_hint: Some(size_hint),
+                    focus_handle: focus_handle.clone(),
+                },
+                item => item.clone(),
             })
             .collect::<Vec<_>>();
         let mut tree = SumTree::default();
@@ -529,6 +541,7 @@ impl ListState {
     ) {
         let state = &mut *self.0.borrow_mut();
 
+        let size_hint = state.item_height_hint.map(|height| size(px(0.), height));
         let mut old_items = state.items.cursor::<Count>(());
         let mut new_items = old_items.slice(&Count(old_range.start), Bias::Right);
         old_items.seek_forward(&Count(old_range.end), Bias::Right);
@@ -538,7 +551,7 @@ impl ListState {
             focus_handles.into_iter().map(|focus_handle| {
                 spliced_count += 1;
                 ListItem::Unmeasured {
-                    size_hint: None,
+                    size_hint,
                     focus_handle,
                 }
             }),
@@ -717,11 +730,22 @@ impl ListState {
 
             cursor.seek(&Height(goal_top), Bias::Left);
             let start_ix = cursor.start().count;
-            let start_item_top = cursor.start().height;
+            let goal_offset = goal_top - cursor.start().height;
 
-            if start_ix >= scroll_top.item_ix {
-                scroll_top.item_ix = start_ix;
-                scroll_top.offset_in_item = goal_top - start_item_top;
+            cursor.seek(&Count(scroll_top.item_ix), Bias::Right);
+            let span: ListItemSummary = cursor.summary(&Count(ix + 1), Bias::Right);
+            if span.has_unknown_height {
+                // Rows of no known height count as nothing, so the way to this one cannot be
+                // added up: start the viewport with it.
+                scroll_top = ListOffset {
+                    item_ix: ix,
+                    offset_in_item: px(0.),
+                };
+            } else if (start_ix, goal_offset) > (scroll_top.item_ix, scroll_top.offset_in_item) {
+                scroll_top = ListOffset {
+                    item_ix: start_ix,
+                    offset_in_item: goal_offset,
+                };
             }
         }
 
@@ -735,6 +759,7 @@ impl ListState {
         let state = &*self.0.borrow();
 
         let bounds = state.last_layout_bounds.unwrap_or_default();
+        let padding = state.last_padding.unwrap_or_default();
         let scroll_top = state.logical_scroll_top();
         if ix < scroll_top.item_ix {
             return None;
@@ -751,8 +776,8 @@ impl ListState {
             if count == ix {
                 let top = bounds.top() + top - scroll_top;
                 return Some(Bounds::from_corners(
-                    point(bounds.left(), top),
-                    point(bounds.right(), top + size.height),
+                    point(bounds.left() + padding.left, top),
+                    point(bounds.right() - padding.right, top + size.height),
                 ));
             }
         }
@@ -954,7 +979,7 @@ impl StateInner {
 
     fn scroll(
         &mut self,
-        scroll_top: &ListOffset,
+        scroll_top: &mut ListOffset,
         height: Pixels,
         delta: Point<Pixels>,
         current_view: EntityId,
@@ -969,27 +994,25 @@ impl StateInner {
 
         let scroll_max = self.scroll_range(height);
         let old_scroll_top = self.scroll_top(scroll_top);
-        let new_scroll_top = (old_scroll_top - delta.y)
-            .max(px(0.))
-            .min(scroll_max);
+        let new_scroll_top = (old_scroll_top - delta.y).max(px(0.)).min(scroll_max);
         let consumed_y = old_scroll_top - new_scroll_top;
+        let (start, ..) =
+            self.items
+                .find::<ListItemSummary, _>((), &Height(new_scroll_top), Bias::Right);
+        *scroll_top = ListOffset {
+            item_ix: start.count,
+            offset_in_item: new_scroll_top - start.height,
+        };
 
         if self.alignment == ListAlignment::Bottom && new_scroll_top == scroll_max {
             self.pending_scroll = None;
             self.logical_scroll_top = None;
         } else {
-            let (start, ..) =
-                self.items
-                    .find::<ListItemSummary, _>((), &Height(new_scroll_top), Bias::Right);
-            let scroll_top = ListOffset {
-                item_ix: start.count,
-                offset_in_item: new_scroll_top - start.height,
-            };
             // The user's scroll supersedes the position stashed by a
             // remeasure; re-anchor the pending adjustment so it doesn't revert
             // this scroll on the next layout.
-            self.rebase_pending_scroll(scroll_top);
-            self.logical_scroll_top = Some(scroll_top);
+            self.rebase_pending_scroll(*scroll_top);
+            self.logical_scroll_top = Some(*scroll_top);
         }
 
         if delta.y > px(0.) {
@@ -1585,10 +1608,7 @@ impl Element for List {
                         // we might just use the overdraw value as the available height to layout enough items.
                         state.overdraw
                     };
-                    let padding = style.padding.to_pixels(
-                        state.last_layout_bounds.unwrap_or_default().size.into(),
-                        window.rem_size(),
-                    );
+                    let padding = state.last_padding.unwrap_or_default();
 
                     let layout_response = state.layout_items(
                         None,
@@ -1654,9 +1674,7 @@ impl Element for List {
 
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
 
-        let padding = style
-            .padding
-            .to_pixels(bounds.size.into(), window.rem_size());
+        let padding = window.element_padding();
 
         // A change in the width rows get, from the list's own width or its
         // horizontal padding, can alter wrapped heights. Keep the last size as a
@@ -1735,9 +1753,9 @@ impl Element for List {
         // div-based scroll containers.
         let list_state = self.state.clone();
         let height = bounds.size.height;
-        let scroll_top = prepaint.layout.scroll_top;
+        // Where the events since the last paint have brought the list.
+        let mut scroll_top = prepaint.layout.scroll_top;
         let hitbox_id = prepaint.hitbox.id;
-        let mut accumulated_scroll_delta = ScrollDelta::default();
         let mut style = Style::default();
         style.refine(&self.style);
         let behavior = style.overscroll_behavior.y;
@@ -1757,8 +1775,7 @@ impl Element for List {
                     return;
                 }
                 let remaining = window.remaining_scroll_delta();
-                accumulated_scroll_delta = accumulated_scroll_delta.coalesce(event.delta);
-                let mut pixel_delta = accumulated_scroll_delta.pixel_delta(px(20.));
+                let mut pixel_delta = event.delta.pixel_delta(px(20.));
                 if let Some(remaining) = remaining {
                     pixel_delta.y = remaining.y;
                 }
@@ -1779,7 +1796,7 @@ impl Element for List {
                     cx.notify(current_view);
                 } else {
                     consumed_y += list_state.0.borrow_mut().scroll(
-                        &scroll_top,
+                        &mut scroll_top,
                         height,
                         pixel_delta,
                         current_view,
