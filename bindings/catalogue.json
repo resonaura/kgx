@@ -26345,6 +26345,34 @@
                         "optional": true
                       },
                       {
+                        "name": "can",
+                        "type": {
+                          "kind": "list",
+                          "item": {
+                            "kind": "enum",
+                            "values": [
+                              "compress",
+                              "copy",
+                              "createDirectory",
+                              "createFile",
+                              "delete",
+                              "duplicate",
+                              "emptyTrash",
+                              "extract",
+                              "move",
+                              "rename",
+                              "restore",
+                              "setShared",
+                              "setTags",
+                              "trash",
+                              "undo"
+                            ]
+                          }
+                        },
+                        "optional": true,
+                        "doc": "All that can be done with it. Left out where that is whatever the volume can."
+                      },
+                      {
                         "name": "id",
                         "type": {
                           "kind": "string"
@@ -83407,6 +83435,34 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "can",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "enum",
+              "values": [
+                "compress",
+                "copy",
+                "createDirectory",
+                "createFile",
+                "delete",
+                "duplicate",
+                "emptyTrash",
+                "extract",
+                "move",
+                "rename",
+                "restore",
+                "setShared",
+                "setTags",
+                "trash",
+                "undo"
+              ]
+            }
+          },
+          "optional": true,
+          "doc": "All that can be done with it. Left out where that is whatever the volume can."
         }
       ]
     },
