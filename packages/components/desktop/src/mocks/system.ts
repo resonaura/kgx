@@ -12,10 +12,14 @@ import type {
   WifiState,
 } from '@kgx/shell';
 import { createFakeCompositor, type FakeCompositor } from '@kgx/spaces/fake';
-import type { AppsState, DesktopPorts, SessionEnd, StorePort } from '../core/ports.js';
+import type { AppQuestion, AppsState, DesktopPorts, SessionEnd, StorePort } from '../core/ports.js';
+import { APP_ART } from '../programs/art.js';
 import { PROGRAMS } from '../programs/catalogue.js';
 import { LayeredIcons } from '../programs/icons.js';
 import { createValue } from '../core/value.js';
+import { EXTRA_ART, EXTRAS } from './extras.js';
+
+const ALL = [...PROGRAMS, ...EXTRAS];
 
 export interface MockSystem {
   readonly ports: DesktopPorts;
@@ -108,12 +112,25 @@ export function createMockSystem({
   const display = createValue<DisplayState>({ brightness: 80 });
   const input = createValue(SOURCES);
   const notes = createValue<readonly ShellNotification[]>([]);
-  const apps = createValue<AppsState>({ installed: PROGRAMS, running: [HOME] });
-  const icons = new LayeredIcons();
+  const apps = createValue<AppsState>({ installed: ALL, running: [HOME] });
+  /** The programs from elsewhere that the person has let in. */
+  const trusted = new Set<string>();
+  let answered: (yes: boolean) => void = () => undefined;
+  const ask = (question: AppQuestion, done: () => void): void => {
+    // One at a time: a question that waits is answered with no.
+    answered(false);
+    answered = (yes) => {
+      answered = () => undefined;
+      apps.set(({ question: _question, ...state }) => state);
+      if (yes) done();
+    };
+    apps.set((state) => ({ ...state, question }));
+  };
+  const icons = new LayeredIcons({ ...APP_ART, ...EXTRA_ART });
   let next = 0;
 
   const open = (id: string): void => {
-    const app = PROGRAMS.find((other) => other.id === id);
+    const app = ALL.find((other) => other.id === id);
     if (!app) return;
     const many = compositor.state().windows.filter(({ appId }) => appId === id).length;
     const { width, height, limits, ownTitle } = app;
@@ -134,7 +151,7 @@ export function createMockSystem({
     notify: (note) => {
       next += 1;
       const id = `note-${next}`;
-      const appName = PROGRAMS.find((app) => app.id === note.appId)?.name ?? note.appId;
+      const appName = ALL.find((app) => app.id === note.appId)?.name ?? note.appId;
       notes.set((state) => [{ time: 'now', ...note, id, appName }, ...state]);
       return id;
     },
@@ -147,14 +164,48 @@ export function createMockSystem({
         },
         gripOf: (id) => {
           const app = compositor.state().windows.find((window) => window.id === id)?.appId;
-          return PROGRAMS.find((other) => other.id === app)?.ownTitle ?? 0;
+          return ALL.find((other) => other.id === app)?.ownTitle ?? 0;
         },
       },
       apps: {
         ...apps,
         ownerOf: ({ appId }) => appId ?? 'unknown',
         icon: (id, look) => icons.get(id, look),
+        answer: (yes) => answered(yes),
+        remove: (id) => {
+          const app = EXTRAS.find((one) => one.id === id);
+          if (!app) return;
+          ask(
+            {
+              title: `Remove “${app.name}”?`,
+              text: 'The program goes to the trash. What you made with it stays.',
+              action: 'Remove',
+            },
+            () => {
+              system.ports.apps.quit(id);
+              apps.set((state) => ({
+                ...state,
+                installed: state.installed.filter((one) => one.id !== id),
+              }));
+            },
+          );
+        },
         launch: (id) => {
+          const app = EXTRAS.find((one) => one.id === id);
+          if (app && !trusted.has(id)) {
+            ask(
+              {
+                title: `Open “${app.name}”?`,
+                text: 'It does not come from the system, and it can do all that you can do. Open it only when you know where it is from.',
+                action: 'Open',
+              },
+              () => {
+                trusted.add(id);
+                system.ports.apps.launch(id);
+              },
+            );
+            return;
+          }
           const runs = apps.state().running.includes(id);
           if (!runs) apps.set((state) => ({ ...state, running: [...state.running, id] }));
           setTimeout(

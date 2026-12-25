@@ -142,7 +142,8 @@ function Surface({ slides }: { readonly slides: Slides }) {
         if (view === 'desk') slides.wheel(screen, event);
       }}
       style={{
-        layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
+        // The layers of the shell count among themselves: menus and tips of the page lie over all.
+        layout: { position: 'absolute', inset: insets(0), overflow: 'hidden', zIndex: 0 },
         // Text without a colour takes that of the page around, which may be of the other mode.
         typography: { color: colorToken('textPrimary') },
         selectNone: true,
@@ -194,8 +195,10 @@ function Surface({ slides }: { readonly slides: Slides }) {
           onOverview={(change) => setOverview((before) => ({ ...before, ...change }))}
         />
       ))}
-      <Question />
-      <AppQuestions />
+      <Box style={{ layout: { position: 'absolute', zIndex: 8000 } }}>
+        <Question />
+        <AppQuestions />
+      </Box>
     </Box>
   );
 }

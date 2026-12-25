@@ -902,7 +902,12 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   with a password through UDisks2, a question before a server that nobody knows, and counts below.
   Checks: `packages/yuzu/host/test/archive.test.ts`, `packages/yuzu/files`, `desktop/test/files.test.tsx`,
   `apps/yuzuos/test/computer.test.ts` (UDisks2 and `gio` are stand-ins there, not the real ones).
-- [ ] K11.8 Launchpad on the registry, with a saved arrangement and removal.
+- [+] K11.8 Launchpad on the registry, with a saved arrangement and removal: icons shake after one is held
+  and show a sign on what may go, a menu on every program (open, keep in the dock, remove), Delete for
+  the chosen one, and folders named after the categories of what is in them. The order is a wish of the
+  person, so it is kept with the others; what is gone leaves it, and what is new comes last.
+  Checks: `packages/components/shell/test/launchpad.test.tsx`, `desktop/test/walk.test.tsx`, pictures in the
+  DOM and in WASM. Limits: removal of a real bundle by eye on Linux is not tried.
 - [ ] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
 - [ ] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.
 - [ ] K11.11 TextEdit, and the ways between all programs.

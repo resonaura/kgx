@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { insets, px } from '@kgx/ir';
-import { BAR, Launchpad, LevelDisplay, NotificationBanners, Switcher } from '@kgx/shell';
+import { BAR, LevelDisplay, NotificationBanners, Switcher } from '@kgx/shell';
 import { mainScreen, spaceOn, type ModelWindow, type Screen, type Spread } from '@kgx/spaces';
 import { Box, KgxUiThemeScope } from '@kgx/ui';
 import { wallpaperTop } from '../core/wallpapers.js';
 import { ScreenBar } from './bar.js';
 import { useApps, usePort, useShell, useShellState } from './context.js';
 import { ScreenDock } from './dock.js';
+import { ScreenLaunchpad } from './launchpad.js';
 import { Overview, type OverviewState } from './overview.js';
 import { Search } from './search.js';
 import { Divider } from './split.js';
@@ -89,16 +90,11 @@ export function Above({
             pointerEvents: view === 'launchpad' ? 'auto' : 'none',
           }}
         >
-          <Launchpad
+          <ScreenLaunchpad
             open={view === 'launchpad'}
             width={frame.width}
             height={frame.height}
             bottom={screen.insets.bottom}
-            apps={apps.all}
-            pages={wishes.launchpad}
-            onPagesChange={(launchpad) => shell.wish({ launchpad })}
-            onLaunch={(id) => shell.open(id)}
-            onClose={() => shell.set({ view: 'desk' })}
           />
         </Box>
       )}

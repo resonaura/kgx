@@ -185,6 +185,38 @@ describe('Launchpad', () => {
     expect(order()).toEqual(['Clock', 'Notes']);
   });
 
+  it('puts the icons in order after one was held, and asks to remove those that may go', () => {
+    const onRemove = vi.fn();
+    const { view, root, launch, close, centre, search } = open({
+      onRemove,
+      apps: APPS.map((app) => ({ ...app, removable: app.id === 'maps' })),
+    });
+    const signs = () => view.all('[data-kgx-kind="launchpad-remove"]');
+    const maps = view.named('Maps', 'option');
+    view.pointer(maps, 'pointerdown', ...centre(1), { button: 0, buttons: 1 });
+    expect(signs()).toHaveLength(0);
+    act(() => vi.advanceTimersByTime(650));
+    view.pointer(root, 'pointerup', ...centre(1));
+    view.click(maps);
+    expect(launch).not.toHaveBeenCalled();
+    expect(signs()).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(100));
+    // Among icons that shake a press starts nothing.
+    view.click(view.named('Mail', 'option'));
+    expect(launch).not.toHaveBeenCalled();
+    view.click(view.named('Remove Maps', 'button'));
+    expect(onRemove).toHaveBeenCalledWith('maps');
+    view.click(root);
+    expect(signs()).toHaveLength(0);
+    expect(close).not.toHaveBeenCalled();
+    view.key(search, 'ArrowRight');
+    view.key(search, 'Delete');
+    expect(onRemove).toHaveBeenCalledOnce();
+    view.key(search, 'ArrowRight');
+    view.key(search, 'Delete');
+    expect(onRemove).toHaveBeenCalledTimes(2);
+  });
+
   it('swipes to another page and leaves on a press beside the icons', () => {
     const { view, root, order, close } = open();
     view.pointer(root, 'pointerdown', 900, 20, { button: 0, buttons: 1 });
@@ -196,6 +228,24 @@ describe('Launchpad', () => {
     act(() => vi.advanceTimersByTime(100));
     view.click(root);
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('names a folder for what is in it and shows the menu of a program', () => {
+    const folderName = vi.fn(() => 'Post');
+    const pick = vi.fn();
+    const { view, root, order, centre } = open({
+      folderName,
+      menuOf: () => [{ label: 'Keep', onSelect: pick }],
+    });
+    const mail = view.named('Mail', 'option');
+    view.menu(mail);
+    view.click(view.named('Keep', 'menuitem'));
+    expect(pick).toHaveBeenCalledOnce();
+    view.pointer(mail, 'pointerdown', ...centre(0), { button: 0, buttons: 1 });
+    view.pointer(mail, 'pointermove', ...centre(1), { buttons: 1 });
+    view.pointer(root, 'pointerup', ...centre(1));
+    expect(folderName).toHaveBeenCalledWith(['maps', 'mail']);
+    expect(order()[0]).toBe('Post, folder');
   });
 
   it('goes only when it has faded', () => {

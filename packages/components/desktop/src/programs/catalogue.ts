@@ -21,6 +21,7 @@ export interface Program extends AppEntry {
 export const PROGRAMS: readonly Program[] = [
   {
     id: 'files',
+    categories: ['System'],
     name: 'Files',
     title: 'Documents',
     keywords: ['folder', 'documents'],
@@ -31,6 +32,7 @@ export const PROGRAMS: readonly Program[] = [
   },
   {
     id: 'notes',
+    categories: ['Office'],
     name: 'Notes',
     title: 'Notes',
     keywords: ['text', 'write', 'checklist'],
@@ -42,6 +44,7 @@ export const PROGRAMS: readonly Program[] = [
   },
   {
     id: 'photos',
+    categories: ['Graphics'],
     name: 'Photos',
     title: 'Library',
     keywords: ['pictures', 'images'],
@@ -52,6 +55,7 @@ export const PROGRAMS: readonly Program[] = [
   },
   {
     id: 'clock',
+    categories: ['Utility'],
     name: 'Clock',
     title: 'Clock',
     keywords: ['time', 'timer'],
@@ -61,6 +65,7 @@ export const PROGRAMS: readonly Program[] = [
   },
   {
     id: 'calendar',
+    categories: ['Office'],
     name: 'Calendar',
     title: 'Calendar',
     keywords: ['date', 'day', 'agenda', 'events'],
@@ -72,6 +77,7 @@ export const PROGRAMS: readonly Program[] = [
   },
   {
     id: 'calculator',
+    categories: ['Utility'],
     name: 'Calculator',
     title: 'Calculator',
     keywords: ['numbers', 'sum'],
@@ -82,6 +88,7 @@ export const PROGRAMS: readonly Program[] = [
   },
   {
     id: 'terminal',
+    categories: ['System'],
     name: 'Terminal',
     title: 'Terminal',
     keywords: ['console', 'shell', 'command', 'prompt'],
@@ -92,6 +99,7 @@ export const PROGRAMS: readonly Program[] = [
   },
   {
     id: 'settings',
+    categories: ['Settings'],
     name: 'Settings',
     title: 'Settings',
     keywords: ['preferences', 'wallpaper', 'icons', 'dock'],

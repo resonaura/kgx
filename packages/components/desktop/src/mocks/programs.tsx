@@ -16,6 +16,7 @@ import { NotesApp, NotesSession } from '../programs/notes/index.js';
 import { Calculator, Clock, NO_SUM, Photos, type Sum } from '../programs/small.js';
 import { useLiveWindow, useShell } from '../view/context.js';
 import { useWindowControls } from '../view/controls.js';
+import { Extra } from './extras.js';
 import { createMockFiles } from './disk.js';
 import { createPageTerminal } from './shell/index.js';
 import type { MockSystem } from './system.js';
@@ -149,6 +150,9 @@ export function createPrograms(
         return <Terminal id={id} system={system} tabs={tabsOf(id, system)} />;
       case 'settings':
         return <Settings id={id} system={system} more={more} />;
+      case 'counter':
+      case 'dice':
+        return <Extra id={app} />;
       default:
         return null;
     }

@@ -2,7 +2,16 @@
 
 import * as React from 'react';
 import { corners, px, rgba, SolidMaterial } from '@kgx/ir';
-import { Box, createSpring, Glass, Text, useKgxUi } from '@kgx/ui';
+import {
+  Box,
+  ContextMenu,
+  createSpring,
+  Glass,
+  KgxIcon,
+  Text,
+  useKgxUi,
+  type MenuEntry,
+} from '@kgx/ui';
 import type { HostMotionLayerHandle } from '@kgx/host';
 import { AppIcon, ICON_TILE, iconCorner, type ShellIcon } from '../parts.js';
 
@@ -11,6 +20,8 @@ export interface LaunchpadApp {
   readonly name: string;
   readonly icon?: ShellIcon;
   readonly keywords?: readonly string[];
+  /** The person may remove it from the computer. */
+  readonly removable?: boolean;
 }
 
 const WHITE = rgba(255, 255, 255);
@@ -83,13 +94,102 @@ export interface CellProps {
   readonly absent?: boolean;
   readonly folder?: boolean;
   readonly still: boolean;
+  /** The icons are being put in order: they shake, and those that may go have a sign for it. */
+  readonly editing?: boolean;
+  readonly onRemove?: (() => void) | undefined;
+  readonly menu?: readonly MenuEntry[] | undefined;
   readonly onActivate: () => void;
   readonly children: React.ReactNode;
 }
 
 /** One cell, which slides to its place when the others change. */
 export function Cell(props: CellProps): React.ReactElement {
-  const { icon, width, height, x, y, still, target, name } = props;
+  const { icon, width, height, x, y, still, target, name, editing = false, menu } = props;
+  const wide = Math.min(width, icon + 28);
+  const shakes = editing && !still;
+  const cell = (
+    <Box
+      id={props.id}
+      role="option"
+      ariaLabel={props.folder ? `${name}, folder` : name}
+      ariaSelected={props.selected}
+      dataKind="launchpad-cell"
+      onPress={props.onActivate}
+      stopPropagation
+      style={{
+        layout: {
+          position: 'relative',
+          display: 'flex',
+          direction: 'column',
+          alignItems: 'center',
+          gap: px(4),
+          width: px(wide),
+        },
+        corners: corners(18, 'superellipse', 1.4),
+        cursor: 'default',
+        selectNone: true,
+        ...(props.absent ? { opacity: 0 } : {}),
+        ...(props.selected ? { material: new SolidMaterial(rgba(255, 255, 255, 0.16)) } : {}),
+      }}
+    >
+      <Box
+        {...(shakes
+          ? {
+              motion: {
+                initial: { rotate: -1.4 },
+                animate: { rotate: 1.4 },
+                durationMs: 130 + (Math.round(x + y) % 5) * 8,
+                repeat: 'Infinity' as const,
+                repeatType: 'mirror' as const,
+                ease: 'easeInOut' as const,
+              },
+            }
+          : {})}
+        style={{
+          layout: { position: 'relative' },
+          corners: corners(icon * 0.25, 'superellipse', 1.5),
+          transitionMs: still ? 0 : 140,
+          ...(shakes ? {} : { transform: { scale: target ? 1.12 : 1 } }),
+          ...(target ? { material: new SolidMaterial(rgba(255, 255, 255, 0.24)) } : {}),
+        }}
+      >
+        {props.children}
+        {editing && props.onRemove && (
+          <Box
+            role="button"
+            ariaLabel={`Remove ${name}`}
+            dataKind="launchpad-remove"
+            stopPropagation
+            onPress={props.onRemove}
+            style={{
+              layout: {
+                position: 'absolute',
+                inset: { left: px(0), top: px(0) },
+                width: px(24),
+                height: px(24),
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              },
+              corners: corners(12, 'round'),
+              material: new SolidMaterial(rgba(70, 72, 80, 0.95)),
+              border: { width: 1.5, style: 'solid', color: rgba(255, 255, 255, 0.85) },
+            }}
+          >
+            <KgxIcon name="close" size={12} strokeWidth={3} color={WHITE} />
+          </Box>
+        )}
+      </Box>
+      <Text
+        style={{
+          layout: { maxWidth: px(wide - 8) },
+          typography: { size: 13, weight: 500, color: WHITE, truncate: true, align: 'center' },
+        }}
+      >
+        {name}
+      </Text>
+    </Box>
+  );
   return (
     <Box
       motion={{
@@ -111,49 +211,13 @@ export function Cell(props: CellProps): React.ReactElement {
         },
       }}
     >
-      <Box
-        id={props.id}
-        role="option"
-        ariaLabel={props.folder ? `${name}, folder` : name}
-        ariaSelected={props.selected}
-        dataKind="launchpad-cell"
-        onPress={props.onActivate}
-        stopPropagation
-        style={{
-          layout: {
-            position: 'relative',
-            display: 'flex',
-            direction: 'column',
-            alignItems: 'center',
-            gap: px(4),
-            width: px(Math.min(width, icon + 28)),
-          },
-          corners: corners(18, 'superellipse', 1.4),
-          cursor: 'default',
-          selectNone: true,
-          ...(props.absent ? { opacity: 0 } : {}),
-          ...(props.selected ? { material: new SolidMaterial(rgba(255, 255, 255, 0.16)) } : {}),
-        }}
-      >
-        <Box
-          style={{
-            corners: corners(icon * 0.25, 'superellipse', 1.5),
-            transitionMs: still ? 0 : 140,
-            transform: { scale: target ? 1.12 : 1 },
-            ...(target ? { material: new SolidMaterial(rgba(255, 255, 255, 0.24)) } : {}),
-          }}
-        >
-          {props.children}
-        </Box>
-        <Text
-          style={{
-            layout: { maxWidth: px(Math.min(width, icon + 28) - 8) },
-            typography: { size: 13, weight: 500, color: WHITE, truncate: true, align: 'center' },
-          }}
-        >
-          {name}
-        </Text>
-      </Box>
+      {menu ? (
+        <ContextMenu aria-label={name} items={menu}>
+          {cell}
+        </ContextMenu>
+      ) : (
+        cell
+      )}
     </Box>
   );
 }
