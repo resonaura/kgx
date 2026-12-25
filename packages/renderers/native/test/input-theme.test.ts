@@ -149,5 +149,16 @@ describe('native input theme bridge', () => {
     const textarea = KGX_CONTENT_HOST.renderTextArea({ value: 'notes' }, ctx);
     const textareaProps = textarea.props as { readonly theme?: unknown };
     expect(textareaProps.theme).toEqual(nativeThemeFor(ctx));
+
+    const hint = { value: '', placeholderColor: rgba(255, 255, 255, 0.8) };
+    const fields = [hint, { ...hint }].map(
+      (props) => KGX_CONTENT_HOST.renderTextInput(props, ctx).props as { readonly theme?: unknown },
+    );
+    expect(fields[0]?.theme).toEqual({
+      ...nativeThemeFor(ctx),
+      textFaint: 'rgba(255, 255, 255, 0.8)',
+    });
+    // The same object, or the field would be a changed one in every render.
+    expect(fields[1]?.theme).toBe(fields[0]?.theme);
   });
 });

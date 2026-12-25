@@ -46,6 +46,8 @@ export interface LaunchpadProps {
 
 const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 const LEAVE_MS = 200;
+/** It lies on glass over a dimmed wallpaper in both modes, as the names of the programs do. */
+const HINT = rgba(255, 255, 255, 0.9);
 
 /** Keeps the Launchpad there until it has faded. */
 function usePresent(open: boolean): boolean {
@@ -249,7 +251,7 @@ function LaunchpadScreen({
           },
         }}
       >
-        <KgxIcon name="search" size={14} color={rgba(255, 255, 255, 0.7)} />
+        <KgxIcon name="search" size={14} color={HINT} />
         <TextInput
           inputRef={input}
           autoFocus
@@ -259,6 +261,7 @@ function LaunchpadScreen({
           ariaControls={`${baseId}-grid`}
           ariaActiveDescendant={selected === null ? undefined : domId(selected)}
           placeholder="Search"
+          placeholderColor={HINT}
           value={query}
           onChange={(next: string) => {
             setQuery(next);
