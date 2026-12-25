@@ -12,6 +12,14 @@ export const DESKTOP_TRAFFIC_LIGHT_POSITION = {
 
 export const DESKTOP_TRAFFIC_LIGHT_GAP_PX = 8;
 
+/** A header of a window that holds its buttons, with or without a sidebar. */
+export const WINDOW_HEADER_HEIGHT = 52;
+
+/** From the side of the window to its buttons, as far as they are from the top of that header. */
+export const WINDOW_LIGHTS_INSET = 19;
+/** Free on the other side of them, besides the gap of the bar: a title does not touch them. */
+export const WINDOW_LIGHTS_CLEARANCE = 10;
+
 export const DESKTOP_WINDOW_BOUNDS = {
   width: 1440,
   height: 1000,

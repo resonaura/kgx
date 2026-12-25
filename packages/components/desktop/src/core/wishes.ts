@@ -75,6 +75,8 @@ export interface Wishes {
   readonly dark: boolean;
   readonly accent: Accent;
   readonly onAccent: AccentInk;
+  /** The accents, the tags and all other named colours lean to the wallpaper. */
+  readonly tintColors: boolean;
   readonly caret: CaretWish;
   readonly icons: IconAppearance;
   readonly tint: IconTintColor;
@@ -106,6 +108,7 @@ export const WISHES: Wishes = {
   dark: false,
   accent: 'Blue',
   onAccent: 'auto',
+  tintColors: true,
   caret: { variant: 'plain', animation: 'pulse', width: 2, color: 'accent' },
   icons: 'default',
   tint: 'automatic',
@@ -171,6 +174,7 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
     dark: flag(value.dark, or.dark),
     accent: ACCENTS.find((name) => name === value.accent) ?? or.accent,
     onAccent: ACCENT_INKS.find((name) => name === value.onAccent) ?? or.onAccent,
+    tintColors: flag(value.tintColors, or.tintColors),
     caret: {
       variant: normalizeCaretVariant(caret.variant) ?? or.caret.variant,
       animation: normalizeCaretAnimation(caret.animation) ?? or.caret.animation,

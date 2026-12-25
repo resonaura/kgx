@@ -9,6 +9,7 @@ import type { FileItem, FileViewMode } from './model.js';
 import { useDirectory } from './directory.js';
 import {
   FileEditor,
+  FileNotices,
   fileCommands,
   namesOf,
   type Editor,
@@ -26,6 +27,7 @@ export interface FileManagerHandle {
   /** Opens what is chosen. */
   readonly open: () => void;
   readonly chooseAll: () => void;
+  readonly choose: (ids: readonly string[]) => void;
   readonly chosen: () => readonly FileEntry[];
   /** Takes the keys, as after a dialog. */
   readonly focus: () => void;
@@ -68,6 +70,8 @@ export interface FileManagerProps extends Pick<
   readonly confirmEmpty?: boolean;
   /** What the Return key does with an entry. */
   readonly returnKey?: 'open' | 'rename';
+  /** Shows what is in an entry; the others are those that lie beside it. */
+  readonly onQuickView?: (entry: FileEntry, beside: readonly FileEntry[]) => void;
   readonly onError?: (error: unknown) => void;
   readonly onOperation?: (operation: FileOperation, result: FileEntry | null) => void;
   /** As `onDragOut` of a view, with the entries themselves. */
@@ -84,6 +88,7 @@ type Tail<List extends readonly unknown[]> = List extends readonly [unknown, ...
 /** Commands always address stable ids. The host owns permissions, file content and external launches. */
 export function FileManager({
   fileSystem: source,
+  onQuickView,
   onOperation,
   onError,
   onDragOut,
@@ -159,8 +164,8 @@ export function FileManager({
   const known = new Map([...carried.current, ...index]);
   for (const entry of clipboard?.entries ?? []) known.set(entry.id, entry);
   const perform = (operations: readonly FileOperation[], after?: (made: string[]) => void) =>
-    void work.perform(operations, known, (made) => {
-      if (locationRef.current === location) {
+    void work.perform(operations, known, (made, long) => {
+      if (locationRef.current === location && !long) {
         edit(undefined);
         const gone = operations.some(({ type }) => type === 'trash' || type === 'delete');
         const ids = made.map(({ id }) => id);
@@ -236,6 +241,7 @@ export function FileManager({
   };
   const drop = (ids: readonly string[], to: string, copy: boolean) => {
     const list = ids.flatMap((id) => entryOf(id) ?? []);
+    if (source.dropped?.(list, to)) return;
     const tag = source.tagOf?.(to);
     if (tag !== undefined) {
       const without = list.filter(({ tags }) => !tags?.includes(tag));
@@ -286,6 +292,14 @@ export function FileManager({
     },
     setOpener: always(lead),
     inspect: () => inspect(lead ?? current ?? null),
+    quickView:
+      onQuickView && lead && !lead.inTrash
+        ? () =>
+            onQuickView(
+              lead,
+              (directory.children ?? []).flatMap(({ id }) => index.get(id) ?? []),
+            )
+        : undefined,
     undo: () => perform([{ type: 'undo' }], () => undefined),
     refresh,
   };
@@ -312,6 +326,7 @@ export function FileManager({
       if (lead?.type === 'directory') navigate(lead.id);
       else if (lead) open({ ...lead, ancestors: undefined });
     },
+    choose: (ids) => choose(ids),
     chosen: () => entries,
     chooseAll: () => choose((directory.children ?? []).map(({ id }) => id)),
   }));
@@ -376,6 +391,7 @@ export function FileManager({
         onOpen={open}
         onExpand={expand}
         onFileKeyDown={key}
+        onQuickView={onQuickView && (() => commands.quickView?.())}
         onShare={can('setShared') && canEdit ? show('setShared') : undefined}
         onTag={can('setTags') && source.tags?.length && canEdit ? show('setTags') : undefined}
         menu={(item, folder) => [
@@ -410,24 +426,16 @@ export function FileManager({
                 busy={busy}
               />
             )}
-            {failure || error ? (
-              <Row paddingPx={6} role="alert">
-                <Text size={12}>{failure ?? error}</Text>
-                <Button
-                  size="sm"
-                  onPress={() => {
-                    if (failure) fail(undefined);
-                    else refresh();
-                  }}
-                >
-                  {failure ? 'Dismiss' : 'Retry'}
-                </Button>
-              </Row>
-            ) : reading > 0 ? (
-              <Row paddingPx={6} role="status">
-                <Text size={12}>Loading folder…</Text>
-              </Row>
-            ) : null}
+            <FileNotices
+              progress={work.progress}
+              failure={failure ?? error}
+              onFailure={
+                failure
+                  ? { label: 'Dismiss', act: () => fail(undefined) }
+                  : { label: 'Retry', act: refresh }
+              }
+              reading={reading > 0}
+            />
             {location === source.trashId && can('emptyTrash') && (
               <Row justify="between" paddingPx={8}>
                 <Text tone="secondary" size={12}>
@@ -464,16 +472,18 @@ export function FileManager({
       )}
       {info && (
         <InfoDialog
+          source={source}
           entry={info}
           item={itemOf(info, directory)}
           where={
             path
               .filter(({ id }) => id !== info.id)
               .map(({ name }) => name)
-              .join(' ▸ ') || info.name
+              .join(' › ') || info.name
           }
           openers={openers}
           onOpener={source.setOpener ? always(info) : undefined}
+          onChange={again}
           onClose={() => inspect(null)}
         />
       )}

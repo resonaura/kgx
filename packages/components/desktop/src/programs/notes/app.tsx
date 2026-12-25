@@ -3,7 +3,14 @@
 import * as React from 'react';
 import { colorToken, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
-import { Box, SearchField, SidebarLayout, Text, WindowControls } from '@kgx/ui';
+import {
+  Box,
+  SearchField,
+  SidebarLayout,
+  Text,
+  WindowControls,
+  WINDOW_LIGHTS_INSET,
+} from '@kgx/ui';
 import { BARE, useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
 import { TRASH } from './library/types.js';
@@ -29,9 +36,8 @@ import { Places } from './view/sidebar.js';
 
 const SIDEBAR = 200;
 const LIST = 246;
-/** What the tools over a note need, and what they need with those for its text in the menu. */
-const TOOLS = 390;
-const FEW_TOOLS = 290;
+/** What the tools over a note need. In less, those for its text are in the menu. */
+const TOOLS = 450;
 
 const header = {
   display: 'flex',
@@ -180,7 +186,7 @@ export function NotesApp({
         {view.files ? 'Attachments' : placeName(library, view.place)}
       </Text>
       {counts && !view.files && (
-        <Text size={11} tone="muted" role="status">
+        <Text size={11} tone="muted" role="status" style={{ typography: { truncate: true } }}>
           {count === 1 ? '1 note' : `${count} notes`}
         </Text>
       )}
@@ -215,8 +221,7 @@ export function NotesApp({
     </>
   );
   const listed = !wide && !gallery && !(narrow && aside);
-  const list = window.width < LIST + FEW_TOOLS ? 190 : LIST;
-  const room = window.width - (sidebar ? SIDEBAR : 0) - (listed ? list : 0);
+  const room = window.width - (sidebar ? SIDEBAR : 0) - (listed ? LIST : 0);
 
   return (
     <Box
@@ -235,9 +240,7 @@ export function NotesApp({
                 ariaLabel: 'Folders',
                 backdrop: window.backdrop !== undefined,
                 header: (
-                  <Box
-                    style={{ layout: { ...header, height: px(36), padding: insets(0, 0, 0, 4) } }}
-                  >
+                  <Box style={{ layout: { ...header, height: px(36) } }}>
                     {buttons}
                     {space}
                     <Tools>
@@ -277,7 +280,7 @@ export function NotesApp({
           {listed && (
             <Box
               style={{
-                layout: { ...column.layout, width: px(list), flexShrink: 0 },
+                layout: { ...column.layout, width: px(LIST), flexShrink: 0 },
                 material: new SolidMaterial(colorToken('textPrimary', 0.035)),
                 border: {
                   width: 0,
@@ -287,7 +290,14 @@ export function NotesApp({
                 },
               }}
             >
-              <Box style={{ layout: { ...header, padding: insets(0, 10, 0, sidebar ? 14 : 16) } }}>
+              <Box
+                style={{
+                  layout: {
+                    ...header,
+                    padding: insets(0, 10, 0, sidebar ? 14 : WINDOW_LIGHTS_INSET),
+                  },
+                }}
+              >
                 {lead}
                 {space}
                 {options}
@@ -298,7 +308,10 @@ export function NotesApp({
           <Box style={{ layout: { ...column.layout, flexGrow: 1, width: px(0) } }}>
             <Box
               style={{
-                layout: { ...header, padding: insets(0, 14, 0, listed || sidebar ? 12 : 16) },
+                layout: {
+                  ...header,
+                  padding: insets(0, 14, 0, listed || sidebar ? 12 : WINDOW_LIGHTS_INSET),
+                },
               }}
             >
               {!listed && lead}

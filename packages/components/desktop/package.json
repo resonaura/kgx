@@ -43,7 +43,8 @@
     "@kgx/shell": "workspace:*",
     "@kgx/spaces": "workspace:*",
     "@kgx/theme-mizu": "workspace:*",
-    "@kgx/ui": "workspace:*"
+    "@kgx/ui": "workspace:*",
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@kgx/renderer-dom": "workspace:*",

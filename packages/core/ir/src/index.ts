@@ -13,6 +13,7 @@ export * from './color.js';
 export * from './color-input.js';
 export * from './geometry.js';
 export * from './glass-rim.js';
+export * from './lch.js';
 export * from './liquid-glass-shader.js';
 export * from './masks.js';
 export * from './materials.js';

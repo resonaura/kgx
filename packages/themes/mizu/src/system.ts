@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
-import { rgba, type ColorValue } from '@kgx/ir';
+import { leanTo, type SwatchTint } from './tint.js';
+import { rgba, type ColorValue, type Srgb } from '@kgx/ir';
 import {
   resolveTheme,
   resolvePreset,
@@ -56,36 +57,67 @@ export const systemSwatches = {
 } as const;
 export type SystemAccent = keyof typeof systemSwatches;
 type Mode = 'light' | 'dark';
-export function systemColor(value: SystemAccent, mode: Mode) {
-  const [r, g, b] = systemSwatches[value][mode === 'dark' ? 1 : 0];
+/** A named hue as three numbers; with a `tint` it leans to that. */
+export function systemSwatch(value: SystemAccent, mode: Mode, tint?: SwatchTint): Srgb {
+  const swatch = systemSwatches[value][mode === 'dark' ? 1 : 0];
+  return tint ? leanTo(swatch, tint[mode]) : swatch;
+}
+export function systemColor(value: SystemAccent, mode: Mode, tint?: SwatchTint) {
+  const [r, g, b] = systemSwatch(value, mode, tint);
   return rgba(r, g, b);
 }
+const AMBER = { light: [255, 172, 0], dark: [255, 184, 28] } as const;
 /** The same named hues drive tags, badges, charts and the Studio colour chooser. */
-export function systemSpectrum(mode: Mode) {
+export function systemSpectrum(mode: Mode, tint?: SwatchTint) {
+  const color = (value: SystemAccent) => systemColor(value, mode, tint);
+  const [r, g, b] = tint ? leanTo(AMBER[mode], tint[mode]) : AMBER[mode];
   return {
-    hueRed: systemColor('Red', mode),
-    hueOrange: systemColor('Orange', mode),
-    hueYellow: systemColor('Yellow', mode),
-    hueGreen: systemColor('Green', mode),
-    hueAmber: mode === 'dark' ? rgba(255, 184, 28) : rgba(255, 172, 0),
-    hueTeal: systemColor('Teal', mode),
-    hueCyan: systemColor('Cyan', mode),
-    hueBlue: systemColor('Blue', mode),
-    hueViolet: systemColor('Purple', mode),
-    hueRose: systemColor('Pink', mode),
+    hueRed: color('Red'),
+    hueOrange: color('Orange'),
+    hueYellow: color('Yellow'),
+    hueGreen: color('Green'),
+    hueAmber: rgba(r, g, b),
+    hueTeal: color('Teal'),
+    hueCyan: color('Cyan'),
+    hueBlue: color('Blue'),
+    hueViolet: color('Purple'),
+    hueRose: color('Pink'),
   };
+}
+
+/** Charts tell their series apart by these, in this order. */
+const SERIES = [
+  'hueBlue',
+  'hueGreen',
+  'hueOrange',
+  'hueViolet',
+  'hueCyan',
+  'hueRose',
+  'hueYellow',
+  'hueTeal',
+] as const;
+
+export function chartColors(hues: ReturnType<typeof systemSpectrum>) {
+  const [chart1, chart2, chart3, chart4, chart5, chart6, chart7, chart8] = SERIES.map(
+    (name) => hues[name],
+  );
+  return { chart1, chart2, chart3, chart4, chart5, chart6, chart7, chart8 };
 }
 
 /** What is written and drawn on an accent: white, and dark only on yellow, where white is lost. */
 export const accentInk = (value: SystemAccent): ColorValue =>
   value === 'Yellow' ? rgba(0, 0, 0) : rgba(255, 255, 255);
 
-/** A palette with another accent. `onAccent` is the colour of text, icons and thumbs on it. */
+/**
+ * A palette with another accent. `onAccent` is the colour of text, icons and thumbs on it. With a
+ * `tint` the accent leans to that, and so do the named hues where they are those of the system.
+ */
 export function mizuAccentSelection(
   source: KgxTheme | ThemePreset,
   value: SystemAccent,
   systemColors = false,
   onAccent: ColorValue = accentInk(value),
+  tint?: SwatchTint,
 ): ThemeSelection {
   if (value === 'Neutral' && !systemColors) return {};
   const base = source.kind === 'kgx.theme-preset' ? resolvePreset(source) : resolveTheme(source);
@@ -97,10 +129,14 @@ export function mizuAccentSelection(
     ...spec
   } = base.definition.definition;
   function colors(mode: Mode) {
-    const hues = { ...(systemColors ? systemSpectrum(mode) : {}), ...spec.overrides?.[mode] };
+    const own = spec.overrides?.[mode];
+    const spectrum = systemSpectrum(mode, tint);
+    const system = systemColors ? { ...spectrum, ...(tint ? chartColors(spectrum) : {}) } : {};
+    // The colours of a palette go before those of the system, and a tint before both.
+    const hues = tint ? { ...own, ...system } : { ...system, ...own };
     if (value === 'Neutral') return hues;
-    const accent = systemColor(value, mode);
-    const [r, g, b] = systemSwatches[value][mode === 'dark' ? 1 : 0];
+    const [r, g, b] = systemSwatch(value, mode, tint);
+    const accent = rgba(r, g, b);
     const hover = (c: number) => Math.round(mode === 'dark' ? c + (255 - c) * 0.1 : c * 0.92);
     return {
       ...hues,

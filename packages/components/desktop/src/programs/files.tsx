@@ -8,25 +8,28 @@ import {
   Row,
   Text,
   useKeyStyle,
+  type FileEntry,
   type FileItem,
   type FileManagerHandle,
   type FileSidebarSection,
   type FileSystemAdapter,
-  type FileTag,
   type MenuEntry,
 } from '@kgx/ui';
 import { corners, insets, pct, rgba, type UiStyleSpec } from '@kgx/ir';
 import type { Volume, VolumesPort } from '../core/ports.js';
 import { FilesSettings, useFilesWishes } from './explorer/dialogs.js';
+import { CLOSED, KEEP, sectionsOf } from './explorer/places.js';
 import { ConnectDialog, UnlockDialog } from './explorer/servers.js';
 import {
   FilesSession,
   type FilesDialog,
   type FilesFront,
-  type FilesWishes,
   type TabAct,
 } from './explorer/session.js';
 import type { ProgramWindow } from './host.js';
+import { QuickView } from './media/quickview.js';
+import { withThumbnails } from './media/shown.js';
+import type { MediaBridge } from './media/types.js';
 import { TabButton } from './tabs.js';
 
 const PLACES: readonly FileSidebarSection[] = [
@@ -44,17 +47,9 @@ const PLACES: readonly FileSidebarSection[] = [
   { title: 'Locations', muted: true, items: [{ id: 'Trash', label: 'Trash', icon: 'trash' }] },
 ];
 
-const EJECT = {
-  width: 24,
-  height: 24,
-  body: '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 5 5 14h14ZM5 19h14"/>',
-} as const;
 const SIDEBAR = 210;
 /** The place of the disks in a network. */
 const NETWORK = 'Network';
-/** A disk that is not open has no path to go by. */
-const CLOSED = 'volume:';
-
 /** Asks for glass behind the sidebar. */
 export function useBackdrop({ backdrop, height }: ProgramWindow, width: number): void {
   React.useEffect(() => backdrop?.([{ x: 0, y: 0, width, height }]), [backdrop, width, height]);
@@ -65,54 +60,6 @@ export const BARE: UiStyleSpec = {
   corners: corners(0),
   border: { width: 0, style: 'none', color: rgba(0, 0, 0, 0) },
 };
-
-/** The places at the side as the person wants them, with the disks and the tags there are. */
-function sectionsOf(
-  places: readonly FileSidebarSection[],
-  { without, own }: Pick<FilesWishes, 'without' | 'own'>,
-  volumes: readonly Volume[],
-  tags: readonly FileTag[],
-  eject: (volume: Volume) => void,
-): readonly FileSidebarSection[] {
-  const disks = volumes.map((volume) => ({
-    id: volume.path ?? CLOSED + volume.id,
-    label: volume.name,
-    icon: volume.kind === 'network' ? ('globe' as const) : ('hard-drive' as const),
-    ...(volume.ejectable && volume.path !== undefined
-      ? {
-          action: {
-            label: `Eject ${volume.name}`,
-            icon: EJECT,
-            onActivate: () => eject(volume),
-          },
-        }
-      : {}),
-  }));
-  const fixed = new Set(places.flatMap(({ items }) => items.map(({ id }) => id)));
-  const kept = own
-    .filter((id) => !fixed.has(id))
-    .map((id) => ({ id, label: id.split('/').at(-1) || id, icon: 'folder' as const }));
-  const shown = places.map((section, index) => ({
-    ...section,
-    items: [
-      ...section.items.filter(({ id }) => id === '/' && !without.includes(id)),
-      ...(index === places.length - 1 ? disks : []),
-      ...section.items.filter(({ id }) => id !== '/' && !without.includes(id)),
-      ...(index === 0 ? kept : []),
-    ],
-  }));
-  return [
-    ...shown.filter(({ items }) => items.length > 0),
-    ...(tags.length > 0
-      ? [
-          {
-            title: 'Tags',
-            items: tags.map(({ name, color }) => ({ id: `tag:${name}`, label: name, color })),
-          },
-        ]
-      : []),
-  ];
-}
 
 const NO_VOLUMES: readonly Volume[] = [];
 const none = (): readonly Volume[] => NO_VOLUMES;
@@ -150,23 +97,30 @@ export type DragOut = (
 /** The file manager of the kit as a program: its own title bar has the buttons of the window. */
 export function FilesApp({
   window,
-  disk,
+  disk: whole,
+  media,
   places = PLACES,
   first = 'Applications',
   at,
+  chosen,
   volumes,
   session: shared,
   onTerminal,
   onCopy,
   onDragOut,
+  onNewWindow,
 }: {
   readonly window: ProgramWindow;
   readonly disk: FileSystemAdapter;
+  /** What is in the files: small pictures of them, and a look inside without a program. */
+  readonly media?: MediaBridge;
   readonly places?: readonly FileSidebarSection[];
   /** The place it opens at. */
   readonly first?: string;
   /** The folder that this window was asked for. */
   readonly at?: string;
+  /** What is chosen there. */
+  readonly chosen?: readonly string[];
   readonly volumes?: VolumesPort;
   /** What the windows of the program share; one of its own where it is left out. */
   readonly session?: FilesSession;
@@ -176,10 +130,23 @@ export function FilesApp({
   readonly onCopy?: (text: string) => void;
   /** Tells where files are dragged to, as `FileManager` does. */
   readonly onDragOut?: DragOut;
+  readonly onNewWindow?: () => void;
 }): React.ReactElement {
   useBackdrop(window, SIDEBAR);
   const [own] = React.useState(() => shared ?? new FilesSession());
   const session = shared ?? own;
+  const disk = React.useMemo<FileSystemAdapter>(
+    () => ({
+      ...withThumbnails(whole, media),
+      dropped: (entries, place) => {
+        if (place !== KEEP) return false;
+        for (const { id, type } of entries)
+          if (type === 'directory' && id.startsWith('/')) session.keep(id, true);
+        return true;
+      },
+    }),
+    [whole, media, session],
+  );
   const wishes = useFilesWishes(session);
   const command = useKeyStyle() === 'command';
   const disks = React.useSyncExternalStore(
@@ -191,7 +158,7 @@ export function FilesApp({
     readonly tabs: readonly FilesTab[];
     readonly active: number;
   }>(() => ({
-    tabs: [{ id: 1, location: at ?? session.wanted ?? wishes.first ?? first }],
+    tabs: [{ id: 1, location: at ?? session.wanted?.folder ?? wishes.first ?? first }],
     active: 1,
   }));
   const count = React.useRef(1);
@@ -204,6 +171,10 @@ export function FilesApp({
   const [dialog, show] = React.useState<FilesDialog | null>(null);
   const [locked, unlock] = React.useState<Volume | null>(null);
   const [failure, fail] = React.useState<string>();
+  const [looked, look] = React.useState<{
+    readonly entry: FileEntry;
+    readonly beside: readonly FileEntry[];
+  } | null>(null);
   const managers = React.useRef(new Map<number, FileManagerHandle>());
   const add = (to: string): void => {
     count.current += 1;
@@ -235,6 +206,10 @@ export function FilesApp({
   // The menus of the bar speak to the tab that is shown now.
   const latest = React.useRef({ active, tab });
   latest.current = { active, tab };
+  /** Chosen once, when the window opens. */
+  const begun = React.useRef(chosen);
+  const live = React.useRef(false);
+  live.current = window.controls?.active === true;
   const [front] = React.useState<FilesFront>(() => ({
     manager: () => managers.current.get(latest.current.active) ?? null,
     show,
@@ -242,13 +217,18 @@ export function FilesApp({
   }));
   React.useEffect(() => {
     session.front = front;
+    const wanted = begun.current ?? session.wanted?.chosen;
+    if (wanted) managers.current.get(latest.current.active)?.choose(wanted);
+    begun.current = undefined;
+    // A window that has just come takes the keys, as it is the one in use.
+    if (live.current) managers.current.get(latest.current.active)?.focus();
     session.wanted = undefined;
     return () => {
       if (session.front === front) session.front = null;
     };
   }, [session, front]);
   // The keys go to the files again after a dialog, and to those of another tab.
-  const asks = dialog !== null || locked !== null;
+  const asks = dialog !== null || locked !== null || looked !== null;
   const before = React.useRef({ asks, active });
   React.useEffect(() => {
     const was = before.current;
@@ -365,6 +345,8 @@ export function FilesApp({
         session.front = front;
       }}
       onKeyDown={(event) => {
+        // What is over the files has the keys.
+        if (looked) return;
         if (!event.metaKey && !event.ctrlKey) return;
         const key = event.key.toLowerCase();
         if (key === ',') show('settings');
@@ -373,6 +355,7 @@ export function FilesApp({
         else if ((key === 'c' || key === 'ç') && event.altKey) copyPaths();
         else if (key === 'k' && volumes) show('connect');
         else if (key === 't') tab('new');
+        else if (key === 'n' && !event.shiftKey && !event.altKey && onNewWindow) onNewWindow();
         // The last tab goes with its window, which is for the shell to close.
         else if (key === 'w' && tabs.length > 1) tab('close');
         else if (key === 'tab' && event.ctrlKey) tab(event.shiftKey ? 'previous' : 'next');
@@ -404,6 +387,7 @@ export function FilesApp({
             locations={sections}
             location={one.location}
             onLocationChange={navigate}
+            {...(media ? { onQuickView: (entry, beside) => look({ entry, beside }) } : {})}
             onDragOut={
               onDragOut &&
               ((entries, at, dropped) =>
@@ -436,6 +420,26 @@ export function FilesApp({
           />
         </Box>
       ))}
+      {looked && media && (
+        <QuickView
+          {...looked}
+          media={media}
+          disk={disk}
+          onSelect={(entry) => {
+            look({ ...looked, entry });
+            managers.current.get(active)?.choose([entry.id]);
+          }}
+          onClose={() => {
+            look(null);
+            managers.current.get(active)?.focus();
+          }}
+          onOpen={(entry) => {
+            look(null);
+            if (entry.type === 'directory') go(entry.id);
+            else if (disk.open) attempt(disk.open(entry, new AbortController().signal));
+          }}
+        />
+      )}
       {dialog === 'settings' && (
         <FilesSettings session={session} places={places} first={first} onClose={() => show(null)} />
       )}

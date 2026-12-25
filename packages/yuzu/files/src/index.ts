@@ -7,6 +7,7 @@ export {
   type Programs,
   type Opening,
 } from './files.js';
+export { editorDiskOf, mediaBridgeOf } from './bridges.js';
 export { describe } from './kinds.js';
 export { APPLICATIONS, NETWORK, placesOf, RECENTS, TAG, TRASH } from './places.js';
 export { createFakeRecents, remembered, type RecentFile, type Recents } from './recents.js';

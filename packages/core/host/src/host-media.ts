@@ -70,6 +70,8 @@ export interface HostSurfaceWheelEvent {
   readonly deltaX: number;
   readonly deltaY: number;
   readonly deltaMode: number;
+  /** Command or Control is held, or two fingers pinch: the content zooms and does not scroll. */
+  readonly zooms?: boolean;
   readonly clientX: number;
   readonly clientY: number;
   preventDefault(): void;

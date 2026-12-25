@@ -2,17 +2,30 @@
 
 import * as React from 'react';
 import { colorToken, rgba } from '@kgx/ir';
-import { mizuAccentSelection } from '@kgx/theme-mizu';
+import { mizuAccentSelection, type SwatchTint } from '@kgx/theme-mizu';
 import { KeyStyleScope, KgxUiThemeScope, useKgxUi } from '@kgx/ui';
-import { wallpaperTint, type WallpaperName } from '../core/wallpapers.js';
+import { wallpaperHue, wallpaperTint, type WallpaperName } from '../core/wallpapers.js';
 import { keyStyle, type Wishes } from '../core/wishes.js';
 
 const INKS = { white: rgba(255, 255, 255), black: rgba(0, 0, 0) } as const;
 
+const Tint = React.createContext<SwatchTint | undefined>(undefined);
+
+/** What the named colours lean to here, for a program that shows colours to choose from. */
+export const useColorTint = (): SwatchTint | undefined => React.useContext(Tint);
+
 export interface ThemedProps {
   readonly wishes: Pick<
     Wishes,
-    'dark' | 'accent' | 'onAccent' | 'caret' | 'strength' | 'tintWindows' | 'wallpaper' | 'keyboard'
+    | 'dark'
+    | 'accent'
+    | 'onAccent'
+    | 'tintColors'
+    | 'caret'
+    | 'strength'
+    | 'tintWindows'
+    | 'wallpaper'
+    | 'keyboard'
   >;
   /** The one on the desktop in front, where that is not the same everywhere. */
   readonly wallpaper?: WallpaperName;
@@ -21,19 +34,22 @@ export interface ThemedProps {
 
 /** The colours, the glass and the caret that the person has chosen, for the shell and programs. */
 export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: ThemedProps) {
-  const { dark, accent, onAccent, caret, strength, tintWindows } = wishes;
+  const { dark, accent, onAccent, caret, strength, tintWindows, tintColors } = wishes;
+  const tint = tintColors ? wallpaperHue(wallpaper) : undefined;
   const source = useKgxUi().design?.source;
   const selection = React.useMemo(
     () =>
-      source && accent !== 'theme'
+      source && (accent !== 'theme' || tint)
         ? mizuAccentSelection(
             source,
-            accent,
+            // Without a colour of its own the design keeps its accent, and only the hues lean.
+            accent === 'theme' ? 'Neutral' : accent,
             source.id === 'mizu',
             onAccent === 'auto' ? undefined : INKS[onAccent],
+            tint,
           )
         : undefined,
-    [source, accent, onAccent],
+    [source, accent, onAccent, tint],
   );
   const { variant, animation, width, color } = caret;
   const shown = React.useMemo(
@@ -53,7 +69,9 @@ export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: Theme
       selection={selection}
       caret={shown}
     >
-      <KeyStyleScope style={keyStyle(wishes)}>{children}</KeyStyleScope>
+      <Tint value={tint}>
+        <KeyStyleScope style={keyStyle(wishes)}>{children}</KeyStyleScope>
+      </Tint>
     </KgxUiThemeScope>
   );
 }

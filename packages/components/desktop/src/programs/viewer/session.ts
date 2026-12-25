@@ -1,0 +1,310 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { invalidateThumbnails } from '../media/thumb-cache.js';
+import { mediaKindOf, mimeOf, type MediaBridge, type MediaEntry } from '../media/types.js';
+import { ViewerEdits } from './edits.js';
+import { outputOf, type Output } from './output.js';
+import { DEFAULT_PHOTO_EDIT } from './presets.js';
+import { decodeMediaIntoPatch, ZOOMS, type ViewerState } from './session-state.js';
+import type { InspectorTab } from './types.js';
+
+export {
+  nextMarkupId,
+  type PdfSearchMatch,
+  type TextPromptState,
+  type ViewerState,
+} from './session-state.js';
+
+const words = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Opens, shows and saves the documents of Viewer. */
+export class ViewerSession extends ViewerEdits {
+  private loadToken = 0;
+  private readonly importedBytes = new Map<string, Uint8Array>();
+  /** The document as it was read. A photo is saved from it, and not from what the screen shows. */
+  private original: Uint8Array | null = null;
+  private saving: Promise<boolean> | null = null;
+  /** What was asked for while there were changes that are not saved. */
+  private waiting: (() => void | Promise<void>) | null = null;
+
+  constructor(private bridge: MediaBridge) {
+    super();
+  }
+
+  setBridge(bridge: MediaBridge): void {
+    this.bridge = bridge;
+  }
+
+  get currentBridge(): MediaBridge {
+    return this.bridge;
+  }
+
+  async ensureOpened(): Promise<void> {
+    if (this.state().activeId !== null || this.state().loading) return;
+    for (const folder of this.bridge.folders?.() ?? []) {
+      const items = (await this.bridge.list?.(folder.id)) ?? [];
+      const [first] = items;
+      if (first) return this.openEntry(first, items, folder.id);
+    }
+    const items = (await this.bridge.list?.()) ?? [];
+    const [first] = items;
+    if (first) await this.openEntry(first, items);
+  }
+
+  async openFolder(folderId: string): Promise<void> {
+    const items = (await this.bridge.list?.(folderId)) ?? [];
+    const [first] = items;
+    if (first) await this.openEntry(first, items, folderId);
+    else this.set({ folder: folderId, siblings: [] });
+  }
+
+  async openById(id: string, siblings?: readonly MediaEntry[]): Promise<void> {
+    const found = siblings?.find((item) => item.id === id);
+    const name = found?.name ?? id.slice(id.lastIndexOf('/') + 1) ?? 'Document';
+    const entry: MediaEntry = found ?? { id, name, kind: mediaKindOf(name) };
+    const folder = entry.folder ?? (id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : '');
+    const list =
+      siblings && siblings.length > 0
+        ? siblings
+        : ((await this.bridge.list?.(folder || undefined)) ?? [entry]);
+    await this.openEntry(entry, list, folder);
+  }
+
+  /** Goes on at once, or asks first what becomes of the changes. */
+  async whenKept(go: () => void | Promise<void>): Promise<void> {
+    if (!this.state().dirty) return go();
+    this.waiting = go;
+    this.set({ leaving: true });
+  }
+
+  async leave(answer: 'save' | 'drop' | 'stay'): Promise<void> {
+    const go = this.waiting;
+    this.waiting = null;
+    this.set({ leaving: false });
+    if (answer === 'stay' || !go) return;
+    if (answer === 'save' && !(await this.save())) return;
+    this.set({ dirty: false });
+    await go();
+  }
+
+  async openEntry(
+    entry: MediaEntry,
+    siblings: readonly MediaEntry[] = this.state().siblings,
+    folder = entry.folder ?? this.state().folder,
+  ): Promise<void> {
+    await this.whenKept(() => this.load(entry, siblings, folder));
+  }
+
+  private async load(
+    entry: MediaEntry,
+    siblings: readonly MediaEntry[],
+    folder: string,
+  ): Promise<void> {
+    const token = ++this.loadToken;
+    this.resetHistory();
+    this.set({
+      activeId: entry.id,
+      name: entry.name,
+      kind: entry.kind,
+      size: entry.size ?? 0,
+      modified: entry.modified,
+      folder,
+      siblings: siblings.length > 0 ? siblings : [entry],
+      loading: true,
+      error: null,
+      dirty: false,
+      comparing: false,
+      cropping: false,
+      contactSheet: false,
+      selectedMarkupId: null,
+      textPrompt: null,
+      pdfSearchOpen: false,
+      pdfSearchQuery: '',
+      pdfMatches: [],
+      bitmap: null,
+      pdf: null,
+      zoom: 0,
+    });
+    try {
+      const bytes = this.importedBytes.get(entry.id) ?? (await this.bridge.read(entry.id));
+      if (token !== this.loadToken) return;
+      this.original = bytes;
+      const patch = await decodeMediaIntoPatch(entry, bytes, this.state().inspectorTab);
+      if (token !== this.loadToken) return;
+      this.set(patch);
+    } catch (error) {
+      if (token !== this.loadToken) return;
+      this.set({ loading: false, error: words(error) });
+    }
+  }
+
+  async importLocalFiles(): Promise<void> {
+    const picked = await this.bridge.importLocal?.();
+    if (!picked || picked.length === 0) return;
+    const added: MediaEntry[] = picked.map((file) => {
+      const id = `local/${Date.now().toString(36)}-${file.name}`;
+      this.importedBytes.set(id, file.bytes);
+      return {
+        id,
+        name: file.name,
+        kind: mediaKindOf(file.name),
+        size: file.bytes.byteLength,
+        modified: Date.now(),
+      };
+    });
+    const [first] = added;
+    if (first) await this.openEntry(first, [...added, ...this.state().siblings]);
+  }
+
+  /** Shows one part of the inspector, or puts it away when it is that one already. */
+  toggleInspector(tab: InspectorTab): void {
+    const { inspector, inspectorTab } = this.state();
+    this.set({ inspector: !inspector || inspectorTab !== tab, inspectorTab: tab });
+  }
+
+  stepSibling(delta: -1 | 1): void {
+    const { siblings, activeId } = this.state();
+    if (siblings.length <= 1 || !activeId) return;
+    const idx = siblings.findIndex((item) => item.id === activeId);
+    const next = siblings[(idx + delta + siblings.length) % siblings.length];
+    if (next) void this.openEntry(next, siblings);
+  }
+
+  revertOriginal(): void {
+    const s = this.state();
+    if (s.kind === 'image') {
+      this.pushHistory();
+      this.set({ photoEdit: DEFAULT_PHOTO_EDIT, dirty: false, comparing: false, cropping: false });
+      this.notify('Reverted to original');
+    } else if (s.activeId) {
+      const entry = { id: s.activeId, name: s.name, kind: s.kind };
+      void this.load(entry, s.siblings, s.folder);
+      this.notify('Reverted to what was saved');
+    }
+  }
+
+  stepZoom(delta: -1 | 0 | 1 | 'fit'): void {
+    if (delta === 'fit') return this.set({ zoom: 0 });
+    if (delta === 0) return this.set({ zoom: 1 });
+    const now = this.state().zoom === 0 ? 1 : this.state().zoom;
+    const next =
+      delta > 0
+        ? (ZOOMS.find((z) => z > now + 0.01) ?? now)
+        : (ZOOMS.findLast((z) => z < now - 0.01) ?? now);
+    this.set({ zoom: next });
+  }
+
+  /** Tells whether all is on the disk now. A photo that cannot keep its format goes beside it. */
+  save(): Promise<boolean> {
+    this.saving ??= this.saveNow()
+      .catch((error: unknown) => {
+        this.notify(`Not saved: ${words(error)}`);
+        return false;
+      })
+      .finally(() => {
+        this.saving = null;
+      });
+    return this.saving;
+  }
+
+  private async output(): Promise<Output | null> {
+    this.notify('Saving…');
+    // The word is shown before the work, which takes this thread for a while.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return outputOf(this.state(), this.original);
+  }
+
+  private async saveNow(): Promise<boolean> {
+    const s = this.state();
+    if (!s.activeId || !s.dirty) return true;
+    const imported = this.importedBytes.has(s.activeId);
+    if (imported || !this.bridge.write) {
+      const built = await this.output();
+      if (!built || !this.bridge.exportLocal) return false;
+      await this.bridge.exportLocal(built.name, built.bytes, built.mime);
+      if (imported && !built.beside) this.importedBytes.set(s.activeId, built.bytes);
+      await this.saved(s, built.beside ? null : built.bytes);
+      this.notify(`Exported ${built.name}`);
+      return true;
+    }
+    const built = await this.output();
+    if (!built) return false;
+    if (!built.beside) {
+      await this.bridge.write(s.activeId, built.bytes);
+      await this.saved(s, built.bytes);
+      this.notify(`Saved ${s.name}`);
+      return true;
+    }
+    const { id, name } = await this.freeName(s.activeId, built.name);
+    await this.bridge.write(id, built.bytes);
+    this.set({ dirty: false });
+    const entry: MediaEntry = { id, name, kind: 'image', size: built.bytes.byteLength };
+    await this.load(entry, [...s.siblings, entry], s.folder);
+    this.notify(`Saved as ${name}`);
+    return true;
+  }
+
+  /** The program ends and cannot ask: the changes go to a copy, and the document stays as it was. */
+  async keep(): Promise<void> {
+    await this.saving;
+    const { activeId, name, dirty } = this.state();
+    if (!activeId || !dirty || !this.bridge.write || this.importedBytes.has(activeId)) return;
+    const built = await this.output();
+    if (!built) return;
+    const dot = built.name.lastIndexOf('.');
+    const ending = dot < 0 ? '' : built.name.slice(dot);
+    const stem = dot < 0 ? name : built.name.slice(0, dot);
+    const { id } = await this.freeName(activeId, `${stem} (edited)${ending}`);
+    await this.bridge.write(id, built.bytes);
+    this.set({ dirty: false });
+  }
+
+  /** A name beside a file that nothing has yet. */
+  private async freeName(id: string, name: string): Promise<{ id: string; name: string }> {
+    const folder = id.slice(0, id.lastIndexOf('/') + 1);
+    const listed = await this.bridge.list?.(folder.slice(0, -1) || undefined);
+    const taken = new Set((listed ?? this.state().siblings).map((entry) => entry.name));
+    const dot = name.lastIndexOf('.');
+    let free = name;
+    for (let count = 2; taken.has(free); count += 1)
+      free = `${name.slice(0, dot)} ${count}${name.slice(dot)}`;
+    return { id: `${folder}${free}`, name: free };
+  }
+
+  /** The document goes on from what is on the disk now. */
+  private async saved(before: ViewerState, bytes: Uint8Array | null): Promise<void> {
+    // Another one was opened, or this one was changed again, while it was written.
+    const now = this.state();
+    if (now.activeId !== before.activeId) return;
+    const same = now.photoEdit === before.photoEdit && now.pdf === before.pdf;
+    if (bytes === null) return this.set({ dirty: !same });
+    if (before.kind === 'image' && same) {
+      const entry = { id: before.activeId ?? '', name: before.name, kind: before.kind };
+      const patch = await decodeMediaIntoPatch(entry, bytes, now.inspectorTab);
+      this.original = bytes;
+      this.resetHistory();
+      this.set({ ...patch, photoEdit: DEFAULT_PHOTO_EDIT });
+    }
+    this.set({
+      dirty: !same,
+      size: bytes.byteLength,
+      modified: Date.now(),
+      revision: now.revision + 1,
+    });
+    if (before.activeId) invalidateThumbnails(before.activeId);
+  }
+
+  async exportDocument(): Promise<void> {
+    const { activeId, dirty, name } = this.state();
+    if (!activeId) return;
+    try {
+      const built = dirty ? await this.output() : null;
+      const bytes = built?.bytes ?? this.original ?? (await this.bridge.read(activeId));
+      const target = built?.name ?? name;
+      await this.bridge.exportLocal?.(target, bytes, built?.mime ?? mimeOf(name));
+      this.notify(`Exported ${target}`);
+    } catch (error) {
+      this.notify(`Not exported: ${words(error)}`);
+    }
+  }
+}

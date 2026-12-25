@@ -6,6 +6,7 @@ import { windowContract } from '@kgx/contracts';
 import { corners, insets, px, transparentColor, type UiStyleSpec } from '@kgx/ir';
 import type { HostBounds, HostKeyEvent } from '@kgx/host';
 import { Box, Text, Row } from '../../elements.js';
+import { WINDOW_LIGHTS_INSET } from '../../../tokens/chrome.js';
 import { SidebarLayout } from '../sidebar-layout.js';
 import type { SidebarBackdrop } from '../sidebar.js';
 import { useControllable } from '../../kit/controllable.js';
@@ -85,6 +86,7 @@ export interface FileBrowserProps extends Pick<
   readonly onModeChange?: (mode: FileViewMode) => void;
   readonly windowControls?: WindowControlsProps;
   readonly menu?: (item: FileItem | null, directory: FileItem) => readonly MenuEntry[];
+  readonly onQuickView?: (item: FileItem) => void;
   readonly onShare?: (item: FileItem) => void;
   readonly onTag?: (item: FileItem) => void;
   readonly banner?: (directory: FileItem) => React.ReactNode;
@@ -213,6 +215,12 @@ export function FileBrowser(props: FileBrowserProps) {
   const retroExplorer = useRetroExplorer();
   const framed = windowControls && windowSkin.kind('controls') === 'skin';
   const controls = windowControls && !framed ? <WindowControls {...windowControls} /> : null;
+  // The bar has 8 at its side already.
+  const inBar = controls && (
+    <Box style={{ layout: { flexShrink: 0, padding: insets(0, 0, 0, WINDOW_LIGHTS_INSET - 8) } }}>
+      {controls}
+    </Box>
+  );
   const actions = (item: FileItem | null): MenuEntry[] => [
     ...(item ? [{ label: 'Open', onSelect: () => open(item) }] : []),
     ...(menu?.(item, current) ?? []),
@@ -282,6 +290,8 @@ export function FileBrowser(props: FileBrowserProps) {
         mode === 'icons' || mode === 'list'
           ? (id) => {
               const to = id ?? left.current;
+              // A place that only takes things does not open.
+              if (locations?.some(({ drop }) => drop?.id === to)) return;
               if (to !== null && to !== current.id) navigate(to);
             }
           : undefined
@@ -390,11 +400,11 @@ export function FileBrowser(props: FileBrowserProps) {
             locations
               ? trigger && (
                   <Row gapPx={8} align="center">
-                    {controls}
+                    {inBar}
                     {trigger}
                   </Row>
                 )
-              : controls
+              : inBar
           }
           title={mode === 'columns' && selected?.children ? selected.name : current.name}
           mode={mode}
@@ -413,6 +423,9 @@ export function FileBrowser(props: FileBrowserProps) {
           }}
           actions={menu?.(focus, current)}
           hasSelection={!!selected}
+          onQuickView={
+            props.onQuickView ? () => selected && props.onQuickView?.(selected) : undefined
+          }
           onShare={props.onShare ? () => selected && props.onShare?.(selected) : undefined}
           onTag={props.onTag ? () => selected && props.onTag?.(selected) : undefined}
         />

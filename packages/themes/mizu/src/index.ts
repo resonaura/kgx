@@ -41,10 +41,11 @@ import {
   createGlassSurfaceMaterial,
 } from './controls.js';
 
-import { systemColor, systemSpectrum } from './system.js';
+import { chartColors, systemColor, systemSpectrum } from './system.js';
 
 export * from './controls.js';
 export * from './system.js';
+export { leanTo, type SwatchTint } from './tint.js';
 
 export const mizuTokens = defineTokens({
   control: {
@@ -89,34 +90,12 @@ export const mizuTokens = defineTokens({
   selection: { color: colorToken('accent', 0.35) },
 });
 
-/** Charts tell their series apart by these, in this order. */
-const SERIES = [
-  'hueBlue',
-  'hueGreen',
-  'hueOrange',
-  'hueViolet',
-  'hueCyan',
-  'hueRose',
-  'hueYellow',
-  'hueTeal',
-] as const;
-
 /** The vivid hues of the system. As text on white, good and doubtful news need the deeper ones. */
 export function vividColors(mode: 'light' | 'dark') {
   const hues = systemSpectrum(mode);
-  const [chart1, chart2, chart3, chart4, chart5, chart6, chart7, chart8] = SERIES.map(
-    (name) => hues[name],
-  );
   return {
     ...hues,
-    chart1,
-    chart2,
-    chart3,
-    chart4,
-    chart5,
-    chart6,
-    chart7,
-    chart8,
+    ...chartColors(hues),
     critical: systemColor('Red', mode),
     success: mode === 'dark' ? systemColor('Green', mode) : rgba(0, 137, 50),
     warning: mode === 'dark' ? systemColor('Orange', mode) : rgba(197, 83, 0),

@@ -32,7 +32,7 @@ export function WindowTitleBar({
   const leading = chrome.leading;
   const buttons = controls && <WindowControls {...controls} />;
   const bar = skin.style('titlebar', {
-    layout: { height: px(leading ? 44 : 34), padding: insets(0, leading ? 14 : 6), flexShrink: 0 },
+    layout: { height: px(leading ? 44 : 34), padding: insets(0, leading ? 15 : 6), flexShrink: 0 },
     material: new SolidMaterial(colorToken('surfaceSecondary')),
   });
   const caption = skin.style('caption', {

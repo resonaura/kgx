@@ -8,11 +8,16 @@ import { missingFs, type FsService } from '@kgx/yuzu-host';
 import { connectShell, LocalFiles } from '@kgx/yuzu-host/node';
 import type { Manifest } from '@kgx/yuzu-registry';
 import { dataFolders, readBundle } from '@kgx/yuzu-registry/node';
-import { userPlaces } from '../apps/folders.js';
+import { aloneFile, userPlaces } from '../apps/folders.js';
+import { openStore } from '../services/store.js';
+import { runAlone } from './alone.js';
+import { bundleAround } from './place.js';
 import { SOCKET, TOKEN, WAIT } from './names.js';
 import { runBundle } from './run.js';
 
-const [folder, ...words] = process.argv.slice(2);
+const given = process.argv.slice(2);
+const around = bundleAround(process.execPath);
+const [folder, ...words] = around === undefined ? given : [around, ...given];
 const waits = words[0] === WAIT;
 const files = waits ? words.slice(1) : words;
 const { [SOCKET]: path, [TOKEN]: token, HOME: home = homedir() } = process.env;
@@ -41,16 +46,30 @@ async function main(): Promise<void> {
   const bundle = await readBundle(folder);
   const { id } = bundle.manifest;
   name = id;
-  if (path === undefined || token === undefined)
-    throw new Error('Only the shell of YuzuOS can start a program: it gives it a token.');
-  const link = await connectShell({ path, token, report });
+  if ((path === undefined) !== (token === undefined))
+    throw new Error('The shell of YuzuOS starts a program with its socket and a token.');
+  const { env } = process;
+  const alone =
+    path === undefined || token === undefined
+      ? await runAlone({
+          manifest: bundle.manifest,
+          files: words,
+          store: openStore(aloneFile(env, id), report),
+          env,
+          report,
+        })
+      : undefined;
+  if (alone === null) return;
+  const link =
+    alone?.link ?? (await connectShell({ path: path ?? '', token: token ?? '', report }));
   const leave = new AbortController();
   process.once('SIGTERM', () => leave.abort());
   try {
     await runBundle({
       bundle,
-      files,
+      files: alone?.files ?? files,
       waits,
+      alone: alone !== undefined,
       link,
       fs: await filesFor(bundle.manifest),
       openWindow: (options) => openWindow(null, options),
@@ -61,6 +80,7 @@ async function main(): Promise<void> {
     });
   } finally {
     link.close();
+    await alone?.stop();
   }
 }
 

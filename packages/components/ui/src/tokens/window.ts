@@ -104,7 +104,6 @@ function windowRoles(theme: UiTheme) {
     content,
     sidebar,
     selection,
-    marker,
     alternateRow: colorToken('textPrimary', dark ? 0.048 : 0.04),
     separator: colorToken('textPrimary', 0.1),
     inspector: colorToken('textPrimary', dark ? 0.04 : 0.055),

@@ -1,30 +1,32 @@
 /* SPDX-License-Identifier: Apache-2.0. */
-import * as React from 'react';
 import { windowContract } from '@kgx/contracts';
-import { useSkin } from '../../../design/skin.js';
 import {
   colorToken,
-  GradientMaterial,
   corners,
+  GradientMaterial,
   insets,
   px,
   rgba,
   SolidMaterial,
   transparentColor,
 } from '@kgx/ir';
+import * as React from 'react';
+import { useSkin } from '../../../design/skin.js';
 import {
   resolveWindowChrome,
+  WINDOW_LIGHTS_CLEARANCE,
   type TrafficLightStyle,
   type WindowButtonStyle,
 } from '../../../tokens/chrome.js';
+import { paintLight } from '../../../tokens/lights.js';
+import { useRetroLook } from '../../../tokens/retro.js';
+import { useKgxUi } from '../../context.js';
 import { Box, Pressable, Row, VectorGraphic } from '../../elements.js';
+import { KgxPopover } from '../../feedback.js';
 import { GlassRim } from '../../glass-rim.js';
 import { useIconOptions } from '../../icons/context.js';
-import { KgxPopover } from '../../feedback.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import type { IconPackOptions } from '../../icons/types.js';
-import { useKgxUi } from '../../context.js';
-import { useRetroLook } from '../../../tokens/retro.js';
 
 export interface WindowControlsProps {
   readonly active?: boolean;
@@ -44,66 +46,16 @@ export interface WindowControlsProps {
   readonly trafficLightStyle?: TrafficLightStyle;
 }
 
-interface LightSpec {
-  readonly label: string;
-  readonly glass: readonly [
-    ReturnType<typeof rgba>,
-    ReturnType<typeof rgba>,
-    ReturnType<typeof rgba>,
-  ];
-  readonly flat: ReturnType<typeof rgba>;
-  readonly flatBorder: ReturnType<typeof rgba>;
-  readonly aqua: readonly [
-    ReturnType<typeof rgba>,
-    ReturnType<typeof rgba>,
-    ReturnType<typeof rgba>,
-    ReturnType<typeof rgba>,
-  ];
-  readonly aquaBorder: ReturnType<typeof rgba>;
-  readonly aquaGlow: ReturnType<typeof rgba>;
-  readonly ink: string;
-  readonly aquaInk: string;
-  readonly d: string;
-}
-
-const lights: readonly LightSpec[] = [
+/** The colours are those of the theme, so that a change of its palette reaches them. */
+const lights = [
   {
     label: 'Close',
-    glass: [rgba(255, 118, 104), rgba(241, 65, 55), rgba(255, 112, 96)],
-    flat: rgba(255, 95, 87),
-    flatBorder: rgba(224, 68, 62),
-    aqua: [rgba(196, 36, 31), rgba(235, 68, 56), rgba(255, 116, 98), rgba(255, 173, 158)],
-    aquaBorder: rgba(140, 26, 20, 0.85),
-    aquaGlow: rgba(255, 148, 130, 0.72),
-    ink: '#770c04',
-    aquaInk: '#4d0000',
+    color: colorToken('hueRed'),
     d: 'M4.6 3.4 7 5.8 9.4 3.4 10.6 4.6 8.2 7 10.6 9.4 9.4 10.6 7 8.2 4.6 10.6 3.4 9.4 5.8 7 3.4 4.6Z',
   },
-  {
-    label: 'Minimize',
-    glass: [rgba(255, 207, 59), rgba(253, 177, 0), rgba(255, 216, 36)],
-    flat: rgba(254, 188, 46),
-    flatBorder: rgba(222, 161, 35),
-    aqua: [rgba(194, 116, 0), rgba(236, 159, 6), rgba(255, 206, 62), rgba(255, 234, 145)],
-    aquaBorder: rgba(148, 86, 0, 0.85),
-    aquaGlow: rgba(255, 224, 120, 0.76),
-    ink: '#8e4600',
-    aquaInk: '#613400',
-    d: 'M3.2 6.1H10.8V7.9H3.2Z',
-  },
-  {
-    label: 'Zoom',
-    glass: [rgba(63, 214, 48), rgba(2, 175, 4), rgba(61, 226, 31)],
-    flat: rgba(40, 200, 64),
-    flatBorder: rgba(26, 171, 41),
-    aqua: [rgba(35, 128, 25), rgba(54, 176, 40), rgba(105, 218, 76), rgba(176, 245, 150)],
-    aquaBorder: rgba(22, 98, 16, 0.85),
-    aquaGlow: rgba(148, 240, 120, 0.74),
-    ink: '#045c00',
-    aquaInk: '#0a4a00',
-    d: 'M4 4H9L4 9ZM10 10H5L10 5Z',
-  },
-];
+  { label: 'Minimize', color: colorToken('hueAmber'), d: 'M3.2 6.1H10.8V7.9H3.2Z' },
+  { label: 'Zoom', color: colorToken('hueGreen'), d: 'M4 4H9L4 9ZM10 10H5L10 5Z' },
+] as const;
 
 const REST_MS = 450;
 const LEAVE_MS = 260;
@@ -197,6 +149,10 @@ export function WindowControls({
       ...(trafficLightStyle ? { trafficLights: trafficLightStyle } : {}),
     },
     skin.kind('controls') === 'skin',
+  );
+  const painted = React.useMemo(
+    () => lights.map(({ color, ...light }) => ({ ...light, ...paintLight(color, theme) })),
+    [theme],
   );
   const [hover, setHover] = React.useState(false);
   const [focused, setFocus] = React.useState(false);
@@ -327,11 +283,17 @@ export function WindowControls({
         setHover(false);
         press(undefined);
       }}
-      style={{ layout: { flexShrink: 0, padding: insets(5, 0) } }}
+      // Smaller lights have the centres of the larger ones, and stay as far from both edges.
+      style={{
+        layout: {
+          flexShrink: 0,
+          padding: insets(5, chrome.leading ? WINDOW_LIGHTS_CLEARANCE : 0, 5, (14 - diameter) / 2),
+        },
+      }}
     >
-      {lights.map(
+      {painted.map(
         (
-          { label, glass, flat, flatBorder, aqua, aquaBorder, aquaGlow, ink, aquaInk, d },
+          { label, d, glass, flat, flatBorder, aqua, aquaBorder, aquaGlow, ink, aquaInk },
           index,
         ) => {
           if (closeOnly && index !== 0) return null;

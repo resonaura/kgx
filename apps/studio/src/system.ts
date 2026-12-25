@@ -1,9 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { createWebAppHost } from '@kgx/app/web';
+import { SAMPLE_MEDIA_SPECS, sampleMediaBytes } from '@kgx/desktop/programs';
 import type { FakeVolume } from '@kgx/yuzu-files';
 import type { AppInfo } from '@kgx/yuzu-host';
 import { createPageSystem, type DiskImage, type LocalSystem } from '@kgx/yuzu-host/web';
+
+import { GUIDE_MD, MAIN_RS, SHADER_TS, WELCOME_RTF } from './samples.js';
 
 const HOME = '/home/yuzu';
 const FOLDERS = ['Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Videos'];
@@ -11,6 +14,12 @@ const TIME = Date.UTC(2026, 11, 20, 18, 30);
 
 const FILES: Readonly<Record<string, string>> = {
   'Desktop/To Do.txt': 'Water the yuzu\nCall the framer\nReturn the books\n',
+  'Documents/Welcome.rtf': WELCOME_RTF,
+  'Documents/Guide.md': GUIDE_MD,
+  'Documents/Code/glass.ts': SHADER_TS,
+  'Documents/Code/main.rs': MAIN_RS,
+  'Documents/Code/settings.json':
+    '{\n  "theme": "mizu",\n  "indent": 2,\n  "autoDetectLanguage": true\n}\n',
   'Documents/Budget 2026.txt': 'Rent 900\nFood 320\nBooks 45\nTrips 210\n',
   'Documents/Garden/Plants.txt': 'Yuzu, two pots\nMint\nThyme\n',
   'Documents/Garden/Spring.txt': 'Repot the yuzu in March.\n',
@@ -39,6 +48,12 @@ export const IMAGE: DiskImage = {
     { path: '/media/Studio Share', protected: true },
     { path: '/media/Studio Share/Plan.md', data: '# Plan\n\n- Paint the wall\n- Hang the lamp\n' },
     ...Object.entries(FILES).map(([path, data]) => ({ path: `${HOME}/${path}`, data })),
+    ...SAMPLE_MEDIA_SPECS.flatMap((spec) => {
+      const data = sampleMediaBytes().get(spec.path);
+      return data
+        ? [{ path: `${HOME}/${spec.path}`, data, modified: TIME - spec.daysAgo * 86_400_000 }]
+        : [];
+    }),
   ],
 };
 

@@ -15,6 +15,8 @@ export type FsErrorCode =
   | 'protected'
   /** The disk is full. */
   | 'full'
+  /** The person did not want it any more. Nothing is changed. */
+  | 'stopped'
   | 'failed';
 
 export class FsError extends Error {
@@ -46,6 +48,24 @@ export interface FsEntry {
   readonly protected: boolean;
 }
 
+/** `write` is to read and to write. */
+export type FsRight = 'none' | 'read' | 'write';
+
+export interface FsRights {
+  readonly owner: FsRight;
+  readonly group: FsRight;
+  readonly others: FsRight;
+  /** A file that can be started as a program. */
+  readonly runs: boolean;
+}
+
+export interface FsAccess extends FsRights {
+  /** The names of the owner and of the group. */
+  readonly user: string;
+  readonly team: string;
+  readonly mayChange: boolean;
+}
+
 /** What to do when the name is taken where something goes. */
 export type FsConflict = 'fail' | 'replace' | 'keep-both';
 
@@ -68,6 +88,13 @@ export interface FsPlaces {
   readonly videos: string;
 }
 
+/** Looks after a change that may take long. A host whose changes take no time leaves it out. */
+export interface FsWatch {
+  readonly stop?: AbortSignal;
+  /** In bytes. */
+  readonly onProgress?: (done: number, total: number) => void;
+}
+
 /**
  * Files by their paths, which are those of Linux on every host. A call either happens as a whole or
  * not at all: nobody finds half a file or half a copy under its own name.
@@ -85,8 +112,8 @@ export interface FsService {
   /** Makes a folder, with those around it. A folder that is there already is no fault. */
   makeFolder(path: string): Promise<FsEntry>;
   /** Moves or renames; `to` is the new path itself. */
-  move(from: string, to: string, conflict?: FsConflict): Promise<FsEntry>;
-  copy(from: string, to: string, conflict?: FsConflict): Promise<FsEntry>;
+  move(from: string, to: string, conflict?: FsConflict, watch?: FsWatch): Promise<FsEntry>;
+  copy(from: string, to: string, conflict?: FsConflict, watch?: FsWatch): Promise<FsEntry>;
   /** Packs things into one archive in the folder `to`, and names it after them. */
   compress(paths: readonly string[], to: string): Promise<FsEntry>;
   /**
@@ -108,6 +135,10 @@ export interface FsService {
   emptyTrash(): Promise<void>;
   /** Takes back the last change that can be, and says what it was; null when there is none. */
   undo(): Promise<string | null>;
+  /** Who may use a file. Left out, with the next one, where files belong to nobody. */
+  access?(path: string): Promise<FsAccess>;
+  /** With `inside` all that lies in the folder gets the rights too. Undo does not take it back. */
+  setAccess?(path: string, rights: FsRights, inside: boolean): Promise<void>;
   /** How many bytes can still be written where the folder is; null where nobody can say. */
   space(path: string): Promise<number | null>;
   /** Calls `listener` after something in the folder or below it changed; returns unsubscribe. */

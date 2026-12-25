@@ -60,6 +60,26 @@ function button(label: string) {
 const click = (label: string) => act(() => button(label).click());
 
 describe('File browser', () => {
+  it('opens once by two clicks, also when a busy page hears of the second one late', () => {
+    const onOpen = vi.fn();
+    mount(<FileBrowser root={root} defaultMode="icons" onOpen={onOpen} />);
+    let time = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => time);
+    const twice = (after: number) => {
+      click('Read me');
+      time += after;
+      click('Read me');
+      act(() => {
+        button('Read me').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      });
+      time += 5000;
+    };
+    twice(100);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    twice(900);
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps folders ahead of files and resolves paths without mutating input', () => {
     const files = root.children ?? [];
     expect(sortFiles(files, { key: 'name' }).map((item) => item.id)).toEqual([

@@ -29,7 +29,7 @@ function Waiting({ window, screen }: { readonly window: ModelWindow; readonly sc
       bare={client?.wantsFrame === false}
       full={spaceById(desktop, space)?.kind === 'full'}
       backdrop={client?.backdrop}
-      material={useWindowMaterial(wishes.material)}
+      material={useWindowMaterial(client?.backdropLook ?? wishes.material)}
       mirrorName={mirrorOf(id)}
       onFocus={nothing}
       {...useWindowControls(id)}

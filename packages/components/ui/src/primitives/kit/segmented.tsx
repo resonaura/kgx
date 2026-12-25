@@ -16,6 +16,8 @@ export interface SegmentedControlItem<T extends string = string> {
   readonly label: React.ReactNode;
   readonly testId?: string;
   readonly disabled?: boolean;
+  /** This one stays, though the others can be deleted. */
+  readonly deleteDisabled?: boolean;
 }
 
 export interface SegmentedControlProps<T extends string = string> {
@@ -25,6 +27,17 @@ export interface SegmentedControlProps<T extends string = string> {
   readonly value?: T | null;
   readonly defaultValue?: T | null;
   readonly size?: ControlSize;
+  /** As wide as what holds it, in places of one width; past a point they scroll. */
+  readonly even?: boolean;
+  /** `tabs` when each choice shows another page: it is told so to a screen reader. */
+  readonly purpose?: 'choice' | 'tabs';
+  /**
+   * Lets choices be taken out: by a button that comes with the pointer, and by the Delete key. The
+   * last one always stays.
+   */
+  readonly onDelete?: (value: T) => void;
+  /** What the button that deletes is called. */
+  readonly deleteLabel?: string;
   /** Enables a theme- and blur-aware frosted glass backdrop beneath segmented controls. */
   readonly backdropBlur?: boolean;
   /** Optional Liquid Glass / blur settings override (defaults to `KgxUiProvider.liquidGlass`). */

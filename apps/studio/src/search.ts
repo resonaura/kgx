@@ -72,7 +72,7 @@ export const pageSearch =
           } else await openFile(path);
         },
         reveal: (path) => {
-          files.visit(path.slice(0, path.lastIndexOf('/')) || '/');
+          files.visit(path.slice(0, path.lastIndexOf('/')) || '/', [path]);
           shell.open('files');
         },
         trash: async (path) => void (await fs.trash(path)),

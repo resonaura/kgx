@@ -34,6 +34,11 @@ let bundles: readonly Bundle[];
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'yz-'));
   await buildAll(here('../programs'), join(folder, 'My "Programs" 100%'));
+  // All programs of the system run once. This one stands for those that do not.
+  const often = join(folder, 'My "Programs" 100%', 'Calculator.app/Contents/Resources/Yuzu.toml');
+  const text = await readFile(often, 'utf8');
+  expect(text).toContain('single = true\n');
+  await writeFile(often, text.replace('single = true\n', ''));
   ({ bundles } = await findBundles(join(folder, 'My "Programs" 100%')));
 }, 60_000);
 afterAll(() => rm(folder, { recursive: true, force: true }));
@@ -50,11 +55,14 @@ describe('a built bundle', () => {
       'Calculator',
       'Calendar',
       'Clock',
+      'Editor',
       'Files',
       'Notes',
       'Photos',
       'Settings',
       'Terminal',
+      'Viewer',
+      'Weather',
     ]);
     for (const { icon, main, path } of bundles) {
       expect(await readFile(icon ?? '', 'utf8')).toMatch(/^<svg/);
@@ -218,11 +226,14 @@ describe('the system around the shell', () => {
       'Calculator',
       'Calendar',
       'Clock',
+      'Editor',
       'Files',
       'Notes',
       'Photos',
       'Settings',
       'Terminal',
+      'Viewer',
+      'Weather',
     ]);
     expect(system.ports.apps.desktopApp).toBe(appIdOf('files'));
     expect(system.ports.apps.menus?.(CLOCK)).toEqual([]);

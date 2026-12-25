@@ -113,10 +113,30 @@ import {
   Pin,
   SquarePen,
   Table,
+  TextAlignCenter,
+  TextAlignEnd,
+  TextAlignStart,
+  Redo2,
+  RotateCcwSquare,
+  Ruler,
+  Save,
+  Undo2,
   type LucideIcon,
 } from 'lucide-react';
 import { strokeWidthOption } from '../factories.js';
 import type { IconOptionDescriptor, IconProvider, SemanticIconName } from '../types.js';
+
+/** For the tools of editors. Every pack takes them from here until it has its own. */
+const MORE: Readonly<Record<string, LucideIcon | undefined>> = {
+  'align-center': TextAlignCenter,
+  'align-left': TextAlignStart,
+  'align-right': TextAlignEnd,
+  redo: Redo2,
+  'rotate-left': RotateCcwSquare,
+  ruler: Ruler,
+  save: Save,
+  undo: Undo2,
+};
 
 const LUCIDE_MAP: Readonly<Record<SemanticIconName, LucideIcon>> = {
   check: Check,
@@ -251,6 +271,6 @@ export const lucideIconProvider: IconProvider = {
   options: LUCIDE_OPTIONS,
   defaultStrokeWidth: 1.85,
   resolve(name: string) {
-    return (LUCIDE_MAP as Readonly<Record<string, LucideIcon | undefined>>)[name];
+    return (LUCIDE_MAP as Readonly<Record<string, LucideIcon | undefined>>)[name] ?? MORE[name];
   },
 };

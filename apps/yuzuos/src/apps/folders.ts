@@ -14,6 +14,10 @@ export const stateFile = (env: Env): string =>
 export const programsFile = (env: Env): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/programs.json');
 
+/** The settings of a program that runs on another desktop, which no shell keeps. */
+export const aloneFile = (env: Env, app: string): string =>
+  join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/alone', `${app}.json`);
+
 /** The events of the person: the calendar writes them, and the shell reads them for its alarms. */
 export const calendarFile = (env: Env): string => {
   const [data = join(home(env), '.local/share')] = dataFolders(env);

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { GradientMaterial, rgba, type ColorValue } from '@kgx/ir';
+import type { SwatchTint } from '@kgx/theme-mizu';
 import type { WindowTint } from '@kgx/ui';
 
 type Color = readonly [number, number, number];
@@ -115,6 +116,9 @@ const TINTS = new Map(
 /** The colour of a wallpaper for the windows over it. The same object every time. */
 export const wallpaperTint = (name: WallpaperName, dark: boolean): WindowTint | undefined =>
   TINTS.get(name)?.[dark ? 'dark' : 'light'];
+
+/** What the named colours lean to over a wallpaper. The same object every time. */
+export const wallpaperHue = (name: WallpaperName): SwatchTint => PICTURES[name].tint;
 
 /** The colour that dark icons take on over a wallpaper, as a hex colour. */
 export const wallpaperWash = (name: WallpaperName): string =>

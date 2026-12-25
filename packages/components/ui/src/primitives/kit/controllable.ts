@@ -12,6 +12,8 @@ import type { ControlSize } from '../../tokens/controls.js';
 
 export const ModalControlSizeContext = React.createContext<ControlSize | undefined>(undefined);
 export const GlassWithinContext = React.createContext<boolean>(false);
+/** The rounding of the window that dialogs belong to, in points; null where that is the page. */
+export const WindowRadiusContext = React.createContext<number | null>(null);
 export { ButtonGroupContext } from './button/context.js';
 
 export function useControlSize(explicit?: ControlSize, fallback: ControlSize = 'md'): ControlSize {

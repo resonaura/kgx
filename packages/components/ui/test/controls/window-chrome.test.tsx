@@ -133,7 +133,7 @@ describe('Global windowChrome provider settings', () => {
     expect(flatGroup).not.toBeNull();
     const flatClose = flatGroup!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!;
     expect(flatClose.style.width).toBe('12px');
-    expect(flatClose.style.backgroundColor).toBe('rgb(255, 95, 87)');
+    expect(flatClose.style.backgroundColor).toBe('rgb(254, 96, 85)');
     expect(flatGroup!.querySelector('[data-kgx-glass-rim]')).toBeNull();
 
     const aqua = await render({ buttons: 'traffic-lights', trafficLights: 'aqua' }, classic);

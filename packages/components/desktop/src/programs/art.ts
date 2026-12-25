@@ -9,6 +9,8 @@ import {
   type IconPaint,
   type LayeredIcon,
 } from '@kgx/icons';
+import { editor } from './editor/icon.js';
+import { viewer } from './viewer/icon.js';
 
 /** Icons of our own for the programs of the shell, in layers: every theme comes from these. */
 
@@ -309,32 +311,63 @@ const launchpad: LayeredIcon = {
   ],
 };
 
-/** A dark tile with the sign that waits for a command, and the caret after it. */
+/** A black screen in a frame of light metal, with the sign that waits and its caret at the top. */
 const terminal: LayeredIcon = {
-  ground: { light: ['#3b3f4a', '#15171c'], dark: ['#26282f', '#0b0c0f'] },
+  ground: { light: ['#fbfbfd', '#b9bdc6'], dark: ['#6d717b', '#33363d'] },
   groups: [
     {
-      shadow: { kind: 'neutral', opacity: 0.45 },
       layers: [
         {
-          path:
-            linePath([288, 340], [452, 500], 72) +
-            linePath([452, 500], [288, 660], 72) +
-            circlePath(452, 500, 36),
-          light: ['#ffffff', '#d4d8e2'],
-          dark: ['#eceef4', '#b3b8c4'],
-          tintable: [1, 0.8],
+          path: rectPath(138, 138, 748, 748, 152),
+          light: ['#34373e', '#0b0c0e'],
+          dark: ['#1d1f24', '#050607'],
+          tintable: [0.3, 0.16],
         },
       ],
     },
     {
-      shadow: { kind: 'chromatic', opacity: 0.5 },
       layers: [
         {
-          path: rectPath(520, 624, 232, 72, 36),
-          light: ['#ffe066', '#ffb81c'],
-          dark: ['#ffd84d', '#eba20c'],
+          path:
+            linePath([232, 268], [332, 346], 44) +
+            linePath([332, 346], [232, 424], 44) +
+            circlePath(332, 346, 22) +
+            rectPath(392, 406, 152, 40, 8),
+          light: ['#ffffff', '#f1f3f7'],
+          dark: ['#f4f5f9', '#d9dce4'],
           tintable: 1,
+        },
+      ],
+    },
+  ],
+};
+
+/** Original KazumiGX Weather icon: deep cerulean sky, radiant golden sun, and frosted cumulus cloud. */
+const weather: LayeredIcon = {
+  ground: { light: ['#185be0', '#63c5ff'], dark: ['#0a1d47', '#1e4e94'] },
+  groups: [
+    {
+      shadow: { kind: 'chromatic', opacity: 0.85 },
+      layers: [
+        {
+          // Radiant warm sun orb glowing behind the upper-right shoulder of the cloud.
+          path: circlePath(658, 378, 152),
+          light: ['#ffef66', '#ff960a'],
+          dark: ['#ffe454', '#f58c08'],
+          tintable: [0.36, 0.2],
+        },
+      ],
+    },
+    {
+      shadow: { kind: 'neutral', opacity: 0.34 },
+      translucency: 0.14,
+      layers: [
+        {
+          // Exact tangent-joined 3-puff cumulus cloud with luminous frosted-glass rim and depth.
+          path: 'M318 748A140 140 0 1 1 323.7 468.1A178 178 0 0 1 663.2 464.8A142 142 0 1 1 678 748H318Z',
+          light: ['#ffffff', '#e3effc'],
+          dark: ['#f4f8fe', '#bfd2e8'],
+          tintable: [1, 0.88],
         },
       ],
     },
@@ -344,7 +377,10 @@ const terminal: LayeredIcon = {
 export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   launchpad,
   files,
+  editor,
   notes,
+  viewer,
+  weather,
   calendar,
   calculator,
   clock,

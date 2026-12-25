@@ -53,14 +53,19 @@ counts as code. With the manifest in `Contents/Resources/Yuzu.toml` the bundle s
 ```text
 AppName.app/Contents/
 ├── Info.plist
-├── MacOS/       a small Mach-O launcher (notarisation is not tried yet)
-├── Linux/       a launcher that runs `yuzu-host` on this bundle
-├── Frameworks/  the runtime and the engine, only in a self-contained build
+├── MacOS/       `yuzu-host` itself with runtime and engine, only in a self-contained build
+├── Linux/       a launcher that runs the host of the bundle, or that of the system
+├── Frameworks/  `Linux-x86_64/yuzu-host`, only in a self-contained build
 └── Resources/   Yuzu.toml, icon.svg, AppIcon.icns, app/ (the built program)
 ```
 
 Two builds: thin, which needs an installed `yuzu-host`, and self-contained, which brings runtime and
-engine. The names of the foreign format stay in the reader of bundles and nowhere else.
+engine. `pnpm --dir apps/yuzuos build:whole notes calculator` makes the second kind: one executable by Bun
+with the engine in it, for the system that it is built on. A host that lies in a bundle runs that one.
+
+Without a shell a program runs alone (`src/host/alone.ts`): it keeps its settings itself, takes the menus
+and the colours of the desktop around, and a second start gives its files to the first. Files and
+Settings are parts of the shell and say so. Notarisation is not tried. The names of the foreign format stay in the reader of bundles and nowhere else.
 
 ### 3. Processes and IPC
 

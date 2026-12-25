@@ -109,6 +109,19 @@ it('has menus that speak to the window in front', async () => {
   expect(document.body.textContent).toContain('Ask before the Trash is emptied');
 });
 
+it('shows a file in its folder, in the window that is open and in the next one', async () => {
+  const session = new FilesSession();
+  session.visit('stick', ['b']);
+  await mount(session);
+  const chosen = () =>
+    [...document.querySelectorAll('[aria-label="Files"] button[aria-pressed="true"]')].map((one) =>
+      one.getAttribute('aria-label'),
+    );
+  expect(chosen()).toEqual(['b.txt']);
+  await act(async () => session.visit('root', ['a']));
+  expect(chosen()).toEqual(['a.txt']);
+});
+
 it('opens a disk that was closed, ejects it, and says why it could not', async () => {
   const volume = { id: 'stick', name: 'Stick', kind: 'removable', ejectable: true } as const;
   const value = createValue<readonly Volume[]>([volume]);
@@ -244,4 +257,27 @@ it('copies the way to what is chosen and not the files, and keeps a folder at th
   expect(labelled('a.txt')).toBeNull();
   await act(async () => session.keep('/Tea', false));
   expect(session.wishes.state().own).toEqual([]);
+});
+
+it('opens another window with its key and from the menu', async () => {
+  const onNewWindow = vi.fn();
+  const session = new FilesSession();
+  const window = { width: 860, height: 480, controls: { active: true } };
+  await mount(session, undefined, { onNewWindow, window });
+  const field = document.activeElement;
+  expect(field?.getAttribute('aria-label')).toBe('Files');
+  const press = (held: KeyboardEventInit) =>
+    act(async () =>
+      field?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true, ...held }),
+      ),
+    );
+  await press({ metaKey: true });
+  expect(onNewWindow).toHaveBeenCalledTimes(1);
+  await press({ metaKey: true, shiftKey: true });
+  expect(onNewWindow).toHaveBeenCalledTimes(1);
+  const labels = (menus: ReturnType<typeof filesMenus>) =>
+    menus[0]?.items.flatMap((item) => (item !== 'separator' && 'label' in item ? item.label : []));
+  expect(labels(filesMenus(session, PLACES, onNewWindow))?.[0]).toBe('New Window');
+  expect(labels(filesMenus(session, PLACES))).not.toContain('New Window');
 });

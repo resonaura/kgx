@@ -10,6 +10,7 @@ import {
   type FileOpener,
   type FileOperation,
   type FileSystemAdapter,
+  type FileWatch,
 } from './filesystem.js';
 import { formatSize } from './model.js';
 
@@ -30,104 +31,179 @@ export interface WorkOptions {
   readonly onError?: (error: unknown) => void;
 }
 
+/** How far a change is that takes long. */
+export interface FileProgress {
+  readonly type: FileOperation['type'];
+  readonly name: string;
+  /** So many are still to come. */
+  readonly left: number;
+  readonly done: number;
+  readonly total: number;
+  readonly stop: () => void;
+}
+
+/** A change that takes longer than this is shown, and the person may do other things meanwhile. */
+const LONG_MS = 500;
+const STEP_MS = 100;
+
+interface Answer {
+  readonly choice: ConflictChoice;
+  readonly all: boolean;
+}
+
+type Job = (signal: AbortSignal, aside: () => void) => Promise<void>;
+
 /** Runs operations one after another, and asks where a name is taken. */
 export function useWork({ source, onOperation, onError }: WorkOptions) {
   const [failure, fail] = React.useState<string>();
   const [busy, setBusy] = React.useState(false);
-  const [conflict, ask] = React.useState<Conflict | null>(null);
-  const task = React.useRef<AbortController | null>(null);
+  const [conflicts, ask] = React.useState<readonly Conflict[]>([]);
+  const [progress, show] = React.useState<FileProgress | null>(null);
+  const tasks = React.useRef(new Set<AbortController>());
+  /** Nothing else begins before this one is done, or is known to take long. */
+  const first = React.useRef<AbortController | null>(null);
   const can = (type: FileOperation['type']) =>
     !!source.execute && !!source.operations?.includes(type);
   React.useEffect(() => {
+    const { current: all } = tasks;
     setBusy(false);
-    ask(null);
+    ask([]);
+    show(null);
     return () => {
-      task.current?.abort();
-      task.current = null;
+      for (const task of all) task.abort();
+      all.clear();
+      first.current = null;
     };
   }, [source]);
 
-  async function run(job: (signal: AbortSignal) => Promise<void>): Promise<void> {
-    if (task.current) return;
+  async function run(job: Job): Promise<void> {
+    if (first.current) return;
     const controller = new AbortController();
-    task.current = controller;
+    const { signal } = controller;
+    const aside = (): void => {
+      if (first.current !== controller) return;
+      first.current = null;
+      setBusy(false);
+    };
+    tasks.current.add(controller);
+    first.current = controller;
     setBusy(true);
     fail(undefined);
     try {
-      await job(controller.signal);
+      await job(signal, aside);
     } catch (reason) {
-      if (!controller.signal.aborted) {
+      if (!signal.aborted) {
         fail(fileError(reason));
         onError?.(reason);
       }
     } finally {
-      if (!controller.signal.aborted) {
-        task.current = null;
-        setBusy(false);
-      }
+      tasks.current.delete(controller);
+      aside();
     }
   }
 
   const execute = async (
     operation: FileOperation,
     signal: AbortSignal,
+    watch?: FileWatch,
   ): Promise<FileEntry | null> => {
     if (!source.execute || !can(operation.type)) throw new Error('This action is not available.');
     if ('name' in operation) validateFileName(operation.name);
-    const entry = await source.execute(operation, signal);
-    signal.throwIfAborted();
-    onOperation?.(operation, entry);
+    const entry = await source.execute(operation, signal, watch);
+    if (!signal.aborted) onOperation?.(operation, entry);
     return entry;
   };
 
-  /** Does them all, or as many as the person lets; `done` hears of those that came to be. */
+  const choiceFor = (about: FileEntry | undefined, left: number, signal: AbortSignal) =>
+    new Promise<Answer>((resolve) => {
+      const stop = (): void => resolve({ choice: 'stop', all: true });
+      if (signal.aborted) return stop();
+      signal.addEventListener('abort', stop, { once: true });
+      const question: Conflict = {
+        name: about?.name ?? 'This item',
+        folder: about?.type === 'directory',
+        left,
+        answer: (choice, all) => {
+          ask((was) => was.filter((one) => one !== question));
+          resolve({ choice, all });
+        },
+      };
+      ask((was) => [...was, question]);
+    });
+
+  /**
+   * Does them all, or as many as the person lets, also when the window is gone meanwhile. `done`
+   * hears of those that came to be, and whether the person went on to other things.
+   */
   const perform = (
     operations: readonly FileOperation[],
     names: ReadonlyMap<string, FileEntry>,
-    done: (entries: readonly FileEntry[]) => void,
+    done: (entries: readonly FileEntry[], long: boolean) => void,
   ) =>
-    run(async (signal) => {
+    run(async (signal, aside) => {
       const made: FileEntry[] = [];
-      let always: ConflictChoice | undefined;
+      const stopper = new AbortController();
+      const stop = (): void => stopper.abort();
+      const began = Date.now();
+      let [told, always]: [number, ConflictChoice | undefined] = [0, undefined];
+      const about = (operation: FileOperation) =>
+        'id' in operation ? names.get(operation.id) : undefined;
       try {
         for (const [index, operation] of operations.entries()) {
+          const left = operations.length - index - 1;
+          const watch: FileWatch = {
+            stop: stopper.signal,
+            onProgress: (now, total) => {
+              const time = Date.now();
+              if (signal.aborted || time - began < LONG_MS || time - told < STEP_MS) return;
+              told = time;
+              aside();
+              const { type } = operation;
+              const name = about(operation)?.name ?? '';
+              show({ type, name, left, done: now, total, stop });
+            },
+          };
+          if (stopper.signal.aborted) break;
           try {
-            const entry = await execute(operation, signal);
+            const entry = await execute(operation, signal, watch);
             if (entry) made.push(entry);
           } catch (error) {
             const goes = operation.type === 'move' || operation.type === 'copy';
             if (!goes || !(error instanceof FileSystemError) || error.code !== 'conflict')
               throw error;
-            const about = names.get(operation.id);
-            const choice =
-              always ??
-              (await new Promise<ConflictChoice>((resolve) => {
-                signal.addEventListener('abort', () => resolve('stop'), { once: true });
-                ask({
-                  name: about?.name ?? 'This item',
-                  folder: about?.type === 'directory',
-                  left: operations.length - index - 1,
-                  answer: (picked, all) => {
-                    if (all) always = picked;
-                    ask(null);
-                    resolve(picked);
-                  },
-                });
-              }));
-            signal.throwIfAborted();
+            const answer: Answer = always
+              ? { choice: always, all: true }
+              : await choiceFor(about(operation), left, signal);
+            const { choice } = answer;
+            if (answer.all) always = choice;
             if (choice === 'stop') break;
             if (choice === 'skip') continue;
-            const entry = await execute({ ...operation, conflict: choice }, signal);
+            const entry = await execute({ ...operation, conflict: choice }, signal, watch);
             if (entry) made.push(entry);
           }
         }
+      } catch (error) {
+        if (!stopper.signal.aborted) throw error;
       } finally {
         // What was done before a fault is done.
-        if (!signal.aborted) done(made);
+        if (!signal.aborted) {
+          show((was) => (was?.stop === stop ? null : was));
+          done(made, told > 0);
+        }
       }
     });
 
-  return { failure, fail, busy, conflict, can, run, execute, perform };
+  return {
+    failure,
+    fail,
+    busy,
+    conflict: conflicts[0] ?? null,
+    progress,
+    can,
+    run,
+    execute,
+    perform,
+  };
 }
 
 const NONE: readonly FileOpener[] = [];
@@ -210,4 +286,29 @@ export function useChosen(
     setLead(id);
   };
   return { lead, selected, choose };
+}
+
+/** “1.2 GB, 340 items” for a folder, with an ellipsis as long as it still grows. */
+export function useMeasure(source: FileSystemAdapter, entry: FileEntry): string | undefined {
+  const [found, setFound] = React.useState<{ readonly text: string; readonly whole: boolean }>();
+  const about = React.useRef(entry);
+  about.current = entry;
+  React.useEffect(() => {
+    setFound(undefined);
+    if (!source.measure || about.current.size !== undefined) return undefined;
+    const reading = new AbortController();
+    const { signal } = reading;
+    source
+      .measure(about.current, signal, (bytes, items) => {
+        const text = `${formatSize(bytes)}, ${items} ${items === 1 ? 'item' : 'items'}`;
+        if (!signal.aborted) setFound({ text, whole: false });
+      })
+      .then(
+        () => setFound((was) => (signal.aborted ? was : was && { ...was, whole: true })),
+        // Without its size the rest is as good.
+        () => setFound((was) => (signal.aborted ? was : undefined)),
+      );
+    return () => reading.abort();
+  }, [source, entry.id]);
+  return found && (found.whole ? found.text : `${found.text}…`);
 }

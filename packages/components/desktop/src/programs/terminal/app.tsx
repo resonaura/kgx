@@ -1,28 +1,39 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { insets, parseColorInput, pct, px, rgba, SolidMaterial } from '@kgx/ir';
+import {
+  colorToken,
+  corners,
+  insets,
+  parseColorInput,
+  pct,
+  px,
+  rgba,
+  SolidMaterial,
+} from '@kgx/ir';
 import { Console, type ConsoleHandle, type TerminalPalette } from '@kgx/console';
 import {
   Box,
+  Button,
   ContextMenu,
+  FolderIcon,
+  KgxIcon,
   KgxUiThemeScope,
   Row,
+  SegmentedControl,
   Text,
   useKeyStyle,
   useKgxUi,
   WindowControls,
 } from '@kgx/ui';
 import type { ProgramWindow } from '../host.js';
-import { TabButton } from '../tabs.js';
-import { Tool, Tools } from '../notes/view/parts.js';
 import { isDark, paletteOf } from './colours.js';
 import { EndDialog, TerminalSettings, useTerminalWishes } from './dialogs.js';
 import { screenMenu, windowKey, type TerminalActions } from './menus.js';
 import { SearchBar } from './search.js';
 import type { Shown, Tab, TerminalWindow } from './session.js';
 
-const BAR = 42;
+const TITLE = 40;
 const CLEAR = rgba(0, 0, 0, 0);
 
 const useTab = ({ state }: Tab) =>
@@ -44,18 +55,44 @@ function TabName({ tab, home }: { readonly tab: Tab; readonly home: string | und
   );
 }
 
+/** Where the shell is, what runs in it, and how many letters fit. */
+function WindowTitle({ tab, home }: { readonly tab: Tab; readonly home: string | undefined }) {
+  const { title, folder } = useTab(tab);
+  const { screen } = tab;
+  const size = React.useSyncExternalStore(
+    screen.subscribe,
+    () => `${screen.term.cols}×${screen.term.rows}`,
+  );
+  const place = folder === undefined ? undefined : folderName(folder, home);
+  const parts = [place, title === place ? undefined : title, size].filter(Boolean);
+  return (
+    <Row gapPx={5} style={{ layout: { flexGrow: 1, flexShrink: 1, minWidth: px(0) } }}>
+      <FolderIcon size={17} filled />
+      <Text size={12.5} weight={600} tone="secondary" style={{ typography: { truncate: true } }}>
+        {parts.join(' — ')}
+      </Text>
+    </Row>
+  );
+}
+
 function TabScreen({
   tab,
   window,
   actions,
   palette,
   handle,
+  active,
+  free,
 }: {
   readonly tab: Tab;
   readonly window: TerminalWindow;
   readonly actions: TerminalActions;
   readonly palette: TerminalPalette;
   readonly handle: React.Ref<ConsoleHandle>;
+  /** The window is the one in use. */
+  readonly active: boolean;
+  /** Nothing else in the window wants the keys. */
+  readonly free: boolean;
 }) {
   const { session } = window;
   const style = useKeyStyle();
@@ -80,7 +117,8 @@ function TabScreen({
         shape={wishes.caret}
         boldBright={wishes.boldBright}
         {...(wishes.altIsMeta === undefined ? {} : { altIsMeta: wishes.altIsMeta })}
-        autoFocus
+        autoFocus={free}
+        active={active}
         onCopy={session.port.copy}
         {...(session.port.paste ? { onPaste: session.port.paste } : {})}
         onLink={session.port.link}
@@ -150,6 +188,14 @@ export function TerminalApp({
   const tab = tabs.find(({ id }) => id === active);
   const palette = paletteOf(wishes.colours, deskDark);
   const { background, foreground } = palette;
+  const { backdrop, width, height } = window;
+  const { ground: under, cover } = wishes;
+  React.useEffect(() => {
+    if (under === 'solid') backdrop?.([]);
+    else backdrop?.([{ x: 0, y: 0, width, height }], under);
+  }, [backdrop, width, height, under]);
+  const through = backdrop !== undefined && under !== 'solid';
+  const ground = parseColorInput(background, CLEAR);
   return (
     <KgxUiThemeScope mode={isDark(wishes.colours, deskDark) ? 'dark' : 'light'}>
       <Box
@@ -164,51 +210,59 @@ export function TerminalApp({
             direction: 'column',
             position: 'relative',
           },
-          material: new SolidMaterial(parseColorInput(background, CLEAR)),
+          material: new SolidMaterial(
+            through && ground.kind === 'rgba' ? { ...ground, a: cover } : ground,
+          ),
           typography: { color: parseColorInput(foreground, CLEAR) },
         }}
       >
-        <Row
-          gapPx={8}
-          style={{ layout: { height: px(BAR), padding: insets(0, 8, 0, 12), flexShrink: 0 } }}
+        <Box
+          onPointerDownEvent={() => {
+            // A press on the title leaves the keyboard with the shell.
+            if (!over && shown === null) setTimeout(() => console.current?.focus(), 0);
+          }}
+          style={{
+            layout: { flexShrink: 0, padding: insets(0, 8, 8, 8) },
+            material: new SolidMaterial(colorToken('textPrimary', 0.09)),
+          }}
         >
-          {controls && (
-            <WindowControls
-              {...controls}
-              onClose={() => ask('window', undefined, () => controls.onClose?.())}
-            />
-          )}
-          <Row
-            gapPx={4}
-            role="tablist"
-            justify={tabs.length === 1 ? 'center' : 'start'}
-            style={{ layout: { flexGrow: 1, flexShrink: 1, minWidth: px(0) } }}
-          >
-            {tabs.length === 1 && tab ? (
-              <TabName tab={tab} home={session.port.home} />
-            ) : (
-              tabs.map((one) => (
-                <TabButton
-                  key={one.id}
-                  active={one.id === active}
-                  onChoose={() => own.choose(one.id)}
-                  onClose={() => closeTab(one.id)}
-                >
-                  <TabName tab={one} home={session.port.home} />
-                </TabButton>
-              ))
+          <Row gapPx={12} style={{ layout: { height: px(TITLE), padding: insets(0, 5) } }}>
+            {controls && (
+              <WindowControls
+                {...controls}
+                onClose={() => ask('window', undefined, () => controls.onClose?.())}
+              />
             )}
+            {tab && <WindowTitle tab={tab} home={session.port.home} />}
           </Row>
-          <Tools>
-            <Tool
-              label="Find"
-              icon="search"
-              on={shown === 'search'}
-              action={() => show((now) => (now === 'search' ? null : 'search'))}
+          <Row gapPx={6}>
+            <Box style={{ layout: { flexGrow: 1, flexShrink: 1, minWidth: px(0) } }}>
+              <SegmentedControl
+                aria-label="Tabs"
+                purpose="tabs"
+                even
+                size="sm"
+                value={String(active)}
+                onChange={(id) => own.choose(Number(id))}
+                onDelete={(id) => closeTab(Number(id))}
+                deleteLabel="Close Tab"
+                items={tabs.map((one) => ({
+                  value: String(one.id),
+                  label: <TabName tab={one} home={session.port.home} />,
+                }))}
+              />
+            </Box>
+            <Button
+              variant="glass"
+              size="sm"
+              icon={<KgxIcon name="plus" size={15} />}
+              aria-label="New Tab"
+              title="New Tab"
+              onPress={() => void own.addBeside()}
+              style={{ corners: corners(999, 'round') }}
             />
-            <Tool label="New Tab" icon="plus" action={() => void own.addBeside()} />
-          </Tools>
-        </Row>
+          </Row>
+        </Box>
         {tab && shown === 'search' && (
           <SearchBar
             key={tab.id}
@@ -229,6 +283,8 @@ export function TerminalApp({
                 actions={actions}
                 palette={palette}
                 handle={console}
+                active={controls?.active !== false}
+                free={shown === null && ending === null}
               />
             )}
           </Box>

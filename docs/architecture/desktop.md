@@ -93,6 +93,12 @@ gives them to a program, in a page and in a process of its own.
 
 - `accentForeground` is the colour of what lies on the accent. It is white, and dark on yellow; the
   settings can fix it. The thumb of a switch is white on every colour that is not almost white.
+- The named colours lean to the wallpaper of the desktop in front (`tintColors`, which the settings
+  can turn off): `leanTo` turns the hue by 11° at most and keeps how saturated and bright it is, so that red stays
+  red. The accents, the tags, the calendars and the buttons of windows all take these tokens, and
+  other programs get the same accent through the portal.
+- The buttons of windows have no colours of their own. `paintLight` makes the gradients, the edge,
+  the glow and the signs of the glass, flat and aqua looks from `hueRed`, `hueAmber` and `hueGreen`.
 - The caret grows with the letters beside it (`fit: 'text'`): 14 points give the width that was
   set, 28 points give twice that. `fit: 'line'` keeps the width and takes the height of the line.
 - Settings and open windows are saved in the store of the shell, in a page as well.

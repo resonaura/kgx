@@ -7,6 +7,7 @@
   "description": "YuzuOS: the desktop of @kgx/desktop on the Wayland compositor of KGX, with the services of a Linux system.",
   "scripts": {
     "build:programs": "bun --conditions=development build/main.ts",
+    "build:whole": "bun --conditions=development build/main.ts --whole",
     "start": "pnpm run build:programs && bin/yuzuos",
     "typecheck": "tsc -p tsconfig.json"
   },
@@ -19,6 +20,7 @@
     "@kgx/ir": "workspace:*",
     "@kgx/platform-desktop": "workspace:*",
     "@kgx/react": "workspace:*",
+    "@kgx/renderer-canvas": "workspace:*",
     "@kgx/renderer-native": "workspace:*",
     "@kgx/shell": "workspace:*",
     "@kgx/spaces": "workspace:*",
@@ -33,6 +35,7 @@
     "react": "^19.3.1"
   },
   "devDependencies": {
+    "@kgx/native": "workspace:*",
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
     "rolldown": "^1.4.0",

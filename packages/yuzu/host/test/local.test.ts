@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { constants } from 'node:fs';
 import {
   chmod,
   lstat,
@@ -14,7 +15,7 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalFiles, parseMounts } from '../src/node.js';
@@ -23,10 +24,17 @@ import { system } from './system.js';
 
 /** A path that lies on another disk, as far as `rename` says. */
 const other = vi.hoisted(() => ({ disk: '' }));
+/** No file is copied at once by the disk itself. */
+const slow = vi.hoisted(() => ({ disk: false }));
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>();
   return {
     ...real,
+    copyFile: async (from: string, to: string, mode = 0) => {
+      if (slow.disk && (mode & constants.COPYFILE_FICLONE_FORCE) !== 0)
+        throw Object.assign(new Error('no clones'), { code: 'ENOTSUP' });
+      return real.copyFile(from, to, mode);
+    },
     rename: async (from: string, to: string) => {
       const far = (path: string): boolean => other.disk !== '' && path.startsWith(other.disk);
       if (far(from) !== far(to)) throw Object.assign(new Error('far'), { code: 'EXDEV' });
@@ -48,6 +56,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   other.disk = '';
+  slow.disk = false;
   await files.dispose();
   await rm(root, { recursive: true, force: true });
   report.mockClear();
@@ -56,6 +65,93 @@ afterEach(async () => {
 describe('the files of a computer', () => {
   const create = () => ({ ...system().host('files'), fs: files });
   for (const { name, run } of fileChecks({ create })) it(name, run);
+
+  it('tells how far a copy is, and leaves all as it was when it is stopped', async () => {
+    other.disk = join(root, 'disk');
+    await mkdir(join(home, 'film'));
+    await mkdir(other.disk);
+    await writeFile(join(home, 'film/a.mov'), new Uint8Array(9 * 1024 * 1024));
+    await writeFile(join(home, 'film/b.txt'), 'words');
+    await writeFile(join(other.disk, 'film'), 'old');
+    const told: (readonly [number, number])[] = [];
+    const total = 9 * 1024 * 1024 + 5;
+    await files.copy(join(home, 'film'), join(home, 'again'), 'fail', {
+      onProgress: (...now) => void told.push(now),
+    });
+    expect(told.at(-1)).toEqual([total, total]);
+    const stopper = new AbortController();
+    await expect(
+      files.move(join(home, 'film'), join(other.disk, 'film'), 'replace', {
+        stop: stopper.signal,
+        onProgress: () => stopper.abort(),
+      }),
+    ).rejects.toMatchObject({ code: 'stopped' });
+    expect(await readdir(other.disk)).toEqual(['film']);
+    expect(await readFile(join(other.disk, 'film'), 'utf8')).toBe('old');
+    expect((await readdir(join(home, 'film'))).toSorted()).toEqual(['a.mov', 'b.txt']);
+    expect(await files.trashed()).toEqual([]);
+  });
+
+  it('copies in parts where a disk cannot do it at once', async () => {
+    slow.disk = true;
+    const bytes = new Uint8Array(9 * 1024 * 1024).map((_, at) => at % 251);
+    await writeFile(join(home, 'a.bin'), bytes, { mode: 0o640 });
+    const told: number[] = [];
+    await files.copy(join(home, 'a.bin'), join(home, 'b.bin'), 'fail', {
+      onProgress: (done) => void told.push(done),
+    });
+    expect(told).toHaveLength(3);
+    expect(Buffer.compare(await readFile(join(home, 'b.bin')), bytes)).toBe(0);
+    const [from, to] = [await stat(join(home, 'a.bin')), await stat(join(home, 'b.bin'))];
+    expect(to.mode).toBe(from.mode);
+    expect(Math.abs(to.mtimeMs - from.mtimeMs)).toBeLessThan(10);
+    const stopper = new AbortController();
+    const copied = files.copy(join(home, 'a.bin'), join(home, 'c.bin'), 'fail', {
+      stop: stopper.signal,
+      onProgress: () => stopper.abort(),
+    });
+    await expect(copied).rejects.toMatchObject({ code: 'stopped' });
+    expect(
+      (await readdir(home)).filter((name) => name.includes('part') || name === 'c.bin'),
+    ).toEqual([]);
+  });
+
+  it('says who may use a file, and lets its owner change that', async () => {
+    const file = join(home, 'run.sh');
+    await writeFile(file, 'true');
+    await chmod(file, 0o4640);
+    const before = await files.access(file);
+    expect(before).toMatchObject({ owner: 'write', group: 'read', others: 'none', runs: false });
+    expect(before).toMatchObject({ mayChange: true, user: userInfo().username });
+    await files.setAccess(file, { ...before, others: 'read', runs: true }, false);
+    expect((await stat(file)).mode & 0o7777).toBe(0o4755);
+    await files.setAccess(file, { ...before, owner: 'read', group: 'none' }, false);
+    expect((await stat(file)).mode & 0o777).toBe(0o400);
+    await expect(files.access(join(home, 'none'))).rejects.toMatchObject({ code: 'missing' });
+  });
+
+  it('gives rights to all that is in a folder, but not through links', async () => {
+    const folder = join(home, 'shared');
+    await mkdir(join(folder, 'in'), { recursive: true });
+    await writeFile(join(folder, 'in/a.txt'), '', { mode: 0o600 });
+    await writeFile(join(folder, 'in/run'), '', { mode: 0o700 });
+    await writeFile(join(home, 'away.txt'), '', { mode: 0o600 });
+    await symlink(join(home, 'away.txt'), join(folder, 'link'));
+    const rights = { owner: 'write', group: 'read', others: 'none', runs: false } as const;
+    await files.setAccess(folder, rights, true);
+    const modeOf = async (path: string) => (await stat(join(home, path))).mode & 0o777;
+    expect(await modeOf('shared')).toBe(0o750);
+    expect(await modeOf('shared/in')).toBe(0o750);
+    expect(await modeOf('shared/in/a.txt')).toBe(0o640);
+    expect(await modeOf('shared/in/run')).toBe(0o750);
+    expect(await modeOf('away.txt')).toBe(0o600);
+  });
+
+  it('keeps the way into the places of the person', async () => {
+    const rights = { owner: 'none', group: 'none', others: 'none', runs: false } as const;
+    await expect(files.setAccess(home, rights, false)).rejects.toMatchObject({ code: 'protected' });
+    expect(await files.list(home)).not.toEqual([]);
+  });
 
   it('tells of a change in a file that has the name of its folder', async () => {
     const folder = join(home, 'Desktop');

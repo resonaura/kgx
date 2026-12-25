@@ -1,0 +1,330 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { parseClip } from '../media/clips.js';
+import type { MediaEntry } from '../media/types.js';
+import { decodeImageBytes } from './decode.js';
+import type { DecodedBitmap } from './image-ops.js';
+import { mapMarkup, turned } from './markup-map.js';
+import { openPdf, textOf } from './pdf/paper.js';
+import { normalizeRotation, type PdfDocumentModel, type PdfTextSpan } from './pdf/types.js';
+import { createBlankPdfPage } from './pdf/writer.js';
+import { DEFAULT_PHOTO_EDIT, isPhotoEdited } from './presets.js';
+import type { CinemaClip } from '../media/clips.js';
+import type { MediaKind } from '../media/types.js';
+import {
+  DEFAULT_MARKUP_STYLE,
+  type CropRect,
+  type InspectorTab,
+  type MarkupStyle,
+  type PhotoEditState,
+  type RgbHistogram,
+  type SavedSignature,
+} from './types.js';
+
+export interface PdfSearchMatch {
+  readonly pageIndex: number;
+  readonly span: PdfTextSpan;
+}
+
+export interface TextPromptState {
+  readonly kind: 'text' | 'note';
+  readonly x: number;
+  readonly y: number;
+  readonly value: string;
+}
+
+export interface ViewerState {
+  readonly activeId: string | null;
+  readonly name: string;
+  readonly kind: MediaKind;
+  readonly size: number;
+  readonly modified?: number;
+  readonly folder: string;
+  readonly siblings: readonly MediaEntry[];
+  readonly loading: boolean;
+  readonly error: string | null;
+  readonly notice: string | null;
+  readonly dirty: boolean;
+  readonly revision: number;
+  readonly bitmap: DecodedBitmap | null;
+  readonly photoEdit: PhotoEditState;
+  readonly histogram: RgbHistogram | null;
+  readonly comparing: boolean;
+  readonly splitPos: number;
+  readonly cropping: boolean;
+  readonly cropDraft: CropRect;
+  readonly clip: CinemaClip | null;
+  readonly videoBytes: Uint8Array | null;
+  readonly playing: boolean;
+  readonly time: number;
+  readonly duration: number;
+  readonly muted: boolean;
+  readonly volume: number;
+  readonly loop: boolean;
+  readonly rate: number;
+  readonly pdf: PdfDocumentModel | null;
+  readonly pageIndex: number;
+  readonly pdfSearchOpen: boolean;
+  readonly pdfSearchQuery: string;
+  readonly pdfMatches: readonly PdfSearchMatch[];
+  readonly pdfMatchIndex: number;
+  readonly textContent: string | null;
+  readonly sidebar: boolean;
+  readonly contactSheet: boolean;
+  readonly inspector: boolean;
+  readonly inspectorTab: InspectorTab;
+  readonly markupOpen: boolean;
+  readonly markupStyle: MarkupStyle;
+  readonly selectedMarkupId: string | null;
+  readonly signatures: readonly SavedSignature[];
+  readonly activeSignatureId: string;
+  readonly signaturePadOpen: boolean;
+  readonly textPrompt: TextPromptState | null;
+  /** `0` means Fit to Window; otherwise explicit zoom multiplier (0.25..4). */
+  readonly zoom: number;
+  /** Asks what becomes of the changes before something else is opened. */
+  readonly leaving: boolean;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+}
+
+export type HistorySnapshot =
+  | { readonly kind: 'image'; readonly photoEdit: PhotoEditState }
+  | { readonly kind: 'pdf'; readonly pdf: PdfDocumentModel; readonly pageIndex: number };
+
+export const DEFAULT_SIGNATURE: SavedSignature = {
+  id: 'sig-default',
+  label: 'Handwritten',
+  strokes: [
+    [
+      { x: 0.08, y: 0.68 },
+      { x: 0.18, y: 0.28 },
+      { x: 0.24, y: 0.72 },
+      { x: 0.34, y: 0.44 },
+      { x: 0.42, y: 0.68 },
+      { x: 0.56, y: 0.34 },
+      { x: 0.64, y: 0.64 },
+      { x: 0.78, y: 0.52 },
+      { x: 0.92, y: 0.56 },
+    ],
+    [
+      { x: 0.14, y: 0.82 },
+      { x: 0.48, y: 0.78 },
+      { x: 0.84, y: 0.76 },
+    ],
+  ],
+};
+
+export const FULL_CROP: CropRect = { x: 0.08, y: 0.08, width: 0.84, height: 0.84 };
+export const ZOOMS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4] as const;
+
+export const INITIAL_VIEWER_STATE: ViewerState = {
+  activeId: null,
+  name: 'Viewer',
+  kind: 'other',
+  size: 0,
+  folder: '',
+  siblings: [],
+  loading: false,
+  error: null,
+  notice: null,
+  dirty: false,
+  revision: 0,
+  bitmap: null,
+  photoEdit: DEFAULT_PHOTO_EDIT,
+  histogram: null,
+  comparing: false,
+  splitPos: 0.5,
+  cropping: false,
+  cropDraft: FULL_CROP,
+  clip: null,
+  videoBytes: null,
+  playing: false,
+  time: 0,
+  duration: 0,
+  muted: false,
+  volume: 0.85,
+  loop: true,
+  rate: 1,
+  pdf: null,
+  pageIndex: 0,
+  pdfSearchOpen: false,
+  pdfSearchQuery: '',
+  pdfMatches: [],
+  pdfMatchIndex: 0,
+  textContent: null,
+  sidebar: true,
+  contactSheet: false,
+  inspector: false,
+  inspectorTab: 'filters',
+  markupOpen: false,
+  markupStyle: DEFAULT_MARKUP_STYLE,
+  selectedMarkupId: null,
+  signatures: [DEFAULT_SIGNATURE],
+  activeSignatureId: DEFAULT_SIGNATURE.id,
+  signaturePadOpen: false,
+  textPrompt: null,
+  zoom: 0,
+  leaving: false,
+  canUndo: false,
+  canRedo: false,
+};
+
+let uid = 0;
+export const nextMarkupId = (prefix = 'mk'): string =>
+  `${prefix}-${Date.now().toString(36)}-${++uid}`;
+
+/** Finds words on all pages, and where on its line each of them is. */
+export async function findInPdf(
+  pdf: PdfDocumentModel | null,
+  query: string,
+): Promise<readonly PdfSearchMatch[]> {
+  const needle = query.trim().toLowerCase();
+  if (!pdf || !needle) return [];
+  const hits: PdfSearchMatch[] = [];
+  for (const [pageIndex, page] of pdf.pages.entries()) {
+    for (const span of await textOf(page)) {
+      const line = span.text.toLowerCase();
+      const wide = span.width / Math.max(1, line.length);
+      for (let at = line.indexOf(needle); at >= 0; at = line.indexOf(needle, at + needle.length)) {
+        const text = span.text.slice(at, at + needle.length);
+        const place = { x: span.x + at * wide, width: needle.length * wide };
+        hits.push({ pageIndex, span: { ...span, ...place, text } });
+      }
+    }
+  }
+  return hits;
+}
+
+export function rotatePageIn(
+  pdf: PdfDocumentModel,
+  index: number,
+  delta: -90 | 90,
+): PdfDocumentModel {
+  return {
+    ...pdf,
+    pages: pdf.pages.map((p, i) =>
+      i === index
+        ? {
+            ...p,
+            rotation: normalizeRotation(p.rotation + delta),
+            markup: mapMarkup(p.markup, turned(delta)),
+          }
+        : p,
+    ),
+  };
+}
+
+export function movePageIn(
+  pdf: PdfDocumentModel,
+  index: number,
+  delta: -1 | 1,
+): { readonly pdf: PdfDocumentModel; readonly pageIndex: number } | null {
+  const target = index + delta;
+  if (target < 0 || target >= pdf.pages.length) return null;
+  const pages = [...pdf.pages];
+  const [moved] = pages.splice(index, 1);
+  if (!moved) return null;
+  pages.splice(target, 0, moved);
+  return { pdf: { ...pdf, pages }, pageIndex: target };
+}
+
+export function insertBlankPageIn(
+  pdf: PdfDocumentModel,
+  afterIndex: number,
+): { readonly pdf: PdfDocumentModel; readonly pageIndex: number } {
+  const ref = pdf.pages[afterIndex] ?? pdf.pages[0];
+  const pages = [...pdf.pages];
+  pages.splice(
+    afterIndex + 1,
+    0,
+    createBlankPdfPage(nextMarkupId('page'), ref?.width ?? 612, ref?.height ?? 792),
+  );
+  return { pdf: { ...pdf, pages }, pageIndex: afterIndex + 1 };
+}
+
+export function duplicatePageIn(
+  pdf: PdfDocumentModel,
+  index: number,
+): { readonly pdf: PdfDocumentModel; readonly pageIndex: number } | null {
+  const source = pdf.pages[index];
+  if (!source) return null;
+  const pages = [...pdf.pages];
+  pages.splice(index + 1, 0, { ...source, id: nextMarkupId('page'), markup: [...source.markup] });
+  return { pdf: { ...pdf, pages }, pageIndex: index + 1 };
+}
+
+export async function decodeMediaIntoPatch(
+  entry: MediaEntry,
+  bytes: Uint8Array,
+  currentTab: InspectorTab,
+): Promise<Partial<ViewerState>> {
+  const base = {
+    loading: false,
+    size: bytes.byteLength,
+    bitmap: null,
+    clip: null,
+    videoBytes: null,
+    pdf: null,
+    textContent: null,
+    playing: false,
+  };
+  if (entry.kind === 'image') {
+    const bitmap = await decodeImageBytes(bytes, entry.name);
+    return {
+      ...base,
+      bitmap,
+      photoEdit: DEFAULT_PHOTO_EDIT,
+      histogram: null,
+      inspectorTab: currentTab === 'info' ? 'info' : 'filters',
+    };
+  }
+  if (entry.kind === 'video') {
+    const clip = parseClip(bytes);
+    return {
+      ...base,
+      photoEdit: DEFAULT_PHOTO_EDIT,
+      clip,
+      videoBytes: clip ? null : bytes,
+      duration: clip?.duration ?? 0,
+      time: 0,
+      playing: true,
+      inspectorTab: 'filters',
+    };
+  }
+  if (entry.kind === 'pdf') {
+    const pdf = await openPdf(bytes);
+    return { ...base, pdf, pageIndex: 0, inspectorTab: 'markup' };
+  }
+  return { ...base, textContent: new TextDecoder().decode(bytes), inspectorTab: 'info' };
+}
+
+export function snapshotFor(state: ViewerState): HistorySnapshot | null {
+  if (state.kind === 'image') return { kind: 'image', photoEdit: state.photoEdit };
+  if (state.kind === 'pdf' && state.pdf) {
+    return { kind: 'pdf', pdf: state.pdf, pageIndex: state.pageIndex };
+  }
+  return null;
+}
+
+export function restoreSnapshotPatch(
+  target: HistorySnapshot,
+  state: ViewerState,
+): Partial<ViewerState> | null {
+  if (target.kind === 'image' && state.kind === 'image') {
+    return {
+      photoEdit: target.photoEdit,
+      dirty: isPhotoEdited(target.photoEdit),
+      selectedMarkupId: null,
+    };
+  }
+  if (target.kind === 'pdf' && state.kind === 'pdf' && state.pdf) {
+    return {
+      pdf: target.pdf,
+      pageIndex: Math.min(target.pageIndex, Math.max(0, target.pdf.pages.length - 1)),
+      dirty: true,
+      selectedMarkupId: null,
+    };
+  }
+  return null;
+}

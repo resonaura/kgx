@@ -868,8 +868,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   Done: `packages/yuzu/registry` (manifests, bundles), `packages/yuzu/host/src/link` (the socket),
   `apps/yuzuos/{build,programs,src/host}`; all eight programs are bundles, Files and Terminal with many
   windows in one process, and the old command with its desktop entries is gone. Tests start real processes
-  with windows that are not on a screen (`apps/yuzuos/test/bundles.test.ts`). Open: the self-contained
-  build, a launcher for other systems, the programs in packages of their own, a run on a real Linux desktop.
+  with windows that are not on a screen (`apps/yuzuos/test/bundles.test.ts`). A bundle can bring runtime and
+  engine (`build:whole`), and then runs without YuzuOS too (`src/host/alone.ts`, `test/alone.test.ts`; Notes
+  was tried by hand with a window that is not shown). Open: a self-contained build made on Linux, menus and
+  their keys on a desktop that has no place for them, a run on a real Linux desktop.
 - [+] K11.3 The registry of applications: four sources, watching, installing and removing.
   `packages/yuzu/registry/src/local`: bundles of the system, `~/Applications` with bundles and AppImages, desktop
   entries, Flatpak. The shell and Files each follow the disk. Installing goes by a copy on `Applications` or from an
@@ -892,20 +894,25 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   (`apps/yuzuos/src/services/alarms.ts`), so they ring while the program is closed. Tests over SQLite
   and the page; by eye in the studio (WASM and DOM). Not run on a real Linux desktop. Alarms that
   were due while the shell itself did not run are not told later.
-- [~] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
+- [+] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
   `FileChooser` is a component of the kit, and the dialog of every program: Files answers for
   `org.freedesktop.impl.portal.FileChooser` (`services/portal.ts`), and `@kgx/platform-desktop` asks the
   portal first when it saves on Linux. The portal was tried only with a stand-in for the bus.
   There: all else; disks by UDisks2, servers by `gio`, settings. Tests use a
   fake bus and a fake `gio`; not tried on a real Linux system. Tags are in a book of ours, not in
   the files (`user.xdg.tags`): the runtime has no call for that. Also groups, the size of icons, the space
-  that is left, and folders of the person at the side.
-- [~] K11.7 `Applications` in Files, preview by Space, opening with another program.
-  There: all but the preview; choices are in `mimeapps.list`, as all desktops have them.
+  that is left, and folders of the person at the side. A copy that takes long shows how far it is, can be
+  stopped so that nothing is changed (`host/src/local/copy.ts`), and goes on when its window is closed. The info
+  of an entry shows who may use it, and its owner can change that, for a folder with all inside
+  (`host/src/local/access.ts`; other owners and access lists are not there). A folder that is let go on the
+  title at the side stays there.
+- [+] K11.7 `Applications` in Files, preview by Space, opening with another program.
+  The preview (`desktop/src/media`) shows pictures, video, sound, PDFs, documents and code. Choices are in `mimeapps.list`, as all desktops have them.
   Also tabs, archives (zip and tar, both without a program of the system; hard links are refused), disks
   with a password through UDisks2, a question before a server that nobody knows, and counts below.
   Programs for another system are shown pale and apart, and the shell says why they do not start
   (`registry/src/local/stranger.ts`); the contents of a bundle can be shown, and its path copied.
+  `Show in Folder` of other programs comes over `org.freedesktop.FileManager1` (`services/reveal.ts`).
   Checks: `packages/yuzu/host/test/archive.test.ts`, `packages/yuzu/files`, `desktop/test/files.test.tsx`,
   `apps/yuzuos/test/computer.test.ts` (UDisks2 and `gio` are stand-ins there, not the real ones).
 - [+] K11.8 Launchpad on the registry, with a saved arrangement and removal: icons shake after one is held
@@ -921,8 +928,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   again after `Restart Shell`. Not tried on real Linux.
 - [+] K11.10 Search: creating things, providers of bundles (`search` in `Yuzu.toml`), rates and an assistant
   that are off until they are set up. The assistant is tested with a server of the tests, not a model.
-- [~] K11.11 TextEdit, and the ways between all programs.
-  There: `yuzu:` links, the dialogs for files, dark and accent for other programs by the portal
+- [~] K11.11 The editor of text, and the ways between all programs.
+  The editor (`desktop/src/programs/editor`) reads and writes text, Markdown, RTF, `.docx` and `.odt`, and
+  reads `.doc`. Not there: printing on Linux, pictures inside documents, documents with a password.
+  Ways: `yuzu:` links, the dialogs for files, dark and accent for other programs by the portal
   (`org.freedesktop.impl.portal.Settings`), the screen of the session for services of the bus, recent
   files in the `recently-used.xbel` of the desktop, folders that open under a drag, and files let go on
   the icon of a program in the dock. The last works where Files and the shell are one page: the compositor
@@ -937,6 +946,28 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   Limits: tried on the machine it was written on, not on Linux, and the program never had a real window. No pictures in
   the terminal (sixel), no links by OSC 8, no blinking letters. Signs that the font of the engine in
   a page does not have are boxes.
+- [+] K11.15 Viewer: photos with adjustments, video, and PDFs, which it searches, marks, reorders and saves
+  as real files (`desktop/src/programs/viewer`; `pdfjs-dist` reads and draws). Outside a browser it draws on
+  the canvas of `apps/yuzuos/src/host/canvas.ts`; a host built with `build:whole` drew a page of a PDF.
+  Checks: `desktop/test/viewer`, by eye in the DOM and in WASM.
+  Limits: a PDF with a password is read but not changed; "Cover" hides text and does not remove it; a photo is
+  encoded anew when it is saved and keeps EXIF only as JPEG; unsaved work goes to an "(edited)" copy when
+  the system ends the program. Never had a real window on Linux.
+- [+] K11.16 Weather: forecasts of Open-Meteo, the map, the hours of a chosen day, menus. Without a network it
+  shows the last forecast, moved to this hour, and says when it was read. The land around is asked for only
+  for the place that is looked at. A window behind another one draws half as often.
+  Checks: `desktop/test/{weather,forecast}.test.tsx`, by eye in the DOM and in WASM.
+  Limits: a place without any forecast yet shows an example, and says so. The service refuses too many
+  requests of one address (429); then the last forecast stays.
+- [+] K11.17 Named colours lean to the wallpaper of the desktop in front, with a switch in the settings: the
+  accents, the tags, the calendars, the keys of the Calculator, the buttons of windows. These have no colours of
+  their own, `paintLight` makes the glass, flat and aqua looks. They are as far from the side as from the top.
+  Checks: `mizu/test/tint`, `ui/test/design/lights`, `ir/test/lch`, by eye in the DOM and in WASM.
+- [+] K11.18 The Calculator: sums with brackets, functions, bits of 64, numbers one above the other, units and
+  money, a history by days, and lines of formulas with flat graphs, graphs in space, unknowns and sliders. The
+  model and the formulas have no view, and the graphs are drawn by the primitives and the canvas of KGX.
+  Money needs a source from the host. The window grows with the mode only where the host can (`resize`).
+  Checks: `desktop/test/calculator`, `yuzuos/test/bundles`, by eye in the DOM and in WASM.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

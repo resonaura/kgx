@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { ICON_APPEARANCES, ICON_TINT_COLORS, ICON_VARIATIONS } from '@kgx/icons';
 import { colorToken, corners, GradientMaterial, insets, px, rgba, SolidMaterial } from '@kgx/ir';
-import { systemColor } from '@kgx/theme-mizu';
+import { systemColor, type SwatchTint } from '@kgx/theme-mizu';
 import { Box, Input, LabeledContent, Picker, Pressable, Section, Slider, Toggle } from '@kgx/ui';
 import {
   ACCENT_INKS,
@@ -14,6 +14,7 @@ import {
   type CaretWish,
   type Wishes,
 } from '../core/wishes.js';
+import { useColorTint } from '../view/themed.js';
 import { WALLPAPERS } from '../core/wallpapers.js';
 import type { PageProps } from './settings.js';
 
@@ -31,10 +32,12 @@ const MOTIONS = { pulse: 'Pulse', blink: 'Blink', steady: 'Steady' } as const;
 function Accents({
   chosen,
   dark,
+  tint,
   onChoose,
 }: {
   readonly chosen: Accent;
   readonly dark: boolean;
+  readonly tint: SwatchTint | undefined;
   readonly onChoose: (accent: Accent) => void;
 }) {
   return (
@@ -85,7 +88,7 @@ function Accents({
                         ],
                         135,
                       )
-                    : new SolidMaterial(systemColor(name, dark ? 'dark' : 'light')),
+                    : new SolidMaterial(systemColor(name, dark ? 'dark' : 'light', tint)),
               }}
             />
           </Pressable>
@@ -150,6 +153,7 @@ export function CaretPage({ state: { wishes }, change }: PageProps) {
 /** Colours, wallpaper and icons. */
 export function Appearance({ state: { wishes }, change }: PageProps) {
   const wish = (next: Partial<Wishes>): void => change({ wishes: next });
+  const tint = useColorTint();
   return (
     <Section>
       <Picker
@@ -165,6 +169,7 @@ export function Appearance({ state: { wishes }, change }: PageProps) {
         <Accents
           chosen={wishes.accent}
           dark={wishes.dark}
+          tint={tint}
           onChoose={(accent) => wish({ accent })}
         />
       </LabeledContent>
@@ -184,6 +189,11 @@ export function Appearance({ state: { wishes }, change }: PageProps) {
         label="Tint windows with the colour of the wallpaper"
         isOn={wishes.tintWindows}
         onIsOnChange={(tintWindows) => wish({ tintWindows })}
+      />
+      <Toggle
+        label="Tint accents and tags with the colour of the wallpaper"
+        isOn={wishes.tintColors}
+        onIsOnChange={(tintColors) => wish({ tintColors })}
       />
       <Picker
         label="Icons"

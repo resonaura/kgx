@@ -101,8 +101,8 @@ export class FilesSession {
   readonly wishes: Value<FilesWishes>;
   /** The window that was used last. */
   readonly used: Value<FilesFront | null> = createValue<FilesFront | null>(null);
-  /** The folder that the next window opens at. */
-  wanted: string | undefined;
+  /** The folder that the next window opens at, and what is chosen in it. */
+  wanted: { readonly folder: string; readonly chosen: readonly string[] } | undefined;
 
   constructor(store?: StorePort) {
     this.wishes = createValue(read(store?.load() ?? null));
@@ -118,10 +118,11 @@ export class FilesSession {
   }
 
   /** Goes to a folder in the window in front, or in the one that opens next. */
-  visit(folder: string): void {
+  visit(folder: string, chosen: readonly string[] = []): void {
     const manager = this.front?.manager();
-    if (manager) manager.navigate(folder);
-    else this.wanted = folder;
+    manager?.navigate(folder);
+    manager?.choose(chosen);
+    if (!manager) this.wanted = { folder, chosen };
   }
 
   /** Makes icons a step larger or smaller. */

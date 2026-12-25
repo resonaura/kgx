@@ -13,7 +13,7 @@ import {
   type EdgeInsets,
   type SurfaceMaterial,
 } from '@kgx/ir';
-import { Box, WindowTitleBar } from '@kgx/ui';
+import { Box, WindowRadiusContext, WindowTitleBar } from '@kgx/ui';
 import { usePointerHandlers } from '../pointer.js';
 import type { Edge, Rect } from '@kgx/spaces';
 
@@ -304,7 +304,7 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
                 onZoom: props.onZoom,
                 zoomMenu: props.zoomMenu,
               }}
-              style={{ layout: { height: px(FRAME.title), padding: insets(0, 14) } }}
+              style={{ layout: { height: px(FRAME.title), padding: insets(0, 15) } }}
             />
           </Box>
         )}
@@ -331,7 +331,9 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
               }}
             />
           ))}
-          {props.children}
+          <WindowRadiusContext.Provider value={full ? 0 : FRAME.radius}>
+            {props.children}
+          </WindowRadiusContext.Provider>
         </Box>
       </Box>
       {resizable &&

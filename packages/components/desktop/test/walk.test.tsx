@@ -255,7 +255,7 @@ describe('a walk through the desktop', () => {
 
   it('keeps what the person wrote when the window comes and goes', () => {
     start('calculator');
-    for (const key of ['7', '×', '6', '=']) page.click(page.named(key));
+    for (const key of ['7', 'Multiply', '6', 'Equals']) page.click(page.named(key));
     press('super-m');
     wait(1000);
     page.click(tile('window:1'));

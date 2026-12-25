@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.weather"
+name = "Weather"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["forecast", "rain", "temperature", "wind", "radar", "погода", "прогноз"]
+categories = ["Utility"]
+permissions = []
+single = true
+
+[window]
+width = 1060
+height = 700
+minWidth = 500
+minHeight = 420

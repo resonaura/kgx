@@ -5,7 +5,6 @@ import {
   access,
   chmod,
   copyFile,
-  cp,
   lstat,
   mkdir,
   mkdtemp,
@@ -28,10 +27,14 @@ import {
   type FsConflict,
   type FsEntry,
   type FsPlaces,
+  type FsRights,
   type FsService,
   type FsTrashed,
+  type FsWatch,
 } from '../port/fs.js';
+import { changeAccess, readAccess } from './access.js';
 import { pack, unpackInto } from './archive.js';
+import { copyTree } from './copy.js';
 import { codeOf, told, unlessMissing } from './errors.js';
 import { mayWrite, readMounts, spaceLeft } from './mounts.js';
 import { TagBook } from './tags.js';
@@ -91,6 +94,9 @@ export class LocalFiles implements FsService {
     });
   }
 
+  readonly access = readAccess;
+  readonly setAccess = (path: string, rights: FsRights, inside: boolean): Promise<void> =>
+    changeAccess(path, rights, inside, this.fixed).finally(() => this.tell(norm(path)));
   async stat(path: string): Promise<FsEntry | null> {
     const at = norm(path);
     return told(at, async () => {
@@ -172,22 +178,23 @@ export class LocalFiles implements FsService {
     });
   }
 
-  move(from: string, to: string, conflict: FsConflict = 'fail'): Promise<FsEntry> {
+  move(from: string, to: string, how: FsConflict = 'fail', watch?: FsWatch): Promise<FsEntry> {
     return this.change(from, async (at) => {
       this.changeable(at);
-      const goal = await this.target(at, norm(to), conflict, true);
+      const goal = await this.into(at, norm(to), how, true, async (free) => {
+        if (free !== at) await this.carry(at, free, watch);
+      });
       if (goal === at) return at;
-      await this.carry(at, goal);
       this.undoable(`move ${nameOf(at)}`, () => this.carry(goal, at));
       return goal;
     });
   }
 
-  copy(from: string, to: string, conflict: FsConflict = 'fail'): Promise<FsEntry> {
+  copy(from: string, to: string, how: FsConflict = 'fail', watch?: FsWatch): Promise<FsEntry> {
     return this.change(from, async (at) => {
-      await lstat(at);
-      const goal = await this.target(at, norm(to), conflict, false);
-      await this.placed(goal, (fresh) => copyTree(at, fresh));
+      const goal = await this.into(at, norm(to), how, false, (free) =>
+        this.placed(free, (fresh) => copyTree(at, fresh, watch)),
+      );
       await this.tags.carry(at, goal, true);
       this.undoable(`copy ${nameOf(at)}`, () => this.away(goal));
       return goal;
@@ -398,18 +405,18 @@ export class LocalFiles implements FsService {
   }
 
   /** To another place, also on another disk, where the old one goes once the new one is whole. */
-  private async carry(from: string, to: string): Promise<void> {
-    await this.shift(from, to);
+  private async carry(from: string, to: string, watch?: FsWatch): Promise<void> {
+    await this.shift(from, to, watch);
     await this.tags.carry(from, to);
     this.tell(from, to);
   }
 
-  private async shift(from: string, to: string): Promise<void> {
+  private async shift(from: string, to: string, watch?: FsWatch): Promise<void> {
     try {
       await rename(from, to);
     } catch (error) {
       if (codeOf(error) !== 'EXDEV') throw error;
-      await this.placed(to, (fresh) => copyTree(from, fresh));
+      await this.placed(to, (fresh) => copyTree(from, fresh, watch));
       await rm(from, { recursive: true });
     }
   }
@@ -450,13 +457,18 @@ export class LocalFiles implements FsService {
     return copy;
   }
 
-  /** Where something goes, with the way made free as `conflict` says. */
-  private async target(
+  /** Lets `act` bring something to its place, with the way made free as `conflict` says. */
+  private async into(
     from: string,
     to: string,
     conflict: FsConflict,
     moving: boolean,
+    act: (goal: string) => Promise<void>,
   ): Promise<string> {
+    const put = async (goal: string): Promise<string> => {
+      await act(goal);
+      return goal;
+    };
     const [own, folder] = [await lstat(from), folderOf(to)];
     checkName(nameOf(to), to);
     if (own.isDirectory() && from !== to && within(from, to))
@@ -465,14 +477,17 @@ export class LocalFiles implements FsService {
       throw new FsError('not-a-folder', folder, 'This is a file.');
     const there = await unlessMissing(lstat(to));
     // On some disks `a` and `A` are one name, and only its letters change.
-    if (!there || (moving && there.ino === own.ino && there.dev === own.dev)) return to;
+    if (!there || (moving && there.ino === own.ino && there.dev === own.dev)) return put(to);
     if (conflict === 'fail') throw new FsError('exists', to, 'This name is taken.');
-    if (conflict === 'keep-both') return freeIn(folder, nameOf(to));
+    if (conflict === 'keep-both') return put(await freeIn(folder, nameOf(to)));
     if (within(to, from))
       throw new FsError('invalid', to, 'A folder cannot be replaced by what is in it.');
     // Not for good: the person may have meant another one.
-    await this.throwAway(to);
-    return to;
+    const thrown = await this.throwAway(to);
+    return put(to).catch(async (error: unknown) => {
+      await this.back(thrown, to);
+      throw error;
+    });
   }
 }
 
@@ -483,13 +498,3 @@ async function freeIn(folder: string, name: string): Promise<string> {
     freeName(name, (one) => names.has(one)),
   );
 }
-
-const copyTree = (from: string, to: string): Promise<void> =>
-  cp(from, to, {
-    recursive: true,
-    errorOnExist: true,
-    force: false,
-    preserveTimestamps: true,
-    verbatimSymlinks: true,
-    mode: constants.COPYFILE_FICLONE,
-  });

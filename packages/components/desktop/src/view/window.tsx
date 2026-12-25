@@ -114,7 +114,7 @@ export function DesktopWindow({
             };
 
   const controls = useWindowControls(id);
-  const material = useWindowMaterial(wishes.material);
+  const material = useWindowMaterial(client?.backdropLook ?? wishes.material);
 
   return (
     <Box

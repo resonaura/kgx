@@ -5,6 +5,7 @@ import type { AppHost } from '@kgx/app';
 import { Themed, type SettingsPort } from '@kgx/desktop';
 import { colorToken, insets, SolidMaterial } from '@kgx/ir';
 import { useWindowSize, type KgxWindow, type OpenWindowOptions } from '@kgx/react';
+import { KGX_CANVAS_HOST } from '@kgx/renderer-canvas/portable';
 import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
 import { Box, KgxUiProvider } from '@kgx/ui';
@@ -17,8 +18,11 @@ import type {
   WindowWish,
 } from '@kgx/yuzu-host/program';
 import type { Bundle } from '@kgx/yuzu-registry/node';
+import { provideCanvas } from './canvas.js';
 import { loadProgram } from './load.js';
 import { settingsFrom } from './settings.js';
+
+const CONTENT_HOST = { ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST };
 
 export type HostWindow = Pick<KgxWindow, 'render' | 'focus' | 'close' | 'onClose'>;
 
@@ -27,6 +31,8 @@ export interface RunOptions<Window extends HostWindow> {
   readonly files: readonly string[];
   /** Starts without a window, and waits until it is opened. */
   readonly waits?: boolean;
+  /** There is no shell: the menus are those of the desktop around. */
+  readonly alone?: boolean;
   readonly link: ShellLink;
   readonly fs: FsService;
   readonly openWindow: (options: OpenWindowOptions) => Window;
@@ -48,11 +54,7 @@ function Frame({
   const { wishes } = React.useSyncExternalStore(settings.subscribe, settings.state, settings.state);
   const { width, height } = useWindowSize();
   return (
-    <KgxUiProvider
-      contentHost={KGX_CONTENT_HOST}
-      design={mizu}
-      mode={wishes.dark ? 'dark' : 'light'}
-    >
+    <KgxUiProvider contentHost={CONTENT_HOST} design={mizu} mode={wishes.dark ? 'dark' : 'light'}>
       <Themed wishes={wishes}>
         <Box
           style={{
@@ -135,7 +137,7 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
 /** What belongs to a window comes from the one that is open now, and not from a closed one. */
 const hostOf = <Window extends HostWindow>(
   windows: Windows<Window>,
-  { bundle, fs, link }: RunOptions<Window>,
+  { bundle, fs, link, alone }: RunOptions<Window>,
 ): YuzuHost => ({
   get platform() {
     return windows.newest.platform;
@@ -174,6 +176,9 @@ const hostOf = <Window extends HostWindow>(
     return windows.newest.power;
   },
   ...link.services,
+  get applicationMenu() {
+    return alone ? windows.newest.applicationMenu : link.services.applicationMenu;
+  },
   appId: bundle.manifest.id,
   fs,
 });
@@ -189,6 +194,7 @@ export async function runBundle<Window extends HostWindow>(
   const { manifest } = bundle;
   if (link.app !== manifest.id)
     throw new Error(`The shell started this process for ${link.app}, not for ${manifest.id}.`);
+  provideCanvas();
   // The program is read before there is a window, so one that is broken shows no empty one.
   const program = await loadProgram(bundle.main);
   const { desktop } = link;

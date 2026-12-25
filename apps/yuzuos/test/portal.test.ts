@@ -12,6 +12,7 @@ import { fakeBus, type FakeBus } from '../../../packages/platform/desktop/test/d
 import { matcherOf, patternsOf } from '../src/apps/mime.js';
 import { plain } from '../src/services/bus.js';
 import { lookOf } from '../src/services/look.js';
+import { openReveal } from '../src/services/reveal.js';
 import {
   openChooserPortal,
   openLookPortal,
@@ -147,6 +148,13 @@ describe('the dialogs for files of other programs', () => {
 });
 
 describe('the look for other programs', () => {
+  it('has the accent that the shell shows', () => {
+    const accent = (wishes: object) => lookOf({ ...WISHES, dark: false, ...wishes }).accent;
+    expect(accent({ tintColors: false })).toEqual([0, 136 / 255, 1]);
+    expect(accent({ wallpaper: 'dawn' })).not.toEqual(accent({ tintColors: false }));
+    expect(accent({ wallpaper: 'dawn' })).not.toEqual(accent({ wallpaper: 'yuzu' }));
+  });
+
   it('is told when asked, and when it changes', async () => {
     let look = lookOf({ ...WISHES, dark: false });
     const listeners = new Set<() => void>();
@@ -176,6 +184,35 @@ describe('the look for other programs', () => {
         ['org.freedesktop.appearance', 'color-scheme', 1],
       ]);
     });
+  });
+});
+
+describe('a file that another program wants to be shown', () => {
+  it('is shown in its folder with those beside it, and what is no file here is not', async () => {
+    const show = vi.fn();
+    const stop = await openReveal({ bus: client, show });
+    const ask = (member: string, uris: readonly string[]) =>
+      bus.call({
+        path: '/org/freedesktop/FileManager1',
+        interface: 'org.freedesktop.FileManager1',
+        member,
+        signature: 'ass',
+        body: [uris, ''],
+      });
+    await ask('ShowItems', [
+      'file:///home/yuzu/Tea%20List.txt',
+      'https://example.org/a',
+      'file:///home/yuzu/Pictures/',
+      'file:///tmp/a',
+    ]);
+    expect(show.mock.calls).toEqual([
+      ['/home/yuzu', ['/home/yuzu/Tea List.txt', '/home/yuzu/Pictures']],
+      ['/tmp', ['/tmp/a']],
+    ]);
+    show.mockClear();
+    await ask('ShowFolders', ['file:///home/yuzu/Pictures']);
+    expect(show.mock.calls).toEqual([['/home/yuzu/Pictures']]);
+    stop();
   });
 });
 

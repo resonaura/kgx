@@ -49,14 +49,21 @@ export const COLOURS = [
 
 export type Colours = (typeof COLOURS)[number]['value'];
 
-const BASE = { dark: resolveTerminalPalette('dark'), light: resolveTerminalPalette('light') };
-/** Softer than black in a window with a sidebar of glass beside it. */
-const DARK: TerminalPalette = { ...BASE.dark, background: '#17181b', cursorAccent: '#17181b' };
+const BASE = {
+  dark: resolveTerminalPalette('dark'),
+  // Deep enough to be read on what shines through a light window.
+  light: palette(
+    'light',
+    '#ffffff',
+    '#161616',
+    '#161616 #c4262e #1f7f3a #8a6200 #1f5fd0 #9a36b8 #0d7489 #6b6b70 #4a4a50 #d03439 #238042 #946900 #2a68dc #a442c4 #0f7d93 #2a2a2d',
+  ),
+};
 
 /** The same object for the same wish, so that nothing is drawn anew without a reason. */
 export function paletteOf(colours: Colours, dark: boolean): TerminalPalette {
   if (colours === 'grove' || colours === 'dusk' || colours === 'paper') return OWN[colours];
-  return colours === 'dark' || (colours === 'desktop' && dark) ? DARK : BASE.light;
+  return colours === 'dark' || (colours === 'desktop' && dark) ? BASE.dark : BASE.light;
 }
 
 export const isDark = (colours: Colours, dark: boolean): boolean =>

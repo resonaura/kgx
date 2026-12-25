@@ -3,11 +3,14 @@
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  chooseMediaFiles,
   createMockFiles,
   createPageHost,
   createPageStore,
   createPageTerminal,
   MockDesktop,
+  saveMediaBytes,
+  type MockParts,
   type ProgramFiles,
   type SettingsPage,
 } from '@kgx/desktop/mocks';
@@ -19,17 +22,14 @@ import {
   APPLICATIONS,
   createFakeRecents,
   createFakeVolumes,
+  editorDiskOf,
+  mediaBridgeOf,
   openFiles,
   placesOf,
   remembered,
 } from '@kgx/yuzu-files';
-import {
-  FilesSession,
-  PROGRAMS,
-  TerminalSession,
-  textData,
-  type NotesSession,
-} from '@kgx/desktop/programs';
+import { FilesSession, PROGRAMS, TerminalSession, textData } from '@kgx/desktop/programs';
+import { openRates } from '@kgx/yuzu-search';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
 import { pageSearch } from './search.js';
 import { openSystem, VOLUMES } from './system.js';
@@ -108,11 +108,13 @@ const NOTES = createPageStore('kgx.desktop.notes.v1');
 const CALENDAR = createPageStore('kgx.desktop.calendar.v1');
 
 let shell: DesktopShell | undefined;
-let notes: NotesSession | undefined;
+let parts: MockParts | undefined;
 
 /** Starts a program, and gives it the files that it knows what to do with. */
 async function launch(app: string, files: readonly string[]): Promise<void> {
   shell?.open(app);
+  if (app === 'editor') for (const path of files) await parts?.editor.openPath(path);
+  if (app === 'viewer' && files[0] !== undefined) await parts?.viewer.openById(files[0]);
   if (app !== 'notes' || files.length === 0) return;
   const texts = await Promise.all(
     files.map(async (path) => ({
@@ -120,7 +122,7 @@ async function launch(app: string, files: readonly string[]): Promise<void> {
       data: textData('text/plain', await fs.readText(path)),
     })),
   );
-  notes?.takeTexts(texts);
+  parts?.notes.takeTexts(texts);
 }
 
 const { fs, associations, registry } = openSystem(
@@ -152,6 +154,7 @@ const FILES: ProgramFiles = {
     launch: (app) => shell?.open(app),
   }),
   places: placesOf(fs.places),
+  media: mediaBridgeOf(fs, { importLocal: chooseMediaFiles, exportLocal: saveMediaBytes }),
   first: APPLICATIONS,
   volumes,
   session,
@@ -174,6 +177,13 @@ const FILES: ProgramFiles = {
     } else void opening.open(app, paths);
   },
 };
+
+const EDITOR = createPageStore('kgx.desktop.editor.v1');
+const EDITOR_DISK = editorDiskOf(fs);
+const WEATHER = createPageStore('kgx.desktop.weather.v1');
+const CALCULATOR = createPageStore('kgx.desktop.calculator.v1');
+const RATES = createPageStore('kgx.desktop.rates.v1');
+const ratesOf = openRates({ store: RATES });
 
 /** The shell of the page works on the same disk as Files. */
 const page = createPageHost();
@@ -232,7 +242,7 @@ const search = pageSearch({
   },
   habits: createPageStore('kgx.desktop.habits.v1'),
   timers: createPageStore('kgx.desktop.timers.v1'),
-  rates: createPageStore('kgx.desktop.rates.v1'),
+  rates: RATES,
   secret,
 });
 
@@ -253,6 +263,11 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         store={STORE}
         notes={NOTES}
         calendar={CALENDAR}
+        editor={EDITOR}
+        editorDisk={EDITOR_DISK}
+        weather={WEATHER}
+        calculator={CALCULATOR}
+        rates={ratesOf}
         files={FILES}
         terminal={terminal}
         search={search}
@@ -260,9 +275,9 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         onEnd={(how) => {
           if (how === 'restart' || how === 'restart-shell') location.reload();
         }}
-        onReady={(made, _system, texts) => {
+        onReady={(made, _system, all) => {
           shell = made;
-          notes = texts;
+          parts = all;
         }}
         {...(host ? { keyboard: document.body } : {})}
       />

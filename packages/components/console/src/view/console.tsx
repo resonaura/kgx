@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
+import { corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import type { HostKeyEvent, HostSurfacePointerEvent, HostSurfaceWheelEvent } from '@kgx/host';
 import { Box, Text, TextCaret, TypingField, useKeyStyle, type TypingFieldHandle } from '@kgx/ui';
 import type { Cursor, CursorShape, Picture, Screen } from '../state/screen.js';
@@ -30,6 +30,8 @@ export interface ConsoleProps {
   /** Alt sends Escape first; by the habit of the keyboard where it is left out. */
   readonly altIsMeta?: boolean;
   readonly autoFocus?: boolean;
+  /** Its window is the one in use. In any other the caret is an outline and takes no keys. */
+  readonly active?: boolean;
   readonly padding?: number;
   readonly onCopy: (text: string) => void;
   /** The text on the clipboard, or null where only the keyboard brings it. */
@@ -77,8 +79,8 @@ function Caret({
 }): React.ReactElement {
   const { col, row, wide } = cursor;
   const look = cursor.shape ?? shape;
-  const accent = colorToken('accent');
-  const box = spanStyle(col, col + (wide ? 2 : 1), cell, accent);
+  const ink = inked(palette.cursor);
+  const box = spanStyle(col, col + (wide ? 2 : 1), cell, ink);
   const run = picture.rows[row]?.runs.find((one) => col >= one.col && col < one.col + one.width);
   const under = run && [...run.text][run.width === run.text.length ? col - run.col : 0];
   return (
@@ -93,12 +95,17 @@ function Caret({
           style={{
             ...box,
             material: new SolidMaterial(NOTHING),
-            border: { width: 1, style: 'solid', color: accent },
+            border: { width: 1, style: 'solid', color: ink },
           }}
         />
       ) : look === 'bar' ? (
         <Box style={{ layout: { position: 'absolute', inset: { left: px(col * cell.width) } } }}>
-          <TextCaret fontSize={cell.size} lineHeight={cell.height} beat={beat} />
+          <TextCaret
+            caret={{ color: ink }}
+            fontSize={cell.size}
+            lineHeight={cell.height}
+            beat={beat}
+          />
         </Box>
       ) : look === 'underline' ? (
         <Box
@@ -138,6 +145,7 @@ export function Console({
   boldBright = true,
   altIsMeta,
   autoFocus = false,
+  active = true,
   padding = 8,
   onCopy,
   onPaste,
@@ -180,7 +188,12 @@ export function Console({
   }, [screen, cell, area]);
   React.useEffect(() => screen.setPalette(palette), [screen, palette]);
 
-  const focus = React.useCallback(() => field.current?.focus(), []);
+  const current = React.useRef(active);
+  current.current = active;
+  // Another window may come to the front before a focus that was put off.
+  const focus = React.useCallback(() => {
+    if (current.current) field.current?.focus();
+  }, []);
   React.useEffect(() => {
     if (!autoFocus) return undefined;
     const timer = setTimeout(focus, 0);
@@ -193,6 +206,20 @@ export function Console({
     screen.focus(now);
     onFocusChange?.(now);
   };
+
+  const before = React.useRef(active);
+  React.useEffect(() => {
+    if (before.current === active) return undefined;
+    before.current = active;
+    if (!active) {
+      field.current?.blur();
+      return undefined;
+    }
+    if (!autoFocus) return undefined;
+    // The press that chose the window takes the keyboard to where it was, after this.
+    const timer = setTimeout(focus, 0);
+    return () => clearTimeout(timer);
+  }, [active, autoFocus, focus]);
 
   /** Tells whether nothing is left for the field to do. */
   const run = (command: ConsoleCommand): boolean => {
@@ -414,7 +441,7 @@ export function Console({
             cell={cell}
             palette={palette}
             shape={shape}
-            focused={focused}
+            focused={focused && active}
             beat={beat.current}
           />
         )}

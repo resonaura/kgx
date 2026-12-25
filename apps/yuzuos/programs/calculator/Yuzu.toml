@@ -5,15 +5,13 @@ name = "Calculator"
 version = "0.1.0"
 host = 1
 icon = "icon.svg"
-keywords = ["numbers", "sum", "калькулятор"]
+keywords = ["numbers", "sum", "graph", "formula", "units", "калькулятор", "график"]
 categories = ["Utility"]
 permissions = []
-single = false
+single = true
 
 [window]
-width = 232
-height = 316
-minWidth = 232
-minHeight = 316
-maxWidth = 232
-maxHeight = 316
+width = 230
+height = 408
+minWidth = 230
+minHeight = 408

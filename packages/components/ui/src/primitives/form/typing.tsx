@@ -9,6 +9,8 @@ const CLEAR = rgba(0, 0, 0, 0);
 
 export interface TypingFieldHandle {
   focus(): void;
+  /** Gives the keyboard away. */
+  blur(): void;
   /** Forgets what was written, when the caret goes elsewhere. */
   clear(): void;
 }
@@ -75,6 +77,13 @@ export function TypingField({
         node.current.focus({ preventScroll: true });
         // A field that has just come does not report this in every host.
         told.current(true);
+      },
+      blur: () => {
+        const { current } = node;
+        if (typeof current === 'object' && current !== null && 'blur' in current)
+          if (typeof current.blur === 'function') current.blur();
+        // Not every host can take it from a field, and none tells of what it did not do.
+        told.current(false);
       },
       clear,
     }),

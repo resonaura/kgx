@@ -150,6 +150,33 @@ describe('the program', () => {
     document.body.replaceChildren();
   });
 
+  it('gives the keys away with its window, and takes them back', async () => {
+    const window = new TerminalWindow(new TerminalSession(fakePort()));
+    window.add();
+    const parent = document.createElement('div');
+    document.body.append(parent);
+    const root = createRoot(parent);
+    unmount = () => act(() => root.unmount());
+    const show = (active: boolean) =>
+      act(async () => {
+        root.render(
+          <KgxUiProvider design={mizu} mode="dark">
+            <TerminalApp window={{ width: 640, height: 400, controls: { active } }} tabs={window} />
+          </KgxUiProvider>,
+        );
+        await pause();
+      });
+    const settle = () => act(async () => pause());
+    await show(false);
+    const field = parent.querySelector('textarea');
+    expect(document.activeElement).not.toBe(field);
+    await show(true);
+    await settle();
+    expect(document.activeElement).toBe(field);
+    await show(false);
+    expect(document.activeElement).not.toBe(field);
+  });
+
   it('types, interrupts, and asks before something that runs is ended', async () => {
     const port = fakePort();
     const session = new TerminalSession(port);

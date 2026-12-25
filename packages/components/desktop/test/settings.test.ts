@@ -170,6 +170,7 @@ describe('accent, caret and tint', () => {
       onAccent: 'black',
       caret: { ...WISHES.caret, color: 'text' },
     });
+    expect(readWishes({ tintColors: false }).tintColors).toBe(false);
     expect(readWishes({ accent: 'toString', onAccent: 'red', caret: 1 })).toEqual(WISHES);
   });
 

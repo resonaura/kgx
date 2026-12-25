@@ -61,7 +61,7 @@ const address = `http://127.0.0.1:${typeof place === 'object' && place ? place.p
 
 const opened: string[] = [];
 const start = (app: string, what: readonly string[]): void =>
-  void opened.push(`${app} ${what.join(' ').replaceAll(home, '~')}`);
+  void opened.push(`${app} ${decodeURIComponent(what.join(' ')).replaceAll(home, '~')}`);
 const reports: string[] = [];
 const fs = new LocalFiles({
   home,

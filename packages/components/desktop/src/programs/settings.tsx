@@ -16,6 +16,8 @@ import {
   TextInput,
   Toggle,
   WindowControls,
+  WINDOW_HEADER_HEIGHT,
+  WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
 import type { SettingsPort, SettingsState } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
@@ -191,11 +193,7 @@ export function SettingsApp({
       sidebar={{
         width: SIDEBAR,
         backdrop: window.backdrop !== undefined,
-        header: (
-          <Box style={{ layout: { padding: insets(4, 4, 10, 4) } }}>
-            {controls && <WindowControls {...controls} />}
-          </Box>
-        ),
+        header: controls ? <WindowControls {...controls} /> : <Box />,
         sections: [{ items: pages }],
         selection: page,
         onSelectionChange: (next) => at.set(() => next),
@@ -203,7 +201,13 @@ export function SettingsApp({
       toolbar={(trigger) => (
         <Row
           gapPx={8}
-          style={{ layout: { height: px(48), padding: insets(0, 20), flexShrink: 0 } }}
+          style={{
+            layout: {
+              height: px(WINDOW_HEADER_HEIGHT),
+              padding: insets(0, 20, 0, WINDOW_LIGHTS_INSET),
+              flexShrink: 0,
+            },
+          }}
         >
           {trigger && controls && <WindowControls {...controls} />}
           {trigger}

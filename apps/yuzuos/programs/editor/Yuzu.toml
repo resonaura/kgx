@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.editor"
+name = "Editor"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["text", "code", "document", "markdown", "текст", "редактор", "документ"]
+categories = ["Office"]
+opens = [
+  "text/*",
+  "application/json",
+  "application/msword",
+  "application/rtf",
+  "application/toml",
+  "application/vnd.oasis.opendocument.text",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/xml",
+  "application/yaml",
+]
+permissions = ["files"]
+single = true
+
+[window]
+width = 920
+height = 640
+minWidth = 540
+minHeight = 380
