@@ -6007,6 +6007,7 @@ impl kgx::Render for KazumiGXView {
         // are different fields of self, so Rust allows borrowing all simultaneously.
         let theme = Theme::dark();
         let now = self.clock.now();
+        window.set_frame_time(now);
         let time_secs = (self.clock.now_ms() / 1000.0) as f32;
         let mv_active = crate::motion_values::tick_motion_values(now);
         let motion_sync =
@@ -6715,6 +6716,7 @@ impl KazumiGXView {
         let tree = tree_arc.lock().unwrap();
         let callback = self.event_callback.clone();
         let now = self.clock.now();
+        window.set_frame_time(now);
         let time_secs = (self.clock.now_ms() / 1000.0) as f32;
         let mv_active = crate::motion_values::has_active_motion_values();
         let motion_sync = sync_motion_states(&tree, &mut self.motion_states, now);
@@ -8278,7 +8280,7 @@ fn scroll_state_and_shadow_overlay(
                 offset,
                 max,
                 opacities,
-                web_time::Instant::now(),
+                window.frame_time(),
             );
             if shadow.enabled {
                 crate::scroll_shadow::paint_scroll_shadows(
