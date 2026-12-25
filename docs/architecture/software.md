@@ -99,19 +99,25 @@ Shaders on a software driver draw the whole window for every frame, also when no
 than one frame a second came from. Compare the columns, not the numbers with those of another
 machine. WARP, llvmpipe and old hardware have not been measured.
 
+`kgx_compositor/tests/clients/cpu.rs` opens real windows on Wayland and on X11 in CI, where there is no
+GPU, and checks every pixel of them and that only what changed is sent.
+
+On the four efficiency cores alone, the nearest thing to a slow machine here, scrolling the same list
+takes 8.4 ms instead of 55, and 36 instead of 74 under liquid glass.
+
 What the levels save in `kgx_soft` on the same screen, the fastest of 20 frames, in milliseconds. The
-machine was busier here, so compare the columns with each other only:
+runs differ by a few milliseconds:
 
 | What changes                              | Full | Balanced | Light | Basic |
 | ----------------------------------------- | ---- | -------- | ----- | ----- |
-| The list scrolls                          | 3.4  | 3.7      | 2.9   | 2.3   |
-| It scrolls under frosted glass            | 6.5  | 7.8      | 3.4   | 2.7   |
-| It scrolls under liquid glass             | 19.0 | 5.9      | 3.1   | 3.1   |
-| The pointer moves under a dialog on glass | 8.4  | 11.0     | 0.7   | 0.7   |
+| The list scrolls                          | 2.5  | 3.0      | 3.6   | 2.3   |
+| It scrolls under frosted glass            | 4.5  | 7.6      | 3.1   | 3.2   |
+| It scrolls under liquid glass             | 13.1 | 4.4      | 3.1   | 3.6   |
+| The pointer moves under a dialog on glass | 6.5  | 8.4      | 0.6   | 0.8   |
 
 Balanced helps with liquid glass only: frosted glass stays as it is, and the differences there are
 noise. A program that opens a renderer and draws this screen twice has a peak memory footprint of
 13.6 MB with `kgx_soft`, 14.3 MB with the CPU rasterizer before it and 51 MB with SwiftShader, and
-ends after 0.05 s, 0.7 s and 3.3 s. It is 62 KB larger than with the rasterizer before.
+ends after 0.06 s, about 1 s and 3 to 5 s. It is 62 KB larger than with the rasterizer before.
 
 `cargo bench -p kgx_soft --bench frames -- [width] [height] [scale]` repeats the last column.
