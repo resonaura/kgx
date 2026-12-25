@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
+import { corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import type { HostKeyEvent, HostSurfacePointerEvent, HostSurfaceWheelEvent } from '@kgx/host';
 import { Box, Text, TextCaret, TypingField, useKeyStyle, type TypingFieldHandle } from '@kgx/ui';
 import type { Cursor, CursorShape, Picture, Screen } from '../state/screen.js';
@@ -79,8 +79,8 @@ function Caret({
 }): React.ReactElement {
   const { col, row, wide } = cursor;
   const look = cursor.shape ?? shape;
-  const accent = colorToken('accent');
-  const box = spanStyle(col, col + (wide ? 2 : 1), cell, accent);
+  const ink = inked(palette.cursor);
+  const box = spanStyle(col, col + (wide ? 2 : 1), cell, ink);
   const run = picture.rows[row]?.runs.find((one) => col >= one.col && col < one.col + one.width);
   const under = run && [...run.text][run.width === run.text.length ? col - run.col : 0];
   return (
@@ -95,12 +95,17 @@ function Caret({
           style={{
             ...box,
             material: new SolidMaterial(NOTHING),
-            border: { width: 1, style: 'solid', color: accent },
+            border: { width: 1, style: 'solid', color: ink },
           }}
         />
       ) : look === 'bar' ? (
         <Box style={{ layout: { position: 'absolute', inset: { left: px(col * cell.width) } } }}>
-          <TextCaret fontSize={cell.size} lineHeight={cell.height} beat={beat} />
+          <TextCaret
+            caret={{ color: ink }}
+            fontSize={cell.size}
+            lineHeight={cell.height}
+            beat={beat}
+          />
         </Box>
       ) : look === 'underline' ? (
         <Box

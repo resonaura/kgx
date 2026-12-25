@@ -36,12 +36,16 @@ export function useLiveWindow<Part>(
   return React.useSyncExternalStore(shell.subscribe, read, read);
 }
 
-type ClientLook = Pick<ClientWindowState, 'wantsFrame' | 'fullscreen' | 'backdrop'>;
+type ClientLook = Pick<
+  ClientWindowState,
+  'wantsFrame' | 'fullscreen' | 'backdrop' | 'backdropLook'
+>;
 
-const lookOf = ({ wantsFrame, fullscreen, backdrop }: ClientLook): string =>
+const lookOf = ({ wantsFrame, fullscreen, backdrop, backdropLook }: ClientLook): string =>
   [
     wantsFrame,
     fullscreen,
+    backdropLook,
     ...(backdrop ?? []).flatMap(({ x, y, width, height }) => [x, y, width, height]),
   ].join(' ');
 

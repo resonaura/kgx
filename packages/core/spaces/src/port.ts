@@ -31,6 +31,8 @@ export interface ClientWindowState {
    * that by `ext-background-effect-v1` or `org_kde_kwin_blur`; with which glass is for the shell.
    */
   readonly backdrop?: readonly Rect[];
+  /** What it asks to have there, where the program and the shell are ours. */
+  readonly backdropLook?: 'glass' | 'vibrancy';
   /** The window it belongs to, for a dialog. */
   readonly parent?: number;
 }

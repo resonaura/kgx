@@ -8,6 +8,7 @@ import {
   Picker,
   ScrollView,
   Section,
+  Slider,
   Stack,
   Text,
   Toggle,
@@ -15,11 +16,16 @@ import {
   ValueStepper,
 } from '@kgx/ui';
 import { COLOURS, type Colours } from './colours.js';
-import { HISTORIES, type TerminalSession, type TerminalWishes } from './session.js';
+import { HISTORIES, type Ground, type TerminalSession, type TerminalWishes } from './session.js';
 
 export const useTerminalWishes = ({ wishes }: TerminalSession): TerminalWishes =>
   React.useSyncExternalStore(wishes.subscribe, wishes.state, wishes.state);
 
+const GROUND_NAMES = [
+  { value: 'vibrancy', label: 'Vibrancy' },
+  { value: 'glass', label: 'Glass' },
+  { value: 'solid', label: 'Solid' },
+] as const;
 const CARETS = [
   { value: 'block', label: 'Block' },
   { value: 'bar', label: 'Bar' },
@@ -55,6 +61,24 @@ export function TerminalSettings({
               options={COLOURS}
               onSelectionChange={(colours) => change({ colours })}
             />
+            <Picker<Ground>
+              label="Background"
+              selection={wishes.ground}
+              options={GROUND_NAMES}
+              onSelectionChange={(ground) => change({ ground })}
+            />
+            {wishes.ground !== 'solid' && (
+              <Slider
+                label="Density"
+                minLabel="Clear"
+                maxLabel="Dense"
+                min={0}
+                max={1}
+                step={0.01}
+                value={wishes.cover}
+                onChange={(cover) => change({ cover })}
+              />
+            )}
             <ValueStepper
               label="Size of the letters"
               value={wishes.size}

@@ -13,8 +13,11 @@ export interface ProgramWindow {
   readonly height: number;
   /** Left out where the shell draws a title bar with the buttons around the program. */
   readonly controls?: WindowControlsProps;
-  /** Asks for glass behind these parts of the window. Left out where there is none to have. */
-  readonly backdrop?: (parts: readonly Rect[]) => void;
+  /**
+   * Asks for glass behind these parts of the window. Left out where there is none to have. The look is that of
+   * the desktop unless the program has a wish of its own.
+   */
+  readonly backdrop?: (parts: readonly Rect[], look?: 'glass' | 'vibrancy') => void;
 }
 
 /** One secret in the place that the system has for them. The settings only write it. */

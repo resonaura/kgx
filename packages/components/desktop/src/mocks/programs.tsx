@@ -36,7 +36,8 @@ function useProgramWindow({ id, system: { compositor } }: Props): ProgramWindow 
   const width = useLiveWindow(id, (window) => window?.rect.width ?? 0);
   const height = useLiveWindow(id, (window) => window?.rect.height ?? 0);
   const backdrop = React.useCallback(
-    (parts: readonly Rect[]) => compositor.change(id, { backdrop: parts }),
+    (parts: readonly Rect[], look?: 'glass' | 'vibrancy') =>
+      compositor.change(id, { backdrop: parts, ...(look ? { backdropLook: look } : {}) }),
     [compositor, id],
   );
   return { width, height, controls, backdrop };

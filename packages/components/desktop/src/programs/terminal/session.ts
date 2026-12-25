@@ -6,8 +6,15 @@ import { createValue, type Value } from '../../core/value.js';
 import { COLOURS, paletteOf, type Colours } from './colours.js';
 import type { Pty, PtyEnd, TerminalPort } from './port.js';
 
+export const GROUNDS = ['vibrancy', 'glass', 'solid'] as const;
+export type Ground = (typeof GROUNDS)[number];
+
 export interface TerminalWishes {
   readonly colours: Colours;
+  /** What is behind the letters: what lies under the window, frosted or as glass, or nothing. */
+  readonly ground: Ground;
+  /** How much of the colour covers it, from 0 to 1. */
+  readonly cover: number;
   /** Of the letters. */
   readonly size: number;
   readonly caret: CursorShape;
@@ -24,6 +31,8 @@ export interface TerminalWishes {
 
 const FIRST: TerminalWishes = {
   colours: 'desktop',
+  ground: 'vibrancy',
+  cover: 0.4,
   size: 13,
   caret: 'block',
   history: 10_000,
@@ -50,9 +59,11 @@ function read(text: string | null): TerminalWishes {
     const value = from[key];
     return typeof value === 'boolean' ? value : FIRST[key];
   };
-  const { size, altIsMeta } = from;
+  const { size, altIsMeta, cover } = from;
   return {
     colours: COLOURS.find(({ value }) => value === from.colours)?.value ?? FIRST.colours,
+    ground: GROUNDS.find((ground) => ground === from.ground) ?? FIRST.ground,
+    cover: typeof cover === 'number' && cover >= 0 && cover <= 1 ? cover : FIRST.cover,
     size:
       typeof size === 'number' && size >= SIZES.min && size <= SIZES.max
         ? Math.round(size)
