@@ -5096,8 +5096,8 @@ const KEYBOARD_FOCUS_DIM: f32 = 0.4;
 ///
 /// Two independent states. `focusVisible` styles the element while it has
 /// keyboard focus, like CSS `:focus-visible`. While another control has
-/// keyboard focus, the element dims unless its style sets
-/// `keyboardFocusDim: false`; that also shows at a glance where Tab can go.
+/// keyboard focus and the root asks for `keyboardFocusDim`, the element dims
+/// unless its style sets it to `false`.
 pub(crate) fn apply_focus_visible<E: kgx::InteractiveElement + kgx::Styled>(
     mut el: E,
     id: u64,
@@ -10125,7 +10125,8 @@ mod batch_tests {
         ["setEventListener",3,"click",true],
         ["setCustomProp",3,"aria-label","row"],
         ["setCustomProp",3,"testId","row"],
-        ["setCustomProp",3,"autoFocus",true]
+        ["setCustomProp",3,"autoFocus",true],
+        ["setKeyboardFocusDim",true]
     ]"##;
 
     #[test]

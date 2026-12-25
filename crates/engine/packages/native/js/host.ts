@@ -500,8 +500,8 @@ export interface StyleDesc extends StyleEffects {
   /** While focused after keyboard input (Tab), like CSS `:focus-visible`.
    *  A mouse press never shows it. Needs a focusable element. */
   focusVisible?: StateStyleDesc
-  /** `false` keeps this focusable element at full opacity while another
-   *  control has keyboard focus. Default dims it. Not inherited. */
+  /** `false` keeps this focusable element at full opacity where the root asks
+   *  for `keyboardFocusDim`. Not inherited. */
   keyboardFocusDim?: boolean
 }
 
@@ -1020,8 +1020,8 @@ export interface WindowKeyEventHandlers {
   tabNavigation?: boolean
   /**
    * While a control has keyboard focus, every other focusable element dims.
-   * Defaults to true. Set false to draw your own focus look with
-   * `focusVisible`. Per element, use `style.keyboardFocusDim: false`.
+   * Defaults to false: `focusVisible` is the look of focus. Where it is on,
+   * `style.keyboardFocusDim: false` leaves an element out.
    */
   keyboardFocusDim?: boolean
 }
