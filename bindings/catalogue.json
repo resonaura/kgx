@@ -25556,6 +25556,14 @@
           "doc": "The entry whose name is being written."
         },
         {
+          "name": "unnamed",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "That entry was made just now, and its name is only a proposal."
+        },
+        {
           "name": "foldersFirst",
           "type": {
             "kind": "boolean"
@@ -25824,6 +25832,11 @@
         {
           "name": "banner",
           "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
+          "name": "groundRef",
+          "reason": "a React RefObject",
           "optional": true
         },
         {
@@ -27801,6 +27814,11 @@
           "optional": false
         },
         {
+          "name": "handle",
+          "reason": "a React Ref",
+          "optional": true
+        },
+        {
           "name": "preview",
           "reason": "a function that returns a value",
           "optional": true
@@ -28492,6 +28510,14 @@
           "doc": "The entry whose name is being written."
         },
         {
+          "name": "unnamed",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "That entry was made just now, and its name is only a proposal."
+        },
+        {
           "name": "foldersFirst",
           "type": {
             "kind": "boolean"
@@ -28706,6 +28732,11 @@
       ],
       "methods": [],
       "typescriptOnly": [
+        {
+          "name": "groundRef",
+          "reason": "a React Ref",
+          "optional": true
+        },
         {
           "name": "dropAt",
           "reason": "a function that returns a value",
@@ -74750,6 +74781,78 @@
       "available": true
     },
     {
+      "name": "TypingField",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "A field of the system that nobody sees. It takes what comes from a keyboard, a method that\ncomposes letters, dictation or the clipboard, and tells the difference to what it had before.",
+      "props": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "description",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onText",
+          "payload": [
+            {
+              "name": "back",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "text",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onFocusChange",
+          "payload": [
+            {
+              "name": "focused",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "handle",
+          "reason": "a React Ref",
+          "optional": false
+        },
+        {
+          "name": "onKey",
+          "reason": "a function that returns a value",
+          "optional": false
+        }
+      ],
+      "available": false
+    },
+    {
       "name": "Typography",
       "package": "@kgx/ui",
       "aliases": [],
@@ -81867,6 +81970,14 @@
           "optional": true
         },
         {
+          "name": "fixed",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Nothing can be put into it."
+        },
+        {
           "name": "id",
           "type": {
             "kind": "string"
@@ -88728,6 +88839,39 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "action",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "label",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": false
+              },
+              {
+                "name": "icon",
+                "type": {
+                  "kind": "ref",
+                  "name": "IconSource"
+                },
+                "optional": false
+              },
+              {
+                "name": "onActivate",
+                "type": {
+                  "kind": "event",
+                  "payload": []
+                },
+                "optional": false
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "A small button at the end, such as one that ejects a disk."
         }
       ]
     },

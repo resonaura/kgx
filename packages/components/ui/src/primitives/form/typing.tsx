@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { px, SolidMaterial } from '@kgx/ir';
+import { px, rgba, SolidMaterial } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
-import { Box, TextArea } from '@kgx/ui';
-import { CLEAR } from './look.js';
+import { Box, TextArea } from '../elements.js';
 
-export interface FieldHandle {
+const CLEAR = rgba(0, 0, 0, 0);
+
+export interface TypingFieldHandle {
   focus(): void;
   /** Forgets what was written, when the caret goes elsewhere. */
   clear(): void;
@@ -22,7 +23,7 @@ const canFocus = (value: unknown): value is { focus: (options?: object) => void 
  * A field of the system that nobody sees. It takes what comes from a keyboard, a method that
  * composes letters, dictation or the clipboard, and tells the difference to what it had before.
  */
-export function Field({
+export function TypingField({
   handle,
   label,
   description,
@@ -30,7 +31,7 @@ export function Field({
   onKey,
   onFocusChange,
 }: {
-  readonly handle: React.Ref<FieldHandle>;
+  readonly handle: React.Ref<TypingFieldHandle>;
   readonly label: string;
   readonly description: string;
   readonly onText: (back: number, text: string) => void;

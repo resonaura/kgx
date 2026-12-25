@@ -227,7 +227,7 @@ export function DomTextArea({
         }
         style={placeholder.style}
       />
-      <DomCaret targetRef={internalRef} context={context} multiline />
+      {!props.bareKeys && <DomCaret targetRef={internalRef} context={context} multiline />}
     </>
   );
 }
