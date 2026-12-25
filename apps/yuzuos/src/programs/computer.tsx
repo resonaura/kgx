@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as React from 'react';
 import { createValue, iconLook, type SettingsPort, type VolumesPort } from '@kgx/desktop';
-import { FilesSession } from '@kgx/desktop/programs';
+import { FilesSession, type MediaBridge } from '@kgx/desktop/programs';
 import { createAppIcons } from '@kgx/icons/node';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import { AppIcon } from '@kgx/shell';
 import type { FileEntry, FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
 import { Barred } from './barred.js';
-import { APPLICATIONS, openFiles, placesOf, remembered } from '@kgx/yuzu-files';
+import { APPLICATIONS, mediaBridgeOf, openFiles, placesOf, remembered } from '@kgx/yuzu-files';
 import type { FsService, RegistryService } from '@kgx/yuzu-host';
 import { appInfoOf, type Origin, type Program } from '@kgx/yuzu-registry';
 import { dataFolders, TakenError, type Env, type Registry } from '@kgx/yuzu-registry/node';
@@ -41,6 +41,7 @@ export interface ComputerOptions {
 /** What a window of Files shows of this computer. */
 export interface Computer {
   readonly disk: FileSystemAdapter;
+  readonly media: MediaBridge;
   readonly places: readonly FileSidebarSection[];
   readonly first: string;
   readonly volumes: VolumesPort;
@@ -164,6 +165,7 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
   const own = new FilesSession(openStore(join(dirname(stateFile(env)), 'files.json'), report));
   return {
     places: placesOf(fs.places),
+    media: mediaBridgeOf(fs),
     first: home,
     volumes,
     session: own,

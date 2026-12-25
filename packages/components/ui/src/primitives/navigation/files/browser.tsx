@@ -85,6 +85,7 @@ export interface FileBrowserProps extends Pick<
   readonly onModeChange?: (mode: FileViewMode) => void;
   readonly windowControls?: WindowControlsProps;
   readonly menu?: (item: FileItem | null, directory: FileItem) => readonly MenuEntry[];
+  readonly onQuickView?: (item: FileItem) => void;
   readonly onShare?: (item: FileItem) => void;
   readonly onTag?: (item: FileItem) => void;
   readonly banner?: (directory: FileItem) => React.ReactNode;
@@ -413,6 +414,9 @@ export function FileBrowser(props: FileBrowserProps) {
           }}
           actions={menu?.(focus, current)}
           hasSelection={!!selected}
+          onQuickView={
+            props.onQuickView ? () => selected && props.onQuickView?.(selected) : undefined
+          }
           onShare={props.onShare ? () => selected && props.onShare?.(selected) : undefined}
           onTag={props.onTag ? () => selected && props.onTag?.(selected) : undefined}
         />

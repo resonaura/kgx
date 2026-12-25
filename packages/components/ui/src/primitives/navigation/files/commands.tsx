@@ -181,6 +181,8 @@ export interface FileCommands {
   readonly openWith: (opener: string) => void;
   readonly setOpener: (opener: string) => void;
   readonly inspect: () => void;
+  /** Shows what is in the entry without a program for it. */
+  readonly quickView?: (() => void) | undefined;
   readonly undo: () => void;
   readonly refresh: () => void;
 }
@@ -283,6 +285,13 @@ export function fileCommands(ctx: FileCommands, entries: readonly FileEntry[]): 
       shortcut: '⌥⌘⌫',
       destructive: true,
       onSelect: () => ctx.discard('chosen'),
+    });
+  if (ctx.quickView)
+    list.push({
+      label: `Quick View ${namesOf(entries.slice(0, 1))}`,
+      icon: <KgxIcon name="eye" size={14} />,
+      shortcut: 'Space',
+      onSelect: ctx.quickView,
     });
   list.push({ label: 'Get Info', shortcut: '⌘I', onSelect: ctx.inspect });
   if (open && entries.length === 1 && can('rename'))

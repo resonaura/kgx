@@ -70,6 +70,8 @@ export interface FileManagerProps extends Pick<
   readonly confirmEmpty?: boolean;
   /** What the Return key does with an entry. */
   readonly returnKey?: 'open' | 'rename';
+  /** Shows what is in an entry; the others are those that lie beside it. */
+  readonly onQuickView?: (entry: FileEntry, beside: readonly FileEntry[]) => void;
   readonly onError?: (error: unknown) => void;
   readonly onOperation?: (operation: FileOperation, result: FileEntry | null) => void;
   /** As `onDragOut` of a view, with the entries themselves. */
@@ -86,6 +88,7 @@ type Tail<List extends readonly unknown[]> = List extends readonly [unknown, ...
 /** Commands always address stable ids. The host owns permissions, file content and external launches. */
 export function FileManager({
   fileSystem: source,
+  onQuickView,
   onOperation,
   onError,
   onDragOut,
@@ -288,6 +291,14 @@ export function FileManager({
     },
     setOpener: always(lead),
     inspect: () => inspect(lead ?? current ?? null),
+    quickView:
+      onQuickView && lead && !lead.inTrash
+        ? () =>
+            onQuickView(
+              lead,
+              (directory.children ?? []).flatMap(({ id }) => index.get(id) ?? []),
+            )
+        : undefined,
     undo: () => perform([{ type: 'undo' }], () => undefined),
     refresh,
   };
@@ -379,6 +390,7 @@ export function FileManager({
         onOpen={open}
         onExpand={expand}
         onFileKeyDown={key}
+        onQuickView={onQuickView && (() => commands.quickView?.())}
         onShare={can('setShared') && canEdit ? show('setShared') : undefined}
         onTag={can('setTags') && source.tags?.length && canEdit ? show('setTags') : undefined}
         menu={(item, folder) => [

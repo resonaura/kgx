@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.viewer"
+name = "Viewer"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["image", "photo", "pdf", "video", "markup", "просмотр", "фото", "перегляд"]
+categories = ["Graphics"]
+opens = ["image/*", "video/*", "application/pdf"]
+permissions = ["files"]
+single = true
+
+[window]
+width = 1040
+height = 680
+minWidth = 620
+minHeight = 420

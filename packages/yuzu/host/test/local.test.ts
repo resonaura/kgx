@@ -103,10 +103,8 @@ describe('the files of a computer', () => {
     expect(told).toHaveLength(3);
     expect(Buffer.compare(await readFile(join(home, 'b.bin')), bytes)).toBe(0);
     const [from, to] = [await stat(join(home, 'a.bin')), await stat(join(home, 'b.bin'))];
-    expect([to.mode, Math.round(to.mtimeMs / 10)]).toEqual([
-      from.mode,
-      Math.round(from.mtimeMs / 10),
-    ]);
+    expect(to.mode).toBe(from.mode);
+    expect(Math.abs(to.mtimeMs - from.mtimeMs)).toBeLessThan(10);
     const stopper = new AbortController();
     const copied = files.copy(join(home, 'a.bin'), join(home, 'c.bin'), 'fail', {
       stop: stopper.signal,

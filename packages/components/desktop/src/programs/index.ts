@@ -12,10 +12,27 @@ export {
   type CalendarStore,
 } from './calendar/index.js';
 export { PROGRAMS, type Program } from './catalogue.js';
+export {
+  EditorApp,
+  editorMenus,
+  EditorSession,
+  type DiskEntry,
+  type EditorDisk,
+  type EditorHost,
+  type OpenedDocumentFile,
+} from './editor/index.js';
 export { FilesApp } from './files.js';
 export { filesMenus, FilesSession, type FilesWishes } from './explorer/index.js';
 export type { ProgramWindow, Secret, SettingsHost } from './host.js';
 export { LayeredIcons } from './icons.js';
+export { SAMPLE_MEDIA_SPECS, sampleMediaBytes } from './media/samples.js';
+export {
+  mediaKindOf,
+  mimeOf,
+  type ImportedFile,
+  type MediaBridge,
+  type MediaEntry,
+} from './media/types.js';
 export {
   dataBytes,
   firstNotes,
@@ -41,3 +58,5 @@ export {
   type PtyOptions,
   type TerminalPort,
 } from './terminal/index.js';
+export { ViewerApp, viewerMenus, ViewerSession } from './viewer/index.js';
+export { openWeather, WeatherApp, WeatherSession } from './weather/index.js';

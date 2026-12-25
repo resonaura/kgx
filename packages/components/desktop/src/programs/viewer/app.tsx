@@ -1,0 +1,159 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
+import { Box, Row, SidebarLayout, Text, WindowControls } from '@kgx/ui';
+import { BARE, useBackdrop } from '../files.js';
+import type { ProgramWindow } from '../host.js';
+import { ViewerInspector } from './inspector.js';
+import type { ViewerSession } from './session.js';
+import { ContactSheet, ViewerSidebar } from './sidebar.js';
+import { SignaturePadDialog, TextAnnotationDialog } from './signature.js';
+import { ViewerStage } from './stage.js';
+import { handleViewerKeys, HEADER, ViewerPill, ViewerTool, ViewerToolbar } from './toolbar.js';
+
+const SIDEBAR = 192;
+
+/**
+ * The viewer of YuzuOS: photos, films, and editable multi-page PDFs
+ * with live film presets, organic 35mm grain, color grading, markup, and signatures.
+ */
+export function ViewerApp({
+  window,
+  session,
+}: {
+  readonly window: ProgramWindow;
+  readonly session: ViewerSession;
+}): React.ReactElement {
+  const state = React.useSyncExternalStore(
+    session.view.subscribe,
+    session.view.state,
+    session.view.state,
+  );
+  useBackdrop(window, state.sidebar ? SIDEBAR : 0);
+
+  React.useEffect(() => {
+    void session.ensureOpened();
+  }, [session]);
+
+  const buttons = window.controls && <WindowControls {...window.controls} />;
+
+  return (
+    <Box
+      dataKind="viewer"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (handleViewerKeys(session, state, event)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
+      style={{
+        layout: { position: 'relative', width: pct(100), height: pct(100), overflow: 'hidden' },
+      }}
+    >
+      <SidebarLayout
+        style={BARE}
+        height={window.height}
+        {...(state.sidebar
+          ? {
+              sidebar: {
+                width: SIDEBAR,
+                ariaLabel: 'Thumbnails',
+                backdrop: window.backdrop !== undefined,
+                header: (
+                  <Row
+                    justify="between"
+                    align="center"
+                    style={{ layout: { height: px(36), padding: insets(0, 4) } }}
+                  >
+                    {buttons}
+                    <ViewerPill>
+                      <ViewerTool
+                        label="Hide Thumbnails"
+                        icon="panel-left"
+                        on={state.sidebar}
+                        onPress={() => session.set({ sidebar: false })}
+                      />
+                      <ViewerTool
+                        label="Contact Sheet"
+                        icon="layout-grid"
+                        on={state.contactSheet}
+                        onPress={() => session.set({ contactSheet: !state.contactSheet })}
+                      />
+                    </ViewerPill>
+                  </Row>
+                ),
+                children: <ViewerSidebar session={session} state={state} />,
+              },
+            }
+          : {})}
+      >
+        <Box
+          style={{
+            layout: {
+              display: 'flex',
+              direction: 'column',
+              flexGrow: 1,
+              minWidth: px(0),
+              minHeight: px(0),
+              height: pct(100),
+            },
+          }}
+        >
+          <ViewerToolbar session={session} state={state} buttons={buttons} />
+          <Row
+            align="stretch"
+            gapPx={0}
+            style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
+          >
+            {state.contactSheet ? (
+              <ContactSheet session={session} state={state} />
+            ) : (
+              <ViewerStage session={session} state={state} />
+            )}
+            {state.inspector && <ViewerInspector session={session} state={state} />}
+          </Row>
+        </Box>
+      </SidebarLayout>
+
+      {state.notice && (
+        <Row
+          justify="center"
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { left: px(0), right: px(0), top: px(HEADER + 12) },
+              zIndex: 40,
+            },
+            pointerEvents: 'none',
+          }}
+        >
+          <Box
+            role="status"
+            motion={{
+              initial: { opacity: 0, y: -8, scale: 0.94 },
+              animate: { opacity: 1, y: 0, scale: 1 },
+              durationMs: 180,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            style={{
+              layout: { padding: insets(6, 14) },
+              corners: corners(99, 'round'),
+              material: new SolidMaterial(rgba(16, 18, 26, 0.88)),
+              border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.16) },
+              shadows: [{ offsetX: 0, offsetY: 6, blurRadius: 18, color: rgba(0, 0, 0, 0.28) }],
+            }}
+          >
+            <Text size={12} weight={600} style={{ typography: { color: rgba(255, 255, 255) } }}>
+              {state.notice}
+            </Text>
+          </Box>
+        </Row>
+      )}
+
+      {state.signaturePadOpen && <SignaturePadDialog session={session} />}
+      {state.textPrompt && <TextAnnotationDialog session={session} />}
+    </Box>
+  );
+}

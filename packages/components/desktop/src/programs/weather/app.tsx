@@ -1,0 +1,347 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { corners, insets, pct, px, rgba, SolidMaterial, transparentColor } from '@kgx/ir';
+import { readScrollTop, type HostBounds } from '@kgx/host';
+import {
+  ActionMenu,
+  Box,
+  Button,
+  KgxIcon,
+  ProgressiveBlur,
+  Row,
+  ScrollView,
+  Text,
+  WindowControls,
+  type MenuEntry,
+} from '@kgx/ui';
+import { useBackdrop } from '../files.js';
+import type { ProgramWindow } from '../host.js';
+import { computeSolarArc, formatLocalTimeFromOffset } from './astro.js';
+import { HERO_TEXT_SHADOW, WeatherBento } from './bento.js';
+import { describeWmo, formatTemp, isRainyScene, isSnowyScene, resolveLiveScene } from './codes.js';
+import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherSurfaceContext } from './card.js';
+import {
+  createBoundsRegistry,
+  setViewportBounds,
+  WeatherPrecipitationOverlay,
+  WeatherSkyBackdrop,
+  WeatherSkyDetailOverlay,
+} from './scene.js';
+import { SkyRenderer, skyPaletteOf } from './sky.js';
+import { WEATHER_SIDEBAR_WIDTH, WeatherSidebar } from './sidebar.js';
+import type { WeatherSession } from './store.js';
+import type { AtmosphereOverride } from './types.js';
+
+const ATMOSPHERE_CHOICES: readonly {
+  readonly value: AtmosphereOverride;
+  readonly label: string;
+}[] = [
+  { value: 'live', label: 'Live Telemetry' },
+  { value: 'rain', label: 'Pacific Rain (Bounce)' },
+  { value: 'heavy-rain', label: 'Storm Downpour' },
+  { value: 'thunderstorm', label: 'Thunderstorm' },
+  { value: 'snow', label: 'Winter Snowfall' },
+  { value: 'clear-day', label: 'Clear Sky Day' },
+  { value: 'sunset', label: 'Yuzu Golden Dusk' },
+  { value: 'clear-night', label: 'Starry Night' },
+  { value: 'fog', label: 'Coastal Mist' },
+];
+
+/**
+ * YuzuOS Weather: zero-API-key live atmospheric telemetry (Open-Meteo), realistic volumetric
+ * FBM cloud sky effects, and rain-bounce glass card collision physics built strictly on KGX primitives.
+ */
+export function WeatherApp({
+  window,
+  session,
+}: {
+  readonly window: ProgramWindow;
+  readonly session: WeatherSession;
+}): React.ReactElement {
+  const state = React.useSyncExternalStore(
+    session.state.subscribe,
+    session.state.state,
+    session.state.state,
+  );
+  useBackdrop(window, state.sidebarOpen ? WEATHER_SIDEBAR_WIDTH : 0);
+  const [contentWidth, setContentWidth] = React.useState(960);
+  const [scrolled, setScrolled] = React.useState(false);
+  const [atmoMenuOpen, setAtmoMenuOpen] = React.useState(false);
+  const registryRef = React.useRef(createBoundsRegistry());
+  const scrollRef = React.useRef<unknown>(null);
+  const skyRef = React.useRef<SkyRenderer | null>(null);
+  if (!skyRef.current) skyRef.current = new SkyRenderer();
+
+  React.useEffect(() => {
+    session.hydrateAll();
+  }, [session]);
+
+  const snapshot = session.activeSnapshot();
+  const today = snapshot.daily[0];
+  const solar = computeSolarArc(
+    snapshot.localIsoTime,
+    today?.sunrise ?? '2026-12-24T07:30',
+    today?.sunset ?? '2026-12-24T17:00',
+    snapshot.location.latitude,
+  );
+  const liveScene = resolveLiveScene(snapshot.current, solar.elevationDeg);
+  const scene = state.atmosphere === 'live' ? liveScene : state.atmosphere;
+  const palette = skyPaletteOf(scene);
+  const precipActive = isRainyScene(scene) || isSnowyScene(scene);
+  const isLoading = state.loadingIds.includes(snapshot.location.id);
+  const wmo = describeWmo(snapshot.current.weatherCode);
+
+  const surfaceCtx = React.useMemo(
+    () => ({
+      registry: registryRef,
+      cardTint: palette.cardTint,
+      accent: palette.accent,
+      accentCss: palette.accentCss,
+      scene,
+      trackBounds: precipActive,
+    }),
+    [palette.accent, palette.accentCss, palette.cardTint, precipActive, scene],
+  );
+
+  const handleViewportBounds = React.useCallback((bounds: HostBounds) => {
+    setViewportBounds(registryRef.current, bounds);
+  }, []);
+
+  const handleScroll = React.useCallback(() => {
+    const top = readScrollTop(scrollRef.current);
+    registryRef.current.scrollTop = top;
+    setScrolled(top > 120);
+  }, []);
+
+  const atmosphereItems: readonly MenuEntry[] = ATMOSPHERE_CHOICES.map((choice) => ({
+    label: choice.label,
+    checked: state.atmosphere === choice.value,
+    onSelect: () => {
+      session.setAtmosphere(choice.value);
+      setAtmoMenuOpen(false);
+    },
+  }));
+
+  const localClock = formatLocalTimeFromOffset(Date.now(), snapshot.utcOffsetSeconds);
+
+  return (
+    <WeatherSurfaceContext.Provider value={surfaceCtx}>
+      <Box
+        dataKind="weather-app"
+        dataAttrs={{ 'data-scene': scene, 'data-mode': state.mode }}
+        style={{
+          layout: {
+            position: 'relative',
+            width: pct(100),
+            height: pct(100),
+            display: 'flex',
+            direction: 'row',
+            overflow: 'hidden',
+          },
+          typography: { color: INK_PRIMARY },
+        }}
+      >
+        {state.sidebarOpen && (
+          <WeatherSidebar
+            session={session}
+            state={state}
+            controls={window.controls}
+            hasWindowBackdrop={window.backdrop !== undefined}
+            onClose={() => session.setSidebarOpen(false)}
+          />
+        )}
+
+        <Box
+          onBoundsChange={handleViewportBounds}
+          onLayout={(m) => {
+            if (m.width > 0) setContentWidth(Math.round(m.width));
+          }}
+          style={{
+            layout: {
+              position: 'relative',
+              flexGrow: 1,
+              minWidth: px(0),
+              height: pct(100),
+              display: 'flex',
+              direction: 'column',
+              overflow: 'hidden',
+              zIndex: 4,
+            },
+          }}
+        >
+          <WeatherSkyBackdrop
+            scene={scene}
+            windSpeed={snapshot.current.windSpeed}
+            locationId={snapshot.location.id}
+            skyRef={skyRef as React.RefObject<SkyRenderer>}
+          />
+
+          <WeatherSkyDetailOverlay scene={scene} skyRef={skyRef as React.RefObject<SkyRenderer>} />
+          {/* Floating translucent top bar over sky with native glass buttons */}
+          <Box
+            style={{
+              layout: {
+                position: 'relative',
+                width: pct(100),
+                height: px(52),
+                flexShrink: 0,
+                display: 'flex',
+                direction: 'row',
+                alignItems: 'center',
+                justifyContent: 'between',
+                padding: insets(0, 14),
+                zIndex: 25,
+              },
+              material: new SolidMaterial(scrolled ? rgba(10, 18, 30, 0.34) : transparentColor),
+            }}
+          >
+            {scrolled && (
+              <ProgressiveBlur
+                edge="top"
+                maxRadius={16}
+                start={0}
+                style={{
+                  layout: { position: 'absolute', inset: insets(0), zIndex: -1 },
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
+
+            <Row align="center" gapPx={8}>
+              {!state.sidebarOpen && window.controls && <WindowControls {...window.controls} />}
+              {!state.sidebarOpen && (
+                <Button
+                  variant="glass"
+                  size="sm"
+                  icon={<KgxIcon name="panel-left" size={14} />}
+                  aria-label="Show locations sidebar"
+                  title="Show locations"
+                  onPress={() => session.setSidebarOpen(true)}
+                />
+              )}
+              {state.statusMessage && (
+                <Box
+                  style={{
+                    layout: { padding: insets(3, 8) },
+                    corners: corners(999, 'round'),
+                    material: new SolidMaterial(rgba(12, 20, 32, 0.45)),
+                  }}
+                >
+                  <Text size={10.5} style={{ typography: { color: INK_MUTED } }}>
+                    {state.statusMessage}
+                  </Text>
+                </Box>
+              )}
+            </Row>
+
+            {scrolled && (
+              <Row
+                align="center"
+                justify="center"
+                gapPx={8}
+                style={{
+                  layout: {
+                    position: 'absolute',
+                    inset: { left: px(0), right: px(0) },
+                    display: 'flex',
+                    justifyContent: 'center',
+                  },
+                  pointerEvents: 'none',
+                }}
+              >
+                <Text
+                  size={14}
+                  weight={700}
+                  style={{ typography: { color: INK_PRIMARY, shadows: HERO_TEXT_SHADOW } }}
+                >
+                  {snapshot.location.name}
+                </Text>
+                <Text
+                  size={13.5}
+                  weight={500}
+                  style={{ typography: { color: INK_SECONDARY, tabularNums: true } }}
+                >
+                  {`${formatTemp(snapshot.current.temperature, state.unit)} · ${wmo.short}`}
+                </Text>
+              </Row>
+            )}
+
+            <Row align="center" gapPx={6}>
+              <Button
+                variant="glass"
+                size="sm"
+                aria-label="Switch temperature unit"
+                title="Switch temperature unit"
+                onPress={() => session.setUnit(state.unit === 'c' ? 'f' : 'c')}
+              >
+                {state.unit === 'c' ? '°C' : '°F'}
+              </Button>
+
+              <ActionMenu
+                open={atmoMenuOpen}
+                onOpenChange={setAtmoMenuOpen}
+                items={atmosphereItems}
+                aria-label="Atmosphere scene"
+                trigger={
+                  <Button
+                    variant="glass"
+                    size="sm"
+                    icon={<KgxIcon name="sparkles" size={13} />}
+                    aria-label="Atmosphere scene"
+                    aria-pressed={state.atmosphere !== 'live'}
+                    onPress={() => setAtmoMenuOpen((open) => !open)}
+                  >
+                    {state.atmosphere === 'live' ? 'Live Sky' : 'Preview'}
+                  </Button>
+                }
+              />
+
+              <Button
+                variant="glass"
+                size="sm"
+                loading={isLoading}
+                icon={<KgxIcon name="refresh" size={13} />}
+                aria-label="Refresh forecast"
+                title="Refresh forecast"
+                onPress={() => void session.refresh(snapshot.location.id, true)}
+              />
+            </Row>
+          </Box>
+
+          <ScrollView
+            scrollRef={scrollRef}
+            onScroll={handleScroll}
+            style={{
+              layout: {
+                position: 'relative',
+                zIndex: 4,
+                flexGrow: 1,
+                minHeight: px(0),
+                width: pct(100),
+              },
+            }}
+          >
+            <WeatherBento
+              snapshot={snapshot}
+              localClock={localClock}
+              unit={state.unit}
+              mode={state.mode}
+              mapLayer={state.mapLayer}
+              contentWidth={contentWidth}
+              onModeChange={(next) => session.setMode(next)}
+              onMapLayerChange={(next) => session.setMapLayer(next)}
+            />
+          </ScrollView>
+
+          <WeatherPrecipitationOverlay
+            scene={scene}
+            windSpeed={snapshot.current.windSpeed}
+            registry={registryRef}
+            skyRef={skyRef as React.RefObject<SkyRenderer>}
+          />
+        </Box>
+      </Box>
+    </WeatherSurfaceContext.Provider>
+  );
+}

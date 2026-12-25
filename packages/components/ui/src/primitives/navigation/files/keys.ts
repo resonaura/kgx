@@ -37,7 +37,7 @@ export function fileKey(
     if (key === 'delete' && event.shiftKey)
       return act((open || thrown) && can('delete'), () => commands.discard('chosen'));
     if (key === 'delete') return act(open && can('trash'), () => commands.apply('trash'));
-    if (key === ' ') return act(some, commands.inspect);
+    if (key === ' ') return act(some, commands.quickView ?? commands.inspect);
     return false;
   }
   const mode = event.shiftKey || event.altKey ? undefined : MODES[key];

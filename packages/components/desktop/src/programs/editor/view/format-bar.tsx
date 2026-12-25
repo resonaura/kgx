@@ -1,0 +1,375 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { colorToken, insets, pct, px, SolidMaterial } from '@kgx/ir';
+import { ActionMenu, Box, KgxIcon, Text } from '@kgx/ui';
+import {
+  align,
+  chosenAlignment,
+  chosenKind,
+  chosenMarks,
+  chosenSpacing,
+  indentRich,
+  insertRule,
+  insertTable,
+  setFontFamily,
+  setFontSize,
+  setKind,
+  setSpacing,
+  toggleMark,
+  toggleQuote,
+} from '../model/style.js';
+import {
+  FONT_SIZES,
+  SPACINGS,
+  type Alignment,
+  type BlockKind,
+  type FontFamily,
+} from '../model/types.js';
+import type { EditorSession } from '../session.js';
+import { CLEAR } from '../surface/look.js';
+import { useEditorState } from './parts.js';
+import { ColorTools, FormatButton } from './ruler.js';
+
+const STYLE_LABELS: Readonly<Record<BlockKind, string>> = {
+  title: 'Title',
+  heading: 'Heading 1',
+  subheading: 'Heading 2',
+  h3: 'Heading 3',
+  body: 'Body',
+  mono: 'Code',
+  bullet: 'Bullet List',
+  dash: 'Dash List',
+  number: 'Numbered',
+  check: 'Checklist',
+};
+
+const FONT_LABELS: Readonly<Record<FontFamily, string>> = {
+  sans: 'Sans',
+  display: 'Serif',
+  mono: 'Mono',
+};
+
+const Divider = () => (
+  <Box
+    ariaHidden
+    style={{
+      layout: { width: px(1), height: px(16), margin: insets(0, 3), flexShrink: 0 },
+      material: new SolidMaterial(colorToken('borderSubtle')),
+    }}
+  />
+);
+
+/** Rich Text formatting ribbon. */
+export function FormatBar({ session }: { readonly session: EditorSession }) {
+  const { preferences } = useEditorState(session);
+  const tab = session.activeTab();
+  const { draft } = React.useSyncExternalStore(
+    tab.writer.subscribe,
+    tab.writer.state,
+    tab.writer.state,
+  );
+  const [styleOpen, setStyleOpen] = React.useState(false);
+  const [fontOpen, setFontOpen] = React.useState(false);
+  const [sizeOpen, setSizeOpen] = React.useState(false);
+  const [listOpen, setListOpen] = React.useState(false);
+  const [spacingOpen, setSpacingOpen] = React.useState(false);
+
+  if (tab.mode !== 'rich' || !preferences.showFormatBar) return null;
+
+  const marks = chosenMarks(draft);
+  const kind = chosenKind(draft) ?? 'body';
+  const curAlign = chosenAlignment(draft);
+  const curSpacing = chosenSpacing(draft, preferences.lineSpacing);
+  const curFont: FontFamily = marks.font ?? preferences.fontFamily;
+  const curSize = marks.size ?? preferences.fontSize;
+
+  return (
+    <Box
+      role="toolbar"
+      ariaLabel="Formatting"
+      dataKind="editor-format-bar"
+      style={{
+        layout: {
+          display: 'flex',
+          direction: 'row',
+          alignItems: 'center',
+          gap: px(2),
+          wrap: 'wrap',
+          padding: insets(5, 12),
+          width: pct(100),
+          flexShrink: 0,
+        },
+        material: new SolidMaterial(colorToken('surfaceSecondary', 0.5)),
+        border: {
+          width: 0,
+          style: 'solid',
+          color: CLEAR,
+          sides: { bottom: { width: 1, color: colorToken('borderSubtle') } },
+        },
+      }}
+    >
+      <ActionMenu
+        open={styleOpen}
+        onOpenChange={setStyleOpen}
+        aria-label="Paragraph Style"
+        items={(
+          [
+            ['title', 'Title'],
+            ['heading', 'Heading 1'],
+            ['subheading', 'Heading 2'],
+            ['h3', 'Heading 3'],
+            ['body', 'Body'],
+            ['mono', 'Code Block'],
+          ] as const
+        ).map(([id, label]) => ({
+          label,
+          checked: kind === id,
+          onSelect: () => session.act((d) => setKind(d, id)),
+        }))}
+        trigger={
+          <FormatButton label="Paragraph Style" onClick={() => setStyleOpen(!styleOpen)} width={76}>
+            <Text size={12} weight={500} tone="primary">
+              {STYLE_LABELS[kind]}
+            </Text>
+            <KgxIcon name="chevron-down" size={11} color={colorToken('textMuted')} />
+          </FormatButton>
+        }
+      />
+
+      <ActionMenu
+        open={fontOpen}
+        onOpenChange={setFontOpen}
+        aria-label="Font Family"
+        items={(['sans', 'display', 'mono'] as const).map((fam) => ({
+          label: FONT_LABELS[fam],
+          checked: curFont === fam,
+          onSelect: () => session.act((d) => setFontFamily(d, fam)),
+        }))}
+        trigger={
+          <FormatButton label="Font Family" onClick={() => setFontOpen(!fontOpen)} width={56}>
+            <Text size={12} tone="primary">
+              {FONT_LABELS[curFont]}
+            </Text>
+            <KgxIcon name="chevron-down" size={11} color={colorToken('textMuted')} />
+          </FormatButton>
+        }
+      />
+
+      <ActionMenu
+        open={sizeOpen}
+        onOpenChange={setSizeOpen}
+        aria-label="Font Size"
+        items={FONT_SIZES.map((sz) => ({
+          label: `${sz} pt`,
+          checked: curSize === sz,
+          onSelect: () => session.act((d) => setFontSize(d, sz)),
+        }))}
+        trigger={
+          <FormatButton label="Font Size" onClick={() => setSizeOpen(!sizeOpen)} width={44}>
+            <Text size={12} tone="primary" style={{ typography: { tabularNums: true } }}>
+              {String(curSize)}
+            </Text>
+            <KgxIcon name="chevron-down" size={11} color={colorToken('textMuted')} />
+          </FormatButton>
+        }
+      />
+
+      <Divider />
+
+      <FormatButton
+        label="Bold"
+        active={marks.bold === true}
+        onClick={() => session.act((d) => toggleMark(d, 'bold'))}
+      >
+        <Text
+          size={13}
+          weight={700}
+          style={{
+            typography: { color: colorToken(marks.bold ? 'accentForeground' : 'textPrimary') },
+          }}
+        >
+          B
+        </Text>
+      </FormatButton>
+      <FormatButton
+        label="Italic"
+        active={marks.italic === true}
+        onClick={() => session.act((d) => toggleMark(d, 'italic'))}
+      >
+        <Text
+          size={13}
+          style={{
+            typography: {
+              italic: true,
+              color: colorToken(marks.italic ? 'accentForeground' : 'textPrimary'),
+            },
+          }}
+        >
+          I
+        </Text>
+      </FormatButton>
+      <FormatButton
+        label="Underline"
+        active={marks.underline === true}
+        onClick={() => session.act((d) => toggleMark(d, 'underline'))}
+      >
+        <Text
+          size={13}
+          style={{
+            typography: {
+              decoration: 'underline',
+              color: colorToken(marks.underline ? 'accentForeground' : 'textPrimary'),
+            },
+          }}
+        >
+          U
+        </Text>
+      </FormatButton>
+      <FormatButton
+        label="Strikethrough"
+        active={marks.strike === true}
+        onClick={() => session.act((d) => toggleMark(d, 'strike'))}
+      >
+        <Text
+          size={13}
+          style={{
+            typography: {
+              decoration: 'line-through',
+              color: colorToken(marks.strike ? 'accentForeground' : 'textPrimary'),
+            },
+          }}
+        >
+          S
+        </Text>
+      </FormatButton>
+      <FormatButton
+        label="Inline Code"
+        active={marks.code === true}
+        onClick={() => session.act((d) => toggleMark(d, 'code'))}
+      >
+        <Text
+          mono
+          size={11.5}
+          style={{
+            typography: { color: colorToken(marks.code ? 'accentForeground' : 'textPrimary') },
+          }}
+        >
+          {'</>'}
+        </Text>
+      </FormatButton>
+
+      <Divider />
+
+      <ColorTools session={session} marks={marks} />
+
+      <Divider />
+
+      {(
+        [
+          ['left', 'Align Left', 'L'],
+          ['center', 'Align Center', 'C'],
+          ['right', 'Align Right', 'R'],
+        ] as readonly (readonly [Alignment, string, string])[]
+      ).map(([id, label, short]) => (
+        <FormatButton
+          key={id}
+          label={label}
+          active={curAlign === id}
+          onClick={() => session.act((d) => align(d, id))}
+        >
+          <Text
+            size={11}
+            weight={600}
+            style={{
+              typography: {
+                color: colorToken(curAlign === id ? 'accentForeground' : 'textSecondary'),
+              },
+            }}
+          >
+            {short}
+          </Text>
+        </FormatButton>
+      ))}
+
+      <Divider />
+
+      <ActionMenu
+        open={listOpen}
+        onOpenChange={setListOpen}
+        aria-label="Lists"
+        items={[
+          {
+            label: '• Bulleted List',
+            checked: kind === 'bullet',
+            onSelect: () => session.act((d) => setKind(d, 'bullet')),
+          },
+          {
+            label: '– Dashed List',
+            checked: kind === 'dash',
+            onSelect: () => session.act((d) => setKind(d, 'dash')),
+          },
+          {
+            label: '1. Numbered List',
+            checked: kind === 'number',
+            onSelect: () => session.act((d) => setKind(d, 'number')),
+          },
+          {
+            label: '☑ Checklist',
+            checked: kind === 'check',
+            onSelect: () => session.act((d) => setKind(d, 'check')),
+          },
+          'separator',
+          { label: 'Block Quote', onSelect: () => session.act(toggleQuote) },
+          { label: 'Increase Indent', onSelect: () => session.act((d) => indentRich(d, 1)) },
+          { label: 'Decrease Indent', onSelect: () => session.act((d) => indentRich(d, -1)) },
+        ]}
+        trigger={
+          <FormatButton label="Lists & Quote" onClick={() => setListOpen(!listOpen)}>
+            <KgxIcon name="list" size={14} />
+          </FormatButton>
+        }
+      />
+
+      <ActionMenu
+        open={spacingOpen}
+        onOpenChange={setSpacingOpen}
+        aria-label="Line Spacing"
+        items={SPACINGS.map((sp) => ({
+          label: `${sp.toFixed(sp === 1 || sp === 2 ? 1 : 2)}×`,
+          checked: curSpacing === sp,
+          onSelect: () => session.act((d) => setSpacing(d, sp)),
+        }))}
+        trigger={
+          <FormatButton
+            label="Line Spacing"
+            onClick={() => setSpacingOpen(!spacingOpen)}
+            width={40}
+          >
+            <Text size={11} tone="secondary" style={{ typography: { tabularNums: true } }}>
+              {`${curSpacing}×`}
+            </Text>
+          </FormatButton>
+        }
+      />
+
+      <FormatButton label="Insert Table" onClick={() => session.act(insertTable)}>
+        <KgxIcon name="table" size={14} />
+      </FormatButton>
+      <FormatButton label="Insert Horizontal Rule" onClick={() => session.act(insertRule)}>
+        <KgxIcon name="minus" size={14} />
+      </FormatButton>
+      <FormatButton
+        label="Insert Link"
+        active={marks.link !== undefined}
+        onClick={() => session.set({ dialog: { kind: 'link' } })}
+      >
+        <KgxIcon
+          name="link"
+          size={14}
+          color={colorToken(marks.link ? 'accentForeground' : 'textPrimary')}
+        />
+      </FormatButton>
+    </Box>
+  );
+}

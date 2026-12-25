@@ -1,0 +1,435 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
+import { Box, KgxIcon, Pressable, Text, WindowControls, type WindowControlsProps } from '@kgx/ui';
+import { languageLabel } from '../model/detect.js';
+import type { MarkdownView } from '../model/types.js';
+import { TEMPLATES } from '../samples.js';
+import type { EditorSession, EditorTab } from '../session.js';
+import { CLEAR } from '../surface/look.js';
+import { HEADER, MenuTool, Tool, Tools, useEditorState } from './parts.js';
+
+const space = <Box style={{ layout: { flexGrow: 1, minWidth: px(6) } }} />;
+
+function modeBadgeLabel(tab: EditorTab): string {
+  if (tab.mode === 'rich') {
+    const map: Readonly<Record<string, string>> = {
+      docx: 'DOCX',
+      doc: 'DOC',
+      odt: 'ODT',
+      rtf: 'Rich Text',
+      html: 'HTML · Rich',
+    };
+    return map[tab.format] ?? 'Rich Text';
+  }
+  const label = languageLabel(tab.language);
+  return tab.languageAuto && tab.language !== 'plaintext' ? `${label} · Auto` : label;
+}
+
+function MarkdownModeSwitch({
+  value,
+  onChange,
+}: {
+  readonly value: MarkdownView;
+  readonly onChange: (next: MarkdownView) => void;
+}) {
+  const options: readonly (readonly [MarkdownView, string])[] = [
+    ['edit', 'Edit'],
+    ['split', 'Split'],
+    ['preview', 'Preview'],
+  ];
+  return (
+    <Tools>
+      {options.map(([id, label]) => (
+        <Tool
+          key={id}
+          label={`Markdown ${label}`}
+          on={value === id}
+          width={44}
+          action={() => onChange(id)}
+        >
+          <Text
+            size={11.5}
+            weight={value === id ? 600 : 500}
+            tone={value === id ? 'primary' : 'secondary'}
+          >
+            {label}
+          </Text>
+        </Tool>
+      ))}
+    </Tools>
+  );
+}
+
+/** Unified 52px Liquid Glass header bar with document controls, title, mode badge, and tools. */
+export function EditorHeader({
+  session,
+  controls,
+}: {
+  readonly session: EditorSession;
+  readonly controls?: WindowControlsProps;
+}) {
+  const state = useEditorState(session);
+  const tab = session.activeTab();
+  const { preferences } = state;
+  const rich = tab.mode === 'rich';
+  const isMarkdown = !rich && tab.language === 'markdown';
+
+  const exportItems = [
+    { label: 'Rich Text Format (.rtf)', onSelect: () => void session.exportActive('rtf') },
+    { label: 'Word Document (.docx)', onSelect: () => void session.exportActive('docx') },
+    { label: 'OpenDocument Text (.odt)', onSelect: () => void session.exportActive('odt') },
+    { label: 'HTML Web Page (.html)', onSelect: () => void session.exportActive('html') },
+    { label: 'Markdown (.md)', onSelect: () => void session.exportActive('md') },
+    { label: 'Plain Text (.txt)', onSelect: () => void session.exportActive('txt') },
+  ];
+
+  return (
+    <Box
+      dataKind="editor-header"
+      style={{
+        layout: {
+          display: 'flex',
+          direction: 'row',
+          alignItems: 'center',
+          gap: px(8),
+          height: px(HEADER),
+          padding: insets(0, 12),
+          flexShrink: 0,
+          width: pct(100),
+        },
+        border: {
+          width: 0,
+          style: 'solid',
+          color: CLEAR,
+          sides: { bottom: { width: 1, color: colorToken('borderSubtle') } },
+        },
+      }}
+    >
+      {!preferences.showSidebar && controls && <WindowControls {...controls} />}
+
+      <Tools>
+        {!preferences.showSidebar && (
+          <Tool
+            label="Show Sidebar"
+            icon="panel-left"
+            keys="Alt+Meta+S"
+            action={() => session.prefer({ showSidebar: true })}
+          />
+        )}
+        <MenuTool
+          label="New Document"
+          icon="compose"
+          items={[
+            { label: 'New Rich Document', onSelect: () => session.newDocument('rich') },
+            { label: 'New Plain / Code File', onSelect: () => session.newDocument('plain') },
+            'separator',
+            ...TEMPLATES.map((tpl) => ({
+              label: tpl.label,
+              onSelect: () => session.newDocument(undefined, tpl.id),
+            })),
+          ]}
+        />
+        <Tool label="Open" icon="folder" keys="Meta+O" action={() => session.askToOpen()} />
+        <Tool label="Save" icon="download" keys="Meta+S" action={() => void session.saveActive()} />
+      </Tools>
+
+      {space}
+
+      {/* Centered document title + dirty dot + clickable Rich/Code mode badge */}
+      <Box
+        style={{
+          layout: {
+            display: 'flex',
+            direction: 'row',
+            alignItems: 'center',
+            gap: px(6),
+            minWidth: px(0),
+            flexShrink: 1,
+          },
+        }}
+      >
+        <Pressable
+          ariaLabel="Rename document"
+          title="Click to rename"
+          onActivate={() => session.set({ dialog: { kind: 'rename', tabId: tab.id } })}
+          style={{
+            layout: {
+              display: 'flex',
+              direction: 'row',
+              alignItems: 'center',
+              gap: px(5),
+              padding: insets(3, 7),
+              minWidth: px(0),
+            },
+            corners: corners(6, 'superellipse', 1.4),
+            material: new SolidMaterial(CLEAR),
+            states: { hover: { material: new SolidMaterial(colorToken('textPrimary', 0.06)) } },
+          }}
+        >
+          <Text size={13.5} weight={600} tone="primary" style={{ typography: { truncate: true } }}>
+            {tab.name}
+          </Text>
+          {tab.dirty && (
+            <Box
+              ariaLabel="Unsaved changes"
+              style={{
+                layout: { width: px(6), height: px(6), flexShrink: 0 },
+                corners: corners(3, 'round'),
+                material: new SolidMaterial(colorToken('accent')),
+              }}
+            />
+          )}
+        </Pressable>
+
+        <Pressable
+          ariaLabel={rich ? 'Switch to Plain or Code mode' : 'Switch to Rich Text mode'}
+          title={
+            rich
+              ? 'Rich Text — click to convert to Plain/Code (⇧⌘T)'
+              : 'Code/Plain — click to convert to Rich Text (⇧⌘T)'
+          }
+          onActivate={() => session.toggleRichPlain()}
+          style={{
+            layout: {
+              display: 'flex',
+              direction: 'row',
+              alignItems: 'center',
+              padding: insets(2, 8),
+              flexShrink: 0,
+            },
+            corners: corners(10, 'round'),
+            material: new SolidMaterial(colorToken('accent', 0.14)),
+            states: { hover: { material: new SolidMaterial(colorToken('accent', 0.24)) } },
+          }}
+        >
+          <Text size={11} weight={600} style={{ typography: { color: colorToken('accent') } }}>
+            {modeBadgeLabel(tab)}
+          </Text>
+        </Pressable>
+      </Box>
+
+      {space}
+
+      {/* Contextual mode tools */}
+      {isMarkdown && (
+        <MarkdownModeSwitch
+          value={tab.markdownView}
+          onChange={(next) => session.setMarkdownView(next)}
+        />
+      )}
+
+      {rich && (
+        <Tools>
+          <Tool
+            label={preferences.showFormatBar ? 'Hide Format Bar' : 'Show Format Bar'}
+            on={preferences.showFormatBar}
+            width={34}
+            action={() => session.prefer({ showFormatBar: !preferences.showFormatBar })}
+          >
+            <Text size={12.5} weight={600} tone="primary">
+              Aa
+            </Text>
+          </Tool>
+          <Tool
+            label={preferences.wrapToPage ? 'Wrap to Window' : 'Wrap to Page'}
+            icon="book-open"
+            on={preferences.wrapToPage}
+            keys="Meta+Shift+W"
+            action={() => session.prefer({ wrapToPage: !preferences.wrapToPage })}
+          />
+          <Tool
+            label={preferences.showRuler ? 'Hide Ruler' : 'Show Ruler'}
+            icon="sliders"
+            on={preferences.showRuler}
+            keys="Meta+R"
+            action={() => session.prefer({ showRuler: !preferences.showRuler })}
+          />
+        </Tools>
+      )}
+
+      <Tools>
+        <Tool
+          label="Find and Replace"
+          icon="search"
+          keys="Meta+F"
+          on={state.find !== null}
+          action={() => (state.find ? session.closeFind() : session.openFind(false))}
+        />
+        <MenuTool
+          label="Document Actions"
+          icon="more-horizontal"
+          items={[
+            {
+              label: rich ? 'Make Plain Text' : 'Make Rich Text',
+              shortcut: '⇧⌘T',
+              onSelect: () => session.toggleRichPlain(),
+            },
+            'separator',
+            ...(session.picksInside
+              ? [
+                  {
+                    label: 'Import from Computer…',
+                    onSelect: () => void session.openFromHost(),
+                  },
+                ]
+              : []),
+            { label: 'Save As…', shortcut: '⇧⌘S', onSelect: () => session.askToSaveAs() },
+            { label: 'Export As', submenu: exportItems },
+            ...(session.host.print
+              ? [{ label: 'Print…', shortcut: '⌘P', onSelect: () => session.printActive() }]
+              : []),
+            'separator',
+            {
+              label: 'Document Info…',
+              onSelect: () => session.set({ dialog: { kind: 'info' } }),
+            },
+            {
+              label: 'Editor Settings…',
+              shortcut: '⌘,',
+              onSelect: () => session.set({ dialog: { kind: 'settings' } }),
+            },
+          ]}
+        />
+      </Tools>
+    </Box>
+  );
+}
+
+/** Multi-document tab bar shown when more than one document is open. */
+export function TabStrip({ session }: { readonly session: EditorSession }) {
+  const { tabs, activeId } = useEditorState(session);
+  if (tabs.length <= 1) return null;
+
+  return (
+    <Box
+      role="tablist"
+      ariaLabel="Open documents"
+      dataKind="editor-tabs"
+      style={{
+        layout: {
+          display: 'flex',
+          direction: 'row',
+          alignItems: 'center',
+          gap: px(4),
+          padding: insets(4, 10),
+          width: pct(100),
+          flexShrink: 0,
+          overflowX: 'auto',
+        },
+        material: new SolidMaterial(colorToken('surfaceSecondary', 0.65)),
+        border: {
+          width: 0,
+          style: 'solid',
+          color: CLEAR,
+          sides: { bottom: { width: 1, color: colorToken('borderSubtle') } },
+        },
+      }}
+    >
+      {tabs.map((tab) => {
+        const active = tab.id === activeId;
+        return (
+          <Box
+            key={tab.id}
+            style={{
+              layout: {
+                display: 'flex',
+                direction: 'row',
+                alignItems: 'center',
+                gap: px(4),
+                padding: insets(3, 6, 3, 10),
+                flexShrink: 0,
+                maxWidth: px(200),
+              },
+              corners: corners(7, 'superellipse', 1.4),
+              material: new SolidMaterial(
+                active ? colorToken('surface') : colorToken('textPrimary', 0.04),
+              ),
+              border: {
+                width: 1,
+                style: 'solid',
+                color: active ? colorToken('border') : CLEAR,
+              },
+            }}
+          >
+            <Pressable
+              role="tab"
+              ariaSelected={active}
+              onActivate={() => session.selectTab(tab.id)}
+              style={{
+                layout: {
+                  display: 'flex',
+                  direction: 'row',
+                  alignItems: 'center',
+                  gap: px(5),
+                  minWidth: px(0),
+                  padding: insets(0),
+                },
+                material: new SolidMaterial(CLEAR),
+              }}
+            >
+              <Text
+                size={12}
+                weight={active ? 600 : 400}
+                tone={active ? 'primary' : 'secondary'}
+                style={{ typography: { truncate: true } }}
+              >
+                {tab.name}
+              </Text>
+              {tab.dirty && (
+                <Box
+                  style={{
+                    layout: { width: px(5), height: px(5), flexShrink: 0 },
+                    corners: corners(3, 'round'),
+                    material: new SolidMaterial(colorToken('accent')),
+                  }}
+                />
+              )}
+            </Pressable>
+            <Pressable
+              ariaLabel={`Close ${tab.name}`}
+              onActivate={() => session.closeTab(tab.id)}
+              style={{
+                layout: {
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: px(16),
+                  height: px(16),
+                  padding: insets(0),
+                },
+                corners: corners(8, 'round'),
+                material: new SolidMaterial(CLEAR),
+                states: { hover: { material: new SolidMaterial(colorToken('textPrimary', 0.12)) } },
+              }}
+            >
+              <KgxIcon name="close" size={11} strokeWidth={2} color={colorToken('textMuted')} />
+            </Pressable>
+          </Box>
+        );
+      })}
+      <Pressable
+        ariaLabel="New tab"
+        title="New tab"
+        onActivate={() => session.newDocument()}
+        style={{
+          layout: {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: px(24),
+            height: px(24),
+            padding: insets(0),
+            flexShrink: 0,
+          },
+          corners: corners(6, 'superellipse', 1.4),
+          material: new SolidMaterial(CLEAR),
+          states: { hover: { material: new SolidMaterial(colorToken('textPrimary', 0.08)) } },
+        }}
+      >
+        <KgxIcon name="plus" size={13} strokeWidth={2} color={colorToken('textSecondary')} />
+      </Pressable>
+    </Box>
+  );
+}

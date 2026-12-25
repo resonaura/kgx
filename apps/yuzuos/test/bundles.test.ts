@@ -50,11 +50,14 @@ describe('a built bundle', () => {
       'Calculator',
       'Calendar',
       'Clock',
+      'Editor',
       'Files',
       'Notes',
       'Photos',
       'Settings',
       'Terminal',
+      'Viewer',
+      'Weather',
     ]);
     for (const { icon, main, path } of bundles) {
       expect(await readFile(icon ?? '', 'utf8')).toMatch(/^<svg/);
@@ -218,11 +221,14 @@ describe('the system around the shell', () => {
       'Calculator',
       'Calendar',
       'Clock',
+      'Editor',
       'Files',
       'Notes',
       'Photos',
       'Settings',
       'Terminal',
+      'Viewer',
+      'Weather',
     ]);
     expect(system.ports.apps.desktopApp).toBe(appIdOf('files'));
     expect(system.ports.apps.menus?.(CLOCK)).toEqual([]);

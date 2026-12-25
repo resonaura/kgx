@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+/** What the editor has to show on the disk of the page. */
+export const WELCOME_RTF = [
+  '{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1',
+  '{\\fonttbl{\\f0\\fswiss Helvetica Neue;}{\\f1\\froman Georgia;}{\\f2\\fmodern Menlo;}}',
+  '{\\colortbl;\\red38\\green116\\blue232;\\red255\\green224\\blue138;}',
+  '\\pard\\ql {\\b\\fs48 Welcome to YuzuOS Editor}\\par',
+  '\\pard\\ql {\\fs28 Edit }{\\b\\fs28 Rich Text}{\\fs28  documents (}{\\f2\\fs26 .rtf, .docx, .doc, .odt, .html}{\\fs28 ) and }{\\cf1\\b\\fs28 source code}{\\fs28  with automatic language detection, syntax highlighting, and smart hanging-indent wrapping.}\\par',
+  '\\pard\\ql {\\fs28 • Press }{\\b\\fs28 \\u8679?\\u8984?T}{\\fs28  to convert between Rich Text and Plain/Code mode.}\\par',
+  '\\pard\\ql {\\fs28 • Open }{\\highlight2\\fs28 Guide.md}{\\fs28  for live split Markdown preview.}\\par',
+  '}',
+].join('\n');
+
+export const GUIDE_MD = [
+  '# YuzuOS Editor Guide',
+  '',
+  'A modern document & code editor built on **KazumiGX**.',
+  '',
+  '## Highlights',
+  '- [x] Rich documents: `.rtf`, `.docx`, `.doc`, `.odt`, `.html`',
+  '- [x] Automatic language detection for **250+ languages** & Markdown',
+  '- [x] Smart auto-indentation and hanging-indent soft wrapping',
+  '- [x] Theme-driven syntax & highlight colors across Light and Dark modes',
+  '',
+  '## Sample Code',
+  '```ts',
+  'export function greet(os: string): string {',
+  '  return `Hello from ${os}!`;',
+  '}',
+  '```',
+  '',
+  '| Format | Read | Write |',
+  '| --- | --- | --- |',
+  '| RTF | Yes | Yes |',
+  '| DOCX | Yes | Yes |',
+  '| DOC (OLE2) | Yes | Saves as DOCX |',
+  '| ODT | Yes | Yes |',
+].join('\n');
+
+export const SHADER_TS = [
+  'export interface GlassParams {',
+  '  readonly blurRadius: number;',
+  '  readonly refraction: number;',
+  '  readonly tintAlpha: number;',
+  '}',
+  '',
+  'export function interpolateGlass(a: GlassParams, b: GlassParams, t: number): GlassParams {',
+  '  const clamped = Math.max(0, Math.min(1, t));',
+  '  return {',
+  '    blurRadius: a.blurRadius + (b.blurRadius - a.blurRadius) * clamped,',
+  '    refraction: a.refraction + (b.refraction - a.refraction) * clamped,',
+  '    tintAlpha: a.tintAlpha + (b.tintAlpha - a.tintAlpha) * clamped,',
+  '  };',
+  '}',
+  '',
+].join('\n');
+
+export const MAIN_RS = [
+  '#[derive(Debug, Clone)]',
+  'pub struct WindowFrame {',
+  '    pub width: f32,',
+  '    pub height: f32,',
+  '}',
+  '',
+  'impl WindowFrame {',
+  '    pub fn aspect_ratio(&self) -> f32 {',
+  '        self.width / self.height.max(1.0)',
+  '    }',
+  '}',
+  '',
+  'fn main() {',
+  '    let frame = WindowFrame { width: 1280.0, height: 800.0 };',
+  '    println!("Aspect ratio: {:.2}", frame.aspect_ratio());',
+  '}',
+  '',
+].join('\n');

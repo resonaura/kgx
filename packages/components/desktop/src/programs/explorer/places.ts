@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import type { FileSidebarSection, FileTag } from '@kgx/ui';
+import type { Volume } from '../../core/ports.js';
+import type { FilesWishes } from './session.js';
+
+const EJECT = {
+  width: 24,
+  height: 24,
+  body: '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 5 5 14h14ZM5 19h14"/>',
+} as const;
+/** A disk that is not open has no path to go by. */
+export const CLOSED = 'volume:';
+
+/** The places at the side as the person wants them, with the disks and the tags there are. */
+export function sectionsOf(
+  places: readonly FileSidebarSection[],
+  { without, own }: Pick<FilesWishes, 'without' | 'own'>,
+  volumes: readonly Volume[],
+  tags: readonly FileTag[],
+  eject: (volume: Volume) => void,
+): readonly FileSidebarSection[] {
+  const disks = volumes.map((volume) => ({
+    id: volume.path ?? CLOSED + volume.id,
+    label: volume.name,
+    icon: volume.kind === 'network' ? ('globe' as const) : ('hard-drive' as const),
+    ...(volume.ejectable && volume.path !== undefined
+      ? {
+          action: {
+            label: `Eject ${volume.name}`,
+            icon: EJECT,
+            onActivate: () => eject(volume),
+          },
+        }
+      : {}),
+  }));
+  const fixed = new Set(places.flatMap(({ items }) => items.map(({ id }) => id)));
+  const kept = own
+    .filter((id) => !fixed.has(id))
+    .map((id) => ({ id, label: id.split('/').at(-1) || id, icon: 'folder' as const }));
+  const shown = places.map((section, index) => ({
+    ...section,
+    items: [
+      ...section.items.filter(({ id }) => id === '/' && !without.includes(id)),
+      ...(index === places.length - 1 ? disks : []),
+      ...section.items.filter(({ id }) => id !== '/' && !without.includes(id)),
+      ...(index === 0 ? kept : []),
+    ],
+  }));
+  return [
+    ...shown.filter(({ items }) => items.length > 0),
+    ...(tags.length > 0
+      ? [
+          {
+            title: 'Tags',
+            items: tags.map(({ name, color }) => ({ id: `tag:${name}`, label: name, color })),
+          },
+        ]
+      : []),
+  ];
+}

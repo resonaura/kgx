@@ -13,7 +13,9 @@ import { splitLinks } from '../programs/links.js';
 import { FIRST_PAGE, type SettingsPage } from '../programs/settings.js';
 import { Desktop, type ScreenLayout } from '../view/desktop.js';
 import { bindKeyboard, PAGE_KEYS } from './keyboard.js';
-import { filesMenus } from '../programs/explorer/index.js';
+import { editorMenus, EditorSession, type EditorDisk } from '../programs/editor/index.js';
+import { filesMenus, FilesSession } from '../programs/explorer/index.js';
+import { mediaKindOf } from '../programs/media/types.js';
 import {
   firstNotes,
   followNotes,
@@ -21,6 +23,8 @@ import {
   notesMenus,
   openNotes,
 } from '../programs/notes/index.js';
+import { viewerMenus, ViewerSession } from '../programs/viewer/index.js';
+import { openWeather } from '../programs/weather/index.js';
 import { terminalMenus, TerminalSession } from '../programs/terminal/index.js';
 import type { SessionEnd, StorePort } from '../core/ports.js';
 import {
@@ -31,7 +35,8 @@ import {
   openCalendar,
 } from '../programs/calendar/index.js';
 import { watchAlarms } from '../programs/calendar/library/alarms.js';
-import { createPageCalendar, createPageHost } from './page.js';
+import { createMockFiles, createMockMediaBridge } from './disk.js';
+import { createPageCalendar, createPageEditorHost, createPageHost } from './page.js';
 import { createPageTerminal } from './shell/index.js';
 import { createPrograms, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
@@ -40,6 +45,8 @@ import { createMemoryStore, createMockSystem, type MockSystem } from './system.j
 export interface MockParts {
   readonly notes: NotesSession;
   readonly calendar: CalendarSession;
+  readonly editor: EditorSession;
+  readonly viewer: ViewerSession;
   readonly system: MockSystem;
 }
 
@@ -55,6 +62,12 @@ export interface MockDesktopProps {
   readonly notes?: StorePort;
   /** Keeps the events in the same way. */
   readonly calendar?: StorePort;
+  /** Keeps how the person wants the editor. */
+  readonly editor?: StorePort;
+  /** Keeps the places of the weather. */
+  readonly weather?: StorePort;
+  /** Where the editor opens documents and saves them; it has only the page where it is left out. */
+  readonly editorDisk?: EditorDisk;
   /** What the file manager shows; a disk in memory where it is left out. */
   readonly files?: ProgramFiles;
   /** The terminal; one whose shell knows no disk where it is left out. */
@@ -67,13 +80,25 @@ export interface MockDesktopProps {
   readonly secret?: Secret;
   /** The person ends the session, which here does nothing by itself. */
   readonly onEnd?: (how: SessionEnd) => void;
-  readonly onReady?: (shell: DesktopShell, system: MockSystem, notes: NotesSession) => void;
+  readonly onReady?: (shell: DesktopShell, system: MockSystem, parts: MockParts) => void;
 }
 
 const FIRST: Partial<Wishes> = {
   keys: PAGE_KEYS,
   dock: {
-    apps: ['files', 'notes', 'calendar', 'photos', 'clock', 'calculator', 'terminal', 'settings'],
+    apps: [
+      'files',
+      'notes',
+      'calendar',
+      'weather',
+      'photos',
+      'viewer',
+      'editor',
+      'clock',
+      'calculator',
+      'terminal',
+      'settings',
+    ],
     tile: 48,
     magnification: 1.5,
     autoHide: false,
@@ -89,7 +114,10 @@ export function MockDesktop({
   store,
   notes,
   calendar,
-  files,
+  editor,
+  weather,
+  editorDisk,
+  files: given,
   terminal,
   keyboard,
   search,
@@ -107,16 +135,36 @@ export function MockDesktop({
         createPageCalendar(),
       ),
   );
+  const [texts] = React.useState(
+    () => new EditorSession(createPageEditorHost(editorDisk), editor ?? createMemoryStore()),
+  );
+  const [sky] = React.useState(() => openWeather(weather ?? createMemoryStore()));
+  const opened = React.useRef<(app: string, path?: string) => void>(() => undefined);
+  const [files] = React.useState<ProgramFiles>(
+    () =>
+      given ?? {
+        disk: createMockFiles({
+          app: (app) => opened.current(app),
+          file: (path) => opened.current(mediaKindOf(path) === 'text' ? 'editor' : 'viewer', path),
+        }),
+        media: createMockMediaBridge(),
+        session: new FilesSession(),
+      },
+  );
+  const [pictures] = React.useState(
+    () => new ViewerSession(files.media ?? createMockMediaBridge()),
+  );
   const [shells] = React.useState(() => terminal ?? new TerminalSession(createPageTerminal()));
   const [page] = React.useState(() => createValue(FIRST_PAGE));
+  const [parts] = React.useState(() => ({
+    notes: session,
+    calendar: events,
+    editor: texts,
+    viewer: pictures,
+  }));
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
-      content: createPrograms(
-        { notes: session, calendar: events, page, secret },
-        pages,
-        files,
-        shells,
-      ),
+      content: createPrograms({ ...parts, weather: sky, page, secret }, pages, files, shells),
       menus: (app) => {
         if (app === 'terminal') {
           return terminalMenus(shells, {
@@ -125,13 +173,17 @@ export function MockDesktop({
         }
         if (app === 'notes') return notesMenus(session);
         if (app === 'calendar') return calendarMenus(events);
-        return app === 'files' && files?.session
+        if (app === 'editor') return editorMenus(texts);
+        if (app === 'viewer') return viewerMenus(pictures);
+        return app === 'files' && files.session
           ? filesMenus(files.session, files.places ?? [], () => made.ports.apps.launch('files'))
           : undefined;
       },
       startMs,
       onOpen: (app, what) => {
-        const { links } = splitLinks(what);
+        const { links, files: paths } = splitLinks(what);
+        if (app === 'editor') for (const path of paths) void texts.openPath(path);
+        if (app === 'viewer' && paths[0] !== undefined) void pictures.openById(paths[0]);
         if (app === 'notes') followNotes(session, links);
         if (app === 'calendar') followCalendar(events, links);
         const asked = links.findLast(({ kind }) => kind === 'page');
@@ -139,8 +191,7 @@ export function MockDesktop({
       },
       ...(search
         ? {
-            search: (shell: DesktopShell) =>
-              search(shell, { notes: session, calendar: events, system: made }),
+            search: (shell: DesktopShell) => search(shell, { ...parts, system: made }),
           }
         : {}),
       ...(store ? { store } : {}),
@@ -155,10 +206,11 @@ export function MockDesktop({
       shell.current?.save();
       void session.end();
       void events.end();
+      texts.keep();
     };
     window.addEventListener('pagehide', end);
     return () => window.removeEventListener('pagehide', end);
-  }, [session, events]);
+  }, [session, events, texts]);
   React.useEffect(
     () =>
       watchAlarms({
@@ -190,9 +242,15 @@ export function MockDesktop({
     (next: DesktopShell) => {
       shell.current = next;
       setLook(settingsOf(next));
-      ready.current?.(next, system, session);
+      opened.current = (app, path) => {
+        next.open(app);
+        if (path === undefined) return;
+        if (app === 'editor') void texts.openPath(path);
+        else void pictures.openById(path);
+      };
+      ready.current?.(next, system, { ...parts, system });
     },
-    [system, session],
+    [system, parts, texts, pictures],
   );
   return (
     <Box boxRef={root} style={{ layout: { position: 'absolute', inset: insets(0) } }}>

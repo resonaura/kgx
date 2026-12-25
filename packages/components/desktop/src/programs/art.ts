@@ -9,6 +9,8 @@ import {
   type IconPaint,
   type LayeredIcon,
 } from '@kgx/icons';
+import { editor } from './editor/icon.js';
+import { viewer } from './viewer/icon.js';
 
 /** Icons of our own for the programs of the shell, in layers: every theme comes from these. */
 
@@ -341,10 +343,45 @@ const terminal: LayeredIcon = {
   ],
 };
 
+/** Original KazumiGX Weather icon: deep cerulean sky, radiant golden sun, and frosted cumulus cloud. */
+const weather: LayeredIcon = {
+  ground: { light: ['#185be0', '#63c5ff'], dark: ['#0a1d47', '#1e4e94'] },
+  groups: [
+    {
+      shadow: { kind: 'chromatic', opacity: 0.85 },
+      layers: [
+        {
+          // Radiant warm sun orb glowing behind the upper-right shoulder of the cloud.
+          path: circlePath(658, 378, 152),
+          light: ['#ffef66', '#ff960a'],
+          dark: ['#ffe454', '#f58c08'],
+          tintable: [0.36, 0.2],
+        },
+      ],
+    },
+    {
+      shadow: { kind: 'neutral', opacity: 0.34 },
+      translucency: 0.14,
+      layers: [
+        {
+          // Exact tangent-joined 3-puff cumulus cloud with luminous frosted-glass rim and depth.
+          path: 'M318 748A140 140 0 1 1 323.7 468.1A178 178 0 0 1 663.2 464.8A142 142 0 1 1 678 748H318Z',
+          light: ['#ffffff', '#e3effc'],
+          dark: ['#f4f8fe', '#bfd2e8'],
+          tintable: [1, 0.88],
+        },
+      ],
+    },
+  ],
+};
+
 export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   launchpad,
   files,
+  editor,
   notes,
+  viewer,
+  weather,
   calendar,
   calculator,
   clock,

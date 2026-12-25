@@ -2,6 +2,13 @@
 
 import type { StorePort } from '../core/ports.js';
 import type { CalendarHost } from '../programs/calendar/index.js';
+import {
+  EDITOR_ACCEPT,
+  type EditorDisk,
+  type EditorHost,
+  type OpenedDocumentFile,
+} from '../programs/editor/index.js';
+import type { ImportedFile } from '../programs/media/types.js';
 import { dataBytes, textData, type NotesHost, type OpenedFile } from '../programs/notes/index.js';
 
 const read = (file: File): Promise<OpenedFile> =>
@@ -86,6 +93,86 @@ export const createPageCalendar = (): CalendarHost => ({
   save: (name, text) => save(name, textData(text, 'text/calendar')),
   openLink,
 });
+
+const readBytes = (file: File): Promise<OpenedDocumentFile> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener('error', () => reject(reader.error ?? new Error(file.name)));
+    reader.addEventListener('load', () => {
+      const buf =
+        reader.result instanceof ArrayBuffer ? new Uint8Array(reader.result) : new Uint8Array(0);
+      resolve({
+        name: file.name,
+        mime: file.type || 'application/octet-stream',
+        bytes: buf,
+      });
+    });
+    reader.readAsArrayBuffer(file);
+  });
+
+function chooseDocuments(): Promise<readonly OpenedDocumentFile[]> {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = EDITOR_ACCEPT;
+    input.addEventListener('cancel', () => resolve([]));
+    input.addEventListener('change', () => {
+      Promise.all([...(input.files ?? [])].map(readBytes)).then(resolve, reject);
+    });
+    input.click();
+  });
+}
+
+async function saveBytes(name: string, bytes: Uint8Array, mime: string): Promise<void> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const url = URL.createObjectURL(new Blob([copy], { type: mime }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Browser host adapter for YuzuOS Editor (open/save binary documents, clipboard, print, optional disk). */
+export const createPageEditorHost = (disk?: EditorDisk): EditorHost => ({
+  open: chooseDocuments,
+  save: async (name, bytes, mime) => {
+    await saveBytes(name, bytes, mime);
+    return {};
+  },
+  copy: (text) => {
+    navigator.clipboard?.writeText(text).catch((error: unknown) => {
+      console.warn('The browser did not take the copied text.', error);
+    });
+  },
+  openLink: (url) => void window.open(url, '_blank', 'noopener,noreferrer'),
+  print,
+  ...(disk ? { disk } : {}),
+});
+
+/** Browser file picker for images, videos, PDFs, and text documents in Viewer. */
+export function chooseMediaFiles(): Promise<readonly ImportedFile[]> {
+  if (typeof document === 'undefined') return Promise.resolve([]);
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = 'image/*,video/*,.pdf,.txt,.md,.json';
+    input.addEventListener('cancel', () => resolve([]));
+    input.addEventListener('change', () => {
+      Promise.all([...(input.files ?? [])].map(readBytes)).then(
+        (files) => resolve(files.map(({ name, bytes }) => ({ name, bytes }))),
+        reject,
+      );
+    });
+    input.click();
+  });
+}
+
+/** Downloads binary bytes from the browser (used by Viewer Export). */
+export const saveMediaBytes = saveBytes;
 
 /** A text in the storage of the page. */
 export const createPageStore = (key: string): StorePort => ({

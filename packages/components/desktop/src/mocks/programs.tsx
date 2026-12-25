@@ -10,15 +10,18 @@ import { CalendarApp, CalendarSession } from '../programs/calendar/index.js';
 import { FilesSession } from '../programs/explorer/index.js';
 import type { Secret } from '../programs/host.js';
 import { FilesApp, type DragOut } from '../programs/files.js';
+import { EditorApp, type EditorSession } from '../programs/editor/index.js';
 import type { ProgramWindow } from '../programs/host.js';
+import type { MediaBridge } from '../programs/media/types.js';
 import { TerminalApp, TerminalSession, TerminalWindow } from '../programs/terminal/index.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
 import { NotesApp, NotesSession } from '../programs/notes/index.js';
 import { Calculator, Clock, NO_SUM, Photos, type Sum } from '../programs/small.js';
+import { ViewerApp, type ViewerSession } from '../programs/viewer/index.js';
+import { WeatherApp, type WeatherSession } from '../programs/weather/index.js';
 import { useLiveWindow, useShell } from '../view/context.js';
 import { useWindowControls } from '../view/controls.js';
 import { Extra } from './extras.js';
-import { createMockFiles } from './disk.js';
 import { createPageTerminal } from './shell/index.js';
 import type { MockSystem } from './system.js';
 
@@ -87,6 +90,18 @@ function Notes({ session, ...props }: Props & { readonly session: NotesSession }
   return <NotesApp window={useProgramWindow(props)} session={session} />;
 }
 
+function Editor({ session, ...props }: Props & { readonly session: EditorSession }) {
+  return <EditorApp window={useProgramWindow(props)} session={session} />;
+}
+
+function Viewer({ session, ...props }: Props & { readonly session: ViewerSession }) {
+  return <ViewerApp window={useProgramWindow(props)} session={session} />;
+}
+
+function Weather({ session, ...props }: Props & { readonly session: WeatherSession }) {
+  return <WeatherApp window={useProgramWindow(props)} session={session} />;
+}
+
 function Calendar({ session, ...props }: Props & { readonly session: CalendarSession }) {
   return <CalendarApp window={useProgramWindow(props)} session={session} />;
 }
@@ -139,6 +154,8 @@ function Terminal({ tabs, ...props }: Props & { readonly tabs: TerminalWindow })
 /** A disk for the file manager, with the places at its side. */
 export interface ProgramFiles {
   readonly disk: FileSystemAdapter;
+  /** What is in the files, for their small pictures and for the viewer. */
+  readonly media?: MediaBridge;
   readonly places?: readonly FileSidebarSection[];
   /** The place it opens at. */
   readonly first?: string;
@@ -156,17 +173,23 @@ export function createPrograms(
   {
     notes,
     calendar,
+    editor,
+    viewer,
+    weather,
     page,
     secret,
   }: {
     readonly notes: NotesSession;
     readonly calendar: CalendarSession;
+    readonly editor: EditorSession;
+    readonly viewer: ViewerSession;
+    readonly weather: WeatherSession;
     /** The page of the settings. */
     readonly page?: Value<string>;
     readonly secret?: Secret | undefined;
   },
-  more?: readonly SettingsPage[],
-  files: ProgramFiles = { disk: createMockFiles(), session: new FilesSession() },
+  more: readonly SettingsPage[] | undefined,
+  files: ProgramFiles,
   terminal: TerminalSession = new TerminalSession(createPageTerminal()),
 ): (id: number, app: string, system: MockSystem) => React.ReactNode {
   const sums = new Map<number, Value<Sum>>();
@@ -193,6 +216,12 @@ export function createPrograms(
         return <Files id={id} files={files} system={system} terminal={terminal} />;
       case 'notes':
         return <Notes id={id} system={system} session={notes} />;
+      case 'editor':
+        return <Editor id={id} system={system} session={editor} />;
+      case 'viewer':
+        return <Viewer id={id} system={system} session={viewer} />;
+      case 'weather':
+        return <Weather id={id} system={system} session={weather} />;
       case 'photos':
         return <Photos />;
       case 'clock':
