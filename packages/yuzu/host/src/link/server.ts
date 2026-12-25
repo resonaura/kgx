@@ -30,6 +30,8 @@ export interface LinkOptions {
   readonly desktop: {
     readonly state: () => Plain;
     readonly change: (change: Plain) => void;
+    /** Keeps a secret that no program can read back. */
+    readonly keepKey: (key: string | null) => Promise<void>;
     readonly subscribe: (listener: () => void) => () => void;
   };
   readonly may: (app: string, permission: LinkPermission) => boolean;
@@ -46,6 +48,8 @@ export interface Link {
   /** Asks a program that runs for a window. False where none is connected. */
   readonly open: (app: string, files: readonly string[]) => boolean;
   readonly quit: (app: string) => boolean;
+  /** Asks a program that runs what it finds. Null where it does not run or says nothing in time. */
+  readonly search: (app: string, query: string, signal: AbortSignal) => Promise<Plain>;
   readonly close: () => Promise<void>;
 }
 
@@ -54,6 +58,7 @@ const HELLO_MS = 5000;
 /** A program that does not read what it is sent does not fill the memory of the shell. */
 const MOST_WAITING = 8 * 1024 * 1024;
 const MOST_TOPICS = 256;
+const SEARCH_MS = 3000;
 
 const text = (value: Plain | undefined): string => {
   if (typeof value !== 'string') throw new TypeError('A text is missing.');
@@ -70,6 +75,8 @@ class Client {
   private services: ShellServices | undefined;
   private readonly stops: (() => void)[] = [];
   private readonly topics = new Map<string, () => void>();
+  private readonly asked = new Map<number, (found: Plain) => void>();
+  private count = 0;
   private readonly timer: ReturnType<typeof setTimeout>;
 
   constructor(
@@ -95,8 +102,28 @@ class Client {
     this.send({ type: 'event', name, data });
   }
 
+  search(query: string, signal: AbortSignal): Promise<Plain> {
+    this.count += 1;
+    const number = this.count;
+    return new Promise((resolve) => {
+      const done = (found: Plain): void => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', nothing);
+        this.asked.delete(number);
+        resolve(found);
+      };
+      const nothing = (): void => done(null);
+      const timer = setTimeout(nothing, SEARCH_MS);
+      this.asked.set(number, done);
+      signal.addEventListener('abort', nothing);
+      if (signal.aborted) nothing();
+      else this.event('search', [number, query]);
+    });
+  }
+
   end(): void {
     clearTimeout(this.timer);
+    for (const done of this.asked.values()) done(null);
     for (const stop of [...this.stops, ...this.topics.values()]) stop();
     this.stops.length = 0;
     this.topics.clear();
@@ -196,6 +223,12 @@ class Client {
       case 'desktop.change':
         this.need('desktop');
         return this.options.desktop.change(first ?? null);
+      case 'search.found':
+        // One that comes too late is not waited for any more.
+        return void (typeof first === 'number' && this.asked.get(first)?.(second ?? null));
+      case 'desktop.key':
+        this.need('desktop');
+        return this.options.desktop.keepKey(first === null ? null : text(first));
     }
   }
 
@@ -277,6 +310,7 @@ export async function openLink(options: LinkOptions): Promise<Link> {
       client?.event('open', files);
       return client !== undefined;
     },
+    search: async (app, query, signal) => (await of(app)?.search(query, signal)) ?? null,
     quit: (app) => {
       const all = [...clients].filter((client) => client.app === app);
       for (const client of all) client.event('quit');

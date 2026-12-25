@@ -43,6 +43,8 @@ export interface Manifest {
   readonly categories: readonly string[];
   /** The kinds of files it opens. */
   readonly opens: readonly string[];
+  /** Words that give the rest of a query in the search of the shell to this program. */
+  readonly search: readonly string[];
   readonly permissions: readonly Permission[];
   /** One process for all of its windows, asked anew when it is opened again. */
   readonly single: boolean;
@@ -56,6 +58,7 @@ export class ManifestError extends Error {
 /** `org.example.Editor`: two words at least, and nothing that means something in a path. */
 const ID = /^[A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_-]*)+$/;
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const WORD = /^[\p{Ll}\p{Lo}\p{N}]{2,20}$/u;
 const KIND = /^(?:\*|[a-z]+)\/(?:\*|[a-z0-9][a-z0-9.+-]*)$/;
 /** A manifest of more letters than this was not written by a person. */
 const LONGEST = 64 * 1024;
@@ -162,6 +165,7 @@ export function parseManifest(source: string): Manifest {
     keywords: texts(fields, 'keywords'),
     categories: texts(fields, 'categories'),
     opens: texts(fields, 'opens').map((kind) => matching(KIND, 'opens', kind)),
+    search: texts(fields, 'search').map((word) => matching(WORD, 'search', word)),
     permissions: [...new Set(texts(fields, 'permissions').map(permissionOf))],
     single,
     window: sizeOf(window),

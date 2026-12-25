@@ -43,6 +43,8 @@ export interface NotesData {
   readonly save: (change: NotesChange) => void;
   /** The best first. Deleted notes are not found, and of locked ones only the title is known. */
   readonly search: (query: string, most?: number) => readonly NotesHit[];
+  /** What a note says; null of one that is locked, deleted or gone. */
+  readonly text: (id: string) => string | null;
   readonly close: () => void;
 }
 
@@ -216,6 +218,12 @@ export function openNotesData({ file, before, readOnly = false }: NotesDataOptio
         edited: Number(row.edited),
         locked: row.locked === 1,
       })),
+    text: (id) => {
+      const row = raw
+        .prepare('SELECT plain FROM notes WHERE id = ? AND deleted IS NULL AND sealed IS NULL')
+        .get(id);
+      return typeof row?.plain === 'string' ? row.plain : null;
+    },
     close: database.close,
   };
 }

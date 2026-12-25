@@ -165,7 +165,12 @@ async function session(name: string) {
     runtime: root,
     report,
     may: () => true,
-    desktop: { state: () => ({}), change: vi.fn(), subscribe: () => () => undefined },
+    desktop: {
+      state: () => ({}),
+      change: vi.fn(),
+      keepKey: vi.fn(),
+      subscribe: () => () => undefined,
+    },
   });
   ends.push(link.close);
   const apps = createApps({
@@ -200,6 +205,7 @@ describe('the system around the shell', () => {
       env: { HOME: folder, XDG_RUNTIME_DIR: runtime, XDG_DATA_DIRS: '/nowhere' },
       bundles: join(folder, 'My "Programs" 100%'),
       leave: vi.fn(),
+      copy: vi.fn(),
       report,
     });
     ends.push(system.stop);
@@ -228,7 +234,12 @@ describe('the system around the shell', () => {
         runtime,
         report,
         may: () => false,
-        desktop: { state: () => null, change: vi.fn(), subscribe: () => () => undefined },
+        desktop: {
+          state: () => null,
+          change: vi.fn(),
+          keepKey: vi.fn(),
+          subscribe: () => () => undefined,
+        },
       }),
     ).rejects.toThrow('Another shell');
   }, 30_000);

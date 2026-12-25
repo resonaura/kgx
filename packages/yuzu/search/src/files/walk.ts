@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { matchName, plainText } from '@kgx/shell';
+import { matchName, plainText } from '@kgx/shell/match';
 import type { FoundFile } from '../host.js';
+import { excerptAt, isText } from './text.js';
 import { wordsIn } from '../words.js';
 
 export interface WalkEntry {
@@ -22,20 +23,6 @@ export interface WalkDisk {
 
 const MOST_FOLDERS = 2000;
 const LARGEST_TEXT = 262_144;
-export const TEXT =
-  /\.(txt|md|markdown|csv|tsv|json|ya?ml|toml|ini|conf|log|html?|css|s[ac]ss|[cm]?[jt]sx?|py|rs|go|c|h|cpp|java|kt|swift|sh|ics|tex|srt)$/i;
-
-/** The words around the first of `words`, on one line. */
-export function excerptAt(text: string, words: readonly string[]): string {
-  const plain = plainText(text);
-  const at = Math.min(...words.map((word) => plain.indexOf(word)).filter((place) => place >= 0));
-  const from = Number.isFinite(at) ? Math.max(0, at - 40) : 0;
-  return text
-    .slice(from, from + 160)
-    .replaceAll(/\s+/g, ' ')
-    .trim();
-}
-
 /** Looks through folders: names, tags, and what is in texts. Hidden things are left out. */
 export async function walk(
   disk: WalkDisk,
@@ -61,8 +48,7 @@ export async function walk(
         found.push({ file: entry, score });
         continue;
       }
-      if (kind !== 'file' || words.length === 0 || size > LARGEST_TEXT || !TEXT.test(name))
-        continue;
+      if (kind !== 'file' || words.length === 0 || size > LARGEST_TEXT || !isText(name)) continue;
       const text = await disk.readText(path).catch(() => '');
       if (signal.aborted) return [];
       const plain = plainText(text);

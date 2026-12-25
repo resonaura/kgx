@@ -20,6 +20,11 @@
       "types": "./src/worker.ts",
       "development": "./src/worker.ts",
       "default": "./dist/worker.js"
+    },
+    "./serve": {
+      "types": "./src/line/serve.ts",
+      "development": "./src/line/serve.ts",
+      "default": "./dist/line/serve.js"
     }
   },
   "files": [
@@ -53,6 +58,10 @@
       "./worker": {
         "types": "./dist/worker.d.ts",
         "default": "./dist/worker.js"
+      },
+      "./serve": {
+        "types": "./dist/line/serve.d.ts",
+        "default": "./dist/line/serve.js"
       }
     }
   }

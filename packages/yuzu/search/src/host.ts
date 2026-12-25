@@ -52,12 +52,24 @@ export interface SearchHost {
   readonly pathOf?: (app: string) => string | undefined;
   readonly timers?: Timers;
   /** What one of each currency costs, with one of them as 1. It asks the network. */
-  readonly rates?: (signal: AbortSignal) => Promise<Rates>;
+  readonly rates?: ((signal: AbortSignal) => Promise<Rates>) | undefined;
+  /** Nothing while it is switched off. */
+  readonly assistant?: () => AssistantSetup | undefined;
   readonly now?: () => number;
   readonly zone?: string;
+}
+
+/** What the person has set up to answer questions. */
+export interface AssistantSetup {
+  readonly address: string;
+  readonly model: string;
+  readonly key: () => Promise<string | null>;
+  /** The person lets notes go to this very address. */
+  readonly notes: boolean;
 }
 
 export interface Rates {
   readonly at: number;
   readonly of: Readonly<Record<string, number>>;
+  readonly source?: string;
 }

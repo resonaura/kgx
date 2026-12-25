@@ -20,6 +20,3 @@ export interface Place {
   /** For programs that only look. */
   readonly readOnly?: boolean;
 }
-export type Job =
-  | (Place & { readonly kind: 'notes'; readonly before?: string })
-  | (Place & { readonly kind: 'calendar' });

@@ -24,7 +24,7 @@ const PLACES: readonly (readonly [title: string, page: string, ...words: string[
   ['Window Tiling', 'Windows', 'tile gaps snap'],
   ['Notifications', 'Notifications', 'banners уведомления сповіщення'],
   ['Focus', 'Notifications', 'quiet do not disturb'],
-  ['Search', 'Search', 'currency assistant поиск пошук'],
+  ['Search', 'Search', 'currency assistant поиск пошук ассистент асистент валюта курс'],
 ];
 
 export const settings = (shell: DesktopShell, { open, appOf }: SearchHost): SearchProvider => ({

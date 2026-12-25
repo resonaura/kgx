@@ -14,7 +14,7 @@ export {
 export { PROGRAMS, type Program } from './catalogue.js';
 export { FilesApp } from './files.js';
 export { filesMenus, FilesSession, type FilesWishes } from './explorer/index.js';
-export type { ProgramWindow, SettingsHost } from './host.js';
+export type { ProgramWindow, Secret, SettingsHost } from './host.js';
 export { LayeredIcons } from './icons.js';
 export {
   dataBytes,

@@ -10,6 +10,11 @@
       "types": "./src/index.ts",
       "development": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./match": {
+      "types": "./src/match.ts",
+      "development": "./src/match.ts",
+      "default": "./dist/match.js"
     }
   },
   "files": [
@@ -48,6 +53,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./match": {
+        "types": "./dist/match.d.ts",
+        "default": "./dist/match.js"
       }
     }
   }

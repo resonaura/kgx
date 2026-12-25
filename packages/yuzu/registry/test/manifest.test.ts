@@ -93,6 +93,7 @@ describe('a manifest', () => {
     ['main', 'main = "/bin/sh"'],
     ['icon', 'icon = "a\\\\b"'],
     ['opens', 'opens = ["text"]'],
+    ['search', 'search = ["Two words"]'],
     ['permissions', 'permissions = ["everything"]'],
     ['single', 'single = "yes"'],
     ['host', 'host = 99'],

@@ -20,7 +20,17 @@ import type { Compositor } from '@kgx/spaces';
 import { Hub, LocalFiles, openLink } from '@kgx/yuzu-host/node';
 import { appInfoOf } from '@kgx/yuzu-registry';
 import { dataFolders, type Env } from '@kgx/yuzu-registry/node';
-import { cacheFolder, calendarFile, programsFile, stateFile } from './apps/folders.js';
+import { bundles } from '@kgx/yuzu-search';
+import {
+  cacheFolder,
+  calendarFile,
+  notesFile,
+  programsFile,
+  searchFile,
+  stateFile,
+  userPlaces,
+} from './apps/folders.js';
+import { openAssociations } from './apps/mime.js';
 import { ownerOf, createApps } from './apps/port.js';
 import { openPrograms } from './apps/programs.js';
 import { IconThemes } from './apps/theme.js';
@@ -30,10 +40,13 @@ import { activate } from './services/activation.js';
 import { openAlarms } from './services/alarms.js';
 import { openBluetooth } from './services/bluetooth.js';
 import { Service, systemBus } from './services/bus.js';
+import { openLink as openPage } from './services/links.js';
 import { openWifi } from './services/network.js';
 import { openNotices } from './services/notices.js';
 import { openBattery } from './services/power.js';
 import { sharePrograms } from './services/programs.js';
+import { openSearch } from './services/search.js';
+import { openSecret } from './services/secret.js';
 import { openDisplay, openSession } from './services/session.js';
 import { followSettings, isChange, shareSettings } from './services/settings.js';
 import { openSound } from './services/sound.js';
@@ -46,6 +59,8 @@ export interface SystemOptions {
   /** Where the bundles of the system are. */
   readonly bundles?: string;
   readonly leave: () => void;
+  /** Puts a text into the clipboard. */
+  readonly copy: (text: string) => void;
   readonly report: (message: string) => void;
 }
 
@@ -98,6 +113,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const files = new LocalFiles({
     home: env.HOME ?? homedir(),
     ...(data === undefined ? {} : { data }),
+    places: await userPlaces(env, env.HOME ?? homedir()),
     report,
   });
   const registry = await openPrograms({
@@ -121,6 +137,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const settings = createValue<SettingsPort | null>(null);
   const asks = (app: string): readonly string[] =>
     registry.state().programs.find(({ id }) => id === app)?.manifest?.permissions ?? [];
+  const secret = openSecret();
   const link = await attempt('The socket of the programs', () =>
     openLink({
       hub,
@@ -133,6 +150,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         change: (change) => {
           if (isChange(change)) settings.state()?.change(change);
         },
+        keepKey: secret.set,
         subscribe: (listener) => followSettings(settings, listener),
       },
     }),
@@ -199,8 +217,57 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   if (notices) stops.push(notices.stop);
   const notifications = notices?.port;
 
+  const kept = (name: string) => openStore(searchFile(env, name), report);
+  const search = openSearch({
+    fs: files,
+    opening: openAssociations({
+      env,
+      apps: () => registry.state().programs.map(appInfoOf),
+      launch: async (id, opened) => apps.open(id, opened),
+    }),
+    open: apps.open,
+    appOf: appIdOf,
+    pathOf: (id) => registry.state().programs.find((program) => program.id === id)?.path,
+    copy: options.copy,
+    openLink: (url) => openPage(url, report),
+    ring: ({ title }) =>
+      notices?.tell({
+        appId: appIdOf('clock'),
+        appName: 'Clock',
+        title,
+        body: 'The time is up.',
+        open: () => apps.launch(appIdOf('clock')),
+      }),
+    secret,
+    files: {
+      notes: notesFile(env),
+      calendar: calendarFile(env),
+      index: `${cacheFolder(env)}/files.db`,
+    },
+    stores: {
+      habits: kept('habits.json'),
+      timers: kept('timers.json'),
+      rates: kept('rates.json'),
+    },
+    more: [
+      bundles({
+        programs: () =>
+          registry
+            .state()
+            .programs.flatMap(({ id, name, manifest }) =>
+              manifest && manifest.search.length > 0 ? [{ id, name, words: manifest.search }] : [],
+            ),
+        ask: async (app, query, signal) => (await link?.search(app, query, signal)) ?? null,
+        open: apps.open,
+      }),
+    ],
+    report,
+  });
+  stops.push(() => void search.stop().catch((error: unknown) => report(String(error))));
+
   return {
     begin: (shell) => {
+      search.begin(shell);
       const port = settingsOf(shell);
       settings.set(() => port);
       apps.keepDesktop();
@@ -221,6 +288,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     },
     ports: {
       apps,
+      search: search.port,
       windows: {
         ...compositor,
         content: (window) => {

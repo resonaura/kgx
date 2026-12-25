@@ -93,7 +93,9 @@ describe('the library', () => {
     const { host } = hostOf({ notes: () => Promise.resolve([note]), noteText });
     const [found] = await ask(notes(host), 'safe');
     const { preview } = found ?? {};
-    const shown = typeof preview === 'function' && (await preview(new AbortController().signal));
+    const shown =
+      typeof preview === 'function' &&
+      (await preview(new AbortController().signal, () => undefined));
     expect(JSON.stringify([found, shown])).not.toContain('secret');
     expect(noteText).not.toHaveBeenCalled();
     expect(found?.actions).toHaveLength(1);

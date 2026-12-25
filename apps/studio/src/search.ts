@@ -3,11 +3,12 @@
 import { openTimers, type DesktopShell, type SearchPort, type StorePort } from '@kgx/desktop';
 import { ALL, excerptOf, notesIn, searchNotes, titleOf, writePlain } from '@kgx/desktop/data';
 import type { MockParts } from '@kgx/desktop/mocks';
-import type { FilesSession } from '@kgx/desktop/programs';
+import type { FilesSession, Secret } from '@kgx/desktop/programs';
 import type { FsService } from '@kgx/yuzu-host';
 import {
   createSearch,
   openHabits,
+  openRates,
   ownProviders,
   walk,
   type FoundNote,
@@ -23,12 +24,15 @@ export interface PageSearch {
   readonly openFile: (path: string) => Promise<unknown>;
   readonly habits: StorePort;
   readonly timers: StorePort;
+  readonly rates: StorePort;
+  readonly secret: Secret;
 }
 
 /** Everything of the page: its notes, its events and the disk that is kept in the browser. */
 export const pageSearch =
-  ({ fs, files, copy, openLink, openFile, habits, timers }: PageSearch) =>
+  ({ fs, files, copy, openLink, openFile, habits, timers, rates, secret }: PageSearch) =>
   (shell: DesktopShell, { notes, calendar, system }: MockParts): SearchPort => {
+    const ratesOf = openRates({ store: rates });
     const host: SearchHost = {
       copy,
       openLink,
@@ -71,6 +75,14 @@ export const pageSearch =
         trash: async (path) => void (await fs.trash(path)),
         preview: async ({ path, kind, size = 0 }) =>
           kind === 'file' && size < 262_144 ? { text: await fs.readText(path) } : {},
+      },
+      get rates() {
+        return shell.state().wishes.search.rates ? ratesOf : undefined;
+      },
+      assistant: () => {
+        const { address, model, notesTo } = shell.state().wishes.search;
+        if (address === '') return undefined;
+        return { address, model, key: secret.get, notes: notesTo === address };
       },
       emptyTrash: () => fs.emptyTrash(),
       timers: openTimers(timers, ({ title }) => {

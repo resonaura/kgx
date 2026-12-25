@@ -76,7 +76,13 @@ const failed = compositor.subscribe(() => {
 try {
   // For the menus of the shell, and of the programs that it starts.
   process.env.KGX_KEY_STYLE ||= await keyboardOf(process.env);
-  system = await openSystem({ compositor, env: process.env, leave, report });
+  system = await openSystem({
+    compositor,
+    env: process.env,
+    leave,
+    copy: (text) => window.renderer.writeToClipboard(text),
+    report,
+  });
   const { begin } = system;
   const onShell = (made: DesktopShell): void => {
     if (shell === made) return;

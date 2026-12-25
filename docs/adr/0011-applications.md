@@ -135,7 +135,7 @@ stand-in with believable data. A bundle that is dropped on the page is shown and
 ### 7. Search and AI
 
 Providers answer in parallel with an `AbortSignal`; a late answer of an old query is dropped. Order:
-match, then frecency per query, then the priority of the provider. The index is built in a process of low
+match, then frecency per query, then the priority of the provider. The index is built in a thread of low
 priority with folders to leave out.
 
 The AI provider is off until the person sets an address. The key is in the secret storage and never in

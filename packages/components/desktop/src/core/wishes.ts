@@ -58,6 +58,19 @@ export const keyStyle = ({ keyboard }: Pick<Wishes, 'keyboard'>): KeyStyle | und
   keyboard === 'auto' ? undefined : keyboard;
 
 /** What the person has chosen for the shell. */
+/** What the search may do beyond this computer. All of it is off until the person says so. */
+export interface SearchWishes {
+  /** Folders that are not looked into: paths, or names that a folder may have anywhere. */
+  readonly without: readonly string[];
+  /** Rates of currencies are fetched once a day. */
+  readonly rates: boolean;
+  /** The server of the assistant; it is off while there is none. Its key is a secret and not here. */
+  readonly address: string;
+  readonly model: string;
+  /** The address that notes may be sent to. Another address needs another yes. */
+  readonly notesTo: string;
+}
+
 export interface Wishes {
   readonly dark: boolean;
   readonly accent: Accent;
@@ -86,6 +99,7 @@ export interface Wishes {
   readonly keys: Readonly<Record<string, readonly string[]>>;
   /** No banners: they go to the Notification Center at once. */
   readonly quiet: boolean;
+  readonly search: SearchWishes;
 }
 
 export const WISHES: Wishes = {
@@ -106,6 +120,7 @@ export const WISHES: Wishes = {
   keyboard: 'auto',
   keys: {},
   quiet: false,
+  search: { without: [], rates: false, address: '', model: '', notesTo: '' },
 };
 
 /** The look of icons that the person has chosen. The shade counts where a look has two. */
@@ -133,6 +148,7 @@ const isFields = (value: unknown): value is Fields =>
 const isText = (value: unknown): value is string => typeof value === 'string';
 const texts = (value: unknown): readonly string[] | undefined =>
   Array.isArray(value) ? value.filter(isText) : undefined;
+const text = (value: unknown, or: string): string => (isText(value) ? value.slice(0, 500) : or);
 const flag = (value: unknown, or: boolean): boolean => (typeof value === 'boolean' ? value : or);
 const number = (value: unknown, or: number, low: number, high: number): number =>
   typeof value === 'number' && value >= low && value <= high ? value : or;
@@ -150,6 +166,7 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
   const dock = isFields(value.dock) ? value.dock : {};
   const keys = isFields(value.keys) ? value.keys : {};
   const caret = isFields(value.caret) ? value.caret : {};
+  const search = isFields(value.search) ? value.search : {};
   return {
     dark: flag(value.dark, or.dark),
     accent: ACCENTS.find((name) => name === value.accent) ?? or.accent,
@@ -185,5 +202,12 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
       }),
     ),
     quiet: flag(value.quiet, or.quiet),
+    search: {
+      without: texts(search.without) ?? or.search.without,
+      rates: flag(search.rates, or.search.rates),
+      address: text(search.address, or.search.address),
+      model: text(search.model, or.search.model),
+      notesTo: text(search.notesTo, or.search.notesTo),
+    },
   };
 }

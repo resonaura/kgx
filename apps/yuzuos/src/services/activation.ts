@@ -25,7 +25,10 @@ export async function activate(
       : {
           member: 'Open',
           signature: 'asa{sv}',
-          body: [files.map((path) => pathToFileURL(path).href), new Map()],
+          body: [
+            files.map((one) => (one.startsWith('yuzu:') ? one : pathToFileURL(one).href)),
+            new Map(),
+          ],
         }),
   });
   return true;
@@ -42,7 +45,12 @@ export async function answer(
     return [];
   };
   const opened = ([urls]: readonly unknown[]): [] => {
-    open(texts(urls).flatMap((url) => (url.startsWith('file://') ? [fileURLToPath(url)] : [])));
+    open(
+      texts(urls).flatMap((url) => {
+        if (url.startsWith('yuzu:')) return [url];
+        return url.startsWith('file://') ? [fileURLToPath(url)] : [];
+      }),
+    );
     return [];
   };
   const unexport = bus.export(pathOf(id), {

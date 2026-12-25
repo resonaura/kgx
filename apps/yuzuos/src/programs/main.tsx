@@ -6,9 +6,11 @@ import * as React from 'react';
 import { Themed } from '@kgx/desktop';
 import {
   FilesApp,
+  followNotes,
   NotesApp,
   NotesSession,
   PROGRAMS,
+  splitLinks,
   TerminalApp,
   TerminalSession,
   TerminalWindow,
@@ -54,7 +56,7 @@ const at = appId === TERMINAL ? words.indexOf('--') : -1;
 const command = at < 0 ? undefined : words.slice(at + 1);
 const files = (at < 0 ? words : words.slice(0, at))
   .filter((word) => !word.startsWith('--'))
-  .map((path) => resolve(path));
+  .map((path) => (path.startsWith('yuzu:') ? path : resolve(path)));
 const system =
   appId === FILES
     ? await systemBus().catch((error: unknown) => {
@@ -180,8 +182,11 @@ const open = (paths: readonly string[]): void => {
   show();
   if (!notes || paths.length === 0) return;
   const session = notes;
-  Promise.all(paths.map(openFile)).then(
-    (texts) => session.takeTexts(texts),
+  const { links, files: texts } = splitLinks(paths);
+  followNotes(session, links);
+  if (texts.length === 0) return;
+  Promise.all(texts.map(openFile)).then(
+    (read) => session.takeTexts(read),
     (error: unknown) => report(`The file is not opened: ${String(error)}`),
   );
 };

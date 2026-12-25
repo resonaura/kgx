@@ -28,6 +28,7 @@
     "@kgx/yuzu-files": "workspace:*",
     "@kgx/yuzu-host": "workspace:*",
     "@kgx/yuzu-registry": "workspace:*",
+    "@kgx/yuzu-search": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
     "react": "^19.3.1"
   },

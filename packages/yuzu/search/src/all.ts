@@ -4,9 +4,11 @@ import type { DesktopShell } from '@kgx/desktop';
 import type { SearchHost } from './host.js';
 import type { SearchProvider } from './provider.js';
 import { answers } from './providers/answers.js';
+import { ask } from './providers/ask.js';
 import { commands } from './providers/commands.js';
 import { create } from './providers/create.js';
 import { events, files, notes } from './providers/library.js';
+import { money } from './providers/money.js';
 import { programs, windows } from './providers/programs.js';
 import { settings } from './providers/settings.js';
 import { web } from './providers/web.js';
@@ -15,6 +17,8 @@ import { web } from './providers/web.js';
 export const ownProviders = (shell: DesktopShell, host: SearchHost): readonly SearchProvider[] => [
   answers(host),
   create(host),
+  money(host),
+  ask(host),
   programs(shell, host),
   notes(host),
   events(host),

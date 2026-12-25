@@ -89,6 +89,8 @@ export async function runBundle(options: RunOptions): Promise<void> {
       window.focus();
       running.open?.(more);
     });
+    const { search } = running;
+    if (search) link.onSearch(async (query) => JSON.parse(JSON.stringify(await search(query))));
     link.onQuit(() => window.close());
     window.render(<Frame program={running} settings={settingsFrom(desktop, report)} />);
     await closed;

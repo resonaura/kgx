@@ -20,6 +20,15 @@ export const calendarFile = (env: Env): string => {
   return join(data, 'yuzuos/calendar/calendar.db');
 };
 
+export const notesFile = (env: Env): string => {
+  const [data = join(home(env), '.local/share')] = dataFolders(env);
+  return join(data, 'yuzuos/notes/notes.db');
+};
+
+/** What the search remembers: `habits.json`, `timers.json`. */
+export const searchFile = (env: Env, name: string): string =>
+  join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/search', name);
+
 export const cacheFolder = (env: Env): string =>
   join(env.XDG_CACHE_HOME || join(home(env), '.cache'), 'yuzuos');
 

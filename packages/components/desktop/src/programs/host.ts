@@ -17,9 +17,18 @@ export interface ProgramWindow {
   readonly backdrop?: (parts: readonly Rect[]) => void;
 }
 
+/** One secret in the place that the system has for them. The settings only write it. */
+export interface Secret {
+  readonly get: () => Promise<string | null>;
+  /** Null forgets it. */
+  readonly set: (text: string | null) => Promise<void>;
+}
+
 /** What the settings program needs of the shell. */
 export interface SettingsHost {
   readonly settings: SettingsPort;
   /** Sends a notification, to try one. */
   readonly notify: () => void;
+  /** Keeps the key of the assistant, null forgets it. */
+  readonly keepKey?: Secret['set'] | undefined;
 }

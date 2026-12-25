@@ -26,3 +26,31 @@ title is ever known. Files are walked on the page (`walk`).
 A program gets `yuzu:<kind>/<name>` in the place of a file (`programs/links.ts`): a note, a time of an event, a
 page of the settings, or a note or an event to write down. The program that owns the data writes it, so two
 never write at once. Links come from outside: what cannot be read does nothing.
+
+## On a computer
+
+`apps/yuzuos/src/services/search.ts` puts the search on the data of the person:
+
+- Files are in an index (`@kgx/yuzu-search/node`, SQLite with FTS5: names, and the text of small files). It
+  is looked through in a thread of low priority when the shell begins and when a search begins more than a
+  minute after the last time. What is hidden, and what the settings leave out, is not in it. The file is a
+  cache: without it, it is made anew.
+- Notes and events are read from the databases of their programs, which alone write them.
+- Opening a file asks what program opens its kind, as Files does.
+
+## Beyond the computer
+
+Both are off until the person switches them on in Settings, Search.
+
+- **Rates of currencies** are fetched all at once, once a day; the query is not sent (`src/rates.ts`).
+- **The assistant** (`src/assistant.ts`) is any server that speaks as those of OpenAI do. A question goes
+  there when Enter is pressed on it, never while it is written. Only `https`, or this computer. Notes go with
+  it only after a yes for that very address, and locked ones never. The key is in the keyring of the system:
+  the settings write it with `desktop.keepKey`, no program can read it, and another address forgets it.
+
+## Programs that search
+
+A bundle names words in `Yuzu.toml`: `search = ["wiki"]`. After `wiki cats` the search offers to open the
+program with `yuzu:search/cats`. If the program runs and has `search(query)`, what it returns within three
+seconds is shown as well, and comes back to `open` as `yuzu:found/<key>`. A search starts no program, and what a
+program answers is checked like anything from outside.

@@ -9,6 +9,8 @@ import {
   calendarMenus,
   CalendarSession,
   firstCalendar,
+  followCalendar,
+  splitLinks,
   type CalendarHost,
 } from '@kgx/desktop/programs';
 import { connectCalendar } from '@kgx/yuzu-data/client';
@@ -59,7 +61,9 @@ export default defineProgram({
   start: async ({ host, files }) => {
     const store = await openStore();
     const session = new CalendarSession(store, hostOf(host));
-    const take = (paths: readonly string[]): void => {
+    const take = (given: readonly string[]): void => {
+      const { links, files: paths } = splitLinks(given);
+      followCalendar(session, links);
       if (paths.length === 0) return;
       readFiles(paths).then(
         (read) => session.take(read),

@@ -9,18 +9,18 @@ import type {
   NotesRepository,
 } from '@kgx/desktop/data';
 import type { NotesHit } from '../notes/data.js';
-import { fields, type Ask, type Job, type Place } from './words.js';
+import { fields, type Ask, type Place } from './words.js';
 
 const OWN = new URL(import.meta.resolve('@kgx/yuzu-data/worker'));
 
-interface Line {
+export interface Line {
   readonly readOnly?: string;
   readonly ask: (method: string, ...args: readonly unknown[]) => Promise<unknown>;
   readonly close: () => Promise<void>;
 }
 
 /** Opens data in a thread of its own, and fails with its reason where it cannot be opened. */
-async function connect(job: Job, script: URL): Promise<Line> {
+export async function connect(job: object, script: URL): Promise<Line> {
   const worker = new Worker(script, { workerData: job });
   const waiting = new Map<
     number,
@@ -77,6 +77,8 @@ async function connect(job: Job, script: URL): Promise<Line> {
 
 export interface NotesLine extends NotesRepository {
   readonly search: (query: string, most?: number) => Promise<readonly NotesHit[]>;
+  /** What a note says; null of one that is locked or gone. */
+  readonly text: (id: string) => Promise<string | null>;
 }
 
 /** The notes in SQLite, from a program whose window never waits for the disk. */
@@ -91,6 +93,7 @@ export async function connectNotes(
     load: async () => (await ask('load')) as Library | null,
     save: async (change) => void (await ask('save', change)),
     search: async (query, most) => (await ask('search', query, most)) as readonly NotesHit[],
+    text: async (id) => (await ask('text', id)) as string | null,
     close,
   };
 }

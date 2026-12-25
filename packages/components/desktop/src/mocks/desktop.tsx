@@ -8,6 +8,7 @@ import type { SearchPort } from '../core/search.js';
 import type { DesktopShell } from '../core/shell.js';
 import type { Wishes } from '../core/wishes.js';
 import { createValue } from '../core/value.js';
+import type { Secret } from '../programs/host.js';
 import { splitLinks } from '../programs/links.js';
 import { FIRST_PAGE, type SettingsPage } from '../programs/settings.js';
 import { Desktop, type ScreenLayout } from '../view/desktop.js';
@@ -62,6 +63,8 @@ export interface MockDesktopProps {
   readonly keyboard?: HTMLElement;
   /** Answers the search; programs are found by name where it is left out. */
   readonly search?: (shell: DesktopShell, parts: MockParts) => SearchPort;
+  /** Where the settings keep the key of the assistant. */
+  readonly secret?: Secret;
   readonly onReady?: (shell: DesktopShell, system: MockSystem, notes: NotesSession) => void;
 }
 
@@ -88,6 +91,7 @@ export function MockDesktop({
   terminal,
   keyboard,
   search,
+  secret,
   onReady,
 }: MockDesktopProps): React.ReactElement {
   const [session] = React.useState(
@@ -104,7 +108,12 @@ export function MockDesktop({
   const [page] = React.useState(() => createValue(FIRST_PAGE));
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
-      content: createPrograms({ notes: session, calendar: events, page }, pages, files, shells),
+      content: createPrograms(
+        { notes: session, calendar: events, page, secret },
+        pages,
+        files,
+        shells,
+      ),
       menus: (app) => {
         if (app === 'terminal') {
           return terminalMenus(shells, {

@@ -106,7 +106,7 @@ export function createMockSystem({
   store = createMemoryStore(),
   menus = () => undefined,
   onEnd = () => undefined,
-  onOpen,
+  onOpen = () => undefined,
   search,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
@@ -176,7 +176,11 @@ export function createMockSystem({
         ...apps,
         ownerOf: ({ appId }) => appId ?? 'unknown',
         icon: (id, look) => icons.get(id, look),
-        ...(onOpen ? { open: onOpen } : {}),
+        open: (id, what) => {
+          const runs = compositor.state().windows.some(({ appId }) => appId === id);
+          if (!runs) system.ports.apps.launch(id);
+          onOpen(id, what);
+        },
         answer: (yes) => answered(yes),
         remove: (id) => {
           const app = EXTRAS.find((one) => one.id === id);

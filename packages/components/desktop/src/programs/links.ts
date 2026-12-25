@@ -2,10 +2,10 @@
 
 /**
  * Something in a program, given to it as files are: a note, a time of an event, a page of the
- * settings, or something new to write down. The program that owns the data does the writing, so two
+ * settings, something new to write down, or a query and what the program itself found for one. The program that owns the data does the writing, so two
  * never write at once.
  */
-export const LINKS = ['note', 'new-note', 'event', 'new-event', 'page'] as const;
+export const LINKS = ['note', 'new-note', 'event', 'new-event', 'page', 'search', 'found'] as const;
 export type LinkKind = (typeof LINKS)[number];
 
 export interface ProgramLink {

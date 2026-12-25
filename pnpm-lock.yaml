@@ -282,6 +282,9 @@ importers:
       '@kgx/yuzu-registry':
         specifier: workspace:*
         version: link:../../packages/yuzu/registry
+      '@kgx/yuzu-search':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/search
       '@napi-rs/canvas':
         specifier: ^1.2.1
         version: 1.2.1
@@ -1737,6 +1740,9 @@ importers:
       '@kgx/spaces':
         specifier: workspace:*
         version: link:../../core/spaces
+      '@kgx/yuzu-data':
+        specifier: workspace:*
+        version: link:../data
     devDependencies:
       '@types/node':
         specifier: ^26.6.5

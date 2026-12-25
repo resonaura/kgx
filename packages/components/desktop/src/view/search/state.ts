@@ -47,11 +47,12 @@ export function useSearch() {
     kept.failure = undefined;
   }, [kept]);
 
+  const [again, setAgain] = React.useState(0);
   React.useEffect(() => {
     const stop = new AbortController();
     void port.find(query, stop.signal, setFound);
     return () => stop.abort();
-  }, [port, query]);
+  }, [port, query, again]);
 
   const hits = query.trim() === '' ? NONE : found;
   const at = Math.max(
@@ -81,9 +82,13 @@ export function useSearch() {
       shell.set({ search: true });
     };
     if (!what.stays) close();
+    const anew = (): void => {
+      if (what.stays) setAgain((count) => count + 1);
+    };
     try {
       const done = what.run();
-      if (done) done.catch(failed);
+      if (done) done.then(anew, failed);
+      else anew();
     } catch (error) {
       failed(error);
     }
@@ -122,7 +127,7 @@ export function usePreview(hit: SearchHit | undefined): SearchPreview | null {
       const show = (preview: SearchPreview | null): void => {
         if (!stop.signal.aborted) setMade({ hit, preview });
       };
-      fetch(stop.signal).then(show, (error: unknown) =>
+      fetch(stop.signal, show).then(show, (error: unknown) =>
         show({ title: hit.title, detail: error instanceof Error ? error.message : String(error) }),
       );
     }, 60);

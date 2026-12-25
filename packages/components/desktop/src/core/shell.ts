@@ -270,8 +270,12 @@ export class DesktopShell {
 
   /** Gives files or links to a program, which comes to the front with them. */
   openWith(app: string, what: readonly string[]): void {
-    this.open(app);
-    this.ports.apps.open?.(app, what);
+    const { open } = this.ports.apps;
+    const has = Object.values(this.current.desktop.windows).some((window) => window.app === app);
+    // Without a window of it to show, the program is started with them.
+    if (has || !open) this.open(app);
+    else this.set({ view: 'desk', search: false, bar: null });
+    open?.(app, what);
   }
 
   drag(id: number, drag: FrameDrag): void {

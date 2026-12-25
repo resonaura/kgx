@@ -20,6 +20,7 @@ import {
 import type { SettingsPort, SettingsState } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
 import { BARE, useBackdrop } from './files.js';
+import { SearchPage } from './finding.js';
 import type { ProgramWindow, SettingsHost } from './host.js';
 import { KeyboardPage } from './keyboard.js';
 import { Appearance, CaretPage, GlassPage } from './looks.js';
@@ -32,6 +33,7 @@ const PAGES = [
   { id: 'Dock', label: 'Dock', icon: 'layout-grid' },
   { id: 'Windows', label: 'Desktops & Windows', icon: 'app-window' },
   { id: 'Notifications', label: 'Notifications', icon: 'info' },
+  { id: 'Search', label: 'Search', icon: 'search' },
 ] as const;
 
 export const FIRST_PAGE = 'Appearance';
@@ -164,6 +166,7 @@ export function SettingsApp({
   window,
   settings,
   notify,
+  keepKey,
   more = [],
   page: shown,
 }: SettingsHost & {
@@ -228,6 +231,7 @@ export function SettingsApp({
           {page === 'Dock' && <DockPage {...props} />}
           {page === 'Windows' && <Windows {...props} />}
           {page === 'Notifications' && <Notifications {...props} notify={notify} />}
+          {page === 'Search' && <SearchPage {...props} keepKey={keepKey} />}
           {more.find((entry) => entry.id === page)?.content}
         </Form>
       </Box>

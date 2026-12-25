@@ -8,6 +8,7 @@ import { settingsOf } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
 import { CalendarApp, CalendarSession } from '../programs/calendar/index.js';
 import { FilesSession } from '../programs/explorer/index.js';
+import type { Secret } from '../programs/host.js';
 import { FilesApp } from '../programs/files.js';
 import type { ProgramWindow } from '../programs/host.js';
 import { TerminalApp, TerminalSession, TerminalWindow } from '../programs/terminal/index.js';
@@ -67,8 +68,13 @@ function Calendar({ session, ...props }: Props & { readonly session: CalendarSes
 function Settings({
   more,
   page,
+  secret,
   ...props
-}: Props & { readonly more?: readonly SettingsPage[]; readonly page?: Value<string> }) {
+}: Props & {
+  readonly more?: readonly SettingsPage[];
+  readonly page?: Value<string>;
+  readonly secret?: Secret | undefined;
+}) {
   const shell = useShell();
   const settings = React.useMemo(() => settingsOf(shell), [shell]);
   const notify = (): void =>
@@ -85,6 +91,7 @@ function Settings({
       notify={notify}
       more={more}
       page={page}
+      keepKey={secret?.set}
     />
   );
 }
@@ -120,11 +127,13 @@ export function createPrograms(
     notes,
     calendar,
     page,
+    secret,
   }: {
     readonly notes: NotesSession;
     readonly calendar: CalendarSession;
     /** The page of the settings. */
     readonly page?: Value<string>;
+    readonly secret?: Secret | undefined;
   },
   more?: readonly SettingsPage[],
   files: ProgramFiles = { disk: createMockFiles(), session: new FilesSession() },
@@ -168,7 +177,7 @@ export function createPrograms(
       case 'terminal':
         return <Terminal id={id} system={system} tabs={tabsOf(id, system)} />;
       case 'settings':
-        return <Settings id={id} system={system} more={more} page={page} />;
+        return <Settings id={id} system={system} more={more} page={page} secret={secret} />;
       case 'counter':
       case 'dice':
         return <Extra id={app} />;

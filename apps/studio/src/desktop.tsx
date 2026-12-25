@@ -163,6 +163,16 @@ const terminal = new TerminalSession(
   createPageStore('kgx.desktop.terminal.v1'),
 );
 
+/** A page has no safe place for a key, so it is gone with the page. */
+let key: string | null = null;
+const secret = {
+  get: () => Promise.resolve(key),
+  set: (text: string | null) => {
+    key = text;
+    return Promise.resolve();
+  },
+};
+
 const search = pageSearch({
   fs,
   files: session,
@@ -175,6 +185,8 @@ const search = pageSearch({
   },
   habits: createPageStore('kgx.desktop.habits.v1'),
   timers: createPageStore('kgx.desktop.timers.v1'),
+  rates: createPageStore('kgx.desktop.rates.v1'),
+  secret,
 });
 
 /** The shell on a whole page, as on a computer of its own. */
@@ -197,6 +209,7 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         files={FILES}
         terminal={terminal}
         search={search}
+        secret={secret}
         onReady={(made, _system, texts) => {
           shell = made;
           notes = texts;

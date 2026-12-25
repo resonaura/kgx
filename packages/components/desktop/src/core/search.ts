@@ -6,7 +6,7 @@ export interface SearchAction {
   readonly id: string;
   readonly label: string;
   readonly destructive?: boolean;
-  /** The search stays open after it. */
+  /** The search stays open after it, and asks anew. */
   readonly stays?: boolean;
   readonly run: () => void | Promise<void>;
 }
@@ -42,7 +42,13 @@ export interface SearchHit {
   readonly icon: SearchIcon;
   /** The first one is what Enter does. */
   readonly actions: readonly [SearchAction, ...SearchAction[]];
-  readonly preview?: SearchPreview | ((signal: AbortSignal) => Promise<SearchPreview | null>);
+  /** One that has to be fetched may tell what it has so far. */
+  readonly preview?:
+    | SearchPreview
+    | ((
+        signal: AbortSignal,
+        tell: (preview: SearchPreview) => void,
+      ) => Promise<SearchPreview | null>);
 }
 
 /** Finds what a person means. The best comes first, and those of one group are together. */

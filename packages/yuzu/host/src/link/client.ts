@@ -23,10 +23,13 @@ export interface ShellLink {
     readonly state: () => Plain;
     readonly subscribe: (listener: () => void) => () => void;
     readonly change: (change: Plain) => Promise<void>;
+    readonly keepKey: (key: string | null) => Promise<void>;
   };
   /** The person opens the program again, perhaps with files. */
   readonly onOpen: (listener: (files: readonly string[]) => void) => () => void;
   readonly onQuit: (listener: () => void) => () => void;
+  /** Answers the search of the shell. */
+  readonly onSearch: (answer: (query: string) => Promise<Plain>) => () => void;
   readonly close: () => void;
 }
 
@@ -103,6 +106,7 @@ class Program {
   readonly desktop = new Listeners<[]>();
   readonly open = new Listeners<[readonly string[]]>();
   readonly quit = new Listeners<[]>();
+  readonly search = new Listeners<[number, string]>();
 
   constructor(private readonly options: ShellLinkOptions) {
     this.connect();
@@ -262,6 +266,12 @@ class Program {
       case 'open':
         this.open.tell(Array.isArray(data) ? data.filter((file) => typeof file === 'string') : []);
         return;
+      case 'search': {
+        const [number, query] = Array.isArray(data) ? data : [];
+        if (typeof number === 'number' && typeof query === 'string')
+          this.search.tell(number, query);
+        return;
+      }
       case 'quit':
         this.quit.tell();
     }
@@ -345,9 +355,20 @@ export async function connectShell(options: ShellLinkOptions): Promise<ShellLink
       state: () => program.state(),
       subscribe: program.desktop.on,
       change: async (change) => void (await program.call('desktop.change', change)),
+      keepKey: async (key) => void (await program.call('desktop.key', key)),
     },
     onOpen: program.open.on,
     onQuit: program.quit.on,
+    onSearch: (answer) =>
+      program.search.on((number, query) => {
+        answer(query)
+          .then((found) => program.call('search.found', number, found))
+          .catch((error: unknown) => {
+            options.report(`the search: ${String(error)}`);
+            // The shell does not have to wait for what will not come.
+            program.call('search.found', number, null).catch(() => undefined);
+          });
+      }),
     close: () => program.end(),
   };
 }
