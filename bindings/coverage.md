@@ -6,7 +6,7 @@ their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
 - Components: 869; usable from other languages: 845.
-- Props, events and slots: 6347 cross; 273 are TypeScript-only.
+- Props, events and slots: 6368 cross; 276 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
 - Named types: 307.
 
@@ -26,7 +26,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | ChartSurface | @kgx/charts | `spec`: xAxis: formatTimestamp: a function that returns a value |
 | CustomScrollFrame | @kgx/ui | `renderViewport`: a function that returns a value |
 | DataGrid | @kgx/ui | `columns`: accessorKey: toString: a function that returns a value |
-| FileManager | @kgx/ui | `fileSystem`: list: a method |
+| FileManager | @kgx/ui | `fileSystem`: tagOf: a method |
 | ForEach | @kgx/ui | `children`: a function that returns a value |
 | GeometryReader | @kgx/ui | `children`: a function that returns a value |
 | KeyframeAnimator | @kgx/ui | `children`: a function that returns a value |
@@ -174,10 +174,11 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | FileBrowser | `windowControls` | zoomMenu: a function that returns a value |
 | FileBrowser | `menu` | a function that returns a value |
 | FileBrowser | `banner` | a function that returns a value |
+| FileBrowser | `onFileKeyDown` | a function that returns a value |
 | FileBrowser | `preview` | a function that returns a value |
 | FileImporter | `onCompletion` | the argument file is file: the platform type File |
 | FileInput | `onFileChange` | the argument file is the platform type File |
-| FileManager | `fileSystem` | list: a method |
+| FileManager | `fileSystem` | tagOf: a method |
 | FileManager | `preview` | a function that returns a value |
 | FileManager | `windowControls` | zoomMenu: a function that returns a value |
 | FileManager | `menu` | a function that returns a value |
@@ -185,6 +186,8 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | FileTree | `expandedKeys` | the platform type Iterable |
 | FileTree | `defaultExpandedKeys` | the platform type Iterable |
 | FileTree | `onExpandedChange` | the argument keys is the platform type Set |
+| FileView | `dropAt` | a function that returns a value |
+| FileView | `onFileKeyDown` | a function that returns a value |
 | FileView | `menu` | a function that returns a value |
 | FileView | `preview` | a function that returns a value |
 | ForEach | `id` | the type keyof T |

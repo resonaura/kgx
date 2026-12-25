@@ -38,9 +38,19 @@ export type FileOperation =
       readonly name: string;
     }
   | { readonly type: 'rename'; readonly id: string; readonly name: string }
-  | { readonly type: 'move' | 'copy'; readonly id: string; readonly parentId: string }
+  | {
+      readonly type: 'move' | 'copy';
+      readonly id: string;
+      readonly parentId: string;
+      /** What to do when the name is taken there. Without it that is a `conflict`. */
+      readonly conflict?: 'replace' | 'keepBoth';
+    }
   | { readonly type: 'duplicate'; readonly id: string }
   | { readonly type: 'trash'; readonly id: string }
+  /** For good, past the trash and also out of it. */
+  | { readonly type: 'delete'; readonly id: string }
+  /** Takes back the last operation that can be. */
+  | { readonly type: 'undo' }
   | { readonly type: 'restore'; readonly id: string }
   | { readonly type: 'emptyTrash' }
   | { readonly type: 'setTags'; readonly id: string; readonly tags: readonly string[] }
@@ -55,13 +65,26 @@ export interface FileSystemAdapter {
   readonly rootId: string;
   readonly trashId?: string;
   readonly tags?: readonly FileTag[];
+  /** The tag that a place of the sidebar stands for: what is dropped there gets it. */
+  tagOf?(id: string): string | undefined;
   /** Read-only adapters omit both operations and execute. Enforce permissions at the adapter. */
   readonly operations?: readonly FileOperation['type'][];
   list(directoryId: string, options: FileListOptions): Promise<FileListing>;
   execute?(operation: FileOperation, signal: AbortSignal): Promise<FileEntry | null>;
-  open?(entry: FileEntry, signal: AbortSignal): Promise<void>;
+  /** Opens with the program for such files, or with the one named by `opener`. */
+  open?(entry: FileEntry, signal: AbortSignal, opener?: string): Promise<void>;
+  /** The programs that can open the entry, the one that does first. */
+  openers?(entry: FileEntry): Promise<readonly FileOpener[]>;
+  /** From now on all files of this kind open with that program. */
+  setOpener?(entry: FileEntry, opener: string): Promise<void>;
   /** Notify the view when another client changes the volume. */
   subscribe?(invalidate: () => void): () => void;
+}
+
+export interface FileOpener {
+  readonly id: string;
+  readonly name: string;
+  readonly icon?: FileItem['icon'];
 }
 
 export class FileSystemError extends Error {

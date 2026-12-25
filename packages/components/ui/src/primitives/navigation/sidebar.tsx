@@ -11,6 +11,7 @@ import {
   type ColorValue,
   type UiStyleSpec,
 } from '@kgx/ir';
+import type { HostBounds } from '@kgx/host';
 import { sidebarContract } from '@kgx/contracts';
 import { useSkin } from '../../design/skin.js';
 import { resolveWindowColors } from '../../tokens/window.js';
@@ -75,6 +76,8 @@ export interface NavigationSidebarProps {
   readonly sections?: readonly NavigationSidebarSection[];
   readonly selection?: string;
   readonly onSelectionChange?: (id: string) => void;
+  /** Hears where each place lies in the window, while something is dragged. */
+  readonly onMeasure?: (id: string, bounds: HostBounds) => void;
   readonly header?: React.ReactNode;
   readonly width?: number;
   readonly style?: UiStyleSpec;
@@ -88,6 +91,7 @@ export function NavigationSidebar({
   backdrop,
   selection: controlled,
   onSelectionChange,
+  onMeasure,
   header,
   width = 224,
   style,
@@ -167,6 +171,16 @@ export function NavigationSidebar({
                   : undefined;
               return (
                 <SidebarMenuItem key={id}>
+                  {onMeasure && (
+                    <Box
+                      ariaHidden
+                      onBoundsChange={(bounds) => onMeasure(id, bounds)}
+                      style={{
+                        layout: { position: 'absolute', inset: insets(0) },
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  )}
                   <SidebarMenuButton
                     value={id}
                     disabled={disabled}

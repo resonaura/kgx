@@ -6,14 +6,19 @@ import { Button } from '../../kit/button.js';
 import { useControllable } from '../../kit/controllable.js';
 import { FileBrowser, type FileBrowserProps } from './browser.js';
 import type { FileItem, FileViewMode } from './model.js';
-import { fileError, useDirectory } from './directory.js';
-import { FileEditor, fileCommands, type Editor, type ClipboardItem } from './commands.js';
+import { useDirectory } from './directory.js';
 import {
-  validateFileName,
-  type FileEntry,
-  type FileOperation,
-  type FileSystemAdapter,
-} from './filesystem.js';
+  FileEditor,
+  fileCommands,
+  namesOf,
+  type Editor,
+  type ClipboardItem,
+  type FileCommands,
+} from './commands.js';
+import { ConflictDialog, DeleteDialog, InfoDialog } from './dialogs.js';
+import { useChosen, useOpeners, useWork } from './work.js';
+import { fileKey } from './keys.js';
+import type { FileEntry, FileOperation, FileSystemAdapter } from './filesystem.js';
 
 export interface FileManagerProps extends Pick<
   FileBrowserProps,
@@ -37,8 +42,15 @@ export interface FileManagerProps extends Pick<
   | 'empty'
   | 'banner'
   | 'menu'
+  | 'foldersFirst'
+  | 'endings'
+  | 'pathBar'
 > {
   readonly fileSystem: FileSystemAdapter;
+  /** Asks before the trash is emptied. */
+  readonly confirmEmpty?: boolean;
+  /** What the Return key does with an entry. */
+  readonly returnKey?: 'open' | 'rename';
   readonly onError?: (error: unknown) => void;
   readonly onOperation?: (operation: FileOperation, result: FileEntry | null) => void;
 }
@@ -48,6 +60,10 @@ export function FileManager({
   fileSystem: source,
   onOperation,
   onError,
+  confirmEmpty = true,
+  returnKey = 'open',
+  selection: controlled,
+  onSelectionChange,
   ...props
 }: FileManagerProps) {
   const [location, navigate] = useControllable(
@@ -55,11 +71,7 @@ export function FileManager({
     props.defaultLocation ?? source.rootId,
     props.onLocationChange,
   );
-  const [selection, select] = useControllable<string | null>(
-    props.selection,
-    null,
-    props.onSelectionChange,
-  );
+  const { lead: selection, selected, choose } = useChosen(controlled, onSelectionChange);
   const [mode, setMode] = useControllable<FileViewMode>(
     props.mode,
     props.defaultMode ?? 'list',
@@ -69,228 +81,315 @@ export function FileManager({
   const { index, path, directory, current, loading, reading, refresh, error, expand } =
     useDirectory(source, location, query);
   const [editor, edit] = React.useState<Editor>();
-  const [failure, fail] = React.useState<string>();
+  const [renaming, rename] = React.useState<string | null>(null);
   const [clipboard, stage] = React.useState<ClipboardItem>();
-  const [busy, setBusy] = React.useState(false);
-  const task = React.useRef<AbortController | null>(null);
+  const [deleting, discard] = React.useState<'chosen' | 'trash' | null>(null);
+  const [info, inspect] = React.useState<FileEntry | null>(null);
+  const work = useWork({ source, onOperation, onError });
+  const { can, busy, failure, fail } = work;
   const locationRef = React.useRef(location);
   locationRef.current = location;
-  const selected = selection ? index.get(selection) : undefined;
+  const lead = selection ? index.get(selection) : undefined;
+  const entries = selected.flatMap((id) => index.get(id) ?? []);
+  const { openers, again } = useOpeners(source, info ?? lead, onError);
   React.useEffect(() => {
     edit(undefined);
     fail(undefined);
-  }, [location, query]);
+    rename(null);
+  }, [location, query, fail]);
   React.useEffect(() => {
     stage(undefined);
     edit(undefined);
-    setBusy(false);
-    return () => {
-      task.current?.abort();
-      task.current = null;
-    };
+    inspect(null);
+    discard(null);
   }, [source]);
-  const can = (type: FileOperation['type']) =>
-    !!source.execute && !!source.operations?.includes(type);
-  const target = mode === 'columns' && selected?.type === 'directory' ? selected : current;
+  const target = mode === 'columns' && lead?.type === 'directory' ? lead : current;
   const destination =
     target && !target.virtual && !target.inTrash && target.id !== source.trashId && !query
       ? target.id
       : undefined;
-  const inspect = (entry: FileEntry) => {
-    select(entry.id);
-    setMode('gallery');
-  };
   const dismiss = () => {
     edit(undefined);
     fail(undefined);
   };
-  async function run(job: (signal: AbortSignal) => Promise<void>) {
-    if (task.current) return;
-    const controller = new AbortController();
-    task.current = controller;
-    setBusy(true);
-    fail(undefined);
-    try {
-      await job(controller.signal);
-    } catch (reason) {
-      if (!controller.signal.aborted) {
-        if (locationRef.current === location) fail(fileError(reason));
-        onError?.(reason);
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        task.current = null;
-        setBusy(false);
-      }
-    }
-  }
-  const perform = (op: FileOperation) =>
-    void run(async (signal) => {
-      if (!source.execute || !can(op.type)) throw new Error('This action is not available.');
-      if ('name' in op) validateFileName(op.name);
-      const entry = await source.execute(op, signal);
-      if (signal.aborted) return;
-      if (
-        op.type === 'move' ||
-        op.type === 'emptyTrash' ||
-        (op.type === 'trash' && op.id === clipboard?.id)
-      )
-        stage(undefined);
+  // What was copied elsewhere is asked about by its name as well.
+  const known = new Map(index);
+  for (const entry of clipboard?.entries ?? []) known.set(entry.id, entry);
+  const perform = (operations: readonly FileOperation[], after?: (made: string[]) => void) =>
+    void work.perform(operations, known, (made) => {
       if (locationRef.current === location) {
-        dismiss();
-        select(op.type === 'trash' || op.type === 'restore' ? null : (entry?.id ?? null));
+        edit(undefined);
+        const gone = operations.some(({ type }) => type === 'trash' || type === 'delete');
+        const ids = made.map(({ id }) => id);
+        if (after) after(ids);
+        else if (operations[0]?.type !== 'setTags' && operations[0]?.type !== 'setShared')
+          choose(gone ? [] : ids);
       }
       refresh();
-      onOperation?.(op, entry);
     });
-  const open = (item: FileItem) => {
-    const entry = index.get(item.id);
-    if (!entry) return;
-    if (source.open)
-      void run(async (signal) => {
-        await source.open?.(entry, signal);
-      });
-    else inspect(entry);
-  };
-  const show = (type: 'setShared' | 'setTags') => (item: FileItem) => {
-    const entry = index.get(item.id);
-    if (entry && !entry.readOnly && !entry.inTrash) {
-      select(entry.id);
-      edit({ type, entry });
+  const each = (
+    type: 'trash' | 'duplicate' | 'restore' | 'delete',
+    list: readonly FileEntry[] = entries,
+  ) => perform(list.map(({ id }) => ({ type, id })));
+  /** A name that nothing here has: `New Folder 2`. */
+  const free = (stem: string, end = ''): string => {
+    const names = new Set([...index.values()].map(({ name }) => name.toLowerCase()));
+    for (let count = 1; ; count += 1) {
+      const name = `${stem}${count === 1 ? '' : ` ${count}`}${end}`;
+      if (!names.has(name.toLowerCase())) return name;
     }
   };
-  const key = (event: HostKeyEvent, item: FileItem | null) => {
-    if (busy || editor) return;
-    const entry = item ? index.get(item.id) : undefined;
-    const mutable = entry && !entry.readOnly && !entry.inTrash;
-    const mod = event.metaKey || event.ctrlKey;
-    const k = event.key.toLowerCase();
-    if (mod && k === 'v' && destination && clipboard && can(clipboard.type))
-      perform({ type: clipboard.type, id: clipboard.id, parentId: destination });
-    else if (mod && event.shiftKey && k === 'n' && destination && can('createDirectory'))
-      edit({ type: 'createDirectory', id: destination, name: '' });
-    else if (mod && k === 'r') refresh();
-    else if (entry && ((mod && k === 'i') || k === ' ')) inspect(entry);
-    else if (mutable && k === 'f2' && can('rename'))
-      edit({ type: 'rename', id: entry.id, name: entry.name });
-    else if (mutable && (k === 'delete' || (mod && k === 'backspace')) && can('trash'))
-      perform({ type: 'trash', id: entry.id });
-    else if (mutable && mod && k === 'd' && can('duplicate'))
-      perform({ type: 'duplicate', id: entry.id });
-    else if (mutable && mod && (k === 'x' || k === 'c') && can(k === 'x' ? 'move' : 'copy'))
-      stage({ type: k === 'x' ? 'move' : 'copy', id: entry.id, name: entry.name });
-    else return;
+  const begin = (ids: readonly string[]) => {
+    choose(ids);
+    rename(ids[0] ?? null);
+  };
+  const create = (type: 'createDirectory' | 'createFile') => {
+    if (!destination) return;
+    const name = type === 'createFile' ? free('New File', '.txt') : free('New Folder');
+    perform([{ type, parentId: destination, name }], begin);
+  };
+  const gather = () => {
+    if (!destination) return;
+    const moved = entries;
+    void work.run(async (signal) => {
+      const name = free('New Folder With Items');
+      const made = await work.execute(
+        { type: 'createDirectory', parentId: destination, name },
+        signal,
+      );
+      if (!made) return;
+      for (const { id } of moved)
+        await work.execute({ type: 'move', id, parentId: made.id }, signal);
+      begin([made.id]);
+      refresh();
+    });
+  };
+  const carry = (type: 'move' | 'copy', ids: readonly string[], parentId: string) =>
+    perform(
+      ids.flatMap((id): FileOperation[] => {
+        const beside = index.get(id)?.parentId === parentId;
+        if (beside) return type === 'move' ? [] : [{ type: 'duplicate', id }];
+        return [{ type, id, parentId }];
+      }),
+    );
+  const paste = () => {
+    if (!destination || !clipboard || !can(clipboard.type)) return;
+    carry(
+      clipboard.type,
+      clipboard.entries.map(({ id }) => id),
+      destination,
+    );
+    if (clipboard.type === 'move') stage(undefined);
+  };
+  const onTags = (name: string, list: readonly FileEntry[] = entries) => {
+    const all = list.every(({ tags }) => tags?.includes(name));
+    perform(
+      list.map(({ id, tags = [] }) => {
+        const rest = tags.filter((tag) => tag !== name);
+        return { type: 'setTags', id, tags: all ? rest : [name, ...rest] };
+      }),
+    );
+  };
+  const drop = (ids: readonly string[], to: string, copy: boolean) => {
+    const list = ids.flatMap((id) => index.get(id) ?? []);
+    const tag = source.tagOf?.(to);
+    if (tag !== undefined) {
+      const without = list.filter(({ tags }) => !tags?.includes(tag));
+      if (without.length > 0) onTags(tag, without);
+    } else if (to === source.trashId) each('trash', list);
+    else carry(copy ? 'copy' : 'move', ids, to);
+  };
+  const open = (item: FileItem, opener?: string) => {
+    const entry = index.get(item.id);
+    if (!entry) return;
+    if (source.open) void work.run(async (signal) => source.open?.(entry, signal, opener));
+    else inspect(entry);
+  };
+  const always = (entry: FileEntry | undefined) => (opener: string) => {
+    if (!entry) return;
+    void work.run(async () => {
+      await source.setOpener?.(entry, opener);
+      again();
+    });
+  };
+  const commands: FileCommands = {
+    source,
+    can,
+    destination,
+    clipboard,
+    openers,
+    create,
+    gather,
+    paste,
+    rename: () => rename(selection),
+    apply: each,
+    discard: (what) => {
+      if (what === 'trash' && !confirmEmpty) perform([{ type: 'emptyTrash' }]);
+      else discard(what);
+    },
+    stage: (type) => stage({ type, entries }),
+    onTags,
+    openWith: (opener) => {
+      for (const entry of entries) open({ ...entry, children: undefined }, opener);
+    },
+    setOpener: always(lead),
+    inspect: () => inspect(lead ?? current ?? null),
+    undo: () => perform([{ type: 'undo' }], () => undefined),
+    refresh,
+  };
+  const key = (event: HostKeyEvent): boolean => {
+    if (busy || editor || renaming !== null) return false;
+    const done = fileKey(event, commands, entries, returnKey, setMode);
+    if (!done) return false;
     event.preventDefault();
     event.stopPropagation();
+    return true;
   };
-  const canEdit = !selected?.readOnly && !selected?.inTrash;
-  const commands = { source, can, destination, clipboard, edit, perform, stage, inspect, refresh };
+  const canEdit = entries.every(({ readOnly, inTrash }) => !readOnly && !inTrash);
+  const show = (type: Editor['type']) => (item: FileItem) => {
+    if (!selected.includes(item.id)) choose([item.id]);
+    edit({ type });
+  };
   return (
-    <FileBrowser
-      {...props}
-      root={directory}
-      directoryPath={path}
-      location={location}
-      onLocationChange={navigate}
-      selection={selection}
-      onSelectionChange={(id) => {
-        select(id);
-        dismiss();
-      }}
-      mode={mode}
-      onModeChange={setMode}
-      search={query}
-      externalSearch
-      onSearchChange={search}
-      onOpen={open}
-      onExpand={expand}
-      onFileKeyDown={key}
-      onShare={can('setShared') && canEdit ? show('setShared') : undefined}
-      onTag={can('setTags') && source.tags?.length && canEdit ? show('setTags') : undefined}
-      menu={(item, folder) => [
-        ...fileCommands(commands, item ? index.get(item.id) : undefined),
-        ...(props.menu?.(item, folder) ?? []),
-      ]}
-      empty={
-        query || loading || error ? (
-          <Box paddingPx={16}>
-            <Text tone="secondary">
-              {loading ? 'Loading…' : error ? 'Unable to read folder' : 'No matching files'}
-            </Text>
-          </Box>
-        ) : (
-          props.empty
-        )
-      }
-      banner={(folder) => (
-        <Stack gapPx={0}>
-          {props.banner?.(folder)}
-          {editor && (
-            <FileEditor
-              key={editor.type}
-              editor={editor}
-              perform={perform}
-              dismiss={dismiss}
-              tags={source.tags ?? []}
-              busy={busy}
-            />
-          )}
-          {failure || error ? (
-            <Row paddingPx={6} role="alert">
-              <Text size={12}>{failure ?? error}</Text>
-              <Button
-                size="sm"
-                onPress={() => {
-                  if (failure) fail(undefined);
-                  else refresh();
+    <>
+      <FileBrowser
+        {...props}
+        root={directory}
+        directoryPath={path}
+        location={location}
+        onLocationChange={navigate}
+        selection={selection}
+        selected={selected}
+        onSelectedChange={(ids, id) => {
+          choose(ids, id);
+          dismiss();
+        }}
+        onSelectionChange={(id) => {
+          choose(id === null ? [] : [id]);
+          dismiss();
+        }}
+        renaming={renaming}
+        onRename={(item, name) => {
+          rename(null);
+          if (name !== null && name !== item.name) perform([{ type: 'rename', id: item.id, name }]);
+        }}
+        onDropItems={can('move') ? drop : undefined}
+        mode={mode}
+        onModeChange={setMode}
+        search={query}
+        externalSearch
+        onSearchChange={search}
+        onOpen={open}
+        onExpand={expand}
+        onFileKeyDown={key}
+        onShare={can('setShared') && canEdit ? show('setShared') : undefined}
+        onTag={can('setTags') && source.tags?.length && canEdit ? show('setTags') : undefined}
+        menu={(item, folder) => [
+          ...fileCommands(commands, item && !selected.includes(item.id) ? [] : item ? entries : []),
+          ...(props.menu?.(item, folder) ?? []),
+        ]}
+        empty={
+          query || loading || error ? (
+            <Box paddingPx={16}>
+              <Text tone="secondary">
+                {loading ? 'Loading…' : error ? 'Unable to read folder' : 'No matching files'}
+              </Text>
+            </Box>
+          ) : (
+            props.empty
+          )
+        }
+        banner={(folder) => (
+          <Stack gapPx={0}>
+            {props.banner?.(folder)}
+            {editor && entries.length > 0 && (
+              <FileEditor
+                editor={editor}
+                entries={entries}
+                onTags={onTags}
+                onShare={() => {
+                  const shared = !entries.every((entry) => entry.shared);
+                  perform(entries.map(({ id }) => ({ type: 'setShared', id, shared })));
                 }}
-              >
-                {failure ? 'Dismiss' : 'Retry'}
-              </Button>
-            </Row>
-          ) : busy || reading > 0 ? (
-            <Row paddingPx={6} role="status">
-              <Text size={12}>{busy ? 'Working…' : 'Loading folder…'}</Text>
-            </Row>
-          ) : null}
-          {location === source.trashId && !editor && can('emptyTrash') && (
-            <Row justify="between" paddingPx={8}>
-              <Text tone="secondary" size={12}>
-                Trash
-              </Text>
-              <Button
-                size="sm"
-                isDisabled={!directory.children?.length || busy}
-                onPress={() => edit({ type: 'emptyTrash' })}
-              >
-                Empty
-              </Button>
-            </Row>
-          )}
-          {clipboard && !editor && (
-            <Row justify="between" paddingPx={5}>
-              <Text tone="secondary" size={12}>
-                {clipboard.type === 'move' ? 'Move' : 'Copy'} “{clipboard.name}”
-              </Text>
-              <Row>
+                dismiss={dismiss}
+                tags={source.tags ?? []}
+                busy={busy}
+              />
+            )}
+            {failure || error ? (
+              <Row paddingPx={6} role="alert">
+                <Text size={12}>{failure ?? error}</Text>
                 <Button
                   size="sm"
-                  isDisabled={!destination || busy}
                   onPress={() => {
-                    if (destination)
-                      perform({ type: clipboard.type, id: clipboard.id, parentId: destination });
+                    if (failure) fail(undefined);
+                    else refresh();
                   }}
                 >
-                  Paste
-                </Button>
-                <Button size="sm" variant="secondary" onPress={() => stage(undefined)}>
-                  Cancel
+                  {failure ? 'Dismiss' : 'Retry'}
                 </Button>
               </Row>
-            </Row>
-          )}
-        </Stack>
+            ) : reading > 0 ? (
+              <Row paddingPx={6} role="status">
+                <Text size={12}>Loading folder…</Text>
+              </Row>
+            ) : null}
+            {location === source.trashId && can('emptyTrash') && (
+              <Row justify="between" paddingPx={8}>
+                <Text tone="secondary" size={12}>
+                  Trash
+                </Text>
+                <Button
+                  size="sm"
+                  isDisabled={!directory.children?.length || busy}
+                  onPress={() => commands.discard('trash')}
+                >
+                  Empty
+                </Button>
+              </Row>
+            )}
+          </Stack>
+        )}
+      />
+      {work.conflict && <ConflictDialog conflict={work.conflict} />}
+      {deleting && (
+        <DeleteDialog
+          title={
+            deleting === 'trash'
+              ? 'Erase everything in the Trash?'
+              : `Delete ${namesOf(entries)} for good?`
+          }
+          action={deleting === 'trash' ? 'Empty Trash' : 'Delete'}
+          onAnswer={(sure) => {
+            discard(null);
+            if (!sure) return;
+            if (deleting === 'trash') perform([{ type: 'emptyTrash' }]);
+            else each('delete');
+          }}
+        />
       )}
-    />
+      {info && (
+        <InfoDialog
+          entry={info}
+          item={itemOf(info, directory)}
+          where={
+            path
+              .filter(({ id }) => id !== info.id)
+              .map(({ name }) => name)
+              .join(' ▸ ') || info.name
+          }
+          openers={openers}
+          onOpener={source.setOpener ? always(info) : undefined}
+          onClose={() => inspect(null)}
+        />
+      )}
+    </>
   );
 }
+
+const itemOf = (entry: FileEntry, { children }: FileItem): FileItem =>
+  children?.find(({ id }) => id === entry.id) ?? {
+    ...entry,
+    ancestors: undefined,
+    ...(entry.type === 'directory' ? { children: [] } : {}),
+  };

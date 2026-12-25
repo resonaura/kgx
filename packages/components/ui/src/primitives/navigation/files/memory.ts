@@ -139,8 +139,23 @@ export function createMemoryFileSystem(
     records.delete(entry.id);
     previousParents.delete(entry.id);
   };
+  /** What the last operations found, for `undo`. */
+  const past: {
+    readonly records: Map<string, FileEntry>;
+    readonly parents: Map<string, string>;
+  }[] = [];
+  function undo(): null {
+    const last = past.pop();
+    if (!last) return null;
+    records.clear();
+    previousParents.clear();
+    for (const [id, entry] of last.records) records.set(id, entry);
+    for (const [id, parent] of last.parents) previousParents.set(id, parent);
+    return null;
+  }
   function apply(op: FileOperation): FileEntry | null {
     const now = Date.now();
+    if (op.type === 'undo') return undo();
     if (op.type === 'emptyTrash') {
       if (!trashId) throw new FileSystemError('notFound', 'This volume has no Trash.');
       for (const item of children(trashId)) remove(item);
@@ -166,6 +181,10 @@ export function createMemoryFileSystem(
     const item = get(op.id);
     if (!item.parentId || pinned.has(op.id))
       throw new FileSystemError('readOnly', 'This location is pinned.');
+    if (op.type === 'delete') {
+      remove(item);
+      return null;
+    }
     if (op.type === 'restore') {
       const origin = previousParents.get(op.id);
       if (!origin || item.parentId !== trashId)
@@ -194,7 +213,18 @@ export function createMemoryFileSystem(
         if (parent.id === item.id || path(parent).some((ancestor) => ancestor.id === item.id))
           throw new FileSystemError('invalidDestination', 'A folder cannot contain itself.');
         const moving = op.type === 'move';
-        const name = available(parent.id, item.name, moving ? item.id : undefined, !moving);
+        const conflict = op.type === 'duplicate' ? 'keepBoth' : op.conflict;
+        const skip = moving ? item.id : undefined;
+        if (conflict === 'replace') {
+          const taken = children(parent.id).find(
+            ({ id, name }) => id !== item.id && name.toLowerCase() === item.name.toLowerCase(),
+          );
+          if (taken && pinned.has(taken.id))
+            throw new FileSystemError('readOnly', 'This location is pinned.');
+          if (taken) remove(taken);
+        }
+        const beside = !moving && parent.id === item.parentId;
+        const name = available(parent.id, item.name, skip, beside || conflict === 'keepBoth');
         return moving
           ? write({ ...item, name, parentId: parent.id, modified: now })
           : clone(item, parent.id, name);
@@ -210,6 +240,8 @@ export function createMemoryFileSystem(
     'move',
     'duplicate',
     'setShared',
+    'delete',
+    'undo',
   ];
   if (trashId) operations.push('trash', 'restore', 'emptyTrash');
   if (tags.length) operations.push('setTags');
@@ -272,7 +304,11 @@ export function createMemoryFileSystem(
     },
     async execute(operation, signal) {
       signal.throwIfAborted();
+      const before = { records: new Map(records), parents: new Map(previousParents) };
       const result = apply(operation);
+      if (operation.type === 'delete' || operation.type === 'emptyTrash') past.length = 0;
+      else if (operation.type !== 'undo') past.push(before);
+      if (past.length > 50) past.shift();
       for (const refresh of listeners) refresh();
       return result ? describe(result) : null;
     },

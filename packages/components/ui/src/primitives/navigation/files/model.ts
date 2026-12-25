@@ -73,12 +73,26 @@ export interface FileViewProps {
   readonly onTag?: (item: FileItem) => void;
   readonly selection?: string | null;
   readonly onSelectionChange?: (id: string | null) => void;
+  /** All that is chosen, `selection` among them. Without it only that one is. */
+  readonly selected?: readonly string[];
+  readonly onSelectedChange?: (ids: readonly string[], lead: string | null) => void;
+  /** The entry whose name is being written. */
+  readonly renaming?: string | null;
+  readonly onRename?: (item: FileItem, name: string | null) => void;
+  /** Entries were dragged to a folder; `copy` when the person holds the key for it. */
+  readonly onDropItems?: (ids: readonly string[], target: string, copy: boolean) => void;
+  readonly onDragChange?: (dragging: boolean) => void;
+  /** A place outside of the view under this point of the window. */
+  readonly dropAt?: (x: number, y: number) => string | null;
+  readonly foldersFirst?: boolean;
+  /** Endings of names are left out where this is `false`. */
+  readonly endings?: boolean;
   readonly onExpand?: (item: FileItem) => void;
-  readonly onFileKeyDown?: (event: HostKeyEvent, item: FileItem | null) => void;
+  readonly onFileKeyDown?: (event: HostKeyEvent, item: FileItem | null) => boolean | void;
   readonly onOpen?: (item: FileItem) => void;
   readonly sort?: FileSort;
   readonly onSortChange?: (sort: FileSort) => void;
-  readonly menu?: (item: FileItem) => readonly MenuEntry[];
+  readonly menu?: (item: FileItem | null) => readonly MenuEntry[];
   readonly preview?: (item: FileItem) => React.ReactNode;
   readonly empty?: React.ReactNode;
 }
@@ -92,6 +106,14 @@ export const sortLabels: Record<FileSortKey, string> = {
   created: 'Date Created',
   size: 'Size',
   tags: 'Tags',
+};
+/** The name as it is shown: without its ending where the person wants none. */
+export const shownName = ({ name, children }: FileItem, endings = true): string =>
+  endings || children ? name : name.slice(0, stemOf(name)) || name;
+/** Where the ending of a name begins. */
+export const stemOf = (name: string): number => {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? dot : name.length;
 };
 export const fileKind = (item: FileItem) => item.kind ?? (item.children ? 'Folder' : 'Document');
 export function formatSize(size?: number) {
@@ -119,6 +141,7 @@ const names = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' 
 export function sortFiles(
   files: readonly FileItem[],
   { key, descending }: FileSort,
+  foldersFirst = key === 'name',
 ): readonly FileItem[] {
   const field = (item: FileItem) =>
     key === 'kind'
@@ -127,7 +150,7 @@ export function sortFiles(
         ? (item.tags?.join(', ') ?? '')
         : (item[key] ?? -1);
   return [...files].sort((left, right) => {
-    if (key === 'name' && !!left.children !== !!right.children) return left.children ? -1 : 1;
+    if (foldersFirst && !!left.children !== !!right.children) return left.children ? -1 : 1;
     const a = field(left),
       b = field(right);
     const diff =

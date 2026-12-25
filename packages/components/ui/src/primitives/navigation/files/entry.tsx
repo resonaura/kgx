@@ -2,6 +2,8 @@
 import * as React from 'react';
 import {
   colorToken,
+  corners,
+  insets,
   px,
   pct,
   SolidMaterial,
@@ -14,10 +16,10 @@ import { resolveWindowColors } from '../../../tokens/window.js';
 import { useRetroLook, type RetroLook } from '../../../tokens/retro.js';
 import { useKgxUi } from '../../context.js';
 import { buttonInk } from '../../kit/button/contrast.js';
-import { Pressable } from '../../elements.js';
-import { ContextMenu } from '../../kit/context-menu.js';
+import { Box, Pressable, Text, TextInput } from '../../elements.js';
 import { nowMs } from '../../kit/controllable.js';
-import type { FileItem, FileSort, FileViewProps } from './model.js';
+import { shownName, stemOf, type FileItem, type FileSort, type FileViewProps } from './model.js';
+
 export interface View extends FileViewProps {
   readonly width: number;
   readonly radius: (fallback: number) => number;
@@ -29,7 +31,16 @@ export interface View extends FileViewProps {
   readonly keyboardTarget: React.RefObject<string | null>;
   readonly height: number;
   readonly sort: FileSort;
-  readonly onSelectionChange: (id: string | null) => void;
+  readonly selected: readonly string[];
+  readonly onSelectedChange: (ids: readonly string[], lead: string | null) => void;
+  /** Chooses all between the lead and this one. */
+  readonly extend: (id: string) => void;
+  /** The entries of the field that was pressed last, as they stand. */
+  readonly order: React.RefObject<readonly string[]>;
+  readonly held: React.RefObject<Held | null>;
+  /** The entry under the secondary button. */
+  readonly pressed: React.RefObject<FileItem | null>;
+  readonly dragged: React.RefObject<boolean>;
   readonly onSortChange: (sort: FileSort) => void;
 }
 
@@ -60,6 +71,94 @@ export function useFileSelection() {
 export const selection = (active: boolean) =>
   new SolidMaterial(active ? colorToken('accent') : transparentColor);
 
+/** Keys held while the pointer went down. */
+export interface Held {
+  readonly range: boolean;
+  readonly toggle: boolean;
+}
+
+/** Writes a name in its place. The part before the ending is chosen where the host can. */
+function NameField({
+  item,
+  align,
+  onDone,
+}: {
+  readonly item: FileItem;
+  readonly align: 'left' | 'center';
+  readonly onDone: (name: string | null) => void;
+}): React.ReactElement {
+  const [name, setName] = React.useState(item.name);
+  const done = React.useRef(false);
+  const finish = (value: string | null): void => {
+    if (done.current) return;
+    done.current = true;
+    onDone(value);
+  };
+  const ref = React.useCallback((node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    if ('focus' in node && typeof node.focus === 'function') node.focus();
+    if ('setSelectionRange' in node && typeof node.setSelectionRange === 'function')
+      node.setSelectionRange(0, item.children ? item.name.length : stemOf(item.name));
+  }, []);
+  return (
+    <TextInput
+      ariaLabel="File name"
+      autoFocus
+      inputRef={ref}
+      value={name}
+      onChange={setName}
+      onSubmit={() => finish(name)}
+      onBlur={() => finish(name)}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === 'Escape') finish(null);
+        else if (event.key === 'Enter') finish(name);
+        else return;
+        event.preventDefault();
+      }}
+      style={{
+        layout: { width: pct(100), minWidth: px(0), height: px(20), padding: insets(0, 4) },
+        corners: corners(4),
+        material: new SolidMaterial(colorToken('surfaceElevated')),
+        border: { width: 1.5, style: 'solid', color: colorToken('accent') },
+        typography: { size: 12, align, color: colorToken('textPrimary') },
+      }}
+    />
+  );
+}
+
+/** The name of an entry, or the field for a new one. */
+export function EntryName({
+  item,
+  view,
+  size,
+  style,
+  align = 'left',
+  weight,
+}: {
+  readonly item: FileItem;
+  readonly view: View;
+  readonly size: number;
+  readonly style?: UiStyleSpec;
+  readonly align?: 'left' | 'center';
+  readonly weight?: 500;
+}): React.ReactElement {
+  if (view.renaming === item.id)
+    return (
+      <NameField
+        key={item.id}
+        item={item}
+        align={align}
+        onDone={(name) => view.onRename?.(item, name)}
+      />
+    );
+  return (
+    <Text size={size} weight={weight} style={style}>
+      {shownName(item, view.endings)}
+    </Text>
+  );
+}
+
 export function Entry({
   item,
   view,
@@ -73,8 +172,9 @@ export function Entry({
 }) {
   const last = React.useRef(-Infinity);
   const ref = React.useRef<unknown>(null);
-  const { menu, onOpen, onSelectionChange, selection } = view;
-  const selected = item.id === selection;
+  const { onOpen, selection } = view;
+  const lead = item.id === selection;
+  const selected = view.selected.includes(item.id);
   const focus = () => {
     const target = ref.current;
     if (
@@ -86,51 +186,67 @@ export function Entry({
       target.focus();
   };
   React.useLayoutEffect(() => {
-    if (!selected || view.keyboardTarget.current !== item.id) return;
+    if (!lead || view.keyboardTarget.current !== item.id) return;
     view.keyboardTarget.current = null;
     focus();
-  }, [selected, item.id, view.keyboardTarget]);
+  }, [lead, item.id, view.keyboardTarget]);
   const activate = () => {
+    if (view.dragged.current) return;
     view.keyboardTarget.current = null;
     focus();
+    const held = view.held.current;
+    view.held.current = null;
+    if (held?.range || held?.toggle) {
+      last.current = -Infinity;
+      if (held.range) view.extend(item.id);
+      else {
+        const ids = selected
+          ? view.selected.filter((id) => id !== item.id)
+          : [...view.selected, item.id];
+        view.onSelectedChange(ids, selected ? (ids.at(-1) ?? null) : item.id);
+      }
+      return;
+    }
     const current = nowMs();
-    if (current - last.current < 400 && selected) {
+    if (current - last.current < 400 && lead) {
       last.current = -Infinity;
       onOpen?.(item);
     } else {
       last.current = current;
-      onSelectionChange(item.id);
+      view.onSelectedChange([item.id], item.id);
     }
   };
-  const button = (
-    <Pressable
-      pressableRef={ref}
-      ariaLabel={item.name}
-      ariaPressed={selected}
-      style={style}
-      onActivate={activate}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && (selected || !selection)) {
-          event.stopPropagation();
-          event.preventDefault();
-          onOpen?.(item);
-        } else view.handleKey(event);
-      }}
-    >
-      {children}
-    </Pressable>
-  );
-  if (!menu) return button;
+  // A field for a name cannot be inside of a button.
+  if (view.renaming === item.id) return <Box style={style}>{children}</Box>;
   return (
-    <ContextMenu
-      aria-label={item.name + ' actions'}
-      items={menu(item)}
-      onOpenChange={(open) => {
-        if (open) onSelectionChange(item.id);
+    <Box
+      onSecondaryPress={() => {
+        view.pressed.current = item;
       }}
       style={{ layout: { flexShrink: 0 } }}
     >
-      {button}
-    </ContextMenu>
+      <Pressable
+        pressableRef={ref}
+        ariaLabel={item.name}
+        ariaPressed={selected}
+        style={style}
+        onActivate={activate}
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Enter' &&
+            !selection &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.altKey
+          ) {
+            event.stopPropagation();
+            event.preventDefault();
+            onOpen?.(item);
+          } else view.handleKey(event);
+        }}
+      >
+        {children}
+      </Pressable>
+    </Box>
   );
 }

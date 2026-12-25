@@ -25,8 +25,8 @@ export class TagBook {
   /** Takes the tags of `from`, and of all below it, to `to`; a copy leaves them there as well. */
   carry(from: string, to: string, copy = false): Promise<void> {
     return this.change((book) => {
-      for (const [path, tags] of [...book]) {
-        if (path !== from && !path.startsWith(`${from}/`)) continue;
+      const moved = [...book].filter(([path]) => path === from || path.startsWith(`${from}/`));
+      for (const [path, tags] of moved) {
         if (!copy) book.delete(path);
         book.set(to + path.slice(from.length), tags);
       }
@@ -35,7 +35,7 @@ export class TagBook {
 
   forget(from: string): Promise<void> {
     return this.change((book) => {
-      for (const path of [...book.keys()]) {
+      for (const path of book.keys()) {
         if (path === from || path.startsWith(`${from}/`)) book.delete(path);
       }
     });

@@ -25387,6 +25387,14 @@
       "doc": "Browses an application-owned tree. File mutations and window commands stay with the host.",
       "props": [
         {
+          "name": "pathBar",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "The way to what is chosen, below the list."
+        },
+        {
           "name": "root",
           "type": {
             "kind": "ref",
@@ -25521,6 +25529,48 @@
           "optional": true
         },
         {
+          "name": "selected",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true,
+          "doc": "All that is chosen, `selection` among them. Without it only that one is."
+        },
+        {
+          "name": "renaming",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "string"
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "The entry whose name is being written."
+        },
+        {
+          "name": "foldersFirst",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "endings",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Endings of names are left out where this is `false`."
+        },
+        {
           "name": "sort",
           "type": {
             "kind": "ref",
@@ -25620,6 +25670,97 @@
           "optional": true
         },
         {
+          "name": "onSelectedChange",
+          "payload": [
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "lead",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onRename",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDropItems",
+          "payload": [
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "copy",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Entries were dragged to a folder; `copy` when the person holds the key for it."
+        },
+        {
           "name": "onExpand",
           "payload": [
             {
@@ -25630,31 +25771,6 @@
               },
               "optional": false
             }
-          ],
-          "optional": true
-        },
-        {
-          "name": "onFileKeyDown",
-          "payload": [
-            {
-              "name": "item",
-              "type": {
-                "kind": "union",
-                "members": [
-                  {
-                    "kind": "null"
-                  },
-                  {
-                    "kind": "ref",
-                    "name": "FileItem"
-                  }
-                ]
-              },
-              "optional": false
-            }
-          ],
-          "omitted": [
-            "event"
           ],
           "optional": true
         },
@@ -25707,6 +25823,11 @@
         },
         {
           "name": "banner",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
+          "name": "onFileKeyDown",
           "reason": "a function that returns a value",
           "optional": true
         },
@@ -25975,6 +26096,28 @@
       "doc": "Commands always address stable ids. The host owns permissions, file content and external launches.",
       "props": [
         {
+          "name": "confirmEmpty",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Asks before the trash is emptied.",
+          "default": true
+        },
+        {
+          "name": "returnKey",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "open",
+              "rename"
+            ]
+          },
+          "optional": true,
+          "doc": "What the Return key does with an entry.",
+          "default": "open"
+        },
+        {
           "name": "selection",
           "type": {
             "kind": "union",
@@ -25990,12 +26133,35 @@
           "optional": true
         },
         {
+          "name": "foldersFirst",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "endings",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Endings of names are left out where this is `false`."
+        },
+        {
           "name": "sort",
           "type": {
             "kind": "ref",
             "name": "FileSort"
           },
           "optional": true
+        },
+        {
+          "name": "pathBar",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "The way to what is chosen, below the list."
         },
         {
           "name": "backdrop",
@@ -27631,7 +27797,7 @@
       "typescriptOnly": [
         {
           "name": "fileSystem",
-          "reason": "list: a method",
+          "reason": "tagOf: a method",
           "optional": false
         },
         {
@@ -27817,6 +27983,28 @@
             }
           ],
           "optional": true
+        },
+        {
+          "name": "onMeasure",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "bounds",
+              "type": {
+                "kind": "ref",
+                "name": "HostBounds"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Hears where each place lies in the window, while something is dragged."
         }
       ],
       "slots": [
@@ -28277,6 +28465,48 @@
           "optional": true
         },
         {
+          "name": "selected",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true,
+          "doc": "All that is chosen, `selection` among them. Without it only that one is."
+        },
+        {
+          "name": "renaming",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "null"
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "The entry whose name is being written."
+        },
+        {
+          "name": "foldersFirst",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "endings",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Endings of names are left out where this is `false`."
+        },
+        {
           "name": "sort",
           "type": {
             "kind": "ref",
@@ -28322,6 +28552,110 @@
           "optional": true
         },
         {
+          "name": "onSelectedChange",
+          "payload": [
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "lead",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onRename",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDropItems",
+          "payload": [
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "copy",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Entries were dragged to a folder; `copy` when the person holds the key for it."
+        },
+        {
+          "name": "onDragChange",
+          "payload": [
+            {
+              "name": "dragging",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
           "name": "onExpand",
           "payload": [
             {
@@ -28332,31 +28666,6 @@
               },
               "optional": false
             }
-          ],
-          "optional": true
-        },
-        {
-          "name": "onFileKeyDown",
-          "payload": [
-            {
-              "name": "item",
-              "type": {
-                "kind": "union",
-                "members": [
-                  {
-                    "kind": "null"
-                  },
-                  {
-                    "kind": "ref",
-                    "name": "FileItem"
-                  }
-                ]
-              },
-              "optional": false
-            }
-          ],
-          "omitted": [
-            "event"
           ],
           "optional": true
         },
@@ -28397,6 +28706,16 @@
       ],
       "methods": [],
       "typescriptOnly": [
+        {
+          "name": "dropAt",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
+          "name": "onFileKeyDown",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
         {
           "name": "menu",
           "reason": "a function that returns a value",
@@ -51038,6 +51357,28 @@
             }
           ],
           "optional": true
+        },
+        {
+          "name": "onMeasure",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "bounds",
+              "type": {
+                "kind": "ref",
+                "name": "HostBounds"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Hears where each place lies in the window, while something is dragged."
         }
       ],
       "slots": [
@@ -83943,6 +84284,18 @@
                 "kind": "string"
               },
               "optional": false
+            },
+            {
+              "name": "conflict",
+              "type": {
+                "kind": "enum",
+                "values": [
+                  "replace",
+                  "keepBoth"
+                ]
+              },
+              "optional": true,
+              "doc": "What to do when the name is taken there. Without it that is a `conflict`."
             }
           ]
         },
@@ -83981,6 +84334,39 @@
               "name": "id",
               "type": {
                 "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "delete"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "undo"
               },
               "optional": false
             }
@@ -88409,6 +88795,31 @@
             ]
           },
           "optional": true
+        },
+        {
+          "name": "onMeasure",
+          "type": {
+            "kind": "event",
+            "payload": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": false
+              },
+              {
+                "name": "bounds",
+                "type": {
+                  "kind": "ref",
+                  "name": "HostBounds"
+                },
+                "optional": false
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Hears where each place lies in the window, while something is dragged."
         },
         {
           "name": "header",

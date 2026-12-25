@@ -12,9 +12,10 @@ import {
 } from '@kgx/ir';
 import { Box, Pressable, Row, ScrollView, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
-import { Entry, fill, flexible, selection, type View } from './entry.js';
+import { Entry, EntryName, fill, flexible, selection, type View } from './entry.js';
 
 import { fileKind, formatDate, formatSize, sortFiles, sortLabels, type FileItem } from './model.js';
+import { Field } from './field.js';
 import { FileIcon, FileTagDots } from './preview.js';
 
 export function FileTable({ view }: { view: View }) {
@@ -24,7 +25,7 @@ export function FileTable({ view }: { view: View }) {
     for (const item of items) {
       rows.push({ item, depth });
       if (item.children && expanded.has(item.id))
-        append(sortFiles(item.children, view.sort), depth + 1);
+        append(sortFiles(item.children, view.sort, view.foldersFirst), depth + 1);
     }
   }
   append(view.items, 0);
@@ -131,13 +132,28 @@ export function FileTable({ view }: { view: View }) {
         })}
       </Row>
       <ScrollView style={fill} shadowSizePx={0}>
-        <Stack gapPx={0} style={{ layout: { padding: insets(retro ? 0 : 4, pad, 0, pad) } }}>
+        <Field
+          view={view}
+          places={rows.map(({ item }, index) => ({
+            item,
+            x: pad,
+            y: (retro ? 0 : 4) + index * rowHeight,
+            width: view.width - pad * 2,
+            height: rowHeight,
+          }))}
+          style={{
+            layout: {
+              padding: insets(retro ? 0 : 4, pad, 0, pad),
+              minHeight: px(view.height - 32),
+            },
+          }}
+        >
           {Array.from(
             { length: Math.max(rows.length, Math.floor((view.height - 32) / rowHeight)) },
             (_, index) => {
               const row = rows[index];
               const item = row?.item;
-              const active = !!item && item.id === view.selection;
+              const active = !!item && view.selected.includes(item.id);
               const style: UiStyleSpec = retro
                 ? {
                     layout: { height: px(rowHeight), flexShrink: 0 },
@@ -217,16 +233,16 @@ export function FileTable({ view }: { view: View }) {
                       }}
                     >
                       <FileIcon item={item} size={14} selected={active} />
-                      <Text
+                      <EntryName
+                        item={item}
+                        view={view}
                         size={13}
                         style={{
                           ...flexible,
                           layout: { ...flexible.layout, margin: insets(0, 6) },
                           typography: { truncate: true, color: view.ink(active) },
                         }}
-                      >
-                        {item.name}
-                      </Text>
+                      />
                       <FileTagDots item={item} active={active} trailing />
                       {visible.slice(1).map(({ key, width }) => (
                         <Text
@@ -258,7 +274,7 @@ export function FileTable({ view }: { view: View }) {
               );
             },
           )}
-        </Stack>
+        </Field>
       </ScrollView>
     </Stack>
   );
