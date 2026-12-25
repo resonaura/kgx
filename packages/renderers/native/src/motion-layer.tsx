@@ -223,6 +223,9 @@ export function KgxImperativeMotionBox({
   return renderElement ? renderElement(mergedProps) : <div {...mergedProps} />;
 }
 
+/** The bit of `buttons` for each button of the engine: left, middle, right. */
+const HELD = [1, 4, 2] as const;
+
 /**
  * Native KazumiGX surface-pointer box. Registers `onMouseMove` whenever `onPointerMoveEvent`
  * is provided so the Rust engine attaches `capture_pointer()` on `mouseDown` frame 0 (allowing
@@ -250,7 +253,7 @@ export function KgxPointerBox({
       pointerId: 1,
       pointerType: 'mouse',
       button: event.button ?? 0,
-      buttons: capturedRef.current ? (event.pressedButton ?? 1) : 0,
+      buttons: capturedRef.current ? (HELD[event.pressedButton ?? 0] ?? 0) : 0,
       altKey: event.modifiers?.alt ?? false,
       shiftKey: event.modifiers?.shift ?? false,
       ctrlKey: event.modifiers?.ctrl ?? false,
