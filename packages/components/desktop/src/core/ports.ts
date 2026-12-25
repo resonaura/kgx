@@ -25,12 +25,24 @@ export interface AppEntry {
   readonly id: string;
   readonly name: string;
   readonly keywords?: readonly string[];
+  /** What it is for, in the words of the desktop entries: `Utility`, `Game`. */
+  readonly categories?: readonly string[];
+  readonly removable?: boolean;
+}
+
+/** Something about programs that the person has to know, or to decide where there is an action. */
+export interface AppQuestion {
+  readonly title: string;
+  readonly text: string;
+  /** What the button says that agrees. */
+  readonly action?: string;
 }
 
 export interface AppsState {
   readonly installed: readonly AppEntry[];
   /** The programs that run, also those without a window. */
   readonly running: readonly string[];
+  readonly question?: AppQuestion;
 }
 
 /** A disk beside that of the system. */
@@ -82,6 +94,10 @@ export interface IconLook {
 export interface AppsPort extends Port<AppsState> {
   readonly launch: (id: string) => void;
   readonly quit: (id: string) => void;
+  /** The answer to the question that is shown now. */
+  readonly answer?: (yes: boolean) => void;
+  /** Asks, and removes the program from the computer. */
+  readonly remove?: (id: string) => void;
   /** The program that the desktop belongs to. It always runs, and nothing quits it. */
   readonly desktopApp?: string;
   /** The program that a window belongs to. */

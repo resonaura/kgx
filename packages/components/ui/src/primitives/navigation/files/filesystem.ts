@@ -18,6 +18,8 @@ interface EntryMetadata extends Omit<
   readonly readOnly?: boolean;
   readonly shared?: boolean;
   readonly inTrash?: boolean;
+  /** All that can be done with it. Left out where that is whatever the volume can. */
+  readonly can?: readonly FileOperation['type'][];
 }
 export interface DirectoryEntry extends EntryMetadata {
   readonly type: 'directory';

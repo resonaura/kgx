@@ -104,11 +104,13 @@ export function FileManager({
   const [deleting, discard] = React.useState<'chosen' | 'trash' | null>(null);
   const [info, inspect] = React.useState<FileEntry | null>(null);
   const work = useWork({ source, onOperation, onError });
-  const { can, busy, failure, fail } = work;
+  const { busy, failure, fail } = work;
   const locationRef = React.useRef(location);
   locationRef.current = location;
   const lead = selection ? index.get(selection) : undefined;
   const entries = selected.flatMap((id) => index.get(id) ?? []);
+  const can = (type: FileOperation['type']): boolean =>
+    work.can(type) && entries.every((entry) => entry.can?.includes(type) !== false);
   const { openers, again } = useOpeners(source, info ?? lead, onError);
   React.useEffect(() => {
     edit(undefined);

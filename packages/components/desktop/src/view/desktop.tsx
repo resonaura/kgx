@@ -22,7 +22,7 @@ import { ShellProvider, useApps, useShell, useShellState } from './context.js';
 import { DOCK_MARGIN } from './dock.js';
 import { Ground, Preview } from './ground.js';
 import { OVERVIEW, overviewSpread, overviewWindows } from './overview.js';
-import { Question } from './question.js';
+import { AppQuestions, Question } from './question.js';
 import { RESTING, Slides } from './slides.js';
 import { Themed } from './themed.js';
 import { useWallpaper } from './wallpaper.js';
@@ -195,6 +195,7 @@ function Surface({ slides }: { readonly slides: Slides }) {
         />
       ))}
       <Question />
+      <AppQuestions />
     </Box>
   );
 }

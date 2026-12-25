@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { KeyStyle } from '@kgx/ui';
-import { orNothing, type Env } from '../apps/folders.js';
+import { orNothing, type Env } from '@kgx/yuzu-registry/node';
 
 /** Vendors whose keyboards have a command key: by USB and by Bluetooth. */
 const COMMAND_VENDORS = new Set(['05ac', '004c']);

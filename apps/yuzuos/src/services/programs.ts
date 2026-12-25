@@ -10,7 +10,14 @@ const FACE = 'com.kazumigx.YuzuOS.Programs';
 /** Lets programs ask the shell for others: only the shell can start those in bundles. */
 export const sharePrograms = (
   bus: DBusConnection,
-  open: (id: string, files: readonly string[]) => void,
+  {
+    open,
+    remove,
+  }: {
+    readonly open: (id: string, files: readonly string[]) => void;
+    /** Asks the person first. */
+    readonly remove: (id: string) => void;
+  },
 ): (() => void) =>
   bus.export(PATH, {
     name: FACE,
@@ -23,24 +30,35 @@ export const sharePrograms = (
           return [];
         },
       },
+      Remove: {
+        in: 's',
+        out: '',
+        call: ([id]) => {
+          remove(text(id));
+          return [];
+        },
+      },
     },
   });
 
+async function call(
+  bus: DBusConnection,
+  member: string,
+  signature: string,
+  body: readonly unknown[],
+): Promise<boolean> {
+  if (!(await bus.hasOwner(NAME))) return false;
+  await bus.call({ destination: NAME, path: PATH, interface: FACE, member, signature, body });
+  return true;
+}
+
 /** Asks the shell for a program. False when no shell runs. */
-export async function askShell(
+export const askShell = (
   bus: DBusConnection,
   id: string,
   files: readonly string[],
-): Promise<boolean> {
-  if (!(await bus.hasOwner(NAME))) return false;
-  const body = [id, files];
-  await bus.call({
-    destination: NAME,
-    path: PATH,
-    interface: FACE,
-    member: 'Open',
-    signature: 'sas',
-    body,
-  });
-  return true;
-}
+): Promise<boolean> => call(bus, 'Open', 'sas', [id, files]);
+
+/** Asks the shell to remove a program, which asks the person. False when no shell runs. */
+export const askRemoval = (bus: DBusConnection, id: string): Promise<boolean> =>
+  call(bus, 'Remove', 's', [id]);

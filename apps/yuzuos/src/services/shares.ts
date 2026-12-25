@@ -5,7 +5,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { StrangeServerError, type Login, type Volume } from '@kgx/desktop';
 import type { Mount } from '@kgx/yuzu-host/node';
-import { orNothing } from '../apps/folders.js';
+import { orNothing } from '@kgx/yuzu-registry/node';
 
 const WORDS: Readonly<Record<string, string>> = {
   'smb-share': 'smb',

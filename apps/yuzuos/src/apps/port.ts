@@ -5,23 +5,21 @@ import { createValue, type AppsPort, type AppsState } from '@kgx/desktop';
 import type { AppIcons } from '@kgx/icons/node';
 import type { ClientWindowState, Compositor } from '@kgx/spaces';
 import type { Hub, Link } from '@kgx/yuzu-host/node';
-import type { Bundle } from '@kgx/yuzu-registry/node';
+import { appInfoOf, commandOf, inTerminal, isForeign, type Program } from '@kgx/yuzu-registry';
+import type { Env, Registry } from '@kgx/yuzu-registry/node';
 import { SOCKET, TOKEN } from '../host/names.js';
 import { FILES, WAIT } from '../programs/names.js';
-import { entryOf } from './bundles.js';
-import { commandOf, inTerminal, type DesktopEntry } from './entry.js';
-import type { Env } from './folders.js';
 import { barMenus } from './menus.js';
 import { Pictures } from './pictures.js';
+import { Questions } from './questions.js';
 import type { IconThemes } from './theme.js';
 
 export interface AppsOptions {
-  readonly entries: readonly DesktopEntry[];
-  /** The programs in bundles, and how they reach the shell. */
+  readonly registry: Pick<Registry, 'state' | 'subscribe' | 'at' | 'trusts' | 'trust' | 'remove'>;
+  /** How the programs in bundles reach the shell. They do not start without it. */
   readonly bundled?: {
-    readonly bundles: readonly Bundle[];
     readonly link: Pick<Link, 'path' | 'token' | 'open' | 'quit'>;
-    readonly hub: Pick<Hub, 'look' | 'onLook' | 'select'>;
+    readonly hub: Pick<Hub, 'look' | 'onLook' | 'select' | 'setApps'>;
   };
   readonly compositor: Pick<Compositor, 'state' | 'subscribe' | 'close'>;
   readonly icons: Pick<AppIcons, 'icon'>;
@@ -35,7 +33,10 @@ export interface AppsOptions {
 }
 
 export interface Apps extends AppsPort {
-  /** Starts a program with files, or gives them to it when it runs once for all. */
+  /**
+   * Starts a program with files, or gives them to it when it runs once for all. In the place of
+   * its name there may be the path of a bundle or an image that is not installed.
+   */
   readonly open: (id: string, files: readonly string[]) => void;
   /** Starts the program of the desktop, without a window, and again whenever it ends. */
   readonly keepDesktop: () => void;
@@ -73,9 +74,9 @@ const lower = (text: string | undefined): string => (text ?? '').toLowerCase();
 const lastWord = (id: string): string => lower(id.split('.').at(-1));
 
 /** The program a window belongs to: by its name, its window class, then the last word of either. */
-export function ownerOf(entries: readonly DesktopEntry[], window: ClientWindowState): string {
+export function ownerOf(entries: readonly Program[], window: ClientWindowState): string {
   const name = window.appId ?? '';
-  const by = (matches: (entry: DesktopEntry) => boolean): string | undefined =>
+  const by = (matches: (entry: Program) => boolean): string | undefined =>
     name === '' ? undefined : entries.find(matches)?.id;
   return (
     by(({ id }) => id === name) ??
@@ -87,30 +88,43 @@ export function ownerOf(entries: readonly DesktopEntry[], window: ClientWindowSt
 }
 
 export function createApps(options: AppsOptions): Apps {
-  const { bundled, compositor, icons, themes, env, report, commands, activate } = options;
-  const manifests = new Map(
-    bundled?.bundles.map((bundle) => [bundle.manifest.id, bundle.manifest]),
-  );
-  // A bundle comes before a desktop entry of the same name.
-  const entries = [
-    ...(bundled?.bundles.map(entryOf) ?? []),
-    ...options.entries.filter(({ id }) => !manifests.has(id)),
-  ].toSorted((a, b) => a.name.localeCompare(b.name));
+  const { registry, bundled, compositor, icons, themes, env, report, commands, activate } = options;
+  /** Those that were started from where they lie. */
+  const loose = new Map<string, Program>();
+  const installed = (): readonly Program[] => registry.state().programs;
+  const find = (id: string): Program | undefined =>
+    installed().find((program) => program.id === id) ?? loose.get(id);
   let keeping = false;
   let awake = false;
   const children = new Map<string, Set<ChildProcess>>();
-  const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  const state = createValue<AppsState>({
-    installed: entries.map(({ id, name, keywords }) => ({ id, name, keywords })),
-    running: [],
-  });
+  const listed = (): AppsState['installed'] =>
+    installed().map(({ id, name, keywords, categories, removable }) => ({
+      id,
+      name,
+      keywords,
+      categories,
+      removable,
+    }));
+  const state = createValue<AppsState>({ installed: listed(), running: [] });
+  const questions = new Questions(() =>
+    state.set(({ installed: all, running }) => {
+      const question = questions.now();
+      return { installed: all, running, ...(question ? { question } : {}) };
+    }),
+  );
+  const tell = (title: string, error: unknown): void => {
+    const text = error instanceof Error ? error.message : String(error);
+    report(`${title} ${text}`);
+    void questions.ask({ title, text });
+  };
   const pictures = new Pictures({
     icons,
     themes,
     onChange: () => state.set((before) => ({ ...before })),
     report,
   });
-  const owner = (window: ClientWindowState): string => ownerOf(entries, window);
+  const owner = (window: ClientWindowState): string =>
+    ownerOf([...installed(), ...loose.values()], window);
 
   const count = (): void => {
     const open = compositor.state().windows.map(owner);
@@ -131,12 +145,22 @@ export function createApps(options: AppsOptions): Apps {
     wake();
   });
 
+  const follow = (): void => {
+    bundled?.hub.setApps(installed().map(appInfoOf));
+    state.set((before) => ({ ...before, installed: listed() }));
+  };
+  const unfollow = registry.subscribe(follow);
+  follow();
   const unlook = bundled?.hub.onLook(() => state.set((before) => ({ ...before })));
 
   function start(id: string, more: readonly string[] = [], files: readonly string[] = []): void {
-    const entry = byId.get(id);
+    const entry = find(id);
     const { socket, display } = compositor.state();
     if (!entry || socket === undefined) return;
+    if (entry.manifest && !bundled) {
+      report(`${entry.name} does not start: the shell has no socket for programs.`);
+      return;
+    }
     const words = [...commandOf(entry, files), ...more];
     const from = Date.now();
     const [program, ...rest] = entry.terminal ? inTerminal(env, words) : words;
@@ -145,7 +169,7 @@ export function createApps(options: AppsOptions): Apps {
       cwd: entry.folder ?? env.HOME,
       env: {
         ...programEnv(withCommands(env, commands), socket, display),
-        ...(bundled && manifests.has(id)
+        ...(bundled && entry.manifest
           ? { [SOCKET]: bundled.link.path, [TOKEN]: bundled.link.token(id) }
           : {}),
       },
@@ -162,15 +186,49 @@ export function createApps(options: AppsOptions): Apps {
       else report(`${entry.name} ends as soon as it starts, so it is not started again.`);
     };
     child.once('error', (error) => {
-      report(`${entry.name} does not start: ${error.message}`);
+      tell(`“${entry.name}” does not start.`, error);
       gone();
     });
     child.once('exit', gone);
     count();
   }
 
+  /** Whether it may start. A program from elsewhere is asked about once. */
+  const allowed = async (program: Program): Promise<boolean> => {
+    if (await registry.trusts(program)) return true;
+    const yes = await questions.ask({
+      title: `Open “${program.name}”?`,
+      text: 'It does not come from the system, and it can do all that you can do. Open it only when you know where it is from.',
+      action: 'Open',
+    });
+    if (yes) await registry.trust(program);
+    return yes;
+  };
+  const openPath = async (path: string, files: readonly string[]): Promise<void> => {
+    const program = await registry.at(path);
+    const { id } = program;
+    const known = installed().find((one) => one.id === id);
+    // What is installed under this name is not to be taken for it.
+    if (known && known.path !== program.path)
+      throw new Error(`Another program with the name ${id} is installed.`);
+    if (!known) loose.set(id, program);
+    open(id, files);
+  };
   const open = (id: string, files: readonly string[]): void => {
-    if (manifests.get(id)?.single === true && bundled?.link.open(id, files) === true) return;
+    if (id.startsWith('/')) {
+      openPath(id, files).catch((error: unknown) => tell('The program does not start.', error));
+      return;
+    }
+    const program = find(id);
+    if (!program) return;
+    if (program.manifest?.single === true && bundled?.link.open(id, files) === true) return;
+    if (isForeign(program)) {
+      allowed(program).then(
+        (yes) => (yes ? start(id, [], files) : undefined),
+        (error: unknown) => tell(`“${program.name}” does not start.`, error),
+      );
+      return;
+    }
     if (id !== FILES || !activate) {
       start(id, [], files);
       return;
@@ -184,13 +242,41 @@ export function createApps(options: AppsOptions): Apps {
     );
   };
 
+  const quit = (id: string): void => {
+    if (id === FILES) return;
+    const mine = compositor.state().windows.filter((window) => owner(window) === id);
+    for (const window of mine) compositor.close(window.id);
+    if (mine.length > 0 || bundled?.link.quit(id) === true) return;
+    for (const child of children.get(id) ?? []) child.kill('SIGTERM');
+  };
+  const remove = (id: string): void => {
+    const program = find(id);
+    if (!program) return;
+    const { name, origin } = program;
+    const thrown = origin === 'bundle' || origin === 'image' || origin === 'entry';
+    questions
+      .ask({
+        title: `Remove “${name}”?`,
+        text: thrown
+          ? 'The program goes to the trash. What you made with it stays.'
+          : 'The program is removed from this computer. What you made with it stays.',
+        action: 'Remove',
+      })
+      .then(async (yes) => {
+        if (!yes) return;
+        quit(id);
+        await registry.remove(id);
+      })
+      .catch((error: unknown) => tell(`“${name}” is not removed.`, error));
+  };
+
   return {
     state: state.state,
     subscribe: state.subscribe,
     ownerOf: owner,
-    ...(byId.has(FILES) ? { desktopApp: FILES } : {}),
+    ...(find(FILES) !== undefined ? { desktopApp: FILES } : {}),
     keepDesktop: () => {
-      keeping = byId.has(FILES);
+      keeping = find(FILES) !== undefined;
       count();
       wake();
     },
@@ -204,19 +290,16 @@ export function createApps(options: AppsOptions): Apps {
           progress: (id: string) => bundled.hub.look(id).progress ?? undefined,
         }
       : {}),
+    answer: (yes) => questions.answer(yes),
+    remove,
     // A program with windows is asked to close them: it may have something to save.
-    quit: (id) => {
-      if (id === FILES) return;
-      const mine = compositor.state().windows.filter((window) => owner(window) === id);
-      for (const window of mine) compositor.close(window.id);
-      if (mine.length > 0 || bundled?.link.quit(id) === true) return;
-      for (const child of children.get(id) ?? []) child.kill('SIGTERM');
-    },
-    icon: (id, look) => pictures.get(id, byId.get(id)?.icon, look),
+    quit,
+    icon: (id, look) => pictures.get(id, find(id)?.icon, look),
     stop: () => {
       keeping = false;
       unsubscribe();
       unlook?.();
+      unfollow();
       for (const child of children.get(FILES) ?? []) child.kill('SIGTERM');
     },
   };

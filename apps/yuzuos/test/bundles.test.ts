@@ -11,11 +11,10 @@ import { createValue, SETTINGS, type SettingsPort } from '@kgx/desktop';
 import { decodePixels, hasNativeTestRenderer } from '@kgx/react/testing';
 import { createFakeCompositor } from '@kgx/spaces/fake';
 import { Hub, openLink } from '@kgx/yuzu-host/node';
-import { infoOf } from '@kgx/yuzu-registry';
+import { appInfoOf, commandOf } from '@kgx/yuzu-registry';
 import { findBundles, readBundle, type Bundle } from '@kgx/yuzu-registry/node';
 import { buildAll } from '../build/bundle.js';
-import { entryOf } from '../src/apps/bundles.js';
-import { commandOf } from '../src/apps/entry.js';
+import { programsAt } from './fixtures/programs.js';
 import { keysOf } from '../src/apps/menus.js';
 import { createApps } from '../src/apps/port.js';
 import { IconThemes } from '../src/apps/theme.js';
@@ -61,11 +60,13 @@ describe('a built bundle', () => {
     }
   });
 
-  it('is one word in a command line, whatever its folder is called', () => {
-    const [bundle] = bundles;
-    if (!bundle) throw new Error('There is no bundle.');
+  it('is one word in a command line, whatever its folder is called', async () => {
+    const registry = await programsAt(folder, { system: join(folder, 'My "Programs" 100%') });
+    await registry.close();
+    const [program] = registry.state().programs;
+    if (!program) throw new Error('There is no program.');
     const files = ['/a b.txt', '/$HOME'];
-    expect(commandOf(entryOf(bundle), files)).toEqual(['yuzu-host', bundle.path, ...files]);
+    expect(commandOf(program, files)).toEqual(['yuzu-host', program.path, ...files]);
   });
 
   it.runIf(process.platform === 'darwin')('takes a signature', async () => {
@@ -151,9 +152,12 @@ async function session(name: string) {
     { mode: 0o755 },
   );
   const compositor = createFakeCompositor({ width: 1280, height: 800 });
+  const env = { HOME: root, PATH: process.env.PATH, YUZU_LOG: log, XDG_DATA_DIRS: '/nowhere' };
+  const registry = await programsAt(root, { env, system: join(folder, 'My "Programs" 100%') });
+  ends.push(registry.close);
   const hub = new Hub({
     texts: openTexts({ load: () => null, save: () => undefined }, report),
-    apps: bundles.map(({ manifest }) => infoOf(manifest, true)),
+    apps: registry.state().programs.map(appInfoOf),
     launch: (id, files) => apps.open(id, files),
   });
   const link = await openLink({
@@ -164,10 +168,9 @@ async function session(name: string) {
     desktop: { state: () => ({}), change: vi.fn(), subscribe: () => () => undefined },
   });
   ends.push(link.close);
-  const env = { HOME: root, PATH: process.env.PATH, YUZU_LOG: log };
   const apps = createApps({
-    entries: [],
-    bundled: { bundles, link, hub },
+    registry,
+    bundled: { link, hub },
     compositor,
     icons: { icon: async () => null },
     themes: new IconThemes(env),

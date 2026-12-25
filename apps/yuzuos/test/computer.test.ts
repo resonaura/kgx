@@ -47,7 +47,11 @@ describe('which program opens what', () => {
   const open = (launch = vi.fn(async () => undefined)) =>
     openAssociations({
       env: env(),
-      apps: [app('editor', 'text/plain'), app('studio', 'text/x-python'), app('viewer', 'image/*')],
+      apps: () => [
+        app('editor', 'text/plain'),
+        app('studio', 'text/x-python'),
+        app('viewer', 'image/*'),
+      ],
       launch,
     });
   const ids = async (type: string) => (await open().appsFor(type)).map(({ id }) => id);
@@ -116,7 +120,7 @@ describe('the files of the computer', () => {
     };
     const opening = openAssociations({
       env: { HOME: home, XDG_DATA_DIRS: '/none', XDG_CONFIG_DIRS: '/none' },
-      apps: [app('editor', 'text/plain'), app('viewer')],
+      apps: () => [app('editor', 'text/plain'), app('viewer')],
       launch,
     });
     return { launch, files: openFiles({ fs, programs, opening }) };

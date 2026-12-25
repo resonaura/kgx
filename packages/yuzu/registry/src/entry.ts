@@ -5,6 +5,7 @@ export interface DesktopEntry {
   readonly id: string;
   readonly name: string;
   readonly keywords: readonly string[];
+  readonly categories: readonly string[];
   /** The kinds of files it opens. */
   readonly types: readonly string[];
   readonly exec: string;
@@ -14,6 +15,8 @@ export interface DesktopEntry {
   /** The class of its X11 windows, or the `app_id`, where that is not the name of the file. */
   readonly windowClass?: string;
   readonly path: string;
+  /** Its name in Flatpak, where it came that way. */
+  readonly flatpak?: string;
 }
 
 type Group = ReadonlyMap<string, string>;
@@ -91,10 +94,12 @@ export function parseEntry(
   const icon = local('Icon');
   const folder = group.get('Path');
   const windowClass = group.get('StartupWMClass');
+  const flatpak = group.get('X-Flatpak');
   return {
     id,
     name: unescape(name),
     keywords: [...(generic ? [unescape(generic)] : []), ...listOf(local('Keywords'))],
+    categories: listOf(group.get('Categories')),
     types: listOf(group.get('MimeType')),
     exec: unescape(exec),
     ...(icon ? { icon: unescape(icon) } : {}),
@@ -102,6 +107,7 @@ export function parseEntry(
     terminal: group.get('Terminal') === 'true',
     ...(windowClass ? { windowClass: unescape(windowClass) } : {}),
     path,
+    ...(flatpak ? { flatpak } : {}),
   };
 }
 

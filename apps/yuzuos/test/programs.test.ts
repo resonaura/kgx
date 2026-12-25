@@ -10,16 +10,15 @@ import { createValue, SETTINGS, type SettingsPort } from '@kgx/desktop';
 import { PROGRAMS } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { createFakeCompositor } from '@kgx/spaces/fake';
-import { parseManifest } from '@kgx/yuzu-registry';
+import { commandOf, parseManifest } from '@kgx/yuzu-registry';
 import { fakeBus, type FakeBus } from '../../../packages/platform/desktop/test/dbus/daemon.js';
-import { commandOf } from '../src/apps/entry.js';
-import { readApps } from '../src/apps/folders.js';
+import { programsAt } from './fixtures/programs.js';
 import { createApps } from '../src/apps/port.js';
 import { IconThemes } from '../src/apps/theme.js';
 import { openComputer } from '../src/programs/computer.js';
 import { appIdOf, FILES, programOf } from '../src/programs/names.js';
 import { activate, answer, pathOf } from '../src/services/activation.js';
-import { askShell, sharePrograms } from '../src/services/programs.js';
+import { askRemoval, askShell, sharePrograms } from '../src/services/programs.js';
 import { openSettings, shareSettings } from '../src/services/settings.js';
 
 const SOURCES = fileURLToPath(new URL('../programs', import.meta.url));
@@ -37,7 +36,9 @@ afterEach(async () => {
 
 describe('the programs of the shell', () => {
   it('are programs of the system, each once: with an entry or in a bundle', async () => {
-    const entries = await readApps({ HOME: folder, XDG_DATA_DIRS: '/nowhere' }, [SHARE]);
+    const registry = await programsAt(folder, { share: [SHARE] });
+    const entries = registry.state().programs;
+    await registry.close();
     for (const entry of entries) {
       expect(commandOf(entry)).toEqual(['yuzuos-program', programOf(entry.id)]);
     }
@@ -59,7 +60,7 @@ describe('the programs of the shell', () => {
   });
 
   it('keeps Files alive from the start, starts it anew, and never quits it', async () => {
-    const entries = await readApps({ HOME: folder, XDG_DATA_DIRS: '/nowhere' }, [SHARE]);
+    const registry = await programsAt(folder, { share: [SHARE] });
     const log = join(folder, 'log');
     await mkdir(join(folder, 'bin'));
     await writeFile(
@@ -72,7 +73,7 @@ describe('the programs of the shell', () => {
     const compositor = createFakeCompositor({ width: 1280, height: 800 });
     const env = { HOME: folder, PATH: process.env.PATH };
     const apps = createApps({
-      entries,
+      registry,
       compositor,
       icons: { icon: async () => null },
       themes: new IconThemes(env),
@@ -100,12 +101,13 @@ describe('the programs of the shell', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(await lines()).toHaveLength(2);
     apps.stop();
+    await registry.close();
   });
 
   it('shows the icons of the shell in its programs', async () => {
-    const entries = await readApps({ HOME: folder, XDG_DATA_DIRS: '/nowhere' }, [SHARE]);
+    const registry = await programsAt(folder, { share: [SHARE] });
     const apps = createApps({
-      entries,
+      registry,
       compositor: createFakeCompositor({ width: 1280, height: 800 }),
       icons: { icon: async () => null },
       themes: new IconThemes({ HOME: folder }),
@@ -118,12 +120,13 @@ describe('the programs of the shell', () => {
       live: expect.any(Function),
     });
     apps.stop();
+    await registry.close();
   });
 });
 
 it('puts Files together from the parts of this computer', async () => {
   await writeFile(join(folder, 'a.txt'), 'text');
-  const { disk, first, places, volumes, session } = await openComputer({
+  const { disk, first, places, volumes, session, close } = await openComputer({
     env: { HOME: folder, XDG_DATA_DIRS: '/nowhere', XDG_RUNTIME_DIR: folder },
     home: folder,
     session: null,
@@ -144,6 +147,7 @@ it('puts Files together from the parts of this computer', async () => {
   expect(JSON.parse(saved)).toMatchObject({ hidden: true });
   expect((await list(folder)).map(({ name }) => name)).toContain('.local');
   expect(volumes.state().every(({ path }) => path !== '/')).toBe(true);
+  await close();
 });
 
 describe('between the shell and its programs', () => {
@@ -201,7 +205,8 @@ describe('between the shell and its programs', () => {
     expect(await askShell(client, 'editor', ['/a'])).toBe(true);
     expect(bus.received.at(-1)).toMatchObject({ member: 'Open', body: ['editor', ['/a']] });
     const open = vi.fn();
-    const stop = sharePrograms(client, open);
+    const remove = vi.fn();
+    const stop = sharePrograms(client, { open, remove });
     await bus.call({
       path: '/com/kazumigx/YuzuOS/Programs',
       interface: 'com.kazumigx.YuzuOS.Programs',
@@ -210,6 +215,16 @@ describe('between the shell and its programs', () => {
       body: ['editor', ['/a']],
     });
     expect(open).toHaveBeenCalledWith('editor', ['/a']);
+    expect(await askRemoval(client, 'editor')).toBe(true);
+    expect(bus.received.at(-1)).toMatchObject({ member: 'Remove', body: ['editor'] });
+    await bus.call({
+      path: '/com/kazumigx/YuzuOS/Programs',
+      interface: 'com.kazumigx.YuzuOS.Programs',
+      member: 'Remove',
+      signature: 's',
+      body: ['editor'],
+    });
+    expect(remove).toHaveBeenCalledWith('editor');
     stop();
   });
 

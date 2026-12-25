@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientWindowState, CompositorState } from '@kgx/spaces';
-import { readApps } from '../src/apps/folders.js';
+import type { Registry } from '@kgx/yuzu-registry/node';
+import { programsAt } from './fixtures/programs.js';
 import { createApps, ownerOf, programEnv, type Apps } from '../src/apps/port.js';
 import { IconThemes } from '../src/apps/theme.js';
 import { openStore } from '../src/services/store.js';
@@ -60,18 +61,6 @@ function compositorOf(state: Partial<CompositorState> = { socket: 'wayland-9', d
 }
 
 describe('the programs of the system', () => {
-  it('takes the own file of a person before that of the system', async () => {
-    await put('share/applications/b.desktop', entry('System', 'b'));
-    await put('share/applications/kde/a.desktop', entry('Alpha', 'a'));
-    await put('share/applications/gone.desktop', entry('Gone', 'gone'));
-    await put('.local/share/applications/b.desktop', entry('Own', 'b'));
-    await put('.local/share/applications/gone.desktop', entry('Gone', 'gone', 'Hidden=true'));
-    expect((await readApps(env())).map(({ id, name }) => [id, name])).toEqual([
-      ['kde-a', 'Alpha'],
-      ['b', 'Own'],
-    ]);
-  });
-
   it('finds icons by theme, its parents, hicolor, then the old folder', async () => {
     const theme = (inherits: string): string =>
       `[Icon Theme]\nInherits=${inherits}\nDirectories=48/apps,512/apps,scalable/apps,16/actions\n` +
@@ -96,7 +85,9 @@ describe('the programs of the system', () => {
   it('knows whose a window is', async () => {
     await put('share/applications/org.example.Editor.desktop', entry('Editor', 'x'));
     await put('share/applications/web.desktop', entry('Web', 'x', 'StartupWMClass=Navigator'));
-    const entries = await readApps(env());
+    const registry = await programsAt(home, { env: env() });
+    await registry.close();
+    const entries = registry.state().programs;
     const owner = (appId?: string) => ownerOf(entries, { ...WINDOW, appId });
     expect(owner('org.example.Editor')).toBe('org.example.Editor');
     expect(owner('navigator')).toBe('web');
@@ -108,6 +99,7 @@ describe('the programs of the system', () => {
 
 describe('running programs', () => {
   let apps: Apps;
+  let registry: Registry;
   const report = vi.fn();
   const icon = vi.fn(async () => ({
     appearance: 'default' as const,
@@ -126,8 +118,9 @@ describe('running programs', () => {
     );
     await put('share/applications/none.desktop', entry('None', 'yuzuos-no-such-program'));
     await put('stay.png');
+    registry = await programsAt(home, { env: env() });
     apps = createApps({
-      entries: await readApps(env()),
+      registry,
       compositor,
       icons: { icon },
       themes: new IconThemes(env()),
@@ -136,9 +129,10 @@ describe('running programs', () => {
     });
     return compositor;
   }
-  afterEach(() => {
+  afterEach(async () => {
     for (const id of apps.state().running) apps.quit(id);
     apps.stop();
+    await registry.close();
     vi.clearAllMocks();
   });
 
@@ -158,6 +152,41 @@ describe('running programs', () => {
     apps.launch('none');
     await vi.waitFor(() => expect(report).toHaveBeenCalledWith(expect.stringContaining('ENOENT')));
     expect(apps.state().running).toEqual([]);
+    expect(apps.state().question?.title).toBe('“None” does not start.');
+    apps.answer?.(false);
+    expect(apps.state().question).toBeUndefined();
+  });
+
+  it('asks before the first start of a program from elsewhere, and only then', async () => {
+    const image = Buffer.alloc(64);
+    image.write('\x7fELF', 0, 'latin1');
+    image.write('AI\x02', 8, 'latin1');
+    const folder = join(home, 'Downloads');
+    await mkdir(folder);
+    await writeFile(join(folder, 'Draw.AppImage'), image);
+    await open();
+    const path = join(folder, 'Draw.AppImage');
+    apps.launch(path);
+    await vi.waitFor(() => expect(apps.state().question?.title).toBe('Open “Draw”?'));
+    apps.answer?.(false);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await registry.trusts(await registry.at(path))).toBe(false);
+    apps.launch(path);
+    await vi.waitFor(() => expect(apps.state().question).toBeDefined());
+    apps.answer?.(true);
+    await vi.waitFor(async () => expect(await registry.trusts(await registry.at(path))).toBe(true));
+  });
+
+  it('removes a program after a question, and the list follows', async () => {
+    await put('.local/share/applications/page.desktop', entry('Page', 'x'));
+    await open();
+    const has = () => apps.state().installed.some(({ id }) => id === 'page');
+    expect(has()).toBe(true);
+    expect(apps.state().installed.find(({ id }) => id === 'stay')?.removable).toBe(false);
+    apps.remove?.('page');
+    expect(apps.state().question).toMatchObject({ title: 'Remove “Page”?', action: 'Remove' });
+    apps.answer?.(true);
+    await vi.waitFor(() => expect(has()).toBe(false));
   });
 
   it('asks the windows of a program to close, and ends one that has none', async () => {

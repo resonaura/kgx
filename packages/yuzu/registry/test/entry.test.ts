@@ -1,13 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { describe, expect, it } from 'vitest';
-import {
-  commandOf,
-  localeKeys,
-  parseEntry,
-  type DesktopEntry,
-  inTerminal,
-} from '../src/apps/entry.js';
+import { commandOf, localeKeys, parseEntry, type DesktopEntry, inTerminal } from '../src/entry.js';
 
 const FILE = `# a comment
 [Desktop Entry]
@@ -33,6 +27,7 @@ describe('a .desktop file', () => {
     expect(parse(FILE)).toEqual({
       id: 'editor',
       name: 'Text Editor',
+      categories: [],
       keywords: ['Editor', 'write', 'plain;text'],
       types: ['text/plain', 'text/markdown'],
       exec: 'editor --new "%k" %U',

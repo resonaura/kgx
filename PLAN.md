@@ -870,7 +870,15 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   Tests start real processes with windows that are not on a screen. Open: Files and Notes as bundles
   (they need the files of the computer from `YuzuHost`), the self-contained build, a launcher for other
   systems, the programs in packages of their own, a run on a real Linux desktop.
-- [ ] K11.3 The registry of applications: four sources, watching, installing and removing.
+- [+] K11.3 The registry of applications: four sources, watching, installing and removing.
+  `packages/yuzu/registry/src/local`: bundles of the system, `~/Applications` with bundles and AppImages, desktop
+  entries, Flatpak. The shell and Files each follow the disk. Installing goes by a copy on `Applications` or from an
+  archive, one rename at the end; a program from elsewhere asks before its first start, and anew when it is another.
+  Packages: `apps/yuzuos/src/services/packages.ts` (`flatpak`, PackageKit with a trial before).
+  Checks: `packages/yuzu/registry/test/registry.test.ts` (hostile archives, a real AppImage made by `mksquashfs`),
+  `apps/yuzuos/test/{apps,packages}.test.ts`, `packages/yuzu/files`.
+  Limits: Flatpak and PackageKit are stand-ins in the tests; the session has no polkit agent yet, so PackageKit can
+  refuse where it needs a password; without `unsquashfs` an AppImage has only the name of its file.
 - [ ] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.
 - [ ] K11.5 Calendar on data, with `RRULE` and `.ics`.
 - [~] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.

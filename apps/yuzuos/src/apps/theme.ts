@@ -3,7 +3,7 @@
 import { access, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
-import { dataFolders, orNothing, type Env } from './folders.js';
+import { dataFolders, orNothing, type Env } from '@kgx/yuzu-registry/node';
 
 interface IconFolder {
   readonly name: string;

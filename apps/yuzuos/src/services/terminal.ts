@@ -6,7 +6,7 @@ import { readFile, readlink } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { promisify } from 'node:util';
 import type { Pty, PtyEnd, PtyOptions } from '@kgx/desktop/programs';
-import type { Env } from '../apps/folders.js';
+import type { Env } from '@kgx/yuzu-registry/node';
 
 /** The part of the runtime that opens a pseudoterminal. Node has none of its own. */
 interface BunTerminal {

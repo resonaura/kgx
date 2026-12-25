@@ -25,6 +25,9 @@ import { APPLICATIONS, NETWORK, TAG, TAGS, TRASH } from './places.js';
 const THROWN = `${TRASH}/`;
 /** Programs in the list of programs. */
 const PROGRAM = 'app/';
+const NOT_A_FILE = 'This is a program and not a file.';
+/** What may be a program among the files. */
+const BUNDLE = /\.(app|appimage)$/i;
 /** A search ends with so many, or after so many folders. */
 const MOST_FOUND = 500;
 const MOST_FOLDERS = 20_000;
@@ -60,10 +63,27 @@ const CODES: Readonly<Record<FsErrorCode, FileSystemError['code']>> = {
 /** Which programs open a file, and how they are started. */
 export type Opening = AssociationsService & Pick<RegistryService, 'list' | 'open'>;
 
+/** Programs that lie among the files, and how one gets among those of the system. */
+export interface Programs {
+  /** What a bundle or an image at `path` is called and looks like; null for anything else. */
+  readonly look: (path: string) => Promise<ProgramLook | null>;
+  /** Starts it from where it lies. */
+  readonly run: (path: string) => Promise<void>;
+  /** Installs a copy. False when it is there already and is not to be replaced. */
+  readonly install: (path: string, replace: boolean) => Promise<boolean>;
+  readonly remove: (id: string) => Promise<void>;
+}
+export interface ProgramLook {
+  readonly name: string;
+  readonly icon?: FileEntry['icon'];
+}
+
 export interface FilesOptions {
   readonly fs: FsService;
   /** Lists the programs. */
   readonly programs: FileSystemAdapter;
+  /** Left out where programs are not installed. */
+  readonly installer?: Programs;
   readonly opening?: Opening;
   readonly volumes?: VolumesPort;
   /** Whether names that begin with a dot are shown. */
@@ -98,7 +118,7 @@ const place = (id: string, name: string, childCount: number): DirectoryEntry => 
 
 /** The files of a system for the file manager of the kit. The id of an entry is its path. */
 export function openFiles(options: FilesOptions): FileSystemAdapter {
-  const { fs, programs, opening, volumes, wishes, launch } = options;
+  const { fs, programs, installer, opening, volumes, wishes, launch } = options;
   const hides = (name: string): boolean => name.startsWith('.') && wishes?.state().hidden !== true;
   const mounted = (path: string): Volume | undefined =>
     volumes?.state().find((volume) => volume.path === path);
@@ -109,6 +129,21 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
     if (path === '/')
       return { ...shared, name: 'YuzuOS', icon: 'hard-drive', parentId: null, type: 'directory' };
     const parentId = folderOf(path);
+    const program = BUNDLE.test(name) ? await installer?.look(path) : undefined;
+    if (program) {
+      const { icon } = program;
+      return {
+        ...shared,
+        name: program.name,
+        parentId,
+        type: 'file',
+        kind: 'Application',
+        // Its name is that of the program, which only the program can change.
+        can: ['move', 'copy', 'duplicate', 'compress', 'trash', 'delete', 'setTags', 'undo'],
+        ...(size === undefined || kind === 'folder' ? {} : { size }),
+        ...(icon === undefined ? {} : { icon }),
+      };
+    }
     if (kind === 'folder') {
       const volume = mounted(path);
       return {
@@ -174,6 +209,22 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
     return found;
   };
 
+  const install = async (
+    path: string,
+    move: boolean,
+    conflict: 'replace' | 'keepBoth' | undefined,
+  ): Promise<null> => {
+    if (!installer) throw new FileSystemError('readOnly', 'Programs are not installed here.');
+    if (path.startsWith(PROGRAM)) return null;
+    if (conflict === 'keepBoth')
+      throw new FileSystemError('invalidDestination', 'A program can be there only once.');
+    if (!(await installer.install(path, conflict === 'replace')))
+      throw new FileSystemError('conflict', 'This program is there already.');
+    // The copy is in its place, and the first one can still be taken out of the trash.
+    if (move) await fs.trash(path);
+    return null;
+  };
+
   const work = async (operation: FileOperation): Promise<FileEntry | null> => {
     switch (operation.type) {
       case 'createDirectory':
@@ -192,6 +243,8 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       case 'move':
       case 'copy': {
         const { id, parentId, conflict } = operation;
+        if (parentId === APPLICATIONS) return install(id, operation.type === 'move', conflict);
+        if (id.startsWith(PROGRAM)) throw new FileSystemError('readOnly', NOT_A_FILE);
         const to = inside(parentId, nameOf(id));
         const how = conflict === 'keepBoth' ? 'keep-both' : (conflict ?? 'fail');
         return entry(await (operation.type === 'move' ? fs.move : fs.copy).call(fs, id, to, how));
@@ -203,6 +256,10 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       case 'extract':
         return entry(await fs.extract(operation.id, operation.parentId));
       case 'trash':
+        if (operation.id.startsWith(PROGRAM)) {
+          await installer?.remove(operation.id.slice(PROGRAM.length));
+          return null;
+        }
         await fs.trash(operation.id);
         return null;
       case 'restore':
@@ -248,7 +305,14 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       if (folder === APPLICATIONS) {
         const { path, entries } = await programs.list(folder, listing);
         const fixed = path.map((part) => ({ ...part, fixed: true }));
-        return { path: fixed, entries: entries.map((item) => ({ ...item, readOnly: true })) };
+        return {
+          path: fixed,
+          entries: entries.map((item) =>
+            installer && item.readOnly !== true
+              ? { ...item, can: ['trash'] }
+              : { ...item, readOnly: true },
+          ),
+        };
       }
       const wanted = listing.query?.trim().toLowerCase() ?? '';
       const matches = ({ name }: { readonly name: string }): boolean =>
@@ -302,6 +366,8 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       if (item.id.startsWith(PROGRAM)) return launch?.(item.id.slice(PROGRAM.length));
       if (item.inTrash)
         throw new FileSystemError('readOnly', 'Put this item back before you open it.');
+      if (BUNDLE.test(nameOf(item.id)) && (await installer?.look(item.id)))
+        return installer?.run(item.id);
       const [first] = await openers(item);
       signal.throwIfAborted();
       const chosen = app ?? (first?.other === true ? undefined : first?.id);
@@ -318,6 +384,7 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
         fs.watch('/', listener),
         volumes?.subscribe(listener),
         wishes?.subscribe(listener),
+        programs.subscribe?.(listener),
       ];
       return () => {
         for (const stop of stops) stop?.();

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { ClientWindow } from '@kgx/compositor';
@@ -16,11 +16,12 @@ import { createAppIcons } from '@kgx/icons/node';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { FRAME } from '@kgx/shell';
 import type { Compositor } from '@kgx/spaces';
-import { Hub, openLink } from '@kgx/yuzu-host/node';
-import { infoOf } from '@kgx/yuzu-registry';
-import { findBundles } from '@kgx/yuzu-registry/node';
-import { cacheFolder, programsFile, readApps, stateFile, type Env } from './apps/folders.js';
+import { Hub, LocalFiles, openLink } from '@kgx/yuzu-host/node';
+import { appInfoOf } from '@kgx/yuzu-registry';
+import { dataFolders, type Env } from '@kgx/yuzu-registry/node';
+import { cacheFolder, programsFile, stateFile } from './apps/folders.js';
 import { ownerOf, createApps } from './apps/port.js';
+import { openPrograms } from './apps/programs.js';
 import { IconThemes } from './apps/theme.js';
 import { plainOf } from './host/settings.js';
 import { activate } from './services/activation.js';
@@ -86,38 +87,43 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     return opened?.port ?? null;
   };
 
-  const entries = await readApps(env, [here('../share')]);
   const icons = createAppIcons({ cacheRoot: `${cacheFolder(env)}/icons` });
   stops.push(() => void icons.dispose().catch((error: unknown) => report(String(error))));
   const system = await attempt('System bus', systemBus);
   const session = await attempt('Session bus', () => DBusConnection.session({ ...env }));
-  const { bundles, broken } = await findBundles(options.bundles ?? here('../dist/programs'));
-  for (const { path, reason } of broken) report(`${path}: ${reason}`);
-  if (bundles.length === 0) report('There are no bundles: `pnpm build:programs` makes them.');
+  const [data] = dataFolders(env);
+  const files = new LocalFiles({
+    home: env.HOME ?? homedir(),
+    ...(data === undefined ? {} : { data }),
+    report,
+  });
+  const registry = await openPrograms({
+    env,
+    ...(options.bundles === undefined ? {} : { bundles: options.bundles }),
+    system,
+    trash: async (path) => void (await files.trash(path)),
+    report,
+  });
+  stops.push(() => void registry.close());
+  for (const { path, reason } of registry.state().broken) report(`${path}: ${reason}`);
+  if (!registry.state().programs.some(({ manifest }) => manifest !== undefined))
+    report('There are no bundles: `pnpm build:programs` makes them.');
   const hub = new Hub({
     texts: openTexts(openStore(programsFile(env), report), report),
-    apps: [
-      ...bundles.map(({ manifest }) => infoOf(manifest, true)),
-      ...entries.map(({ id, name, types }) => ({
-        id,
-        name,
-        categories: [],
-        opens: types,
-        system: false,
-      })),
-    ],
+    apps: registry.state().programs.map(appInfoOf),
     launch: (id, files) => apps.open(id, files),
   });
   stops.push(() => hub.dispose());
   // Before there is a shell there is nothing to tell, and its programs do not run yet.
   const settings = createValue<SettingsPort | null>(null);
-  const asked = new Map(bundles.map(({ manifest }) => [manifest.id, manifest.permissions]));
+  const asks = (app: string): readonly string[] =>
+    registry.state().programs.find(({ id }) => id === app)?.manifest?.permissions ?? [];
   const link = await attempt('The socket of the programs', () =>
     openLink({
       hub,
       runtime: env.XDG_RUNTIME_DIR || tmpdir(),
       report,
-      may: (app, permission) => asked.get(app)?.includes(permission) === true,
+      may: (app, permission) => asks(app).includes(permission),
       desktop: {
         state: () => plainOf(settings.state()?.state() ?? SETTINGS),
         // The port itself checks every field.
@@ -130,8 +136,8 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   );
   if (link) stops.push(() => void link.close().catch((error: unknown) => report(String(error))));
   const apps = createApps({
-    entries,
-    ...(link ? { bundled: { bundles, link, hub } } : {}),
+    registry,
+    ...(link ? { bundled: { link, hub } } : {}),
     compositor,
     icons,
     themes: new IconThemes(env),
@@ -171,7 +177,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const clock = (): string =>
     new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const owner = (appId: string): string =>
-    ownerOf(entries, {
+    ownerOf(registry.state().programs, {
       id: 0,
       kind: 'wayland',
       appId,
@@ -194,7 +200,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       settings.set(() => port);
       apps.keepDesktop();
       if (!session) return;
-      stops.push(sharePrograms(session, (id, files) => apps.open(id, files)));
+      stops.push(sharePrograms(session, { open: apps.open, remove: (id) => apps.remove?.(id) }));
       void attempt('Settings', () => shareSettings(session, port)).then(
         (stop) => stop && stops.push(stop),
       );

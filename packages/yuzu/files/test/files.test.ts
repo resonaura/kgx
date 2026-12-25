@@ -1,16 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMemoryFileSystem, type FileOperation, type FileSystemAdapter } from '@kgx/ui';
 import { createMemorySystem } from '@kgx/yuzu-host/memory';
 import { createValue } from '@kgx/desktop';
-import { APPLICATIONS, createFakeVolumes, openFiles, placesOf } from '../src/index.js';
+import {
+  APPLICATIONS,
+  createFakeVolumes,
+  openFiles,
+  placesOf,
+  type Programs,
+} from '../src/index.js';
 import { APPS, IMAGE } from './image.js';
 
 const HOME = '/home/yuzu';
 const { signal } = new AbortController();
 
-function open() {
+function open(installer?: Programs) {
   const launched: (readonly [string, readonly string[]])[] = [];
   const wishes = createValue({ hidden: false });
   const system = createMemorySystem({
@@ -35,7 +41,14 @@ function open() {
     children: [{ id: APPLICATIONS, name: APPLICATIONS, children: [{ id: 'app', name: 'Notes' }] }],
   });
   const places = placesOf(fs.places).flatMap(({ items }) => items.map(({ id }) => id));
-  const files = openFiles({ fs, programs, opening, volumes, wishes });
+  const files = openFiles({
+    fs,
+    programs,
+    ...(installer ? { installer } : {}),
+    opening,
+    volumes,
+    wishes,
+  });
   return { files, places, launched, wishes, volumes, fs };
 }
 const names = async (files: FileSystemAdapter, folder: string, query?: string) =>
@@ -74,6 +87,39 @@ describe('the files of the page', () => {
     });
     const copy = await run(files, { type: 'duplicate', id });
     expect(copy?.name).toBe('Letter 2.txt');
+  });
+
+  it('installs a program that is dropped on the others, runs one where it lies, removes one', async () => {
+    const taken = new Set<string>();
+    const installer: Programs = {
+      look: async (path) => (path.endsWith('Tea.app') ? { name: 'Tea' } : null),
+      run: vi.fn(async () => undefined),
+      install: async (path, replace) => {
+        if (taken.has(path) && !replace) return false;
+        taken.add(path);
+        return true;
+      },
+      remove: vi.fn(async () => undefined),
+    };
+    const { files, fs } = open(installer);
+    const folder = `${HOME}/Downloads`;
+    const id = `${folder}/Tea.app`;
+    for (const name of ['Tea.app', 'Other.app']) await fs.makeFolder(`${folder}/${name}`);
+    const { entries } = await files.list(folder, { signal });
+    const [tea, other] = ['Tea', 'Other.app'].map((name) => entries.find((e) => e.name === name));
+    expect(tea).toMatchObject({ type: 'file', kind: 'Application' });
+    expect(tea?.can).not.toContain('rename');
+    expect(other?.type).toBe('directory');
+    if (tea) await files.open?.(tea, signal);
+    expect(installer.run).toHaveBeenCalledWith(id);
+    const drop = { type: 'copy', id, parentId: APPLICATIONS } as const;
+    await run(files, drop);
+    await expect(run(files, drop)).rejects.toMatchObject({ code: 'conflict' });
+    await run(files, { ...drop, type: 'move', conflict: 'replace' });
+    expect(await fs.stat(id)).toBeNull();
+    await run(files, { type: 'trash', id: 'app/org.example.tea' });
+    expect(installer.remove).toHaveBeenCalledWith('org.example.tea');
+    await expect(run(open().files, drop)).rejects.toMatchObject({ code: 'readOnly' });
   });
 
   it('packs files, takes archives apart, and opens one by doing so', async () => {

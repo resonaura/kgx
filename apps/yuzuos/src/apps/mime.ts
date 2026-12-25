@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { kindOf, takes, type AppInfo } from '@kgx/yuzu-host';
 import type { Opening } from '@kgx/yuzu-files';
-import { dataFolders, orNothing, type Env } from './folders.js';
+import { dataFolders, orNothing, type Env } from '@kgx/yuzu-registry/node';
 
 const DEFAULTS = 'Default Applications';
 const ADDED = 'Added Associations';
@@ -103,7 +103,8 @@ async function lookInto(path: string): Promise<string> {
 
 export interface OpeningOptions {
   readonly env: Env;
-  readonly apps: readonly AppInfo[];
+  /** Those that are there now. */
+  readonly apps: () => readonly AppInfo[];
   readonly launch: (app: string, files: readonly string[]) => Promise<void>;
 }
 
@@ -121,7 +122,7 @@ export function openAssociations({ env, apps, launch }: OpeningOptions): Opening
     ...shared.map((folder) => join(folder, 'mimeapps.list')),
     ...folders.map((folder) => join(folder, 'applications/mimeapps.list')),
   ];
-  const byId = new Map(apps.map((app) => [app.id, app]));
+  const find = (id: string): AppInfo | undefined => apps().find((app) => app.id === id);
   const readAll = async (file: string): Promise<string> =>
     (
       await Promise.all(
@@ -175,7 +176,7 @@ export function openAssociations({ env, apps, launch }: OpeningOptions): Opening
   };
   return {
     support: { supported: true },
-    list: async () => apps,
+    list: async () => apps(),
     open: (id, files = []) => launch(id, files),
     typeOf: async (path) => {
       const name = basename(path);
@@ -205,17 +206,17 @@ export function openAssociations({ env, apps, launch }: OpeningOptions): Opening
           ...listed(DEFAULTS, kind),
           ...[
             ...listed(ADDED, kind),
-            ...apps
+            ...apps()
               .filter(({ opens }) => opens.some((one) => takes(one, kind)))
               .map(({ id }) => id),
           ].filter((id) => !removed.has(id)),
         ];
         for (const id of able) ids.add(id);
       }
-      return [...ids].flatMap((id) => byId.get(id) ?? []);
+      return [...ids].flatMap((id) => find(id) ?? []);
     },
     choose: (type, app) => {
-      if (app !== undefined && !byId.has(app))
+      if (app !== undefined && !find(app))
         return Promise.reject(new Error(`There is no program ${app}.`));
       const step = last.then(() => change(type, app));
       last = step.catch(() => undefined);
