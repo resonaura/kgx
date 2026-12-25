@@ -18,6 +18,7 @@ const GROUPS: readonly FileGroupKey[] = ['kind', 'modified', 'size', 'tags'];
 export function filesMenus(
   session: FilesSession,
   places: readonly FileSidebarSection[],
+  newWindow?: () => void,
 ): readonly BarMenu[] {
   const wishes = session.wishes.state();
   const item = (
@@ -50,6 +51,7 @@ export function filesMenus(
       id: 'file',
       label: 'File',
       items: [
+        ...(newWindow ? [{ label: 'New Window', shortcut: '⌘N', onSelect: newWindow }] : []),
         tab('New Tab', 'new', '⌘T'),
         item('New Folder', ({ commands }) => commands.create('createDirectory'), '⇧⌘N'),
         item('New File', ({ commands }) => commands.create('createFile')),

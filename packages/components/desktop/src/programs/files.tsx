@@ -160,6 +160,7 @@ export function FilesApp({
   onTerminal,
   onCopy,
   onDragOut,
+  onNewWindow,
 }: {
   readonly window: ProgramWindow;
   readonly disk: FileSystemAdapter;
@@ -179,6 +180,7 @@ export function FilesApp({
   readonly onCopy?: (text: string) => void;
   /** Tells where files are dragged to, as `FileManager` does. */
   readonly onDragOut?: DragOut;
+  readonly onNewWindow?: () => void;
 }): React.ReactElement {
   useBackdrop(window, SIDEBAR);
   const [own] = React.useState(() => shared ?? new FilesSession());
@@ -240,6 +242,8 @@ export function FilesApp({
   latest.current = { active, tab };
   /** Chosen once, when the window opens. */
   const begun = React.useRef(chosen);
+  const live = React.useRef(false);
+  live.current = window.controls?.active === true;
   const [front] = React.useState<FilesFront>(() => ({
     manager: () => managers.current.get(latest.current.active) ?? null,
     show,
@@ -250,6 +254,8 @@ export function FilesApp({
     const wanted = begun.current ?? session.wanted?.chosen;
     if (wanted) managers.current.get(latest.current.active)?.choose(wanted);
     begun.current = undefined;
+    // A window that has just come takes the keys, as it is the one in use.
+    if (live.current) managers.current.get(latest.current.active)?.focus();
     session.wanted = undefined;
     return () => {
       if (session.front === front) session.front = null;
@@ -381,6 +387,7 @@ export function FilesApp({
         else if ((key === 'c' || key === 'ç') && event.altKey) copyPaths();
         else if (key === 'k' && volumes) show('connect');
         else if (key === 't') tab('new');
+        else if (key === 'n' && !event.shiftKey && !event.altKey && onNewWindow) onNewWindow();
         // The last tab goes with its window, which is for the shell to close.
         else if (key === 'w' && tabs.length > 1) tab('close');
         else if (key === 'tab' && event.ctrlKey) tab(event.shiftKey ? 'previous' : 'next');

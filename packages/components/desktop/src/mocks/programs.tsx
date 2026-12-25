@@ -74,6 +74,7 @@ function Files({
       window={useProgramWindow(props)}
       {...rest}
       onDragOut={onDragOut}
+      onNewWindow={() => apps.launch('files')}
       onTerminal={(folder) => {
         terminal.folder = folder;
         apps.launch('terminal');

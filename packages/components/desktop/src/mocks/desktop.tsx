@@ -126,7 +126,7 @@ export function MockDesktop({
         if (app === 'notes') return notesMenus(session);
         if (app === 'calendar') return calendarMenus(events);
         return app === 'files' && files?.session
-          ? filesMenus(files.session, files.places ?? [])
+          ? filesMenus(files.session, files.places ?? [], () => made.ports.apps.launch('files'))
           : undefined;
       },
       startMs,

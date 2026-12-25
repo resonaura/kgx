@@ -91,6 +91,7 @@ export default defineProgram({
           <FilesApp
             window={space}
             {...computer}
+            onNewWindow={() => show()}
             {...(at === undefined ? {} : { at })}
             {...(chosen === undefined ? {} : { chosen })}
             onCopy={(text) => void host.clipboard.writeText(text).catch(report)}
@@ -115,7 +116,7 @@ export default defineProgram({
     };
     const stop = shareMenus(
       host.applicationMenu,
-      () => filesMenus(own, places),
+      () => filesMenus(own, places, () => show()),
       [own.used.subscribe, own.wishes.subscribe],
       report,
     );
