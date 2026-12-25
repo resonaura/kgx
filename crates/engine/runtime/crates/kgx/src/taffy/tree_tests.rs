@@ -52,6 +52,7 @@ fn plan(dice: &mut Dice, depth: u32) -> Plan {
             0 => FlexDirection::Row,
             _ => FlexDirection::Column,
         },
+        position: Position::Relative,
         ..Style::default()
     };
     if dice.roll(2) == 0 {
@@ -82,6 +83,17 @@ fn plan(dice: &mut Dice, depth: u32) -> Plan {
     };
     if style.display == Display::Grid {
         style.grid_template_columns = vec![fr(1.), auto()];
+    }
+    if dice.roll(8) == 0 {
+        style.position = Position::Absolute;
+        style.inset.left = length(dice.roll(20) as f32);
+        style.inset.bottom = match dice.roll(2) {
+            0 => percent(0.25),
+            _ => auto(),
+        };
+        if dice.roll(2) == 0 {
+            style.grid_column = taffy::prelude::line(2);
+        }
     }
     if depth == 0 {
         return Plan {
@@ -141,8 +153,13 @@ fn solve(pair: &Pair, room: f32, ours: &mut LayoutTree<f32>, theirs: &mut TaffyT
     ours.compute_layout_with_measure(pair.0, space, measure)
         .unwrap();
     theirs
-        .compute_layout_with_measure(pair.1, space, |known, available, _, context, _| {
-            measure(known, available, context)
+        .compute_layout_with_measure(pair.1, space, |input, _, context, style| {
+            compute_leaf_layout(
+                input,
+                style,
+                |_, _| 0.,
+                |known, available| measure(known, available, context),
+            )
         })
         .unwrap();
 }

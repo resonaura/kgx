@@ -39,7 +39,11 @@ export function SidebarLayout({ sidebar, toolbar, children, height, style }: Sid
       <Pressable
         ariaLabel="Show sidebar"
         onActivate={() => toggle(true)}
-        style={{ layout: { padding: insets(4) }, material: new SolidMaterial(transparentColor) }}
+        style={{
+          // A browser lets a picture shrink to nothing in a row that is short of room.
+          layout: { padding: insets(4), width: px(25), flexShrink: 0 },
+          material: new SolidMaterial(transparentColor),
+        }}
       >
         <KgxIcon name="panel-left" size={17} />
       </Pressable>

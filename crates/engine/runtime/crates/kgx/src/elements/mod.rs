@@ -7,6 +7,8 @@ mod div;
 mod image_cache;
 mod img;
 mod list;
+#[cfg(test)]
+mod scroll_tests;
 mod surface;
 mod svg;
 mod text;

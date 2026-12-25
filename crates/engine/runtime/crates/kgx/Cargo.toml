@@ -95,7 +95,14 @@ async-channel.workspace = true
 stacksafe = { workspace = true, optional = true }
 strum.workspace = true
 sum_tree.workspace = true
-taffy = "=0.13.0"
+taffy = { version = "=0.15.1", default-features = false, features = [
+    "std",
+    "taffy_tree",
+    "block_layout",
+    "flexbox",
+    "grid",
+    "detailed_layout_info",
+] }
 thiserror.workspace = true
 tracing.workspace = true
 kgx_util.workspace = true
