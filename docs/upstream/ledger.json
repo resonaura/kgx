@@ -1285,17 +1285,19 @@
       "title": "gpui: Update taffy to version 0.16 (#67771)",
       "categories": ["DEPENDENCY", "LAYOUT"],
       "subsystems": ["Cargo.toml", "taffy"],
-      "state": "analyzing",
-      "decision": "NEEDS REVIEW",
-      "summary": "Taffy 0.15 to 0.16.",
-      "applicability": "Not known for KGX.",
-      "overlap": "KGX pins `=0.13.0` and depends on its rounding and cache.",
-      "reason": "Dependency; changes layouts.",
-      "kgxFiles": [],
-      "tests": "Not ported.",
-      "benchmarks": "Not measured.",
-      "license": "Apache-2.0 (upstream); no code was taken.",
-      "ownerReview": "A new version of Taffy, after #65950. Layouts can change; decide together."
+      "state": "done",
+      "decision": "ADAPTED",
+      "summary": "Taffy 0.15 to 0.16. A height that comes from the content no longer counts as definite for percentages inside it.",
+      "applicability": "Layouts move where a height in percent stands in a parent whose own height comes from its content. On 24,000 random trees in Chrome, 0.16 alone agrees with the browser in 834, 0.15 alone in 3.",
+      "overlap": "The layout tree of KGX (`taffy/tree.rs`) needs two new signatures: `cache_get` borrows the tree unchanged and `resolve_calc_value` takes a `CalcHandle`.",
+      "reason": "No reference picture of the engine changes and no scene is slower, and percentages in a height behave as in browsers.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/Cargo.toml",
+        "crates/engine/runtime/crates/kgx/src/taffy/tree.rs"
+      ],
+      "tests": "`taffy::tree::tests`, the unit tests of `kgx` and `@kgx/native`, the React tests on 0.15.1 and 0.16.1, and their 305 pictures: the only one that differs prints frame times.",
+      "benchmarks": "Instructions of the solver alone, 0.15.1 to 0.16.1: 40 deep 9 to 13% fewer, a grid of 2,400 up to 1% more, sections, chips and paragraphs within 1.3%. In the engine, on a loaded Mac, best of five rounds, p50 of the solve in ms: 40 columns 40 deep 0.50 to 0.43, 3,000 chips 1.36 to 1.33. Resized sections, the grid and the paragraphs differ from 0.15.1 no more than a copy of 0.15.1 does in twelve rounds.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
     },
     {
       "source": "gpui",
