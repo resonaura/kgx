@@ -147,6 +147,11 @@ describe('Studio settings', () => {
         'input[placeholder="Filter components..."]',
       ) as HTMLInputElement | null;
       expect(previewInput).not.toBeNull();
+      // Mizu draws every caret with its accent; the basic theme draws a plain one like the text.
+      const styles = document.documentElement.style;
+      expect(previewInput?.style.caretColor).toBe(styles.getPropertyValue('--kgx-accent'));
+      chooseOption('Theme', 'Base');
+      expect(previewInput?.style.caretColor).not.toBe(styles.getPropertyValue('--kgx-accent'));
       const initialCaret = previewInput?.style.caretColor;
       expect(initialCaret?.length).toBeGreaterThan(0);
       const root = document.documentElement.style;

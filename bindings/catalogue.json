@@ -674,6 +674,14 @@
           "default": 460
         },
         {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
+        },
+        {
           "name": "id",
           "type": {
             "kind": "string"
@@ -10051,6 +10059,14 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
         }
       ],
       "events": [
@@ -12092,6 +12108,14 @@
             "name": "CardVariant"
           },
           "optional": true
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
         },
         {
           "name": "id",
@@ -25460,14 +25484,6 @@
           "optional": true
         },
         {
-          "name": "windowControls",
-          "type": {
-            "kind": "ref",
-            "name": "WindowControlsProps"
-          },
-          "optional": true
-        },
-        {
           "name": "height",
           "type": {
             "kind": "number"
@@ -25679,6 +25695,11 @@
       ],
       "methods": [],
       "typescriptOnly": [
+        {
+          "name": "windowControls",
+          "reason": "zoomMenu: a function that returns a value",
+          "optional": true
+        },
         {
           "name": "menu",
           "reason": "a function that returns a value",
@@ -26031,14 +26052,6 @@
               "icons",
               "list"
             ]
-          },
-          "optional": true
-        },
-        {
-          "name": "windowControls",
-          "type": {
-            "kind": "ref",
-            "name": "WindowControlsProps"
           },
           "optional": true
         },
@@ -26623,6 +26636,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "bluetooth"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "book-open"
                             },
                             {
@@ -26644,6 +26661,10 @@
                             {
                               "kind": "literal",
                               "value": "check"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "checklist"
                             },
                             {
                               "kind": "literal",
@@ -26699,6 +26720,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "compose"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "copy"
                             },
                             {
@@ -26743,6 +26768,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "folder-plus"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "gallery"
                             },
                             {
@@ -26756,6 +26785,10 @@
                             {
                               "kind": "literal",
                               "value": "hard-drive"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "highlighter"
                             },
                             {
                               "kind": "literal",
@@ -26875,6 +26908,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "pin"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "play"
                             },
                             {
@@ -26915,6 +26952,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "sliders"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "sparkles"
                             },
                             {
@@ -26932,6 +26973,10 @@
                             {
                               "kind": "literal",
                               "value": "sun"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "table"
                             },
                             {
                               "kind": "literal",
@@ -26963,6 +27008,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "unlock"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "upload"
                             },
                             {
@@ -26975,6 +27024,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "volume-1"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "volume-2"
                             },
                             {
@@ -26984,6 +27037,22 @@
                             {
                               "kind": "literal",
                               "value": "warning"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wifi"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wifi-low"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wifi-medium"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wifi-off"
                             },
                             {
                               "kind": "literal",
@@ -27032,6 +27101,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "bluetooth"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "book-open"
                             },
                             {
@@ -27053,6 +27126,10 @@
                             {
                               "kind": "literal",
                               "value": "check"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "checklist"
                             },
                             {
                               "kind": "literal",
@@ -27108,6 +27185,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "compose"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "copy"
                             },
                             {
@@ -27152,6 +27233,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "folder-plus"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "gallery"
                             },
                             {
@@ -27165,6 +27250,10 @@
                             {
                               "kind": "literal",
                               "value": "hard-drive"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "highlighter"
                             },
                             {
                               "kind": "literal",
@@ -27284,6 +27373,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "pin"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "play"
                             },
                             {
@@ -27324,6 +27417,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "sliders"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "sparkles"
                             },
                             {
@@ -27341,6 +27438,10 @@
                             {
                               "kind": "literal",
                               "value": "sun"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "table"
                             },
                             {
                               "kind": "literal",
@@ -27372,6 +27473,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "unlock"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "upload"
                             },
                             {
@@ -27384,6 +27489,10 @@
                             },
                             {
                               "kind": "literal",
+                              "value": "volume-1"
+                            },
+                            {
+                              "kind": "literal",
                               "value": "volume-2"
                             },
                             {
@@ -27393,6 +27502,22 @@
                             {
                               "kind": "literal",
                               "value": "warning"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wifi"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wifi-low"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wifi-medium"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "wifi-off"
                             },
                             {
                               "kind": "literal",
@@ -27512,6 +27637,11 @@
         {
           "name": "preview",
           "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
+          "name": "windowControls",
+          "reason": "zoomMenu: a function that returns a value",
           "optional": true
         },
         {
@@ -29110,13 +29240,6 @@
           "optional": true
         },
         {
-          "name": "className",
-          "type": {
-            "kind": "string"
-          },
-          "optional": true
-        },
-        {
           "name": "variant",
           "type": {
             "kind": "enum",
@@ -29173,6 +29296,21 @@
           "name": "refractionStrength",
           "type": {
             "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
           },
           "optional": true
         },
@@ -30538,6 +30676,14 @@
           },
           "optional": true,
           "default": 0
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
         },
         {
           "name": "id",
@@ -42999,6 +43145,14 @@
             "name": "UiStyleSpec"
           },
           "optional": true
+        },
+        {
+          "name": "bareKeys",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "The field only takes text in, for an editor that draws the text itself. The engine then sends\nevery key to `onKeyDown`; in a page `preventDefault` keeps a key from the field."
         }
       ],
       "events": [
@@ -43012,6 +43166,24 @@
               },
               "optional": false
             }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onFocus",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onBlur",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onKeyDown",
+          "payload": [],
+          "omitted": [
+            "event"
           ],
           "optional": true
         }
@@ -43957,6 +44129,32 @@
             "name": "ThemeMode"
           },
           "optional": false
+        },
+        {
+          "name": "windowTint",
+          "type": {
+            "kind": "ref",
+            "name": "WindowTint"
+          },
+          "optional": true,
+          "doc": "As that of the provider, for a part of the page."
+        },
+        {
+          "name": "glassStrength",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "How frosted glass is, from 0 to 1, here and in the scopes inside."
+        },
+        {
+          "name": "caret",
+          "type": {
+            "kind": "ref",
+            "name": "CaretStyleSpec"
+          },
+          "optional": true,
+          "doc": "Over the caret of the provider. Keep its identity."
         }
       ],
       "events": [],
@@ -43971,6 +44169,11 @@
         {
           "name": "theme",
           "reason": "an instance of the class Theme",
+          "optional": true
+        },
+        {
+          "name": "selection",
+          "reason": "overrides: tokens: the type TokenPatch<T>",
           "optional": true
         }
       ],
@@ -49086,6 +49289,35 @@
       "available": true
     },
     {
+      "name": "Mirror",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Another box once more, live, by its `mirrorName`. A host that cannot shows an empty box.",
+      "props": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false,
+          "doc": "The `mirrorName` of the other box. Nothing is shown while there is none."
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "Modal",
       "package": "@kgx/ui",
       "aliases": [],
@@ -53900,6 +54132,13 @@
           "name": "ariaExpanded",
           "type": {
             "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaKeyShortcuts",
+          "type": {
+            "kind": "string"
           },
           "optional": true
         },
@@ -59409,6 +59648,14 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
         },
         {
           "name": "id",
@@ -66924,6 +67171,14 @@
           "optional": true
         },
         {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
+        },
+        {
           "name": "id",
           "type": {
             "kind": "string"
@@ -70923,6 +71178,14 @@
           "optional": true
         },
         {
+          "name": "bareKeys",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "The field only takes text in, for an editor that draws the text itself. The engine then sends\nevery key to `onKeyDown`; in a page `preventDefault` keeps a key from the field."
+        },
+        {
           "name": "placeholder",
           "type": {
             "kind": "string"
@@ -70952,6 +71215,24 @@
             }
           ],
           "optional": true
+        },
+        {
+          "name": "onFocus",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onBlur",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onKeyDown",
+          "payload": [],
+          "omitted": [
+            "event"
+          ],
+          "optional": true
         }
       ],
       "slots": [],
@@ -70959,6 +71240,47 @@
       "typescriptOnly": [
         {
           "name": "textAreaRef",
+          "reason": "a React Ref",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
+      "name": "TextCaret",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "The caret of the app, for an editor that draws its own text. The host paints it.",
+      "props": [
+        {
+          "name": "fontSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "lineHeight",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "beat",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Another number whenever a person types or moves the caret, which is then seen at once."
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "caretRef",
           "reason": "a React Ref",
           "optional": true
         }
@@ -75666,14 +75988,6 @@
             "kind": "string"
           },
           "optional": true
-        },
-        {
-          "name": "controls",
-          "type": {
-            "kind": "ref",
-            "name": "WindowControlsProps"
-          },
-          "optional": true
         }
       ],
       "events": [],
@@ -75704,7 +76018,13 @@
         }
       ],
       "methods": [],
-      "typescriptOnly": [],
+      "typescriptOnly": [
+        {
+          "name": "controls",
+          "reason": "zoomMenu: a function that returns a value",
+          "optional": true
+        }
+      ],
       "available": true
     },
     {
@@ -75774,7 +76094,13 @@
       ],
       "slots": [],
       "methods": [],
-      "typescriptOnly": [],
+      "typescriptOnly": [
+        {
+          "name": "zoomMenu",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
       "available": true
     },
     {
@@ -75943,14 +76269,6 @@
           "optional": true
         },
         {
-          "name": "controls",
-          "type": {
-            "kind": "ref",
-            "name": "WindowControlsProps"
-          },
-          "optional": true
-        },
-        {
           "name": "style",
           "type": {
             "kind": "ref",
@@ -75975,7 +76293,13 @@
         }
       ],
       "methods": [],
-      "typescriptOnly": [],
+      "typescriptOnly": [
+        {
+          "name": "controls",
+          "reason": "zoomMenu: a function that returns a value",
+          "optional": true
+        }
+      ],
       "available": true
     },
     {
@@ -77914,6 +78238,13 @@
         "steady"
       ]
     },
+    "CaretFit": {
+      "kind": "enum",
+      "values": [
+        "line",
+        "text"
+      ]
+    },
     "CaretStyleSpec": {
       "kind": "record",
       "fields": [
@@ -77925,6 +78256,15 @@
           },
           "optional": true,
           "doc": "`\"glow\"` adds a soft halo to the default plain bar; `\"prismatic\"` rotates an iridescent Oklab gradient."
+        },
+        {
+          "name": "fit",
+          "type": {
+            "kind": "ref",
+            "name": "CaretFit"
+          },
+          "optional": true,
+          "doc": "`\"text\"` (default) makes the caret taller and thicker beside bigger letters."
         },
         {
           "name": "color",
@@ -77982,7 +78322,7 @@
             "kind": "number"
           },
           "optional": true,
-          "doc": "Caret bar width in pixels. Defaults to 2."
+          "doc": "Caret bar width in pixels, beside letters of 14 with `fit: \"text\"`. Defaults to 2."
         },
         {
           "name": "radius",
@@ -81593,6 +81933,10 @@
               },
               {
                 "kind": "literal",
+                "value": "bluetooth"
+              },
+              {
+                "kind": "literal",
                 "value": "book-open"
               },
               {
@@ -81614,6 +81958,10 @@
               {
                 "kind": "literal",
                 "value": "check"
+              },
+              {
+                "kind": "literal",
+                "value": "checklist"
               },
               {
                 "kind": "literal",
@@ -81669,6 +82017,10 @@
               },
               {
                 "kind": "literal",
+                "value": "compose"
+              },
+              {
+                "kind": "literal",
                 "value": "copy"
               },
               {
@@ -81713,6 +82065,10 @@
               },
               {
                 "kind": "literal",
+                "value": "folder-plus"
+              },
+              {
+                "kind": "literal",
                 "value": "gallery"
               },
               {
@@ -81726,6 +82082,10 @@
               {
                 "kind": "literal",
                 "value": "hard-drive"
+              },
+              {
+                "kind": "literal",
+                "value": "highlighter"
               },
               {
                 "kind": "literal",
@@ -81845,6 +82205,10 @@
               },
               {
                 "kind": "literal",
+                "value": "pin"
+              },
+              {
+                "kind": "literal",
                 "value": "play"
               },
               {
@@ -81885,6 +82249,10 @@
               },
               {
                 "kind": "literal",
+                "value": "sliders"
+              },
+              {
+                "kind": "literal",
                 "value": "sparkles"
               },
               {
@@ -81902,6 +82270,10 @@
               {
                 "kind": "literal",
                 "value": "sun"
+              },
+              {
+                "kind": "literal",
+                "value": "table"
               },
               {
                 "kind": "literal",
@@ -81933,6 +82305,10 @@
               },
               {
                 "kind": "literal",
+                "value": "unlock"
+              },
+              {
+                "kind": "literal",
                 "value": "upload"
               },
               {
@@ -81945,6 +82321,10 @@
               },
               {
                 "kind": "literal",
+                "value": "volume-1"
+              },
+              {
+                "kind": "literal",
                 "value": "volume-2"
               },
               {
@@ -81954,6 +82334,22 @@
               {
                 "kind": "literal",
                 "value": "warning"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi-low"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi-medium"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi-off"
               },
               {
                 "kind": "literal",
@@ -82002,6 +82398,10 @@
               },
               {
                 "kind": "literal",
+                "value": "bluetooth"
+              },
+              {
+                "kind": "literal",
                 "value": "book-open"
               },
               {
@@ -82023,6 +82423,10 @@
               {
                 "kind": "literal",
                 "value": "check"
+              },
+              {
+                "kind": "literal",
+                "value": "checklist"
               },
               {
                 "kind": "literal",
@@ -82078,6 +82482,10 @@
               },
               {
                 "kind": "literal",
+                "value": "compose"
+              },
+              {
+                "kind": "literal",
                 "value": "copy"
               },
               {
@@ -82122,6 +82530,10 @@
               },
               {
                 "kind": "literal",
+                "value": "folder-plus"
+              },
+              {
+                "kind": "literal",
                 "value": "gallery"
               },
               {
@@ -82135,6 +82547,10 @@
               {
                 "kind": "literal",
                 "value": "hard-drive"
+              },
+              {
+                "kind": "literal",
+                "value": "highlighter"
               },
               {
                 "kind": "literal",
@@ -82254,6 +82670,10 @@
               },
               {
                 "kind": "literal",
+                "value": "pin"
+              },
+              {
+                "kind": "literal",
                 "value": "play"
               },
               {
@@ -82294,6 +82714,10 @@
               },
               {
                 "kind": "literal",
+                "value": "sliders"
+              },
+              {
+                "kind": "literal",
                 "value": "sparkles"
               },
               {
@@ -82311,6 +82735,10 @@
               {
                 "kind": "literal",
                 "value": "sun"
+              },
+              {
+                "kind": "literal",
+                "value": "table"
               },
               {
                 "kind": "literal",
@@ -82342,6 +82770,10 @@
               },
               {
                 "kind": "literal",
+                "value": "unlock"
+              },
+              {
+                "kind": "literal",
                 "value": "upload"
               },
               {
@@ -82354,6 +82786,10 @@
               },
               {
                 "kind": "literal",
+                "value": "volume-1"
+              },
+              {
+                "kind": "literal",
                 "value": "volume-2"
               },
               {
@@ -82363,6 +82799,22 @@
               {
                 "kind": "literal",
                 "value": "warning"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi-low"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi-medium"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi-off"
               },
               {
                 "kind": "literal",
@@ -82913,6 +83365,10 @@
         },
         {
           "kind": "literal",
+          "value": "bluetooth"
+        },
+        {
+          "kind": "literal",
           "value": "book-open"
         },
         {
@@ -82934,6 +83390,10 @@
         {
           "kind": "literal",
           "value": "check"
+        },
+        {
+          "kind": "literal",
+          "value": "checklist"
         },
         {
           "kind": "literal",
@@ -82989,6 +83449,10 @@
         },
         {
           "kind": "literal",
+          "value": "compose"
+        },
+        {
+          "kind": "literal",
           "value": "copy"
         },
         {
@@ -83033,6 +83497,10 @@
         },
         {
           "kind": "literal",
+          "value": "folder-plus"
+        },
+        {
+          "kind": "literal",
           "value": "gallery"
         },
         {
@@ -83046,6 +83514,10 @@
         {
           "kind": "literal",
           "value": "hard-drive"
+        },
+        {
+          "kind": "literal",
+          "value": "highlighter"
         },
         {
           "kind": "literal",
@@ -83165,6 +83637,10 @@
         },
         {
           "kind": "literal",
+          "value": "pin"
+        },
+        {
+          "kind": "literal",
           "value": "play"
         },
         {
@@ -83205,6 +83681,10 @@
         },
         {
           "kind": "literal",
+          "value": "sliders"
+        },
+        {
+          "kind": "literal",
           "value": "sparkles"
         },
         {
@@ -83222,6 +83702,10 @@
         {
           "kind": "literal",
           "value": "sun"
+        },
+        {
+          "kind": "literal",
+          "value": "table"
         },
         {
           "kind": "literal",
@@ -83253,6 +83737,10 @@
         },
         {
           "kind": "literal",
+          "value": "unlock"
+        },
+        {
+          "kind": "literal",
           "value": "upload"
         },
         {
@@ -83265,6 +83753,10 @@
         },
         {
           "kind": "literal",
+          "value": "volume-1"
+        },
+        {
+          "kind": "literal",
           "value": "volume-2"
         },
         {
@@ -83274,6 +83766,22 @@
         {
           "kind": "literal",
           "value": "warning"
+        },
+        {
+          "kind": "literal",
+          "value": "wifi"
+        },
+        {
+          "kind": "literal",
+          "value": "wifi-low"
+        },
+        {
+          "kind": "literal",
+          "value": "wifi-medium"
+        },
+        {
+          "kind": "literal",
+          "value": "wifi-off"
         },
         {
           "kind": "literal",
@@ -85638,6 +86146,10 @@
         },
         {
           "kind": "literal",
+          "value": "bluetooth"
+        },
+        {
+          "kind": "literal",
           "value": "book-open"
         },
         {
@@ -85659,6 +86171,10 @@
         {
           "kind": "literal",
           "value": "check"
+        },
+        {
+          "kind": "literal",
+          "value": "checklist"
         },
         {
           "kind": "literal",
@@ -85714,6 +86230,10 @@
         },
         {
           "kind": "literal",
+          "value": "compose"
+        },
+        {
+          "kind": "literal",
           "value": "copy"
         },
         {
@@ -85758,6 +86278,10 @@
         },
         {
           "kind": "literal",
+          "value": "folder-plus"
+        },
+        {
+          "kind": "literal",
           "value": "gallery"
         },
         {
@@ -85771,6 +86295,10 @@
         {
           "kind": "literal",
           "value": "hard-drive"
+        },
+        {
+          "kind": "literal",
+          "value": "highlighter"
         },
         {
           "kind": "literal",
@@ -85890,6 +86418,10 @@
         },
         {
           "kind": "literal",
+          "value": "pin"
+        },
+        {
+          "kind": "literal",
           "value": "play"
         },
         {
@@ -85930,6 +86462,10 @@
         },
         {
           "kind": "literal",
+          "value": "sliders"
+        },
+        {
+          "kind": "literal",
           "value": "sparkles"
         },
         {
@@ -85947,6 +86483,10 @@
         {
           "kind": "literal",
           "value": "sun"
+        },
+        {
+          "kind": "literal",
+          "value": "table"
         },
         {
           "kind": "literal",
@@ -85978,6 +86518,10 @@
         },
         {
           "kind": "literal",
+          "value": "unlock"
+        },
+        {
+          "kind": "literal",
           "value": "upload"
         },
         {
@@ -85990,6 +86534,10 @@
         },
         {
           "kind": "literal",
+          "value": "volume-1"
+        },
+        {
+          "kind": "literal",
           "value": "volume-2"
         },
         {
@@ -85999,6 +86547,22 @@
         {
           "kind": "literal",
           "value": "warning"
+        },
+        {
+          "kind": "literal",
+          "value": "wifi"
+        },
+        {
+          "kind": "literal",
+          "value": "wifi-low"
+        },
+        {
+          "kind": "literal",
+          "value": "wifi-medium"
+        },
+        {
+          "kind": "literal",
+          "value": "wifi-off"
         },
         {
           "kind": "literal",
@@ -89170,12 +89734,14 @@
         "arrow-right",
         "arrow-up",
         "bell",
+        "bluetooth",
         "book-open",
         "bot",
         "calculator",
         "calendar",
         "chart-column",
         "check",
+        "checklist",
         "chevron-down",
         "chevron-left",
         "chevron-right",
@@ -89189,6 +89755,7 @@
         "columns",
         "command",
         "compass",
+        "compose",
         "copy",
         "danger",
         "download",
@@ -89200,10 +89767,12 @@
         "filter",
         "flame",
         "folder",
+        "folder-plus",
         "gallery",
         "globe",
         "grip-vertical",
         "hard-drive",
+        "highlighter",
         "home",
         "image",
         "info",
@@ -89233,6 +89802,7 @@
         "paperclip",
         "pause",
         "pencil",
+        "pin",
         "play",
         "plus",
         "radio",
@@ -89243,11 +89813,13 @@
         "share",
         "shield-alert",
         "shield-check",
+        "sliders",
         "sparkles",
         "star",
         "stop",
         "success",
         "sun",
+        "table",
         "tags",
         "terminal",
         "thumbs-down",
@@ -89255,12 +89827,18 @@
         "trash",
         "trending-down",
         "trending-up",
+        "unlock",
         "upload",
         "user",
         "users",
+        "volume-1",
         "volume-2",
         "volume-x",
         "warning",
+        "wifi",
+        "wifi-low",
+        "wifi-medium",
+        "wifi-off",
         "wrench"
       ]
     },
@@ -90550,6 +91128,17 @@
           "optional": true
         },
         {
+          "name": "fontStyle",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "italic",
+              "normal"
+            ]
+          },
+          "optional": true
+        },
+        {
           "name": "textAlign",
           "type": {
             "kind": "string"
@@ -90619,7 +91208,8 @@
             "values": [
               "line-through",
               "none",
-              "underline"
+              "underline",
+              "underline line-through"
             ]
           },
           "optional": true
@@ -91555,6 +92145,17 @@
           "optional": true
         },
         {
+          "name": "fontStyle",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "normal",
+              "italic"
+            ]
+          },
+          "optional": true
+        },
+        {
           "name": "textAlign",
           "type": {
             "kind": "string"
@@ -91624,6 +92225,7 @@
             "values": [
               "underline",
               "line-through",
+              "underline line-through",
               "none"
             ]
           },
@@ -91813,7 +92415,7 @@
             "kind": "boolean"
           },
           "optional": true,
-          "doc": "`false` keeps this focusable element at full opacity while another\ncontrol has keyboard focus. Default dims it. Not inherited."
+          "doc": "`false` keeps this focusable element at full opacity where the root asks\nfor `keyboardFocusDim`. Not inherited."
         },
         {
           "name": "borderTopColor",
@@ -92938,6 +93540,25 @@
           "optional": true
         },
         {
+          "name": "italic",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "decoration",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "underline",
+              "line-through",
+              "underline line-through"
+            ]
+          },
+          "optional": true
+        },
+        {
           "name": "lineHeight",
           "type": {
             "kind": "number"
@@ -93043,6 +93664,20 @@
         "title-4"
       ]
     },
+    "UiCursor": {
+      "kind": "enum",
+      "values": [
+        "default",
+        "ew-resize",
+        "grab",
+        "nesw-resize",
+        "not-allowed",
+        "ns-resize",
+        "nwse-resize",
+        "pointer",
+        "text"
+      ]
+    },
     "UiInteractiveStateStyle": {
       "kind": "record",
       "fields": [
@@ -93123,14 +93758,8 @@
         {
           "name": "cursor",
           "type": {
-            "kind": "enum",
-            "values": [
-              "default",
-              "pointer",
-              "not-allowed",
-              "text",
-              "grab"
-            ]
+            "kind": "ref",
+            "name": "UiCursor"
           },
           "optional": true
         }
@@ -93997,14 +94626,8 @@
         {
           "name": "cursor",
           "type": {
-            "kind": "enum",
-            "values": [
-              "default",
-              "pointer",
-              "not-allowed",
-              "text",
-              "grab"
-            ]
+            "kind": "ref",
+            "name": "UiCursor"
           },
           "optional": true
         },
@@ -94230,8 +94853,12 @@
                         "kind": "enum",
                         "values": [
                           "default",
+                          "ew-resize",
                           "grab",
+                          "nesw-resize",
                           "not-allowed",
+                          "ns-resize",
+                          "nwse-resize",
                           "pointer",
                           "text"
                         ]
@@ -94459,8 +95086,12 @@
                         "kind": "enum",
                         "values": [
                           "default",
+                          "ew-resize",
                           "grab",
+                          "nesw-resize",
                           "not-allowed",
+                          "ns-resize",
+                          "nwse-resize",
                           "pointer",
                           "text"
                         ]
@@ -94688,8 +95319,12 @@
                         "kind": "enum",
                         "values": [
                           "default",
+                          "ew-resize",
                           "grab",
+                          "nesw-resize",
                           "not-allowed",
+                          "ns-resize",
+                          "nwse-resize",
                           "pointer",
                           "text"
                         ]
@@ -94917,8 +95552,12 @@
                         "kind": "enum",
                         "values": [
                           "default",
+                          "ew-resize",
                           "grab",
+                          "nesw-resize",
                           "not-allowed",
+                          "ns-resize",
+                          "nwse-resize",
                           "pointer",
                           "text"
                         ]
@@ -95146,8 +95785,12 @@
                         "kind": "enum",
                         "values": [
                           "default",
+                          "ew-resize",
                           "grab",
+                          "nesw-resize",
                           "not-allowed",
+                          "ns-resize",
+                          "nwse-resize",
                           "pointer",
                           "text"
                         ]
@@ -95316,74 +95959,6 @@
           },
           "optional": true,
           "doc": "Side of the titlebar where window buttons appear. `'theme'` follows the resolved style."
-        }
-      ]
-    },
-    "WindowControlsProps": {
-      "kind": "record",
-      "fields": [
-        {
-          "name": "active",
-          "type": {
-            "kind": "boolean"
-          },
-          "optional": true
-        },
-        {
-          "name": "closeOnly",
-          "type": {
-            "kind": "boolean"
-          },
-          "optional": true
-        },
-        {
-          "name": "onClose",
-          "type": {
-            "kind": "event",
-            "payload": []
-          },
-          "optional": true
-        },
-        {
-          "name": "onMinimize",
-          "type": {
-            "kind": "event",
-            "payload": []
-          },
-          "optional": true
-        },
-        {
-          "name": "onZoom",
-          "type": {
-            "kind": "event",
-            "payload": []
-          },
-          "optional": true
-        },
-        {
-          "name": "zoomed",
-          "type": {
-            "kind": "boolean"
-          },
-          "optional": true
-        },
-        {
-          "name": "variant",
-          "type": {
-            "kind": "ref",
-            "name": "WindowButtonStyle"
-          },
-          "optional": true,
-          "doc": "Optional per-control override for the button style. Defaults to provider `windowChrome`."
-        },
-        {
-          "name": "trafficLightStyle",
-          "type": {
-            "kind": "ref",
-            "name": "TrafficLightStyle"
-          },
-          "optional": true,
-          "doc": "Optional per-control override for the traffic light look. Defaults to provider `windowChrome`."
         }
       ]
     },
@@ -95639,6 +96214,26 @@
               "type": {
                 "kind": "literal",
                 "value": "current"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "color",
+              "type": {
+                "kind": "ref",
+                "name": "ColorValue"
+              },
+              "optional": false
+            },
+            {
+              "name": "strength",
+              "type": {
+                "kind": "number"
               },
               "optional": false
             }

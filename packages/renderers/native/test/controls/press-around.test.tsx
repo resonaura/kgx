@@ -119,9 +119,9 @@ describe.skipIf(!native)('a press on a filled child in the engine', () => {
     root.renderer.nativeSimulateMouseDown(20, 20);
     root.renderer.nativeSimulateMouseMove(24, 20, 0);
     root.renderer.nativeSimulateMouseMove(300, 200, 0);
-    expect(seen).toEqual(['enter', 'wrapper-down', 'wrapper-move', 'wrapper-move']);
+    expect(seen).toEqual(['enter', 'wrapper-move', 'wrapper-down', 'wrapper-move', 'wrapper-move']);
     root.renderer.nativeSimulateMouseUp(300, 200);
     root.renderer.nativeSimulateMouseMove(300, 200);
-    expect(seen.slice(4)).toEqual(['wrapper-up', 'leave']);
+    expect(seen.slice(5)).toEqual(['wrapper-up', 'leave']);
   });
 });

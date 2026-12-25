@@ -6,6 +6,7 @@ import type { UiContentHost, UiHostAdapter } from '@kgx/host';
 import { NativeCanvas } from './canvas/index.js';
 import { NativeBox } from './host/box.js';
 import { hiddenFromAccessibility } from './host/accessibility.js';
+import { NativeCaret } from './host/caret.js';
 import { NativeCheckbox, NativeTextArea, NativeTextInput } from './host/fields.js';
 import { NativeProgressiveBlur } from './host/backdrop.js';
 import { NativeImage, NativeVideo } from './host/media.js';
@@ -53,6 +54,7 @@ const LEAVES = {
   renderScrollView: (props, context) => <NativeScrollView props={props} context={context} />,
   renderTextInput: (props, context) => <NativeTextInput props={props} context={context} />,
   renderTextArea: (props, context) => <NativeTextArea props={props} context={context} />,
+  renderCaret: (props, context) => <NativeCaret props={props} context={context} />,
   renderCheckbox: (props, context) => <NativeCheckbox props={props} context={context} />,
   renderSelect: (props, context) => <NativeSelect props={props} context={context} />,
   renderRangeInput: (props) => <NativeRange props={props} />,
@@ -93,6 +95,8 @@ const LEAVES = {
     | 'popoverTakesKeyboard'
     | 'renderDialogFrame'
     | 'renderFocusGroup'
+    // React Native cannot show a view twice: a `Mirror` is an empty box here.
+    | 'renderMirror'
     | HostExtension
   >
 >;

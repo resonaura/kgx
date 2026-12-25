@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
+import { ActionMenu, Box, Image, KgxIcon, Text } from '@kgx/ui';
+import type { Attachment } from '../library/types.js';
+import type { FileBlock } from '../text/types.js';
+import { CLEAR, ACCENT } from './look.js';
+
+export function sizeText(bytes: number): string {
+  if (bytes < 1000) return `${bytes} bytes`;
+  const units = ['KB', 'MB', 'GB'];
+  let value = bytes / 1000;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+}
+
+export const isPicture = ({ mime }: Attachment): boolean => mime.startsWith('image/');
+
+export function FileCard({ file }: { readonly file: Attachment }) {
+  return (
+    <Box
+      style={{
+        layout: {
+          display: 'flex',
+          direction: 'row',
+          alignItems: 'center',
+          gap: px(10),
+          padding: insets(10, 14),
+          minWidth: px(0),
+        },
+        corners: corners(10, 'superellipse', 1.4),
+        material: new SolidMaterial(colorToken('textPrimary', 0.08)),
+      }}
+    >
+      <KgxIcon name="file" size={26} strokeWidth={1.5} color={colorToken('textSecondary')} />
+      <Box style={{ layout: { minWidth: px(0) } }}>
+        <Text tone="primary" size={13} weight={600} style={{ typography: { truncate: true } }}>
+          {file.name}
+        </Text>
+        <Text tone="secondary" size={11}>
+          {sizeText(file.size)}
+        </Text>
+      </Box>
+    </Box>
+  );
+}
+
+const LARGE = 460;
+const SMALL = 180;
+
+/** A picture shows itself, any other file its name. */
+export function FileView({
+  block,
+  file,
+  chosen,
+  readOnly,
+  onSmall,
+  onSave,
+  onRemove,
+}: {
+  readonly block: FileBlock;
+  readonly file: Attachment | undefined;
+  readonly chosen: boolean;
+  readonly readOnly: boolean;
+  readonly onSmall: (small: boolean) => void;
+  readonly onSave: () => void;
+  readonly onRemove: () => void;
+}) {
+  const [shape, setShape] = React.useState<readonly [number, number]>([4, 3]);
+  const [wide, high] = shape;
+  const width = Math.min(block.small ? SMALL : LARGE, Math.max(wide, 40));
+  return (
+    <Box
+      dataKind="notes-file"
+      style={{
+        layout: {
+          display: 'flex',
+          direction: 'row',
+          alignItems: 'start',
+          gap: px(4),
+          width: pct(100),
+          padding: insets(6, 0),
+        },
+      }}
+    >
+      <Box
+        style={{
+          layout: { minWidth: px(0), flexShrink: 1, padding: insets(2) },
+          corners: corners(12, 'superellipse', 1.4),
+          border: { width: 2, style: 'solid', color: chosen ? ACCENT : CLEAR },
+        }}
+      >
+        {!file ? (
+          <Text tone="muted" size={13}>
+            This file is missing.
+          </Text>
+        ) : isPicture(file) ? (
+          <Image
+            src={file.data}
+            alt={file.name}
+            objectFit="contain"
+            onLoad={(size) => {
+              if (size.width > 0 && size.height > 0) setShape([size.width, size.height]);
+            }}
+            style={{
+              layout: { width: px(width), height: px((width * high) / wide) },
+              corners: corners(8, 'round'),
+            }}
+          />
+        ) : (
+          <FileCard file={file} />
+        )}
+      </Box>
+      {file && (
+        <ActionMenu
+          aria-label={file.name}
+          items={[
+            ...(isPicture(file) && !readOnly
+              ? [
+                  {
+                    label: 'Small Picture',
+                    checked: block.small,
+                    onSelect: () => onSmall(!block.small),
+                  },
+                  'separator' as const,
+                ]
+              : []),
+            { label: 'Save As…', onSelect: onSave },
+            ...(readOnly ? [] : [{ label: 'Delete', destructive: true, onSelect: onRemove }]),
+          ]}
+        />
+      )}
+    </Box>
+  );
+}

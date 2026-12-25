@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Exec=yuzuos-program settings
+Icon=com.kazumigx.yuzuos.settings
+Keywords=preferences;wallpaper;icons;dock;
+Categories=Settings;
+StartupWMClass=com.kazumigx.yuzuos.settings
+OnlyShowIn=YuzuOS;

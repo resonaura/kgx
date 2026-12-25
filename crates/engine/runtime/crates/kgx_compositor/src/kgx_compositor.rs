@@ -14,6 +14,7 @@ mod buffers;
 mod compositor;
 mod density;
 mod dmabuf;
+mod effects;
 mod element;
 mod focus;
 mod formats;

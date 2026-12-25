@@ -8,7 +8,7 @@ KGX separates **capability** (what an engine can draw) from **policy** (what a t
 log · shaders (0) → ir · engine: native, react (1) → platform/* (1) · effects · styles · contracts ·
   compiler · host (2) → theme (3) → themes/* (4) → renderer-dom · renderer-mobile (5)
   → ui · charts · canvas (6) → renderer-native (6.5) → renderer-canvas (6.6) → terminal (6.7)
-  → hosts/* (7) → apps/* · examples/* · benchmarks/* (8)
+  → hosts/* (7) → yuzu/* (7.5) → apps/* · examples/* · benchmarks/* (8)
 ```
 
 `engine` is `crates/engine/packages/{native,react}`: the NAPI/WASM binding and its React
@@ -41,6 +41,11 @@ is no longer needed.
   `EffectRegistry` (aliases, app-scoped child registries, `error | keep-first | replace` collision
   policy) and `resolve(id, capabilities)` returning an explicit, portable, or fallback decision with
   a reason. Built-ins keep their `haus.*` ids with `kgx.*` aliases.
+- **`@kgx/spaces`** — windows, desktops and screens as pure state: focus, snapping, tiling, full
+  screen, overview and saving; the port of a compositor, and a stand-in (`./fake`).
+- **`@kgx/icons`** — the light, dark, clear and tinted looks of application icons: a pure engine, and
+  `./node` with a C++ worker, a thread and a cache. No user interface; `./canvas` reads SVG with an
+  optional peer.
 - **`@kgx/styles`** — typed recipes over `UiStyleSpec` (`defineRecipe`, variants, compound
   variants, defaults, per-selection cache). Not a CSS dialect.
 - **`@kgx/contracts`** — component contracts: the named slots a theme may fill
@@ -74,6 +79,8 @@ is no longer needed.
   (`BrowserWindow` satisfies it); diagnostics go through `configurePlatformLogger`.
 - **`@kgx/platform-desktop`** — desktop OS services for KazumiGX or Electron-main hosts:
   clipboard, dialogs, context menus, single-instance ownership, AppKit quit hooks, OS keyring.
+- **`@kgx/yuzu-host`** — what a program of YuzuOS gets from outside (ADR 0011): files, settings,
+  messages and other programs, over a virtual disk in memory or on a page, with one suite for all adapters.
 - **`@kgx/host-electron`** — Electron as a platform host around the DOM renderer: window
   chrome and materials, sender-checked IPC, navigation guard, native menus and file picker, crash
   recovery reports. Entries: main (`.`), `/preload`, process-neutral `/shared`.
@@ -96,6 +103,14 @@ is no longer needed.
   `PresenceGrid`, `VirtualSections`, `SmoothImage`); the root entry never imports it.
 - **`@kgx/charts`** — renderer-neutral chart scenes, Canvas 2D and SVG painters, sparklines,
   and chart cards. The data contracts are structural and can be supplied by the application.
+- **`@kgx/shell`** — the parts of a desktop shell: dock, menu bar with its panels, Launchpad,
+  switcher, notifications, level displays and window frames. Data and callbacks in, no services:
+  a shell connects them (`apps/yuzuos`). Icons come from the pack of the `KgxUiProvider`.
+- **`@kgx/desktop`** — the shell of YuzuOS over ports for windows and services, with mocks of them
+  (`./mocks`) that let it run in a page, and the programs of the shell (`./programs`), which
+  `apps/yuzuos` runs as separate processes. See `docs/architecture/desktop.md`.
+- **`@kgx/compositor`** — the windows of other programs for a shell (ADR 0010): their state,
+  commands and `<ClientWindow>`, by the port of `@kgx/spaces`.
 - **`@kgx/canvas`** — host-backed Canvas, ThreeCanvas, and OrbitRig. Load the optional
   `three` peer when using the Three.js integration. React Native canvas adapters live in
   `@kgx/renderer-mobile`.
@@ -116,10 +131,11 @@ is no longer needed.
 
 `crates/engine/runtime` holds the Rust runtime. `crates/engine/packages` holds its bindings and host
 crates. Source revisions are recorded in `UPSTREAM.json`. The native compositor and the legacy D3D9/soft
-renderers implement the shaders above; the Rust tests in `kgx_windows_legacy` read the canonical
+renderers implement the shaders above; the Rust tests in `kgx_soft` and `kgx_windows_legacy` read the canonical
 WGSL from `packages/graphics/shaders` so drift is caught by `cargo test`.
 The compositor, Liquid Glass shader, native motion engine and incremental rendering are described
-in `docs/architecture/compositor.md`.
+in `docs/architecture/compositor.md`. Machines without a GPU, the CPU rasterizer `kgx_soft` and the levels
+of effects are described in `docs/architecture/software.md`.
 
 ### KazumiGX in the browser
 

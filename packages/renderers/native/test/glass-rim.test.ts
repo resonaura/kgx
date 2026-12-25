@@ -49,6 +49,19 @@ function testRenderContext(overrides: Partial<RenderContext['viewport']> = {}): 
 }
 
 describe('shared analytical Glass Rim lighting engine', () => {
+  it('follows the round corner of a capsule and the continuous one of a card', () => {
+    const paramsOf = (props: Parameters<typeof KgxGlassRim>[0]['props']): readonly number[] => {
+      const rim = KgxGlassRim({ props: { radiusPx: 18, ...props }, context: testRenderContext() });
+      if (!rim) throw new Error('expected a rim');
+      return (rim.props as { style: { shader: { params: number[] } } }).style.shader.params;
+    };
+    const round = paramsOf({ preset: 'pill', continuous: false });
+    const continuous = paramsOf({ preset: 'pill', continuous: true });
+    expect(round).not.toEqual(continuous);
+    expect(paramsOf({ preset: 'pill' })).toEqual(round);
+    expect(paramsOf({ preset: 'card' })).toEqual(paramsOf({ preset: 'card', continuous: true }));
+  });
+
   it('evaluates supercircle SDF and dual-band specular + diffuse intensity', () => {
     const inside = evaluateGlassRimSdf(0, -19.5, 40, 20, 12);
     expect(inside.distance).toBeLessThan(0);

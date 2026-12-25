@@ -6,6 +6,7 @@
  */
 
 import * as React from 'react';
+import { DomTextCaret } from './dom-caret-bar.js';
 import type { RenderContext } from '@kgx/host';
 import type {
   HostBoxProps,
@@ -26,6 +27,7 @@ import type {
   HostRangeInputProps,
   HostScrollViewProps,
   HostSelectProps,
+  HostCaretProps,
   HostTextAreaProps,
   HostTextInputProps,
   HostTextProps,
@@ -52,6 +54,7 @@ import {
 import { DomGlassRim } from './dom-glass-rim.js';
 import { DomCanvas, DomVector, DomVideo } from './dom-media.js';
 import { DomLayoutBox, DomMotionBox } from './dom-motion.js';
+import { renderDomMirror } from './dom-mirror.js';
 import { DomPopover } from './dom-popover.js';
 import { DomScrollView } from './dom-scroll.js';
 import { renderObservedDomBox } from './dom-wheel.js';
@@ -63,6 +66,7 @@ import { DomShaderBox, DomShaderPressable } from './shader/dom-elements.js';
 /** Sole HTML boundary for shared UI components in browsers and Electron. */
 export class DomHostAdapter implements UiHostAdapter {
   readonly target = 'react-dom' as const;
+  readonly renderMirror = renderDomMirror;
   private readonly escapeStack: Array<() => void> = [];
 
   private readonly handleEscapeKeyDown = (event: KeyboardEvent): void => {
@@ -203,6 +207,7 @@ export class DomHostAdapter implements UiHostAdapter {
         aria-selected={props.ariaSelected}
         aria-pressed={props.ariaPressed}
         aria-expanded={props.ariaExpanded}
+        aria-keyshortcuts={props.ariaKeyShortcuts}
         aria-controls={props.ariaControls}
         aria-activedescendant={props.ariaActiveDescendant}
         aria-required={props.ariaRequired}
@@ -383,6 +388,10 @@ export class DomHostAdapter implements UiHostAdapter {
         style={{ border: 'none', margin: 0, ...style }}
       />
     );
+  }
+
+  renderCaret(props: HostCaretProps, context: RenderContext): React.ReactElement {
+    return <DomTextCaret props={props} context={context} />;
   }
 
   renderTextArea(props: HostTextAreaProps, context: RenderContext): React.ReactElement {

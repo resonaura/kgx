@@ -16,6 +16,7 @@ export * from './host-events.js';
 export * from './host-media.js';
 export { resolveOverscroll, type OverscrollSpec } from './host-scroll.js';
 export * from './media-layout.js';
+export * from './mirror.js';
 export * from './motion-layer.js';
 export * from './popover-position.js';
 export * from './scroll-handle.js';

@@ -246,6 +246,20 @@ The owner's brief, in short. It binds every agent working on this phase:
   language; ADR 0006). `kgx_charts` is frozen (fixes only) and goes, with its bindings, once
   charts render and export through the runtime. The C ABI and theme export stay.
 
+- [+] K8.15 Machines without a GPU (owner, 2026-12-24): why windows ran at about one frame a second,
+  what a frame costs on a CPU, and levels of effects. Design and numbers:
+  `docs/architecture/software.md`.
+  - Checks 2026-12-24: `cargo test -p kgx --lib` (423), `-p kgx_soft` (21), clippy of `kgx_soft`,
+    `kgx_linux` and `kgx_compositor` for Linux, the type-check of `kgx_windows_legacy` for
+    `i686-pc-windows-msvc`, and in CI real windows on Wayland and X11 without a GPU
+    (`kgx_compositor/tests/clients/cpu.rs`) PASS. Real old machines NOT VERIFIED.
+  - [ ] K8.15a Run it on real systems: a Linux desktop without a GPU, the GDI presenter on Windows XP
+        to 7, and frames of `kgx_windows` on WARP, with their times.
+  - [ ] K8.15b `kgx_windows` on a software adapter still redraws and presents the whole window with
+        shaders. Decide with the numbers of K8.15a whether `kgx_soft` takes over there.
+  - [ ] K8.15c Browsers without WebGL draw nothing. `kgx_soft` in WebAssembly with a canvas 2D
+        presenter would give them the slow path.
+
 ## Phase 9 — One app source, system APIs, packaging, every language (owner, 2026-12-11)
 
 The owner's direction: the whole KGX library and every capability from any language, with
@@ -785,7 +799,12 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   Not there: popups that follow a rotated or scaled window; text input for input methods. Keys
   are found by their name in the layout. Giving a dma-buf back waits for the GPU on the thread
   of the shell.
-- [ ] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.
+- [~] K10.4 `@kgx/compositor` and `<ClientWindow>`; the shell template with panel and overview.
+  Done: the package with a stand-in for other systems (`@kgx/spaces/fake`), tested on a fake
+  renderer; the bridge in `crates/engine/packages/native/src/desktop` behind the Cargo feature
+  `compositor`: state, commands, shortcuts of the shell and the element `client-window`.
+  NOT VERIFIED: the bridge has not been compiled, neither for Linux nor elsewhere, and `index.d.ts`
+  of `@kgx/native` is not generated again. Open: the template.
 - [ ] K10.5 Session on real hardware: KMS, libinput, libseat, several screens, scale, direct
       scanout, hardware pointer, explicit sync. Needs a Linux machine of the owner.
 - [~] K10.6 XWayland: windows, clipboard, drag and drop, scale.
@@ -804,6 +823,57 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
 - [ ] K10.7 The shell's JavaScript may crash: windows stay, the shell starts again.
 - [ ] K10.8 Lock screen, portal backend, capture with consent, refusals for sandboxed programs.
 - [ ] K10.9 Distribution: base, login screen, services, settings, installer, updates.
+- [+] K10.10 Icons of applications: `@kgx/icons`, the engine of Haus with its C++ worker and cache, a
+  thread for machines without the worker, SVG through Skia, and `createAppIcons` for shells.
+  Checks: planes of nine drawn sources equal those of Haus byte for byte, for both engines
+  (`test/haus.test.ts`); cache, thread and API tests. Of the two engines of the owner (Haus and
+  the GNOME project) this is the newer one; the GNOME one is not taken over.
+  Limits: the two engines differ from each other as they do in Haus; one table of noise needs the
+  owner's decision before publishing (`THIRD_PARTY_NOTICES.md` of the package). The worker is not
+  built by CI and was compared on arm64 only.
+- [+] K10.11 Parts of a shell: `@kgx/shell` with dock, menu bar and panels, Launchpad, switcher,
+  notifications, level displays and window frames, all from glass, rims and icons of KGX. The icon
+  packs got `wifi`, `wifi-medium`, `wifi-low`, `wifi-off`, `bluetooth`, `volume-1` and `sliders`;
+  the battery is the one of Haus. The DOM renderer reports hover moves to boxes, as the engine
+  does, and its caret follows a field that opens with an animation.
+  Checks: component tests in `packages/components/shell/test`, stories in the Studio.
+  Limits: seen in a browser only, not drawn by the engine; packs without one of the new icons
+  (the extended ones, filled Tabler, Bluetooth in Heroicons) show Lucide's.
+- [~] K10.12 The base of YuzuOS: `apps/yuzuos` on `@kgx/compositor`, with ports for the services.
+  Done: `@kgx/spaces` (windows, desktops, snapping, tiling, full screen, screens), `@kgx/desktop`
+  (the shell over ports, with mocks) and its Desktop in the Studio; glass, vibrancy and the tint of
+  the wallpaper under windows. `docs/architecture/desktop.md` has the behaviour and its tests.
+  `apps/yuzuos` has the ports of a Linux system (desktop entries, icon themes, NetworkManager,
+  BlueZ, UPower, logind, notifications, sound) and its programs as processes of their own.
+  Open: a run on a real Linux desktop and GPU, a lock screen, passwords of Wi-Fi, input layouts,
+  programs that draw their own title bar.
+- [~] K10.13 Regions for effects: `ext-background-effect-v1` and `org_kde_kwin_blur` in
+  `kgx_compositor`; the shell draws Liquid Glass there.
+- [+] K10.14 Notes: a program for notes in `@kgx/desktop`, for a page and for Linux, with one caret, one
+  accent and one colour on the accent for every program of the shell. What it does and what is left
+  out is in `docs/architecture/notes.md`.
+  Checks: `packages/components/desktop/test/notes`, `apps/yuzuos/test/notes.test.ts`, and a walk
+  in a browser over the DOM and the engine.
+  Limits: not run on a real Linux desktop; files in a locked note are not encrypted.
+
+## Phase 11 — Applications of YuzuOS (owner, 2026-12-24)
+
+The design is ADR 0011, which the owner accepted on 2026-12-24.
+
+- [+] K11.1 `YuzuHost` with conformance tests, a memory and a page adapter, and the virtual disk.
+  `packages/yuzu/host`; Files of `desktop.html` runs on it (`apps/studio/src/{files,system}.ts`). The suite
+  passes in memory (vitest) and over IndexedDB (by hand, in Chrome). Two tabs at once are not merged:
+  the last one to write wins.
+- [ ] K11.2 Bundles and their build, the runner `yuzu-host`, IPC with the shell, a process per program.
+- [ ] K11.3 The registry of applications: four sources, watching, installing and removing.
+- [ ] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.
+- [ ] K11.5 Calendar on data, with `RRULE` and `.ics`.
+- [ ] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
+- [ ] K11.7 `Applications` in Files, preview by Space, opening with another program.
+- [ ] K11.8 Launchpad on the registry, with a saved arrangement and removal.
+- [ ] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
+- [ ] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.
+- [ ] K11.11 TextEdit, and the ways between all programs.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 

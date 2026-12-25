@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+/** A file that a person chose, as a data URL. */
+export interface OpenedFile {
+  readonly name: string;
+  readonly mime: string;
+  readonly size: number;
+  readonly data: string;
+}
+
+/** What the program needs of the system it runs on. */
+export interface NotesHost {
+  /** Asks for files; an empty list when the person chose none. */
+  readonly open: (what: 'text' | 'any') => Promise<readonly OpenedFile[]>;
+  /** Gives the person a file. */
+  readonly save: (name: string, data: string) => Promise<void>;
+  readonly copy: (text: string) => void;
+  /** Reads the clipboard. Left out where pasted text comes in by the keyboard only. */
+  readonly paste?: () => string | null;
+  readonly openLink: (url: string) => void;
+  /** Left out where nothing prints. */
+  readonly print?: (html: string) => void;
+}
+
+/** A text as a file. */
+export function textData(mime: string, text: string): string {
+  let bytes = '';
+  for (const byte of new TextEncoder().encode(text)) bytes += String.fromCharCode(byte);
+  return `data:${mime};charset=utf-8;base64,${btoa(bytes)}`;
+}
+
+/** The bytes of a data URL. */
+export function dataBytes(data: string): Uint8Array<ArrayBuffer> {
+  const [head = '', body = ''] = data.split(/,(.*)/s);
+  if (!head.endsWith(';base64')) return new TextEncoder().encode(decodeURIComponent(body));
+  return Uint8Array.from(atob(body), (letter) => letter.charCodeAt(0));
+}
+
+export const dataText = (data: string): string => new TextDecoder().decode(dataBytes(data));

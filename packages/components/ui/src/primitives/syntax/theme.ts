@@ -4,8 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import { colorToken, type UiStyleSpec } from '@kgx/ir';
+import { colorToken, mixColor, type SemanticColorToken, type UiStyleSpec } from '@kgx/ir';
 import type { SyntaxTheme, SyntaxTokenAppearance, SyntaxTokenRole } from './types.js';
+
+/** A hue as thin letters: with some ink in it, so that it reads on white as well as on black. */
+const written = (hue: SemanticColorToken) =>
+  mixColor(colorToken(hue), colorToken('textPrimary'), 0.28);
 
 /**
  * Default syntax palette backed strictly by KGX global semantic color tokens (`hue*`,
@@ -14,18 +18,18 @@ import type { SyntaxTheme, SyntaxTokenAppearance, SyntaxTokenRole } from './type
 export const DEFAULT_SYNTAX_THEME: SyntaxTheme = {
   plain: { color: colorToken('textPrimary') },
   comment: { color: colorToken('textMuted') },
-  keyword: { color: colorToken('hueViolet'), weight: 600 },
-  operator: { color: colorToken('hueCyan') },
-  string: { color: colorToken('hueGreen') },
-  number: { color: colorToken('hueAmber') },
-  type: { color: colorToken('hueTeal'), weight: 500 },
-  function: { color: colorToken('hueBlue'), weight: 500 },
-  property: { color: colorToken('hueCyan') },
-  variable: { color: colorToken('hueRose') },
-  constant: { color: colorToken('hueOrange') },
-  macro: { color: colorToken('hueOrange'), weight: 600 },
-  tag: { color: colorToken('hueRed'), weight: 500 },
-  regexp: { color: colorToken('hueCyan') },
+  keyword: { color: written('hueViolet'), weight: 600 },
+  operator: { color: written('hueCyan') },
+  string: { color: written('hueGreen') },
+  number: { color: written('hueAmber') },
+  type: { color: written('hueTeal'), weight: 500 },
+  function: { color: written('hueBlue'), weight: 500 },
+  property: { color: written('hueCyan') },
+  variable: { color: written('hueRose') },
+  constant: { color: written('hueOrange') },
+  macro: { color: written('hueOrange'), weight: 600 },
+  tag: { color: written('hueRed'), weight: 500 },
+  regexp: { color: written('hueCyan') },
   punctuation: { color: colorToken('textSecondary') },
   added: { color: colorToken('success'), weight: 500 },
   removed: { color: colorToken('critical'), weight: 500 },

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Exec=yuzuos-program calculator
+Icon=com.kazumigx.yuzuos.calculator
+Keywords=numbers;sum;
+Categories=Utility;Calculator;
+StartupWMClass=com.kazumigx.yuzuos.calculator
+OnlyShowIn=YuzuOS;

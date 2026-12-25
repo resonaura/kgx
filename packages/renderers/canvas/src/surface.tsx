@@ -299,7 +299,6 @@ export function KgxCanvas({
         display: 'flex',
         position: 'relative',
         overflow: 'hidden',
-        keyboardFocusDim: false,
         ...style,
       }}
     >

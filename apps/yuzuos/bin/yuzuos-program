@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+# One of the programs of YuzuOS, in a process of its own: `yuzuos-program notes`.
+here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
+exec bun "$here/src/programs/main.tsx" "$@"

@@ -14,6 +14,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import { resolveDomCaretAppearance } from '../src/dom-caret-style.js';
+import { DomTextCaret } from '../src/dom-caret-bar.js';
 import { DomRangeInput, DomTextArea, DomTextInput } from '../src/dom-inputs.js';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
@@ -207,6 +208,7 @@ describe('DOM caret overlay appearance', () => {
             animation: 'blink',
             width: 4,
             radius: 1,
+            fit: 'line',
             cycleMs: 1200,
           },
         })}
@@ -280,12 +282,30 @@ describe('DOM caret overlay appearance', () => {
     }
   });
 
+  it('grows with the letters it stands beside, in a field and in a text of its own', () => {
+    const bar = (fontSize: number): HTMLElement | null => {
+      const mounted = mount(
+        <DomTextCaret
+          props={{ fontSize, lineHeight: 60 }}
+          context={context({ caret: { width: 2, animation: 'steady' } })}
+        />,
+      );
+      const found = mounted.container.querySelector<HTMLElement>('[data-kgx-caret]');
+      mounted.unmount();
+      return found;
+    };
+    expect(bar(14)?.style.width).toBe('2px');
+    expect(bar(28)?.style.width).toBe('4px');
+    expect(bar(14)?.style.height).toBe('17.5px');
+    expect(bar(28)?.style.height).toBe('35px');
+  });
+
   it('paints the overlay for focused textareas too', () => {
     const mounted = mount(
       <DomTextArea
         props={{ value: 'notes', rows: 4 }}
         context={context({
-          caret: { variant: 'glow', animation: 'steady', width: 3 },
+          caret: { variant: 'glow', animation: 'steady', width: 3, fit: 'line' },
         })}
       />,
     );

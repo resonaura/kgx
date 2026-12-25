@@ -261,6 +261,18 @@ mod selection_scroll_tests {
     }
 }
 
+/// The level of effects with this name. `"auto"` leaves it to the window.
+#[cfg(feature = "napi-binding")]
+pub(crate) fn parse_render_quality(quality: &str) -> Result<Option<kgx::RenderQuality>> {
+    match (quality, kgx::RenderQuality::named(quality)) {
+        ("auto", _) => Ok(None),
+        (_, Some(level)) => Ok(Some(level)),
+        _ => Err(Error::from_reason(format!(
+            "Render quality must be auto, full, balanced, light, or basic, not {quality}"
+        ))),
+    }
+}
+
 #[cfg(feature = "napi-binding")]
 pub(crate) fn parse_debug_frame_overlay_mode(mode: &str) -> Result<kgx::DebugFrameOverlayMode> {
     parse_debug_frame_overlay_mode_str(mode).map_err(Error::from_reason)
@@ -414,6 +426,7 @@ pub(crate) enum UiCommand {
         callback: PathPromptCallback,
     },
     SetDebugFrameOverlay(kgx::DebugFrameOverlayMode),
+    SetRenderQuality(Option<kgx::RenderQuality>),
     CycleDebugFrameOverlay {
         response: SyncSender<String>,
     },
@@ -598,6 +611,9 @@ pub(crate) async fn run_ui_commands(
                 window.update(cx, move |_view, window, _cx| {
                     window.set_debug_frame_overlay_mode(mode);
                 })
+            }
+            UiCommand::SetRenderQuality(quality) => {
+                window.update(cx, move |_view, window, _cx| window.set_render_quality(quality))
             }
             UiCommand::CycleDebugFrameOverlay { response } => {
                 window.update(cx, move |_view, window, _cx| {
@@ -1744,6 +1760,27 @@ impl KazumiGXRenderer {
             self.send_ui_command(UiCommand::SetDebugFrameOverlay(mode))?;
             return self.debug_frame_overlay_mode();
         }
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err(Error::from_reason("Unsupported operating system"))
+    }
+
+    /// `"auto"` | `"full"` | `"balanced"` | `"light"` | `"basic"`: how much the window spends on
+    /// blur, glass, shadows and motion. `"auto"` draws everything on a GPU, and on a CPU what the
+    /// machine keeps up with.
+    #[napi]
+    pub fn set_render_quality(&self, quality: String) -> Result<()> {
+        let quality = parse_render_quality(&quality)?;
+        #[cfg(target_os = "macos")]
+        return self.update_window(move |_view, window, _cx| window.set_render_quality(quality));
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        return self.send_ui_command(UiCommand::SetRenderQuality(quality));
 
         #[cfg(not(any(
             target_os = "macos",
@@ -5160,8 +5197,8 @@ const KEYBOARD_FOCUS_DIM: f32 = 0.4;
 ///
 /// Two independent states. `focusVisible` styles the element while it has
 /// keyboard focus, like CSS `:focus-visible`. While another control has
-/// keyboard focus, the element dims unless its style sets
-/// `keyboardFocusDim: false`; that also shows at a glance where Tab can go.
+/// keyboard focus and the root asks for `keyboardFocusDim`, the element dims
+/// unless its style sets it to `false`.
 pub(crate) fn apply_focus_visible<E: kgx::InteractiveElement + kgx::Styled>(
     mut el: E,
     id: u64,
@@ -6517,6 +6554,11 @@ fn wrap_portal_typography(
         if let Some(ref weight) = style.font_weight {
             wrapper = wrapper.font_weight(parse_font_weight(weight));
         }
+        match style.font_style.as_deref() {
+            Some("italic") => wrapper = wrapper.italic(),
+            Some("normal") => wrapper = wrapper.not_italic(),
+            _ => {}
+        }
         if let Some(lh) = style.line_height {
             if lh > 0.0 {
                 wrapper = wrapper.line_height(kgx::px(lh as f32));
@@ -6937,6 +6979,7 @@ fn build_element_uncached(
         .and_then(|s| s.shader.as_ref())
         .is_some_and(|sh| sh.animated)
         || element.element_type == "virtual-list"
+        || element.element_type == "mirror"
         || element.events().contains("scrollChange")
         || (element.element_type == "markdown" && element.events().contains("linkClick"))
     {
@@ -7073,7 +7116,12 @@ fn build_element_uncached(
     };
 
     ctx.inherited = parent_inherited;
-    built
+    match element.custom_props().get(crate::custom_elements::mirror::NAME) {
+        Some(serde_json::Value::String(name)) => {
+            crate::custom_elements::mirror::mirrored(name, built)
+        }
+        _ => built,
+    }
 }
 
 fn build_virtual_list(
@@ -8798,6 +8846,11 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
     if let Some(ref weight) = style.font_weight {
         el = el.font_weight(parse_font_weight(weight));
     }
+    match style.font_style.as_deref() {
+        Some("italic") => el = el.italic(),
+        Some("normal") => el = el.not_italic(),
+        _ => {}
+    }
     // `textAlign` was in the style type but implemented nowhere.
     match style.text_align.as_deref() {
         Some("center") => el = el.text_center(),
@@ -8828,6 +8881,7 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
     match style.text_decoration.as_deref() {
         Some("underline") => el = el.underline(),
         Some("line-through") => el = el.line_through(),
+        Some("underline line-through") => el = el.underline().line_through(),
         Some("none") => el = el.text_decoration_none(),
         _ => {}
     }
@@ -10180,7 +10234,8 @@ mod batch_tests {
         ["setEventListener",3,"click",true],
         ["setCustomProp",3,"aria-label","row"],
         ["setCustomProp",3,"testId","row"],
-        ["setCustomProp",3,"autoFocus",true]
+        ["setCustomProp",3,"autoFocus",true],
+        ["setKeyboardFocusDim",true]
     ]"##;
 
     #[test]

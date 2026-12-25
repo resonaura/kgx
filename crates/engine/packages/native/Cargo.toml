@@ -93,6 +93,10 @@ objc = "0.2"
 [target.'cfg(any(target_os = "macos", target_os = "linux", target_os = "freebsd"))'.dependencies]
 kgx_terminal = { path = "../kgx-terminal" }
 
+# Shows the windows of other programs (ADR 0010). Only shells need it: see the feature `compositor`.
+[target.'cfg(target_os = "linux")'.dependencies]
+kgx_compositor = { path = "../../runtime/crates/kgx_compositor", optional = true }
+
 # Same crate KGX uses. A .node cannot ship an exe manifest, so Windows DPI
 # awareness is set at runtime in renderer.rs instead of via windows-manifest.
 [target.'cfg(target_os = "windows")'.dependencies]
@@ -104,6 +108,7 @@ windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_HiDpi"] 
 default = ["napi-binding", "windows-modern", "syntect-onig", "default-net", "screenshots", "test-support"]
 napi-binding = ["dep:napi", "dep:napi-derive"]
 reqwest-client = ["dep:reqwest_client"]
+compositor = ["dep:kgx_compositor"]
 embedded-host = ["syntect-fancy"]
 windows-modern = ["kgx_platform/windows-modern"]
 windows-legacy = ["kgx_platform/windows-legacy", "reqwest-client", "reqwest_client/http2", "reqwest_client/legacy-windows"]

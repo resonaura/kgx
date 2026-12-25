@@ -18,12 +18,19 @@ import {
   sheetContract,
   sliderContract,
 } from '@kgx/contracts';
-import { SolidMaterial, corners, rgba, type PersistentBarGlassConfig } from '@kgx/ir';
+import {
+  SolidMaterial,
+  Theme,
+  colorToken,
+  corners,
+  rgba,
+  type PersistentBarGlassConfig,
+} from '@kgx/ir';
 import { NativeIrHostAdapter } from '@kgx/renderer-mobile/compilers';
 import { defineComponentRecipe, extendTheme, resolveTheme, slot } from '@kgx/theme';
 import { base } from '@kgx/theme-base';
 import { classic } from '@kgx/theme-classic';
-import { mizu } from '@kgx/theme-mizu';
+import { mizu, vividColors } from '@kgx/theme-mizu';
 import * as ui from '../../src/index.js';
 import { KIT_ENVIRONMENTS, kitCases, renderCase, type KitModules } from './corpus.js';
 
@@ -72,13 +79,16 @@ function render(
 const rims = (out: string) => (out.match(RIM) ?? []).length;
 
 describe('extended kit under KGX themes', () => {
-  it('Mizu reproduces the kit exactly where no Button is involved', () => {
+  it('Mizu reproduces the kit exactly where no Button is involved, in its own hues', () => {
+    const theme = Theme.default.extend({
+      overrides: { light: vividColors('light'), dark: vividColors('dark') },
+    });
     for (const name of BUTTONLESS) {
       const element = cases[name];
       if (!element) throw new Error(name);
       for (const [env, spec] of Object.entries(KIT_ENVIRONMENTS)) {
         expect(renderCase(m, element, spec, { design: mizu }), `${name}@${env}`).toBe(
-          renderCase(m, element, spec),
+          renderCase(m, element, spec, { theme, caret: { color: colorToken('accent') } }),
         );
       }
     }

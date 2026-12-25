@@ -84,7 +84,7 @@ export function createRoot(
   }
   attachRoot(renderer, kazumigxContainer)
   // Sent on every root, so a remount without the option restores the default.
-  batchedRenderer.setKeyboardFocusDim(rootEventHandlers.keyboardFocusDim !== false)
+  batchedRenderer.setKeyboardFocusDim(rootEventHandlers.keyboardFocusDim === true)
   const { windowKeyEventId, windowSelectionEventId } = kazumigxContainer
   try {
     renderer.setWindowKeyEvents?.(

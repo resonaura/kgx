@@ -25,6 +25,7 @@ import type {
   HostRangeInputProps,
   HostScrollViewProps,
   HostSelectProps,
+  HostCaretProps,
   HostTextAreaProps,
   HostTextInputProps,
   HostTextProps,
@@ -318,6 +319,13 @@ export class NativeIrHostAdapter implements UiHostAdapter {
       { id: props.id, multiline: true, rows: props.rows ?? 4, value: props.value },
       context,
     );
+  }
+
+  renderCaret(
+    { fontSize, lineHeight }: HostCaretProps,
+    context: RenderContext,
+  ): React.ReactElement {
+    return this.emit('box', undefined, { role: 'caret', fontSize, lineHeight }, context);
   }
 
   renderForm(props: HostFormProps, context: RenderContext): React.ReactElement {

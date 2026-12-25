@@ -3,8 +3,14 @@ import { resolveTheme } from '@kgx/theme';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { createControlGlassMaterial, createGlassSurfaceMaterial, mizu } from '../src/index.js';
+import {
+  createControlGlassMaterial,
+  createGlassSurfaceMaterial,
+  mizu,
+  systemColor,
+} from '../src/index.js';
 
 const FIXTURE = resolve(import.meta.dirname, 'fixtures/materials.json');
 const HAUS_ROOT = process.env.KGX_CAPTURE_HAUS_ROOT;
@@ -68,12 +74,28 @@ describe('Mizu preservation (Haus 93580b8f)', () => {
     }
   });
 
-  it('derives the exact Haus palette and geometry', () => {
+  it('derives the exact Haus palette and geometry, but for the vivid hues of the system', () => {
     for (const preset of ['kazumi', 'graphite', 'warm', 'ocean'] as const) {
       for (const mode of ['dark', 'light'] as const) {
-        expect(resolveTheme(mizu, { palette: preset, appearance: mode }).palette).toEqual(
-          Theme.preset(preset).palette(mode),
+        const { colors, chartSeries, ...rest } = resolveTheme(mizu, {
+          palette: preset,
+          appearance: mode,
+        }).palette;
+        const {
+          colors: haus,
+          chartSeries: series,
+          ...hausRest
+        } = Theme.preset(preset).palette(mode);
+        const changed = Object.keys(haus).filter(
+          (name) => !isDeepStrictEqual(Reflect.get(colors, name), Reflect.get(haus, name)),
         );
+        const ofSystem = /^(hue|chart\d|critical$|success$|warning$)/;
+        expect(changed.filter((name) => !ofSystem.test(name))).toEqual([]);
+        expect(Object.keys(colors).toSorted()).toEqual(Object.keys(haus).toSorted());
+        expect(rest).toEqual(hausRest);
+        expect(chartSeries).toHaveLength(series.length);
+        expect(colors.hueBlue).toEqual(systemColor('Blue', mode));
+        expect(chartSeries[0]).toEqual(systemColor('Blue', mode));
       }
     }
   });

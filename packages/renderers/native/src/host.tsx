@@ -15,7 +15,7 @@ import { colorToken } from '@kgx/ir';
 import type { UiMotionEase, UiMotionSpec, UiMotionTarget, UiMotionValue } from '@kgx/ir';
 import { resolveColorToCss } from '@kgx/host';
 import type { HostBoxProps, RenderContext, UiContentHost } from '@kgx/host';
-import type { ReactElement } from 'react';
+import type { ReactElement, Ref } from 'react';
 import { KgxPressArea } from './bubble.js';
 import { assignRef } from '@kgx/host';
 import { KgxCanvasMissing } from './canvas.js';
@@ -175,6 +175,7 @@ function renderKgxBox(
   const props = {
     ref: forwardBoxRef,
     testId: id,
+    mirrorName: boxProps.mirrorName,
     tabIndex,
     'aria-label': ariaLabel,
     'aria-level': ariaLevel,
@@ -220,12 +221,26 @@ function renderKgxBox(
       : resolvedStyle,
     children,
   };
+  const hasPointerEvents = Boolean(
+    onPointerDown ||
+    onPointerDownEvent ||
+    onPointerMoveEvent ||
+    onPointerUpEvent ||
+    onPointerCancel,
+  );
+  /** An animated box hears the pointer like any other. */
+  const heard = (render: (elementProps: Record<string, unknown>) => ReactElement): ReactElement =>
+    hasPointerEvents ? (
+      <KgxPointerBox boxProps={boxProps} divProps={props} renderElement={render} />
+    ) : (
+      render(props)
+    );
   if (boxMotion) {
     if (context.viewport.reducedMotion) {
       const staticMotion = kgxStaticMotionStyle(boxMotion);
-      return (
+      return heard((elementProps) => (
         <div
-          {...props}
+          {...elementProps}
           style={{
             ...props.style,
             ...(staticMotion.opacity !== undefined ? { opacity: staticMotion.opacity } : {}),
@@ -247,12 +262,12 @@ function renderKgxBox(
               : {}),
           }}
         />
-      );
+      ));
     }
     const effectiveEase = boxMotion.ease ?? boxMotion.propertyEases?.transform;
-    return (
+    return heard((elementProps) => (
       <motion.div
-        {...props}
+        {...elementProps}
         initial={kgxMotionInitial(boxMotion.initial)}
         animate={kgxMotionTarget(boxMotion.animate)}
         transition={{
@@ -264,7 +279,7 @@ function renderKgxBox(
           ...(boxMotion.repeatType ? { repeatType: boxMotion.repeatType } : {}),
         }}
       />
-    );
+    ));
   }
   const transitionAnimate: Record<string, number> = {};
   if (style?.transitionMs && !context.viewport.reducedMotion) {
@@ -302,13 +317,6 @@ function renderKgxBox(
       />
     );
   }
-  const hasPointerEvents = Boolean(
-    onPointerDown ||
-    onPointerDownEvent ||
-    onPointerMoveEvent ||
-    onPointerUpEvent ||
-    onPointerCancel,
-  );
   if (boxProps.motionLayerRef) {
     return (
       <KgxImperativeMotionBox
@@ -337,6 +345,9 @@ function renderKgxBox(
   }
   return renderAnimatedOrPlain ? renderAnimatedOrPlain(props) : <div {...props} />;
 }
+
+const fieldRef = (ref: Ref<unknown> | undefined) =>
+  ref ? (node: PublicInstance | null) => assignRef(ref, node) : undefined;
 
 export const KGX_CONTENT_HOST: UiContentHost = {
   nativeInteractiveStates: true,
@@ -425,6 +436,7 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       spellCheck={props.spellCheck}
       readOnly={props.disabled || props.readOnly}
       autoFocus={props.autoFocus}
+      ref={fieldRef(props.inputRef)}
       theme={nativeThemeFor(context)}
       onChange={
         props.onChange && !props.disabled
@@ -456,13 +468,30 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       maxRows={props.rows ?? 8}
       readOnly={props.disabled || props.readOnly}
       theme={nativeThemeFor(context)}
+      ref={fieldRef(props.textAreaRef)}
+      bareKeys={props.bareKeys}
       onChange={
         props.onChange && !props.disabled
           ? (event: EventPayload) => props.onChange?.(event.value ?? '')
           : undefined
       }
+      onKeyDown={props.disabled ? undefined : kgxKeyHandler(props.onKeyDown)}
+      onFocus={props.disabled ? undefined : props.onFocus}
+      onBlur={props.disabled ? undefined : props.onBlur}
       style={{ lineHeight: fieldLine(props.style), ...styleFor(props.style, context) }}
     />
+  ),
+  renderCaret: ({ fontSize, lineHeight, beat, caretRef }, context) => (
+    <caret
+      ref={fieldRef(caretRef)}
+      fontSize={fontSize}
+      lineHeight={lineHeight}
+      beat={beat}
+      theme={nativeThemeFor(context)}
+    />
+  ),
+  renderMirror: ({ source, style }, context) => (
+    <mirror source={source} style={styleFor(style, context)} />
   ),
   renderPressable: (props, context) => <KgxPressable props={props} context={context} />,
   renderVector: (props, context) => <KgxVector props={props} context={context} />,

@@ -121,6 +121,7 @@ export const UNIVERSAL_PROPS: ReadonlySet<string> = new Set([
   "autoFocus",
   "tabIndex",
   "motion",
+  "mirrorName",
   "testId",
   "highlight",
   "role",

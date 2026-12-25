@@ -3,11 +3,12 @@
 //! The clipboard, and data that is dragged from one client to another.
 
 use std::fs::File;
-use std::io::Read as _;
-use std::os::fd::AsFd as _;
+use std::io::{ErrorKind, Read as _};
+use std::os::fd::{AsFd as _, OwnedFd};
 
 use kgx::{IntoElement as _, ParentElement as _, Styled as _, div, px};
 use kgx_compositor::client_window;
+use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use wayland_client::protocol::wl_data_device::WlDataDevice;
 use wayland_client::protocol::wl_data_device_manager::{DndAction, WlDataDeviceManager};
 use wayland_client::protocol::wl_data_offer::WlDataOffer;
@@ -15,7 +16,8 @@ use wayland_client::protocol::wl_data_source::WlDataSource;
 
 use crate::seat::{Seat, click, name, point, press, release};
 use crate::shell::{Shell, colour as at, named};
-use crate::support::{Client, Turn, Window};
+use crate::support::{Client, Turn, Window, pipe};
+use crate::x11::{Stage, wait};
 use crate::{BLUE, GREEN, NOTHING, RED, colour, desktop, place};
 
 pub const TEXT: &str = "text/plain;charset=utf-8";
@@ -71,7 +73,7 @@ impl Side {
 
 /// Reads what `from` offers. The other side has to run meanwhile, to write it.
 fn read(offer: &WlDataOffer, to: &mut Side, from: &mut Side, desktop: &mut dyn Turn) -> String {
-    let (reader, writer) = rustix::pipe::pipe().expect("a pipe");
+    let (reader, writer) = pipe();
     offer.receive(TEXT.into(), writer.as_fd());
     to.client.settle(desktop);
     drop(writer);
@@ -81,6 +83,28 @@ fn read(offer: &WlDataOffer, to: &mut Side, from: &mut Side, desktop: &mut dyn T
         .read_to_string(&mut text)
         .expect("the text");
     text
+}
+
+/// Reads a short text until the other side has closed the pipe.
+pub fn read_text<S: Stage>(desktop: &mut S, from: OwnedFd) -> String {
+    let flags = fcntl_getfl(&from).expect("its flags");
+    fcntl_setfl(&from, flags | OFlags::NONBLOCK).expect("reading without waiting");
+    let mut pipe = File::from(from);
+    let mut part = [0; 256];
+    let mut read = move || match pipe.read(&mut part) {
+        Ok(length) => Some(part[..length].to_vec()),
+        Err(error) if error.kind() == ErrorKind::WouldBlock => None,
+        Err(error) => panic!("the pipe is not read: {error}"),
+    };
+    let mut text = wait(desktop, "the text in Wayland", |_| read());
+    // Nothing at all is the end already.
+    let mut is_done = text.is_empty();
+    while !is_done {
+        let more = wait(desktop, "the end of the text in Wayland", |_| read());
+        is_done = more.is_empty();
+        text.extend(more);
+    }
+    String::from_utf8(text).expect("a text")
 }
 
 #[test]

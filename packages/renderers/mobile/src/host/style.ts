@@ -35,10 +35,12 @@ const INHERITED = [
   'color',
   'fontFamily',
   'fontSize',
+  'fontStyle',
   'fontWeight',
   'letterSpacing',
   'lineHeight',
   'textAlign',
+  'textDecorationLine',
   'textTransform',
 ] as const satisfies readonly (keyof TextStyle)[];
 

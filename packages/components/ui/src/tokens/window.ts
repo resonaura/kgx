@@ -12,7 +12,11 @@ import {
 import { resolveColorToSrgb } from '@kgx/host';
 
 /** True follows the accent. Hosts can supply a wallpaper sample or a palette token. */
-export type WindowTint = boolean | ColorValue;
+export type WindowTint =
+  | boolean
+  | ColorValue
+  /** How much of the colour windows take; 1 is what the others do. */
+  | { readonly color: ColorValue; readonly strength: number };
 
 const surfaces = [
   'canvas',
@@ -36,22 +40,30 @@ const surfaces = [
 /** Resolve against the original palette to avoid recursive token references and cumulative tint. */
 export function tintWindowTheme(base: Theme, tint?: WindowTint): Theme {
   if (!tint) return base;
-  const source = tint === true ? colorToken('accent') : tint;
+  const { color: source, strength: times } =
+    tint === true
+      ? { color: colorToken('accent'), strength: 1 }
+      : 'strength' in tint
+        ? tint
+        : { color: tint, strength: 1 };
   function appearance(mode: ThemeMode) {
     const theme = base.forAppearance(mode);
     const [r, g, b, a] = resolveColorToSrgb(source, theme);
     // Tint chroma only. Keep neutral surfaces neutral and preserve their original opacity.
     const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const strength = a * (mode === 'dark' ? 0.055 : 0.04);
+    const strength = a * times * (mode === 'dark' ? 0.055 : 0.04);
     const overrides: Partial<Record<SemanticColorToken, ColorValue>> = {};
     for (const key of surfaces) {
       const [red, green, blue, alpha] = resolveColorToSrgb(theme.color(key), theme);
-      overrides[key] = rgba(
+      const mixed = [
         red + (r - luma) * strength,
         green + (g - luma) * strength,
         blue + (b - luma) * strength,
-        alpha,
-      );
+      ] as const;
+      // White takes no more light, so a strong tint takes the other colours out of it.
+      const over = times > 1 ? Math.max(0, ...mixed.map((channel) => channel - 255)) : 0;
+      const [r2, g2, b2] = mixed;
+      overrides[key] = rgba(r2 - over, g2 - over, b2 - over, alpha);
     }
     return overrides;
   }
@@ -75,7 +87,7 @@ function legible(foreground: ColorValue, background: ColorValue, theme: UiTheme,
   return ink;
 }
 
-/** Shared desktop roles. AppKit references use white/30 for content, 4–5% alternate rows,
+/** Shared desktop roles. The references use white/30 for content, 4–5% alternate rows,
  * 10% separators and a stronger selection in light appearance. All hues come from the theme. */
 function windowRoles(theme: UiTheme) {
   const dark = theme.mode === 'dark';

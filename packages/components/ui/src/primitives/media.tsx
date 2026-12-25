@@ -15,6 +15,8 @@ import type {
   HostProgressiveBlurProps,
   HostRangeInputProps,
   HostScrollViewProps,
+  HostCaretProps,
+  HostMirrorProps,
   HostTextAreaProps,
   HostTextInputProps,
   HostVectorProps,
@@ -91,6 +93,21 @@ export function TextInput({
 export function TextArea(props: HostTextAreaProps): React.ReactElement {
   const ctx = useKgxUi();
   return ctx.contentHost.renderTextArea?.(props, ctx) ?? ctx.host.renderTextArea(props, ctx);
+}
+
+/** The caret of the app, for an editor that draws its own text. The host paints it. */
+export function TextCaret(props: HostCaretProps): React.ReactElement {
+  const ctx = useKgxUi();
+  return ctx.contentHost.renderCaret?.(props, ctx) ?? ctx.host.renderCaret(props, ctx);
+}
+
+/** Another box once more, live, by its `mirrorName`. A host that cannot shows an empty box. */
+export function Mirror({ source, style }: HostMirrorProps): React.ReactElement {
+  const ctx = useKgxUi();
+  return (
+    ctx.contentHost.renderMirror?.({ source, style }, ctx) ??
+    ctx.contentHost.renderBox({ style }, ctx)
+  );
 }
 
 export { SelectInput } from './kit/picker/legacy.js';

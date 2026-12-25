@@ -718,6 +718,7 @@ impl X11Client {
                     .get(&x_window)
                     .and_then(|window| window.is_mapped.then(|| window.window.clone()));
                 if let Some(window) = window {
+                    window.lose_contents();
                     window.refresh(RequestFrameOptions {
                         require_presentation: true,
                         force_render: false,

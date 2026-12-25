@@ -8,20 +8,16 @@
 import type { RenderContext } from '@kgx/host';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import { fitCaret, mergeCaretStyle } from '@kgx/ir';
+import { CaretBar } from './dom-caret-bar.js';
 import { resolveDomCaretAppearance } from './dom-caret-style.js';
 
 const CARET_HIDDEN_ATTR = 'data-kgx-caret-hidden';
-// Stable subpixel grain, kept fine even when the halo is enlarged.
-const PRISM_NOISE = Array.from(
-  { length: 20 },
-  (_, i) =>
-    `radial-gradient(circle at ${(i * 37) % 101}% ${(i * 61) % 101}%, white 0 0.2px, transparent 0.45px)`,
-).join(', ');
-
 interface CaretPlacement {
   readonly left: number;
   readonly top: number;
   readonly height: number;
+  readonly fontSize: number;
 }
 
 function cssNumber(value: string, fallback: number): number {
@@ -29,33 +25,13 @@ function cssNumber(value: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(prefersReducedMotion);
-  React.useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = () => setReduced(query.matches);
-    setReduced(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-  return reduced;
-}
-
 function samePlacement(current: CaretPlacement | null, next: CaretPlacement | null): boolean {
   if (current === null || next === null) return current === next;
   return (
     Math.abs(current.left - next.left) < 0.05 &&
     Math.abs(current.top - next.top) < 0.05 &&
-    Math.abs(current.height - next.height) < 0.05
+    Math.abs(current.height - next.height) < 0.05 &&
+    current.fontSize === next.fontSize
   );
 }
 
@@ -152,15 +128,18 @@ function measureCaret(
     ) {
       return null;
     }
-    return { left, top, height: lineHeight };
+    return { left, top, height: lineHeight, fontSize };
   }
 
   const height = Math.min(lineHeight, contentHeight);
   const left = contentLeft + caretInset - target.scrollLeft;
   const top = contentTop + Math.max(0, (contentHeight - height) * 0.5);
   if (left < contentLeft - 0.5 || left > contentLeft + contentWidth + 0.5) return null;
-  return { left, top, height };
+  return { left, top, height, fontSize };
 }
+
+/** Longer than dialogs, sheets and menus take to open. */
+const FOLLOW_MS = 600;
 
 export interface DomCaretProps<T extends HTMLInputElement | HTMLTextAreaElement> {
   readonly targetRef: React.RefObject<T | null>;
@@ -177,13 +156,17 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
   context,
   multiline,
 }: DomCaretProps<T>): React.ReactElement | null {
-  const appearance = React.useMemo(() => resolveDomCaretAppearance(context), [context]);
-  const systemReduced = usePrefersReducedMotion();
-  const reducedMotion = context.viewport.reducedMotion || systemReduced;
   const [placement, setPlacement] = React.useState<CaretPlacement | null>(null);
   const [motionVersion, setMotionVersion] = React.useState(0);
-  const overlayRef = React.useRef<HTMLDivElement | null>(null);
-  const haloRef = React.useRef<HTMLDivElement | null>(null);
+  const fitted = fitCaret(
+    mergeCaretStyle(context.caret).fit,
+    placement?.fontSize ?? 14,
+    placement?.height ?? 20,
+  );
+  const appearance = React.useMemo(
+    () => resolveDomCaretAppearance(context, fitted.scale),
+    [context, fitted.scale],
+  );
 
   React.useEffect(() => {
     const target = targetRef.current;
@@ -217,12 +200,26 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
       else target.removeAttribute(CARET_HIDDEN_ATTR);
       setPlacement((current) => (samePlacement(current, next) ? current : next));
     };
+    // A field that takes the focus as its dialog opens still moves: follow it until it rests.
+    let frame = 0;
+    const follow = () => {
+      cancelAnimationFrame(frame);
+      const until = performance.now() + FOLLOW_MS;
+      const step = () => {
+        update();
+        if (document.activeElement === target && performance.now() < until) {
+          frame = requestAnimationFrame(step);
+        }
+      };
+      frame = requestAnimationFrame(step);
+    };
     const activity = () => {
       update();
       setMotionVersion((version) => version + 1);
     };
 
     target.addEventListener('focus', activity);
+    target.addEventListener('focus', follow);
     target.addEventListener('input', activity);
     target.addEventListener('keyup', activity);
     target.addEventListener('mouseup', activity);
@@ -234,9 +231,12 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
     observer?.observe(target);
     update();
+    if (document.activeElement === target) follow();
 
     return () => {
+      cancelAnimationFrame(frame);
       target.removeEventListener('focus', activity);
+      target.removeEventListener('focus', follow);
       target.removeEventListener('input', activity);
       target.removeEventListener('keyup', activity);
       target.removeEventListener('mouseup', activity);
@@ -251,133 +251,20 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
     };
   }, [multiline, targetRef]);
 
-  const visible = placement !== null;
-  React.useEffect(() => {
-    if (!visible) return undefined;
-    const overlay = overlayRef.current;
-    if (!overlay || typeof overlay.animate !== 'function') return undefined;
-    const animations: Animation[] = [];
-    const start = (keyframes: Keyframe[], options: KeyframeAnimationOptions, target = overlay) => {
-      const animation = target.animate(keyframes, options);
-      // A cancellation rejects `finished`; keep that expected rejection handled.
-      animation.finished.catch(() => undefined);
-      animations.push(animation);
-    };
-    if (!reducedMotion) {
-      if (appearance.animation === 'pulse') {
-        // Ease each half separately so the pulse slows to a stop at the minimum, like native.
-        start(
-          [
-            { opacity: 1, easing: 'ease-in-out' },
-            { opacity: appearance.minOpacity, offset: 0.5, easing: 'ease-in-out' },
-            { opacity: 1 },
-          ],
-          { duration: appearance.periodMs, iterations: Infinity },
-        );
-      } else if (appearance.animation === 'blink') {
-        start(
-          [
-            { opacity: 1, offset: 0 },
-            { opacity: 1, offset: 0.4999 },
-            { opacity: 0, offset: 0.5 },
-            { opacity: 0, offset: 1 },
-          ],
-          {
-            duration: appearance.periodMs,
-            iterations: Infinity,
-            easing: 'linear',
-          },
-        );
-      }
-      if (appearance.variant === 'prismatic' && haloRef.current) {
-        start(
-          [
-            { filter: 'hue-rotate(0deg)' },
-            { filter: 'hue-rotate(12deg)' },
-            { filter: 'hue-rotate(0deg)' },
-            { filter: 'hue-rotate(-12deg)' },
-            { filter: 'hue-rotate(0deg)' },
-          ],
-          {
-            duration: appearance.cycleMs,
-            iterations: Infinity,
-            easing: 'linear',
-          },
-          haloRef.current,
-        );
-      }
-    }
-    return () => {
-      for (const animation of animations) animation.cancel();
-    };
-  }, [appearance, motionVersion, reducedMotion, visible]);
-
-  if (!visible || placement === null || typeof document === 'undefined') return null;
-  const style: React.CSSProperties = {
-    position: 'fixed',
-    left: `${placement.left}px`,
-    top: `${placement.top}px`,
-    width: `${appearance.width}px`,
-    height: `${placement.height}px`,
-    borderRadius: `${appearance.radius}px`,
-    background: appearance.background,
-    boxShadow: appearance.boxShadow,
-    pointerEvents: 'none',
-    zIndex: 2_147_483_647,
-    margin: 0,
-    padding: 0,
-    border: 0,
-    opacity: 1,
-    filter: 'none',
-  };
+  if (placement === null || typeof document === 'undefined') return null;
   return createPortal(
-    <div
-      ref={overlayRef}
-      aria-hidden="true"
-      data-kgx-caret={appearance.variant}
-      data-kgx-caret-animation={appearance.animation}
-      style={style}
-    >
-      {appearance.prismaticGradient &&
-        appearance.glowRadius > 0 &&
-        appearance.glowIntensity > 0 && (
-          <div>
-            <div
-              ref={haloRef}
-              data-kgx-caret-halo=""
-              style={{ position: 'absolute', inset: -appearance.glowRadius }}
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: appearance.glowRadius * 0.55,
-                  borderRadius: appearance.radius + appearance.glowRadius,
-                  background: appearance.prismaticGradient,
-                  opacity: appearance.glowIntensity * 0.35,
-                  filter: `blur(${appearance.glowRadius * 0.55}px)`,
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: PRISM_NOISE,
-                  opacity: appearance.glowIntensity * 0.08,
-                }}
-              />
-            </div>
-            <div
-              data-kgx-caret-core=""
-              style={{
-                position: 'absolute',
-                inset: 0,
-                borderRadius: 'inherit',
-                background: appearance.background,
-              }}
-            />
-          </div>
-        )}
-    </div>,
+    <CaretBar
+      appearance={appearance}
+      reducedMotion={context.viewport.reducedMotion}
+      beat={motionVersion}
+      place={{
+        position: 'fixed',
+        left: `${placement.left}px`,
+        top: `${placement.top + fitted.rise}px`,
+        height: `${fitted.height}px`,
+        zIndex: 2_147_483_647,
+      }}
+    />,
     document.body,
   );
 }

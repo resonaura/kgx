@@ -1,0 +1,204 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
+import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
+import { Box, Pressable, Text } from '@kgx/ui';
+import { AppIcon, type ShellIcon } from '../parts.js';
+
+export interface DockItem {
+  readonly id: string;
+  /** A minimised window shows its picture and the small icon of its program. */
+  readonly kind?: 'app' | 'window' | 'separator';
+  readonly label: string;
+  readonly icon?: ShellIcon;
+  readonly thumbnail?: ShellIcon;
+  readonly running?: boolean;
+  /** The number or word in the corner, such as the count of unread messages. */
+  readonly badge?: string | number;
+  /** The program is starting, or asks for attention. */
+  readonly bouncing?: boolean;
+  /** The person can put it elsewhere in the row or drag it out. */
+  readonly movable?: boolean;
+}
+
+export interface TileProps {
+  readonly item: DockItem;
+  readonly tile: number;
+  readonly max: number;
+  readonly left: number;
+  readonly top: number;
+  readonly tabIndex: number;
+  readonly menuOpen: boolean;
+  readonly hasMenu: boolean;
+  readonly still: boolean;
+  readonly layerRef: (handle: HostMotionLayerHandle | null) => void;
+  readonly nodeRef: (node: unknown) => void;
+  readonly onActivate: () => void;
+  readonly onMenu: () => void;
+  readonly onKeyDown: (event: HostKeyEvent) => void;
+  readonly onFocus: () => void;
+  readonly onBlur: () => void;
+}
+
+const spoken = ({ label, badge, running, kind }: DockItem): string =>
+  [
+    label,
+    kind === 'window' ? 'minimised window' : undefined,
+    badge === undefined ? undefined : `${badge}`,
+    running ? 'running' : undefined,
+  ]
+    .filter((part) => part !== undefined)
+    .join(', ');
+
+function Badge({ value, scale }: { readonly value: string | number; readonly scale: number }) {
+  const size = 19 * scale;
+  return (
+    <Box
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: { top: px(-2 * scale), right: px(-3 * scale) },
+          minWidth: px(size),
+          height: px(size),
+          padding: insets(0, 5 * scale),
+          display: 'flex',
+          direction: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        corners: corners(999, 'round'),
+        material: new SolidMaterial(rgba(255, 59, 48)),
+      }}
+    >
+      <Text
+        style={{
+          typography: {
+            size: 12 * scale,
+            weight: 500,
+            lineHeight: 1,
+            color: rgba(255, 255, 255),
+            tabularNums: true,
+          },
+        }}
+      >
+        {typeof value === 'number' && value > 99 ? '99+' : value}
+      </Text>
+    </Box>
+  );
+}
+
+/** One tile, laid out at the largest size it grows to. */
+export function Tile({
+  item,
+  tile,
+  max,
+  left,
+  top,
+  tabIndex,
+  menuOpen,
+  hasMenu,
+  still,
+  layerRef,
+  nodeRef,
+  onActivate,
+  onMenu,
+  onKeyDown,
+  onFocus,
+  onBlur,
+}: TileProps): React.ReactElement {
+  const full = tile * max;
+  const { kind, icon, thumbnail, label, badge, bouncing } = item;
+  return (
+    <Box
+      motionLayer={{ x: 0, y: 0, scale: 1 / max }}
+      motionLayerRef={layerRef}
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: { left: px(left + (tile - full) / 2), top: px(top + (tile - full) / 2) },
+          width: px(full),
+          height: px(full),
+        },
+      }}
+    >
+      <Box
+        motion={
+          bouncing && !still
+            ? {
+                initial: false,
+                animate: { y: [0, -22 * max, 0] },
+                durationMs: 640,
+                times: [0, 0.5, 1],
+                ease: 'easeInOut',
+                repeat: 'Infinity',
+              }
+            : { initial: false, animate: { y: 0 }, durationMs: 160 }
+        }
+        style={{ layout: { width: px(full), height: px(full) } }}
+      >
+        <Pressable
+          pressableRef={nodeRef}
+          dataKind="dock-tile"
+          dataAttrs={{ 'data-dock-id': item.id }}
+          ariaLabel={spoken(item)}
+          ariaBusy={bouncing}
+          {...(hasMenu ? { ariaHasPopup: 'menu' as const, ariaExpanded: menuOpen } : {})}
+          tabIndex={tabIndex}
+          onActivate={onActivate}
+          onSecondaryPress={onMenu}
+          onKeyDown={onKeyDown}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          style={{
+            layout: {
+              position: 'relative',
+              width: px(full),
+              height: px(full),
+              padding: insets(0),
+              display: 'flex',
+              direction: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            corners: corners(12 * max, 'superellipse', 1.5),
+            cursor: 'default',
+            selectNone: true,
+            states: {
+              focus: {
+                shadows: [
+                  {
+                    offsetX: 0,
+                    offsetY: 0,
+                    blurRadius: 0,
+                    spreadRadius: 2.5 * max,
+                    color: colorToken('focusRing'),
+                  },
+                ],
+              },
+              pressed: { opacity: 0.72 },
+            },
+          }}
+        >
+          {kind === 'window' ? (
+            <>
+              <AppIcon name={label} icon={thumbnail ?? icon} size={full * 0.94} />
+              {thumbnail !== undefined && (
+                <Box
+                  style={{
+                    layout: { position: 'absolute', inset: { right: px(0), bottom: px(0) } },
+                  }}
+                >
+                  <AppIcon name={label} icon={icon} size={full * 0.42} />
+                </Box>
+              )}
+            </>
+          ) : (
+            <AppIcon name={label} icon={icon} size={full} />
+          )}
+          {badge !== undefined && <Badge value={badge} scale={max} />}
+        </Pressable>
+      </Box>
+    </Box>
+  );
+}

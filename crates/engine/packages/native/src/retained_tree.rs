@@ -333,7 +333,7 @@ impl RetainedTree {
             anchored_count: 0,
             styles: StyleTable::default(),
             root_id: None,
-            keyboard_focus_dim: true,
+            keyboard_focus_dim: false,
             next_revision: 1,
             dirty: false,
             dirty_summary: DirtyFlags::NONE,

@@ -96,6 +96,8 @@ export interface ReactNativeStyleSheet {
   fontSize?: number;
   lineHeight?: number;
   fontWeight?: '400' | '500' | '600' | '700';
+  fontStyle?: 'normal' | 'italic';
+  textDecorationLine?: 'none' | 'underline' | 'line-through' | 'underline line-through';
   letterSpacing?: number;
   textAlign?: 'left' | 'center' | 'right';
   textTransform?: 'none' | 'uppercase';
@@ -242,6 +244,8 @@ function applyNativeTypography(
     const w = typography.weight;
     target.fontWeight = w >= 700 ? '700' : w >= 600 ? '600' : w >= 500 ? '500' : '400';
   }
+  if (typography.italic !== undefined) target.fontStyle = typography.italic ? 'italic' : 'normal';
+  if (typography.decoration) target.textDecorationLine = typography.decoration;
   if (typography.letterSpacing !== undefined) {
     target.letterSpacing = Number((typography.letterSpacing * (target.fontSize ?? 14)).toFixed(2));
   }

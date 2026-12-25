@@ -104,9 +104,18 @@ describe('KGX cross-renderer syntax highlighter', () => {
 
   it('uses global palette tokens across themes/modes and emits zero raw HTML on NativeIrHostAdapter', () => {
     // Global tokens should reference SemanticColorTokens rather than hardcoded RGB literals
-    expect(DEFAULT_SYNTAX_THEME.keyword.color).toEqual({ kind: 'token', name: 'hueViolet' });
-    expect(DEFAULT_SYNTAX_THEME.string.color).toEqual({ kind: 'token', name: 'hueGreen' });
-    expect(DEFAULT_SYNTAX_THEME.number.color).toEqual({ kind: 'token', name: 'hueAmber' });
+    expect(DEFAULT_SYNTAX_THEME.keyword.color).toMatchObject({
+      kind: 'mix',
+      base: { kind: 'token', name: 'hueViolet' },
+    });
+    expect(DEFAULT_SYNTAX_THEME.string.color).toMatchObject({
+      kind: 'mix',
+      base: { kind: 'token', name: 'hueGreen' },
+    });
+    expect(DEFAULT_SYNTAX_THEME.number.color).toMatchObject({
+      kind: 'mix',
+      base: { kind: 'token', name: 'hueAmber' },
+    });
     expect(DEFAULT_SYNTAX_THEME.comment.color).toEqual({ kind: 'token', name: 'textMuted' });
 
     const darkHost = new NativeIrHostAdapter();

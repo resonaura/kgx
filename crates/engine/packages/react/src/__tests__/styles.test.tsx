@@ -1804,19 +1804,19 @@ describeNative("focus styles", () => {
     return { png: shot(renderer, name), bounds: target(renderer), focused }
   }
 
-  it("dims every other focusable element while a control has keyboard focus", () => {
-    const idle = run("idle", "none")
-    const keyboard = run("keyboard", "tab")
-    const mouse = run("mouse", "click")
+  it("dims every other focusable element only where the root asks for it", () => {
+    const dim = { keyboardFocusDim: true }, idle = run("idle", "none", dim)
+    const keyboard = run("keyboard", "tab", dim)
+    const mouse = run("mouse", "click", dim)
     // `keyboardFocusDim: false` on an element opts it out of the dim.
-    const optedOut = run("opted-out", "tab", { otherStyle: { keyboardFocusDim: false } })
+    const optedOut = run("opted-out", "tab", { ...dim, otherStyle: { keyboardFocusDim: false } })
     // A ring from `focusVisible` does not: the element still dims.
-    const ringed = run("ringed", "tab", { otherStyle: { focusVisible: { outlineWidth: 2, outlineColor: "#89b4fa" } } })
-    // The root option turns the dim off for the whole window.
-    const dimOff = run("dim-off", "tab", { keyboardFocusDim: false })
+    const ringed = run("ringed", "tab", { ...dim, otherStyle: { focusVisible: { outlineWidth: 2, outlineColor: "#89b4fa" } } })
+    // Without the root option the rest of the window stays as it is.
+    const dimOff = run("dim-off", "tab")
     // Typing is keyboard input too, so a focused text field dims nothing.
-    const fieldMouse = run("field-mouse", "click", { field: true })
-    const fieldKeyboard = run("field-keyboard", "tab", { field: true })
+    const fieldMouse = run("field-mouse", "click", { ...dim, field: true })
+    const fieldKeyboard = run("field-keyboard", "tab", { ...dim, field: true })
 
     expect([keyboard.focused, mouse.focused, fieldKeyboard.focused, dimOff.focused])
       .toEqual(["target", "target", "target", "target"])

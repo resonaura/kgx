@@ -1,0 +1,345 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
+import {
+  colorToken,
+  corners,
+  insets,
+  pct,
+  px,
+  rgba,
+  SolidMaterial,
+  type EdgeInsets,
+  type SurfaceMaterial,
+} from '@kgx/ir';
+import { Box, WindowTitleBar } from '@kgx/ui';
+import { usePointerHandlers } from '../pointer.js';
+import type { Edge, Rect } from '@kgx/spaces';
+
+/** What the shell draws around the content of a window. */
+export const FRAME = { title: 44, radius: 17, grip: 6 } as const;
+
+export type GesturePhase = 'start' | 'move' | 'end' | 'cancel';
+
+interface Gesture {
+  readonly phase: GesturePhase;
+  /** The person holds the key for other places to drop a window at (Alt). */
+  readonly alt: boolean;
+  /** Moves freely, without stops at other windows (Super). */
+  readonly free: boolean;
+}
+
+export interface FrameDrag extends Gesture {
+  /** Where the press began and where the pointer is, in the points that `rect` counts in. */
+  readonly from: { readonly x: number; readonly y: number };
+  readonly to: { readonly x: number; readonly y: number };
+}
+
+export interface FrameResize extends Gesture {
+  readonly edge: Edge;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+export interface WindowFrameProps {
+  readonly title: string;
+  readonly icon?: React.ReactNode;
+  readonly rect: Rect;
+  /**
+   * Moves the window (`left` and `top`) without a render, for an owner that follows the pointer
+   * with it. A `rect` at another place puts it there.
+   */
+  readonly mover?: React.RefObject<HostMotionLayerHandle | null>;
+  readonly active: boolean;
+  /** A `Mirror` shows the window by this name. */
+  readonly mirrorName?: string;
+  /** Fills a part of the screen. */
+  readonly snapped?: boolean;
+  readonly resizable?: boolean;
+  /** A program that draws its own title gets no bar, only the edges to resize it by. */
+  readonly bare?: boolean;
+  /**
+   * How high the title is that a `bare` program draws itself. The window moves by it too, where
+   * the program does not ask for that by itself.
+   */
+  readonly grip?: number;
+  /** The parts of the content behind which `material` is, for a program that lets it through. */
+  readonly backdrop?: readonly Rect[];
+  /** Glass, a blur or a colour. */
+  readonly material?: SurfaceMaterial;
+  /** Over the whole screen, without a title, corners, shadow or edges. */
+  readonly full?: boolean;
+  /** The layouts that the zoom button offers when the pointer rests on it. */
+  readonly zoomMenu?: (close: () => void) => React.ReactNode;
+  readonly children?: React.ReactNode;
+  readonly onFocus: () => void;
+  /** The window is moved by its title. Where it goes is for the owner of `rect` to say. */
+  readonly onDrag?: (drag: FrameDrag) => void;
+  readonly onResize?: (resize: FrameResize) => void;
+  readonly onTitleDoublePress?: () => void;
+  readonly onClose?: () => void;
+  readonly onMinimize?: () => void;
+  readonly onZoom?: () => void;
+}
+
+const EDGES: readonly Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+const CURSORS = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+} as const;
+const DOUBLE_MS = 400;
+
+interface Hold {
+  readonly pointerId: number;
+  /** Where the window's corner is in the host's points, less its place in the shell's. */
+  readonly origin: { readonly x: number; readonly y: number };
+  readonly x: number;
+  readonly y: number;
+  last: Omit<FrameDrag, 'phase'>;
+  moving: boolean;
+}
+
+/** Follows a press on the title or an edge. */
+function useHold(steps: {
+  readonly rect: Rect;
+  /** Only what is this near to the top begins a gesture. */
+  readonly reach?: number;
+  readonly begin: () => void;
+  readonly gesture: (drag: FrameDrag) => void;
+  readonly press?: () => void;
+}) {
+  const held = React.useRef<Hold | null>(null);
+  const drag = (hold: Hold, event: HostSurfacePointerEvent): Omit<FrameDrag, 'phase'> => ({
+    from: { x: hold.x - hold.origin.x, y: hold.y - hold.origin.y },
+    to: { x: event.clientX - hold.origin.x, y: event.clientY - hold.origin.y },
+    alt: event.altKey === true,
+    free: event.metaKey === true,
+  });
+  const finish = (event: HostSurfacePointerEvent | null): void => {
+    const hold = held.current;
+    held.current = null;
+    if (!hold) return;
+    if (!hold.moving) {
+      if (event) steps.press?.();
+    } else if (event) steps.gesture({ phase: 'end', ...drag(hold, event) });
+    else steps.gesture({ phase: 'cancel', ...hold.last });
+  };
+  return usePointerHandlers({
+    down: (event) => {
+      steps.begin();
+      if (event.button !== 0) return;
+      const { pointerId, clientX: x, clientY: y, rect: at } = event;
+      if (steps.reach !== undefined && y - at.top > steps.reach) return;
+      const origin = { x: at.left - steps.rect.x, y: at.top - steps.rect.y };
+      const none = { from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, alt: false, free: false };
+      held.current = { pointerId, origin, x, y, last: none, moving: false };
+    },
+    move: (event) => {
+      const hold = held.current;
+      if (!hold || hold.pointerId !== event.pointerId) return;
+      if (!hold.moving && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) < 3) return;
+      hold.last = drag(hold, event);
+      if (!hold.moving) {
+        event.setPointerCapture();
+        hold.moving = true;
+        steps.gesture({ phase: 'start', ...hold.last });
+      }
+      steps.gesture({ phase: 'move', ...hold.last });
+    },
+    up: finish,
+    cancel: () => finish(null),
+  });
+}
+
+function Grip({
+  edge,
+  rect,
+  onFocus,
+  onResize,
+}: Pick<WindowFrameProps, 'rect' | 'onFocus'> & {
+  readonly edge: Edge;
+  readonly onResize: (resize: FrameResize) => void;
+}) {
+  const handlers = useHold({
+    rect,
+    begin: onFocus,
+    gesture: ({ from, to, ...rest }) =>
+      onResize({ ...rest, edge, dx: to.x - from.x, dy: to.y - from.y }),
+  });
+  const grip = FRAME.grip;
+  const corner = edge.length === 2;
+  const size = corner ? grip * 2 : grip;
+  const inset: EdgeInsets = {
+    ...(edge.includes('n')
+      ? { top: px(-grip) }
+      : edge.includes('s')
+        ? { bottom: px(-grip) }
+        : { top: px(grip), bottom: px(grip) }),
+    ...(edge.includes('w')
+      ? { left: px(-grip) }
+      : edge.includes('e')
+        ? { right: px(-grip) }
+        : { left: px(grip), right: px(grip) }),
+  };
+  const lying = edge === 'n' || edge === 's';
+  return (
+    <Box
+      ariaHidden
+      dataKind="window-grip"
+      dataAttrs={{ 'data-edge': edge }}
+      {...handlers}
+      style={{
+        cursor: CURSORS[edge],
+        layout: {
+          position: 'absolute',
+          inset,
+          ...(corner || !lying ? { width: px(size) } : {}),
+          ...(corner || lying ? { height: px(size) } : {}),
+        },
+      }}
+    />
+  );
+}
+
+/** A window with its title and buttons, moved by the title and resized by its edges. */
+export function WindowFrame(props: WindowFrameProps): React.ReactElement {
+  const { title, icon, rect, active, snapped = false, full = false, resizable = true } = props;
+  const { onFocus, onDrag, onResize, onTitleDoublePress } = props;
+  const bare = props.bare === true || full;
+  const ground = new SolidMaterial(colorToken('surface'));
+  const backdrop = props.material === undefined ? [] : (props.backdrop ?? []);
+  const pressed = React.useRef(0);
+  const titleId = React.useId();
+  const own = React.useRef<HostMotionLayerHandle>(null);
+  const mover = props.mover ?? own;
+  const { x: left, y: top } = rect;
+  React.useLayoutEffect(() => mover.current?.set({ left, top }), [mover, left, top]);
+
+  const drag = useHold({
+    rect,
+    reach: bare ? (full ? 0 : (props.grip ?? 0)) : undefined,
+    begin: onFocus,
+    gesture: (gesture) => onDrag?.(gesture),
+    press: () => {
+      const now = Date.now();
+      const twice = now - pressed.current < DOUBLE_MS;
+      pressed.current = twice ? 0 : now;
+      if (twice) onTitleDoublePress?.();
+    },
+  });
+
+  return (
+    <Box
+      role="group"
+      ariaLabelledBy={bare ? undefined : titleId}
+      ariaLabel={bare ? title : undefined}
+      dataKind="window-frame"
+      onPointerDown={onFocus}
+      motionLayer={{ left, top }}
+      motionLayerRef={mover}
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: { left: px(left), top: px(top) },
+          width: px(rect.width),
+          height: px(rect.height),
+        },
+      }}
+    >
+      <Box
+        mirrorName={props.mirrorName}
+        style={{
+          layout: {
+            width: pct(100),
+            height: pct(100),
+            display: 'flex',
+            direction: 'column',
+            overflow: 'hidden',
+          },
+          corners: full ? corners(0) : corners(FRAME.radius, 'superellipse', 1.4),
+          // With a ground of its own the window would hide what the program wants to be seen.
+          ...(backdrop.length === 0 ? { material: ground } : {}),
+          ...(full
+            ? {}
+            : {
+                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                shadows: [
+                  {
+                    offsetX: 0,
+                    offsetY: active ? 14 : 6,
+                    blurRadius: active ? 40 : 20,
+                    color: rgba(0, 0, 0, active ? 0.28 : 0.16),
+                  },
+                ],
+              }),
+        }}
+      >
+        {!bare && (
+          <Box
+            {...drag}
+            dataKind="window-title"
+            style={{
+              layout: { flexShrink: 0 },
+              selectNone: true,
+              ...(backdrop.length === 0 ? {} : { material: ground }),
+              ...(active ? {} : { opacity: 0.6 }),
+            }}
+          >
+            <WindowTitleBar
+              title={title}
+              titleId={titleId}
+              icon={icon}
+              controls={{
+                active,
+                zoomed: snapped,
+                onClose: props.onClose,
+                onMinimize: props.onMinimize,
+                onZoom: props.onZoom,
+                zoomMenu: props.zoomMenu,
+              }}
+              style={{ layout: { height: px(FRAME.title), padding: insets(0, 14) } }}
+            />
+          </Box>
+        )}
+        <Box
+          {...(bare ? drag : {})}
+          style={{
+            layout: { position: 'relative', flexGrow: 1, minHeight: px(0), overflow: 'hidden' },
+          }}
+        >
+          {backdrop.map((part) => (
+            <Box
+              key={`${part.x} ${part.y}`}
+              ariaHidden
+              dataKind="window-backdrop"
+              style={{
+                layout: {
+                  position: 'absolute',
+                  inset: { left: px(part.x), top: px(part.y) },
+                  width: px(part.width),
+                  height: px(part.height),
+                },
+                material: props.material,
+                pointerEvents: 'none',
+              }}
+            />
+          ))}
+          {props.children}
+        </Box>
+      </Box>
+      {resizable &&
+        !full &&
+        onResize !== undefined &&
+        EDGES.map((edge) => (
+          <Grip key={edge} edge={edge} rect={rect} onFocus={onFocus} onResize={onResize} />
+        ))}
+    </Box>
+  );
+}

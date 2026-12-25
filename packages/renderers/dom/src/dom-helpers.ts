@@ -8,6 +8,7 @@
 import * as React from 'react';
 import type { BackdropEffect, ShaderRegistry } from '@kgx/ir';
 import type { UiNodeKind } from '@kgx/ir';
+import { MIRROR_NAME } from './mirror.js';
 import type {
   HostBoxProps,
   HostBoxSemantic,
@@ -26,6 +27,10 @@ export interface RawPointerEventLike {
   readonly buttons: number;
   readonly clientX: number;
   readonly clientY: number;
+  readonly altKey?: boolean;
+  readonly shiftKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly metaKey?: boolean;
   readonly currentTarget: Element;
   preventDefault?(): void;
   stopPropagation?(): void;
@@ -46,6 +51,10 @@ export function wrapSurfacePointerEvent(event: RawPointerEventLike): HostSurface
     pointerType: event.pointerType,
     button: event.button,
     buttons: event.buttons,
+    altKey: event.altKey,
+    shiftKey: event.shiftKey,
+    ctrlKey: event.ctrlKey,
+    metaKey: event.metaKey,
     clientX: event.clientX,
     clientY: event.clientY,
     rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
@@ -172,6 +181,7 @@ export function buildDomBoxProps(
     'aria-valuenow': props.ariaValueNow,
     'data-kgx-kind': props.dataKind ?? 'box',
     'data-kgx-shader': shaderId,
+    [MIRROR_NAME]: props.mirrorName,
     ...dataProps,
     onClick:
       props.onPress || props.onBackdropPress || props.stopPropagation
@@ -212,6 +222,10 @@ export function buildDomBoxProps(
                       buttons: ev.buttons,
                       clientX: ev.clientX,
                       clientY: ev.clientY,
+                      altKey: ev.altKey,
+                      shiftKey: ev.shiftKey,
+                      ctrlKey: ev.ctrlKey,
+                      metaKey: ev.metaKey,
                       currentTarget: targetEl,
                     }),
                   );
@@ -227,6 +241,10 @@ export function buildDomBoxProps(
                       buttons: ev.buttons,
                       clientX: ev.clientX,
                       clientY: ev.clientY,
+                      altKey: ev.altKey,
+                      shiftKey: ev.shiftKey,
+                      ctrlKey: ev.ctrlKey,
+                      metaKey: ev.metaKey,
                       currentTarget: targetEl,
                     }),
                   );
@@ -249,6 +267,13 @@ export function buildDomBoxProps(
             }
           }
         : undefined,
+    // Between a press and its end the listeners of the window above report the moves.
+    onPointerMove: props.onPointerMoveEvent
+      ? (event: React.PointerEvent<HTMLElement>) => {
+          if (event.buttons === 0 && event.pointerType !== 'touch')
+            props.onPointerMoveEvent?.(wrapSurfacePointerEvent(event));
+        }
+      : undefined,
     onScroll: props.onScroll
       ? (event: React.UIEvent<HTMLElement>) =>
           props.onScroll?.({
