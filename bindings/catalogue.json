@@ -20234,6 +20234,14 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "scrollId",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "A name of its own for the viewport; it gets one anyway."
         }
       ],
       "events": [
@@ -42210,6 +42218,14 @@
           },
           "optional": true,
           "default": false
+        },
+        {
+          "name": "scrollId",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "The name of the viewport, for platforms where the thumb can follow it on its own."
         }
       ],
       "events": [
@@ -42229,7 +42245,13 @@
       ],
       "slots": [],
       "methods": [],
-      "typescriptOnly": [],
+      "typescriptOnly": [
+        {
+          "name": "live",
+          "reason": "getSnapshot: a function that returns a value",
+          "optional": true
+        }
+      ],
       "available": true
     },
     {
@@ -92162,6 +92184,54 @@
             "kind": "boolean"
           },
           "optional": true
+        }
+      ]
+    },
+    "ScrollMetrics": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "vertical",
+          "type": {
+            "kind": "ref",
+            "name": "ScrollAxisMetrics"
+          },
+          "optional": false
+        },
+        {
+          "name": "horizontal",
+          "type": {
+            "kind": "ref",
+            "name": "ScrollAxisMetrics"
+          },
+          "optional": false
+        }
+      ]
+    },
+    "ScrollOverlaySnapshot": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "metrics",
+          "type": {
+            "kind": "ref",
+            "name": "ScrollMetrics"
+          },
+          "optional": false
+        },
+        {
+          "name": "containerHovered",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "scrollPulse",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
         }
       ]
     },
