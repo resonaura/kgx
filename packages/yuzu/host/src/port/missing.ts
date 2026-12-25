@@ -17,6 +17,7 @@ export function missingFs(places: FsPlaces, reason: string): FsService {
     makeFolder: no,
     move: no,
     copy: no,
+    tagged: no,
     setTags: no,
     remove: no,
     trash: no,

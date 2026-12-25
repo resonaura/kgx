@@ -148,6 +148,13 @@ export class VirtualDisk implements FsService {
     });
   }
 
+  async tagged(tag: string): Promise<readonly FsEntry[]> {
+    const draft = await this.look();
+    return [...(await this.load()).tree.all()]
+      .filter((node) => node.tags?.includes(tag) === true && draft.path(node) !== null)
+      .map((node) => entryOf(draft, node));
+  }
+
   setTags(path: string, tags: readonly string[]): Promise<FsEntry> {
     return this.change(`tag ${nameOf(path)}`, (draft) => {
       const { tags: _tags, ...rest } = nodeAt(draft, path);

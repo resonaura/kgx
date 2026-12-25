@@ -85,6 +85,8 @@ export interface FsService {
   /** Moves or renames; `to` is the new path itself. */
   move(from: string, to: string, conflict?: FsConflict): Promise<FsEntry>;
   copy(from: string, to: string, conflict?: FsConflict): Promise<FsEntry>;
+  /** All that has the tag, wherever it is, without what is in the trash. */
+  tagged(tag: string): Promise<readonly FsEntry[]>;
   setTags(path: string, tags: readonly string[]): Promise<FsEntry>;
   /** For good, past the trash. */
   remove(path: string): Promise<void>;

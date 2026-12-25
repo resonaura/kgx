@@ -120,6 +120,17 @@ export function fileChecks(options: YuzuConformanceOptions): readonly Conformanc
         await fs.write(`${folder}/a`, '');
         await fs.setTags(`${folder}/a`, ['Red', 'Work', 'Red']);
         same('the tags', (await fs.move(`${folder}/a`, `${folder}/b`)).tags, ['Red', 'Work']);
+        same(
+          'what has the tag',
+          (await fs.tagged('Work'))
+            .map(({ path }) => path)
+            .filter((path) => path.startsWith(folder)),
+          [`${folder}/b`],
+        );
+        await fs.trash(`${folder}/b`);
+        const there = (await fs.tagged('Work')).some(({ path }) => path.startsWith(folder));
+        same('whether what is in the trash has it', there, false);
+        await fs.undo();
         same('no tags', (await fs.setTags(`${folder}/b`, [])).tags, []);
       });
     }),
