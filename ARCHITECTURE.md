@@ -127,6 +127,8 @@ is no longer needed.
   WebGL2 over native OpenGL (`koffi`), plus a GLSL ES → Core transpiler. Compose it with
   `{ ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST }`. `renderer-native` keeps `@napi-rs/canvas` only as an
   optional peer for image sampling.
+- **`@kgx/console`** — a terminal of KGX elements over `@xterm/headless`: state, keys, mouse, view. It
+  needs no canvas, so it runs wherever KGX draws.
 - **`@kgx/terminal`** — optional `@xterm/headless` terminal (`KgxXtermTerminal`, engine,
   keymap, search, palette) painted on a `renderer-canvas` surface. `./theme` is the palette
   alone, with no imports, for browser bundles that must not load the native canvas.

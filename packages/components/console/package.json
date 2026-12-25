@@ -1,0 +1,68 @@
+{
+  "name": "@kgx/console",
+  "version": "0.1.0-alpha.0",
+  "license": "Apache-2.0",
+  "description": "A terminal made of the elements of KGX: @xterm/headless keeps its state, and it is the same in a page and in the engine.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./theme": {
+      "types": "./src/theme.ts",
+      "development": "./src/theme.ts",
+      "default": "./dist/theme.js"
+    }
+  },
+  "imports": {
+    "#emulator": {
+      "types": "./src/emulator.d.ts",
+      "default": "@xterm/headless/lib-headless/xterm-headless.mjs"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kgx/host": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/ui": "workspace:*",
+    "@xterm/headless": "^6.0.0"
+  },
+  "devDependencies": {
+    "@kgx/renderer-dom": "workspace:*",
+    "@kgx/theme-mizu": "workspace:*",
+    "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "happy-dom": "^21.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./theme": {
+        "types": "./dist/theme.d.ts",
+        "default": "./dist/theme.js"
+      }
+    }
+  }
+}

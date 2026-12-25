@@ -17,7 +17,14 @@ export interface TerminalKeyInput {
 export interface TerminalKeyModes {
   readonly applicationCursorKeysMode: boolean;
   readonly hasSelection: boolean;
+  /** Shortcuts are held with Command, and not with Control and Shift. */
   readonly isMac: boolean;
+  /** Alt sends Escape before the key. Left out, it does so where it writes no letters of its own. */
+  readonly altIsMeta?: boolean;
+  /** The program wants keys without doubt: Escape and combinations as `CSI … u`. */
+  readonly kitty?: boolean;
+  /** The older way to ask for the same, `CSI > 4 ; n m`. */
+  readonly modifyOtherKeys?: number;
 }
 
 export type TerminalKeyOutcome =
@@ -34,6 +41,17 @@ function xtermModifierCode(input: TerminalKeyInput): number {
   if (input.alt) code += 2;
   if (input.ctrl) code += 4;
   return code;
+}
+
+/** `CSI 13 ; 2 u`: a key by its number, which older ways cannot tell from another. */
+function encodeNumberedKey(
+  code: number,
+  input: TerminalKeyInput,
+  { kitty, modifyOtherKeys = 0 }: TerminalKeyModes,
+): string | undefined {
+  const mod = xtermModifierCode(input);
+  if (kitty === true) return mod > 1 ? `\x1b[${code};${mod}u` : `\x1b[${code}u`;
+  return modifyOtherKeys > 0 && mod > 1 ? `\x1b[27;${mod};${code}~` : undefined;
 }
 
 function encodeCursorKey(
@@ -70,37 +88,68 @@ function encodeFunctionKey(fnNum: number, input: TerminalKeyInput): string {
   return encodeTildeKey(codes[fnNum] ?? 15, input);
 }
 
+const PLACES: ReadonlyMap<string, string> = new Map(
+  (
+    [
+      ['йцукенгшщзхъфывапролджэячсмитьбю', "qwertyuiop[]asdfghjkl;'zxcvbnm,."],
+      ['іїє', "s]'"],
+    ] as const
+  ).flatMap(([from, to]) => [...from].map((letter, index) => [letter, to[index] ?? ''] as const)),
+);
+
+/** What Control makes of signs and digits, as terminals always had it. */
+const CONTROLS: Readonly<Record<string, string>> = {
+  '[': '\x1b',
+  '\\': '\x1c',
+  ']': '\x1d',
+  '^': '\x1e',
+  _: '\x1f',
+  '-': '\x1f',
+  '/': '\x1f',
+  '@': '\x00',
+  '2': '\x00',
+  '3': '\x1b',
+  '4': '\x1c',
+  '5': '\x1d',
+  '6': '\x1e',
+  '7': '\x1f',
+  '8': '\x7f',
+};
+
 /** Encodes a KazumiGX keyboard event into either a terminal UI shortcut action or VT100/xterm PTY bytes. */
 export function encodeTerminalKeyEvent(
   input: TerminalKeyInput,
   modes: TerminalKeyModes,
 ): TerminalKeyOutcome {
   const rawKey = input.key;
-  const key = rawKey.toLowerCase();
+  const lower = rawKey.toLowerCase();
+  // Ctrl+C interrupts with every layout, so a letter of another alphabet counts by its place.
+  const key = input.ctrl || input.alt || input.cmd ? (PLACES.get(lower) ?? lower) : lower;
   const primaryCmd = modes.isMac ? input.cmd : input.ctrl && input.shift;
 
-  // UI shortcuts (matching Electron's LiveTerminal custom key handler)
-  if ((modes.isMac ? input.cmd : input.ctrl) && key === 'f') {
-    return { kind: 'action', action: 'search' };
+  // Control alone belongs to the program: Ctrl+F turns a page, Ctrl+C interrupts.
+  if (primaryCmd) {
+    if (key === 'f') return { kind: 'action', action: 'search' };
+    if (key === 'c')
+      return modes.hasSelection || modes.isMac
+        ? { kind: 'action', action: 'copy' }
+        : { kind: 'ignore' };
+    if (key === 'v') return { kind: 'action', action: 'paste' };
+    if (key === 'k') return { kind: 'action', action: 'clear' };
+    if (key === 'a') return { kind: 'action', action: 'select-all' };
   }
-  if (primaryCmd && key === 'c' && modes.hasSelection) {
-    return { kind: 'action', action: 'copy' };
-  }
-  if (modes.isMac && input.cmd && key === 'c') {
-    return { kind: 'action', action: 'copy' };
-  }
-  if ((modes.isMac ? input.cmd : input.ctrl && input.shift) && key === 'v') {
+  if (!modes.isMac && input.shift && !input.ctrl && !input.alt && key === 'insert')
     return { kind: 'action', action: 'paste' };
-  }
-  if (modes.isMac && input.cmd && key === 'k') {
-    return { kind: 'action', action: 'clear' };
-  }
-  if (modes.isMac && input.cmd && key === 'a') {
-    return { kind: 'action', action: 'select-all' };
-  }
   // Ignore unrelated Cmd shortcuts on macOS so OS/app chords don't leak characters into the PTY.
-  if (modes.isMac && input.cmd) {
+  if (input.cmd) {
     return { kind: 'ignore' };
+  }
+
+  const modified = input.ctrl || input.alt || input.shift;
+  const special = { enter: 13, return: 13, tab: 9, backspace: 127, escape: 27 }[key];
+  if (special !== undefined && (modified || (special === 27 && modes.kitty === true))) {
+    const data = encodeNumberedKey(special, input, modes);
+    if (data !== undefined) return { kind: 'data', data };
   }
 
   // Named control & navigation keys
@@ -109,11 +158,11 @@ export function encodeTerminalKeyEvent(
     case 'return':
       return { kind: 'data', data: input.alt ? '\x1b\r' : '\r' };
     case 'backspace':
-      return { kind: 'data', data: input.alt ? '\x1b\x7f' : '\x7f' };
+      return { kind: 'data', data: `${input.alt ? '\x1b' : ''}${input.ctrl ? '\b' : '\x7f'}` };
     case 'tab':
       return { kind: 'data', data: input.shift ? '\x1b[Z' : '\t' };
     case 'escape':
-      return { kind: 'data', data: '\x1b' };
+      return { kind: 'data', data: input.alt ? '\x1b\x1b' : '\x1b' };
     case 'up':
     case 'arrowup':
       return { kind: 'data', data: encodeCursorKey('A', input, modes.applicationCursorKeysMode) };
@@ -138,8 +187,9 @@ export function encodeTerminalKeyEvent(
       return { kind: 'data', data: encodeTildeKey(5, input) };
     case 'pagedown':
       return { kind: 'data', data: encodeTildeKey(6, input) };
+    case ' ':
     case 'space':
-      if (input.ctrl) return { kind: 'data', data: '\x00' };
+      if (input.ctrl) return { kind: 'data', data: encodeNumberedKey(32, input, modes) ?? '\x00' };
       return { kind: 'data', data: input.alt ? '\x1b ' : ' ' };
     default:
       break;
@@ -153,32 +203,29 @@ export function encodeTerminalKeyEvent(
     }
   }
 
-  // Ctrl+key combinations (Ctrl+A..Z, Ctrl+[ \ ] ^ _)
-  if (input.ctrl && !input.cmd) {
-    if (key.length === 1) {
-      const code = key.charCodeAt(0);
-      if (code >= 97 && code <= 122) {
-        return { kind: 'data', data: String.fromCharCode(code - 96) };
-      }
-      if (key === '[') return { kind: 'data', data: '\x1b' };
-      if (key === '\\') return { kind: 'data', data: '\x1c' };
-      if (key === ']') return { kind: 'data', data: '\x1d' };
-      if (key === '^' || key === '6') return { kind: 'data', data: '\x1e' };
-      if (key === '_' || key === '-') return { kind: 'data', data: '\x1f' };
-      if (key === '@' || key === '2') return { kind: 'data', data: '\x00' };
+  const meta = input.alt && (modes.altIsMeta ?? !modes.isMac);
+  if (key.length === 1 && (input.ctrl || meta)) {
+    const code = key.codePointAt(0) ?? 0;
+    if (modes.kitty === true || (modes.modifyOtherKeys ?? 0) > 1) {
+      const data = encodeNumberedKey(code, input, modes);
+      if (data !== undefined) return { kind: 'data', data };
     }
-    return { kind: 'ignore' };
+    if (input.ctrl) {
+      const control = code >= 97 && code <= 122 ? String.fromCharCode(code - 96) : CONTROLS[key];
+      if (control === undefined) return { kind: 'ignore' };
+      return { kind: 'data', data: `${input.alt ? '\x1b' : ''}${control}` };
+    }
   }
 
   // Printable character (prefer OS-resolved keyChar for Shift/Unicode/international layouts)
   if (input.keyChar && input.keyChar.length > 0) {
-    if (input.alt && !modes.isMac) return { kind: 'data', data: `\x1b${input.keyChar}` };
+    if (meta) return { kind: 'data', data: `\x1b${input.keyChar}` };
     return { kind: 'data', data: input.keyChar };
   }
 
   if (rawKey.length === 1) {
     const ch = input.shift ? rawKey.toUpperCase() : rawKey;
-    return { kind: 'data', data: input.alt ? `\x1b${ch}` : ch };
+    return { kind: 'data', data: meta ? `\x1b${ch}` : ch };
   }
 
   return { kind: 'ignore' };
@@ -186,7 +233,8 @@ export function encodeTerminalKeyEvent(
 
 /** Wraps pasted text in xterm bracketed-paste sequences when enabled by the running program. */
 export function encodeBracketedPaste(text: string, bracketedPasteMode: boolean): string {
-  const normalized = text.replace(/\r\n/g, '\r').replace(/\n/g, '\r');
+  // An Escape in it could end the paste early, and what follows would be run.
+  const normalized = text.replaceAll('\x1b', '').replace(/\r?\n/g, '\r');
   if (!bracketedPasteMode) return normalized;
   return `\x1b[200~${normalized}\x1b[201~`;
 }
