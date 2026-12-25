@@ -236,6 +236,9 @@ impl TaffyLayoutEngine {
         if !self.retain_active()
             || layout.generation != self.generation
             || layout.frame + 1 != self.frame
+            // One without a place of its own lived for that frame only, and the generation tells it
+            // only where it had a parent.
+            || !self.taffy.contains(layout.id.0)
         {
             return None;
         }
@@ -1761,6 +1764,27 @@ mod tests {
                     [child.0],
                     "the parent lists its child again"
                 );
+            })
+            .expect("the window is open");
+    }
+
+    #[crate::test]
+    fn a_root_without_a_place_of_its_own_is_not_held(cx: &mut crate::TestAppContext) {
+        use crate::{px, size};
+
+        let window = cx.open_window(size(px(100.), px(100.)), |_, _| Shown::default());
+        window
+            .update(cx, |_, window, cx| {
+                let mut engine = TaffyLayoutEngine::new();
+                engine.retain = true;
+                let space = size(px(100.), px(100.)).into();
+
+                let root = engine.request_layout(None, Style::default(), px(16.), 1., &[]);
+                engine.compute_layout(root, space, window, cx);
+                let layout = engine.held_layout(root);
+                engine.clear();
+
+                assert!(engine.hold(layout).is_none(), "it lived for one frame");
             })
             .expect("the window is open");
     }
