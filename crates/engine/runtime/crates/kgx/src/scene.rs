@@ -3,7 +3,9 @@
 
 mod grow;
 mod shift;
+mod sort;
 mod view;
+use sort::sort_in_place;
 pub use view::LayerView;
 
 use schemars::JsonSchema;
@@ -20,9 +22,6 @@ use std::{
     ops::{Add, Range, Sub},
     slice,
 };
-
-mod sort;
-use sort::sort_in_place;
 
 #[allow(non_camel_case_types, unused)]
 #[expect(missing_docs)]
@@ -73,7 +72,7 @@ struct PrimitiveSnapshot {
 #[expect(missing_docs)]
 pub struct Scene {
     pub(crate) paint_operations: Vec<PaintOperation>,
-    primitive_bounds: BoundsTree<ScaledPixels>,
+    primitive_bounds: BoundsTree,
     layer_stack: Vec<DrawOrder>,
     spans: FxHashMap<SpanId, PaintSpan>,
     span_stack: Vec<(SpanId, usize, Bounds<Pixels>)>,
