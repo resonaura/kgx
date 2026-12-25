@@ -25700,6 +25700,20 @@
           "optional": true
         },
         {
+          "name": "onQuickView",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
           "name": "onShare",
           "payload": [
             {
@@ -26530,6 +26544,32 @@
         }
       ],
       "events": [
+        {
+          "name": "onQuickView",
+          "payload": [
+            {
+              "name": "entry",
+              "type": {
+                "kind": "ref",
+                "name": "FileEntry"
+              },
+              "optional": false
+            },
+            {
+              "name": "beside",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "ref",
+                  "name": "FileEntry"
+                }
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Shows what is in an entry; the others are those that lie beside it."
+        },
         {
           "name": "onError",
           "payload": [
@@ -28499,6 +28539,11 @@
         },
         {
           "name": "onForward",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onQuickView",
           "payload": [],
           "optional": true
         },
@@ -51782,8 +51827,7 @@
               "name": "NavigationSidebarSection"
             }
           },
-          "optional": true,
-          "default": []
+          "optional": true
         },
         {
           "name": "selection",
@@ -62623,6 +62667,14 @@
                     "kind": "boolean"
                   },
                   "optional": true
+                },
+                {
+                  "name": "deleteDisabled",
+                  "type": {
+                    "kind": "boolean"
+                  },
+                  "optional": true,
+                  "doc": "This one stays, though the others can be deleted."
                 }
               ]
             }
@@ -62663,6 +62715,14 @@
                     "kind": "boolean"
                   },
                   "optional": true
+                },
+                {
+                  "name": "deleteDisabled",
+                  "type": {
+                    "kind": "boolean"
+                  },
+                  "optional": true,
+                  "doc": "This one stays, though the others can be deleted."
                 }
               ]
             }
@@ -62708,6 +62768,34 @@
           "optional": true
         },
         {
+          "name": "even",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "As wide as what holds it, in places of one width; past a point they scroll."
+        },
+        {
+          "name": "purpose",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "choice",
+              "tabs"
+            ]
+          },
+          "optional": true,
+          "doc": "`tabs` when each choice shows another page: it is told so to a screen reader."
+        },
+        {
+          "name": "deleteLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "What the button that deletes is called."
+        },
+        {
           "name": "backdropBlur",
           "type": {
             "kind": "boolean"
@@ -62748,6 +62836,20 @@
         }
       ],
       "events": [
+        {
+          "name": "onDelete",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Lets choices be taken out: by a button that comes with the pointer, and by the Delete key. The\nlast one always stays."
+        },
         {
           "name": "onChange",
           "payload": [
@@ -62898,6 +63000,13 @@
                     "kind": "boolean"
                   },
                   "optional": true
+                },
+                {
+                  "name": "deleteDisabled",
+                  "type": {
+                    "kind": "boolean"
+                  },
+                  "optional": true
                 }
               ]
             }
@@ -62982,6 +63091,34 @@
           "default": "inline"
         },
         {
+          "name": "even",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "purpose",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "choice",
+              "tabs"
+            ]
+          },
+          "optional": true,
+          "default": "choice"
+        },
+        {
+          "name": "deleteLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Delete"
+        },
+        {
           "name": "className",
           "type": {
             "kind": "string"
@@ -62998,6 +63135,19 @@
         }
       ],
       "events": [
+        {
+          "name": "onDelete",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
         {
           "name": "onValueChange",
           "payload": [
@@ -72142,6 +72292,14 @@
           },
           "optional": true,
           "doc": "Another number whenever a person types or moves the caret, which is then seen at once."
+        },
+        {
+          "name": "caret",
+          "type": {
+            "kind": "ref",
+            "name": "CaretStyleSpec"
+          },
+          "optional": true
         }
       ],
       "events": [],

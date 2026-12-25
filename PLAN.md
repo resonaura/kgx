@@ -904,8 +904,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   that is left, and folders of the person at the side. A copy that takes long shows how far it is, can be
   stopped so that nothing is changed (`host/src/local/copy.ts`), and goes on when its window is closed. Not
   there: changing who may read and write a file.
-- [~] K11.7 `Applications` in Files, preview by Space, opening with another program.
-  There: all but the preview; choices are in `mimeapps.list`, as all desktops have them.
+- [+] K11.7 `Applications` in Files, preview by Space, opening with another program.
+  The preview (`desktop/src/media`) shows pictures, video, sound, PDFs, documents and code. Choices are in `mimeapps.list`, as all desktops have them.
   Also tabs, archives (zip and tar, both without a program of the system; hard links are refused), disks
   with a password through UDisks2, a question before a server that nobody knows, and counts below.
   Programs for another system are shown pale and apart, and the shell says why they do not start
@@ -926,8 +926,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   again after `Restart Shell`. Not tried on real Linux.
 - [+] K11.10 Search: creating things, providers of bundles (`search` in `Yuzu.toml`), rates and an assistant
   that are off until they are set up. The assistant is tested with a server of the tests, not a model.
-- [~] K11.11 TextEdit, and the ways between all programs.
-  There: `yuzu:` links, the dialogs for files, dark and accent for other programs by the portal
+- [~] K11.11 The editor of text, and the ways between all programs.
+  The editor (`desktop/src/programs/editor`) reads and writes text, Markdown, RTF, `.docx` and `.odt`, and
+  reads `.doc`. Not there: printing on Linux, pictures inside documents, documents with a password.
+  Ways: `yuzu:` links, the dialogs for files, dark and accent for other programs by the portal
   (`org.freedesktop.impl.portal.Settings`), the screen of the session for services of the bus, recent
   files in the `recently-used.xbel` of the desktop, folders that open under a drag, and files let go on
   the icon of a program in the dock. The last works where Files and the shell are one page: the compositor
@@ -942,6 +944,19 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   Limits: tried on the machine it was written on, not on Linux, and the program never had a real window. No pictures in
   the terminal (sixel), no links by OSC 8, no blinking letters. Signs that the font of the engine in
   a page does not have are boxes.
+- [+] K11.15 Viewer: photos with adjustments, video, and PDFs, which it searches, marks, reorders and saves
+  as real files (`desktop/src/programs/viewer`; `pdfjs-dist` reads and draws). Outside a browser it draws on
+  the canvas of `apps/yuzuos/src/host/canvas.ts`; a host built with `build:whole` drew a page of a PDF.
+  Checks: `desktop/test/viewer`, by eye in the DOM and in WASM.
+  Limits: a PDF with a password is read but not changed; "Cover" hides text and does not remove it; a photo is
+  encoded anew when it is saved and keeps EXIF only as JPEG; unsaved work goes to an "(edited)" copy when
+  the system ends the program. Never had a real window on Linux.
+- [+] K11.16 Weather: forecasts of Open-Meteo, the map, the hours of a chosen day, menus. Without a network it
+  shows the last forecast, moved to this hour, and says when it was read. The land around is asked for only
+  for the place that is looked at. A window behind another one draws half as often.
+  Checks: `desktop/test/{weather,forecast}.test.tsx`, by eye in the DOM and in WASM.
+  Limits: a place without any forecast yet shows an example, and says so. The service refuses too many
+  requests of one address (429); then the last forecast stays.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that
