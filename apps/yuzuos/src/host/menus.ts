@@ -35,6 +35,8 @@ export function shareMenus(
   follow: readonly ((listener: () => void) => () => void)[],
   report: (error: unknown) => void,
 ): () => void {
+  // Not every desktop has a place for menus. Their keys are gone there too.
+  if (!service.support.supported) return () => undefined;
   let actions = new Map<string, () => void>();
   let told = '';
   let waits = false;

@@ -868,8 +868,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   Done: `packages/yuzu/registry` (manifests, bundles), `packages/yuzu/host/src/link` (the socket),
   `apps/yuzuos/{build,programs,src/host}`; all eight programs are bundles, Files and Terminal with many
   windows in one process, and the old command with its desktop entries is gone. Tests start real processes
-  with windows that are not on a screen (`apps/yuzuos/test/bundles.test.ts`). Open: the self-contained
-  build, a launcher for other systems, the programs in packages of their own, a run on a real Linux desktop.
+  with windows that are not on a screen (`apps/yuzuos/test/bundles.test.ts`). A bundle can bring runtime and
+  engine (`build:whole`), and then runs without YuzuOS too (`src/host/alone.ts`, `test/alone.test.ts`; Notes
+  was tried by hand with a window that is not shown). Open: a self-contained build made on Linux, menus and
+  their keys on a desktop that has no place for them, a run on a real Linux desktop.
 - [+] K11.3 The registry of applications: four sources, watching, installing and removing.
   `packages/yuzu/registry/src/local`: bundles of the system, `~/Applications` with bundles and AppImages, desktop
   entries, Flatpak. The shell and Files each follow the disk. Installing goes by a copy on `Applications` or from an

@@ -1,11 +1,24 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import {
+  chmod,
+  copyFile,
+  constants,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { renderLayeredIcon } from '@kgx/icons';
 import { APP_ART } from '@kgx/desktop/programs';
 import { parseManifest, type Manifest } from '@kgx/yuzu-registry';
 import { rolldown } from 'rolldown';
+import { icnsOf } from './icns.js';
+import { hostPlace } from '../src/host/place.js';
 import { SHARED } from '../src/host/shared.js';
 
 export interface BuildOptions {
@@ -13,15 +26,18 @@ export interface BuildOptions {
   readonly source: string;
   /** Where `Name.app` goes. One that is there is replaced as a whole. */
   readonly out: string;
+  /** The host of `buildHost`, for a bundle that runs where there is none. */
+  readonly host?: string;
 }
 
 const xml = (text: string): string =>
   text.replace(/[&<>"']/g, (sign) => `&#${sign.codePointAt(0) ?? 0};`);
 
 /** What other systems read of a bundle. */
-const plist = ({ id, name, version }: Manifest): string => {
+const plist = ({ id, name, version }: Manifest, icon: boolean): string => {
   const keys = {
     CFBundleExecutable: 'launch',
+    ...(icon ? { CFBundleIconFile: 'AppIcon' } : {}),
     CFBundleIdentifier: id,
     CFBundleInfoDictionaryVersion: '6.0',
     CFBundleName: name,
@@ -44,8 +60,10 @@ const plist = ({ id, name, version }: Manifest): string => {
 };
 
 const LAUNCH = `#!/bin/sh
-# Runs this bundle with the host of the system.
+# Runs this bundle with the host that it brings, or with that of the system.
 here=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd) || exit 1
+own="$here/Contents/Frameworks/$(uname -s)-$(uname -m)/yuzu-host"
+[ -x "$own" ] && exec "$own" "$@"
 exec yuzu-host "$here" "$@"
 `;
 
@@ -77,11 +95,12 @@ async function compile(source: string, file: string): Promise<void> {
 }
 
 /** Builds the bundle of one program beside its place and moves it there once it is whole. */
-export async function buildBundle({ source, out }: BuildOptions): Promise<string> {
+export async function buildBundle({ source, out, host }: BuildOptions): Promise<string> {
   const text = await readFile(join(source, 'Yuzu.toml'), 'utf8');
   const manifest = parseManifest(text);
   await mkdir(out, { recursive: true });
   const work = await mkdtemp(join(out, '.build-'));
+  const whole = host !== undefined;
   const goal = join(out, `${manifest.name}.app`);
   try {
     const contents = join(work, 'Contents');
@@ -94,11 +113,23 @@ export async function buildBundle({ source, out }: BuildOptions): Promise<string
     if (manifest.icon !== undefined) {
       if (!art) throw new Error(`There is no icon for ${manifest.id}.`);
       const look = { appearance: 'default', tint: 'automatic', dark: false } as const;
-      await writeFile(join(resources, manifest.icon), renderLayeredIcon(art, look));
+      const svg = renderLayeredIcon(art, look);
+      await writeFile(join(resources, manifest.icon), svg);
+      if (whole) await writeFile(join(resources, 'AppIcon.icns'), await icnsOf(svg));
     }
-    await writeFile(join(contents, 'Info.plist'), plist(manifest));
+    await writeFile(
+      join(contents, 'Info.plist'),
+      plist(manifest, whole && manifest.icon !== undefined),
+    );
     await writeFile(join(contents, 'Linux/launch'), LAUNCH);
     await chmod(join(contents, 'Linux/launch'), 0o755);
+    if (host !== undefined) {
+      const place = join(work, hostPlace());
+      await mkdir(dirname(place), { recursive: true });
+      // Where the disk can, the bundles share one copy.
+      await copyFile(host, place, constants.COPYFILE_FICLONE);
+      await chmod(place, 0o755);
+    }
     await rm(goal, { recursive: true, force: true });
     await rename(work, goal);
     await chmod(goal, 0o755);

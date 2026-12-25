@@ -27,6 +27,8 @@ export interface RunOptions<Window extends HostWindow> {
   readonly files: readonly string[];
   /** Starts without a window, and waits until it is opened. */
   readonly waits?: boolean;
+  /** There is no shell: the menus are those of the desktop around. */
+  readonly alone?: boolean;
   readonly link: ShellLink;
   readonly fs: FsService;
   readonly openWindow: (options: OpenWindowOptions) => Window;
@@ -135,7 +137,7 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
 /** What belongs to a window comes from the one that is open now, and not from a closed one. */
 const hostOf = <Window extends HostWindow>(
   windows: Windows<Window>,
-  { bundle, fs, link }: RunOptions<Window>,
+  { bundle, fs, link, alone }: RunOptions<Window>,
 ): YuzuHost => ({
   get platform() {
     return windows.newest.platform;
@@ -174,6 +176,9 @@ const hostOf = <Window extends HostWindow>(
     return windows.newest.power;
   },
   ...link.services,
+  get applicationMenu() {
+    return alone ? windows.newest.applicationMenu : link.services.applicationMenu;
+  },
   appId: bundle.manifest.id,
   fs,
 });
