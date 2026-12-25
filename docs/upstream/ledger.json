@@ -1870,6 +1870,28 @@
       "benchmarks": "Not measured.",
       "license": "Apache-2.0 (upstream); no code was taken.",
       "ownerReview": "Run an animation in a KGX app on a base M5. If it stays at 30 fps, the compositor has to take its drawables from a `CAMetalDisplayLink`."
+    },
+    {
+      "source": "gpui",
+      "commit": "bd4c2c4fe7cc2d6e572b3e6d774273b236379b4c",
+      "pr": "https://github.com/zed-industries/zed/pull/66898",
+      "date": "2026-11-12T20:28:32Z",
+      "title": "gpui: Speed up sorting scene primitives (#66898)",
+      "categories": ["PERFORMANCE", "RENDERING"],
+      "subsystems": ["scene"],
+      "state": "done",
+      "decision": "ADAPTED",
+      "summary": "Small keys are sorted instead of the primitives, and each primitive is moved into place once.",
+      "applicability": "Every frame sorts the primitives of the scene, and most of that was copying them.",
+      "overlap": "KGX sorts quads and glyphs on threads of their own from 4,096 primitives, and still does. Paths and surfaces own what they draw and keep the plain sort.",
+      "reason": "The order is the same as before, ties included.",
+      "kgxFiles": [
+        "crates/engine/runtime/crates/kgx/src/scene.rs",
+        "crates/engine/runtime/crates/kgx/src/scene/sort.rs"
+      ],
+      "tests": "`sorts_as_a_stable_sort_by_key_does` against `sort_by_key`; the pictures of the React package are the same.",
+      "benchmarks": "Best of five rounds on a busy M1, before and after: 3,000 chips 40.1 and 33.7 ms a step, a divider over 2,700 rows 58.4 and 54.1, a grid of 2,400 cells 21.4 and 22.0, 60 sections resized 34.5 and 37.9. The differences are about as large as the noise.",
+      "license": "Apache-2.0 upstream adaptation in Apache-2.0 engine crates."
     }
   ]
 }
