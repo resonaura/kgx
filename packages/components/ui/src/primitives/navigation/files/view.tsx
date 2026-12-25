@@ -175,7 +175,7 @@ export function FileView(props: FileViewProps) {
       {...(props.groundRef ? { boxRef: props.groundRef } : {})}
       onKeyDown={handleKey}
     >
-      {items.length === 0 && props.empty !== undefined ? (
+      {items.length === 0 && props.empty !== undefined && !props.sprung ? (
         props.empty
       ) : props.mode === 'list' ? (
         <FileTable view={view} />

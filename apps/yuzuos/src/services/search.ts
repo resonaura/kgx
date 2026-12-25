@@ -170,7 +170,7 @@ export function openSearch(options: SearchServiceOptions): {
         if (entry.kind === 'folder') return open(FILES, [path]);
         const [app] = await opening.appsFor(await opening.typeOf(path));
         if (!app) throw new Error(`No program opens “${entry.name}”.`);
-        return open(app.id, [path]);
+        return opening.open(app.id, [path]);
       },
       reveal: (path) => open(FILES, [dirname(path)]),
       trash: async (path) => void (await fs.trash(path)),

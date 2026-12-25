@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mizu } from '@kgx/theme-mizu';
 import {
   createMemoryFileSystem,
@@ -185,6 +185,49 @@ it('takes what is chosen to a folder by hand, and copies with the key for it', a
   await drag({ altKey: true });
   expect(await names(fs, 'work')).toEqual(['b.txt', 'c.txt']);
   expect(await names(fs)).toContain('b.txt');
+});
+
+describe('a folder that something is held over', () => {
+  // Folders come first: `Docs`, `Trash`, `Work`, and then the files from the fourth column on.
+  const at = (column: number) => 4 + 131 * column + 40;
+  const ground = () => document.querySelector('[aria-label="Files"] [data-kgx-kind="file-field"]');
+  const hold = async () => {
+    await act(async () => {
+      entry('b.txt').dispatchEvent(pointer('pointerdown', at(4), 40));
+      entry('b.txt').dispatchEvent(pointer('pointermove', at(3), 40));
+      entry('b.txt').dispatchEvent(pointer('pointermove', at(2), 40));
+    });
+    await act(async () => vi.advanceTimersByTime(1000));
+  };
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('opens, and takes what is let go beside its entries', async () => {
+    const fs = disk();
+    const onLocationChange = vi.fn();
+    await mount(fs, { onLocationChange });
+    await hold();
+    expect(onLocationChange).toHaveBeenLastCalledWith('work');
+    await act(async () => {
+      ground()?.dispatchEvent(pointer('pointermove', 500, 200));
+      ground()?.dispatchEvent(pointer('pointerup', 500, 200));
+    });
+    expect(await names(fs, 'work')).toEqual(['b.txt']);
+    expect(await names(fs)).not.toContain('b.txt');
+  });
+
+  it('lets the person come back when it is let go nowhere', async () => {
+    const fs = disk();
+    const onLocationChange = vi.fn();
+    await mount(fs, { onLocationChange });
+    await hold();
+    await act(async () => {
+      ground()?.dispatchEvent(pointer('pointermove', 900, 200));
+      ground()?.dispatchEvent(pointer('pointerup', 900, 200));
+    });
+    expect(onLocationChange).toHaveBeenLastCalledWith('root');
+    expect(await names(fs)).toContain('b.txt');
+  });
 });
 
 it('draws a band around entries', async () => {

@@ -6,9 +6,11 @@ import { createMemorySystem } from '@kgx/yuzu-host/memory';
 import { createValue } from '@kgx/desktop';
 import {
   APPLICATIONS,
+  createFakeRecents,
   createFakeVolumes,
   openFiles,
   placesOf,
+  remembered,
   type Programs,
 } from '../src/index.js';
 import { APPS, IMAGE } from './image.js';
@@ -30,11 +32,17 @@ function open(installer?: Programs) {
   const volumes = createFakeVolumes(fs, [
     { id: 'stick', name: 'Stick', kind: 'removable', ejectable: true, folder: '/media/stick' },
   ]);
-  const opening = {
+  let time = 0;
+  const recents = createFakeRecents(() => (time += 1));
+  const report = (message: string): never => {
+    throw new Error(message);
+  };
+  const direct = {
     ...associations,
     list: () => registry.list(),
     open: (id: string, files?: readonly string[]) => registry.open(id, files),
   };
+  const opening = remembered(direct, recents, report);
   const programs = createMemoryFileSystem({
     id: 'volume',
     name: 'volume',
@@ -46,6 +54,7 @@ function open(installer?: Programs) {
     programs,
     ...(installer ? { installer } : {}),
     opening,
+    recents,
     volumes,
     wishes,
   });
@@ -181,6 +190,26 @@ describe('the files of the page', () => {
     ]);
     const thing = { ...letter, id: `${HOME}/thing.xyz`, name: 'thing.xyz' };
     await expect(files.open?.(thing, signal)).rejects.toThrow('No program opens “thing.xyz”.');
+  });
+
+  it('has a place for the files that were opened lately', async () => {
+    const { files, fs } = open();
+    const { entries } = await files.list(`${HOME}/Documents`, { signal });
+    const [first, second] = entries.filter(({ type }) => type === 'file');
+    if (!first || !second) throw new Error('Two files are missing.');
+    const told = vi.fn();
+    files.subscribe?.(told);
+    await files.open?.(first, signal);
+    await files.open?.(second, signal);
+    await vi.waitFor(async () =>
+      expect(await names(files, 'Recents')).toEqual([second.name, first.name]),
+    );
+    expect(told).toHaveBeenCalled();
+    const found = await files.list('Recents', { signal });
+    expect(found.path[0]?.virtual).toBe(true);
+    expect(found.entries[0]).toMatchObject({ opened: 2, parentId: `${HOME}/Documents` });
+    await fs.trash(second.id);
+    expect(await names(files, 'Recents')).toEqual([first.name]);
   });
 
   it('shows names with a dot only to who wants them', async () => {

@@ -50,6 +50,7 @@ export interface FileBrowserProps extends Pick<
   | 'groundRef'
   | 'onRename'
   | 'onDropItems'
+  | 'onDragChange'
   | 'foldersFirst'
   | 'endings'
 > {
@@ -166,7 +167,11 @@ export function FileBrowser(props: FileBrowserProps) {
     if (item.children) navigate(item.id);
     else props.onOpen?.(item);
   };
-  const [dragging, setDragging] = React.useState(false);
+  /** The folder that a drag has begun in, for as long as it lasts. */
+  const [origin, setOrigin] = React.useState<string | null>(null);
+  const dragging = origin !== null;
+  /** It outlives the drag, for the way back. */
+  const left = React.useRef<string | null>(null);
   const targets = React.useRef(new Map<string, HostBounds>());
   const measure = React.useCallback((id: string, bounds: HostBounds) => {
     targets.current.set(id, bounds);
@@ -217,7 +222,8 @@ export function FileBrowser(props: FileBrowserProps) {
   };
   const viewContent = (
     <FileView
-      key={current.id}
+      // The field that a drag began in has the pointer, and stays while folders open under it.
+      key={origin ?? current.id}
       items={items}
       onTag={props.onTag}
       collection={current.virtual}
@@ -236,9 +242,22 @@ export function FileBrowser(props: FileBrowserProps) {
       onRename={props.onRename}
       onDropItems={props.onDropItems}
       onDragChange={(active) => {
-        if (active) targets.current.clear();
-        setDragging(active);
+        if (active) {
+          targets.current.clear();
+          left.current = current.id;
+        }
+        setOrigin(active ? current.id : null);
+        props.onDragChange?.(active);
       }}
+      sprung={origin === null || origin === current.id ? null : current.id}
+      onSpring={
+        mode === 'icons' || mode === 'list'
+          ? (id) => {
+              const to = id ?? left.current;
+              if (to !== null && to !== current.id) navigate(to);
+            }
+          : undefined
+      }
       dropAt={dropAt}
       foldersFirst={props.foldersFirst}
       endings={props.endings}

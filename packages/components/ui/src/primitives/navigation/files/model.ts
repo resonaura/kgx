@@ -86,6 +86,13 @@ export interface FileViewProps {
   /** Entries were dragged to a folder; `copy` when the person holds the key for it. */
   readonly onDropItems?: (ids: readonly string[], target: string, copy: boolean) => void;
   readonly onDragChange?: (dragging: boolean) => void;
+  /**
+   * What is dragged rests on a folder, which opens then. Null when the drag has ended nowhere, and
+   * the person wants to be back.
+   */
+  readonly onSpring?: (id: string | null) => void;
+  /** The folder that has opened under a drag: what is let go beside its entries goes into it. */
+  readonly sprung?: string | null;
   /** A place outside of the view under this point of the window. */
   readonly dropAt?: (x: number, y: number) => string | null;
   readonly foldersFirst?: boolean;

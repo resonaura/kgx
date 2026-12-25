@@ -137,8 +137,10 @@ export function FileManager({
     edit(undefined);
     fail(undefined);
   };
+  /** What is dragged, also when another folder has opened under it. */
+  const carried = React.useRef<ReadonlyMap<string, FileEntry>>(new Map());
   // What was copied elsewhere is asked about by its name as well.
-  const known = new Map(index);
+  const known = new Map([...carried.current, ...index]);
   for (const entry of clipboard?.entries ?? []) known.set(entry.id, entry);
   const perform = (operations: readonly FileOperation[], after?: (made: string[]) => void) =>
     void work.perform(operations, known, (made) => {
@@ -189,10 +191,11 @@ export function FileManager({
       refresh();
     });
   };
+  const entryOf = (id: string) => index.get(id) ?? carried.current.get(id);
   const carry = (type: 'move' | 'copy', ids: readonly string[], parentId: string) =>
     perform(
       ids.flatMap((id): FileOperation[] => {
-        const beside = index.get(id)?.parentId === parentId;
+        const beside = entryOf(id)?.parentId === parentId;
         if (beside) return type === 'move' ? [] : [{ type: 'duplicate', id }];
         return [{ type, id, parentId }];
       }),
@@ -216,7 +219,7 @@ export function FileManager({
     );
   };
   const drop = (ids: readonly string[], to: string, copy: boolean) => {
-    const list = ids.flatMap((id) => index.get(id) ?? []);
+    const list = ids.flatMap((id) => entryOf(id) ?? []);
     const tag = source.tagOf?.(to);
     if (tag !== undefined) {
       const without = list.filter(({ tags }) => !tags?.includes(tag));
@@ -332,6 +335,9 @@ export function FileManager({
           if (name !== null && name !== item.name) perform([{ type: 'rename', id: item.id, name }]);
         }}
         onDropItems={can('move') ? drop : undefined}
+        onDragChange={(active) => {
+          if (active) carried.current = index;
+        }}
         mode={mode}
         onModeChange={setMode}
         search={query}

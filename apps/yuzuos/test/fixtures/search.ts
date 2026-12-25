@@ -60,6 +60,8 @@ const place = server.address();
 const address = `http://127.0.0.1:${typeof place === 'object' && place ? place.port : 0}/v1`;
 
 const opened: string[] = [];
+const start = (app: string, what: readonly string[]): void =>
+  void opened.push(`${app} ${what.join(' ').replaceAll(home, '~')}`);
 const reports: string[] = [];
 const fs = new LocalFiles({
   home,
@@ -74,9 +76,9 @@ const search = openSearch({
     apps: () => [
       { id: 'notes', name: 'Notes', opens: ['text/plain'], categories: [], system: true },
     ],
-    launch: async () => undefined,
+    launch: async (app, what) => start(app, what),
   }),
-  open: (app, what) => opened.push(`${app} ${what.join(' ').replaceAll(home, '~')}`),
+  open: start,
   appOf: (program) => program,
   pathOf: () => undefined,
   copy: (text) => opened.push(`copy ${text}`),

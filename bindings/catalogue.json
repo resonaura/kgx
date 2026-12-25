@@ -25769,6 +25769,19 @@
           "doc": "Entries were dragged to a folder; `copy` when the person holds the key for it."
         },
         {
+          "name": "onDragChange",
+          "payload": [
+            {
+              "name": "dragging",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
           "name": "onExpand",
           "payload": [
             {
@@ -28701,6 +28714,22 @@
           "doc": "That entry was made just now, and its name is only a proposal."
         },
         {
+          "name": "sprung",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "null"
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "The folder that has opened under a drag: what is let go beside its entries goes into it."
+        },
+        {
           "name": "foldersFirst",
           "type": {
             "kind": "boolean"
@@ -28863,6 +28892,28 @@
             }
           ],
           "optional": true
+        },
+        {
+          "name": "onSpring",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "What is dragged rests on a folder, which opens then. Null when the drag has ended nowhere, and\nthe person wants to be back."
         },
         {
           "name": "onExpand",

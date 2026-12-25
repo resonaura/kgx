@@ -16,11 +16,6 @@ export { WindowControls, type WindowControlsProps } from './lights.js';
 export { fileTagColors, type FileItemIcon } from './model.js';
 export * from './filesystem.js';
 export * from './manager.js';
-export {
-  FileChooser,
-  type FileChoice,
-  type FileChooserProps,
-  type FileFilter,
-} from './chooser.js';
+export { FileChooser, type FileChoice, type FileChooserProps, type FileFilter } from './chooser.js';
 export type { FileCommands } from './commands.js';
 export * from './memory.js';

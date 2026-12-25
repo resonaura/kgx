@@ -20,7 +20,8 @@ import {
   type RegistryService,
 } from '@kgx/yuzu-host';
 import { describe } from './kinds.js';
-import { APPLICATIONS, NETWORK, TAG, TAGS, TRASH } from './places.js';
+import type { Recents } from './recents.js';
+import { APPLICATIONS, NETWORK, RECENTS, TAG, TAGS, TRASH } from './places.js';
 
 const THROWN = `${TRASH}/`;
 /** Programs in the list of programs. */
@@ -28,6 +29,7 @@ const PROGRAM = 'app/';
 const NOT_A_FILE = 'This is a program and not a file.';
 /** What may be a program among the files. */
 const BUNDLE = /\.(app|appimage)$/i;
+const MOST_RECENT = 100;
 /** A search ends with so many, or after so many folders. */
 const MOST_FOUND = 500;
 const MOST_FOLDERS = 20_000;
@@ -86,6 +88,7 @@ export interface FilesOptions {
   readonly installer?: Programs;
   readonly opening?: Opening;
   readonly volumes?: VolumesPort;
+  readonly recents?: Recents;
   /** Whether names that begin with a dot are shown. */
   readonly wishes?: Port<{ readonly hidden: boolean }>;
   /** Starts a program from the list of programs. */
@@ -118,7 +121,7 @@ const place = (id: string, name: string, childCount: number): DirectoryEntry => 
 
 /** The files of a system for the file manager of the kit. The id of an entry is its path. */
 export function openFiles(options: FilesOptions): FileSystemAdapter {
-  const { fs, programs, installer, opening, volumes, wishes, launch } = options;
+  const { fs, programs, installer, opening, volumes, recents, wishes, launch } = options;
   const hides = (name: string): boolean => name.startsWith('.') && wishes?.state().hidden !== true;
   const mounted = (path: string): Volume | undefined =>
     volumes?.state().find((volume) => volume.path === path);
@@ -184,6 +187,17 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
         readOnly: true,
       })),
     );
+  /** Those that are still there, except what was thrown away. */
+  const lately = async (): Promise<readonly FileEntry[]> => {
+    const known = (await recents?.list()) ?? [];
+    const found = await Promise.all(
+      known.slice(0, MOST_RECENT).map(async ({ path, when }) => {
+        const item = await fs.stat(path).catch(() => null);
+        return item && !hides(item.name) ? { ...(await withWay(item)), opened: when } : null;
+      }),
+    );
+    return found.filter((item) => item !== null);
+  };
   /** Folder by folder, the near ones first. What cannot be read is passed by. */
   const search = async (
     root: string,
@@ -323,6 +337,12 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
         const path = [{ ...place(TRASH, 'Trash', entries.length), inTrash: true }];
         return { path, entries: entries.filter(matches) };
       }
+      if (folder === RECENTS) {
+        const entries = await told(lately());
+        signal.throwIfAborted();
+        const path = [{ ...place(RECENTS, 'Recents', entries.length), virtual: true }];
+        return { path, entries: entries.filter(matches) };
+      }
       if (folder === NETWORK) {
         const paths = (volumes?.state() ?? []).flatMap(({ kind, path }) =>
           kind === 'network' && path !== undefined ? [path] : [],
@@ -383,6 +403,7 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       const stops = [
         fs.watch('/', listener),
         volumes?.subscribe(listener),
+        recents?.subscribe(listener),
         wishes?.subscribe(listener),
         programs.subscribe?.(listener),
       ];

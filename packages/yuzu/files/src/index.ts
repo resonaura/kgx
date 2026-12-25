@@ -8,5 +8,6 @@ export {
   type Opening,
 } from './files.js';
 export { describe } from './kinds.js';
-export { APPLICATIONS, NETWORK, placesOf, TAG, TRASH } from './places.js';
+export { APPLICATIONS, NETWORK, placesOf, RECENTS, TAG, TRASH } from './places.js';
+export { createFakeRecents, remembered, type RecentFile, type Recents } from './recents.js';
 export { createFakeVolumes, type FakeVolume } from './fake.js';

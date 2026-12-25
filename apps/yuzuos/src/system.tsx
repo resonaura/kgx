@@ -17,6 +17,7 @@ import { createAppIcons } from '@kgx/icons/node';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { FRAME } from '@kgx/shell';
 import type { Compositor } from '@kgx/spaces';
+import { remembered } from '@kgx/yuzu-files';
 import { Hub, LocalFiles, openLink } from '@kgx/yuzu-host/node';
 import { appInfoOf } from '@kgx/yuzu-registry';
 import { dataFolders, type Env } from '@kgx/yuzu-registry/node';
@@ -33,6 +34,7 @@ import {
 import { openAssociations } from './apps/mime.js';
 import { ownerOf, createApps, programEnv } from './apps/port.js';
 import { openPrograms } from './apps/programs.js';
+import { openRecents } from './apps/recents.js';
 import { IconThemes } from './apps/theme.js';
 import { plainOf } from './host/settings.js';
 import { appIdOf } from './programs/names.js';
@@ -222,13 +224,17 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const notifications = notices?.port;
 
   const kept = (name: string) => openStore(searchFile(env, name), report);
+  const opening = openAssociations({
+    env,
+    apps: () => registry.state().programs.map(appInfoOf),
+    launch: async (id, opened) => apps.open(id, opened),
+  });
+  const recents =
+    data === undefined ? null : await attempt('Recents', () => openRecents(data, report));
+  if (recents) stops.push(recents.close);
   const search = openSearch({
     fs: files,
-    opening: openAssociations({
-      env,
-      apps: () => registry.state().programs.map(appInfoOf),
-      launch: async (id, opened) => apps.open(id, opened),
-    }),
+    opening: recents ? remembered(opening, recents, report) : opening,
     open: apps.open,
     appOf: appIdOf,
     pathOf: (id) => registry.state().programs.find((program) => program.id === id)?.path,

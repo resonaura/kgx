@@ -10,7 +10,7 @@ import { createAppIcons } from '@kgx/icons/node';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import { AppIcon } from '@kgx/shell';
 import type { FileEntry, FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
-import { APPLICATIONS, openFiles, placesOf } from '@kgx/yuzu-files';
+import { APPLICATIONS, openFiles, placesOf, remembered } from '@kgx/yuzu-files';
 import { LocalFiles } from '@kgx/yuzu-host/node';
 import { appInfoOf, commandOf, inTerminal, isForeign, type Program } from '@kgx/yuzu-registry';
 import { dataFolders, TakenError, type Env, type Registry } from '@kgx/yuzu-registry/node';
@@ -18,6 +18,7 @@ import { cacheFolder, stateFile, userPlaces } from '../apps/folders.js';
 import { openAssociations } from '../apps/mime.js';
 import { Pictures } from '../apps/pictures.js';
 import { openPrograms } from '../apps/programs.js';
+import { openRecents } from '../apps/recents.js';
 import { IconThemes } from '../apps/theme.js';
 import { TERMINAL } from './names.js';
 import { Service } from '../services/bus.js';
@@ -143,6 +144,7 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
     shares: join(env.XDG_RUNTIME_DIR || tmpdir(), 'gvfs'),
     report,
   });
+  const recents = await openRecents(data, report);
   const own = new FilesSession(openStore(join(dirname(stateFile(env)), 'files.json'), report));
   return {
     places: placesOf(fs.places),
@@ -151,6 +153,7 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
     session: own,
     close: async () => {
       stop();
+      recents.close();
       await registry.close();
     },
     onTerminal: (folder) => {
@@ -182,11 +185,16 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
           if (!session || !(await askRemoval(session, id))) await registry.remove(id);
         },
       },
-      opening: openAssociations({
-        env,
-        apps: () => registry.state().programs.map(appInfoOf),
-        launch,
-      }),
+      opening: remembered(
+        openAssociations({
+          env,
+          apps: () => registry.state().programs.map(appInfoOf),
+          launch,
+        }),
+        recents,
+        report,
+      ),
+      recents,
       volumes,
       wishes: own.wishes,
       launch: (id) => {

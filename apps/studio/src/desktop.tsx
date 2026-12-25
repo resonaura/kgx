@@ -15,7 +15,14 @@ import type { DesktopShell, ScreenLayout } from '@kgx/desktop';
 import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider, Picker, Section } from '@kgx/ui';
-import { APPLICATIONS, createFakeVolumes, openFiles, placesOf } from '@kgx/yuzu-files';
+import {
+  APPLICATIONS,
+  createFakeRecents,
+  createFakeVolumes,
+  openFiles,
+  placesOf,
+  remembered,
+} from '@kgx/yuzu-files';
 import {
   FilesSession,
   PROGRAMS,
@@ -124,15 +131,22 @@ const { fs, associations, registry } = openSystem(
 ).host('files');
 const session = new FilesSession(createPageStore('kgx.desktop.files.v1'));
 const volumes = createFakeVolumes(fs, VOLUMES);
+const recents = createFakeRecents();
+const opening = remembered(
+  {
+    ...associations,
+    list: () => registry.list(),
+    open: (id, files) => registry.open(id, files),
+  },
+  recents,
+  (message) => console.error(message),
+);
 const FILES: ProgramFiles = {
   disk: openFiles({
     fs,
     programs: createMockFiles(),
-    opening: {
-      ...associations,
-      list: () => registry.list(),
-      open: (id, files) => registry.open(id, files),
-    },
+    opening,
+    recents,
     volumes,
     wishes: session.wishes,
     launch: (app) => shell?.open(app),
@@ -181,7 +195,7 @@ const search = pageSearch({
   openFile: async (path) => {
     const [app] = await associations.appsFor(await associations.typeOf(path));
     if (!app) throw new Error('No program opens this file.');
-    await registry.open(app.id, [path]);
+    await opening.open(app.id, [path]);
   },
   habits: createPageStore('kgx.desktop.habits.v1'),
   timers: createPageStore('kgx.desktop.timers.v1'),
