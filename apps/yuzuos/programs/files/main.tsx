@@ -87,7 +87,12 @@ export default defineProgram({
     const show = (at?: string): void => {
       windows.open({
         render: (space) => (
-          <FilesApp window={space} {...computer} {...(at === undefined ? {} : { at })} />
+          <FilesApp
+            window={space}
+            {...computer}
+            {...(at === undefined ? {} : { at })}
+            onCopy={(text) => void host.clipboard.writeText(text).catch(report)}
+          />
         ),
       });
     };

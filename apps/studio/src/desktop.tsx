@@ -155,6 +155,7 @@ const FILES: ProgramFiles = {
   first: APPLICATIONS,
   volumes,
   session,
+  onCopy: (text) => page.copy(text),
 };
 
 /** The shell of the page works on the same disk as Files. */

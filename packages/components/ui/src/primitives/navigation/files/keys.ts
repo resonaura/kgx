@@ -51,6 +51,8 @@ export function fileKey(
     case 'v':
       return act(destination !== undefined && clipboard !== undefined, commands.paste);
     case 'c':
+      // With this key it means the path, which is for the program to copy.
+      if (event.altKey) return false;
       return act(some && !thrown && can('copy'), () => commands.stage('copy'));
     case 'x':
       return act(open && can('move'), () => commands.stage('move'));

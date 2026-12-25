@@ -119,6 +119,7 @@ export interface ProgramFiles {
   readonly volumes?: VolumesPort;
   /** What its windows share, its settings among it. */
   readonly session?: FilesSession;
+  readonly onCopy?: (text: string) => void;
 }
 
 /** The mock programs. What the person does in a window stays with the system it belongs to. */

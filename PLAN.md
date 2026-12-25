@@ -898,11 +898,14 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   portal first when it saves on Linux. The portal was tried only with a stand-in for the bus.
   There: all else; disks by UDisks2, servers by `gio`, settings. Tests use a
   fake bus and a fake `gio`; not tried on a real Linux system. Tags are in a book of ours, not in
-  the files. Encrypted disks and unknown servers cannot be opened yet: there is no dialog for them.
+  the files (`user.xdg.tags`): the runtime has no call for that. Also groups, the size of icons, the space
+  that is left, and folders of the person at the side.
 - [~] K11.7 `Applications` in Files, preview by Space, opening with another program.
   There: all but the preview; choices are in `mimeapps.list`, as all desktops have them.
   Also tabs, archives (zip and tar, both without a program of the system; hard links are refused), disks
   with a password through UDisks2, a question before a server that nobody knows, and counts below.
+  Programs for another system are shown pale and apart, and the shell says why they do not start
+  (`registry/src/local/stranger.ts`); the contents of a bundle can be shown, and its path copied.
   Checks: `packages/yuzu/host/test/archive.test.ts`, `packages/yuzu/files`, `desktop/test/files.test.tsx`,
   `apps/yuzuos/test/computer.test.ts` (UDisks2 and `gio` are stand-ins there, not the real ones).
 - [+] K11.8 Launchpad on the registry, with a saved arrangement and removal: icons shake after one is held

@@ -25387,6 +25387,14 @@
       "doc": "Browses an application-owned tree. File mutations and window commands stay with the host.",
       "props": [
         {
+          "name": "note",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Stands after the count of entries, such as the space that is left."
+        },
+        {
           "name": "pathBar",
           "type": {
             "kind": "boolean"
@@ -25571,6 +25579,28 @@
           "optional": true
         },
         {
+          "name": "groupBy",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "kind",
+              "modified",
+              "size",
+              "tags"
+            ]
+          },
+          "optional": true,
+          "doc": "Gathers entries under headings, as icons and in the list."
+        },
+        {
+          "name": "iconSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The side of an icon in the view of icons."
+        },
+        {
           "name": "endings",
           "type": {
             "kind": "boolean"
@@ -25588,6 +25618,39 @@
         }
       ],
       "events": [
+        {
+          "name": "onGroupByChange",
+          "payload": [
+            {
+              "name": "key",
+              "type": {
+                "kind": "enum",
+                "values": [
+                  "kind",
+                  "modified",
+                  "size",
+                  "tags"
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "With these the person gathers entries and makes icons larger."
+        },
+        {
+          "name": "onIconSizeChange",
+          "payload": [
+            {
+              "name": "size",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
         {
           "name": "onSearchChange",
           "payload": [
@@ -25822,6 +25885,20 @@
             }
           ],
           "optional": true
+        },
+        {
+          "name": "onMenuChange",
+          "payload": [
+            {
+              "name": "open",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "The menu of an entry or of the folder has the keys, or has gone."
         }
       ],
       "slots": [
@@ -26311,6 +26388,28 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "groupBy",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "kind",
+              "modified",
+              "size",
+              "tags"
+            ]
+          },
+          "optional": true,
+          "doc": "Gathers entries under headings, as icons and in the list."
+        },
+        {
+          "name": "iconSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The side of an icon in the view of icons."
         },
         {
           "name": "endings",
@@ -27961,6 +28060,39 @@
           "optional": true
         },
         {
+          "name": "onGroupByChange",
+          "payload": [
+            {
+              "name": "key",
+              "type": {
+                "kind": "enum",
+                "values": [
+                  "kind",
+                  "modified",
+                  "size",
+                  "tags"
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "With these the person gathers entries and makes icons larger."
+        },
+        {
+          "name": "onIconSizeChange",
+          "payload": [
+            {
+              "name": "size",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
           "name": "onLocationChange",
           "payload": [
             {
@@ -28070,7 +28202,13 @@
           "optional": true
         }
       ],
-      "slots": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true,
+          "doc": "Stands after everything, such as a slider."
+        }
+      ],
       "methods": [],
       "typescriptOnly": [],
       "available": true
@@ -28737,6 +28875,23 @@
           "optional": true
         },
         {
+          "name": "groupBy",
+          "type": {
+            "kind": "ref",
+            "name": "FileGroupKey"
+          },
+          "optional": true,
+          "doc": "Gathers entries under headings, as icons and in the list."
+        },
+        {
+          "name": "iconSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "The side of an icon in the view of icons."
+        },
+        {
           "name": "endings",
           "type": {
             "kind": "boolean"
@@ -28956,6 +29111,20 @@
             }
           ],
           "optional": true
+        },
+        {
+          "name": "onMenuChange",
+          "payload": [
+            {
+              "name": "open",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "The menu of an entry or of the folder has the keys, or has gone."
         }
       ],
       "slots": [
@@ -85297,6 +85466,15 @@
             }
           ]
         }
+      ]
+    },
+    "FileGroupKey": {
+      "kind": "enum",
+      "values": [
+        "kind",
+        "modified",
+        "size",
+        "tags"
       ]
     },
     "FileItem": {

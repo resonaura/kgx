@@ -91,6 +91,10 @@ export interface FileSystemAdapter {
   openers?(entry: FileEntry): Promise<readonly FileOpener[]>;
   /** From now on all files of this kind open with that program. */
   setOpener?(entry: FileEntry, opener: string): Promise<void>;
+  /** The folder inside of an entry that is shown as one thing, such as a program. */
+  contentsOf?(item: Pick<FileItem, 'id' | 'kind'>): string | undefined;
+  /** How many bytes are left on the volume of a folder; null where that says nothing. */
+  space?(directoryId: string): Promise<number | null>;
   /** Notify the view when another client changes the volume. */
   subscribe?(invalidate: () => void): () => void;
 }

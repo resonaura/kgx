@@ -3,7 +3,7 @@ import * as React from 'react';
 import { Window } from '../window.js';
 import { useSkin } from '../../../design/skin.js';
 import { windowContract } from '@kgx/contracts';
-import { corners, px, transparentColor, type UiStyleSpec } from '@kgx/ir';
+import { corners, insets, px, transparentColor, type UiStyleSpec } from '@kgx/ir';
 import type { HostBounds, HostKeyEvent } from '@kgx/host';
 import { Box, Text, Row } from '../../elements.js';
 import { SidebarLayout } from '../sidebar-layout.js';
@@ -19,6 +19,8 @@ import {
   type FileViewMode,
   fileCount,
 } from './model.js';
+import { groupLabels, ICON_SIZES, type FileGroupKey } from './groups.js';
+import { Slider } from '../../form/slider.js';
 import { FileToolbar, fileSortMenu } from './toolbar.js';
 import type { FileSidebarSection } from './sidebar.js';
 import { FileView } from './view.js';
@@ -53,7 +55,15 @@ export interface FileBrowserProps extends Pick<
   | 'onDragChange'
   | 'foldersFirst'
   | 'endings'
+  | 'groupBy'
+  | 'iconSize'
+  | 'onMenuChange'
 > {
+  /** With these the person gathers entries and makes icons larger. */
+  readonly onGroupByChange?: (key: FileGroupKey | undefined) => void;
+  readonly onIconSizeChange?: (size: number) => void;
+  /** Stands after the count of entries, such as the space that is left. */
+  readonly note?: string;
   /** The way to what is chosen, below the list. */
   readonly pathBar?: boolean;
   readonly root: FileItem;
@@ -81,6 +91,19 @@ export interface FileBrowserProps extends Pick<
   readonly sidebarWidth?: number;
   readonly style?: UiStyleSpec;
 }
+
+const groupMenu = (
+  current: FileGroupKey | undefined,
+  change: (key: FileGroupKey | undefined) => void,
+): MenuEntry[] => [
+  { label: 'None', checked: current === undefined, onSelect: () => change(undefined) },
+  'separator',
+  ...(['kind', 'modified', 'size', 'tags'] as const).map((key) => ({
+    label: groupLabels[key],
+    checked: current === key,
+    onSelect: () => change(key),
+  })),
+];
 
 /** Browses an application-owned tree. File mutations and window commands stay with the host. */
 export function FileBrowser(props: FileBrowserProps) {
@@ -194,6 +217,9 @@ export function FileBrowser(props: FileBrowserProps) {
     ...(menu?.(item, current) ?? []),
     ...(item || menu ? ['separator' as const] : []),
     { label: 'Sort By', submenu: fileSortMenu(sort, setSort) },
+    ...(props.onGroupByChange && (mode === 'icons' || mode === 'list')
+      ? [{ label: 'Group By', submenu: groupMenu(props.groupBy, props.onGroupByChange) }]
+      : []),
   ];
   const choose = (id: string | null) => {
     select(id);
@@ -261,6 +287,9 @@ export function FileBrowser(props: FileBrowserProps) {
       dropAt={dropAt}
       foldersFirst={props.foldersFirst}
       endings={props.endings}
+      groupBy={props.groupBy}
+      iconSize={props.iconSize}
+      onMenuChange={props.onMenuChange}
       onOpen={open}
       menu={actions}
       preview={preview}
@@ -393,8 +422,24 @@ export function FileBrowser(props: FileBrowserProps) {
         <FilePathBar
           items={[...parents, ...branch]}
           onOpen={open}
-          status={fileCount(items, props.selected ?? (selected ? [selected.id] : []))}
-        />
+          status={[
+            fileCount(items, props.selected ?? (selected ? [selected.id] : [])),
+            ...(props.note === undefined ? [] : [props.note]),
+          ].join(', ')}
+        >
+          {mode === 'icons' && props.onIconSizeChange && (
+            <Slider
+              aria-label="Icon size"
+              size="sm"
+              min={ICON_SIZES.least}
+              max={ICON_SIZES.most}
+              step={4}
+              value={props.iconSize ?? ICON_SIZES.usual}
+              onChange={props.onIconSizeChange}
+              style={{ layout: { width: px(84), flexShrink: 0, margin: insets(0, 0, 0, 8) } }}
+            />
+          )}
+        </FilePathBar>
       )}
     </SidebarLayout>
   );

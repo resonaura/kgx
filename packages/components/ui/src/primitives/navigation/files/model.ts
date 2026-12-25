@@ -4,6 +4,7 @@ import type * as React from 'react';
 import { colorToken, type ColorValue } from '@kgx/ir';
 import type { IconifyIconData, SemanticIconName } from '../../icons/types.js';
 import type { MenuEntry } from '../../kit/menu.js';
+import type { FileGroupKey } from './groups.js';
 
 // Resolve at paint time so theme changes never touch filesystem data.
 export const fileTagColors: Readonly<Record<string, ColorValue>> = {
@@ -96,6 +97,10 @@ export interface FileViewProps {
   /** A place outside of the view under this point of the window. */
   readonly dropAt?: (x: number, y: number) => string | null;
   readonly foldersFirst?: boolean;
+  /** Gathers entries under headings, as icons and in the list. */
+  readonly groupBy?: FileGroupKey;
+  /** The side of an icon in the view of icons. */
+  readonly iconSize?: number;
   /** Endings of names are left out where this is `false`. */
   readonly endings?: boolean;
   readonly onExpand?: (item: FileItem) => void;
@@ -104,6 +109,8 @@ export interface FileViewProps {
   readonly sort?: FileSort;
   readonly onSortChange?: (sort: FileSort) => void;
   readonly menu?: (item: FileItem | null) => readonly MenuEntry[];
+  /** The menu of an entry or of the folder has the keys, or has gone. */
+  readonly onMenuChange?: (open: boolean) => void;
   readonly preview?: (item: FileItem) => React.ReactNode;
   readonly empty?: React.ReactNode;
 }

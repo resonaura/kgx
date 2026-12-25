@@ -131,6 +131,29 @@ describe('the files of the page', () => {
     await expect(run(open().files, drop)).rejects.toMatchObject({ code: 'readOnly' });
   });
 
+  it('looks into a program, and says how much space is left', async () => {
+    const { files, fs } = open({
+      look: async (path) => (path.endsWith('Tea.app') ? { name: 'Tea', elsewhere: true } : null),
+      run: vi.fn(),
+      install: vi.fn(),
+      remove: vi.fn(),
+      folderOf: (id) => (id === 'org.example.tea' ? '/usr/Tea.app' : undefined),
+    });
+    const id = `${HOME}/Downloads/Tea.app`;
+    await fs.makeFolder(`${id}/Contents`);
+    const { entries } = await files.list(`${HOME}/Downloads`, { signal });
+    const tea = entries.find((one) => one.id === id);
+    expect(tea).toMatchObject({ type: 'file', info: { System: 'Made for another system' } });
+    expect(tea && files.contentsOf?.(tea)).toBe(id);
+    expect(await names(files, id)).toEqual(['Contents']);
+    const kind = 'Application';
+    expect(files.contentsOf?.({ id: 'app/org.example.tea', kind })).toBe('/usr/Tea.app');
+    expect(files.contentsOf?.({ id: '/x/Tea.AppImage', kind })).toBeUndefined();
+    expect(files.contentsOf?.({ id })).toBeUndefined();
+    // A page does not always know.
+    expect(await files.space?.('Trash')).toBeNull();
+  });
+
   it('packs files, takes archives apart, and opens one by doing so', async () => {
     const { files } = open();
     const folder = `${HOME}/Documents`;

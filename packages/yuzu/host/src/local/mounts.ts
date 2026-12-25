@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { readFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, readFile, statfs } from 'node:fs/promises';
 import { unlessMissing } from './errors.js';
 
 export interface Mount {
@@ -40,4 +41,16 @@ const INNER =
 export async function readMounts(file = '/proc/self/mountinfo'): Promise<readonly Mount[]> {
   const text = (await unlessMissing(readFile(file, 'utf8'))) ?? '';
   return parseMounts(text).filter(({ path, type }) => path !== '/' && !INNER.test(type));
+}
+
+export const mayWrite = (folder: string): Promise<boolean> =>
+  access(folder, constants.W_OK).then(
+    () => true,
+    () => false,
+  );
+
+/** How many bytes a person can still write there; the last ones are kept for the system. */
+export async function spaceLeft(path: string): Promise<number> {
+  const { bavail, bsize } = await statfs(path);
+  return bavail * bsize;
 }

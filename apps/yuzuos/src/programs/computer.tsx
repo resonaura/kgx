@@ -9,9 +9,10 @@ import { createAppIcons } from '@kgx/icons/node';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import { AppIcon } from '@kgx/shell';
 import type { FileEntry, FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
+import { Barred } from './barred.js';
 import { APPLICATIONS, openFiles, placesOf, remembered } from '@kgx/yuzu-files';
 import type { FsService, RegistryService } from '@kgx/yuzu-host';
-import { appInfoOf, type Program } from '@kgx/yuzu-registry';
+import { appInfoOf, type Origin, type Program } from '@kgx/yuzu-registry';
 import { dataFolders, TakenError, type Env, type Registry } from '@kgx/yuzu-registry/node';
 import { cacheFolder, stateFile } from '../apps/folders.js';
 import { openAssociations } from '../apps/mime.js';
@@ -51,6 +52,43 @@ export interface OpenComputer extends Computer {
   readonly close: () => Promise<void>;
 }
 
+const SOURCES: Readonly<Record<Origin, string>> = {
+  system: 'A part of the system',
+  bundle: 'A program of your own',
+  image: 'An AppImage of your own',
+  flatpak: 'Flatpak',
+  package: 'A package of the system',
+  entry: 'An entry of your own',
+};
+
+const listed = (registry: Registry): readonly Program[] => {
+  const { programs, strangers } = registry.state();
+  return [...programs, ...strangers];
+};
+
+const infoOf = ({ version, origin, path, elsewhere }: Program): Record<string, string> => ({
+  ...(version === undefined ? {} : { Version: version }),
+  Source: SOURCES[origin],
+  Path: path,
+  ...(elsewhere === true ? { System: 'Made for another system' } : {}),
+});
+
+/** Where the parts of a program are. A package has them all over the disk. */
+export function partsOf({
+  path,
+  origin,
+  flatpak,
+  manifest,
+  elsewhere,
+}: Program): string | undefined {
+  if (manifest || elsewhere === true) return path;
+  if (origin !== 'flatpak' || flatpak === undefined) return undefined;
+  const root = path.split('/exports/share/')[0];
+  return root === undefined || root === path
+    ? undefined
+    : `${root}/app/${flatpak}/current/active/files`;
+}
+
 /** The list of programs as a folder. */
 function folderOf(
   registry: Registry,
@@ -64,7 +102,7 @@ function folderOf(
     kind: 'Application',
     modified: program.modified,
     ...(program.size === undefined ? {} : { size: program.size }),
-    ...(program.version === undefined ? {} : { info: { Version: program.version } }),
+    info: infoOf(program),
     icon: (size: number) => icon(program, size),
     readOnly: !program.removable,
   });
@@ -73,9 +111,8 @@ function folderOf(
     subscribe: registry.subscribe,
     list: async (id, { query = '' }) => ({
       path: [{ type: 'directory', id, name: 'Applications', parentId: null, readOnly: true }],
-      entries: registry
-        .state()
-        .programs.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()))
+      entries: listed(registry)
+        .filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()))
         .map(entryOf),
     }),
   };
@@ -106,7 +143,8 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
       settings.state,
     );
     const icon = pictures.get(entry.id, entry.icon, iconLook(wishes));
-    return <AppIcon icon={icon} name={entry.name} size={size} />;
+    const shown = <AppIcon icon={icon} name={entry.name} size={size} />;
+    return entry.elsewhere === true ? <Barred size={size}>{shown}</Barred> : shown;
   }
 
   const icon = (entry: Program, size: number): React.ReactNode => (
@@ -145,8 +183,14 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
       installer: {
         look: async (path) => {
           // A folder may be called like a bundle and be none.
-          const program = await registry.at(path).catch(() => null);
-          return program && { name: program.name, icon: (size: number) => icon(program, size) };
+          const program = await registry.look(path).catch(() => null);
+          return (
+            program && {
+              name: program.name,
+              icon: (size: number) => icon(program, size),
+              ...(program.elsewhere === true ? { elsewhere: true } : {}),
+            }
+          );
         },
         run: (path) => shell.open(path),
         install: async (path, replace) => {
@@ -158,7 +202,15 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
             throw error;
           }
         },
-        remove: (id) => shell.remove(id),
+        folderOf: (id) => {
+          const program = listed(registry).find((one) => one.id === id);
+          return program && partsOf(program);
+        },
+        // The shell knows nothing of those that cannot start.
+        remove: (id) =>
+          registry.state().strangers.some((one) => one.id === id)
+            ? registry.remove(id)
+            : shell.remove(id),
       },
       opening: remembered(
         openAssociations({
@@ -173,7 +225,9 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
       volumes,
       wishes: own.wishes,
       launch: (id) => {
-        shell.open(id).catch((error: unknown) => report(String(error)));
+        // One for another system is asked for by its path, and the shell says why it does not start.
+        const stranger = registry.state().strangers.find((one) => one.id === id);
+        shell.open(stranger?.path ?? id).catch((error: unknown) => report(String(error)));
       },
     }),
   };

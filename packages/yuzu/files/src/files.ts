@@ -29,6 +29,9 @@ const PROGRAM = 'app/';
 const NOT_A_FILE = 'This is a program and not a file.';
 /** What may be a program among the files. */
 const BUNDLE = /\.(app|appimage)$/i;
+/** Such a program is a folder. */
+const FOLDER = /^\/.*\.app$/i;
+const FOREIGN = { System: 'Made for another system' } as const;
 const MOST_RECENT = 100;
 /** A search ends with so many, or after so many folders. */
 const MOST_FOUND = 500;
@@ -74,9 +77,13 @@ export interface Programs {
   /** Installs a copy. False when it is there already and is not to be replaced. */
   readonly install: (path: string, replace: boolean) => Promise<boolean>;
   readonly remove: (id: string) => Promise<void>;
+  /** The folder with the parts of an installed program. */
+  readonly folderOf?: (id: string) => string | undefined;
 }
 export interface ProgramLook {
   readonly name: string;
+  /** It is made for another system. */
+  readonly elsewhere?: boolean;
   readonly icon?: FileEntry['icon'];
 }
 
@@ -126,13 +133,14 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
   const mounted = (path: string): Volume | undefined =>
     volumes?.state().find((volume) => volume.path === path);
 
-  const entry = async (from: FsEntry): Promise<FileEntry> => {
+  /** As it is on the disk: `whole` for a program that is shown as one thing. */
+  const entry = async (from: FsEntry, whole = true): Promise<FileEntry> => {
     const { path, name, kind, tags, size, created, modified, protected: readOnly } = from;
     const shared = { id: path, name, tags, created, modified, readOnly };
     if (path === '/')
       return { ...shared, name: 'YuzuOS', icon: 'hard-drive', parentId: null, type: 'directory' };
     const parentId = folderOf(path);
-    const program = BUNDLE.test(name) ? await installer?.look(path) : undefined;
+    const program = whole && BUNDLE.test(name) ? await installer?.look(path) : undefined;
     if (program) {
       const { icon } = program;
       return {
@@ -145,6 +153,7 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
         can: ['move', 'copy', 'duplicate', 'compress', 'trash', 'delete', 'setTags', 'undo'],
         ...(size === undefined || kind === 'folder' ? {} : { size }),
         ...(icon === undefined ? {} : { icon }),
+        ...(program.elsewhere === true ? { info: FOREIGN } : {}),
       };
     }
     if (kind === 'folder') {
@@ -162,7 +171,7 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
   const at = async (path: string): Promise<FileEntry> => {
     const found = await fs.stat(path);
     if (!found) throw new FileSystemError('notFound', 'This item is not there any more.');
-    return entry(found);
+    return entry(found, false);
   };
   const way = async (path: string): Promise<readonly DirectoryEntry[]> => {
     const names = path.split('/').filter(Boolean);
@@ -313,6 +322,12 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
     trashId: TRASH,
     operations: OPERATIONS,
     tags: TAGS,
+    contentsOf: ({ id, kind }) => {
+      if (kind !== 'Application') return undefined;
+      if (id.startsWith(PROGRAM)) return installer?.folderOf?.(id.slice(PROGRAM.length));
+      return FOLDER.test(id) ? id : undefined;
+    },
+    space: async (id) => told(fs.space(id.startsWith('/') ? id : fs.places.home)),
     tagOf: (id) => (id.startsWith(TAG) ? id.slice(TAG.length) : undefined),
     list: async (folder, listing) => {
       const { signal } = listing;
@@ -366,7 +381,7 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
         return { path, entries };
       }
       const shown = (await told(fs.list(folder))).filter(({ name }) => !hides(name));
-      const entries = await told(Promise.all(shown.map(entry)));
+      const entries = await told(Promise.all(shown.map((item) => entry(item))));
       signal.throwIfAborted();
       return { path, entries };
     },

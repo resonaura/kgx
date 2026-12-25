@@ -5,6 +5,7 @@ import { ContextMenu } from '../../kit/context-menu.js';
 import { nowMs, useControllable } from '../../kit/controllable.js';
 import { Stack } from '../../elements.js';
 import { fill, useFileSelection, type Held, type View } from './entry.js';
+import { gridOf, groupFiles, lineAway } from './groups.js';
 import { filePath, sortFiles, type FileItem, type FileSort, type FileViewProps } from './model.js';
 import { FileTable } from './table.js';
 import { Columns, Gallery, Grid } from './views.js';
@@ -36,10 +37,13 @@ export function FileView(props: FileViewProps) {
   const [bounds, measure] = React.useState({ width: 580, height: 360 });
   const rtl = useRtl();
   const { foldersFirst } = props;
-  const items = React.useMemo(
-    () => sortFiles(props.items, sort, foldersFirst),
-    [props.items, sort, foldersFirst],
+  const gathers = props.mode === 'icons' || props.mode === 'list';
+  const groupBy = gathers ? props.groupBy : undefined;
+  const groups = React.useMemo(
+    () => groupFiles(sortFiles(props.items, sort, foldersFirst), groupBy),
+    [props.items, sort, foldersFirst, groupBy],
   );
+  const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
   const keyboardTarget = React.useRef<string | null>(null);
   const order = React.useRef<readonly string[]>([]);
   const held = React.useRef<Held | null>(null);
@@ -84,16 +88,8 @@ export function FileView(props: FileViewProps) {
       const parent = filePath(items, selectionId).at(-2);
       const siblings = parent?.children ? sortFiles(parent.children, sort, foldersFirst) : items;
       const index = siblings.findIndex((entry) => entry.id === selectionId);
-      const columns =
-        props.mode === 'icons' ? Math.max(1, Math.floor((bounds.width - 10) / 114)) : 1;
-      const delta =
-        event.key === 'ArrowUp'
-          ? -columns
-          : event.key === 'ArrowDown'
-            ? columns
-            : key === 'ArrowLeft'
-              ? -1
-              : 1;
+      const line = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : undefined;
+      const columns = props.mode === 'icons' ? gridOf(bounds.width, props.iconSize).count : 1;
       if (key === 'ArrowLeft' && parent && props.mode === 'columns') {
         moveFocus(parent.id);
         return;
@@ -110,7 +106,9 @@ export function FileView(props: FileViewProps) {
             ? siblings.length - 1
             : index < 0
               ? 0
-              : index + delta;
+              : line === undefined || siblings !== items
+                ? index + (line ?? (key === 'ArrowLeft' ? -1 : 1))
+                : lineAway(groups, columns, index, line);
       const entry = siblings[Math.max(0, Math.min(siblings.length - 1, next))];
       if (entry) moveFocus(entry.id, event.shiftKey ? siblings : undefined);
       return;
@@ -152,6 +150,7 @@ export function FileView(props: FileViewProps) {
     ...bounds,
     sort,
     items,
+    groups,
     onSortChange: setSort,
     selection: selectionId,
     selected,
@@ -194,6 +193,7 @@ export function FileView(props: FileViewProps) {
       aria-label={target ? target.name + ' actions' : 'Folder actions'}
       items={props.menu(target)}
       onOpenChange={(open) => {
+        props.onMenuChange?.(open);
         if (!open) return;
         const item = pressed.current;
         pressed.current = null;

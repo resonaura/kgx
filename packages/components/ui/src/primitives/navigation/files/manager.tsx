@@ -16,7 +16,7 @@ import {
   type FileCommands,
 } from './commands.js';
 import { ConflictDialog, DeleteDialog, InfoDialog } from './dialogs.js';
-import { useChosen, useOpeners, useWork } from './work.js';
+import { useChosen, useOpeners, useSpace, useWork } from './work.js';
 import { fileKey } from './keys.js';
 import type { FileEntry, FileOperation, FileSystemAdapter } from './filesystem.js';
 
@@ -26,6 +26,7 @@ export interface FileManagerHandle {
   /** Opens what is chosen. */
   readonly open: () => void;
   readonly chooseAll: () => void;
+  readonly chosen: () => readonly FileEntry[];
   /** Takes the keys, as after a dialog. */
   readonly focus: () => void;
 }
@@ -55,6 +56,10 @@ export interface FileManagerProps extends Pick<
   | 'foldersFirst'
   | 'endings'
   | 'pathBar'
+  | 'groupBy'
+  | 'onGroupByChange'
+  | 'iconSize'
+  | 'onIconSizeChange'
 > {
   readonly fileSystem: FileSystemAdapter;
   /** For menus that are drawn outside of the manager. */
@@ -93,6 +98,7 @@ export function FileManager({
   const [query, search] = React.useState('');
   const { index, path, directory, current, loading, reading, refresh, error, expand } =
     useDirectory(source, location, query);
+  const note = useSpace(source, location, directory.children?.length, onError);
   const [editor, edit] = React.useState<Editor>();
   const [renaming, setRenaming] = React.useState<string | null>(null);
   const [unnamed, setUnnamed] = React.useState(false);
@@ -279,8 +285,10 @@ export function FileManager({
     if (typeof node !== 'object' || node === null) return;
     if ('focus' in node && typeof node.focus === 'function') node.focus();
   };
-  // A field or a dialog that goes away would leave the keys to nobody.
-  const asks = renaming !== null || deleting !== null || info !== null || work.conflict !== null;
+  const [listed, setListed] = React.useState(false);
+  // A field, a menu or a dialog that goes away would leave the keys to nobody.
+  const asks =
+    listed || renaming !== null || deleting !== null || info !== null || work.conflict !== null;
   const asked = React.useRef(false);
   React.useEffect(() => {
     if (asked.current && !asks) focus();
@@ -294,6 +302,7 @@ export function FileManager({
       if (lead?.type === 'directory') navigate(lead.id);
       else if (lead) open({ ...lead, ancestors: undefined });
     },
+    chosen: () => entries,
     chooseAll: () => choose((directory.children ?? []).map(({ id }) => id)),
   }));
   const key = (event: HostKeyEvent): boolean => {
@@ -313,6 +322,7 @@ export function FileManager({
     <>
       <FileBrowser
         {...props}
+        note={note}
         root={directory}
         directoryPath={path}
         location={location}
@@ -328,6 +338,7 @@ export function FileManager({
           dismiss();
         }}
         groundRef={ground}
+        onMenuChange={setListed}
         renaming={renaming}
         unnamed={unnamed}
         onRename={(item, name) => {

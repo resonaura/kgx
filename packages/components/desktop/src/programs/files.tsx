@@ -23,6 +23,7 @@ import {
   FilesSession,
   type FilesDialog,
   type FilesFront,
+  type FilesWishes,
   type TabAct,
 } from './explorer/session.js';
 import type { ProgramWindow } from './host.js';
@@ -68,7 +69,7 @@ export const BARE: UiStyleSpec = {
 /** The places at the side as the person wants them, with the disks and the tags there are. */
 function sectionsOf(
   places: readonly FileSidebarSection[],
-  without: readonly string[],
+  { without, own }: Pick<FilesWishes, 'without' | 'own'>,
   volumes: readonly Volume[],
   tags: readonly FileTag[],
   eject: (volume: Volume) => void,
@@ -87,12 +88,17 @@ function sectionsOf(
         }
       : {}),
   }));
+  const fixed = new Set(places.flatMap(({ items }) => items.map(({ id }) => id)));
+  const kept = own
+    .filter((id) => !fixed.has(id))
+    .map((id) => ({ id, label: id.split('/').at(-1) || id, icon: 'folder' as const }));
   const shown = places.map((section, index) => ({
     ...section,
     items: [
       ...section.items.filter(({ id }) => id === '/' && !without.includes(id)),
       ...(index === places.length - 1 ? disks : []),
       ...section.items.filter(({ id }) => id !== '/' && !without.includes(id)),
+      ...(index === 0 ? kept : []),
     ],
   }));
   return [
@@ -118,6 +124,12 @@ interface FilesTab {
   readonly location: string;
 }
 
+/** Where an entry is on the disk; a program from the list is where its parts are. */
+const pathOf = (
+  disk: FileSystemAdapter,
+  item: Pick<FileItem, 'id' | 'kind'>,
+): string | undefined => (item.id.startsWith('/') ? item.id : disk.contentsOf?.(item));
+
 /** What a tab is called: the word at the side, or the last part of its path. */
 function titleOf(
   location: string,
@@ -138,6 +150,7 @@ export function FilesApp({
   volumes,
   session: shared,
   onTerminal,
+  onCopy,
 }: {
   readonly window: ProgramWindow;
   readonly disk: FileSystemAdapter;
@@ -151,6 +164,8 @@ export function FilesApp({
   readonly session?: FilesSession;
   /** Opens a shell in a folder. Left out where there is no terminal. */
   readonly onTerminal?: (folder: string) => void;
+  /** Puts a text on the clipboard. Left out where there is none. */
+  readonly onCopy?: (text: string) => void;
 }): React.ReactElement {
   useBackdrop(window, SIDEBAR);
   const [own] = React.useState(() => shared ?? new FilesSession());
@@ -248,16 +263,41 @@ export function FilesApp({
     else if (volume) attempt(volumes.mount(volume.id).then((path) => go(path)));
   };
   const tags = wishes.tags && disk.tagOf ? (disk.tags ?? []) : [];
-  const sections = sectionsOf(places, wishes.without, disks, tags, eject);
+  const sections = sectionsOf(places, wishes, disks, tags, eject);
+  const copyPaths = (): void => {
+    const chosen = managers.current.get(active)?.chosen() ?? [];
+    const paths = chosen.flatMap((entry) => pathOf(disk, entry) ?? []);
+    if (paths.length > 0) onCopy?.(paths.join('\n'));
+  };
   const menu = (item: FileItem | null): readonly MenuEntry[] => {
     const terminal = (folder: string): MenuEntry[] =>
       onTerminal && folder.startsWith('/')
         ? [{ label: 'Open in Terminal', onSelect: () => onTerminal(folder) }]
         : [];
-    if (item)
-      return item.children === undefined
-        ? []
-        : [{ label: 'Open in New Tab', onSelect: () => add(item.id) }, ...terminal(item.id)];
+    if (item) {
+      const inside = disk.contentsOf?.(item);
+      const path = pathOf(disk, item);
+      const own = wishes.own.includes(item.id);
+      return [
+        ...(item.children === undefined
+          ? []
+          : [{ label: 'Open in New Tab', onSelect: () => add(item.id) }, ...terminal(item.id)]),
+        ...(inside === undefined
+          ? []
+          : [{ label: 'Show Package Contents', onSelect: () => go(inside) }]),
+        ...(onCopy && path !== undefined
+          ? [{ label: 'Copy Path', shortcut: '⌥⌘C', onSelect: copyPaths }]
+          : []),
+        ...(item.children !== undefined && item.id.startsWith('/')
+          ? [
+              {
+                label: own ? 'Remove from Sidebar' : 'Add to Sidebar',
+                onSelect: () => session.keep(item.id, !own),
+              },
+            ]
+          : []),
+      ];
+    }
     return [
       'separator',
       ...terminal(location),
@@ -318,6 +358,9 @@ export function FilesApp({
         if (!event.metaKey && !event.ctrlKey) return;
         const key = event.key.toLowerCase();
         if (key === ',') show('settings');
+        else if ((key === '=' || key === '+') && wishes.mode === 'icons') session.scale(1);
+        else if (key === '-' && wishes.mode === 'icons') session.scale(-1);
+        else if ((key === 'c' || key === 'ç') && event.altKey) copyPaths();
         else if (key === 'k' && volumes) show('connect');
         else if (key === 't') tab('new');
         // The last tab goes with its window, which is for the shell to close.
@@ -355,6 +398,10 @@ export function FilesApp({
             onModeChange={(mode) => session.change({ mode })}
             {...(wishes.sort ? { sort: wishes.sort } : {})}
             onSortChange={(sort) => session.change({ sort })}
+            groupBy={wishes.groupBy}
+            onGroupByChange={(groupBy) => session.change({ groupBy })}
+            iconSize={wishes.iconSize}
+            onIconSizeChange={(iconSize) => session.change({ iconSize })}
             endings={wishes.endings}
             foldersFirst={wishes.foldersFirst}
             pathBar={wishes.pathBar}

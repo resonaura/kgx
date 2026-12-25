@@ -36,7 +36,11 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function mount(session: FilesSession, volumes?: VolumesPort): Promise<void> {
+async function mount(
+  session: FilesSession,
+  volumes?: VolumesPort,
+  more: Partial<React.ComponentProps<typeof FilesApp>> = {},
+): Promise<void> {
   const parent = document.createElement('div');
   document.body.append(parent);
   const root = createRoot(parent);
@@ -51,6 +55,7 @@ async function mount(session: FilesSession, volumes?: VolumesPort): Promise<void
           first="root"
           session={session}
           {...(volumes ? { volumes } : {})}
+          {...more}
         />
       </KgxUiProvider>,
     ),
@@ -207,4 +212,36 @@ it('asks for the password of a locked disk, and whether to trust a server', asyn
   expect(document.body.textContent).toContain('ab:cd');
   await click(button('Connect Anyway'));
   expect(connect).toHaveBeenLastCalledWith('smb://', undefined, true);
+});
+
+it('copies the way to what is chosen and not the files, and keeps a folder at the side', async () => {
+  const session = new FilesSession();
+  const onCopy = vi.fn();
+  const files = createMemoryFileSystem({
+    id: '/',
+    name: 'Home',
+    children: [
+      { id: '/a.txt', name: 'a.txt', size: 1, kind: 'Text' },
+      { id: '/Tea', name: 'Tea', children: [] },
+    ],
+  });
+  await mount(session, undefined, {
+    disk: { ...files, space: async () => 34e9 },
+    onCopy,
+    first: '/',
+  });
+  expect(document.querySelector('[role="status"]')?.textContent).toBe('2 items, 34 GB available');
+  await click(labelled('a.txt'));
+  await press('ç', { metaKey: true, altKey: true });
+  expect(onCopy).toHaveBeenCalledWith('/a.txt');
+  await press('=', { metaKey: true });
+  expect(session.wishes.state().iconSize).toBe(76);
+  await act(async () => session.change({ groupBy: 'kind' }));
+  expect(document.body.textContent).toContain('Folders');
+  await act(async () => session.keep('/Tea', true));
+  expect(session.wishes.state().own).toEqual(['/Tea']);
+  await click(button('Tea'));
+  expect(labelled('a.txt')).toBeNull();
+  await act(async () => session.keep('/Tea', false));
+  expect(session.wishes.state().own).toEqual([]);
 });

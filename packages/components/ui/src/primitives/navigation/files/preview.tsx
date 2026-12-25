@@ -296,8 +296,11 @@ export function FilePathBar({
   items,
   onOpen,
   status,
+  children,
 }: {
   readonly items: readonly FileItem[];
+  /** Stands after everything, such as a slider. */
+  readonly children?: React.ReactNode;
   readonly onOpen?: (item: FileItem) => void;
   /** Stands at the end: how many entries there are. */
   readonly status?: string;
@@ -364,6 +367,7 @@ export function FilePathBar({
           {status}
         </Text>
       )}
+      {children}
     </Row>
   );
 }
