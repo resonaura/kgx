@@ -13,6 +13,7 @@ import { createRoot, flushSync, type Root } from "./reconciler.js"
 import type {
   DebugFrameOverlayMode,
   NativeRenderer,
+  RenderQuality,
   WindowKeyEventHandlers,
 } from "../types/host.js"
 import type { LiveAutomationRenderer } from "@kgx/native/automation"
@@ -364,6 +365,8 @@ export interface RenderOptions extends WindowOptions, WindowKeyEventHandlers {
   fonts?: readonly (Uint8Array | ArrayBuffer)[]
   /** KGX scene overlay. Does not go through React or layout. */
   debugFrameOverlay?: DebugFrameOverlayMode
+  /** The level of effects. Without it the window finds the level its machine keeps up with. */
+  renderQuality?: RenderQuality
 }
 
 export function resetRender(): void {
@@ -389,6 +392,7 @@ export function render(node: ReactNode, options: RenderOptions = {}): Root {
     renderer: injected,
     fonts,
     debugFrameOverlay,
+    renderQuality,
     ...windowOptions
   } = options
   const slot = renderSlot()
@@ -437,6 +441,9 @@ export function render(node: ReactNode, options: RenderOptions = {}): Root {
   }
   if (debugFrameOverlay) {
     host.setDebugFrameOverlay?.(debugFrameOverlay)
+  }
+  if (renderQuality) {
+    host.setRenderQuality?.(renderQuality)
   }
   if (slot.root) {
     kgxLog.info("remount: unmount previous tree")

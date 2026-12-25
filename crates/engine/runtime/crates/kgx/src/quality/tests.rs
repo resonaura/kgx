@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::*;
-use crate::{Bounds, ContentMask, ScaledPixels, Shadow, point, rgb, size};
+use crate::{Bounds, ContentMask, Empty, ScaledPixels, Shadow, TestAppContext, point, rgb, size};
 
 const MS: Duration = Duration::from_millis(1);
 
@@ -9,6 +9,7 @@ fn governor(level: RenderQuality) -> QualityGovernor {
     QualityGovernor {
         level,
         pinned: None,
+        held: None,
         on_cpu: true,
         watched: 0,
         slow: 0,
@@ -165,4 +166,23 @@ fn glass_without_a_surface_keeps_a_narrow_blur() {
     scene.quads.clear();
     scene.simplify(RenderQuality::Light);
     assert_eq!(scene.backdrops[0].blur, NARROW_SHADOW);
+}
+
+/// CI draws the pictures of tests with software drivers, as fast as its machine happens to be.
+#[crate::test]
+fn a_window_of_a_test_draws_everything_on_a_slow_cpu(cx: &mut TestAppContext) {
+    cx.test_platform.draws_on_cpu.set(true);
+    let (_, cx) = cx.add_window_view(|_, _| Empty);
+    cx.update(|window, _| {
+        assert!(window.quality.on_cpu());
+        for _ in 0..100 {
+            assert!(!window.quality.record(500 * MS));
+        }
+        assert_eq!(window.render_quality(), RenderQuality::Full);
+
+        window.set_render_quality(Some(RenderQuality::Light));
+        assert_eq!(window.render_quality(), RenderQuality::Light);
+        window.set_render_quality(None);
+        assert_eq!(window.render_quality(), RenderQuality::Full);
+    });
 }

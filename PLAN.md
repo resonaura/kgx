@@ -246,6 +246,16 @@ The owner's brief, in short. It binds every agent working on this phase:
   language; ADR 0006). `kgx_charts` is frozen (fixes only) and goes, with its bindings, once
   charts render and export through the runtime. The C ABI and theme export stay.
 
+- [~] K8.15 Machines without a GPU (owner, 2026-12-24): why windows ran at about one frame a second,
+  what a frame costs on a CPU, and levels of effects. Design and numbers:
+  `docs/architecture/software.md`.
+  - [ ] K8.15a Run it where it matters: X11 and Wayland windows drawn by `kgx_soft`, the GDI
+        presenter on Windows XP to 7, and frames of `kgx_windows` on WARP, with their times.
+  - [ ] K8.15b `kgx_windows` on a software adapter still redraws and presents the whole window with
+        shaders. Decide with the numbers of K8.15a whether `kgx_soft` takes over there.
+  - [ ] K8.15c Browsers without WebGL draw nothing. `kgx_soft` in WebAssembly with a canvas 2D
+        presenter would give them the slow path.
+
 ## Phase 9 — One app source, system APIs, packaging, every language (owner, 2026-12-11)
 
 The owner's direction: the whole KGX library and every capability from any language, with

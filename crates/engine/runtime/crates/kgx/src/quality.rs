@@ -77,8 +77,10 @@ const PATIENCE: u32 = 240;
 #[derive(Clone, Debug)]
 pub(crate) struct QualityGovernor {
     level: RenderQuality,
-    /// The level the app or `KGX_QUALITY` asked for.
+    /// The level the app asked for.
     pinned: Option<RenderQuality>,
+    /// The level that stays when the app asks for none, from `KGX_QUALITY` or for a test.
+    held: Option<RenderQuality>,
     /// Whether the CPU draws. A GPU draws after the call returns, so its frames say nothing.
     on_cpu: bool,
     watched: u32,
@@ -88,8 +90,8 @@ pub(crate) struct QualityGovernor {
 }
 
 impl QualityGovernor {
-    /// For a window of `pixels` pixels.
-    pub(crate) fn new(on_cpu: bool, pixels: u64) -> Self {
+    /// For a window of `pixels` pixels. In a test the pictures must not depend on the machine.
+    pub(crate) fn new(on_cpu: bool, pixels: u64, in_test: bool) -> Self {
         static NAMED: LazyLock<Option<RenderQuality>> = LazyLock::new(|| {
             let name = std::env::var("KGX_QUALITY").ok()?;
             let level = RenderQuality::named(&name);
@@ -98,13 +100,18 @@ impl QualityGovernor {
             }
             level
         });
-        let level = match on_cpu {
+        let held = match in_test {
+            true => Some(RenderQuality::Full),
+            false => *NAMED,
+        };
+        let level = match on_cpu && held.is_none() {
             true => affordable(pixels, pixels_per_second()),
             false => RenderQuality::Full,
         };
         Self {
             level,
-            pinned: *NAMED,
+            pinned: None,
+            held,
             on_cpu,
             watched: 0,
             slow: 0,
@@ -114,7 +121,7 @@ impl QualityGovernor {
     }
 
     pub(crate) fn level(&self) -> RenderQuality {
-        self.pinned.unwrap_or(self.level)
+        self.pinned.or(self.held).unwrap_or(self.level)
     }
 
     pub(crate) fn on_cpu(&self) -> bool {
@@ -130,7 +137,7 @@ impl QualityGovernor {
 
     /// Takes in what a frame took to draw. Says whether the level is another one now.
     pub(crate) fn record(&mut self, frame: Duration) -> bool {
-        if !self.on_cpu || self.pinned.is_some() {
+        if !self.on_cpu || self.pinned.or(self.held).is_some() {
             return false;
         }
         self.fast = if frame <= FAST { self.fast + 1 } else { 0 };

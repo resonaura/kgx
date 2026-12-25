@@ -89,6 +89,12 @@ export declare class KazumiGXRenderer {
   isWindowFullscreen(): boolean
   isWindowMaximized(): boolean
   getWindowInsets(): WindowInsets
+  /**
+   * `"auto"` | `"full"` | `"balanced"` | `"light"` | `"basic"`: how much the window spends on
+   * blur, glass, shadows and motion. `"auto"` draws everything on a GPU, and on a CPU what the
+   * machine keeps up with.
+   */
+  setRenderQuality(quality: string): void
   /** `"hidden"` | `"minimal"` | `"full"`. Paints into the scene after layout. */
   setDebugFrameOverlay(mode: string): string
   /** Hidden → minimal → full → hidden. */

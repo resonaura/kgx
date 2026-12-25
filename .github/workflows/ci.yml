@@ -245,6 +245,7 @@ jobs:
         env:
           KGX_REQUIRE_DMABUF: '1'
           KGX_REQUIRE_PROGRAMS: '1'
+          KGX_NO_GPU: '1'
       - name: Charts, C ABI, and Rust SDK crate tests
         run: |
           node scripts/cargo.ts crates/engine/packages/charts test
