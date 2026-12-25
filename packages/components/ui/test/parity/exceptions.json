@@ -5,7 +5,6 @@
   "AppLayoutMenuToggle": "Part of AppLayout, which provides the sidebar.",
   "AppLayoutMobileAside": "Part of AppLayout, which provides the sidebar.",
   "CalendarCell": "Part of Calendar, which passes the date it draws.",
-  "FileManager": "Needs a file system object. Drawn in test/controls/files.test.tsx.",
   "KgxColorPicker": "Needs a parsed colour object.",
   "KgxNodeView": "Needs a scene node object.",
   "KgxToastRegion": "Needs a toast queue object.",
