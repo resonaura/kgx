@@ -34762,6 +34762,32 @@
       "available": false
     },
     {
+      "name": "KeyStyleScope",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "How the menus inside write their keys. Without it, as this computer does.",
+      "props": [
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "KeyStyle"
+          },
+          "optional": false
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "KgxActionMenu",
       "package": "@kgx/ui",
       "aliases": [],
@@ -43059,7 +43085,7 @@
             "name": "ColorValue"
           },
           "optional": true,
-          "doc": "Placeholder text colour; DOM and React Native honour it, KGX ignores it."
+          "doc": "Placeholder text colour; the theme's own where it is left out."
         },
         {
           "name": "id",
@@ -63673,6 +63699,43 @@
       "available": true
     },
     {
+      "name": "Shortcut",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Keys beside a command. The signs are icons, since few fonts have letters for them.",
+      "props": [
+        {
+          "name": "keys",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false,
+          "doc": "As `⇧⌘N`: the signs of the keys that are held, and the key. Other text is shown as it is."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 13
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "ref",
+            "name": "ColorValue"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "Sidebar",
       "package": "@kgx/ui",
       "aliases": [],
@@ -71199,7 +71262,7 @@
             "name": "ColorValue"
           },
           "optional": true,
-          "doc": "Placeholder text colour; DOM and React Native honour it, KGX ignores it."
+          "doc": "Placeholder text colour; the theme's own where it is left out."
         }
       ],
       "events": [
@@ -71948,7 +72011,7 @@
             "name": "ColorValue"
           },
           "optional": true,
-          "doc": "Placeholder text colour; DOM and React Native honour it, KGX ignores it."
+          "doc": "Placeholder text colour; the theme's own where it is left out."
         },
         {
           "name": "caret",
@@ -86738,6 +86801,13 @@
         "win"
       ]
     },
+    "KeyStyle": {
+      "kind": "enum",
+      "values": [
+        "command",
+        "control"
+      ]
+    },
     "KgxColorSpace": {
       "kind": "enum",
       "values": [
@@ -87971,7 +88041,8 @@
           "type": {
             "kind": "string"
           },
-          "optional": true
+          "optional": true,
+          "doc": "As `⇧⌘N`. It is written the way of the keyboard at hand, see `Shortcut`."
         },
         {
           "name": "submenu",
