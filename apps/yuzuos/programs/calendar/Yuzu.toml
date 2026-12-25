@@ -14,5 +14,5 @@ single = true
 [window]
 width = 860
 height = 600
-minWidth = 560
+minWidth = 620
 minHeight = 380

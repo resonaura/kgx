@@ -2,6 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { createMemoryFileSystem } from '../../src/index.js';
 
 /** The generated description of every public component: `pnpm catalogue` writes it. */
 export interface CatalogueType {
@@ -113,6 +114,15 @@ export function minimalProps(component: CatalogueComponent): Record<string, unkn
 
 const draws = () => 'Content';
 
+const fileSystem = createMemoryFileSystem({
+  id: 'home',
+  name: 'Home',
+  children: [
+    { id: 'plans', name: 'Plans', children: [{ id: 'hall', name: 'Hall.txt', size: 3 }] },
+    { id: 'notes', name: 'Notes.txt', size: 12 },
+  ],
+});
+
 /** Props the catalogue cannot describe, because only TypeScript can pass them. */
 const TYPESCRIPT_ONLY: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   Canvas: { onDraw: draws },
@@ -129,6 +139,8 @@ const TYPESCRIPT_ONLY: Readonly<Record<string, Readonly<Record<string, unknown>>
     ],
     selectionMode: 'multiple',
   },
+  FileChooser: { fileSystem },
+  FileManager: { fileSystem },
   ForEach: { children: draws },
   GeometryReader: { children: draws },
   KeyframeAnimator: { children: draws },

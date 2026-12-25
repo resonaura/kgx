@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { constants, watch as watchFile } from 'node:fs';
+import { constants } from 'node:fs';
 import {
   access,
   chmod,
@@ -37,6 +37,7 @@ import { codeOf, told, unlessMissing } from './errors.js';
 import { mayWrite, readMounts, spaceLeft } from './mounts.js';
 import { TagBook } from './tags.js';
 import { Trash, type Thrown } from './trash.js';
+import { watchFolder } from './watch.js';
 
 export interface LocalFilesOptions {
   readonly home: string;
@@ -302,9 +303,7 @@ export class LocalFiles implements FsService {
     this.watchers.add(watcher);
     let stop = (): void => undefined;
     try {
-      const own = watchFile(at, { persistent: false }, listener);
-      own.on('error', () => own.close());
-      stop = () => own.close();
+      stop = watchFolder(at, listener);
     } catch (error) {
       // Some disks tell of no changes, and those of this host are still told.
       this.report(`${at} is not watched: ${String(error)}`);

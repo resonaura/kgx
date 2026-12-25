@@ -118,6 +118,19 @@ describe('the files of a computer', () => {
     ).toEqual([]);
   });
 
+  it('tells of a change in a file that has the name of its folder', async () => {
+    const folder = join(home, 'Desktop');
+    await writeFile(join(folder, 'Desktop'), 'before');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const heard = vi.fn();
+    const stop = files.watch(folder, heard);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    heard.mockClear();
+    await writeFile(join(folder, 'Desktop'), 'after');
+    await vi.waitFor(() => expect(heard).toHaveBeenCalled());
+    stop();
+  });
+
   it('leaves nothing half made in a folder', async () => {
     await files.write(join(home, 'a.txt'), 'one');
     await files.write(join(home, 'a.txt'), 'two');

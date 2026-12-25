@@ -27,6 +27,8 @@ import { Lists } from './view/sidebar.js';
 import { useCalendar, useLook } from './view/parts.js';
 
 const SIDEBAR = 176;
+/** What the days and the tools above them need. */
+const DAYS = 560;
 const space = <Box style={{ layout: { flexGrow: 1 } }} />;
 
 function windowKeys(session: CalendarSession, event: HostKeyEvent): boolean {
@@ -64,7 +66,12 @@ export function CalendarApp({
   const { day, picked, query, searching } = useLook(session);
   const { problem } = session.store;
   const trouble = React.useSyncExternalStore(problem.subscribe, problem.state, problem.state);
-  const { sidebar, view } = library.preferences;
+  const { view } = library.preferences;
+  // Where both have no room, the calendars come beside the days only when they are asked for.
+  const narrow = window.width < SIDEBAR + DAYS;
+  const [aside, setAside] = React.useState(false);
+  React.useEffect(() => setAside(false), [narrow]);
+  const sidebar = narrow ? aside : library.preferences.sidebar;
   const { controls } = window;
   useBackdrop(window, sidebar ? SIDEBAR : 0);
   const buttons = controls && <WindowControls {...controls} />;
@@ -100,7 +107,7 @@ export function CalendarApp({
     <Tool
       label={sidebar ? 'Hide Calendars' : 'Show Calendars'}
       icon="panel-left"
-      action={() => session.prefer({ sidebar: !sidebar })}
+      action={() => (narrow ? setAside(!aside) : session.prefer({ sidebar: !sidebar }))}
     />
   );
   const middle = new Date(chosen?.start ?? 0).getUTCDay() >= 3;

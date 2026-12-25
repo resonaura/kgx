@@ -70,6 +70,11 @@ impl ImeMirror {
                 self.selection_start().unwrap_or(0),
                 self.element_selection_end().unwrap_or(0),
             );
+            // Hiding the focused element already blurs it, and the app is in the middle of an
+            // update that such an event cannot enter.
+            if let Some(flag) = suppress_focus {
+                flag.set(true);
+            }
             let prev_html: &web_sys::HtmlElement = self.active_html_element();
             prev_html
                 .style()
@@ -102,13 +107,10 @@ impl ImeMirror {
                 self.input.set_value("");
             }
             if was_focused {
-                if let Some(flag) = suppress_focus {
-                    flag.set(true);
-                }
                 self.focus();
-                if let Some(flag) = suppress_focus {
-                    flag.set(false);
-                }
+            }
+            if let Some(flag) = suppress_focus {
+                flag.set(false);
             }
         }
 

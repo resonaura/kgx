@@ -220,6 +220,10 @@ impl ImeMirror {
         self.input.blur().ok();
     }
 
+    pub(crate) fn is_read_only(&self) -> bool {
+        self.read_only.get()
+    }
+
     pub(crate) fn set_read_only(&self, read_only: bool) {
         if self.read_only.replace(read_only) == read_only {
             return;

@@ -185,6 +185,8 @@ export function fileChecks(options: YuzuConformanceOptions): readonly Conformanc
         await fs.write(`${folder}/a/file`, 'x');
         for (let wait = 0; heard.a === 0 && wait < 40; wait += 1)
           await new Promise((resolve) => setTimeout(resolve, 25));
+        // What a system tells late has to come before the end.
+        await new Promise((resolve) => setTimeout(resolve, 150));
         for (const end of stop) end();
         if (heard.a === 0) fail('the change was not told');
         same('what the other heard', heard.b, 0);

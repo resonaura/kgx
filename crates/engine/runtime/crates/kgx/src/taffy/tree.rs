@@ -334,8 +334,8 @@ impl<C, F> TraversePartialTree for Run<'_, C, F> {
 impl<C, F> TraverseTree for Run<'_, C, F> {}
 
 impl<C, F> CacheTree for Run<'_, C, F> {
-    fn cache_get(&mut self, id: NodeId, input: &LayoutInput) -> Option<LayoutOutput> {
-        self.tree.node_mut(id).cache.get(input)
+    fn cache_get(&self, id: NodeId, input: &LayoutInput) -> Option<LayoutOutput> {
+        self.tree.node(id).cache.get(input)
     }
 
     fn cache_store(&mut self, id: NodeId, input: &LayoutInput, output: LayoutOutput) {
@@ -372,7 +372,7 @@ where
         self.tree.node_mut(id).layout = *layout;
     }
 
-    fn resolve_calc_value(&self, _: *const (), _: f32) -> f32 {
+    fn resolve_calc_value(&self, _: taffy::style::CalcHandle, _: f32) -> f32 {
         0.0
     }
 
