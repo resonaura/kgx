@@ -7,8 +7,14 @@ export {
   type MockOptions,
   type MockSystem,
 } from './system.js';
-export { createPageHost, createPageStore } from './page.js';
-export { createMockFiles } from './disk.js';
+export {
+  chooseMediaFiles,
+  createPageEditorHost,
+  createPageHost,
+  createPageStore,
+  saveMediaBytes,
+} from './page.js';
+export { createMockFiles, createMockMediaBridge } from './disk.js';
 export { createPrograms, type ProgramFiles } from './programs.js';
 export type { SettingsPage } from '../programs/settings.js';
 export { bindKeyboard, PAGE_KEYS } from './keyboard.js';

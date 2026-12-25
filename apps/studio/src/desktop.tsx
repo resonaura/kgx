@@ -3,17 +3,20 @@
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  chooseMediaFiles,
   createMockFiles,
   createPageStore,
   MockDesktop,
+  saveMediaBytes,
   type ProgramFiles,
   type SettingsPage,
 } from '@kgx/desktop/mocks';
 import type { DesktopShell, ScreenLayout } from '@kgx/desktop';
+import { mediaKindOf, type EditorSession, type ViewerSession } from '@kgx/desktop/programs';
 import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider, Picker, Section } from '@kgx/ui';
-import { APPLICATIONS, openFiles, placesOf } from './files.js';
+import { APPLICATIONS, editorDiskOf, mediaBridgeOf, openFiles, placesOf } from './files.js';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
 import { openSystem } from './system.js';
 import { startWasm } from './wasm.js';
@@ -85,14 +88,40 @@ function layout(): readonly ScreenLayout[] {
   ];
 }
 
-/** Settings, open windows and notes stay in this browser from one visit to the next. */
+/** Settings, open windows, notes and editor preferences stay in this browser between visits. */
 const STORE = createPageStore('kgx.desktop.shell.v1');
 const NOTES = createPageStore('kgx.desktop.notes.v1');
+const EDITOR = createPageStore('kgx.desktop.editor.v1');
+const WEATHER = createPageStore('kgx.desktop.weather.v1');
 
 let shell: DesktopShell | undefined;
+let editorSession: EditorSession | undefined;
+let viewerSession: ViewerSession | undefined;
 const { fs } = openSystem([], (app) => shell?.open(app)).host('files');
+const EDITOR_DISK = editorDiskOf(fs);
+const MEDIA = mediaBridgeOf(fs, {
+  openInViewer: (id, siblings) => {
+    shell?.open('viewer');
+    void viewerSession?.openById(id, siblings);
+  },
+  importLocal: chooseMediaFiles,
+  exportLocal: saveMediaBytes,
+});
 const FILES: ProgramFiles = {
-  disk: openFiles(fs, createMockFiles()),
+  disk: openFiles(fs, createMockFiles(), {
+    app: (appId) => shell?.open(appId),
+    file: (path) => {
+      const kind = mediaKindOf(path);
+      if (kind === 'image' || kind === 'video' || kind === 'pdf') {
+        shell?.open('viewer');
+        void viewerSession?.openById(path);
+      } else {
+        shell?.open('editor');
+        void editorSession?.openPath(path);
+      }
+    },
+  }),
+  media: MEDIA,
   places: placesOf(fs),
   first: APPLICATIONS,
 };
@@ -113,6 +142,15 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         pages={PAGES}
         store={STORE}
         notes={NOTES}
+        editor={EDITOR}
+        weather={WEATHER}
+        editorDisk={EDITOR_DISK}
+        onEditorReady={(made) => {
+          editorSession = made;
+        }}
+        onViewerReady={(made) => {
+          viewerSession = made;
+        }}
         files={FILES}
         onReady={(made) => {
           shell = made;

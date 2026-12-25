@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Viewer
+Exec=yuzuos-program viewer
+Icon=com.kazumigx.yuzuos.viewer
+Keywords=preview;image;photo;pdf;video;edit;filters;grain;markup;
+Categories=Graphics;Viewer;
+StartupWMClass=com.kazumigx.yuzuos.viewer
+OnlyShowIn=YuzuOS;

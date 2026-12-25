@@ -14,7 +14,9 @@ import { openSystem, type System } from './system.js';
 const FIRST: Partial<Wishes> = {
   dock: {
     ...WISHES.dock,
-    apps: ['files', 'notes', 'calendar', 'photos', 'clock', 'calculator', 'settings'].map(appIdOf),
+    apps: ['files', 'notes', 'weather', 'calendar', 'photos', 'clock', 'calculator', 'settings'].map(
+      appIdOf,
+    ),
   },
 };
 

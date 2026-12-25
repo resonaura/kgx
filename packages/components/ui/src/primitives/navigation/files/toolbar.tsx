@@ -153,6 +153,7 @@ export interface FileToolbarProps {
   readonly onBack?: () => void;
   readonly onForward?: () => void;
   readonly hasSelection?: boolean;
+  readonly onQuickView?: () => void;
   readonly onShare?: () => void;
   readonly onTag?: () => void;
   readonly actions?: readonly MenuEntry[];
@@ -170,6 +171,7 @@ export function FileToolbar({
   onBack,
   onForward,
   hasSelection = true,
+  onQuickView,
   onShare,
   onTag,
   actions,
@@ -184,6 +186,9 @@ export function FileToolbar({
   const expand = narrow && (searching || search.length > 0);
   const sortItems = fileSortMenu(sort, onSortChange);
   const extra: MenuEntry[] = [
+    ...(overflow && onQuickView
+      ? [{ label: 'Quick Look', disabled: !hasSelection, onSelect: onQuickView }]
+      : []),
     ...(overflow && onShare
       ? [{ label: 'Share…', disabled: !hasSelection, onSelect: onShare }]
       : []),
@@ -251,8 +256,15 @@ export function FileToolbar({
               <Popup label="Sort by" icon="list-filter" sort items={sortItems} />
             </Pill>
           )}
-          {(extra.length > 0 || (!overflow && (onShare || onTag))) && (
+          {(extra.length > 0 || (!overflow && (onQuickView || onShare || onTag))) && (
             <Pill>
+              {!overflow && onQuickView && (
+                <Tool
+                  label="Quick Look"
+                  icon="eye"
+                  action={hasSelection ? onQuickView : undefined}
+                />
+              )}
               {!overflow && onShare && (
                 <Tool label="Share" icon="share" action={hasSelection ? onShare : undefined} />
               )}

@@ -15,3 +15,9 @@ export const FILES = appIdOf('files');
 export const WAIT = '--wait';
 /** The one that has the notes of the person open. */
 export const NOTES = appIdOf('notes');
+/** The rich text, Markdown, and code editor of YuzuOS. */
+export const EDITOR = appIdOf('editor');
+/** The image, movie, and PDF viewer and editor of YuzuOS. */
+export const VIEWER = appIdOf('viewer');
+/** The live weather and atmospheric radar program of YuzuOS. */
+export const WEATHER = appIdOf('weather');

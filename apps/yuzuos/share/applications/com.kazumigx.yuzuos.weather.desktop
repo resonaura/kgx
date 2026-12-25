@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Weather
+Exec=yuzuos-program weather
+Icon=com.kazumigx.yuzuos.weather
+Keywords=forecast;rain;temperature;wind;radar;climate;sky;
+Categories=Utility;Network;
+StartupWMClass=com.kazumigx.yuzuos.weather
+OnlyShowIn=YuzuOS;

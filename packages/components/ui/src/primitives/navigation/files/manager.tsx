@@ -39,6 +39,7 @@ export interface FileManagerProps extends Pick<
   | 'menu'
 > {
   readonly fileSystem: FileSystemAdapter;
+  readonly onQuickView?: (entry: FileEntry, siblings: readonly FileEntry[]) => void;
   readonly onError?: (error: unknown) => void;
   readonly onOperation?: (operation: FileOperation, result: FileEntry | null) => void;
 }
@@ -46,6 +47,7 @@ export interface FileManagerProps extends Pick<
 /** Commands always address stable ids. The host owns permissions, file content and external launches. */
 export function FileManager({
   fileSystem: source,
+  onQuickView,
   onOperation,
   onError,
   ...props
@@ -100,6 +102,15 @@ export function FileManager({
     select(entry.id);
     setMode('gallery');
   };
+  const quickView = onQuickView
+    ? (entry: FileEntry) => {
+        select(entry.id);
+        const siblings = (directory.children ?? [])
+          .map((child) => index.get(child.id))
+          .filter((child): child is FileEntry => child !== undefined);
+        onQuickView(entry, siblings);
+      }
+    : undefined;
   const dismiss = () => {
     edit(undefined);
     fail(undefined);
@@ -170,6 +181,7 @@ export function FileManager({
     else if (mod && event.shiftKey && k === 'n' && destination && can('createDirectory'))
       edit({ type: 'createDirectory', id: destination, name: '' });
     else if (mod && k === 'r') refresh();
+    else if (entry && k === ' ' && quickView) quickView(entry);
     else if (entry && ((mod && k === 'i') || k === ' ')) inspect(entry);
     else if (mutable && k === 'f2' && can('rename'))
       edit({ type: 'rename', id: entry.id, name: entry.name });
@@ -184,7 +196,18 @@ export function FileManager({
     event.stopPropagation();
   };
   const canEdit = !selected?.readOnly && !selected?.inTrash;
-  const commands = { source, can, destination, clipboard, edit, perform, stage, inspect, refresh };
+  const commands = {
+    source,
+    can,
+    destination,
+    clipboard,
+    edit,
+    perform,
+    stage,
+    inspect,
+    quickView,
+    refresh,
+  };
   return (
     <FileBrowser
       {...props}
@@ -205,6 +228,14 @@ export function FileManager({
       onOpen={open}
       onExpand={expand}
       onFileKeyDown={key}
+      onQuickView={
+        quickView
+          ? (item) => {
+              const entry = index.get(item.id);
+              if (entry) quickView(entry);
+            }
+          : undefined
+      }
       onShare={can('setShared') && canEdit ? show('setShared') : undefined}
       onTag={can('setTags') && source.tags?.length && canEdit ? show('setTags') : undefined}
       menu={(item, folder) => [

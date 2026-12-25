@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Editor
+Comment=Rich text, Markdown, and code editor
+Exec=yuzuos-program editor %F
+Icon=com.kazumigx.yuzuos.editor
+Keywords=text;code;document;rtf;docx;doc;odt;markdown;textedit;
+Categories=Utility;TextEditor;
+MimeType=text/plain;text/markdown;text/html;application/rtf;text/rtf;application/msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.oasis.opendocument.text;application/json;text/x-python;text/x-csrc;text/x-rust;text/typescript;
+StartupWMClass=com.kazumigx.yuzuos.editor
+OnlyShowIn=YuzuOS;

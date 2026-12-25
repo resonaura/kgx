@@ -8,6 +8,8 @@ import {
   Calculator,
   Calendar,
   Clock,
+  EditorApp,
+  EditorSession,
   FilesApp,
   firstEvents,
   firstNotes,
@@ -15,9 +17,13 @@ import {
   NotesApp,
   NotesSession,
   openNotes,
+  openWeather,
   Photos,
   PROGRAMS,
   SettingsApp,
+  ViewerApp,
+  ViewerSession,
+  WeatherApp,
   type ProgramWindow,
 } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
@@ -31,8 +37,10 @@ import { activate, answer } from '../services/activation.js';
 import { openSettings } from '../services/settings.js';
 import { openStore } from '../services/store.js';
 import { openDisk } from './disk.js';
-import { appIdOf, FILES, NOTES, WAIT } from './names.js';
+import { createEditorHost } from './editor.js';
+import { appIdOf, EDITOR, FILES, NOTES, VIEWER, WAIT, WEATHER } from './names.js';
 import { createNotesHost } from './notes.js';
+import { createNodeMediaBridge } from './viewer.js';
 
 const [name = ''] = process.argv.slice(2);
 const report = (message: string): void => console.error(`yuzuos ${name}: ${message}`);
@@ -61,6 +69,7 @@ const PLACES = [
       { id: join(home, 'Downloads'), label: 'Downloads', icon: 'download' },
       { id: join(home, 'Music'), label: 'Music', icon: 'music' },
       { id: join(home, 'Pictures'), label: 'Pictures', icon: 'image' },
+      { id: join(home, 'Videos'), label: 'Videos', icon: 'film' },
     ],
   },
   {
@@ -104,6 +113,32 @@ const notes =
         }),
       )
     : null;
+const editor =
+  appId === EDITOR
+    ? new EditorSession(
+        createEditorHost({
+          window: () => openWindows().at(-1)?.renderer ?? null,
+          home,
+          folder: join(home, 'Documents'),
+          report,
+        }),
+        openStore(join(data, 'yuzuos/editor.json'), report),
+      )
+    : null;
+if (editor) {
+  const fileArgs = process.argv.slice(3).filter((arg) => arg !== WAIT && !arg.startsWith('--'));
+  for (const filePath of fileArgs) {
+    void editor.openPath(filePath);
+  }
+}
+const mediaBridge = createNodeMediaBridge(home);
+const viewer = appId === VIEWER ? new ViewerSession(mediaBridge) : null;
+if (viewer) {
+  const fileArg = process.argv.slice(3).find((arg) => arg !== WAIT && !arg.startsWith('--'));
+  if (fileArg) void viewer.openById(fileArg);
+}
+const weather =
+  appId === WEATHER ? openWeather(openStore(join(data, 'yuzuos/weather.json'), report)) : null;
 const sum = createValue(NO_SUM);
 const events = createValue(firstEvents());
 
@@ -112,7 +147,15 @@ function Content({ port }: { readonly port: SettingsPort }) {
   const [disk] = React.useState(() => openDisk({ trash: join(data, 'Trash') }));
   switch (name) {
     case 'files':
-      return <FilesApp window={window} disk={disk} places={PLACES} first={home} />;
+      return (
+        <FilesApp window={window} disk={disk} media={mediaBridge} places={PLACES} first={home} />
+      );
+    case 'editor':
+      return editor && <EditorApp window={window} session={editor} />;
+    case 'viewer':
+      return viewer && <ViewerApp window={window} session={viewer} />;
+    case 'weather':
+      return weather && <WeatherApp window={window} session={weather} />;
     case 'settings':
       return <SettingsApp window={window} settings={port} notify={notify} />;
     case 'calendar':

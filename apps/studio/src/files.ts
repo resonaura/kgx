@@ -1,6 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import {
+  invalidateThumbnails,
+  mediaKindOf,
+  type DiskEntry,
+  type EditorDisk,
+  type ImportedFile,
+  type MediaBridge,
+  type MediaEntry,
+} from '@kgx/desktop/programs';
+import {
   FileSystemError,
   validateFileName,
   type DirectoryEntry,
@@ -64,14 +73,89 @@ export function placesOf({ places }: FsService): readonly FileSidebarSection[] {
         { id: places.downloads, label: 'Downloads', icon: 'download' },
         { id: places.music, label: 'Music', icon: 'music' },
         { id: places.pictures, label: 'Pictures', icon: 'image' },
+        { id: places.videos, label: 'Videos', icon: 'film' },
       ],
     },
     { title: 'Locations', muted: true, items: [{ id: TRASH, label: 'Trash', icon: 'trash' }] },
   ];
 }
 
+/** Adapts YuzuHost's FsService into Editor's structural disk port. */
+export function editorDiskOf(fs: FsService): EditorDisk {
+  return {
+    places: [
+      { id: 'documents', label: 'Documents', path: fs.places.documents, icon: 'file' },
+      { id: 'desktop', label: 'Desktop', path: fs.places.desktop, icon: 'monitor' },
+      { id: 'downloads', label: 'Downloads', path: fs.places.downloads, icon: 'download' },
+      { id: 'home', label: 'Home', path: fs.places.home, icon: 'home' },
+    ],
+    list: async (folder) =>
+      (await fs.list(folder)).map((item): DiskEntry => ({
+        path: item.path,
+        name: item.name,
+        kind: item.kind,
+        ...(item.size !== undefined ? { size: item.size } : {}),
+        modified: item.modified,
+      })),
+    read: (path) => fs.read(path),
+    write: async (path, data) => {
+      await fs.write(path, data);
+    },
+    watch: (path, listener) => fs.watch(path, listener),
+  };
+}
+
+/** Adapts YuzuHost's FsService into the shared MediaBridge for Files thumbnails, Quick View, and Viewer. */
+export function mediaBridgeOf(
+  fs: FsService,
+  host: {
+    readonly openInViewer?: (id: string, siblings?: readonly MediaEntry[]) => void;
+    readonly importLocal?: () => Promise<readonly ImportedFile[]>;
+    readonly exportLocal?: (name: string, bytes: Uint8Array, mime: string) => Promise<void>;
+  } = {},
+): MediaBridge {
+  return {
+    read: (path) => fs.read(path),
+    write: async (path, bytes) => {
+      await fs.write(path, bytes);
+      invalidateThumbnails(path);
+    },
+    folders: () => [
+      { id: fs.places.pictures, label: 'Pictures', icon: 'image' },
+      { id: `${fs.places.pictures}/Holiday`, label: 'Holiday', icon: 'folder' },
+      { id: fs.places.videos, label: 'Videos', icon: 'film' },
+      { id: fs.places.documents, label: 'Documents', icon: 'file' },
+      { id: fs.places.desktop, label: 'Desktop', icon: 'monitor' },
+    ],
+    list: async (folder = fs.places.pictures) => {
+      const entries = await fs.list(folder);
+      return entries
+        .filter((item) => item.kind === 'file')
+        .map((item): MediaEntry => ({
+          id: item.path,
+          name: item.name,
+          kind: mediaKindOf(item.name),
+          size: item.size,
+          modified: item.modified,
+          folder,
+        }));
+    },
+    subscribe: (listener) => fs.watch('/', listener),
+    openInViewer: host.openInViewer,
+    importLocal: host.importLocal,
+    exportLocal: host.exportLocal,
+  };
+}
+
 /** The files of a system for the file manager of the kit. The id of an entry is its path. */
-export function openFiles(fs: FsService, programs: FileSystemAdapter): FileSystemAdapter {
+export function openFiles(
+  fs: FsService,
+  programs: FileSystemAdapter,
+  onOpen?: {
+    readonly file?: (path: string) => void;
+    readonly app?: (appId: string) => void;
+  },
+): FileSystemAdapter {
   const entry = (from: FsEntry): FileEntry => {
     const { path, name, kind, tags, size, created, modified, protected: readOnly } = from;
     const shared = { id: path, name, tags, created, modified, readOnly };
@@ -178,6 +262,19 @@ export function openFiles(fs: FsService, programs: FileSystemAdapter): FileSyste
       signal.throwIfAborted();
       return told(work(operation));
     },
+    ...(onOpen
+      ? {
+          open: async (item) => {
+            if (item.id.startsWith('app/')) {
+              onOpen.app?.(item.id.slice('app/'.length));
+              return;
+            }
+            if (item.type === 'file' && !item.inTrash) {
+              onOpen.file?.(item.id);
+            }
+          },
+        }
+      : {}),
     subscribe: (listener) => fs.watch('/', listener),
   };
 }

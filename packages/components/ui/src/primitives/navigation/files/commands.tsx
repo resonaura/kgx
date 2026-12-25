@@ -163,11 +163,12 @@ export interface FileCommands {
   perform: Perform;
   stage: (value: ClipboardItem) => void;
   inspect: (entry: FileEntry) => void;
+  quickView?: (entry: FileEntry) => void;
   refresh: () => void;
 }
 
 export function fileCommands(ctx: FileCommands, item?: FileEntry): MenuEntry[] {
-  const { can, edit, source, perform, destination, clipboard, stage, inspect } = ctx;
+  const { can, edit, source, perform, destination, clipboard, stage, inspect, quickView } = ctx;
   const list: MenuEntry[] = [];
   if (destination) {
     if (can('createDirectory'))
@@ -230,6 +231,13 @@ export function fileCommands(ctx: FileCommands, item?: FileEntry): MenuEntry[] {
           onSelect: () => stage({ type: 'move', id: item.id, name: item.name }),
         });
     }
+    if (quickView)
+      list.push({
+        label: 'Quick Look',
+        icon: <KgxIcon name="eye" size={14} />,
+        shortcut: 'Space',
+        onSelect: () => quickView(item),
+      });
     list.push({ label: 'Get Info', shortcut: '⌘I', onSelect: () => inspect(item) });
     if (can('setTags') && source.tags?.length && !item.readOnly && !item.inTrash)
       list.push('separator', {
