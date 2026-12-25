@@ -186,4 +186,39 @@ describe.skipIf(!hasNativeTestRenderer)('the desktop on the engine', () => {
     },
     TIMEOUT,
   );
+
+  it(
+    'shows the whole of a window that lies past an edge of the screen',
+    async () => {
+      const { root, shell, settle, shoot, change, view } = await desktop();
+      shell.open('notes');
+      await settle(1000);
+      const id = shell.state().desktop.focused;
+      if (id === null) throw new Error('no window has the focus');
+      const put = (x: number, y: number) =>
+        shell.act((state) => {
+          const window = state.windows[id];
+          if (!window) return state;
+          const rect = { ...window.rect, x, y };
+          return { ...state, windows: { ...state.windows, [id]: { ...window, rect } } };
+        });
+      put(200, 60);
+      await view('overview');
+      const whole = shoot('edge-none');
+      for (const [edge, x, y] of [
+        ['right', 900, 60],
+        ['left', -600, 60],
+        ['top', 200, -300],
+        ['bottom', 200, 600],
+      ] as const) {
+        await view('desk');
+        put(x, y);
+        await settle();
+        await view('overview');
+        expect(change(whole, shoot(`edge-${edge}`)), edge).toBeLessThan(0.03);
+      }
+      root.unmount();
+    },
+    TIMEOUT,
+  );
 });

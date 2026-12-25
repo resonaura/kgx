@@ -2,6 +2,7 @@
 #![cfg_attr(windows, allow(dead_code))]
 
 mod grow;
+mod shift;
 mod view;
 pub use view::LayerView;
 

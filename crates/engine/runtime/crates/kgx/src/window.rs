@@ -3685,6 +3685,9 @@ impl Window {
         self.last_draw_timings.text_ms = shaping.as_secs_f64() * 1000.0;
         self.last_draw_timings.shaped_lines = shaped_lines;
         self.text_system().finish_frame();
+        let frame = Bounds::new(Point::default(), self.viewport_size);
+        let target = self.cover_bounds(frame);
+        self.next_frame.scene.bring_into(target);
         self.next_frame.finish(&mut self.rendered_frame);
         self.next_frame.scene.simplify(self.quality.level());
         self.last_draw_timings.scene_primitives = self.next_frame.scene.primitive_count() as u64;
@@ -4684,8 +4687,23 @@ impl Window {
             },
         };
         self.element_transform_stack.push(active);
-        let result = f(self);
+        let result = self.with_layer_mask(f);
         self.element_transform_stack.pop();
+        result
+    }
+
+    /// What is laid out past the edge of a mask may be seen once its layer is transformed. The mask
+    /// around cuts the layer itself, and what is in it has one that is far wider than the frame and
+    /// the same in every frame, so that what was recorded with it can be shown again.
+    fn with_layer_mask<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
+        let frame = Bounds::new(Point::default(), self.viewport_size);
+        let bounds = match self.content_mask().bounds.is_empty() {
+            true => Bounds::default(),
+            false => frame.dilate(frame.size.width.max(frame.size.height) * 2.),
+        };
+        self.content_mask_stack.push(ContentMask { bounds });
+        let result = f(self);
+        self.content_mask_stack.pop();
         result
     }
 
@@ -5333,7 +5351,10 @@ impl Window {
         if transforms {
             self.active_paint_transform_depth += 1;
         }
-        let result = f(self);
+        let result = match transforms {
+            true => self.with_layer_mask(f),
+            false => f(self),
+        };
         if transforms {
             self.active_paint_transform_depth -= 1;
         }
