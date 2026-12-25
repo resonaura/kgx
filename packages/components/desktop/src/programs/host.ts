@@ -13,6 +13,8 @@ export interface ProgramWindow {
   readonly height: number;
   /** Left out where the shell draws a title bar with the buttons around the program. */
   readonly controls?: WindowControlsProps;
+  /** Asks for another size of what the program draws. Left out where only the person can change it. */
+  readonly resize?: (size: { readonly width: number; readonly height: number }) => void;
   /**
    * Asks for glass behind these parts of the window. Left out where there is none to have. The look is that of
    * the desktop unless the program has a wish of its own.

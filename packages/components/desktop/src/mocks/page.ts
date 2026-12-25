@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { StorePort } from '../core/ports.js';
+import type { CalculatorHost } from '../programs/calculator/index.js';
 import type { CalendarHost } from '../programs/calendar/index.js';
 import {
   EDITOR_ACCEPT,
@@ -79,6 +80,19 @@ export const createPageHost = (): NotesHost => ({
   },
   openLink,
   print,
+});
+
+/** The clipboard of the browser. It asks the person before it is read. */
+export const createPageClipboard = (): Pick<CalculatorHost, 'copy' | 'paste'> => ({
+  copy: (text) => createPageHost().copy(text),
+  paste: async () => {
+    try {
+      return await navigator.clipboard.readText();
+    } catch {
+      // The person did not allow it, or there is no text.
+      return null;
+    }
+  },
 });
 
 /** Calendar files and links in the same way. */

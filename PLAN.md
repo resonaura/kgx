@@ -963,6 +963,11 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   accents, the tags, the calendars, the keys of the Calculator, the buttons of windows. These have no colours of
   their own, `paintLight` makes the glass, flat and aqua looks. They are as far from the side as from the top.
   Checks: `mizu/test/tint`, `ui/test/design/lights`, `ir/test/lch`, by eye in the DOM and in WASM.
+- [+] K11.18 The Calculator: sums with brackets, functions, bits of 64, numbers one above the other, units and
+  money, a history by days, and lines of formulas with flat graphs, graphs in space, unknowns and sliders. The
+  model and the formulas have no view, and the graphs are drawn by the primitives and the canvas of KGX.
+  Money needs a source from the host. The window grows with the mode only where the host can (`resize`).
+  Checks: `desktop/test/calculator`, `yuzuos/test/bundles`, by eye in the DOM and in WASM.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

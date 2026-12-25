@@ -34,6 +34,11 @@ let bundles: readonly Bundle[];
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'yz-'));
   await buildAll(here('../programs'), join(folder, 'My "Programs" 100%'));
+  // All programs of the system run once. This one stands for those that do not.
+  const often = join(folder, 'My "Programs" 100%', 'Calculator.app/Contents/Resources/Yuzu.toml');
+  const text = await readFile(often, 'utf8');
+  expect(text).toContain('single = true\n');
+  await writeFile(often, text.replace('single = true\n', ''));
   ({ bundles } = await findBundles(join(folder, 'My "Programs" 100%')));
 }, 60_000);
 afterAll(() => rm(folder, { recursive: true, force: true }));

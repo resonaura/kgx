@@ -47,7 +47,15 @@ export {
 } from './notes/index.js';
 export { linkTo, readLink, splitLinks, type ProgramLink } from './links.js';
 export { FIRST_PAGE, SettingsApp } from './settings.js';
-export { Calculator, Clock, NO_SUM, Photos, type Sum } from './small.js';
+export {
+  CalculatorApp,
+  calculatorMenus,
+  CalculatorSession,
+  openCalculator,
+  type CalculatorHost,
+  type CalculatorRates,
+} from './calculator/index.js';
+export { Clock, Photos } from './small.js';
 export {
   TerminalApp,
   terminalMenus,

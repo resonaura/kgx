@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { px } from '@kgx/ir';
+import { Box, Button, KgxIcon } from '@kgx/ui';
+
+/** What a wheel says, within bounds: a mouse sends much at once and a touchpad little. */
+export const wheelBy = ({
+  deltaY,
+  zooms,
+}: {
+  readonly deltaY: number;
+  readonly zooms?: boolean;
+}): number => Math.exp(Math.max(-60, Math.min(60, deltaY)) * (zooms ? 0.012 : 0.004));
+
+/** For who has no wheel, and for who is lost. */
+export function ZoomButtons({
+  zoom,
+  home,
+}: {
+  readonly zoom: (by: number) => void;
+  readonly home: () => void;
+}) {
+  const buttons = [
+    ['minus', 'Zoom Out', () => zoom(1.5)],
+    ['home', 'Back to the Middle', home],
+    ['plus', 'Zoom In', () => zoom(1 / 1.5)],
+  ] as const;
+  return (
+    <Box
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: { right: px(8), bottom: px(8) },
+          display: 'flex',
+          direction: 'row',
+          gap: px(6),
+        },
+      }}
+    >
+      {buttons.map(([icon, label, press]) => (
+        <Button
+          key={icon}
+          size="sm"
+          isIconOnly
+          icon={<KgxIcon icon={icon} size={14} />}
+          aria-label={label}
+          title={label}
+          onPress={press}
+        />
+      ))}
+    </Box>
+  );
+}

@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import type { Rect } from '@kgx/spaces';
+import { FRAME } from '@kgx/shell';
+import { areaOf, reportRect, screenOf, type Rect } from '@kgx/spaces';
 import type { FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
 import type { VolumesPort } from '../core/ports.js';
 import { settingsOf } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
+import { CalculatorApp, type CalculatorSession } from '../programs/calculator/index.js';
 import { CalendarApp, CalendarSession } from '../programs/calendar/index.js';
 import { FilesSession } from '../programs/explorer/index.js';
 import type { Secret } from '../programs/host.js';
@@ -16,7 +18,7 @@ import type { MediaBridge } from '../programs/media/types.js';
 import { TerminalApp, TerminalSession, TerminalWindow } from '../programs/terminal/index.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
 import { NotesApp, NotesSession } from '../programs/notes/index.js';
-import { Calculator, Clock, NO_SUM, Photos, type Sum } from '../programs/small.js';
+import { Clock, Photos } from '../programs/small.js';
 import { ViewerApp, type ViewerSession } from '../programs/viewer/index.js';
 import { WeatherApp, type WeatherSession } from '../programs/weather/index.js';
 import { useLiveWindow, useShell } from '../view/context.js';
@@ -40,7 +42,29 @@ function useProgramWindow({ id, system: { compositor } }: Props): ProgramWindow 
       compositor.change(id, { backdrop: parts, ...(look ? { backdropLook: look } : {}) }),
     [compositor, id],
   );
-  return { width, height, controls, backdrop };
+  const shell = useShell();
+  const resize = React.useCallback(
+    (size: { readonly width: number; readonly height: number }) => {
+      compositor.change(id, { minWidth: size.width, minHeight: size.height });
+      const { desktop: before } = shell.state();
+      const window = before.windows[id];
+      if (!window) return;
+      const area = areaOf(screenOf(before, window));
+      const title = compositor.state().windows.find((one) => one.id === id)?.wantsFrame;
+      const { rect } = window;
+      const right = area.x + area.width - size.width - 8;
+      shell.act((desktop) =>
+        reportRect(desktop, id, {
+          x: Math.max(area.x, Math.min(rect.x, right)),
+          y: rect.y,
+          width: size.width,
+          height: size.height + (title ? FRAME.title : 0),
+        }),
+      );
+    },
+    [compositor, id, shell],
+  );
+  return { width, height, controls, backdrop, resize };
 }
 
 function Files({
@@ -97,6 +121,10 @@ function Editor({ session, ...props }: Props & { readonly session: EditorSession
 
 function Viewer({ session, ...props }: Props & { readonly session: ViewerSession }) {
   return <ViewerApp window={useProgramWindow(props)} session={session} />;
+}
+
+function Calculator({ session, ...props }: Props & { readonly session: CalculatorSession }) {
+  return <CalculatorApp window={useProgramWindow(props)} session={session} />;
 }
 
 function Weather({ session, ...props }: Props & { readonly session: WeatherSession }) {
@@ -177,6 +205,7 @@ export function createPrograms(
     editor,
     viewer,
     weather,
+    calculator,
     page,
     secret,
   }: {
@@ -185,6 +214,7 @@ export function createPrograms(
     readonly editor: EditorSession;
     readonly viewer: ViewerSession;
     readonly weather: WeatherSession;
+    readonly calculator: CalculatorSession;
     /** The page of the settings. */
     readonly page?: Value<string>;
     readonly secret?: Secret | undefined;
@@ -193,7 +223,6 @@ export function createPrograms(
   files: ProgramFiles,
   terminal: TerminalSession = new TerminalSession(createPageTerminal()),
 ): (id: number, app: string, system: MockSystem) => React.ReactNode {
-  const sums = new Map<number, Value<Sum>>();
   const terminals = new Map<number, TerminalWindow>();
   /** The shells of a window end with it, and not when it is only not shown for a while. */
   const tabsOf = (id: number, { compositor }: MockSystem): TerminalWindow => {
@@ -229,11 +258,8 @@ export function createPrograms(
         return <Clock />;
       case 'calendar':
         return <Calendar id={id} system={system} session={calendar} />;
-      case 'calculator': {
-        const value = sums.get(id) ?? createValue(NO_SUM);
-        sums.set(id, value);
-        return <Calculator value={value} />;
-      }
+      case 'calculator':
+        return <Calculator id={id} system={system} session={calculator} />;
       case 'terminal':
         return <Terminal id={id} system={system} tabs={tabsOf(id, system)} />;
       case 'settings':

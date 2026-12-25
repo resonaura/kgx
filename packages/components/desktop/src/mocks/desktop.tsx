@@ -24,6 +24,11 @@ import {
   openNotes,
 } from '../programs/notes/index.js';
 import { viewerMenus, ViewerSession } from '../programs/viewer/index.js';
+import {
+  calculatorMenus,
+  openCalculator,
+  type CalculatorHost,
+} from '../programs/calculator/index.js';
 import { openWeather, weatherMenus } from '../programs/weather/index.js';
 import { terminalMenus, TerminalSession } from '../programs/terminal/index.js';
 import type { SessionEnd, StorePort } from '../core/ports.js';
@@ -36,7 +41,12 @@ import {
 } from '../programs/calendar/index.js';
 import { watchAlarms } from '../programs/calendar/library/alarms.js';
 import { createMockFiles, createMockMediaBridge } from './disk.js';
-import { createPageCalendar, createPageEditorHost, createPageHost } from './page.js';
+import {
+  createPageCalendar,
+  createPageClipboard,
+  createPageEditorHost,
+  createPageHost,
+} from './page.js';
 import { createPageTerminal } from './shell/index.js';
 import { createPrograms, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
@@ -66,6 +76,10 @@ export interface MockDesktopProps {
   readonly editor?: StorePort;
   /** Keeps the places of the weather. */
   readonly weather?: StorePort;
+  /** Keeps what the calculator has counted. */
+  readonly calculator?: StorePort;
+  /** What currencies are worth; the calculator converts none where it is left out. */
+  readonly rates?: CalculatorHost['rates'];
   /** Where the editor opens documents and saves them; it has only the page where it is left out. */
   readonly editorDisk?: EditorDisk;
   /** What the file manager shows; a disk in memory where it is left out. */
@@ -116,6 +130,8 @@ export function MockDesktop({
   calendar,
   editor,
   weather,
+  calculator,
+  rates,
   editorDisk,
   files: given,
   terminal,
@@ -139,6 +155,12 @@ export function MockDesktop({
     () => new EditorSession(createPageEditorHost(editorDisk), editor ?? createMemoryStore()),
   );
   const [sky] = React.useState(() => openWeather(weather ?? createMemoryStore()));
+  const [sums] = React.useState(() =>
+    openCalculator(
+      { ...createPageClipboard(), ...(rates ? { rates } : {}) },
+      calculator ?? createMemoryStore(),
+    ),
+  );
   const opened = React.useRef<(app: string, path?: string) => void>(() => undefined);
   const [files] = React.useState<ProgramFiles>(
     () =>
@@ -168,7 +190,12 @@ export function MockDesktop({
   }));
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
-      content: createPrograms({ ...parts, weather: sky, page, secret }, pages, files, shells),
+      content: createPrograms(
+        { ...parts, weather: sky, calculator: sums, page, secret },
+        pages,
+        files,
+        shells,
+      ),
       menus: (app) => {
         if (app === 'terminal') {
           return terminalMenus(shells, {
@@ -180,6 +207,7 @@ export function MockDesktop({
         if (app === 'editor') return editorMenus(texts);
         if (app === 'viewer') return viewerMenus(pictures);
         if (app === 'weather') return weatherMenus(sky);
+        if (app === 'calculator') return calculatorMenus(sums);
         return app === 'files' && files.session
           ? filesMenus(files.session, files.places ?? [], () => made.ports.apps.launch('files'))
           : undefined;
@@ -212,10 +240,11 @@ export function MockDesktop({
       void session.end();
       void events.end();
       texts.keep();
+      void sums.kept.flush();
     };
     window.addEventListener('pagehide', end);
     return () => window.removeEventListener('pagehide', end);
-  }, [session, events, texts]);
+  }, [session, events, texts, sums]);
   React.useEffect(
     () =>
       watchAlarms({

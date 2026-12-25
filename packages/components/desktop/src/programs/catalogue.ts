@@ -125,11 +125,11 @@ export const PROGRAMS: readonly Program[] = [
     categories: ['Utility'],
     name: 'Calculator',
     title: 'Calculator',
-    keywords: ['numbers', 'sum', 'калькулятор'],
-    width: 232,
-    height: 316,
-    // A window of one size cannot be snapped or tiled.
-    limits: { minWidth: 232, minHeight: 316, maxWidth: 232, maxHeight: 316 },
+    keywords: ['numbers', 'sum', 'graph', 'formula', 'units', 'калькулятор', 'график'],
+    width: 230,
+    height: 408,
+    ownTitle: 52,
+    limits: { minWidth: 230, minHeight: 408 },
   },
   {
     id: 'terminal',

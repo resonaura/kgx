@@ -29,6 +29,7 @@ import {
   remembered,
 } from '@kgx/yuzu-files';
 import { FilesSession, PROGRAMS, TerminalSession, textData } from '@kgx/desktop/programs';
+import { openRates } from '@kgx/yuzu-search';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
 import { pageSearch } from './search.js';
 import { openSystem, VOLUMES } from './system.js';
@@ -180,6 +181,9 @@ const FILES: ProgramFiles = {
 const EDITOR = createPageStore('kgx.desktop.editor.v1');
 const EDITOR_DISK = editorDiskOf(fs);
 const WEATHER = createPageStore('kgx.desktop.weather.v1');
+const CALCULATOR = createPageStore('kgx.desktop.calculator.v1');
+const RATES = createPageStore('kgx.desktop.rates.v1');
+const ratesOf = openRates({ store: RATES });
 
 /** The shell of the page works on the same disk as Files. */
 const page = createPageHost();
@@ -238,7 +242,7 @@ const search = pageSearch({
   },
   habits: createPageStore('kgx.desktop.habits.v1'),
   timers: createPageStore('kgx.desktop.timers.v1'),
-  rates: createPageStore('kgx.desktop.rates.v1'),
+  rates: RATES,
   secret,
 });
 
@@ -262,6 +266,8 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         editor={EDITOR}
         editorDisk={EDITOR_DISK}
         weather={WEATHER}
+        calculator={CALCULATOR}
+        rates={ratesOf}
         files={FILES}
         terminal={terminal}
         search={search}
