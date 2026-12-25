@@ -190,6 +190,8 @@ export function Entry({
   children: React.ReactNode;
 }) {
   const last = React.useRef(-Infinity);
+  /** The second click came too late for the time of this program, but it may be in time for the system. */
+  const late = React.useRef(false);
   const ref = React.useRef<unknown>(null);
   const { onOpen, selection } = view;
   const lead = item.id === selection;
@@ -215,6 +217,7 @@ export function Entry({
     focus();
     const held = view.held.current;
     view.held.current = null;
+    late.current = false;
     if (held?.range || held?.toggle) {
       last.current = -Infinity;
       if (held.range) view.extend(item.id);
@@ -231,6 +234,7 @@ export function Entry({
       last.current = -Infinity;
       onOpen?.(item);
     } else {
+      late.current = lead && last.current > 0;
       last.current = current;
       view.onSelectedChange([item.id], item.id);
     }
@@ -250,6 +254,13 @@ export function Entry({
         ariaPressed={selected}
         style={style}
         onActivate={activate}
+        // A busy machine hears of clicks late. The system knows when they were made.
+        onDoublePress={() => {
+          if (!late.current) return;
+          late.current = false;
+          last.current = -Infinity;
+          onOpen?.(item);
+        }}
         onKeyDown={(event) => {
           if (
             event.key === 'Enter' &&

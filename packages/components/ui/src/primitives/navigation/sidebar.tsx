@@ -89,8 +89,157 @@ export interface NavigationSidebarProps {
   readonly style?: UiStyleSpec;
 }
 
+const NO_SECTIONS: readonly NavigationSidebarSection[] = [];
+
+/** A window draws itself again for every file that is chosen in it; its places do not. */
+const Places = React.memo(function Places({
+  sections,
+  selection,
+  onMeasure,
+}: {
+  readonly sections: readonly NavigationSidebarSection[];
+  readonly selection: string | null;
+  readonly onMeasure: NavigationSidebarProps['onMeasure'];
+}) {
+  const { theme } = useKgxUi();
+  const skin = useSkin(sidebarContract.name);
+  const custom = skin.kind('surface') === 'skin';
+  const colors = resolveWindowColors(theme);
+  return (
+    <>
+      {sections.map(({ title, items, muted }, i) => (
+        <SidebarMenu key={title ?? i} style={{ layout: { gap: px(0), flexShrink: 0 } }}>
+          {title && (
+            <Text
+              size={11}
+              weight={600}
+              tone="muted"
+              style={{ layout: { margin: insets(i ? 16 : 4, 6, 2, 6) } }}
+            >
+              {title}
+            </Text>
+          )}
+          {items.map(({ id, label, icon, color, trailing, disabled, action }) => {
+            const active = id === selection;
+            const ink =
+              custom && active
+                ? skin.with({ state: 'active' }).style('item', {}).typography?.color
+                : undefined;
+            return (
+              <SidebarMenuItem key={id}>
+                {onMeasure && (
+                  <Box
+                    ariaHidden
+                    onBoundsChange={(bounds) => onMeasure(id, bounds)}
+                    style={{
+                      layout: { position: 'absolute', inset: insets(0) },
+                      pointerEvents: 'none',
+                    }}
+                  />
+                )}
+                <SidebarMenuButton
+                  value={id}
+                  disabled={disabled}
+                  style={{
+                    layout: {
+                      height: px(32),
+                      minHeight: px(32),
+                      padding: insets(0, 9),
+                      gap: px(8),
+                    },
+                    ...(custom
+                      ? {}
+                      : {
+                          corners: corners(8, 'superellipse', 1.4),
+                          material: new SolidMaterial(
+                            active ? colorToken('selectionHighlight') : transparentColor,
+                          ),
+                        }),
+                  }}
+                >
+                  <Row justify="center" style={{ layout: { width: px(19), flexShrink: 0 } }}>
+                    {React.isValidElement(icon) ? (
+                      icon
+                    ) : icon ? (
+                      <KgxIcon
+                        icon={normalizeSystemIcon(icon)}
+                        size={18}
+                        strokeWidth={1.8}
+                        color={
+                          ink ?? color ?? (muted ? colorToken('textSecondary') : colors.sidebarIcon)
+                        }
+                      />
+                    ) : (
+                      <Box
+                        ariaHidden
+                        style={{
+                          layout: { width: px(13), height: px(13), flexShrink: 0 },
+                          corners: corners(6.5, 'round'),
+                          material: new SolidMaterial(
+                            color ? colors.marker(color) : transparentColor,
+                          ),
+                          border: {
+                            width: color ? 0 : 1.25,
+                            style: 'solid',
+                            color: colorToken('textSecondary'),
+                          },
+                        }}
+                      />
+                    )}
+                  </Row>
+                  <Text
+                    size={13}
+                    weight={active ? 600 : 500}
+                    style={{
+                      layout: { minWidth: px(0), flexGrow: 1 },
+                      typography: { truncate: true, ...(ink ? { color: ink } : {}) },
+                    }}
+                  >
+                    {label}
+                  </Text>
+                  {trailing}
+                </SidebarMenuButton>
+                {action && (
+                  <Pressable
+                    ariaLabel={action.label}
+                    title={action.label}
+                    onActivate={action.onActivate}
+                    style={{
+                      layout: {
+                        position: 'absolute',
+                        inset: { top: px(5), right: px(6) },
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: px(22),
+                        height: px(22),
+                        padding: insets(0),
+                      },
+                      corners: corners(6),
+                      material: new SolidMaterial(transparentColor),
+                      states: {
+                        hover: { material: new SolidMaterial(colorToken('selectionHighlight')) },
+                      },
+                    }}
+                  >
+                    <KgxIcon
+                      icon={normalizeSystemIcon(action.icon)}
+                      size={13}
+                      color={colorToken('textSecondary')}
+                    />
+                  </Pressable>
+                )}
+              </SidebarMenuItem>
+            );
+          })}
+        </SidebarMenu>
+      ))}
+    </>
+  );
+});
+
 export function NavigationSidebar({
-  sections = [],
+  sections = NO_SECTIONS,
   ariaLabel = 'Navigation',
   children,
   footer,
@@ -157,135 +306,7 @@ export function NavigationSidebar({
           },
         }}
       >
-        {sections.map(({ title, items, muted }, i) => (
-          <SidebarMenu key={title ?? i} style={{ layout: { gap: px(0), flexShrink: 0 } }}>
-            {title && (
-              <Text
-                size={11}
-                weight={600}
-                tone="muted"
-                style={{ layout: { margin: insets(i ? 16 : 4, 6, 2, 6) } }}
-              >
-                {title}
-              </Text>
-            )}
-            {items.map(({ id, label, icon, color, trailing, disabled, action }) => {
-              const active = id === selection;
-              const ink =
-                custom && active
-                  ? skin.with({ state: 'active' }).style('item', {}).typography?.color
-                  : undefined;
-              return (
-                <SidebarMenuItem key={id}>
-                  {onMeasure && (
-                    <Box
-                      ariaHidden
-                      onBoundsChange={(bounds) => onMeasure(id, bounds)}
-                      style={{
-                        layout: { position: 'absolute', inset: insets(0) },
-                        pointerEvents: 'none',
-                      }}
-                    />
-                  )}
-                  <SidebarMenuButton
-                    value={id}
-                    disabled={disabled}
-                    style={{
-                      layout: {
-                        height: px(32),
-                        minHeight: px(32),
-                        padding: insets(0, 9),
-                        gap: px(8),
-                      },
-                      ...(custom
-                        ? {}
-                        : {
-                            corners: corners(8, 'superellipse', 1.4),
-                            material: new SolidMaterial(
-                              active ? colorToken('selectionHighlight') : transparentColor,
-                            ),
-                          }),
-                    }}
-                  >
-                    <Row justify="center" style={{ layout: { width: px(19), flexShrink: 0 } }}>
-                      {React.isValidElement(icon) ? (
-                        icon
-                      ) : icon ? (
-                        <KgxIcon
-                          icon={normalizeSystemIcon(icon)}
-                          size={18}
-                          strokeWidth={1.8}
-                          color={
-                            ink ??
-                            color ??
-                            (muted ? colorToken('textSecondary') : colors.sidebarIcon)
-                          }
-                        />
-                      ) : (
-                        <Box
-                          ariaHidden
-                          style={{
-                            layout: { width: px(13), height: px(13), flexShrink: 0 },
-                            corners: corners(6.5, 'round'),
-                            material: new SolidMaterial(
-                              color ? colors.marker(color) : transparentColor,
-                            ),
-                            border: {
-                              width: color ? 0 : 1.25,
-                              style: 'solid',
-                              color: colorToken('textSecondary'),
-                            },
-                          }}
-                        />
-                      )}
-                    </Row>
-                    <Text
-                      size={13}
-                      weight={active ? 600 : 500}
-                      style={{
-                        layout: { minWidth: px(0), flexGrow: 1 },
-                        typography: { truncate: true, ...(ink ? { color: ink } : {}) },
-                      }}
-                    >
-                      {label}
-                    </Text>
-                    {trailing}
-                  </SidebarMenuButton>
-                  {action && (
-                    <Pressable
-                      ariaLabel={action.label}
-                      title={action.label}
-                      onActivate={action.onActivate}
-                      style={{
-                        layout: {
-                          position: 'absolute',
-                          inset: { top: px(5), right: px(6) },
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          width: px(22),
-                          height: px(22),
-                          padding: insets(0),
-                        },
-                        corners: corners(6),
-                        material: new SolidMaterial(transparentColor),
-                        states: {
-                          hover: { material: new SolidMaterial(colorToken('selectionHighlight')) },
-                        },
-                      }}
-                    >
-                      <KgxIcon
-                        icon={normalizeSystemIcon(action.icon)}
-                        size={13}
-                        color={colorToken('textSecondary')}
-                      />
-                    </Pressable>
-                  )}
-                </SidebarMenuItem>
-              );
-            })}
-          </SidebarMenu>
-        ))}
+        <Places sections={sections} selection={selection} onMeasure={onMeasure} />
         {children}
       </ScrollShadow>
       {footer}
