@@ -451,6 +451,7 @@ export interface StyleDesc extends StyleEffects {
   fontSize?: number
   fontFamily?: string
   fontWeight?: string | number
+  fontStyle?: "normal" | "italic"
   textAlign?: string
   /** The side that lines, rows and grids begin on, for this element and everything in it. */
   direction?: "ltr" | "rtl"
@@ -460,7 +461,7 @@ export interface StyleDesc extends StyleEffects {
   whiteSpace?: "normal" | "nowrap"
   textOverflow?: "ellipsis" | "ellipsis-start"
   lineClamp?: number
-  textDecoration?: "underline" | "line-through" | "none"
+  textDecoration?: "underline" | "line-through" | "underline line-through" | "none"
 
   overflow?: string
   overflowX?: string
@@ -499,8 +500,8 @@ export interface StyleDesc extends StyleEffects {
   /** While focused after keyboard input (Tab), like CSS `:focus-visible`.
    *  A mouse press never shows it. Needs a focusable element. */
   focusVisible?: StateStyleDesc
-  /** `false` keeps this focusable element at full opacity while another
-   *  control has keyboard focus. Default dims it. Not inherited. */
+  /** `false` keeps this focusable element at full opacity where the root asks
+   *  for `keyboardFocusDim`. Not inherited. */
   keyboardFocusDim?: boolean
 }
 
@@ -518,6 +519,7 @@ export type ElementType =
   | "canvas"
   | "input"
   | "textarea"
+  | "caret"
   | "anchored"
   | "code"
   | "diff"
@@ -589,6 +591,8 @@ export type AriaPropValue = string | number | boolean | undefined
 export type KazumiGXEventControlList = boolean | readonly string[]
 
 export interface HostProps {
+  /** `<mirror source>` shows the element with this name once more. Of a name there is one. */
+  mirrorName?: string
   style?: StyleDesc
 
   // ── Mouse events ───────────────────────────────────────────────
@@ -721,8 +725,30 @@ export interface InputProps extends HostProps {
   inputMode?: string
   name?: string
   spellCheck?: boolean
+  /**
+   * Sends every key to `onKeyDown`, those too that an editor uses itself, such as the arrows and
+   * Backspace. Text, also composed or pasted, still comes in as a change.
+   */
+  bareKeys?: boolean
   autoCapitalize?: string
   theme?: KazumiGXTheme
+}
+
+/** The caret of the text fields for an editor that draws its own text. It has no width. */
+export interface CaretProps {
+  /** Of the letters beside it, which decide its size. */
+  fontSize: number
+  lineHeight: number
+  /** Another number whenever the caret moved, so that it is seen at once. */
+  beat?: number
+  /** The same that `<input>` takes. */
+  theme?: KazumiGXTheme
+}
+
+/** The box whose `mirrorName` is `source`, painted once more and stretched over this element. */
+export interface MirrorProps {
+  source: string
+  style?: StyleDesc
 }
 
 export interface TextareaProps extends InputProps {
@@ -1010,8 +1036,8 @@ export interface WindowKeyEventHandlers {
   tabNavigation?: boolean
   /**
    * While a control has keyboard focus, every other focusable element dims.
-   * Defaults to true. Set false to draw your own focus look with
-   * `focusVisible`. Per element, use `style.keyboardFocusDim: false`.
+   * Defaults to false: `focusVisible` is the look of focus. Where it is on,
+   * `style.keyboardFocusDim: false` leaves an element out.
    */
   keyboardFocusDim?: boolean
 }

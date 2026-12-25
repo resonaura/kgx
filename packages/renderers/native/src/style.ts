@@ -390,6 +390,7 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
     textShadowColor: _tsc,
     textShadowOffset: _tso,
     textShadowRadius: _tsr,
+    textDecorationLine: _tdl,
     fontFamily: rawFontFamily,
     borderStyle,
     ...cleanBase
@@ -422,6 +423,10 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
     ...(borderStyle ? { borderStyle: 'dashed' } : {}),
     ...(asNarrow ? { alignSelf: 'flex-start' } : {}),
     ...(kgxFontFamily !== undefined ? { fontFamily: kgxFontFamily } : {}),
+    ...(style?.typography?.italic !== undefined
+      ? { fontStyle: style.typography.italic ? ('italic' as const) : ('normal' as const) }
+      : {}),
+    ...(style?.typography?.decoration ? { textDecoration: style.typography.decoration } : {}),
     ...(kgxCorners.borderTopLeftRadius !== undefined
       ? {
           borderTopLeftRadius: kgxCorners.borderTopLeftRadius,

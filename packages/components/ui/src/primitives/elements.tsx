@@ -17,6 +17,7 @@ import type {
   HostBoxSemantic,
   HostDataAttrs,
   HostKeyEvent,
+  HostMirrorSource,
   HostMotionLayerHandle,
   HostPointerEvent,
   HostScrollEvent,
@@ -33,7 +34,7 @@ import { withHapticFeedback } from './activation.js';
 import { ForegroundContext } from './text/foreground.js';
 export * from './media.js';
 
-export interface BoxProps {
+export interface BoxProps extends HostMirrorSource {
   readonly onBoundsChange?: (bounds: HostBounds) => void;
   readonly id?: string;
   readonly className?: string;
@@ -328,6 +329,7 @@ export interface PressableProps {
   readonly ariaSelected?: boolean;
   readonly ariaPressed?: boolean;
   readonly ariaExpanded?: boolean;
+  readonly ariaKeyShortcuts?: string;
   readonly ariaControls?: string;
   readonly ariaActiveDescendant?: string;
   readonly ariaRequired?: boolean;

@@ -145,6 +145,7 @@ impl State {
         XdgDecorationState::new::<Self>(&display);
         CursorShapeManagerState::new::<Self>(&display);
         Self::offer_scales(&display);
+        Self::offer_effects(&display);
         set_screen(&output, size, scale);
         Ok(Self {
             compositor: CompositorState::new::<Self>(&display),

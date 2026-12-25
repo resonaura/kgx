@@ -1,0 +1,46 @@
+{
+  "name": "@kgx/spaces",
+  "version": "0.1.0-alpha.0",
+  "license": "Apache-2.0",
+  "description": "The window model of a desktop shell as pure functions: desktops, full screen and split view, snapping, tiling, several screens, overview and what is saved.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./fake": {
+      "types": "./src/fake.ts",
+      "development": "./src/fake.ts",
+      "default": "./dist/fake.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./fake": {
+        "types": "./dist/fake.d.ts",
+        "default": "./dist/fake.js"
+      }
+    }
+  }
+}

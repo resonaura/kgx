@@ -46,6 +46,11 @@ export interface HostSurfacePointerEvent {
   readonly pointerType: string;
   readonly button: number;
   readonly buttons: number;
+  /** Keys held with the pointer, where the platform tells. */
+  readonly altKey?: boolean;
+  readonly shiftKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly metaKey?: boolean;
   readonly clientX: number;
   readonly clientY: number;
   readonly rect: {
@@ -367,4 +372,13 @@ export interface HostCanvasProps {
   /** Synchronously prevent enclosing scroll containers from scrolling on wheel/trackpad input. */
   readonly preventWheelScroll?: boolean;
   readonly onKeyDown?: (event: HostMediaKeyEvent) => void;
+}
+
+/** The caret of the app beside letters that a component draws itself. It takes no width. */
+export interface HostCaretProps {
+  readonly fontSize: number;
+  readonly lineHeight: number;
+  /** Another number whenever a person types or moves the caret, which is then seen at once. */
+  readonly beat?: number;
+  readonly caretRef?: React.Ref<unknown>;
 }

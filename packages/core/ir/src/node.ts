@@ -49,6 +49,17 @@ export type UiNodeKind =
   | 'scroll'
   | 'spacer';
 
+export type UiCursor =
+  | 'default'
+  | 'pointer'
+  | 'not-allowed'
+  | 'text'
+  | 'grab'
+  | 'ew-resize'
+  | 'ns-resize'
+  | 'nesw-resize'
+  | 'nwse-resize';
+
 export interface UiInteractiveStateStyle {
   readonly material?: SurfaceMaterial | MaterialIR;
   readonly border?: BorderSpec;
@@ -58,7 +69,7 @@ export interface UiInteractiveStateStyle {
   readonly textColor?: ColorValue;
   readonly shadows?: readonly ShadowSpec[];
   readonly shadowPulse?: ShadowPulseSpec;
-  readonly cursor?: 'default' | 'pointer' | 'not-allowed' | 'text' | 'grab';
+  readonly cursor?: UiCursor;
 }
 
 export interface UiStyleSpec {
@@ -73,7 +84,7 @@ export interface UiStyleSpec {
   readonly shadowPulse?: ShadowPulseSpec;
   readonly transform?: TransformSpec;
   readonly opacity?: number;
-  readonly cursor?: 'default' | 'pointer' | 'not-allowed' | 'text' | 'grab';
+  readonly cursor?: UiCursor;
   readonly pointerEvents?: 'auto' | 'none';
   readonly selectNone?: boolean;
   readonly transitionMs?: number;
@@ -408,6 +419,8 @@ export interface ThemePalette {
     readonly md: number;
     readonly lg: number;
     readonly glass: number;
+    /** How frosted all glass is, from 0 to 1. Without it each glass is as its recipe says. */
+    readonly strength?: number;
   };
   readonly breakpoints: BreakpointScale;
 }

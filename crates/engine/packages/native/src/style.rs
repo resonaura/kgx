@@ -515,6 +515,8 @@ pub struct StyleDesc {
     pub font_size: Option<f64>,
     pub font_family: Option<String>,
     pub font_weight: Option<FontWeightValue>,
+    /// `"italic"` or `"normal"`.
+    pub font_style: Option<String>,
     pub text_align: Option<String>,
     /// `"ltr"` or `"rtl"`: the side that lines, rows and grids begin on, inherited.
     pub direction: Option<String>,
@@ -943,6 +945,9 @@ mod tests {
 
         let style: StyleDesc = serde_json::from_str(r#"{"textDecoration":"none"}"#).unwrap();
         assert_eq!(style.text_decoration.as_deref(), Some("none"));
+
+        let style: StyleDesc = serde_json::from_str(r#"{"fontStyle":"italic"}"#).unwrap();
+        assert_eq!(style.font_style.as_deref(), Some("italic"));
     }
 }
 pub(crate) mod cache;

@@ -7,6 +7,8 @@ import type {
   HostProps,
   ImagePixelsOptions,
   InputProps as NativeInputProps,
+  CaretProps as NativeCaretProps,
+  MirrorProps as NativeMirrorProps,
   TextareaProps as NativeTextareaProps,
   ImgProps as NativeImgProps,
   SvgProps as NativeSvgProps,
@@ -37,6 +39,16 @@ export interface InputProps extends NativeInputProps {
 export interface TextareaProps extends NativeTextareaProps {
   key?: Key | null
   children?: ReactNode
+  ref?: Ref<PublicInstance>
+}
+
+export interface CaretProps extends NativeCaretProps {
+  key?: Key | null
+  ref?: Ref<PublicInstance>
+}
+
+export interface MirrorProps extends NativeMirrorProps {
+  key?: Key | null
   ref?: Ref<PublicInstance>
 }
 
@@ -105,6 +117,9 @@ export interface Instance {
   type: ElementType
   props: Props
   scrollIntoView?(): void
+  /** Where the element was painted last; all zero before that. */
+  getBoundingClientRect?(): { x: number; y: number; width: number; height: number }
+  focus?(): void
 }
 
 export interface ImgInstance extends Instance {

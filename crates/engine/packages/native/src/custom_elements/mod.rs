@@ -14,12 +14,14 @@ use std::collections::{HashMap, HashSet};
 use crate::renderer::{EventCallback, SharedClickPress};
 
 pub mod anchored;
+pub mod caret;
 pub mod code;
 pub mod diff;
 pub mod img;
 pub mod img_cache;
 pub mod input;
 pub mod markdown;
+pub mod mirror;
 
 // ── Render context ───────────────────────────────────────────────────
 
@@ -283,10 +285,12 @@ const RESERVED_ELEMENT_TYPES: &[&str] = &[
     "canvas",
     "input",
     "textarea",
+    "caret",
     "anchored",
     "code",
     "diff",
     "markdown",
+    "client-window",
 ];
 
 /// Why [`register_custom_element`] refused a factory.
@@ -405,12 +409,16 @@ impl CustomElementRegistry {
         let mut registry = Self::new();
         registry.register(Box::new(input::InputFactory));
         registry.register(Box::new(input::TextareaFactory));
+        registry.register(Box::new(caret::CaretFactory));
+        registry.register(Box::new(mirror::MirrorFactory));
         registry.register(Box::new(anchored::AnchoredFactory));
         registry.register(Box::new(img::ImgFactory::new(registry.img_cache.clone())));
         registry.register(Box::new(img::SvgFactory));
         registry.register(Box::new(code::CodeFactory));
         registry.register(Box::new(diff::DiffFactory));
         registry.register(Box::new(markdown::MarkdownFactory));
+        #[cfg(all(target_os = "linux", feature = "compositor", feature = "napi-binding"))]
+        registry.register(Box::new(crate::desktop::ClientWindowFactory));
         for make in registered_factories() {
             registry.register(make());
         }

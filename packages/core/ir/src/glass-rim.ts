@@ -120,6 +120,11 @@ export function getGlassRimPreset(name: GlassRimPresetName): GlassRimPresetSpec 
   return GLASS_RIM_PRESETS.find((preset) => preset.name === name) ?? GLASS_RIM_PRESETS[3]!;
 }
 
+/** Whether a rim follows a superellipse. A capsule is round, so `pill` is unless it says else. */
+export function isContinuousRim(preset: GlassRimPresetSpec, continuous?: boolean): boolean {
+  return !preset.circular && (continuous ?? preset.name !== 'pill');
+}
+
 /** Analytical continuous-corner supercircle signed distance and radial normal (`macosGlassShape`). */
 export function evaluateGlassRimSdf(
   pointX: number,

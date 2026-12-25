@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Exec=yuzuos-program files
+Icon=com.kazumigx.yuzuos.files
+Keywords=folder;documents;
+Categories=System;FileManager;
+StartupWMClass=com.kazumigx.yuzuos.files
+OnlyShowIn=YuzuOS;

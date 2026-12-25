@@ -455,6 +455,8 @@ export interface TypographyStyle {
   readonly fontFamily?: 'sans' | 'mono' | 'display';
   readonly size?: number;
   readonly weight?: 400 | 500 | 600 | 700;
+  readonly italic?: boolean;
+  readonly decoration?: 'underline' | 'line-through' | 'underline line-through';
   readonly lineHeight?: number;
   readonly letterSpacing?: number;
   readonly align?: 'left' | 'center' | 'right';

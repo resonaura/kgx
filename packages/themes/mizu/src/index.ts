@@ -41,6 +41,8 @@ import {
   createGlassSurfaceMaterial,
 } from './controls.js';
 
+import { systemColor, systemSpectrum } from './system.js';
+
 export * from './controls.js';
 export * from './system.js';
 
@@ -71,6 +73,7 @@ export const mizuTokens = defineTokens({
   rim: { buttonGlass: 0.6, buttonPlain: 0.42 },
   caret: {
     variant: 'plain',
+    color: colorToken('accent'),
     glowRadius: 6,
     glowIntensity: 0.55,
     width: 2,
@@ -86,11 +89,45 @@ export const mizuTokens = defineTokens({
   selection: { color: colorToken('accent', 0.35) },
 });
 
+/** Charts tell their series apart by these, in this order. */
+const SERIES = [
+  'hueBlue',
+  'hueGreen',
+  'hueOrange',
+  'hueViolet',
+  'hueCyan',
+  'hueRose',
+  'hueYellow',
+  'hueTeal',
+] as const;
+
+/** The vivid hues of the system. As text on white, good and doubtful news need the deeper ones. */
+export function vividColors(mode: 'light' | 'dark') {
+  const hues = systemSpectrum(mode);
+  const [chart1, chart2, chart3, chart4, chart5, chart6, chart7, chart8] = SERIES.map(
+    (name) => hues[name],
+  );
+  return {
+    ...hues,
+    chart1,
+    chart2,
+    chart3,
+    chart4,
+    chart5,
+    chart6,
+    chart7,
+    chart8,
+    critical: systemColor('Red', mode),
+    success: mode === 'dark' ? systemColor('Green', mode) : rgba(0, 137, 50),
+    warning: mode === 'dark' ? systemColor('Orange', mode) : rgba(197, 83, 0),
+  };
+}
+
 /** Haus palette presets carry only color data; geometry comes from the family. */
 function paletteOf(id: keyof typeof THEME_PRESET_DEFINITIONS): PaletteSpec {
   const definition: ThemeDefinition = THEME_PRESET_DEFINITIONS[id];
   const { radii: _r, blur: _b, fontFamilies: _f, breakpoints: _bp, ...palette } = definition;
-  return palette;
+  return { ...palette, overrides: { light: vividColors('light'), dark: vividColors('dark') } };
 }
 
 const size = (s: keyof typeof CONTROL_SIZES) => ({

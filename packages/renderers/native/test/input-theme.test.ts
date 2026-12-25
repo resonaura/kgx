@@ -99,6 +99,7 @@ describe('native input theme bridge', () => {
     expect(theme.selection).toBe('rgba(5, 6, 7, 0.4)');
     expect(theme.caretStyle).toEqual({
       variant: 'prismatic',
+      fit: 'text',
       color: 'rgb(17, 34, 51)',
       glowColor: '#ff00aa',
       glowRadius: 8,

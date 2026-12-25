@@ -22,8 +22,9 @@ use kgx::{
 use unicode_segmentation::UnicodeSegmentation;
 use web_time::Instant;
 
+use super::caret::caret_quads;
 use super::{CustomElement, CustomElementFactory, CustomRenderContext};
-use crate::caret::{CaretStyle, CaretVariant};
+use crate::caret::CaretStyle;
 use crate::renderer::{emit_event_full, emit_key_event, EventCallback};
 use crate::theme::Theme;
 
@@ -77,9 +78,6 @@ const DRAG_SCROLL_FRAME_MS: u64 = 16;
 const UNDO_COALESCE: Duration = Duration::from_millis(700);
 const UNDO_LIMIT: usize = 200;
 
-/// Outer-to-inner halo shells: `(share of glow radius, share of glow opacity)`.
-const GLOW_LAYERS: [(f32, f32); 8] = [(1.0, 0.025), (0.88, 0.03), (0.76, 0.04), (0.64, 0.05), (0.52, 0.06), (0.40, 0.07), (0.28, 0.09), (0.16, 0.11)];
-
 #[cfg(test)]
 fn caret_visible(ms_since_activity: u64) -> bool {
     (ms_since_activity / CARET_BLINK_MS) % 2 == 0
@@ -89,119 +87,6 @@ fn caret_visible(ms_since_activity: u64) -> bool {
 // square after you type. Match Chrome so a 14/20 composer bar is 20px tall.
 fn caret_rect(origin: Point<Pixels>, line_height: Pixels) -> Bounds<Pixels> {
     Bounds::new(origin, size(CARET_WIDTH, line_height))
-}
-
-/// Build the caret paint quads for the active style at a given opacity and
-/// prismatic clock. Returns outer halo layers first and the core bar last.
-fn caret_quads(
-    origin: Point<Pixels>,
-    line_height: Pixels,
-    style: &CaretStyle,
-    theme_caret: kgx::Hsla,
-
-    light_appearance: bool,
-    opacity: f32,
-    prismatic_elapsed_ms: f64,
-) -> Vec<PaintQuad> {
-    let opacity = opacity.clamp(0.0, 1.0);
-    if opacity <= 0.001 {
-        return Vec::new();
-    }
-    let bounds = Bounds::new(origin, size(px(style.width), line_height));
-    let radius = px(style.resolved_radius());
-    let mut quads = Vec::new();
-    match style.variant {
-        CaretVariant::Plain => {
-            let color = style.resolved_color(theme_caret).opacity(opacity);
-            quads.push(fill(bounds, color).corner_radii(radius));
-        }
-        CaretVariant::Glow => {
-            let color = style.resolved_color(theme_caret);
-            let glow = style.resolved_glow_color(theme_caret);
-            push_glow_quads(&mut quads, bounds, radius, glow, None, style, opacity);
-            quads.push(fill(bounds, color.opacity(opacity)).corner_radii(radius));
-        }
-        CaretVariant::Prismatic => {
-            let (top, bottom) = style.prismatic_colors(light_appearance, prismatic_elapsed_ms);
-            push_glow_quads(&mut quads, bounds, radius, top, Some(bottom), style, opacity);
-            push_prismatic_details(&mut quads, bounds, radius, top, bottom, style, opacity);
-            quads.push(fill(bounds, style.resolved_color(theme_caret).opacity(opacity)).corner_radii(radius));
-        }
-    }
-    quads
-}
-
-fn push_prismatic_details(
-  quads: &mut Vec<PaintQuad>,
-  bounds: Bounds<Pixels>,
-  radius: Pixels,
-  top: kgx::Hsla,
-  bottom: kgx::Hsla,
-  style: &CaretStyle,
-  opacity: f32,
-  ) {
-    if style.glow_radius <= 0.0 || style.glow_intensity <= 0.0 || opacity <= 0.0 { return; }
-    for (direction, color) in [(-1.0, top), (1.0, bottom)] {
-        let expand = px(style.glow_radius * 0.55);
-        let shift = px(style.glow_radius * direction * 0.24);
-        let lobe = Bounds::new(point(bounds.origin.x + shift - expand, bounds.origin.y - expand), size(bounds.size.width + expand * 2.0, bounds.size.height + expand * 2.0));
-        let alpha = (style.glow_intensity * opacity * 0.035).clamp(0.0, 1.0);
-        quads.push(fill(lobe, color.opacity(alpha)).corner_radii(radius + expand));
-
-    }
-    let spread = style.glow_radius * 0.65;
-    for i in 0..20 {
-      let x = ((i * 37 % 101) as f32 / 100.0 - 0.5) * 2.0;
-      let y = (i * 61 % 101) as f32 / 100.0;
-      let fade = (1.0 - x.abs()).max(0.0);
-      let dot = Bounds::new(point(bounds.origin.x + bounds.size.width * 0.5 + px(x * spread), bounds.origin.y + bounds.size.height * y), size(px(0.65), px(0.65)));
-      let color = if y < 0.5 { top } else { bottom };
-      let alpha = (style.glow_intensity * opacity * fade * 0.045).clamp(0.0, 1.0);
-      quads.push(fill(dot, color.opacity(alpha)).corner_radii(px(0.32)));
-
-  }
-}
-
-fn push_glow_quads(
-    quads: &mut Vec<PaintQuad>,
-    bounds: Bounds<Pixels>,
-    radius: Pixels,
-    glow: kgx::Hsla,
-    glow_bottom: Option<kgx::Hsla>,
-    style: &CaretStyle,
-    opacity: f32,
-) {
-    if style.glow_radius <= 0.0 || style.glow_intensity <= 0.0 || opacity <= 0.0 {
-        return;
-    }
-    let radius_f = f32::from(radius);
-    for (spread, weight) in GLOW_LAYERS {
-        let expand_f = style.glow_radius * spread;
-        let strength = (style.glow_intensity * weight * opacity).clamp(0.0, 1.0);
-        if strength <= 0.0005 {
-            continue;
-        }
-        let expand = px(expand_f);
-        let expanded = Bounds::new(
-            point(bounds.origin.x - expand, bounds.origin.y - expand),
-            size(
-                bounds.size.width + expand * 2.0,
-                bounds.size.height + expand * 2.0,
-            ),
-        );
-        let quad = match glow_bottom {
-          Some(bottom) => fill(
-              expanded,
-              kgx::linear_gradient(
-                  style.angle,
-                  kgx::linear_color_stop(glow.opacity(strength), 0.0),
-                  kgx::linear_color_stop(bottom.opacity(strength), 1.0),
-              ).color_space(kgx::ColorSpace::Oklab),
-          ),
-          None => fill(expanded, glow.opacity(strength)),
-        };
-        quads.push(quad.corner_radii(px(radius_f + expand_f)));
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -254,6 +139,15 @@ fn utf16_offset_to_utf8(text: &str, offset: usize) -> usize {
         utf8_offset += character.len_utf8();
     }
     utf8_offset
+}
+
+/// Keys that JS has dealt with when an editor has `bareKeys`. The platform must not act on them
+/// again: a browser would edit its own field and send them a second time.
+fn edits_text(key: &str) -> bool {
+    matches!(
+        key,
+        "enter" | "backspace" | "delete" | "tab" | "left" | "right" | "up" | "down" | "home" | "end"
+    )
 }
 
 fn single_line_text(text: &str) -> String {
@@ -467,6 +361,8 @@ struct TextEditorElement {
     auto_complete: Option<String>,
     input_mode: Option<String>,
     field_name: Option<String>,
+    /// Every key goes to `keyDown`; only text comes in by itself.
+    bare_keys: bool,
     spell_check: Option<bool>,
     auto_capitalize: Option<String>,
     min_rows: usize,
@@ -487,6 +383,7 @@ impl TextEditorElement {
             auto_complete: None,
             input_mode: None,
             field_name: None,
+            bare_keys: false,
             spell_check: None,
             auto_capitalize: None,
             min_rows: 1,
@@ -533,6 +430,7 @@ impl CustomElement for TextEditorElement {
                 let auto_complete = self.auto_complete.clone();
                 let input_mode = self.input_mode.clone();
                 let field_name = self.field_name.clone();
+                let bare_keys = self.bare_keys;
                 let spell_check = self.spell_check;
                 let auto_capitalize = self.auto_capitalize.clone();
                 let aria_label_init = aria_label.clone();
@@ -563,6 +461,7 @@ impl CustomElement for TextEditorElement {
                     auto_complete,
                     input_mode,
                     field_name,
+                    bare_keys,
                     spell_check,
                     auto_capitalize,
                     aria_label: aria_label_init,
@@ -624,6 +523,10 @@ impl CustomElement for TextEditorElement {
             state.auto_complete = self.auto_complete.clone();
             state.input_mode = self.input_mode.clone();
             state.field_name = self.field_name.clone();
+            if state.bare_keys != self.bare_keys {
+                state.bare_keys = self.bare_keys;
+                cx.notify();
+            }
             state.spell_check = self.spell_check;
             state.auto_capitalize = self.auto_capitalize.clone();
             state.aria_label = aria_label;
@@ -759,6 +662,7 @@ impl CustomElement for TextEditorElement {
                     .filter(|s| !s.is_empty())
                     .map(str::to_string)
             }
+            "bareKeys" => self.bare_keys = value.as_bool().unwrap_or(false),
             "spellCheck" => self.spell_check = value.as_bool(),
             "autoCapitalize" => {
                 self.auto_capitalize = value
@@ -787,6 +691,7 @@ impl CustomElement for TextEditorElement {
             "autoComplete",
             "inputMode",
             "name",
+            "bareKeys",
             "spellCheck",
             "autoCapitalize",
             "minRows",
@@ -902,6 +807,7 @@ struct TextEditorState {
     auto_complete: Option<String>,
     input_mode: Option<String>,
     field_name: Option<String>,
+    bare_keys: bool,
     spell_check: Option<bool>,
     auto_capitalize: Option<String>,
     aria_label: Option<String>,
@@ -2019,13 +1925,16 @@ impl kgx::Render for TextEditorState {
         let key_down_callback = self.callback.clone();
         let key_up_callback = self.callback.clone();
         let element_id = self.element_id;
+        let bare_keys = self.bare_keys;
         div()
-            .key_context(if !self.multiline {
-                INPUT_KEY_CONTEXT
-            } else if self.emits_submit {
-                TEXTAREA_SUBMIT_KEY_CONTEXT
-            } else {
-                TEXTAREA_KEY_CONTEXT
+            .when(!bare_keys, |editor| {
+                editor.key_context(if !self.multiline {
+                    INPUT_KEY_CONTEXT
+                } else if self.emits_submit {
+                    TEXTAREA_SUBMIT_KEY_CONTEXT
+                } else {
+                    TEXTAREA_KEY_CONTEXT
+                })
             })
             .track_focus(&self.focus_handle)
             .cursor(CursorStyle::IBeam)
@@ -2068,7 +1977,7 @@ impl kgx::Render for TextEditorState {
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_scroll_wheel(cx.listener(Self::on_scroll_wheel))
             .when(self.emits_key_down, move |editor| {
-                editor.on_key_down(move |event, _window, _cx| {
+                editor.on_key_down(move |event, _window, cx| {
                     emit_key_event(
                         &key_down_callback,
                         element_id,
@@ -2076,6 +1985,9 @@ impl kgx::Render for TextEditorState {
                         &event.keystroke,
                         Some(event.is_held),
                     );
+                    if bare_keys && edits_text(&event.keystroke.key) {
+                        cx.stop_propagation();
+                    }
                 })
             })
             .when(self.emits_key_up, move |editor| {
@@ -2101,6 +2013,7 @@ struct EditorTextElement {
 
 struct EditorPrepaint {
     caret_origin: Option<Point<Pixels>>,
+    caret_font_size: Pixels,
     caret_line_height: Pixels,
     selection: Vec<PaintQuad>,
 }
@@ -2213,6 +2126,7 @@ impl kgx::Element for EditorTextElement {
         }
         EditorPrepaint {
             caret_origin,
+            caret_font_size: input.font_size,
             caret_line_height: input.line_height,
             selection,
         }
@@ -2361,9 +2275,13 @@ impl kgx::Element for EditorTextElement {
                             prismatic_ms,
                         )
                     });
+                let (style, rise, height) = style.fitted(
+                    f32::from(prepaint.caret_font_size),
+                    f32::from(prepaint.caret_line_height),
+                );
                 let quads = caret_quads(
-                    caret_origin,
-                    prepaint.caret_line_height,
+                    point(caret_origin.x, caret_origin.y + px(rise)),
+                    px(height),
                     &style,
                     theme_caret,
                     light_appearance,
@@ -2490,6 +2408,12 @@ mod tests {
     }
 
     #[test]
+    fn keys_that_js_has_dealt_with_leave_text_and_shortcuts_to_the_platform() {
+        assert!(["enter", "backspace", "tab", "up"].into_iter().all(edits_text));
+        assert!(!["a", "v", "escape", "space"].into_iter().any(edits_text));
+    }
+
+    #[test]
     fn single_line_newlines_become_one_space() {
         assert_eq!(single_line_text("a\r\nb\nc\rd"), "a b c d");
     }
@@ -2529,78 +2453,8 @@ mod tests {
             }),
         );
         assert_eq!(input.theme.selection, kgx::rgba(0x12345680).into());
-        assert_eq!(input.theme.caret_style.variant, CaretVariant::Prismatic);
+        assert_eq!(input.theme.caret_style.variant, crate::caret::CaretVariant::Prismatic);
         assert!(input.theme.is_light());
-    }
-
-    #[test]
-    fn caret_quads_plain_glow_and_prismatic() {
-        let origin = point(px(10.0), px(4.0));
-        let line_height = px(20.0);
-        let theme_caret: kgx::Hsla = kgx::rgba(0x22c55eff).into();
-
-        let plain = CaretStyle {
-            variant: CaretVariant::Plain,
-            ..CaretStyle::default()
-        };
-        let quads = caret_quads(origin, line_height, &plain, theme_caret, false, 0.5, 0.0);
-        assert_eq!(quads.len(), 1);
-        assert_eq!(quads[0].bounds.origin, origin);
-        assert_eq!(quads[0].bounds.size, size(px(2.0), line_height));
-        assert_eq!(
-            quads[0].background.as_solid(),
-            Some(theme_caret.opacity(0.5))
-        );
-        assert_eq!(quads[0].corner_radii, kgx::Corners::all(px(1.0)));
-
-        let glow = CaretStyle {
-            variant: CaretVariant::Glow,
-            ..CaretStyle::default()
-        };
-        let quads = caret_quads(origin, line_height, &glow, theme_caret, false, 1.0, 0.0);
-        assert!(quads.len() > 1);
-        let core = quads.last().unwrap();
-        assert_eq!(core.background.as_solid(), Some(theme_caret));
-        let halo = &quads[0];
-        assert!(halo.bounds.size.width > core.bounds.size.width);
-        assert!(halo.background.as_solid().unwrap().a < theme_caret.a);
-
-        let prismatic = CaretStyle {
-            variant: CaretVariant::Prismatic,
-            animation: crate::caret::CaretAnimation::Steady,
-            ..CaretStyle::default()
-        };
-        let quads = caret_quads(
-            origin,
-            line_height,
-            &prismatic,
-            theme_caret,
-            false,
-            1.0,
-            0.0,
-        );
-        assert!(quads.len() > 1);
-        assert!(quads[..quads.len() - 1].iter().any(|quad| quad.background.as_solid().is_none()));
-        assert_eq!(quads.iter().filter(|quad| quad.bounds.size == size(px(0.65), px(0.65))).count(), 20);
-        assert_eq!(quads.last().unwrap().bounds.size.width, px(2.0));
-        assert_eq!(quads.last().unwrap().background.as_solid(), Some(theme_caret));
-
-        let blink_off = CaretStyle {
-            variant: CaretVariant::Plain,
-            animation: crate::caret::CaretAnimation::Blink,
-            period_ms: 1000.0,
-            ..CaretStyle::default()
-        };
-        assert!(caret_quads(
-            origin,
-            line_height,
-            &blink_off,
-            theme_caret,
-            false,
-            0.0,
-            0.0
-        )
-        .is_empty());
     }
 
     #[test]
@@ -2797,12 +2651,14 @@ mod tests {
         input.set_prop("inputMode", serde_json::json!("text"));
         input.set_prop("name", serde_json::json!("account_password"));
         input.set_prop("spellCheck", serde_json::json!(false));
+        input.set_prop("bareKeys", serde_json::json!(true));
         input.set_prop("autoCapitalize", serde_json::json!("none"));
         assert_eq!(input.input_type, "password");
         assert_eq!(input.auto_complete.as_deref(), Some("current-password"));
         assert_eq!(input.input_mode.as_deref(), Some("text"));
         assert_eq!(input.field_name.as_deref(), Some("account_password"));
         assert_eq!(input.spell_check, Some(false));
+        assert!(input.bare_keys);
         assert_eq!(input.auto_capitalize.as_deref(), Some("none"));
     }
 }

@@ -1,6 +1,11 @@
 // todo("windows"): remove
 #![cfg_attr(windows, allow(dead_code))]
 
+mod grow;
+mod shift;
+mod view;
+pub use view::LayerView;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -74,6 +79,8 @@ pub struct Scene {
     pub effects: Vec<LayerEffect>,
     effect_stack: Vec<usize>,
     effect_corner_hits: Vec<bool>,
+    /// Where each layer opens in the recorded operations.
+    effect_operations: Vec<usize>,
     effect_snapshots: Vec<PrimitiveSnapshot>,
     pub quads: Vec<Quad>,
     pub shaders: Vec<ShaderQuad>,
@@ -99,6 +106,7 @@ impl Scene {
         self.effects.clear();
         self.effect_stack.clear();
         self.effect_corner_hits.clear();
+        self.effect_operations.clear();
         self.effect_snapshots.clear();
         self.quads.clear();
         self.shaders.clear();
@@ -326,6 +334,7 @@ impl Scene {
             parent: self.effect_stack.last().copied(),
         });
         self.effect_corner_hits.push(!lazy_corner_clip);
+        self.effect_operations.push(self.paint_operations.len());
         self.effect_snapshots.push(snapshot);
         self.effect_stack.push(self.effects.len() - 1);
         self.paint_operations.push(PaintOperation::StartFilter(
@@ -345,6 +354,7 @@ impl Scene {
                 if index + 1 == self.effects.len() {
                     self.effects.pop();
                     self.effect_corner_hits.pop();
+                    self.effect_operations.pop();
                     self.effect_snapshots.pop();
                 } else {
                     self.effects[index].end = self.effects[index].start;
@@ -386,8 +396,28 @@ impl Scene {
             return false;
         };
         self.push_span(id, span.bounds);
+        self.replay_operations(&prev_scene.paint_operations[span.operations.clone()], fade);
+        self.pop_span();
+        true
+    }
+
+    /// Paints the span `id` once more, without a name: what this scene has painted in it, or what
+    /// `prev_scene` has when this one is not there yet. Returns whether one of them held it.
+    pub fn repeat_span(&mut self, id: SpanId, prev_scene: &Scene) -> bool {
+        let held = |scene: &Scene| {
+            let span = scene.spans.get(&id)?;
+            Some(scene.paint_operations[span.operations.clone()].to_vec())
+        };
+        let Some(operations) = held(self).or_else(|| held(prev_scene)) else {
+            return false;
+        };
+        self.replay_operations(&operations, 1.);
+        true
+    }
+
+    fn replay_operations(&mut self, operations: &[PaintOperation], fade: f32) {
         let (mut layers, mut filters) = (0usize, 0usize);
-        for operation in &prev_scene.paint_operations[span.operations.clone()] {
+        for operation in operations {
             match operation {
                 PaintOperation::Primitive(primitive) => {
                     self.insert_primitive(primitive.clone().faded(fade))
@@ -432,8 +462,6 @@ impl Scene {
         for _ in 0..layers {
             self.pop_layer();
         }
-        self.pop_span();
-        true
     }
 
     /// The draw order of a batch's first primitive.
@@ -491,6 +519,7 @@ impl Scene {
         }
 
         if !self.effect_stack.is_empty() {
+            self.grow_effects(&primitive);
             let stack_len = self.effect_stack.len();
             for stack_pos in 0..stack_len {
                 let effect_idx = self.effect_stack[stack_pos];
@@ -1322,6 +1351,11 @@ impl Scene {
         // destination touches our capture region and transforms or blurs its offscreen source.
         let mut effective_clip = source_clip;
         if let Some(mut clip) = effective_clip {
+            // A layer with a transform sees what lies elsewhere in the targets below it.
+            let seen = clip;
+            for view in self.layer_views(open_effects) {
+                clip = clip.union(&view.apply_bounds(seen));
+            }
             for effect in self.effects.iter().rev() {
                 if effect.end <= effect.start + 1 || effect.end > before_order {
                     continue;
@@ -1702,6 +1736,7 @@ pub(crate) enum PrimitiveKind {
     Surface,
 }
 
+#[derive(Clone)]
 pub(crate) enum PaintOperation {
     Primitive(Primitive),
     StartLayer(Bounds<ScaledPixels>),

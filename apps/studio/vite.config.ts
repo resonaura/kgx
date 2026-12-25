@@ -6,5 +6,5 @@ const SKIA = /^@napi-rs\/canvas/;
 export default defineConfig({
   resolve: { conditions: ['development', 'browser', 'module'] },
   optimizeDeps: { exclude: ['@napi-rs/canvas'] },
-  build: { rollupOptions: { external: SKIA } },
+  build: { rollupOptions: { external: SKIA, input: ['index.html', 'desktop.html'] } },
 });

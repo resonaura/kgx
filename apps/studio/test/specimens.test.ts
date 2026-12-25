@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { KgxUiProvider } from '@kgx/ui';
 import { mizu } from '@kgx/theme-mizu';
-import { categories } from '../src/gallery/index.js';
+import { studioCategories } from '../src/gallery/index.js';
 
 function stripTags(html: string): string {
   return html.replace(/<[^>]+>/g, '').trim();
@@ -13,7 +13,7 @@ function stripTags(html: string): string {
 
 describe('Studio specimen render audit', () => {
   it('renders every Studio specimen with visible content (no blank shells)', () => {
-    const cats = categories('filled');
+    const cats = studioCategories('filled');
     const blank: string[] = [];
     let total = 0;
 

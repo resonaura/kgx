@@ -78,6 +78,8 @@ describe('KgxUiProvider caret and selection resolution', () => {
     try {
       expect(observed?.caret).toEqual({
         variant: 'prismatic',
+        fit: 'text',
+        color: { kind: 'token', name: 'accent' },
         width: 3,
         glowIntensity: 0.4,
         animation: 'blink',

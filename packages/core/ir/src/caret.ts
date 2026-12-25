@@ -19,6 +19,9 @@ export const DEFAULT_SELECTION_ALPHA = 0.35;
 /** Theme-derived text selection wash: the accent at {@link DEFAULT_SELECTION_ALPHA}. */
 export const DEFAULT_SELECTION_COLOR: ColorValue = colorToken('accent', DEFAULT_SELECTION_ALPHA);
 
+/** What the size of a caret goes by: the letters beside it, or the height of their line. */
+export type CaretFit = 'text' | 'line';
+
 /**
  * Caret shape, glow, gradient and animation overrides. Colours accept structured `ColorValue`s or
  * CSS strings. Values that are invalid at runtime are ignored, matching the native parser.
@@ -26,6 +29,8 @@ export const DEFAULT_SELECTION_COLOR: ColorValue = colorToken('accent', DEFAULT_
 export interface CaretStyleSpec {
   /** `"glow"` adds a soft halo to the default plain bar; `"prismatic"` rotates an iridescent Oklab gradient. */
   readonly variant?: CaretVariant;
+  /** `"text"` (default) makes the caret taller and thicker beside bigger letters. */
+  readonly fit?: CaretFit;
   /** Bar colour; falls back to the theme's text colour (native) or accent for prismatic (DOM). */
   readonly color?: ColorValue | string;
   /** Halo colour; defaults to the resolved bar colour. */
@@ -34,7 +39,7 @@ export interface CaretStyleSpec {
   readonly glowRadius?: number;
   /** Halo opacity multiplier (0 hides the halo). Defaults to 0.55. */
   readonly glowIntensity?: number;
-  /** Caret bar width in pixels. Defaults to 2. */
+  /** Caret bar width in pixels, beside letters of 14 with `fit: "text"`. Defaults to 2. */
   readonly width?: number;
   /** Corner radius in pixels; omitted rounds into a pill (`width / 2`). */
   readonly radius?: number;
@@ -61,6 +66,7 @@ export interface CaretStyleSpec {
 /** Caret style resolved against native defaults (`crates/engine/packages/native/src/caret.rs`). */
 export interface ResolvedCaretStyle {
   readonly variant: CaretVariant;
+  readonly fit: CaretFit;
   readonly color?: ColorValue | string;
   readonly glowColor?: ColorValue | string;
   readonly glowRadius: number;
@@ -81,6 +87,7 @@ export interface ResolvedCaretStyle {
 /** Shared defaults with the native engine: a plain, text-coloured pulse caret. */
 export const DEFAULT_CARET_STYLE: ResolvedCaretStyle = Object.freeze({
   variant: 'plain',
+  fit: 'text',
   glowRadius: 6,
   glowIntensity: 0.55,
   width: 2,
@@ -169,6 +176,36 @@ export function normalizeCaretAnimation(value: unknown): CaretAnimation | undefi
   }
 }
 
+/** Normalizes what a caret goes by, or `undefined` when unknown. */
+export function normalizeCaretFit(value: unknown): CaretFit | undefined {
+  const key = normalizeKey(value);
+  return key === 'text' || key === 'line' ? key : undefined;
+}
+
+/** The letters that `width`, `radius` and `glowRadius` are given for. */
+const FIT_FONT_SIZE = 14;
+/** Of the letters, from the top of the tallest to the bottom of the lowest. */
+const FIT_HEIGHT = 1.25;
+
+export interface FittedCaret {
+  /** What to multiply the width, the radius and the glow with. */
+  readonly scale: number;
+  /** The space above the caret in its line. */
+  readonly rise: number;
+  readonly height: number;
+}
+
+/** The size of a caret beside letters of a size. The engine has the same in `caret.rs`. */
+export function fitCaret(fit: CaretFit, fontSize: number, lineHeight: number): FittedCaret {
+  if (fit === 'line') return { scale: 1, rise: 0, height: lineHeight };
+  const height = Math.min(fontSize * FIT_HEIGHT, lineHeight);
+  return {
+    scale: Math.min(16, Math.max(0.5, fontSize / FIT_FONT_SIZE)),
+    rise: (lineHeight - height) / 2,
+    height,
+  };
+}
+
 function isColorValue(value: unknown): value is ColorValue {
   if (typeof value !== 'object' || value === null || !('kind' in value)) return false;
   const kind = value.kind;
@@ -212,6 +249,7 @@ export function mergeCaretStyle(
   ...layers: ReadonlyArray<CaretStyleSpec | undefined>
 ): ResolvedCaretStyle {
   let variant = DEFAULT_CARET_STYLE.variant;
+  let fit = DEFAULT_CARET_STYLE.fit;
   let color = DEFAULT_CARET_STYLE.color;
   let glowColor = DEFAULT_CARET_STYLE.glowColor;
   let glowRadius = DEFAULT_CARET_STYLE.glowRadius;
@@ -232,6 +270,7 @@ export function mergeCaretStyle(
     if (typeof layer !== 'object' || layer === null) continue;
     variant = normalizeCaretVariant(layer.variant) ?? variant;
     animation = normalizeCaretAnimation(layer.animation) ?? animation;
+    fit = normalizeCaretFit(layer.fit) ?? fit;
     color = readColor(layer.color) ?? color;
     glowColor = readColor(layer.glowColor) ?? glowColor;
     glowRadius = readNumber(layer.glowRadius, RANGES.glowRadius) ?? glowRadius;
@@ -250,6 +289,7 @@ export function mergeCaretStyle(
 
   return {
     variant,
+    fit,
     animation,
     glowRadius,
     glowIntensity,

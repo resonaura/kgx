@@ -1,0 +1,200 @@
+// @vitest-environment happy-dom
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  BatteryPanel,
+  clockLabel,
+  ControlPanel,
+  FocusPanel,
+  InputPanel,
+  mergeNetworks,
+  MenuBar,
+  signalIcon,
+  SoundPanel,
+  volumeIcon,
+  WifiPanel,
+  type SoundState,
+  type WifiState,
+} from '../src/index.js';
+import { screen, type Screen } from './fixtures/screen.js';
+
+let shown: Screen | undefined;
+afterEach(() => shown?.close());
+
+const WIFI: WifiState = {
+  available: true,
+  enabled: true,
+  networks: [
+    { id: '1', name: 'Home', strength: 40, known: true, secure: true },
+    { id: '2', name: 'Home', strength: 80, known: true, secure: true, connected: true },
+    { id: '3', name: 'Cafe', strength: 90 },
+    { id: '4', name: 'Phone', strength: 60, hotspot: true },
+  ],
+};
+const SOUND: SoundState = {
+  available: true,
+  volume: 60,
+  muted: false,
+  outputs: ['Speakers', 'Headphones', 'Display'].map((name, index) => ({
+    id: name,
+    name,
+    selected: index === 0,
+  })),
+};
+
+function Bar({ log }: { readonly log: (what: string) => void }) {
+  const [open, setOpen] = React.useState<string | null>(null);
+  return (
+    <MenuBar
+      open={open}
+      onOpenChange={setOpen}
+      menus={[
+        {
+          id: 'system',
+          label: 'System',
+          symbol: 'Y',
+          items: [{ label: 'Sleep', onSelect: () => log('sleep') }],
+        },
+        { id: 'app', label: 'Files', strong: true, items: [{ label: 'Quit' }] },
+      ]}
+      status={[
+        { id: 'search', label: 'Search', onActivate: () => log('search') },
+        { id: 'wifi', label: 'Wi-Fi', panel: 'networks' },
+      ]}
+    />
+  );
+}
+
+describe('MenuBar', () => {
+  const item = (id: string): HTMLElement => {
+    const found = shown?.all(`[data-bar-id="${id}"]`)[0];
+    if (!found) throw new Error(id);
+    return found;
+  };
+
+  it('opens a menu, goes to the next one under the pointer, and chooses', () => {
+    const log = vi.fn();
+    shown = screen(<Bar log={log} />);
+    shown.enter(item('app'));
+    expect(item('app').getAttribute('aria-expanded')).toBe('false');
+    shown.click(item('app'));
+    expect(item('app').getAttribute('aria-expanded')).toBe('true');
+    shown.enter(item('system'));
+    expect(item('app').getAttribute('aria-expanded')).toBe('false');
+    shown.click(shown.named(/Sleep/, 'menuitem'));
+    expect(log).toHaveBeenCalledWith('sleep');
+    expect(item('system').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('walks with the arrows and takes an open menu along', () => {
+    const log = vi.fn();
+    shown = screen(<Bar log={log} />);
+    expect(shown.all('[data-bar-id][tabindex="0"]')).toEqual([item('system')]);
+    item('system').focus();
+    shown.key(item('system'), 'ArrowDown');
+    expect(item('system').getAttribute('aria-expanded')).toBe('true');
+    shown.key(item('system'), 'ArrowRight');
+    expect(item('app').getAttribute('aria-expanded')).toBe('true');
+    shown.key(item('app'), 'ArrowRight');
+    expect(item('app').getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(item('search'));
+    shown.click(item('search'));
+    expect(log).toHaveBeenCalledWith('search');
+    shown.click(item('wifi'));
+    expect(document.body.textContent).toContain('networks');
+  });
+
+  it('writes the time in the language of the person', () => {
+    const now = new Date(Date.UTC(2026, 11, 24, 15, 4));
+    expect(clockLabel(now, 'en-US', { timeZone: 'UTC' })).toMatch(/^Thu Dec 24 {2}3:04.PM$/);
+    expect(clockLabel(now, 'uk', { timeZone: 'UTC' })).toMatch(/^чт 24 груд\. {2}15:04$/);
+  });
+});
+
+describe('the panels', () => {
+  it('keeps one entry for a network with several access points', () => {
+    expect(mergeNetworks(WIFI.networks).map(({ id }) => id)).toEqual(['2', '3', '4']);
+    expect([20, 50, 90].map(signalIcon)).toEqual(['wifi-low', 'wifi-medium', 'wifi']);
+    expect([0, 20, 90].map(volumeIcon)).toEqual(['volume-x', 'volume-1', 'volume-2']);
+  });
+
+  it('shows known networks and the others on request', () => {
+    const select = vi.fn();
+    const toggle = vi.fn();
+    shown = screen(<WifiPanel state={WIFI} onToggle={toggle} onSelect={select} />);
+    expect(shown.named('Home').getAttribute('aria-pressed')).toBe('true');
+    expect(shown.root.textContent).not.toContain('Cafe');
+    shown.click(shown.named('Other Networks'));
+    shown.click(shown.named('Cafe'));
+    expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: '3' }));
+    shown.click(shown.named('Wi-Fi', 'switch'));
+    expect(toggle).toHaveBeenCalledWith(false);
+    shown.render(
+      <WifiPanel state={{ ...WIFI, enabled: false }} onToggle={toggle} onSelect={select} />,
+    );
+    expect(shown.root.textContent).toContain('Wi-Fi is off');
+  });
+
+  it('chooses an output and shows the rest of a long list', () => {
+    const output = vi.fn();
+    shown = screen(<SoundPanel state={SOUND} visible={2} onVolume={vi.fn()} onOutput={output} />);
+    expect(shown.root.textContent).not.toContain('Display');
+    shown.click(shown.named('Show More'));
+    shown.click(shown.named('Display'));
+    expect(output).toHaveBeenCalledWith(expect.objectContaining({ id: 'Display' }));
+    expect(shown.named('Volume')).toBeTruthy();
+  });
+
+  it('tells the state of the battery, the language and the focus', () => {
+    const low = vi.fn();
+    const focus = vi.fn();
+    const source = vi.fn();
+    shown = screen(
+      <>
+        <BatteryPanel
+          state={{ available: true, level: 41.6, charging: false, plugged: false, lowPower: false }}
+          onLowPower={low}
+        />
+        <FocusPanel enabled={false} onToggle={focus} />
+        <InputPanel
+          sources={[
+            { id: 'us', name: 'ABC', short: 'US', selected: true },
+            { id: 'ua', name: 'Ukrainian', short: 'UA' },
+          ]}
+          onSelect={source}
+        />
+      </>,
+    );
+    expect(shown.root.textContent).toContain('42%');
+    shown.click(shown.named('Low Power'));
+    shown.click(shown.named('Do Not Disturb'));
+    shown.click(shown.named('Ukrainian'));
+    expect(low).toHaveBeenCalledWith(true);
+    expect(focus).toHaveBeenCalledWith(true);
+    expect(source).toHaveBeenCalledWith(expect.objectContaining({ id: 'ua' }));
+  });
+
+  it('gathers them in Control Center', () => {
+    const wifi = vi.fn();
+    const props = {
+      wifi: WIFI,
+      bluetooth: { available: false, enabled: false, devices: [] },
+      sound: SOUND,
+      focus: true,
+      onWifi: wifi,
+      onBluetooth: vi.fn(),
+      onFocus: vi.fn(),
+      onVolume: vi.fn(),
+      onBrightness: vi.fn(),
+    };
+    shown = screen(<ControlPanel {...props} display={{ brightness: 50 }} />);
+    shown.click(shown.named('Wi-Fi, Home'));
+    expect(wifi).toHaveBeenCalledOnce();
+    expect(shown.named('Bluetooth, Unavailable').getAttribute('aria-pressed')).toBe('false');
+    expect(shown.named('Brightness')).toBeTruthy();
+    shown.render(<ControlPanel {...props} display={{}} />);
+    expect(shown.root.textContent).not.toContain('Display');
+  });
+});

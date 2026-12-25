@@ -12,7 +12,7 @@ import {
   type PersistentBarGlassConfig,
   type ViewportMetrics,
 } from '@kgx/ir';
-import { createDefaultShaderRegistry } from '@kgx/ir';
+import { createDefaultShaderRegistry, mergeCaretStyle, type CaretStyleSpec } from '@kgx/ir';
 import type { ThemeMode, UiNode, UiTheme } from '@kgx/ir';
 import { Theme } from '@kgx/ir';
 import {
@@ -35,7 +35,7 @@ import type { KgxStyleSheet, StyleSlotMap } from '../styles/sheet.js';
 import { RouterProvider } from '../router/context.js';
 import { resolveDesign, type DesignSelection, type DesignState } from '../design/resolve.js';
 import { resolveCaretStyleSetting, resolveSelectionColorSetting } from '../design/caret.js';
-import { tintWindowTheme } from '../tokens/window.js';
+import { tintWindowTheme, type WindowTint } from '../tokens/window.js';
 import type { WindowChromeSettings } from '../tokens/chrome.js';
 import type { ControlSize } from '../tokens/controls.js';
 import type { HapticPort } from '../controls/haptics.js';
@@ -159,27 +159,49 @@ export function useKgxStyles<TSlots extends StyleSlotMap, TProps = void>(
 export function KgxUiThemeScope({
   mode,
   theme: themeOverride,
+  windowTint,
+  glassStrength,
+  selection,
+  caret,
   children,
 }: {
   readonly mode: ThemeMode;
   readonly theme?: Theme;
+  /** As that of the provider, for a part of the page. */
+  readonly windowTint?: WindowTint;
+  /** How frosted glass is, from 0 to 1, here and in the scopes inside. */
+  readonly glassStrength?: number;
+  /** Of the design, in place of that of the provider: another accent, for one. Keep its identity. */
+  readonly selection?: DesignSelection;
+  /** Over the caret of the provider. Keep its identity. */
+  readonly caret?: CaretStyleSpec;
   readonly children: React.ReactNode;
 }): React.ReactElement {
   const parent = useKgxUi();
   const value = React.useMemo(() => {
+    const tint = parent.viewport.highContrast ? undefined : windowTint;
     const design =
-      parent.design && parent.design.resolved.appearance !== mode
+      parent.design && (tint || selection || parent.design.resolved.appearance !== mode)
         ? resolveDesign(
             parent.design.source,
-            parent.design.selection,
+            selection ?? parent.design.selection,
             mode,
             parent.viewport,
             parent.design.liquidGlass,
+            tint,
           )
         : parent.design;
+    const found =
+      themeOverride ??
+      (design ? design.resolved.definition : tintWindowTheme(parent.themeDefinition, tint));
+    const strength = glassStrength ?? parent.themeDefinition.definition.blur?.strength;
     const activeDefinition =
-      themeOverride ?? (design ? design.resolved.definition : parent.themeDefinition);
-    if (parent.theme.mode === mode && activeDefinition === parent.themeDefinition) return parent;
+      strength === undefined || found.definition.blur?.strength === strength
+        ? found
+        : found.extend({ blur: { strength } });
+    if (!caret && parent.theme.mode === mode && activeDefinition === parent.themeDefinition)
+      return parent;
+    const shownCaret = caret ? mergeCaretStyle(parent.caret, caret) : parent.caret;
     const theme =
       activeDefinition === Theme.default
         ? mode === 'light'
@@ -190,7 +212,7 @@ export function KgxUiThemeScope({
       theme,
       viewport: parent.viewport,
       shaderRegistry: parent.shaderRegistry,
-      ...(parent.caret ? { caret: parent.caret } : {}),
+      ...(shownCaret ? { caret: shownCaret } : {}),
       ...(parent.selectionColor !== undefined ? { selectionColor: parent.selectionColor } : {}),
     };
     return {
@@ -201,7 +223,7 @@ export function KgxUiThemeScope({
       compileToNativeIR: (node: UiNode) => parent.nativeRenderer.render(node, context),
       compileToReactNative: (node: UiNode) => parent.reactNativeRenderer.render(node, context),
     };
-  }, [parent, mode, themeOverride]);
+  }, [parent, mode, themeOverride, windowTint, glassStrength, selection, caret]);
   return <KgxUiContext.Provider value={value}>{children}</KgxUiContext.Provider>;
 }
 

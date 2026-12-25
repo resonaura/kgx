@@ -4,7 +4,7 @@ use bytemuck::{Pod, Zeroable};
 use collections::FxHashMap;
 use kgx::{
     AtlasTextureId, Background, BlurPasses, Bounds, DevicePixels, GAUSSIAN_REACH, GpuSpecs,
-    KAWASE_LEVELS, Kawase, LayerEffect, Path, Point, PrimitiveBatch, ScaledPixels, Scene, ShaderId,
+    KAWASE_LEVELS, Kawase, LayerEffect, LayerView, Path, Point, PrimitiveBatch, ScaledPixels, Scene, ShaderId,
     Size, get_gamma_correction_ratios, point, size,
 };
 use log::warn;
@@ -1802,29 +1802,29 @@ impl WgpuRenderer {
         &mut self,
         encoder: &mut wgpu::CommandEncoder,
         frame: &wgpu::TextureView,
-        depth: usize,
+        views: &[LayerView],
         clip: Option<Bounds<ScaledPixels>>,
         instance_offset: &mut u64,
     ) -> Result<wgpu::TextureView> {
-        if depth == 0 {
+        if views.len() <= 1 {
             return Ok(frame.clone());
         }
         let target = self.filter_view(FilterTarget::Backdrop);
         let bounds = [0., 0., self.frame_size.0 as f32, self.frame_size.1 as f32];
-        let params = self.write_instance_binding(
-            "backdrop_source_params",
-            instance_offset,
-            &[MaskParams {
-                source_bounds: bounds,
-                fade_bounds: bounds,
-                inv_matrix: [1., 0., 0., 1.],
-                fwd_matrix: [1., 0., 0., 1.],
-                transform_flags: 1,
-                ..Default::default()
-            }],
-        )?;
-        let mut sources = vec![frame.clone()];
-        sources.extend((0..depth).map(|level| self.filter_view(FilterTarget::Layer(level))));
+        // The frame, then the target of every open layer, each as the innermost layer sees it.
+        let mut sources = Vec::with_capacity(views.len());
+        for (level, view) in views.iter().enumerate() {
+            let Some(mask) = view_params(*view, bounds) else {
+                continue;
+            };
+            let params =
+                self.write_instance_binding("backdrop_source_params", instance_offset, &[mask])?;
+            let source = match level.checked_sub(1) {
+                Some(layer) => self.filter_view(FilterTarget::Layer(layer)),
+                None => frame.clone(),
+            };
+            sources.push((source, params));
+        }
         let clip = clip.unwrap_or_else(|| {
             Bounds::new(
                 point(ScaledPixels(0.), ScaledPixels(0.)),
@@ -1837,8 +1837,8 @@ impl WgpuRenderer {
             &target,
             wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
         );
-        for source in sources {
-            self.composite_layer(&source, clip, Composite::Plain, &params, &mut pass);
+        for (source, params) in &sources {
+            self.composite_layer(source, clip, Composite::Plain, params, &mut pass);
         }
         drop(pass);
         Ok(target)
@@ -2901,7 +2901,7 @@ impl WgpuRenderer {
                                     let source = self.backdrop_source(
                                         &mut encoder,
                                         &main_view,
-                                        stack.len(),
+                                        &scene.layer_views(&stack),
                                         source_clip,
                                         &mut instance_offset,
                                     )?;
@@ -3125,7 +3125,7 @@ impl WgpuRenderer {
                         let source = self.backdrop_source(
                             &mut encoder,
                             &main_view,
-                            stack.len(),
+                            &scene.layer_views(&stack),
                             clip.map(|clip| {
                                 clip.dilate(BlurPasses::for_sigma(sigma).source_margin())
                             }),
@@ -4199,6 +4199,29 @@ fn mask_params(layer: LayerEffect, destination_span: Bounds<ScaledPixels>) -> Ma
     }
 }
 
+/// Reads a target through a view of it: the pass draws in the coordinates of the layer. Nothing
+/// when the layer has no area in the target.
+fn view_params(view: LayerView, frame: [f32; 4]) -> Option<MaskParams> {
+    let back = view.inverse()?;
+    let [[a, b], [c, d]] = view.matrix;
+    let [[e, f], [g, h]] = back.matrix;
+    Some(MaskParams {
+        source_bounds: frame,
+        fade_bounds: frame,
+        translation: [back.offset.x.0, back.offset.y.0],
+        inv_matrix: [a, b, c, d],
+        fwd_matrix: [e, f, g, h],
+        transform_flags: if view.is_identity() {
+            1
+        } else if b == 0. && c == 0. {
+            2
+        } else {
+            0
+        },
+        ..Default::default()
+    })
+}
+
 fn instance_range(range: Range<usize>) -> Range<u32> {
     range.start as u32..range.end as u32
 }
@@ -4548,6 +4571,91 @@ mod tests {
             inner[0] < 15 && inner[1] > 240 && inner[2] < 15,
             "expected green swapped backdrop inside custom shader at (32,32), got {inner:?}"
         );
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn a_backdrop_in_a_scaled_layer_is_what_lies_behind_it() {
+        let viewport = size(DevicePixels(64), DevicePixels(64));
+        let context = WgpuContext::new_offscreen().expect("offscreen WGPU context");
+        let mut renderer =
+            WgpuRenderer::new_offscreen(&context, viewport).expect("offscreen WGPU renderer");
+        let area = |x: f32, width: f32| {
+            Bounds::new(
+                point(ScaledPixels(x), ScaledPixels(0.)),
+                size(ScaledPixels(width), ScaledPixels(64.)),
+            )
+        };
+        let full = area(0., 64.);
+        let mask = ContentMask { bounds: full };
+        // Red on the left half, blue on the right one.
+        let mut scene = Scene::default();
+        for (bounds, color) in [(area(0., 32.), red()), (area(32., 32.), blue())] {
+            scene.insert_primitive(Quad {
+                order: 0,
+                border_style: BorderStyle::Solid,
+                bounds,
+                content_mask: mask,
+                background: color.into(),
+                border_color: transparent_black(),
+                corner_radii: Corners::default(),
+                border_widths: Edges::default(),
+                corner_smoothing: 0.0,
+                pad: 0,
+            });
+        }
+        let shader = Shader::new(
+            ShaderSource::new(
+                "swap_rb_backdrop_scaled_wgpu",
+                include_str!("test-backdrop.wgsl"),
+            )
+            .samples_backdrop(true),
+        )
+        .expect("backdrop shader must compile for WGPU");
+        // Laid out over both halves, shown at half its size over the left one alone.
+        scene.push_filter(
+            full,
+            full,
+            point(ScaledPixels(32.), ScaledPixels(32.)),
+            full,
+            Filter {
+                scale_x: 0.5,
+                scale_y: 0.5,
+                translate: point(ScaledPixels(-16.), ScaledPixels(0.)),
+                ..Default::default()
+            },
+        );
+        scene.insert_primitive(ShaderQuad {
+            order: 0,
+            shader: shader.id(),
+            opacity: 1.0,
+            time: 0.0,
+            bounds: full,
+            content_mask: mask,
+            corner_radii: Corners::default(),
+            scale_factor: 1.0,
+            corner_smoothing: 0.0,
+            flags: SHADER_FLAG_SAMPLES_BACKDROP,
+            backdrop_blur_radius: 0.0,
+            params: [0.0; SHADER_PARAM_COUNT],
+            colors: [[0.0; 4]; SHADER_COLOR_COUNT],
+        });
+        scene.pop_filter();
+        scene.finish();
+
+        let mut pixels = vec![0u8; 64 * 64 * 4];
+        renderer
+            .render_to_pixels(&scene, viewport, &mut pixels)
+            .expect("WGPU offscreen render succeeds");
+        let pixel = |x: usize, y: usize| &pixels[(y * 64 + x) * 4..(y * 64 + x) * 4 + 3];
+        assert!(pixel(4, 4)[0] > 240, "red is around the layer");
+        for x in [4, 14, 20, 28] {
+            let seen = pixel(x, 32);
+            assert!(
+                seen[0] < 15 && seen[1] > 240 && seen[2] < 15,
+                "the layer lies over red alone, which the shader turns green, got {seen:?} at {x}"
+            );
+        }
     }
 
     #[cfg(not(target_family = "wasm"))]

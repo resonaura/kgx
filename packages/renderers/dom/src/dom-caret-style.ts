@@ -68,9 +68,15 @@ function withAlpha(
 }
 
 /** Resolves the provider's caret tokens/props into CSS paint for the DOM overlay. */
-export function resolveDomCaretAppearance(context: RenderContext): DomCaretAppearance {
+export function resolveDomCaretAppearance(context: RenderContext, scale = 1): DomCaretAppearance {
   const { theme } = context;
-  const caret = mergeCaretStyle(context.caret);
+  const style = mergeCaretStyle(context.caret);
+  const caret = {
+    ...style,
+    width: style.width * scale,
+    glowRadius: style.glowRadius * scale,
+    ...(style.radius === undefined ? {} : { radius: style.radius * scale }),
+  };
   const light = theme.mode === 'light';
   const radius = caret.radius ?? caret.width * 0.5;
   const color = caret.color ?? theme.color('textPrimary');

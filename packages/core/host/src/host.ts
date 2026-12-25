@@ -15,6 +15,7 @@ import type { HostRangeInputProps } from './host-range.js';
 export type { HostRangeInputProps } from './host-range.js';
 import type { GlassRimStyle, ShaderRegistry, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
 import type { HostDialogFrameProps } from './dialog.js';
+import type { HostMirrors, HostMirrorSource } from './mirror.js';
 import type { HostFocusGroupProps } from './focus-group.js';
 import type { HostPlaceholderProps } from './placeholder.js';
 import type { RenderContext } from './contract.js';
@@ -30,6 +31,7 @@ import type {
   HostTouchEvent,
 } from './host-events.js';
 import type {
+  HostCaretProps,
   HostCanvasProps,
   HostImageProps,
   HostProgressiveBlurProps,
@@ -68,8 +70,6 @@ export type {
   HostVectorText,
   HostVideoEvent,
   HostVideoAudioState,
-  HostVideoFramePlayback,
-  HostVideoFrame,
   HostVideoProps,
 } from './host-media.js';
 
@@ -91,7 +91,7 @@ export interface HostMotionLayerHandle {
   settle?(): void;
 }
 
-export interface HostBoxProps {
+export interface HostBoxProps extends HostMirrorSource {
   readonly onBoundsChange?: (bounds: HostBounds) => void;
   readonly onLayout?: (size: { readonly width: number; readonly height: number }) => void;
   readonly id?: string;
@@ -184,6 +184,7 @@ export interface HostPressableProps {
   readonly ariaSelected?: boolean;
   readonly ariaPressed?: boolean;
   readonly ariaExpanded?: boolean;
+  readonly ariaKeyShortcuts?: string;
   readonly ariaControls?: string;
   readonly ariaActiveDescendant?: string;
   readonly ariaRequired?: boolean;
@@ -352,7 +353,15 @@ export interface HostTextAreaProps extends HostPlaceholderProps {
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly textAreaRef?: React.Ref<unknown>;
+  /**
+   * The field only takes text in, for an editor that draws the text itself. The engine then sends
+   * every key to `onKeyDown`; in a page `preventDefault` keeps a key from the field.
+   */
+  readonly bareKeys?: boolean;
   readonly onChange?: (value: string) => void;
+  readonly onFocus?: () => void;
+  readonly onBlur?: () => void;
+  readonly onKeyDown?: (event: HostKeyEvent) => void;
 }
 
 export interface HostCodeProps {
@@ -416,7 +425,7 @@ export interface UiHostExtensions {}
  * keeping components 100% free of direct HTML/DOM tags so the exact same component tree can
  * target React DOM, React Native, or a custom native Rust/C++ GPU renderer from scratch.
  */
-export interface UiHostAdapter extends UiHostExtensions {
+export interface UiHostAdapter extends UiHostExtensions, HostMirrors {
   readonly target: 'react-dom' | 'react-native' | 'native-ir' | 'custom';
   renderBox(props: HostBoxProps, context: RenderContext): React.ReactElement;
   renderText(props: HostTextProps, context: RenderContext): React.ReactElement;
@@ -425,6 +434,7 @@ export interface UiHostAdapter extends UiHostExtensions {
   renderRangeInput(props: HostRangeInputProps, context: RenderContext): React.ReactElement;
   renderTextInput(props: HostTextInputProps, context: RenderContext): React.ReactElement;
   renderTextArea(props: HostTextAreaProps, context: RenderContext): React.ReactElement;
+  renderCaret(props: HostCaretProps, context: RenderContext): React.ReactElement;
   renderSelect(props: HostSelectProps, context: RenderContext): React.ReactElement;
   renderCheckbox(props: HostCheckboxProps, context: RenderContext): React.ReactElement;
   renderFileInput(props: HostFileInputProps, context: RenderContext): React.ReactElement;
@@ -458,6 +468,7 @@ export type UiContentHost = Pick<
     Pick<
       UiHostAdapter,
       | 'renderCanvas'
+      | 'renderCaret'
       | 'renderCheckbox'
       | 'renderCode'
       | 'renderDisclosure'
@@ -479,7 +490,7 @@ export type UiContentHost = Pick<
       | 'renderVideo'
     >
   > &
-  Partial<UiHostExtensions> & {
+  Partial<UiHostExtensions & HostMirrors> & {
     readonly nativeInteractiveStates?: boolean;
     /** How this host draws over the whole window, unless the app has a way of its own. */
     readonly portal?: PortalPort;

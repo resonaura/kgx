@@ -1,0 +1,32 @@
+{
+  "name": "@kgx/yuzuos",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "YuzuOS: the desktop of @kgx/desktop on the Wayland compositor of KGX, with the services of a Linux system.",
+  "scripts": {
+    "start": "bun src/main.tsx",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kgx/compositor": "workspace:*",
+    "@kgx/desktop": "workspace:*",
+    "@kgx/icons": "workspace:*",
+    "@kgx/ir": "workspace:*",
+    "@kgx/platform-desktop": "workspace:*",
+    "@kgx/react": "workspace:*",
+    "@kgx/renderer-native": "workspace:*",
+    "@kgx/shell": "workspace:*",
+    "@kgx/spaces": "workspace:*",
+    "@kgx/theme-mizu": "workspace:*",
+    "@kgx/ui": "workspace:*",
+    "@napi-rs/canvas": "^1.2.1",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

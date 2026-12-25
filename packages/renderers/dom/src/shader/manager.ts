@@ -7,7 +7,11 @@
 
 import * as React from 'react';
 import { WebGlShaderBackdropCompiler } from './compiler.js';
-import { populateSvgFilterElement } from './svg-filter.js';
+import {
+  coarseFilterSize,
+  populateSvgFilterElement,
+  stretchSvgFilterElement,
+} from './svg-filter.js';
 import type { ResolvedShaderBackdrop } from './uniforms.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -44,7 +48,12 @@ interface ActiveFilterRecord {
   refCount: number;
 }
 
+/** An element whose size has not changed for so long gets the filter of its true size. */
+const SETTLE_MS = 140;
+
 interface ElementBinding {
+  readonly seq: number;
+  settle: ReturnType<typeof setTimeout> | null;
   resolved: ResolvedShaderBackdrop;
   filterKey: string | null;
   filterId: string | null;
@@ -60,6 +69,7 @@ export class DomShaderBackdropManager {
   private defsEl: SVGDefsElement | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private nextFilterSeq = 1;
+  private nextBindingSeq = 1;
 
   constructor(doc: Document) {
     this.doc = doc;
@@ -83,6 +93,8 @@ export class DomShaderBackdropManager {
     }
 
     const binding: ElementBinding = {
+      seq: this.nextBindingSeq++,
+      settle: null,
       resolved,
       filterKey: null,
       filterId: null,
@@ -97,6 +109,7 @@ export class DomShaderBackdropManager {
     const binding = this.bindings.get(el);
     if (!binding) return;
     this.bindings.delete(el);
+    this.stopSettling(binding);
     this.resizeObserver?.unobserve(el);
     if (binding.filterKey) {
       this.releaseFilter(binding.filterKey);
@@ -110,10 +123,16 @@ export class DomShaderBackdropManager {
     }
   }
 
+  /** The size of the element has changed, and may be on its way to another one. */
   refresh(el: HTMLElement): void {
     const binding = this.bindings.get(el);
     if (!binding) return;
-    this.updateElement(el, binding);
+    this.updateElement(el, binding, binding.filterId !== null);
+  }
+
+  private stopSettling(binding: ElementBinding): void {
+    if (binding.settle !== null) clearTimeout(binding.settle);
+    binding.settle = null;
   }
 
   /** Re-asserts active SVG backdrop styles if React reconciled fallback inline styles over them. */
@@ -213,24 +232,32 @@ export class DomShaderBackdropManager {
     }
   }
 
-  private updateElement(el: HTMLElement, binding: ElementBinding): void {
+  private updateElement(el: HTMLElement, binding: ElementBinding, moving = false): void {
     if (el.style.visibility === 'hidden') return;
     const width = el.offsetWidth;
     const height = el.offsetHeight;
     if (width < 2 || height < 2) return;
 
     const dpr = this.doc.defaultView?.devicePixelRatio || 2;
-    const compiled = this.compiler.compile(binding.resolved, width, height, dpr);
+    // To compile a filter takes milliseconds, which an element that grows has not in each frame.
+    const [near, high] = moving
+      ? [coarseFilterSize(width), coarseFilterSize(height)]
+      : [width, height];
+    const stretched = moving && (near !== width || high !== height || binding.settle !== null);
+    this.stopSettling(binding);
+    const compiled = this.compiler.compile(binding.resolved, near, high, dpr);
     if (!compiled) {
       this.applyFallbackStyles(el, binding);
       return;
     }
 
+    // A stretched filter is of this element alone, one of the true size is shared.
+    const key = stretched ? `${compiled.key}~${binding.seq}` : compiled.key;
     let filterId = binding.filterId;
-    if (binding.filterKey !== compiled.key) {
+    if (binding.filterKey !== key) {
       const prevKey = binding.filterKey;
-      const isNew = !this.filters.has(compiled.key);
-      const record = this.acquireFilter(compiled.key);
+      const isNew = !this.filters.has(key);
+      const record = this.acquireFilter(key);
       if (!record) {
         this.applyFallbackStyles(el, binding);
         return;
@@ -239,12 +266,20 @@ export class DomShaderBackdropManager {
         populateSvgFilterElement(this.doc, record.element, record.id, compiled);
       }
       if (prevKey) this.releaseFilter(prevKey);
-      binding.filterKey = compiled.key;
+      binding.filterKey = key;
       binding.filterId = record.id;
       filterId = record.id;
     }
 
     if (!filterId) return;
+    if (stretched) {
+      const record = this.filters.get(key);
+      if (record) stretchSvgFilterElement(record.element, width, height);
+      binding.settle = setTimeout(() => {
+        binding.settle = null;
+        this.updateElement(el, binding);
+      }, SETTLE_MS);
+    }
     const blurRadius = binding.resolved.blurRadius;
     const blurPrefix = blurRadius > 0 ? `blur(${Number(blurRadius.toFixed(2))}px) ` : '';
     const filterCss = `${blurPrefix}url(#${filterId})`;

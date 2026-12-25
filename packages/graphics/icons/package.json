@@ -1,0 +1,68 @@
+{
+  "name": "@kgx/icons",
+  "version": "0.1.0-alpha.0",
+  "license": "Apache-2.0",
+  "description": "Draws the light, dark, clear and tinted looks of application icons: a pure engine, a C++ worker, a Node thread and a cache.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "react-native": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./src/node/index.ts",
+      "development": "./src/node/index.ts",
+      "default": "./dist/node/index.js"
+    },
+    "./canvas": {
+      "types": "./src/canvas.ts",
+      "development": "./src/canvas.ts",
+      "default": "./dist/canvas.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "native",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "build:worker": "c++ -std=c++20 -O3 -pthread native/src/*.cpp -Inative/src -o dist/kgx-icon-worker",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@napi-rs/canvas": "^1.2.1"
+  },
+  "peerDependenciesMeta": {
+    "@napi-rs/canvas": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./node": {
+        "types": "./dist/node/index.d.ts",
+        "default": "./dist/node/index.js"
+      },
+      "./canvas": {
+        "types": "./dist/canvas.d.ts",
+        "default": "./dist/canvas.js"
+      }
+    }
+  }
+}

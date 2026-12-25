@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@kgx/app": "workspace:*",
     "@kgx/canvas": "workspace:*",
     "@kgx/charts": "workspace:*",
     "@kgx/contracts": "workspace:*",
@@ -19,6 +20,9 @@
     "@kgx/react": "workspace:*",
     "@kgx/renderer-canvas": "workspace:*",
     "@kgx/renderer-native": "workspace:*",
+    "@kgx/shell": "workspace:*",
+    "@kgx/spaces": "workspace:*",
+    "@kgx/desktop": "workspace:*",
     "@kgx/theme": "workspace:*",
     "@kgx/theme-acryl": "workspace:*",
     "@kgx/theme-aero": "workspace:*",
@@ -30,6 +34,7 @@
     "@kgx/theme-mizu": "workspace:*",
     "@kgx/theme-silk": "workspace:*",
     "@kgx/ui": "workspace:*",
+    "@kgx/yuzu-host": "workspace:*",
     "lucide-react": "^1.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

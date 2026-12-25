@@ -3,7 +3,7 @@
 
 import { COMPILED_GLASS_RIM_WGSL } from '@kgx/shaders';
 import { PILL_RADIUS_THRESHOLD, superellipseToContinuousRadiusRatio } from '@kgx/ir';
-import { getGlassRimPreset, type GlassRimEffectMotion } from '@kgx/ir';
+import { getGlassRimPreset, isContinuousRim, type GlassRimEffectMotion } from '@kgx/ir';
 import { resolveColorToCss, type RenderContext } from '@kgx/host';
 import type { HostGlassRimProps } from '@kgx/host';
 
@@ -31,7 +31,7 @@ export function KgxGlassRim({
   const preset = getGlassRimPreset(props.preset ?? 'card');
   const rawRadius = props.radiusPx ?? preset.radius;
   const useContinuous =
-    !preset.circular && props.continuous !== false && rawRadius < PILL_RADIUS_THRESHOLD;
+    isContinuousRim(preset, props.continuous) && rawRadius < PILL_RADIUS_THRESHOLD;
   const radius = useContinuous
     ? Number((rawRadius * superellipseToContinuousRadiusRatio(1.4)).toFixed(2))
     : rawRadius;

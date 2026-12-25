@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YuzuOS Desktop · KazumiGX</title>
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #000;
+      }
+      #root {
+        position: relative;
+      }
+      #root[data-failed] {
+        padding: 48px;
+        box-sizing: border-box;
+        color: #fff;
+        font: 15px system-ui;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/desktop.tsx"></script>
+  </body>
+</html>
