@@ -5,10 +5,17 @@ import { basename, join } from 'node:path';
 
 /** Calls `listener` after the system tells of a change in the folder; returns unsubscribe. */
 export function watchFolder(at: string, listener: () => void): () => void {
-  const own = watch(at, { persistent: false }, (event, name) => {
-    // macOS tells of the folder itself too, even that it was made a moment before the watch.
-    const itself = event === 'change' && name === basename(at);
-    if (!itself || existsSync(join(at, name))) listener();
+  // macOS tells of the folder itself too, by its own name, even that it was made a moment before
+  // the watch. Only what lies inside tells such an event from one of an entry with the same name.
+  const namesake = join(at, basename(at));
+  let there = existsSync(namesake);
+  const own = watch(at, { persistent: false }, (_, name) => {
+    if (name === basename(at)) {
+      const before = there;
+      there = existsSync(namesake);
+      if (!before && !there && existsSync(at)) return;
+    }
+    listener();
   });
   own.on('error', () => own.close());
   return () => own.close();
