@@ -10,7 +10,7 @@ import { useMenuMetrics } from './picker/metrics.js';
 import * as React from 'react';
 import { menuContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, px, transparentColor } from '@kgx/ir';
+import { autoLength, colorToken, corners, insets, px, transparentColor } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
@@ -224,9 +224,12 @@ export function MenuCardRows({
               key={`sep-${idx}`}
               style={
                 retro
-                  ? composeStyles({ layout: { margin: insets(3, 2) } }, retro.menuSeparator)
+                  ? composeStyles(
+                      { layout: { width: autoLength, margin: insets(3, 2) } },
+                      retro.menuSeparator,
+                    )
                   : skin.style('separator', {
-                      layout: { margin: insets(6, 10) },
+                      layout: { width: autoLength, margin: insets(6, 10) },
                       material: new SolidMaterial(colorToken('separator')),
                     })
               }

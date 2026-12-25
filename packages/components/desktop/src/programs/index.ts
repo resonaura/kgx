@@ -4,6 +4,7 @@ export { APP_ART } from './art.js';
 export { Calendar, firstEvents } from './calendar.js';
 export { PROGRAMS, type Program } from './catalogue.js';
 export { FilesApp } from './files.js';
+export { filesMenus, FilesSession, type FilesWishes } from './explorer/index.js';
 export type { ProgramWindow, SettingsHost } from './host.js';
 export { LayeredIcons } from './icons.js';
 export {

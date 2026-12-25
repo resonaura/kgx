@@ -188,6 +188,9 @@ importers:
       '@kgx/ui':
         specifier: workspace:*
         version: link:../../packages/components/ui
+      '@kgx/yuzu-files':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/files
       '@kgx/yuzu-host':
         specifier: workspace:*
         version: link:../../packages/yuzu/host
@@ -264,6 +267,9 @@ importers:
       '@kgx/ui':
         specifier: workspace:*
         version: link:../../packages/components/ui
+      '@kgx/yuzu-files':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/files
       '@kgx/yuzu-host':
         specifier: workspace:*
         version: link:../../packages/yuzu/host
@@ -1585,6 +1591,31 @@ importers:
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/yuzu/files:
+    dependencies:
+      '@kgx/desktop':
+        specifier: workspace:*
+        version: link:../../components/desktop
+      '@kgx/ui':
+        specifier: workspace:*
+        version: link:../../components/ui
+      '@kgx/yuzu-host':
+        specifier: workspace:*
+        version: link:../host
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

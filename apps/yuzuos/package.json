@@ -24,6 +24,7 @@
     "@kgx/spaces": "workspace:*",
     "@kgx/theme-mizu": "workspace:*",
     "@kgx/ui": "workspace:*",
+    "@kgx/yuzu-files": "workspace:*",
     "@kgx/yuzu-host": "workspace:*",
     "@kgx/yuzu-registry": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",

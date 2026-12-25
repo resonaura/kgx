@@ -1,0 +1,99 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import type { StorePort } from '../../core/ports.js';
+import { createValue, type Value } from '../../core/value.js';
+import type { FileManagerHandle, FileSort, FileViewMode } from '@kgx/ui';
+
+/** How the person wants the file manager. */
+export interface FilesWishes {
+  /** The place that a new window opens at; that of the system where it is left out. */
+  readonly first?: string;
+  /** Names that begin with a dot. */
+  readonly hidden: boolean;
+  /** `.txt` and the like. */
+  readonly endings: boolean;
+  readonly foldersFirst: boolean;
+  readonly confirmEmpty: boolean;
+  readonly pathBar: boolean;
+  /** What the Return key does; the way of the keyboard at hand where it is left out. */
+  readonly returnKey?: 'open' | 'rename';
+  readonly mode: FileViewMode;
+  readonly sort?: FileSort;
+  /** Tags at the side. */
+  readonly tags: boolean;
+  /** Places that are not shown at the side. */
+  readonly without: readonly string[];
+}
+
+const FIRST: FilesWishes = {
+  hidden: false,
+  endings: true,
+  foldersFirst: true,
+  confirmEmpty: true,
+  pathBar: true,
+  mode: 'icons',
+  tags: true,
+  without: [],
+};
+
+const MODES: readonly FileViewMode[] = ['icons', 'list', 'columns', 'gallery'];
+const SORTS = ['name', 'kind', 'modified', 'created', 'opened', 'added', 'size', 'tags'] as const;
+
+function read(text: string | null): FilesWishes {
+  if (text === null) return FIRST;
+  let saved: unknown;
+  try {
+    saved = JSON.parse(text);
+  } catch {
+    // What cannot be read is as if nothing was kept.
+    return FIRST;
+  }
+  if (typeof saved !== 'object' || saved === null) return FIRST;
+  const from: Readonly<Record<string, unknown>> = Object.fromEntries(Object.entries(saved));
+  const yes = (
+    key: 'hidden' | 'endings' | 'foldersFirst' | 'confirmEmpty' | 'pathBar' | 'tags',
+  ) => {
+    const value = from[key];
+    return typeof value === 'boolean' ? value : FIRST[key];
+  };
+  const sort = typeof from.sort === 'object' && from.sort !== null ? from.sort : {};
+  const key = SORTS.find((one) => 'key' in sort && sort.key === one);
+  const { first, returnKey, without } = from;
+  return {
+    hidden: yes('hidden'),
+    endings: yes('endings'),
+    foldersFirst: yes('foldersFirst'),
+    confirmEmpty: yes('confirmEmpty'),
+    pathBar: yes('pathBar'),
+    tags: yes('tags'),
+    mode: MODES.find((mode) => mode === from.mode) ?? FIRST.mode,
+    without: Array.isArray(without) ? without.filter((id) => typeof id === 'string') : [],
+    ...(typeof first === 'string' ? { first } : {}),
+    ...(returnKey === 'open' || returnKey === 'rename' ? { returnKey } : {}),
+    ...(key ? { sort: { key, descending: 'descending' in sort && sort.descending === true } } : {}),
+  };
+}
+
+export type FilesDialog = 'settings' | 'connect';
+
+/** A window of the file manager, for the menus. */
+export interface FilesFront {
+  readonly manager: () => FileManagerHandle | null;
+  readonly show: (dialog: FilesDialog) => void;
+}
+
+/** What all windows of the file manager share. */
+export class FilesSession {
+  readonly wishes: Value<FilesWishes>;
+  /** The window that was used last. */
+  front: FilesFront | null = null;
+
+  constructor(store?: StorePort) {
+    this.wishes = createValue(read(store?.load() ?? null));
+    if (store) this.wishes.subscribe(() => store.save(JSON.stringify(this.wishes.state())));
+  }
+
+  change(next: Partial<FilesWishes>): void {
+    this.wishes.set((was) => ({ ...was, ...next }));
+  }
+}

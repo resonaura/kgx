@@ -45,6 +45,8 @@ export interface FileBrowserProps extends Pick<
   | 'selected'
   | 'onSelectedChange'
   | 'renaming'
+  | 'unnamed'
+  | 'groundRef'
   | 'onRename'
   | 'onDropItems'
   | 'foldersFirst'
@@ -228,6 +230,8 @@ export function FileBrowser(props: FileBrowserProps) {
       selected={props.selected}
       onSelectedChange={props.onSelectedChange}
       renaming={props.renaming}
+      unnamed={props.unnamed}
+      groundRef={props.groundRef}
       onRename={props.onRename}
       onDropItems={props.onDropItems}
       onDragChange={(active) => {

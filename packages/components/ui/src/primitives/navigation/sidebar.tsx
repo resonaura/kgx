@@ -20,7 +20,7 @@ import { useKgxUi } from '../context.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { ScrollShadow } from '../feedback/scroll-shadow.js';
-import { Box, Row, Text } from '../elements.js';
+import { Box, Pressable, Row, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import type { IconSource } from '../icons/types.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
@@ -62,6 +62,12 @@ export interface NavigationLocation {
   readonly color?: ColorValue;
   readonly trailing?: React.ReactNode;
   readonly disabled?: boolean;
+  /** A small button at the end, such as one that ejects a disk. */
+  readonly action?: {
+    readonly label: string;
+    readonly icon: IconSource;
+    readonly onActivate: () => void;
+  };
 }
 export interface NavigationSidebarSection {
   readonly title?: string;
@@ -163,7 +169,7 @@ export function NavigationSidebar({
                 {title}
               </Text>
             )}
-            {items.map(({ id, label, icon, color, trailing, disabled }) => {
+            {items.map(({ id, label, icon, color, trailing, disabled, action }) => {
               const active = id === selection;
               const ink =
                 custom && active
@@ -245,6 +251,36 @@ export function NavigationSidebar({
                     </Text>
                     {trailing}
                   </SidebarMenuButton>
+                  {action && (
+                    <Pressable
+                      ariaLabel={action.label}
+                      title={action.label}
+                      onActivate={action.onActivate}
+                      style={{
+                        layout: {
+                          position: 'absolute',
+                          inset: { top: px(5), right: px(6) },
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: px(22),
+                          height: px(22),
+                          padding: insets(0),
+                        },
+                        corners: corners(6),
+                        material: new SolidMaterial(transparentColor),
+                        states: {
+                          hover: { material: new SolidMaterial(colorToken('selectionHighlight')) },
+                        },
+                      }}
+                    >
+                      <KgxIcon
+                        icon={normalizeSystemIcon(action.icon)}
+                        size={13}
+                        color={colorToken('textSecondary')}
+                      />
+                    </Pressable>
+                  )}
                 </SidebarMenuItem>
               );
             })}

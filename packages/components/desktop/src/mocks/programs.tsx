@@ -3,9 +3,11 @@
 import * as React from 'react';
 import type { Rect } from '@kgx/spaces';
 import type { FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
+import type { VolumesPort } from '../core/ports.js';
 import { settingsOf } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
 import { Calendar, firstEvents } from '../programs/calendar.js';
+import { FilesSession } from '../programs/explorer/index.js';
 import { FilesApp } from '../programs/files.js';
 import type { ProgramWindow } from '../programs/host.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
@@ -61,13 +63,16 @@ export interface ProgramFiles {
   readonly places?: readonly FileSidebarSection[];
   /** The place it opens at. */
   readonly first?: string;
+  readonly volumes?: VolumesPort;
+  /** What its windows share, its settings among it. */
+  readonly session?: FilesSession;
 }
 
 /** The mock programs. What the person does in a window stays with the system it belongs to. */
 export function createPrograms(
   notes: NotesSession,
   more?: readonly SettingsPage[],
-  files: ProgramFiles = { disk: createMockFiles() },
+  files: ProgramFiles = { disk: createMockFiles(), session: new FilesSession() },
 ): (id: number, app: string, system: MockSystem) => React.ReactNode {
   const sums = new Map<number, Value<Sum>>();
   const events = createValue(firstEvents());

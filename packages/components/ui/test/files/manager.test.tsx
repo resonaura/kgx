@@ -8,6 +8,7 @@ import { mizu } from '@kgx/theme-mizu';
 import {
   createMemoryFileSystem,
   FileManager,
+  type FileManagerHandle,
   KeyStyleScope,
   KgxUiProvider,
   type FileItem,
@@ -254,4 +255,17 @@ it('finds a name by its first letters, and hides endings where asked to', async 
   expect(document.querySelector<HTMLInputElement>('input[aria-label="File name"]')?.value).toBe(
     'b.txt',
   );
+});
+
+it('gives the keys back to the list when a name is written', async () => {
+  const fs = disk();
+  const handle = React.createRef<FileManagerHandle>();
+  await mount(fs, { handle });
+  await act(async () => handle.current?.commands.create('createDirectory'));
+  const field = document.querySelector<HTMLInputElement>('input[aria-label="File name"]');
+  expect(document.activeElement).toBe(field);
+  await act(async () =>
+    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+  );
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Files');
 });

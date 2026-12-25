@@ -76,8 +76,12 @@ export interface FileViewProps {
   /** All that is chosen, `selection` among them. Without it only that one is. */
   readonly selected?: readonly string[];
   readonly onSelectedChange?: (ids: readonly string[], lead: string | null) => void;
+  /** What takes the keys while no entry does. */
+  readonly groundRef?: React.Ref<unknown>;
   /** The entry whose name is being written. */
   readonly renaming?: string | null;
+  /** That entry was made just now, and its name is only a proposal. */
+  readonly unnamed?: boolean;
   readonly onRename?: (item: FileItem, name: string | null) => void;
   /** Entries were dragged to a folder; `copy` when the person holds the key for it. */
   readonly onDropItems?: (ids: readonly string[], target: string, copy: boolean) => void;

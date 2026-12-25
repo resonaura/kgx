@@ -82,6 +82,8 @@ is no longer needed.
 - **`@kgx/yuzu-host`** — what a program of YuzuOS gets from outside (ADR 0011): files, settings,
   messages and other programs, over a virtual disk in memory or on a page, with one suite for all adapters.
   `/node` has the socket between the shell and its programs.
+- **`@kgx/yuzu-files`** — the files, disks, tags and openers of a system as the file system of the
+  file manager: the page and the computer use the same one.
 - **`@kgx/yuzu-registry`** — the bundles of those programs: reading and checking `Yuzu.toml`.
 - **`@kgx/host-electron`** — Electron as a platform host around the DOM renderer: window
   chrome and materials, sender-checked IPC, navigation guard, native menus and file picker, crash

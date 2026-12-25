@@ -34,6 +34,8 @@ export interface FsEntry {
   readonly path: string;
   readonly name: string;
   readonly kind: 'folder' | 'file';
+  /** A name for something elsewhere, which a walk through folders does not follow. */
+  readonly link?: boolean;
   /** In bytes; of a folder it is not known without a walk through it. */
   readonly size?: number;
   /** In milliseconds since 1970. */
@@ -94,6 +96,8 @@ export interface FsService {
   trashed(): Promise<readonly FsTrashed[]>;
   /** Back to where it was, or beside what has its name now. Folders that are gone are made. */
   restore(id: string): Promise<FsEntry>;
+  /** One thing in the trash, for good. */
+  discard(id: string): Promise<void>;
   emptyTrash(): Promise<void>;
   /** Takes back the last change that can be, and says what it was; null when there is none. */
   undo(): Promise<string | null>;

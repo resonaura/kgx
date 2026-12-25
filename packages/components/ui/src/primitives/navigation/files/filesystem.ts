@@ -23,6 +23,8 @@ export interface DirectoryEntry extends EntryMetadata {
   readonly type: 'directory';
   readonly childCount?: number;
   readonly virtual?: boolean;
+  /** Nothing can be put into it. */
+  readonly fixed?: boolean;
 }
 export type FileEntry = DirectoryEntry | (EntryMetadata & { readonly type: 'file' });
 export interface FileListing {
@@ -85,6 +87,8 @@ export interface FileOpener {
   readonly id: string;
   readonly name: string;
   readonly icon?: FileItem['icon'];
+  /** It does not say that it opens such files, but the person may want it to. */
+  readonly other?: boolean;
 }
 
 export class FileSystemError extends Error {

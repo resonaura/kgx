@@ -137,19 +137,26 @@ const iconOf = ({ icon }: FileOpener): React.ReactNode =>
   );
 
 function openWithMenu({ openers, openWith, setOpener, source }: FileCommands): MenuEntry[] {
-  const [first, ...others] = openers;
-  if (!first) return [];
+  const able = openers.filter(({ other }) => !other);
+  const rest = openers.filter(({ other }) => other);
+  const [first, ...others] = able;
+  if (openers.length === 0) return [];
   const row = (opener: FileOpener, choose: (id: string) => void): MenuActionItem => ({
     label: opener.name,
     icon: iconOf(opener),
     onSelect: () => choose(opener.id),
   });
   const menu: MenuEntry[] = [
-    { ...row(first, openWith), label: `${first.name} (default)` },
+    ...(first ? [{ ...row(first, openWith), label: `${first.name} (default)` }] : []),
     ...(others.length > 0 ? ['separator' as const] : []),
     ...others.map((opener) => row(opener, openWith)),
   ];
-  if (source.setOpener && others.length > 0)
+  if (rest.length > 0)
+    menu.push(...(first ? ['separator' as const] : []), {
+      label: 'Other',
+      submenu: rest.map((opener) => row(opener, openWith)),
+    });
+  if (source.setOpener && openers.length > 1)
     menu.push('separator', {
       label: 'Always Open With',
       submenu: openers.map((opener) => ({

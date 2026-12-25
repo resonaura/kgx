@@ -172,6 +172,7 @@ export function FileView(props: FileViewProps) {
       style={{ layout: { ...fill.layout, overflow: 'hidden' } }}
       ariaLabel="Files"
       tabIndex={0}
+      {...(props.groundRef ? { boxRef: props.groundRef } : {})}
       onKeyDown={handleKey}
     >
       {items.length === 0 && props.empty !== undefined ? (

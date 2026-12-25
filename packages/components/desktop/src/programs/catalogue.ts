@@ -4,6 +4,8 @@ import type { AppEntry } from '../core/ports.js';
 
 export interface Program extends AppEntry {
   readonly title: string;
+  /** The kinds of files it opens, as `text/plain` or `image/*`. */
+  readonly opens?: readonly string[];
   readonly width: number;
   readonly height: number;
   /** How high the title is that the program draws itself. The others leave it to the shell. */
@@ -32,6 +34,7 @@ export const PROGRAMS: readonly Program[] = [
     name: 'Notes',
     title: 'Notes',
     keywords: ['text', 'write', 'checklist'],
+    opens: ['text/plain', 'text/markdown'],
     width: 1000,
     height: 640,
     ownTitle: 52,
@@ -42,6 +45,7 @@ export const PROGRAMS: readonly Program[] = [
     name: 'Photos',
     title: 'Library',
     keywords: ['pictures', 'images'],
+    opens: ['image/*'],
     width: 600,
     height: 400,
     limits: { minWidth: 320, minHeight: 240 },

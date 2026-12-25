@@ -20,6 +20,16 @@ import { useChosen, useOpeners, useWork } from './work.js';
 import { fileKey } from './keys.js';
 import type { FileEntry, FileOperation, FileSystemAdapter } from './filesystem.js';
 
+export interface FileManagerHandle {
+  readonly commands: FileCommands;
+  readonly navigate: (id: string) => void;
+  /** Opens what is chosen. */
+  readonly open: () => void;
+  readonly chooseAll: () => void;
+  /** Takes the keys, as after a dialog. */
+  readonly focus: () => void;
+}
+
 export interface FileManagerProps extends Pick<
   FileBrowserProps,
   | 'locations'
@@ -47,6 +57,8 @@ export interface FileManagerProps extends Pick<
   | 'pathBar'
 > {
   readonly fileSystem: FileSystemAdapter;
+  /** For menus that are drawn outside of the manager. */
+  readonly handle?: React.Ref<FileManagerHandle>;
   /** Asks before the trash is emptied. */
   readonly confirmEmpty?: boolean;
   /** What the Return key does with an entry. */
@@ -60,6 +72,7 @@ export function FileManager({
   fileSystem: source,
   onOperation,
   onError,
+  handle,
   confirmEmpty = true,
   returnKey = 'open',
   selection: controlled,
@@ -81,7 +94,12 @@ export function FileManager({
   const { index, path, directory, current, loading, reading, refresh, error, expand } =
     useDirectory(source, location, query);
   const [editor, edit] = React.useState<Editor>();
-  const [renaming, rename] = React.useState<string | null>(null);
+  const [renaming, setRenaming] = React.useState<string | null>(null);
+  const [unnamed, setUnnamed] = React.useState(false);
+  const rename = (id: string | null, fresh = false): void => {
+    setRenaming(id);
+    setUnnamed(fresh);
+  };
   const [clipboard, stage] = React.useState<ClipboardItem>();
   const [deleting, discard] = React.useState<'chosen' | 'trash' | null>(null);
   const [info, inspect] = React.useState<FileEntry | null>(null);
@@ -105,7 +123,12 @@ export function FileManager({
   }, [source]);
   const target = mode === 'columns' && lead?.type === 'directory' ? lead : current;
   const destination =
-    target && !target.virtual && !target.inTrash && target.id !== source.trashId && !query
+    target &&
+    !target.virtual &&
+    !target.fixed &&
+    !target.inTrash &&
+    target.id !== source.trashId &&
+    !query
       ? target.id
       : undefined;
   const dismiss = () => {
@@ -141,7 +164,7 @@ export function FileManager({
   };
   const begin = (ids: readonly string[]) => {
     choose(ids);
-    rename(ids[0] ?? null);
+    rename(ids[0] ?? null, true);
   };
   const create = (type: 'createDirectory' | 'createFile') => {
     if (!destination) return;
@@ -237,6 +260,29 @@ export function FileManager({
     undo: () => perform([{ type: 'undo' }], () => undefined),
     refresh,
   };
+  const ground = React.useRef<unknown>(null);
+  const focus = (): void => {
+    const node = ground.current;
+    if (typeof node !== 'object' || node === null) return;
+    if ('focus' in node && typeof node.focus === 'function') node.focus();
+  };
+  // A field or a dialog that goes away would leave the keys to nobody.
+  const asks = renaming !== null || deleting !== null || info !== null || work.conflict !== null;
+  const asked = React.useRef(false);
+  React.useEffect(() => {
+    if (asked.current && !asks) focus();
+    asked.current = asks;
+  }, [asks]);
+  React.useImperativeHandle(handle, () => ({
+    focus,
+    commands,
+    navigate,
+    open: () => {
+      if (lead?.type === 'directory') navigate(lead.id);
+      else if (lead) open({ ...lead, ancestors: undefined });
+    },
+    chooseAll: () => choose((directory.children ?? []).map(({ id }) => id)),
+  }));
   const key = (event: HostKeyEvent): boolean => {
     if (busy || editor || renaming !== null) return false;
     const done = fileKey(event, commands, entries, returnKey, setMode);
@@ -268,7 +314,9 @@ export function FileManager({
           choose(id === null ? [] : [id]);
           dismiss();
         }}
+        groundRef={ground}
         renaming={renaming}
+        unnamed={unnamed}
         onRename={(item, name) => {
           rename(null);
           if (name !== null && name !== item.name) perform([{ type: 'rename', id: item.id, name }]);

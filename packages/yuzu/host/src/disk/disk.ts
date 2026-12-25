@@ -206,6 +206,14 @@ export class VirtualDisk implements FsService {
     });
   }
 
+  async discard(id: string): Promise<void> {
+    await this.run((draft) => {
+      if (draft.get(id)?.parent !== TRASH)
+        throw new FsError('missing', id, 'This is not in the trash any more.');
+      draft.delete(id);
+    });
+  }
+
   async emptyTrash(): Promise<void> {
     await this.run((draft) => {
       for (const { id } of draft.children(TRASH)) draft.delete(id);

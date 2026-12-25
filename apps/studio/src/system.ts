@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { createWebAppHost } from '@kgx/app/web';
+import type { FakeVolume } from '@kgx/yuzu-files';
 import type { AppInfo } from '@kgx/yuzu-host';
 import { createPageSystem, type DiskImage, type LocalSystem } from '@kgx/yuzu-host/web';
 
@@ -30,9 +31,34 @@ export const IMAGE: DiskImage = {
     { path: `${HOME}/Music/Live` },
     { path: `${HOME}/Music/Studio` },
     { path: `${HOME}/Pictures/Holiday` },
+    { path: '/media', protected: true },
+    { path: '/media/Camera', protected: true },
+    { path: '/media/Camera/Notes from the trip.txt', data: 'Day one: rain. Day two: sun.\n' },
+    { path: '/media/Studio Share', protected: true },
+    { path: '/media/Studio Share/Plan.md', data: '# Plan\n\n- Paint the wall\n- Hang the lamp\n' },
     ...Object.entries(FILES).map(([path, data]) => ({ path: `${HOME}/${path}`, data })),
   ],
 };
+
+/** The disks that a visitor of the page finds, beside that of the system. */
+export const VOLUMES: readonly FakeVolume[] = [
+  {
+    id: 'camera',
+    name: 'Camera',
+    kind: 'removable',
+    size: 32_000_000_000,
+    ejectable: true,
+    folder: '/media/Camera',
+  },
+  {
+    id: 'smb://studio/share',
+    name: 'Studio Share',
+    kind: 'network',
+    ejectable: true,
+    address: 'smb://studio/share',
+    folder: '/media/Studio Share',
+  },
+];
 
 export const openSystem = (
   apps: readonly AppInfo[],

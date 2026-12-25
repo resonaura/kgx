@@ -8,6 +8,7 @@ import type { Wishes } from '../core/wishes.js';
 import type { SettingsPage } from '../programs/settings.js';
 import { Desktop, type ScreenLayout } from '../view/desktop.js';
 import { bindKeyboard, PAGE_KEYS } from './keyboard.js';
+import { filesMenus } from '../programs/explorer/index.js';
 import { firstNotes, NotesSession, notesMenus, openNotes } from '../programs/notes/index.js';
 import type { StorePort } from '../core/ports.js';
 import { createPageHost } from './page.js';
@@ -28,7 +29,7 @@ export interface MockDesktopProps {
   readonly files?: ProgramFiles;
   /** Where keys come from when the shell is not made of elements of the page. */
   readonly keyboard?: HTMLElement;
-  readonly onReady?: (shell: DesktopShell, system: MockSystem) => void;
+  readonly onReady?: (shell: DesktopShell, system: MockSystem, notes: NotesSession) => void;
 }
 
 const FIRST: Partial<Wishes> = {
@@ -59,7 +60,12 @@ export function MockDesktop({
   const [system] = React.useState(() =>
     createMockSystem({
       content: createPrograms(session, pages, files),
-      menus: (app) => (app === 'notes' ? notesMenus(session) : undefined),
+      menus: (app) => {
+        if (app === 'notes') return notesMenus(session);
+        return app === 'files' && files?.session
+          ? filesMenus(files.session, files.places ?? [])
+          : undefined;
+      },
       startMs,
       ...(store ? { store } : {}),
     }),
@@ -85,9 +91,9 @@ export function MockDesktop({
   const tell = React.useCallback(
     (next: DesktopShell) => {
       shell.current = next;
-      ready.current?.(next, system);
+      ready.current?.(next, system, session);
     },
-    [system],
+    [system, session],
   );
   return (
     <Box boxRef={root} style={{ layout: { position: 'absolute', inset: insets(0) } }}>

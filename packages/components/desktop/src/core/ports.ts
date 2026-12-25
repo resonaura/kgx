@@ -33,6 +33,35 @@ export interface AppsState {
   readonly running: readonly string[];
 }
 
+/** A disk beside that of the system. */
+export interface Volume {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: 'disk' | 'removable' | 'network';
+  /** Where its files are; none while it is not open. */
+  readonly path?: string;
+  /** In bytes. */
+  readonly size?: number;
+  readonly ejectable: boolean;
+  /** Of a disk in a network: `smb://server/share`. */
+  readonly address?: string;
+}
+
+/** Who a server lets in. */
+export interface Login {
+  readonly user: string;
+  readonly password: string;
+}
+
+export interface VolumesPort extends Port<readonly Volume[]> {
+  /** Opens the disk and says where its files are. */
+  readonly mount: (id: string) => Promise<string>;
+  /** Writes what is left, closes the disk, and lets it be taken out. */
+  readonly eject: (id: string) => Promise<void>;
+  /** Without a login the person comes as a guest, or with what the system keeps of them. */
+  readonly connect: (address: string, login?: Login) => Promise<string>;
+}
+
 /** How the person wants the icons of programs. */
 export interface IconLook {
   readonly appearance: IconAppearance;

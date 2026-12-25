@@ -80,25 +80,39 @@ export interface Held {
 /** Writes a name in its place. The part before the ending is chosen where the host can. */
 function NameField({
   item,
+  fresh,
   align,
   onDone,
 }: {
   readonly item: FileItem;
+  readonly fresh: boolean;
   readonly align: 'left' | 'center';
   readonly onDone: (name: string | null) => void;
 }): React.ReactElement {
   const [name, setName] = React.useState(item.name);
   const done = React.useRef(false);
+  const begun = React.useRef(false);
+  // Where a part of a text cannot be chosen, the proposal stands behind an empty field.
+  const [proposed, propose] = React.useState(false);
   const finish = (value: string | null): void => {
     if (done.current) return;
     done.current = true;
-    onDone(value);
+    if (value === null || !proposed) return onDone(value);
+    const typed = value.trim();
+    const ending = item.children ? '' : item.name.slice(stemOf(item.name));
+    onDone(typed === '' ? null : typed.includes('.') ? typed : typed + ending);
   };
   const ref = React.useCallback((node: unknown) => {
-    if (!node || typeof node !== 'object') return;
+    // A renderer may hand over the same field with each frame.
+    if (!node || typeof node !== 'object' || begun.current) return;
+    begun.current = true;
     if ('focus' in node && typeof node.focus === 'function') node.focus();
     if ('setSelectionRange' in node && typeof node.setSelectionRange === 'function')
       node.setSelectionRange(0, item.children ? item.name.length : stemOf(item.name));
+    else if (fresh) {
+      propose(true);
+      setName('');
+    }
   }, []);
   return (
     <TextInput
@@ -106,6 +120,7 @@ function NameField({
       autoFocus
       inputRef={ref}
       value={name}
+      {...(proposed ? { placeholder: item.name } : {})}
       onChange={setName}
       onSubmit={() => finish(name)}
       onBlur={() => finish(name)}
@@ -148,6 +163,7 @@ export function EntryName({
       <NameField
         key={item.id}
         item={item}
+        fresh={view.unnamed === true}
         align={align}
         onDone={(name) => view.onRename?.(item, name)}
       />

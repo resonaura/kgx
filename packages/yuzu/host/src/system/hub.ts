@@ -176,7 +176,8 @@ export class Hub {
     appsFor: async (kind) => {
       const chosen = await this.choices.get(kind);
       const able = this.apps.filter(({ opens }) => opens.some((pattern) => takes(pattern, kind)));
-      const first = able.filter(({ id }) => id === chosen);
+      // The person may choose a program that does not say so itself.
+      const first = this.apps.filter(({ id }) => id === chosen);
       return [...first, ...able.filter(({ id }) => id !== chosen)];
     },
     choose: (kind, app) => {

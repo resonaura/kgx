@@ -23,6 +23,7 @@ export function missingFs(places: FsPlaces, reason: string): FsService {
     trash: no,
     trashed: no,
     restore: no,
+    discard: no,
     emptyTrash: no,
     undo: no,
     watch: () => () => undefined,

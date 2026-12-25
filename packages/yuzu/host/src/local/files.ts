@@ -242,14 +242,13 @@ export class LocalFiles implements FsService {
     });
   }
 
+  async discard(id: string): Promise<void> {
+    await this.run(id, async (at) => this.erase(await this.bin.find(at)));
+  }
+
   async emptyTrash(): Promise<void> {
     await this.run('/', async () => {
-      for (const item of await this.bin.all()) {
-        await rm(item.path, { recursive: true, force: true });
-        await this.bin.forget(item);
-        await this.tags.forget(item.path);
-      }
-      this.history.length = 0;
+      for (const item of await this.bin.all()) await this.erase(item);
     });
   }
 
@@ -329,7 +328,8 @@ export class LocalFiles implements FsService {
     open?: boolean,
   ): Promise<FsEntry> {
     // A link that leads nowhere is shown as the link itself.
-    const about = (await stat(path).catch(() => undefined)) ?? (await lstat(path));
+    const own = await lstat(path);
+    const about = own.isSymbolicLink() ? await stat(path).catch(() => own) : own;
     const folder = about.isDirectory();
     return {
       path,
@@ -340,6 +340,7 @@ export class LocalFiles implements FsService {
       tags: tags.get(path) ?? [],
       protected: this.fixed.has(path) || !(open ?? (await mayWrite(folderOf(path)))),
       ...(folder ? {} : { size: about.size }),
+      ...(own.isSymbolicLink() ? { link: true } : {}),
     };
   }
 
@@ -384,6 +385,13 @@ export class LocalFiles implements FsService {
     await this.tags.carry(path, thrown.path);
     this.tell(path);
     return thrown;
+  }
+
+  private async erase(item: Thrown): Promise<void> {
+    await rm(item.path, { recursive: true, force: true });
+    await this.bin.forget(item);
+    await this.tags.forget(item.path);
+    this.history.length = 0;
   }
 
   private async away(path: string): Promise<void> {
