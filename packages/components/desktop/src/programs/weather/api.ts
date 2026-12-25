@@ -209,10 +209,9 @@ export function parseOpenMeteoResponse(
     precipNext24h: Number(precipNext24h.toFixed(1)),
   };
 
-  const hourly: HourlyPoint[] = [];
-  for (let i = nowIdx; i < Math.min(hTimes.length, nowIdx + 24); i++) {
+  const hourAt = (i: number): HourlyPoint => {
     const iso = hTimes[i] ?? localIsoTime;
-    hourly.push({
+    return {
       time: iso,
       hour: Math.floor(parseIsoLocalHour(iso)),
       temperature: numAt(h.temperature_2m, i, current.temperature),
@@ -229,8 +228,9 @@ export function parseOpenMeteoResponse(
       pressureMsl: numAt(h.pressure_msl, i, current.pressureMsl),
       humidity: Math.round(numAt(h.relative_humidity_2m, i, current.humidity)),
       isDay: numAt(h.is_day, i, 1) === 1,
-    });
-  }
+    };
+  };
+  const hourly = hTimes.slice(nowIdx, nowIdx + 24).map((_, i) => hourAt(nowIdx + i));
 
   // Group hourly arrays by date to populate per-day precip micro-bars and wind sparklines.
   const dayIndices = new Map<string, number[]>();
@@ -306,6 +306,10 @@ export function parseOpenMeteoResponse(
     no2: Number(num(ac.nitrogen_dioxide, 8.1).toFixed(1)),
   };
 
+  const midnight = hTimes.findIndex((time) => time.startsWith(dTimes[0] ?? '?'));
+  const firstHour = midnight < 0 ? nowIdx : midnight;
+  const ahead = hTimes.slice(firstHour).map((_, i) => hourAt(firstHour + i));
+
   const todayDate = daily[0]?.date ?? localIsoTime.slice(0, 10);
   const normals = estimateSeasonalNormals(
     location.latitude,
@@ -328,6 +332,7 @@ export function parseOpenMeteoResponse(
     current,
     minutely: buildMinutely(forecast.minutely_15, current.precipitation, current.snowfall),
     hourly,
+    ahead,
     daily,
     airQuality,
     spatial: spatial ?? synthesizeSpatialGrid(location, current),
@@ -404,14 +409,8 @@ async function fetchSpatialGrid(
 
 /** Zero-API-key weather provider powered by Open-Meteo (ECMWF / GFS / ICON / GEM). */
 export function createOpenMeteoClient(): WeatherDataPort {
-  const cache = new Map<string, WeatherSnapshot>();
-  const TTL_MS = 10 * 60_000;
-
   return {
-    async fetchForecast(location, signal) {
-      const cached = cache.get(location.id);
-      if (cached && Date.now() - cached.fetchedAt < TTL_MS) return cached;
-
+    async fetchForecast(location, signal, around = true) {
       const lat = location.latitude.toFixed(4);
       const lon = location.longitude.toFixed(4);
       const forecastUrl =
@@ -426,7 +425,7 @@ export function createOpenMeteoClient(): WeatherDataPort {
       const [forecastResult, aqiResult, spatialResult] = await Promise.allSettled([
         fetchJson<ForecastPayload>(forecastUrl, signal),
         fetchJson<AqiPayload>(aqiUrl, signal),
-        fetchSpatialGrid(location, signal),
+        around ? fetchSpatialGrid(location, signal) : null,
       ]);
 
       if (forecastResult.status !== 'fulfilled') {
@@ -441,8 +440,8 @@ export function createOpenMeteoClient(): WeatherDataPort {
         aqiResult.status === 'fulfilled' ? aqiResult.value : null,
         spatialResult.status === 'fulfilled' ? spatialResult.value : null,
       );
-      cache.set(location.id, snapshot);
-      return snapshot;
+      // One that could not be read is not asked for again until the forecast is old.
+      return { ...snapshot, mapped: around };
     },
 
     async searchLocations(query, signal) {

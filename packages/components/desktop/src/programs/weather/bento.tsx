@@ -37,6 +37,8 @@ export function WeatherBento({
   unit,
   mode,
   mapLayer,
+  day,
+  onDayChange,
   contentWidth,
   onModeChange,
   onMapLayerChange,
@@ -46,6 +48,8 @@ export function WeatherBento({
   readonly unit: TempUnit;
   readonly mode: WeatherMode;
   readonly mapLayer: MapLayerKind;
+  readonly day: string | null;
+  readonly onDayChange: (day: string | null) => void;
   readonly contentWidth: number;
   readonly onModeChange: (mode: WeatherMode) => void;
   readonly onMapLayerChange: (layer: MapLayerKind) => void;
@@ -165,7 +169,7 @@ export function WeatherBento({
             typography: { color: INK_SECONDARY, shadows: HERO_TEXT_SHADOW, align: 'center' },
           }}
         >
-          {`Feels like ${formatTemp(snapshot.current.apparentTemperature, unit)} · Wind ${formatSpeed(snapshot.current.windSpeed, unit)} ${compassDirection(snapshot.current.windDirection)} · ${snapshot.source === 'live' ? 'Open-Meteo Live' : 'Modeled Forecast'}`}
+          {`Feels like ${formatTemp(snapshot.current.apparentTemperature, unit)} · Wind ${formatSpeed(snapshot.current.windSpeed, unit)} ${compassDirection(snapshot.current.windDirection)} · ${snapshot.source === 'live' ? 'Open-Meteo' : 'Example, not a forecast'}`}
         </Text>
       </Stack>
 
@@ -211,6 +215,7 @@ export function WeatherBento({
             <Box style={{ layout: { width: px(col4), flexShrink: 0, display: 'flex' } }}>
               <HourlyConditionsCard
                 snapshot={snapshot}
+                day={day === today?.date ? null : day}
                 mode={mode}
                 unit={unit}
                 onModeChange={onModeChange}
@@ -224,6 +229,7 @@ export function WeatherBento({
           <Stack gapPx={gap} style={{ layout: { width: pct(100) } }}>
             <HourlyConditionsCard
               snapshot={snapshot}
+              day={day === today?.date ? null : day}
               mode={mode}
               unit={unit}
               onModeChange={onModeChange}
@@ -236,7 +242,13 @@ export function WeatherBento({
         {wide ? (
           <Row align="stretch" gapPx={gap} style={{ layout: { width: pct(100) } }}>
             <Box style={{ layout: { width: px(col2), flexShrink: 0, display: 'flex' } }}>
-              <TenDayCard snapshot={snapshot} mode={mode} unit={unit} />
+              <TenDayCard
+                snapshot={snapshot}
+                day={day}
+                onDayChange={onDayChange}
+                mode={mode}
+                unit={unit}
+              />
             </Box>
             <Stack
               gapPx={gap}
@@ -275,7 +287,13 @@ export function WeatherBento({
           </Row>
         ) : (
           <Stack gapPx={gap} style={{ layout: { width: pct(100) } }}>
-            <TenDayCard snapshot={snapshot} mode={mode} unit={unit} />
+            <TenDayCard
+              snapshot={snapshot}
+              day={day}
+              onDayChange={onDayChange}
+              mode={mode}
+              unit={unit}
+            />
             <WeatherRadarCard
               snapshot={snapshot}
               layer={mapLayer}

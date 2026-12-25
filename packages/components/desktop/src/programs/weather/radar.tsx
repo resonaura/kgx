@@ -14,7 +14,14 @@ import {
   useKgxUi,
 } from '@kgx/ui';
 import { formatSpeedNumber, formatTemp, speedUnitLabel } from './codes.js';
-import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherCard } from './card.js';
+import {
+  INK_MUTED,
+  INK_PRIMARY,
+  INK_SECONDARY,
+  WeatherCard,
+  WeatherSurfaceContext,
+} from './card.js';
+import { startFrames, useLively } from './live/frames.js';
 import {
   createRadarDrawCache,
   createStreamParticles,
@@ -23,6 +30,7 @@ import {
   type RadarDrawCache,
   type StreamParticle,
 } from './radar-draw.js';
+import { isCardSeen } from './scene.js';
 import { subscribeMapTiles } from './tiles.js';
 import type { MapLayerKind, TempUnit, WeatherSnapshot } from './types.js';
 
@@ -30,6 +38,8 @@ interface SurfaceCanvas extends HTMLCanvasElement {
   present?: () => void;
   flush?: () => void;
 }
+
+const MAP = 'weather-map';
 
 /**
  * Interactive Retina-crisp regional Precipitation Radar, Animated Wind Flow Streamline, and Thermal
@@ -48,6 +58,8 @@ export function WeatherRadarCard({
   readonly onLayerChange: (layer: MapLayerKind) => void;
 }): React.ReactElement {
   const { viewport } = useKgxUi();
+  const lively = useLively();
+  const registry = React.useContext(WeatherSurfaceContext)?.registry;
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
   const [readyTick, setReadyTick] = React.useState(0);
   const [tileTick, setTileTick] = React.useState(0);
@@ -93,9 +105,6 @@ export function WeatherRadarCard({
   React.useEffect(() => subscribeMapTiles(() => setTileTick((n) => n + 1)), []);
 
   React.useEffect(() => {
-    let cancelled = false;
-    let rafId: number | null = null;
-    let timerId: ReturnType<typeof setTimeout> | null = null;
     let lastMs = 0;
     let lastUiSync = 0;
 
@@ -161,42 +170,34 @@ export function WeatherRadarCard({
     };
 
     paintRef.current = paint;
-    paint(Date.now());
-    if (viewport.reducedMotion)
+    if (viewport.reducedMotion) {
+      paint(Date.now());
       return () => {
         paintRef.current = null;
       };
-
-    let lastDraw = 0;
-    const loop = (nowMs: number): void => {
-      if (cancelled) return;
-      const needsMotion =
-        live.current.playing || live.current.layer === 'wind' || targetRef.current !== null;
-      const interval = needsMotion ? 42 : 250;
-      if (nowMs - lastDraw >= interval) {
-        lastDraw = nowMs;
-        paint(nowMs);
-      }
-      if (!cancelled) {
-        if (typeof globalThis.requestAnimationFrame === 'function') {
-          rafId = globalThis.requestAnimationFrame(loop);
-        } else {
-          timerId = setTimeout(() => loop(Date.now()), interval);
-        }
-      }
-    };
-    if (typeof globalThis.requestAnimationFrame === 'function') {
-      rafId = globalThis.requestAnimationFrame(loop);
-    } else {
-      timerId = setTimeout(() => loop(Date.now()), 42);
     }
+
+    const stop = startFrames((nowMs) => {
+      if (!isCardSeen(registry?.current, MAP)) return 300;
+      paint(nowMs);
+      const { playing: moves, layer: shown } = live.current;
+      return moves || shown === 'wind' || targetRef.current !== null ? 42 : 250;
+    }, lively);
     return () => {
-      cancelled = true;
+      stop();
       paintRef.current = null;
-      if (rafId !== null) globalThis.cancelAnimationFrame?.(rafId);
-      if (timerId !== null) clearTimeout(timerId);
     };
-  }, [dpr, pixelHeight, pixelWidth, readyTick, size.height, size.width, viewport.reducedMotion]);
+  }, [
+    dpr,
+    pixelHeight,
+    pixelWidth,
+    readyTick,
+    registry,
+    lively,
+    size.height,
+    size.width,
+    viewport.reducedMotion,
+  ]);
 
   // Repaint immediately (0ms) on city switch, layer switch, zoom, or new tile arrival even when paused.
   React.useEffect(() => {
@@ -213,7 +214,8 @@ export function WeatherRadarCard({
 
   return (
     <WeatherCard
-      id="weather-map"
+      id={MAP}
+      followed
       title={cardTitle}
       glyph={layer === 'wind' ? 'wind' : 'map'}
       trailing={

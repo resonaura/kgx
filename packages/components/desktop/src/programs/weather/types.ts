@@ -197,10 +197,15 @@ export interface WeatherSnapshot {
   readonly localIsoTime: string;
   readonly current: CurrentWeather;
   readonly minutely: readonly MinutelyPoint[];
+  /** The next 24 hours. */
   readonly hourly: readonly HourlyPoint[];
+  /** Every hour of all the days of the forecast. */
+  readonly ahead: readonly HourlyPoint[];
   readonly daily: readonly DailyPoint[];
   readonly airQuality: AirQuality;
   readonly spatial: SpatialGrid;
+  /** False where the land around was not asked for, and is guessed from the place itself. */
+  readonly mapped?: boolean;
   readonly alerts: readonly WeatherAlert[];
   readonly seasonalAvgHigh: number;
   readonly seasonalAvgLow: number;
@@ -220,6 +225,8 @@ export interface WeatherDataPort {
   readonly fetchForecast: (
     location: WeatherLocation,
     signal?: AbortSignal,
+    /** The land around the place too. It costs as much as 25 forecasts. */
+    around?: boolean,
   ) => Promise<WeatherSnapshot>;
   readonly searchLocations: (
     query: string,

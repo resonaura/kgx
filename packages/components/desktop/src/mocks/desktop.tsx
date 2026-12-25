@@ -24,7 +24,7 @@ import {
   openNotes,
 } from '../programs/notes/index.js';
 import { viewerMenus, ViewerSession } from '../programs/viewer/index.js';
-import { openWeather } from '../programs/weather/index.js';
+import { openWeather, weatherMenus } from '../programs/weather/index.js';
 import { terminalMenus, TerminalSession } from '../programs/terminal/index.js';
 import type { SessionEnd, StorePort } from '../core/ports.js';
 import {
@@ -179,6 +179,7 @@ export function MockDesktop({
         if (app === 'calendar') return calendarMenus(events);
         if (app === 'editor') return editorMenus(texts);
         if (app === 'viewer') return viewerMenus(pictures);
+        if (app === 'weather') return weatherMenus(sky);
         return app === 'files' && files.session
           ? filesMenus(files.session, files.places ?? [], () => made.ports.apps.launch('files'))
           : undefined;

@@ -59,4 +59,4 @@ export {
   type TerminalPort,
 } from './terminal/index.js';
 export { ViewerApp, viewerMenus, ViewerSession } from './viewer/index.js';
-export { openWeather, WeatherApp, WeatherSession } from './weather/index.js';
+export { openWeather, WeatherApp, weatherMenus, WeatherSession } from './weather/index.js';

@@ -5,6 +5,8 @@ export { createOpenMeteoClient, deriveWeatherAlerts, parseOpenMeteoResponse } fr
 export { computeMoonInfo, computeSolarArc } from './astro.js';
 export { describeWmo, formatTemp, glyphForWmo, resolveLiveScene } from './codes.js';
 export { buildFallbackSnapshot, DEFAULT_WEATHER_LOCATIONS } from './fallback.js';
+export { atNow } from './live/kept.js';
+export { weatherMenus } from './live/menus.js';
 export { PrecipitationPhysics } from './particles.js';
 export { SkyRenderer, skyPaletteOf } from './sky.js';
 export { openWeather, WeatherSession, type WeatherState } from './store.js';

@@ -106,14 +106,18 @@ function DayWindSpark({
 /** 10-Day Forecast card dynamically switching between Temperature range bars, Precip bars, and Wind bands. */
 export function TenDayCard({
   snapshot,
+  day: expanded,
+  onDayChange,
   mode,
   unit,
 }: {
   readonly snapshot: WeatherSnapshot;
+  /** The one that is looked at closely, here and in the hours. */
+  readonly day: string | null;
+  readonly onDayChange: (day: string | null) => void;
   readonly mode: WeatherMode;
   readonly unit: TempUnit;
 }): React.ReactElement {
-  const [expanded, setExpanded] = React.useState<string | null>(null);
   const days = snapshot.daily.slice(0, 10);
   const minAll = Math.min(...days.map((d) => d.tempMin));
   const maxAll = Math.max(...days.map((d) => d.tempMax));
@@ -149,7 +153,7 @@ export function TenDayCard({
               <Pressable
                 ariaLabel={`${formatWeekdayShort(day.date, idx)}: ${describeWmo(day.weatherCode).label}`}
                 ariaExpanded={isOpen}
-                onActivate={() => setExpanded(isOpen ? null : day.date)}
+                onActivate={() => onDayChange(isOpen ? null : day.date)}
                 style={{
                   layout: {
                     width: pct(100),

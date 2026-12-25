@@ -3,6 +3,8 @@
 import type { StorePort } from '../../core/ports.js';
 import { createValue, type Value } from '../../core/value.js';
 import { createOpenMeteoClient } from './api.js';
+import { readKept } from './live/kept.js';
+import { formatLocalTimeFromOffset } from './astro.js';
 import { buildFallbackSnapshot, DEFAULT_WEATHER_LOCATIONS } from './fallback.js';
 import type {
   AtmosphereOverride,
@@ -22,6 +24,8 @@ export interface WeatherState {
   readonly mode: WeatherMode;
   readonly mapLayer: MapLayerKind;
   readonly atmosphere: AtmosphereOverride;
+  /** The day whose hours are shown. Null is today. */
+  readonly day: string | null;
   readonly sidebarOpen: boolean;
   readonly loadingIds: readonly string[];
   readonly statusMessage: string | null;
@@ -31,7 +35,18 @@ interface PersistedWeather {
   readonly locations?: readonly WeatherLocation[];
   readonly selectedId?: string;
   readonly unit?: TempUnit;
+  readonly mode?: WeatherMode;
+  readonly mapLayer?: MapLayerKind;
+  readonly sidebarOpen?: boolean;
+  readonly forecasts?: unknown;
 }
+
+const MODES: readonly WeatherMode[] = ['temperature', 'precipitation', 'wind'];
+const LAYERS: readonly MapLayerKind[] = ['radar', 'wind', 'temperature'];
+/** A forecast is made anew about that often. */
+const FRESH = 10 * 60_000;
+/** Without a network there is no sense in asking all the time. */
+const AGAIN = 3 * 60_000;
 
 function isLocation(value: unknown): value is WeatherLocation {
   if (typeof value !== 'object' || value === null) return false;
@@ -61,11 +76,19 @@ function readPersisted(store: StorePort | undefined): PersistedWeather {
       ...(locations && locations.length > 0 ? { locations } : {}),
       ...(selectedId ? { selectedId } : {}),
       ...(unit ? { unit } : {}),
+      mode: MODES.find((mode) => mode === record.mode),
+      mapLayer: LAYERS.find((layer) => layer === record.mapLayer),
+      sidebarOpen: record.sidebarOpen === true,
+      forecasts: record.forecasts,
     };
   } catch {
     return {};
   }
 }
+
+/** In the time of the person who reads it, not of the place. */
+const readAt = ({ fetchedAt }: WeatherSnapshot): string =>
+  formatLocalTimeFromOffset(fetchedAt, -new Date(fetchedAt).getTimezoneOffset() * 60);
 
 /** Reactive session holding saved cities, live Open-Meteo forecasts, and user view settings. */
 export class WeatherSession {
@@ -73,6 +96,7 @@ export class WeatherSession {
   private readonly store: StorePort | undefined;
   private readonly api: WeatherDataPort;
   private readonly inflight = new Map<string, AbortController>();
+  private readonly failed = new Map<string, number>();
 
   constructor(options: { readonly store?: StorePort; readonly api?: WeatherDataPort } = {}) {
     this.store = options.store;
@@ -82,18 +106,20 @@ export class WeatherSession {
     const selectedId = locations.some((loc) => loc.id === persisted.selectedId)
       ? persisted.selectedId!
       : locations[0]!.id;
+    const kept = readKept(persisted.forecasts, Date.now());
     const snapshots: Record<string, WeatherSnapshot> = {};
-    for (const loc of locations) snapshots[loc.id] = buildFallbackSnapshot(loc);
+    for (const loc of locations) snapshots[loc.id] = kept[loc.id] ?? buildFallbackSnapshot(loc);
 
     this.state = createValue<WeatherState>({
       locations,
       selectedId,
       snapshots,
       unit: persisted.unit ?? 'c',
-      mode: 'temperature',
-      mapLayer: 'radar',
+      mode: persisted.mode ?? 'temperature',
+      mapLayer: persisted.mapLayer ?? 'radar',
       atmosphere: 'live',
-      sidebarOpen: false,
+      day: null,
+      sidebarOpen: persisted.sidebarOpen ?? false,
       loadingIds: [],
       statusMessage: null,
     });
@@ -101,8 +127,14 @@ export class WeatherSession {
 
   private save(): void {
     if (!this.store) return;
-    const { locations, selectedId, unit } = this.state.state();
-    this.store.save(JSON.stringify({ locations, selectedId, unit }));
+    const { locations, selectedId, unit, mode, mapLayer, sidebarOpen, snapshots } =
+      this.state.state();
+    const forecasts = locations
+      .map(({ id }) => snapshots[id])
+      .filter((snapshot) => snapshot?.source === 'live');
+    this.store.save(
+      JSON.stringify({ locations, selectedId, unit, mode, mapLayer, sidebarOpen, forecasts }),
+    );
   }
 
   activeLocation(): WeatherLocation {
@@ -118,7 +150,7 @@ export class WeatherSession {
   selectLocation(id: string): void {
     const { locations } = this.state.state();
     if (!locations.some((loc) => loc.id === id)) return;
-    this.state.set((prev) => ({ ...prev, selectedId: id, statusMessage: null }));
+    this.state.set((prev) => ({ ...prev, selectedId: id, day: null, statusMessage: null }));
     this.save();
     void this.refresh(id);
   }
@@ -135,6 +167,7 @@ export class WeatherSession {
       locations: nextLocations,
       snapshots: nextSnapshots,
       selectedId: select ? location.id : prev.selectedId,
+      day: select ? null : prev.day,
       statusMessage: null,
     }));
     this.save();
@@ -147,11 +180,11 @@ export class WeatherSession {
     const nextLocations = current.locations.filter((loc) => loc.id !== id);
     const nextSelected =
       current.selectedId === id ? (nextLocations[0]?.id ?? current.selectedId) : current.selectedId;
-    this.state.set((prev) => ({
-      ...prev,
-      locations: nextLocations,
-      selectedId: nextSelected,
-    }));
+    this.inflight.get(id)?.abort();
+    this.state.set((prev) => {
+      const { [id]: _, ...snapshots } = prev.snapshots;
+      return { ...prev, snapshots, locations: nextLocations, selectedId: nextSelected, day: null };
+    });
     this.save();
   }
 
@@ -174,10 +207,12 @@ export class WeatherSession {
       mode,
       mapLayer: mode === 'wind' ? 'wind' : 'radar',
     }));
+    this.save();
   }
 
   setMapLayer(mapLayer: MapLayerKind): void {
     this.state.set((prev) => ({ ...prev, mapLayer }));
+    this.save();
   }
 
   setAtmosphere(atmosphere: AtmosphereOverride): void {
@@ -186,6 +221,11 @@ export class WeatherSession {
 
   setSidebarOpen(open: boolean): void {
     this.state.set((prev) => ({ ...prev, sidebarOpen: open }));
+    this.save();
+  }
+
+  setDay(day: string | null): void {
+    this.state.set((prev) => ({ ...prev, day }));
   }
 
   search(query: string, signal?: AbortSignal): Promise<readonly WeatherLocation[]> {
@@ -197,9 +237,14 @@ export class WeatherSession {
     const location = this.state.state().locations.find((loc) => loc.id === targetId);
     if (!location) return;
     const existing = this.state.state().snapshots[targetId];
-    if (!force && existing?.source === 'live' && Date.now() - existing.fetchedAt < 5 * 60_000) {
-      return;
-    }
+    const now = Date.now();
+    const around = targetId === this.state.state().selectedId;
+    // A place that is only in the list has no map yet. Without one it is asked for once more.
+    const isFresh =
+      existing?.source === 'live' &&
+      now - existing.fetchedAt < FRESH &&
+      !(around && existing.mapped === false);
+    if (!force && (isFresh || now - (this.failed.get(targetId) ?? 0) < AGAIN)) return;
 
     this.inflight.get(targetId)?.abort();
     const controller = new AbortController();
@@ -210,11 +255,10 @@ export class WeatherSession {
       loadingIds: prev.loadingIds.includes(targetId)
         ? prev.loadingIds
         : [...prev.loadingIds, targetId],
-      statusMessage: null,
     }));
 
     try {
-      const snapshot = await this.api.fetchForecast(location, controller.signal);
+      const snapshot = await this.api.fetchForecast(location, controller.signal, around);
       if (controller.signal.aborted) return;
       this.state.set((prev) => ({
         ...prev,
@@ -222,16 +266,30 @@ export class WeatherSession {
         loadingIds: prev.loadingIds.filter((item) => item !== targetId),
         statusMessage: null,
       }));
+      this.failed.delete(targetId);
+      this.save();
     } catch {
       if (controller.signal.aborted) return;
+      this.failed.set(targetId, Date.now());
       this.state.set((prev) => ({
         ...prev,
         loadingIds: prev.loadingIds.filter((item) => item !== targetId),
-        statusMessage: 'Offline telemetry · Showing modeled forecast',
+        statusMessage:
+          prev.selectedId !== targetId
+            ? prev.statusMessage
+            : existing?.source === 'live'
+              ? `Offline · Forecast from ${readAt(existing)}`
+              : 'Offline · Showing an example',
       }));
     } finally {
       if (this.inflight.get(targetId) === controller) this.inflight.delete(targetId);
     }
+  }
+
+  /** Called every minute while the program is looked at. Asks for what has grown old. */
+  keepFresh(): void {
+    if (this.state.state().sidebarOpen) this.hydrateAll();
+    else void this.refresh();
   }
 
   /** Refreshes the active city and gently hydrates sidebar previews without spamming the network. */

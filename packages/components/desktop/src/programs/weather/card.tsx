@@ -17,6 +17,7 @@ import {
 import type { HostBounds } from '@kgx/host';
 import { Box, CanvasSurface, GlassRim, Row, Text, useKgxUi } from '@kgx/ui';
 import { isRainyScene, isSnowyScene } from './codes.js';
+import { startFrames, useLively } from './live/frames.js';
 import { removeCardBounds, setCardBounds, type WeatherBoundsRegistry } from './scene.js';
 import { SkyRenderer } from './sky.js';
 import { MetricGlyph } from './symbols.js';
@@ -51,6 +52,7 @@ export function WeatherCard({
   glyph,
   trailing,
   paddingPx = 15,
+  followed = false,
   style,
   children,
 }: {
@@ -59,12 +61,14 @@ export function WeatherCard({
   readonly glyph?: Parameters<typeof MetricGlyph>[0]['kind'];
   readonly trailing?: React.ReactNode;
   readonly paddingPx?: number;
+  /** Its place is known also when nothing falls on it. */
+  readonly followed?: boolean;
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
   const { viewport } = useKgxUi();
   const ctx = React.useContext(WeatherSurfaceContext);
-  const track = ctx?.trackBounds ?? false;
+  const track = followed || (ctx?.trackBounds ?? false);
   const tint = ctx?.cardTint ?? rgba(14, 26, 42, 0.46);
   const cardCorners = corners(CARD_RADIUS, 'superellipse', 1.4);
 
@@ -255,6 +259,7 @@ export function WeatherMiniSky({
   readonly seed: number;
 }): React.ReactElement {
   const { viewport } = useKgxUi();
+  const lively = useLively();
   const canvasRef = React.useRef<MiniSurfaceCanvas | null>(null);
   const skyRef = React.useRef<SkyRenderer | null>(null);
   if (!skyRef.current)
@@ -264,8 +269,6 @@ export function WeatherMiniSky({
   live.current = { scene, windSpeed };
 
   React.useEffect(() => {
-    let cancelled = false;
-    let stop: (() => void) | null = null;
     let lastMs = 0;
     const startMs = Date.now() - seed * 1700;
     const sky = skyRef.current!;
@@ -322,36 +325,15 @@ export function WeatherMiniSky({
       else node.flush?.();
     };
 
-    paint(Date.now());
-    if (viewport.reducedMotion) return undefined;
-
-    let lastDraw = 0;
-    const tick = (nowMs: number): void => {
-      if (cancelled) return;
-      if (nowMs - lastDraw >= interval) {
-        lastDraw = nowMs;
-        paint(nowMs);
-      }
-      if (!cancelled) {
-        if (typeof globalThis.requestAnimationFrame === 'function') {
-          const id = globalThis.requestAnimationFrame(tick);
-          stop = () => globalThis.cancelAnimationFrame?.(id);
-        } else {
-          const id = setTimeout(() => tick(Date.now()), interval);
-          stop = () => clearTimeout(id);
-        }
-      }
-    };
-    const initId =
-      typeof globalThis.requestAnimationFrame === 'function'
-        ? globalThis.requestAnimationFrame(tick)
-        : null;
-    if (initId !== null) stop = () => globalThis.cancelAnimationFrame?.(initId);
-    return () => {
-      cancelled = true;
-      stop?.();
-    };
-  }, [readyTick, seed, viewport.reducedMotion]);
+    if (viewport.reducedMotion) {
+      paint(Date.now());
+      return undefined;
+    }
+    return startFrames((nowMs) => {
+      paint(nowMs);
+      return interval;
+    }, lively);
+  }, [readyTick, seed, lively, viewport.reducedMotion]);
 
   return (
     <Box

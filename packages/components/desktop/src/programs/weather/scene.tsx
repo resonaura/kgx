@@ -5,6 +5,7 @@ import { insets, pct } from '@kgx/ir';
 import type { HostBounds } from '@kgx/host';
 import { Box, CanvasSurface, useKgxUi } from '@kgx/ui';
 import { isRainyScene, isSnowyScene } from './codes.js';
+import { startFrames, useLively } from './live/frames.js';
 import { PrecipitationPhysics } from './particles.js';
 import { SkyRenderer, skyGradientMaterial, skyPaletteOf } from './sky.js';
 import type { CardCollisionRect, WeatherSceneKind } from './types.js';
@@ -96,18 +97,17 @@ export function removeCardBounds(reg: WeatherBoundsRegistry, id: string): void {
   reg.cards.delete(id);
 }
 
+/** Whether any part of a card that is followed is in view. One that was not measured yet counts. */
+export function isCardSeen(reg: WeatherBoundsRegistry | undefined, id: string): boolean {
+  const card = reg?.cards.get(id);
+  if (!reg || !card) return true;
+  const top = card.contentY - reg.scrollTop;
+  return top < reg.viewport.height && top + card.height > 0;
+}
+
 function presentSurface(node: SurfaceCanvas): void {
   if (typeof node.present === 'function') node.present();
   else node.flush?.();
-}
-
-function scheduleFrame(cb: (nowMs: number) => void): () => void {
-  if (typeof globalThis.requestAnimationFrame === 'function') {
-    const id = globalThis.requestAnimationFrame(cb);
-    return () => globalThis.cancelAnimationFrame?.(id);
-  }
-  const timer = setTimeout(() => cb(Date.now()), 50);
-  return () => clearTimeout(timer);
 }
 
 /**
@@ -127,6 +127,7 @@ export function WeatherSkyBackdrop({
   readonly skyRef: React.RefObject<SkyRenderer>;
 }): React.ReactElement {
   const { viewport } = useKgxUi();
+  const lively = useLively();
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
   const [readyTick, setReadyTick] = React.useState(0);
   const [size, setSize] = React.useState({ width: 960, height: 640 });
@@ -144,8 +145,6 @@ export function WeatherSkyBackdrop({
   const material = React.useMemo(() => skyGradientMaterial(scene), [scene]);
 
   React.useEffect(() => {
-    let cancelled = false;
-    let stopFrame: (() => void) | null = null;
     let lastMs = 0;
     const startMs = Date.now();
 
@@ -167,26 +166,16 @@ export function WeatherSkyBackdrop({
       presentSurface(node);
     };
 
-    renderOnce(Date.now());
-    if (viewport.reducedMotion) return undefined;
+    if (viewport.reducedMotion) {
+      renderOnce(Date.now());
+      return undefined;
+    }
 
-    let lastDraw = 0;
-    const loop = (nowMs: number): void => {
-      if (cancelled) return;
-      const fast = skyRef.current.flashIntensity > 0.02 || skyRef.current.isTransitioning;
-      const interval = fast ? 34 : 72;
-      if (nowMs - lastDraw >= interval) {
-        lastDraw = nowMs;
-        renderOnce(nowMs);
-      }
-      if (!cancelled) stopFrame = scheduleFrame(loop);
-    };
-    stopFrame = scheduleFrame(loop);
-    return () => {
-      cancelled = true;
-      stopFrame?.();
-    };
-  }, [pixelHeight, pixelWidth, readyTick, skyRef, viewport.reducedMotion]);
+    return startFrames((nowMs) => {
+      renderOnce(nowMs);
+      return skyRef.current.flashIntensity > 0.02 || skyRef.current.isTransitioning ? 34 : 72;
+    }, lively);
+  }, [pixelHeight, pixelWidth, readyTick, skyRef, lively, viewport.reducedMotion]);
 
   return (
     <Box
@@ -233,6 +222,7 @@ export function WeatherSkyDetailOverlay({
   readonly skyRef: React.RefObject<SkyRenderer>;
 }): React.ReactElement | null {
   const { viewport } = useKgxUi();
+  const lively = useLively();
   const wantsCrisp = skyPaletteOf(scene).starOpacity > 0.01 || scene === 'thunderstorm';
   const [mounted, setMounted] = React.useState(wantsCrisp);
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
@@ -253,8 +243,6 @@ export function WeatherSkyDetailOverlay({
 
   React.useEffect(() => {
     if (!mounted) return undefined;
-    let cancelled = false;
-    let stopFrame: (() => void) | null = null;
     const startMs = Date.now();
 
     const paint = (nowMs: number): void => {
@@ -282,24 +270,15 @@ export function WeatherSkyDetailOverlay({
       }
     };
 
-    paint(Date.now());
-    if (viewport.reducedMotion) return undefined;
+    if (viewport.reducedMotion) {
+      paint(Date.now());
+      return undefined;
+    }
 
-    let lastDraw = 0;
-    const loop = (nowMs: number): void => {
-      if (cancelled) return;
-      const interval = skyRef.current.flashIntensity > 0.02 ? 32 : 52;
-      if (nowMs - lastDraw >= interval) {
-        lastDraw = nowMs;
-        paint(nowMs);
-      }
-      if (!cancelled) stopFrame = scheduleFrame(loop);
-    };
-    stopFrame = scheduleFrame(loop);
-    return () => {
-      cancelled = true;
-      stopFrame?.();
-    };
+    return startFrames((nowMs) => {
+      paint(nowMs);
+      return skyRef.current.flashIntensity > 0.02 ? 32 : 52;
+    }, lively);
   }, [
     mounted,
     pixelHeight,
@@ -309,6 +288,7 @@ export function WeatherSkyDetailOverlay({
     size.height,
     size.width,
     skyRef,
+    lively,
     viewport.reducedMotion,
   ]);
 
@@ -357,6 +337,7 @@ export function WeatherPrecipitationOverlay({
   readonly skyRef: React.RefObject<SkyRenderer>;
 }): React.ReactElement | null {
   const { viewport } = useKgxUi();
+  const lively = useLively();
   const active = isRainyScene(scene) || isSnowyScene(scene);
   const [mounted, setMounted] = React.useState(active);
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
@@ -383,8 +364,6 @@ export function WeatherPrecipitationOverlay({
 
   React.useEffect(() => {
     if (!mounted) return undefined;
-    let cancelled = false;
-    let stopFrame: (() => void) | null = null;
     let lastMs = 0;
     const startMs = Date.now();
     const physics = physicsRef.current!;
@@ -424,23 +403,15 @@ export function WeatherPrecipitationOverlay({
       }
     };
 
-    renderOnce(Date.now());
-    if (viewport.reducedMotion) return undefined;
+    if (viewport.reducedMotion) {
+      renderOnce(Date.now());
+      return undefined;
+    }
 
-    let lastDraw = 0;
-    const loop = (nowMs: number): void => {
-      if (cancelled) return;
-      if (nowMs - lastDraw >= 32) {
-        lastDraw = nowMs;
-        renderOnce(nowMs);
-      }
-      if (!cancelled) stopFrame = scheduleFrame(loop);
-    };
-    stopFrame = scheduleFrame(loop);
-    return () => {
-      cancelled = true;
-      stopFrame?.();
-    };
+    return startFrames((nowMs) => {
+      renderOnce(nowMs);
+      return 32;
+    }, lively);
   }, [
     mounted,
     pixelHeight,
@@ -451,6 +422,7 @@ export function WeatherPrecipitationOverlay({
     size.height,
     size.width,
     skyRef,
+    lively,
     viewport.reducedMotion,
   ]);
 

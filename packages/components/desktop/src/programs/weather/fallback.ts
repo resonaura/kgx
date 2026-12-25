@@ -486,6 +486,7 @@ export function buildFallbackSnapshot(
     current,
     minutely,
     hourly,
+    ahead: hourly,
     daily,
     airQuality,
     spatial: synthesizeSpatialGrid(location, current),

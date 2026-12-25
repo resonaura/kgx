@@ -12,7 +12,7 @@ import {
   Text,
   VectorGraphic,
 } from '@kgx/ui';
-import { formatHourShort } from './astro.js';
+import { formatHourShort, formatWeekdayShort } from './astro.js';
 import {
   compassDirection,
   formatSpeedNumber,
@@ -153,21 +153,26 @@ export function NextHourCard({
  */
 export function HourlyConditionsCard({
   snapshot,
+  day,
   mode,
   unit,
   onModeChange,
 }: {
   readonly snapshot: WeatherSnapshot;
+  /** Another day than today, whose hours are shown. */
+  readonly day: string | null;
   readonly mode: WeatherMode;
   readonly unit: TempUnit;
   readonly onModeChange: (mode: WeatherMode) => void;
 }): React.ReactElement {
-  const hours = snapshot.hourly.slice(0, 18);
+  const chosen = day ? snapshot.ahead.filter(({ time }) => time.startsWith(day)) : [];
+  const isNow = chosen.length === 0;
+  const hours = isNow ? snapshot.hourly : chosen;
   const maxWind = Math.max(18, ...hours.map((h) => Math.max(h.windSpeed, h.windGusts)));
   const maxRain = Math.max(1.5, ...hours.map((h) => h.precipitationMm));
 
-  const title =
-    mode === 'wind' ? 'Wind' : mode === 'precipitation' ? 'Precipitation' : 'Conditions';
+  const what = mode === 'wind' ? 'Wind' : mode === 'precipitation' ? 'Precipitation' : 'Conditions';
+  const title = isNow || !day ? what : `${what} · ${formatWeekdayShort(day, 1)}`;
   const subtitle =
     mode === 'wind'
       ? `Speed (${speedUnitLabel(unit)}) · Gusts`
@@ -236,6 +241,8 @@ export function HourlyConditionsCard({
       </Row>
 
       <ScrollView
+        // The hours of another day begin at its beginning.
+        key={isNow ? 'now' : day}
         orientation="horizontal"
         hideScrollBar
         style={{ layout: { width: pct(100), overflowX: 'auto', overflowY: 'hidden' } }}
@@ -254,10 +261,12 @@ export function HourlyConditionsCard({
               >
                 <Text
                   size={11.5}
-                  weight={idx === 0 ? 700 : 500}
-                  style={{ typography: { color: idx === 0 ? INK_PRIMARY : INK_SECONDARY } }}
+                  weight={isNow && idx === 0 ? 700 : 500}
+                  style={{
+                    typography: { color: isNow && idx === 0 ? INK_PRIMARY : INK_SECONDARY },
+                  }}
                 >
-                  {idx === 0 ? 'Now' : formatHourShort(pt.hour)}
+                  {isNow && idx === 0 ? 'Now' : formatHourShort(pt.hour)}
                 </Text>
 
                 {mode === 'temperature' && (
@@ -400,7 +409,7 @@ export function HourlyConditionsCard({
                     : []),
                 ]}
                 circles={
-                  speedPts[0]
+                  isNow && speedPts[0]
                     ? [
                         {
                           cx: speedPts[0][0],
