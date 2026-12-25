@@ -12,6 +12,7 @@ import { fakeBus, type FakeBus } from '../../../packages/platform/desktop/test/d
 import { matcherOf, patternsOf } from '../src/apps/mime.js';
 import { plain } from '../src/services/bus.js';
 import { lookOf } from '../src/services/look.js';
+import { openReveal } from '../src/services/reveal.js';
 import {
   openChooserPortal,
   openLookPortal,
@@ -176,6 +177,35 @@ describe('the look for other programs', () => {
         ['org.freedesktop.appearance', 'color-scheme', 1],
       ]);
     });
+  });
+});
+
+describe('a file that another program wants to be shown', () => {
+  it('is shown in its folder with those beside it, and what is no file here is not', async () => {
+    const show = vi.fn();
+    const stop = await openReveal({ bus: client, show });
+    const ask = (member: string, uris: readonly string[]) =>
+      bus.call({
+        path: '/org/freedesktop/FileManager1',
+        interface: 'org.freedesktop.FileManager1',
+        member,
+        signature: 'ass',
+        body: [uris, ''],
+      });
+    await ask('ShowItems', [
+      'file:///home/yuzu/Tea%20List.txt',
+      'https://example.org/a',
+      'file:///home/yuzu/Pictures/',
+      'file:///tmp/a',
+    ]);
+    expect(show.mock.calls).toEqual([
+      ['/home/yuzu', ['/home/yuzu/Tea List.txt', '/home/yuzu/Pictures']],
+      ['/tmp', ['/tmp/a']],
+    ]);
+    show.mockClear();
+    await ask('ShowFolders', ['file:///home/yuzu/Pictures']);
+    expect(show.mock.calls).toEqual([['/home/yuzu/Pictures']]);
+    stop();
   });
 });
 

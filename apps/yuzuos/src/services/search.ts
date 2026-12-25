@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { dirname } from 'node:path';
 import {
   openTimers,
   type DesktopShell,
@@ -8,6 +7,7 @@ import {
   type StorePort,
   type Timer,
 } from '@kgx/desktop';
+import { linkTo } from '@kgx/desktop/data';
 import type { Secret } from '@kgx/desktop/programs';
 import { connectNotes, type NotesLine } from '@kgx/yuzu-data/client';
 import type { Opening } from '@kgx/yuzu-files';
@@ -172,7 +172,7 @@ export function openSearch(options: SearchServiceOptions): {
         if (!app) throw new Error(`No program opens “${entry.name}”.`);
         return opening.open(app.id, [path]);
       },
-      reveal: (path) => open(FILES, [dirname(path)]),
+      reveal: (path) => open(FILES, [linkTo('reveal', path)]),
       trash: async (path) => void (await fs.trash(path)),
       preview: async ({ path, kind, excerpt, size = 0 }) =>
         kind === 'file' && excerpt !== undefined && size <= LARGEST_TEXT

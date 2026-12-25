@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { homedir } from 'node:os';
-import { FilesApp, filesMenus } from '@kgx/desktop/programs';
+import { FilesApp, filesMenus, splitLinks } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { defineProgram, type ProgramWindows } from '@kgx/yuzu-host/program';
 import { patternsOf } from '../../src/apps/mime.js';
@@ -16,6 +16,7 @@ import {
   type ChooserRequest,
   type ChosenPaths,
 } from '../../src/services/portal.js';
+import { byFolder, openReveal } from '../../src/services/reveal.js';
 
 const report = (error: unknown): void => console.error(`Files: ${String(error)}`);
 const { env } = process;
@@ -84,17 +85,33 @@ export default defineProgram({
       openChooserPortal({ bus: session, ask: choose(computer, windows), report }).catch(
         (error: unknown) => report(`The dialogs for other programs: ${String(error)}`),
       );
-    const show = (at?: string): void => {
+    const show = (at?: string, chosen?: readonly string[]): void => {
       windows.open({
         render: (space) => (
           <FilesApp
             window={space}
             {...computer}
             {...(at === undefined ? {} : { at })}
+            {...(chosen === undefined ? {} : { chosen })}
             onCopy={(text) => void host.clipboard.writeText(text).catch(report)}
           />
         ),
       });
+    };
+    if (session)
+      openReveal({ bus: session, show }).catch((error: unknown) =>
+        report(`Showing files for other programs: ${String(error)}`),
+      );
+    /** A folder is opened, and a file is shown in the one that it is in. */
+    const take = async (words: readonly string[]): Promise<void> => {
+      const { links, files } = splitLinks(words);
+      const shown = links.flatMap(({ kind, name }) => (kind === 'reveal' ? [name] : []));
+      for (const path of files) {
+        const entry = await host.fs.stat(path);
+        if (!entry || entry.kind === 'folder') show(path);
+        else shown.push(path);
+      }
+      for (const [folder, chosen] of byFolder(shown)) show(folder, chosen);
     };
     const stop = shareMenus(
       host.applicationMenu,
@@ -105,7 +122,7 @@ export default defineProgram({
     return {
       open: (folders) => {
         if (folders.length === 0) show();
-        for (const folder of folders) show(folder);
+        else take(folders).catch(report);
       },
       end: async () => {
         stop();

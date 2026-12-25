@@ -26,6 +26,7 @@ export interface FileManagerHandle {
   /** Opens what is chosen. */
   readonly open: () => void;
   readonly chooseAll: () => void;
+  readonly choose: (ids: readonly string[]) => void;
   readonly chosen: () => readonly FileEntry[];
   /** Takes the keys, as after a dialog. */
   readonly focus: () => void;
@@ -312,6 +313,7 @@ export function FileManager({
       if (lead?.type === 'directory') navigate(lead.id);
       else if (lead) open({ ...lead, ancestors: undefined });
     },
+    choose: (ids) => choose(ids),
     chosen: () => entries,
     chooseAll: () => choose((directory.children ?? []).map(({ id }) => id)),
   }));

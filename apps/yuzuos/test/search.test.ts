@@ -25,7 +25,10 @@ describe.skipIf(!hasBun)('the search over the data of a computer', () => {
     });
     expect(JSON.parse(out)).toEqual({
       files: ['Letter.txt'],
-      opened: ['notes ~/Documents/Letter.txt', 'com.kazumigx.yuzuos.files ~/Documents'],
+      opened: [
+        'notes ~/Documents/Letter.txt',
+        'com.kazumigx.yuzuos.files yuzu:reveal/~/Documents/Letter.txt',
+      ],
       notes: ['Fruit safe', 'Fruit tea'],
       locked: 'This note is locked.',
       off: 0,

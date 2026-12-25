@@ -109,6 +109,19 @@ it('has menus that speak to the window in front', async () => {
   expect(document.body.textContent).toContain('Ask before the Trash is emptied');
 });
 
+it('shows a file in its folder, in the window that is open and in the next one', async () => {
+  const session = new FilesSession();
+  session.visit('stick', ['b']);
+  await mount(session);
+  const chosen = () =>
+    [...document.querySelectorAll('[aria-label="Files"] button[aria-pressed="true"]')].map((one) =>
+      one.getAttribute('aria-label'),
+    );
+  expect(chosen()).toEqual(['b.txt']);
+  await act(async () => session.visit('root', ['a']));
+  expect(chosen()).toEqual(['a.txt']);
+});
+
 it('opens a disk that was closed, ejects it, and says why it could not', async () => {
   const volume = { id: 'stick', name: 'Stick', kind: 'removable', ejectable: true } as const;
   const value = createValue<readonly Volume[]>([volume]);

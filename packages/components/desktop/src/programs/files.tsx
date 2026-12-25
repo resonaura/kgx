@@ -154,6 +154,7 @@ export function FilesApp({
   places = PLACES,
   first = 'Applications',
   at,
+  chosen,
   volumes,
   session: shared,
   onTerminal,
@@ -167,6 +168,8 @@ export function FilesApp({
   readonly first?: string;
   /** The folder that this window was asked for. */
   readonly at?: string;
+  /** What is chosen there. */
+  readonly chosen?: readonly string[];
   readonly volumes?: VolumesPort;
   /** What the windows of the program share; one of its own where it is left out. */
   readonly session?: FilesSession;
@@ -191,7 +194,7 @@ export function FilesApp({
     readonly tabs: readonly FilesTab[];
     readonly active: number;
   }>(() => ({
-    tabs: [{ id: 1, location: at ?? session.wanted ?? wishes.first ?? first }],
+    tabs: [{ id: 1, location: at ?? session.wanted?.folder ?? wishes.first ?? first }],
     active: 1,
   }));
   const count = React.useRef(1);
@@ -235,6 +238,8 @@ export function FilesApp({
   // The menus of the bar speak to the tab that is shown now.
   const latest = React.useRef({ active, tab });
   latest.current = { active, tab };
+  /** Chosen once, when the window opens. */
+  const begun = React.useRef(chosen);
   const [front] = React.useState<FilesFront>(() => ({
     manager: () => managers.current.get(latest.current.active) ?? null,
     show,
@@ -242,6 +247,9 @@ export function FilesApp({
   }));
   React.useEffect(() => {
     session.front = front;
+    const wanted = begun.current ?? session.wanted?.chosen;
+    if (wanted) managers.current.get(latest.current.active)?.choose(wanted);
+    begun.current = undefined;
     session.wanted = undefined;
     return () => {
       if (session.front === front) session.front = null;

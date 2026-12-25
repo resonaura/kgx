@@ -908,6 +908,7 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   with a password through UDisks2, a question before a server that nobody knows, and counts below.
   Programs for another system are shown pale and apart, and the shell says why they do not start
   (`registry/src/local/stranger.ts`); the contents of a bundle can be shown, and its path copied.
+  `Show in Folder` of other programs comes over `org.freedesktop.FileManager1` (`services/reveal.ts`).
   Checks: `packages/yuzu/host/test/archive.test.ts`, `packages/yuzu/files`, `desktop/test/files.test.tsx`,
   `apps/yuzuos/test/computer.test.ts` (UDisks2 and `gio` are stand-ins there, not the real ones).
 - [+] K11.8 Launchpad on the registry, with a saved arrangement and removal: icons shake after one is held
