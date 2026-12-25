@@ -632,28 +632,35 @@ struct TextLayoutCell {
     spares: SmallVec<[TextLayoutInner; 1]>,
 }
 
-impl Deref for TextLayoutCell {
-    type Target = Option<TextLayoutInner>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.current
-    }
-}
-
-impl DerefMut for TextLayoutCell {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.current
-    }
-}
-
 impl TextLayoutCell {
+    /// The layout that is on screen, the only one with bounds. A layout node that is held for a
+    /// part of the tree that is not built again is still measured, while what was drawn there
+    /// stays, and is asked for its bounds and its lines.
+    fn shown(&self) -> Option<&TextLayoutInner> {
+        self.current
+            .iter()
+            .chain(&self.spares)
+            .find(|layout| layout.bounds.is_some())
+            .or(self.current.as_ref())
+    }
+
+    /// Puts the current layout on screen, in the place of the one that was there.
+    fn place(&mut self, bounds: Bounds<Pixels>) -> Option<()> {
+        for spare in &mut self.spares {
+            spare.bounds = None;
+        }
+        self.current.as_mut()?.bounds = Some(bounds);
+        Some(())
+    }
+
     /// Shows `layout`, keeping the one shown before as a spare.
     fn show(&mut self, layout: TextLayoutInner) {
         let Some(previous) = self.current.replace(layout) else {
             return;
         };
         if self.spares.len() == SPARE_LAYOUTS {
-            self.spares.remove(0);
+            let hidden = self.spares.iter().position(|spare| spare.bounds.is_none());
+            self.spares.remove(hidden.unwrap_or(0));
         }
         self.spares.push(previous);
     }
@@ -804,7 +811,7 @@ impl TextLayout {
                     let handed_out = Rc::strong_count(&earlier.layout.0) > MEASURE_HOLDERS;
                     let mut earlier = earlier.layout.0.borrow_mut();
                     let shown = TextLayoutCell {
-                        current: handed_out.then(|| earlier.current.clone()).flatten(),
+                        current: handed_out.then(|| earlier.shown().cloned()).flatten(),
                         spares: SmallVec::new(),
                     };
                     *self.0.borrow_mut() = mem::replace(&mut *earlier, shown);
@@ -1009,17 +1016,16 @@ impl TextLayout {
     fn prepaint(&self, bounds: Bounds<Pixels>, text: &str, window: &Window) {
         let mut element_state = self.0.borrow_mut();
         element_state.settle(bounds.size, px(1.) / window.scale_factor());
-        let element_state = element_state
-            .as_mut()
+        element_state
+            .place(bounds)
             .with_context(|| format!("measurement has not been performed on {text}"))
             .unwrap();
-        element_state.bounds = Some(bounds);
     }
 
     fn paint(&self, text: &str, window: &mut Window, cx: &mut App) {
         let element_state = self.0.borrow();
         let element_state = element_state
-            .as_ref()
+            .shown()
             .with_context(|| format!("measurement has not been performed on {text}"))
             .unwrap();
         let bounds = element_state
@@ -1084,7 +1090,7 @@ impl TextLayout {
     pub fn index_for_position(&self, mut position: Point<Pixels>) -> Result<usize, usize> {
         let element_state = self.0.borrow();
         let element_state = element_state
-            .as_ref()
+            .shown()
             .expect("measurement has not been performed");
         let bounds = element_state
             .bounds
@@ -1118,7 +1124,7 @@ impl TextLayout {
     pub fn position_for_index(&self, index: usize) -> Option<Point<Pixels>> {
         let element_state = self.0.borrow();
         let element_state = element_state
-            .as_ref()
+            .shown()
             .expect("measurement has not been performed");
         let bounds = element_state
             .bounds
@@ -1149,7 +1155,7 @@ impl TextLayout {
     pub fn line_layout_for_index(&self, index: usize) -> Option<Arc<WrappedLineLayout>> {
         let element_state = self.0.borrow();
         let element_state = element_state
-            .as_ref()
+            .shown()
             .expect("measurement has not been performed");
         let mut line_start_ix = 0;
 
@@ -1172,7 +1178,7 @@ impl TextLayout {
     pub fn line_layouts(&self) -> SmallVec<[Arc<WrappedLineLayout>; 1]> {
         self.0
             .borrow()
-            .as_ref()
+            .shown()
             .expect("measurement has not been performed")
             .lines
             .iter()
@@ -1182,24 +1188,24 @@ impl TextLayout {
 
     /// The bounds of this layout.
     pub fn bounds(&self) -> Bounds<Pixels> {
-        self.0.borrow().as_ref().unwrap().bounds.unwrap()
+        self.0.borrow().shown().unwrap().bounds.unwrap()
     }
 
     /// The line height for this layout.
     pub fn line_height(&self) -> Pixels {
-        self.0.borrow().as_ref().unwrap().line_height
+        self.0.borrow().shown().unwrap().line_height
     }
 
     /// The UTF-8 length of the underlying text.
     pub fn len(&self) -> usize {
-        self.0.borrow().as_ref().unwrap().len
+        self.0.borrow().shown().unwrap().len
     }
 
     /// The text for this layout.
     pub fn text(&self) -> String {
         self.0
             .borrow()
-            .as_ref()
+            .shown()
             .unwrap()
             .lines
             .iter()
@@ -1211,7 +1217,7 @@ impl TextLayout {
     pub fn wrapped_text(&self) -> String {
         let mut accumulator = String::new();
 
-        for wrapped in self.0.borrow().as_ref().unwrap().lines.iter() {
+        for wrapped in self.0.borrow().shown().unwrap().lines.iter() {
             let mut seen = 0;
             for boundary in wrapped.layout.wrap_boundaries.iter() {
                 let index = wrapped.layout.unwrapped_layout.runs[boundary.run_ix].glyphs
@@ -1638,20 +1644,53 @@ mod tests {
         cell.show(wrapped_at(100.5));
         cell.settle(size(px(100.), px(10.)), px(1.));
         assert_eq!(
-            cell.as_ref().and_then(|layout| layout.wrap_width),
+            cell.shown().and_then(|layout| layout.wrap_width),
             Some(px(100.))
         );
         cell.settle(size(px(100.4), px(10.)), px(1.));
         assert_eq!(
-            cell.as_ref().and_then(|layout| layout.wrap_width),
+            cell.shown().and_then(|layout| layout.wrap_width),
             Some(px(100.5))
         );
         cell.settle(size(px(60.), px(10.)), px(1.));
         assert_eq!(
-            cell.as_ref().and_then(|layout| layout.wrap_width),
+            cell.shown().and_then(|layout| layout.wrap_width),
             Some(px(100.5)),
             "a layout further off than the slack is never shown"
         );
+    }
+
+    #[test]
+    fn measuring_leaves_the_layout_on_screen_readable() {
+        use crate::{point, size};
+
+        let wrapped_at = |width: f32| TextLayoutInner {
+            len: 0,
+            lines: SmallVec::new(),
+            line_height: px(10.),
+            wrap_width: Some(px(width)),
+            truncate_width: None,
+            size: Some(size(px(width), px(10.))),
+            bounds: None,
+        };
+        let shown = |cell: &TextLayoutCell| {
+            let layout = cell.shown().expect("a layout was measured");
+            (layout.wrap_width, layout.bounds)
+        };
+        let place = |width: f32| Bounds::new(point(px(5.), px(6.)), size(px(width), px(10.)));
+        let mut cell = TextLayoutCell::default();
+        cell.show(wrapped_at(100.));
+        cell.place(place(100.)).expect("a layout was measured");
+        for width in 0..2 * SPARE_LAYOUTS {
+            cell.show(wrapped_at(10. + width as f32));
+            assert_eq!(shown(&cell), (Some(px(100.)), Some(place(100.))));
+        }
+
+        cell.settle(size(px(15.), px(10.)), px(1.));
+        cell.place(place(15.)).expect("a layout was measured");
+        assert_eq!(shown(&cell), (Some(px(15.)), Some(place(15.))));
+        cell.show(wrapped_at(200.));
+        assert_eq!(shown(&cell), (Some(px(15.)), Some(place(15.))));
     }
 
     /// Shows one text and keeps the layout handle of the first frame that drew it, as a
