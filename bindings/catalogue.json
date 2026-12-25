@@ -65131,6 +65131,22 @@
           "optional": true
         },
         {
+          "name": "sidebarOpen",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Controls whether the sidebar column is expanded (defaults to `true` when `sidebar` is provided)."
+        },
+        {
+          "name": "defaultSidebarOpen",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
           "name": "height",
           "type": {
             "kind": "number"
@@ -65146,7 +65162,21 @@
           "optional": true
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "onSidebarOpenChange",
+          "payload": [
+            {
+              "name": "open",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
       "slots": [
         {
           "name": "children",
