@@ -331,7 +331,11 @@ export function EditorApp({
             material: new SolidMaterial(colorToken('surface')),
           }}
         >
-          <EditorHeader session={session} {...(controls ? { controls } : {})} />
+          <EditorHeader
+            narrow={window.width - (preferences.showSidebar ? SIDEBAR : 0) < 640}
+            session={session}
+            {...(controls ? { controls } : {})}
+          />
           <TabStrip session={session} />
           <FormatBar session={session} />
           <RulerBar session={session} />

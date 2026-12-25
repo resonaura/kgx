@@ -66,8 +66,11 @@ function MarkdownModeSwitch({
 export function EditorHeader({
   session,
   controls,
+  narrow = false,
 }: {
   readonly session: EditorSession;
+  /** Without the kind of the document, which the bar below tells too: its name needs the space. */
+  readonly narrow?: boolean;
   readonly controls?: WindowControlsProps;
 }) {
   const state = useEditorState(session);
@@ -183,31 +186,33 @@ export function EditorHeader({
           )}
         </Pressable>
 
-        <Pressable
-          ariaLabel={rich ? 'Switch to Plain or Code mode' : 'Switch to Rich Text mode'}
-          title={
-            rich
-              ? 'Rich Text — click to convert to Plain/Code (⇧⌘T)'
-              : 'Code/Plain — click to convert to Rich Text (⇧⌘T)'
-          }
-          onActivate={() => session.toggleRichPlain()}
-          style={{
-            layout: {
-              display: 'flex',
-              direction: 'row',
-              alignItems: 'center',
-              padding: insets(2, 8),
-              flexShrink: 0,
-            },
-            corners: corners(10, 'round'),
-            material: new SolidMaterial(colorToken('accent', 0.14)),
-            states: { hover: { material: new SolidMaterial(colorToken('accent', 0.24)) } },
-          }}
-        >
-          <Text size={11} weight={600} style={{ typography: { color: colorToken('accent') } }}>
-            {modeBadgeLabel(tab)}
-          </Text>
-        </Pressable>
+        {!narrow && (
+          <Pressable
+            ariaLabel={rich ? 'Switch to Plain or Code mode' : 'Switch to Rich Text mode'}
+            title={
+              rich
+                ? 'Rich Text — click to convert to Plain/Code (⇧⌘T)'
+                : 'Code/Plain — click to convert to Rich Text (⇧⌘T)'
+            }
+            onActivate={() => session.toggleRichPlain()}
+            style={{
+              layout: {
+                display: 'flex',
+                direction: 'row',
+                alignItems: 'center',
+                padding: insets(2, 8),
+                flexShrink: 0,
+              },
+              corners: corners(10, 'round'),
+              material: new SolidMaterial(colorToken('accent', 0.14)),
+              states: { hover: { material: new SolidMaterial(colorToken('accent', 0.24)) } },
+            }}
+          >
+            <Text size={11} weight={600} style={{ typography: { color: colorToken('accent') } }}>
+              {modeBadgeLabel(tab)}
+            </Text>
+          </Pressable>
+        )}
       </Box>
 
       {space}
