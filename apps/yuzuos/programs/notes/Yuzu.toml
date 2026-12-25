@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.notes"
+name = "Notes"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["text", "write", "checklist", "заметки", "нотатки"]
+categories = ["Office"]
+opens = ["text/plain", "text/markdown"]
+permissions = []
+single = true
+
+[window]
+width = 1000
+height = 640
+minWidth = 640
+minHeight = 360

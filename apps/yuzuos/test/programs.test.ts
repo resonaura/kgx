@@ -1,28 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { connect } from 'node:net';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createValue, SETTINGS, type SettingsPort } from '@kgx/desktop';
+import { createValue, SETTINGS } from '@kgx/desktop';
 import { PROGRAMS } from '@kgx/desktop/programs';
-import { DBusConnection } from '@kgx/platform-desktop';
 import { createFakeCompositor } from '@kgx/spaces/fake';
-import { commandOf, parseManifest } from '@kgx/yuzu-registry';
-import { fakeBus, type FakeBus } from '../../../packages/platform/desktop/test/dbus/daemon.js';
+import { LocalFiles } from '@kgx/yuzu-host/node';
+import { parseManifest } from '@kgx/yuzu-registry';
 import { programsAt } from './fixtures/programs.js';
 import { createApps } from '../src/apps/port.js';
 import { IconThemes } from '../src/apps/theme.js';
 import { openComputer } from '../src/programs/computer.js';
-import { appIdOf, FILES, programOf } from '../src/programs/names.js';
-import { activate, answer, pathOf } from '../src/services/activation.js';
-import { askRemoval, askShell, sharePrograms } from '../src/services/programs.js';
-import { openSettings, shareSettings } from '../src/services/settings.js';
+import { appIdOf, FILES, programOf, TERMINAL } from '../src/programs/names.js';
 
 const SOURCES = fileURLToPath(new URL('../programs', import.meta.url));
-const SHARE = fileURLToPath(new URL('../share', import.meta.url));
 const report = vi.fn();
 let folder: string;
 
@@ -34,20 +28,24 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
+/** A bundle as the build makes it, without a program in it. */
+async function bundleOf(name: string): Promise<void> {
+  const manifest = parseManifest(await readFile(join(SOURCES, name, 'Yuzu.toml'), 'utf8'));
+  const resources = join(folder, `system/${manifest.name}.app/Contents/Resources`);
+  await mkdir(join(resources, 'app'), { recursive: true });
+  await copyFile(join(SOURCES, name, 'Yuzu.toml'), join(resources, 'Yuzu.toml'));
+  await writeFile(join(resources, 'app/main.js'), '');
+  await writeFile(join(resources, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+}
+
 describe('the programs of the shell', () => {
-  it('are programs of the system, each once: with an entry or in a bundle', async () => {
-    const registry = await programsAt(folder, { share: [SHARE] });
-    const entries = registry.state().programs;
-    await registry.close();
-    for (const entry of entries) {
-      expect(commandOf(entry)).toEqual(['yuzuos-program', programOf(entry.id)]);
-    }
+  it('are bundles of the system, each once, as the page has them', async () => {
     const manifests = await Promise.all(
       (await readdir(SOURCES)).map(async (name) =>
         parseManifest(await readFile(join(SOURCES, name, 'Yuzu.toml'), 'utf8')),
       ),
     );
-    expect([...entries, ...manifests].map(({ id }) => programOf(id)).toSorted()).toEqual(
+    expect(manifests.map(({ id }) => programOf(id)).toSorted()).toEqual(
       PROGRAMS.map(({ id }) => id).toSorted(),
     );
     // On a page they are from the catalogue, and look the same.
@@ -60,52 +58,100 @@ describe('the programs of the shell', () => {
   });
 
   it('keeps Files alive from the start, starts it anew, and never quits it', async () => {
-    const registry = await programsAt(folder, { share: [SHARE] });
     const log = join(folder, 'log');
+    await bundleOf('files');
+    await bundleOf('terminal');
     await mkdir(join(folder, 'bin'));
     await writeFile(
-      join(folder, 'bin/yuzuos-program'),
+      join(folder, 'bin/yuzu-host'),
       `#!/bin/sh\necho "$$ $*" >> '${log}'\nsleep 30\n`,
-      {
-        mode: 0o755,
-      },
+      { mode: 0o755 },
     );
+    await mkdir(join(folder, '.local/share/applications'), { recursive: true });
+    await writeFile(
+      join(folder, '.local/share/applications/top.desktop'),
+      '[Desktop Entry]\nType=Application\nName=Top\nExec=top -d 1\nTerminal=true\n',
+    );
+    const registry = await programsAt(folder, { system: join(folder, 'system') });
     const compositor = createFakeCompositor({ width: 1280, height: 800 });
     const env = { HOME: folder, PATH: process.env.PATH };
+    const connected = new Set<string>();
+    const changed = new Set<() => void>();
+    const opened = vi.fn((id: string, _files: readonly string[]) => connected.has(id));
     const apps = createApps({
       registry,
+      bundled: {
+        link: {
+          path: '/none',
+          token: (id) => id,
+          open: opened,
+          quit: () => false,
+          onChange: (listener) => {
+            changed.add(listener);
+            return () => changed.delete(listener);
+          },
+        },
+        hub: {
+          look: () => ({ menus: [], badge: null, progress: null }),
+          onLook: () => () => undefined,
+          select: vi.fn(),
+          setApps: vi.fn(),
+        },
+      },
       compositor,
       icons: { icon: async () => null },
       themes: new IconThemes(env),
       env,
       report,
       commands: join(folder, 'bin'),
-      activate: async () => true,
     });
+    const connect = (id: string): void => {
+      connected.add(id);
+      for (const listener of changed) listener();
+    };
     apps.keepDesktop();
     expect(apps.desktopApp).toBe(FILES);
     expect(apps.state().running).toEqual([FILES]);
     const lines = async () => (await readFile(log, 'utf8')).trim().split('\n');
     await vi.waitFor(async () => expect(await lines()).toHaveLength(1), 10_000);
-    expect((await lines())[0]).toMatch(/^\d+ files --wait$/);
+    expect((await lines())[0]).toMatch(/^\d+ .*Files\.app --wait$/);
     apps.quit(FILES);
     expect(apps.state().running).toEqual([FILES]);
 
+    // What is asked of it while it starts is told once it is there, in the same order.
+    apps.launch(FILES);
+    apps.open(FILES, ['/a']);
+    opened.mockClear();
+    connect(FILES);
+    expect(opened.mock.calls).toEqual([
+      [FILES, []],
+      [FILES, ['/a']],
+    ]);
+
     // It ends by itself after a while, and comes back.
+    connected.clear();
     const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
     process.kill(Number((await lines())[0]?.split(' ')[0]));
     await vi.waitFor(async () => expect(await lines()).toHaveLength(2), 10_000);
     later.mockRestore();
+    connect(FILES);
     // It is asked for a window, not started a third time.
     apps.launch(FILES);
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(await lines()).toHaveLength(2);
+
+    // A program without windows runs in the terminal.
+    apps.launch('top');
+    await vi.waitFor(async () => expect(await lines()).toHaveLength(3), 10_000);
+    expect((await lines())[2]).toMatch(/Terminal\.app \S+ -- top -d 1$/);
+    expect(apps.state().running).toEqual([FILES, TERMINAL].toSorted());
     apps.stop();
+    process.kill(Number((await lines())[2]?.split(' ')[0]));
     await registry.close();
   });
 
   it('shows the icons of the shell in its programs', async () => {
-    const registry = await programsAt(folder, { share: [SHARE] });
+    const registry = await programsAt(folder);
     const apps = createApps({
       registry,
       compositor: createFakeCompositor({ width: 1280, height: 800 }),
@@ -125,11 +171,16 @@ describe('the programs of the shell', () => {
 });
 
 it('puts Files together from the parts of this computer', async () => {
+  await bundleOf('files');
+  await bundleOf('notes');
+  const shell = { open: vi.fn(async () => undefined), remove: vi.fn(async () => undefined) };
   await writeFile(join(folder, 'a.txt'), 'text');
   const { disk, first, places, volumes, session, close } = await openComputer({
     env: { HOME: folder, XDG_DATA_DIRS: '/nowhere', XDG_RUNTIME_DIR: folder },
     home: folder,
-    session: null,
+    bundles: join(folder, 'system'),
+    fs: new LocalFiles({ home: folder, report }),
+    shell,
     system: null,
     settings: { ...createValue(SETTINGS), change: vi.fn() },
     report,
@@ -139,7 +190,7 @@ it('puts Files together from the parts of this computer', async () => {
   expect(first).toBe(folder);
   expect(places[0]?.items.map(({ id }) => id)).toContain(join(folder, 'Music'));
   expect((await list('Applications')).map(({ id }) => id)).toContain(`app/${FILES}`);
-  const [file] = await list(folder);
+  const file = (await list(folder)).find(({ name }) => name === 'a.txt');
   if (!file) throw new Error('The file is missing.');
   expect((await disk.openers?.(file))?.[0]).toEqual({ id: appIdOf('notes'), name: 'Notes' });
   session.change({ hidden: true });
@@ -148,114 +199,4 @@ it('puts Files together from the parts of this computer', async () => {
   expect((await list(folder)).map(({ name }) => name)).toContain('.local');
   expect(volumes.state().every(({ path }) => path !== '/')).toBe(true);
   await close();
-});
-
-describe('between the shell and its programs', () => {
-  let bus: FakeBus;
-  let client: DBusConnection;
-  let names: Record<string, boolean>;
-  beforeEach(async () => {
-    bus = await fakeBus();
-    names = {};
-    bus.daemon = ({ member = '', body = [] }) => {
-      if (member === 'NameHasOwner') {
-        return { signature: 'b', body: [names[String(body[0])] === true] };
-      }
-      if (member === 'RequestName') return { signature: 'u', body: [1] };
-      if (member === 'Get') {
-        const wishes = { ...SETTINGS.wishes, dark: true };
-        return { signature: 's', body: [JSON.stringify({ ...SETTINGS, wishes })] };
-      }
-      return { signature: '', body: [] };
-    };
-    const socket = connect({ path: bus.path });
-    await new Promise((resolve) => socket.once('connect', resolve));
-    client = await DBusConnection.connect(socket, 1000);
-  });
-  afterEach(async () => {
-    client.close();
-    await bus.close();
-  });
-
-  it('asks a program that runs for a window', async () => {
-    expect(await activate(client, FILES)).toBe(false);
-    names[FILES] = true;
-    expect(await activate(client, FILES)).toBe(true);
-    expect(bus.received.at(-1)).toMatchObject({ member: 'Activate', path: pathOf(FILES) });
-    await activate(client, FILES, ['/home/a b']);
-    expect(bus.received.at(-1)).toMatchObject({
-      member: 'Open',
-      body: [['file:///home/a%20b'], new Map()],
-    });
-  });
-
-  it('is asked for windows and for files', async () => {
-    const open = vi.fn();
-    expect(await answer(client, FILES, open)).toBe(true);
-    const call = { path: pathOf(FILES), interface: 'org.freedesktop.Application' };
-    await bus.call({ ...call, member: 'Activate', signature: 'a{sv}', body: [new Map()] });
-    const body = [['file:///home/a%20b', 'https://example.org'], new Map()];
-    await bus.call({ ...call, member: 'Open', signature: 'asa{sv}', body });
-    expect(open.mock.calls).toEqual([[[]], [['/home/a b']]]);
-  });
-
-  it('asks the shell for a program, and knows when there is none', async () => {
-    expect(await askShell(client, 'editor', ['/a'])).toBe(false);
-    names['com.kazumigx.YuzuOS'] = true;
-    expect(await askShell(client, 'editor', ['/a'])).toBe(true);
-    expect(bus.received.at(-1)).toMatchObject({ member: 'Open', body: ['editor', ['/a']] });
-    const open = vi.fn();
-    const remove = vi.fn();
-    const stop = sharePrograms(client, { open, remove });
-    await bus.call({
-      path: '/com/kazumigx/YuzuOS/Programs',
-      interface: 'com.kazumigx.YuzuOS.Programs',
-      member: 'Open',
-      signature: 'sas',
-      body: ['editor', ['/a']],
-    });
-    expect(open).toHaveBeenCalledWith('editor', ['/a']);
-    expect(await askRemoval(client, 'editor')).toBe(true);
-    expect(bus.received.at(-1)).toMatchObject({ member: 'Remove', body: ['editor'] });
-    await bus.call({
-      path: '/com/kazumigx/YuzuOS/Programs',
-      interface: 'com.kazumigx.YuzuOS.Programs',
-      member: 'Remove',
-      signature: 's',
-      body: ['editor'],
-    });
-    expect(remove).toHaveBeenCalledWith('editor');
-    stop();
-  });
-
-  it('tells a program the settings, and takes its changes to the shell', async () => {
-    const { port, stop } = await openSettings(client, report);
-    expect(port.state().wishes.dark).toBe(true);
-    bus.signal({
-      sender: ':1.5',
-      path: '/com/kazumigx/YuzuOS',
-      interface: 'com.kazumigx.YuzuOS.Settings',
-      member: 'Changed',
-      signature: 's',
-      body: ['{"spaces":{"gap":20}}'],
-    });
-    await vi.waitFor(() => expect(port.state().spaces.gap).toBe(20));
-    port.change({ wishes: { dark: false } });
-    await vi.waitFor(() =>
-      expect(bus.received.at(-1)).toMatchObject({
-        member: 'Change',
-        body: ['{"wishes":{"dark":false}}'],
-      }),
-    );
-    stop();
-  });
-
-  it('sends each change of the shell to its programs', async () => {
-    const state = createValue(SETTINGS);
-    const port: SettingsPort = { ...state, change: vi.fn() };
-    const stop = await shareSettings(client, port);
-    state.set((before) => ({ ...before, desktop: { ...before.desktop, name: 'Work' } }));
-    await vi.waitFor(() => expect(bus.received.at(-1)).toMatchObject({ member: 'Changed' }));
-    stop();
-  });
 });

@@ -264,7 +264,7 @@ export type Shown = 'settings' | 'search';
 export class TerminalSession {
   readonly wishes: Value<TerminalWishes>;
   /** The window that was used last. */
-  front: TerminalWindow | null = null;
+  readonly used: Value<TerminalWindow | null> = createValue<TerminalWindow | null>(null);
   /** Where the next window begins, when it was asked for from a folder. */
   folder: string | undefined;
   private last = 0;
@@ -275,6 +275,14 @@ export class TerminalSession {
   ) {
     this.wishes = createValue(read(store?.load() ?? null));
     if (store) this.wishes.subscribe(() => store.save(JSON.stringify(this.wishes.state())));
+  }
+
+  get front(): TerminalWindow | null {
+    return this.used.state();
+  }
+
+  set front(window: TerminalWindow | null) {
+    if (window !== this.front) this.used.set(() => window);
   }
 
   change(next: Partial<TerminalWishes>): void {

@@ -72,13 +72,6 @@ describe('the command of a program', () => {
 });
 
 it('runs a program without a window in the terminal of the person, or in ours', () => {
-  expect(inTerminal({}, ['top', '-d', '1'])).toEqual([
-    'yuzuos-program',
-    'terminal',
-    '--',
-    'top',
-    '-d',
-    '1',
-  ]);
+  expect(inTerminal({}, ['top', '-d', '1'])).toBeNull();
   expect(inTerminal({ TERMINAL: 'foot' }, ['top'])).toEqual(['foot', '-e', 'top']);
 });

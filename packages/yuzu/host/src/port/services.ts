@@ -67,8 +67,13 @@ export interface AppInfo {
 export interface RegistryService {
   readonly support: Support;
   list(): Promise<readonly AppInfo[]>;
-  /** Starts the program or brings it to the front, and gives it the files. */
+  /**
+   * Starts the program or brings it to the front, and gives it the files. In the place of its name
+   * there may be the path of a bundle that is not installed.
+   */
   open(id: string, files?: readonly string[]): Promise<void>;
+  /** Asks the person, and removes the program when they agree. It does not wait for the answer. */
+  remove(id: string): Promise<void>;
   onChange(listener: () => void): () => void;
 }
 

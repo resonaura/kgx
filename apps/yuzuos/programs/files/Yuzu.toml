@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.files"
+name = "Files"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["folder", "documents", "файлы", "папки", "проводник", "файли", "провідник"]
+categories = ["System"]
+opens = ["inode/directory"]
+permissions = ["files"]
+single = true
+many = true
+# The desktop belongs to it, and the dialogs for files of all programs.
+stays = true
+
+[window]
+width = 860
+height = 480
+minWidth = 420
+minHeight = 260

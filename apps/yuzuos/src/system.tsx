@@ -21,7 +21,7 @@ import { remembered } from '@kgx/yuzu-files';
 import { Hub, LocalFiles, openLink } from '@kgx/yuzu-host/node';
 import { appInfoOf } from '@kgx/yuzu-registry';
 import { dataFolders, type Env } from '@kgx/yuzu-registry/node';
-import { bundles } from '@kgx/yuzu-search';
+import { bundles as searchBundles } from '@kgx/yuzu-search';
 import {
   cacheFolder,
   calendarFile,
@@ -38,7 +38,7 @@ import { openRecents } from './apps/recents.js';
 import { IconThemes } from './apps/theme.js';
 import { plainOf } from './host/settings.js';
 import { appIdOf } from './programs/names.js';
-import { activate, tellEnvironment } from './services/activation.js';
+import { tellEnvironment } from './services/environment.js';
 import { openAlarms } from './services/alarms.js';
 import { openBluetooth } from './services/bluetooth.js';
 import { Service, systemBus } from './services/bus.js';
@@ -48,11 +48,10 @@ import { openWifi } from './services/network.js';
 import { openNotices } from './services/notices.js';
 import { openLookPortal } from './services/portal.js';
 import { openBattery } from './services/power.js';
-import { sharePrograms } from './services/programs.js';
 import { openSearch } from './services/search.js';
 import { openSecret } from './services/secret.js';
 import { openDisplay, openSession } from './services/session.js';
-import { followSettings, isChange, shareSettings } from './services/settings.js';
+import { followSettings, isChange } from './services/settings.js';
 import { openSound } from './services/sound.js';
 import { openStore } from './services/store.js';
 import { openTexts } from './services/texts.js';
@@ -60,7 +59,7 @@ import { openTexts } from './services/texts.js';
 export interface SystemOptions {
   readonly compositor: Compositor;
   readonly env: Env;
-  /** Where the bundles of the system are. */
+  /** Where the bundles of the system are, when not where the build puts them. */
   readonly bundles?: string;
   readonly leave: () => void;
   /** Inside of another desktop, whose services stay with it. */
@@ -72,7 +71,7 @@ export interface SystemOptions {
 
 export interface System {
   readonly ports: DesktopPorts;
-  /** Once there is a shell: its settings for other processes, and the program of the desktop. */
+  /** Once there is a shell: its settings for its programs, and the program of the desktop. */
   readonly begin: (shell: DesktopShell) => void;
   readonly stop: () => void;
 }
@@ -88,7 +87,7 @@ const absent = <State,>(state: State) => {
 
 /** The ports of a Linux system. A service that is missing leaves the others alone. */
 export async function openSystem(options: SystemOptions): Promise<System> {
-  const { compositor, env, leave, report } = options;
+  const { compositor, env, leave, report, bundles = here('../dist/programs') } = options;
   const stops: (() => void)[] = [];
   const attempt = async <Value,>(
     name: string,
@@ -124,7 +123,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   });
   const registry = await openPrograms({
     env,
-    ...(options.bundles === undefined ? {} : { bundles: options.bundles }),
+    bundles,
     system,
     trash: async (path) => void (await files.trash(path)),
     report,
@@ -137,6 +136,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     texts: openTexts(openStore(programsFile(env), report), report),
     apps: registry.state().programs.map(appInfoOf),
     launch: (id, files) => apps.open(id, files),
+    remove: (id) => apps.remove?.(id),
   });
   stops.push(() => hub.dispose());
   // Before there is a shell there is nothing to tell, and its programs do not run yet.
@@ -171,9 +171,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     env,
     report,
     commands: here('../bin'),
-    ...(session
-      ? { activate: (id: string, files: readonly string[]) => activate(session, id, files) }
-      : {}),
+    programs: bundles,
   });
   if (system) stops.push(() => system.close());
   if (session) stops.push(() => session.close());
@@ -260,7 +258,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       rates: kept('rates.json'),
     },
     more: [
-      bundles({
+      searchBundles({
         programs: () =>
           registry
             .state()
@@ -288,10 +286,6 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         stops.push(openAlarms({ file: calendarFile(env), ring, report }));
       }
       if (!session) return;
-      stops.push(sharePrograms(session, { open: apps.open, remove: (id) => apps.remove?.(id) }));
-      void attempt('Settings', () => shareSettings(session, port)).then(
-        (stop) => stop && stops.push(stop),
-      );
       void attempt('The look for other programs', () =>
         openLookPortal({
           bus: session,

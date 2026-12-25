@@ -89,13 +89,21 @@ export interface FilesFront {
 export class FilesSession {
   readonly wishes: Value<FilesWishes>;
   /** The window that was used last. */
-  front: FilesFront | null = null;
+  readonly used: Value<FilesFront | null> = createValue<FilesFront | null>(null);
   /** The folder that the next window opens at. */
   wanted: string | undefined;
 
   constructor(store?: StorePort) {
     this.wishes = createValue(read(store?.load() ?? null));
     if (store) this.wishes.subscribe(() => store.save(JSON.stringify(this.wishes.state())));
+  }
+
+  get front(): FilesFront | null {
+    return this.used.state();
+  }
+
+  set front(window: FilesFront | null) {
+    if (window !== this.front) this.used.set(() => window);
   }
 
   /** Goes to a folder in the window in front, or in the one that opens next. */

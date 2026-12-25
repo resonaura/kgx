@@ -19,6 +19,7 @@ export const CALLS = [
   'ipc.listen',
   'registry.list',
   'registry.open',
+  'registry.remove',
   'associations.typeOf',
   'associations.appsFor',
   'associations.choose',

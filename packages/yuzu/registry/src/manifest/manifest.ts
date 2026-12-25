@@ -48,6 +48,10 @@ export interface Manifest {
   readonly permissions: readonly Permission[];
   /** One process for all of its windows, asked anew when it is opened again. */
   readonly single: boolean;
+  /** It opens its windows itself, as many as the person wants. */
+  readonly many: boolean;
+  /** It runs on when its last window is closed. */
+  readonly stays: boolean;
   readonly window: WindowSize;
 }
 
@@ -128,6 +132,11 @@ function sizeOf(fields: Fields): WindowSize {
   };
 }
 
+function yes(fields: Fields, key: string): boolean {
+  const value = fields[key] ?? false;
+  return typeof value === 'boolean' ? value : wrong(key, 'has to be true or false');
+}
+
 function permissionOf(value: string): Permission {
   const known = PERMISSIONS.find((permission) => permission === value);
   // A wish that this host does not know is not passed over: it could be one to be asked about.
@@ -150,8 +159,8 @@ export function parseManifest(source: string): Manifest {
     return wrong('host', 'has to be a whole number');
   if (host > HOST_VERSION)
     return wrong('host', `is ${host}, and this system has only ${HOST_VERSION}: it is too old`);
-  const single = fields.single ?? false;
-  if (typeof single !== 'boolean') return wrong('single', 'has to be true or false');
+  const [single, many, stays] = [yes(fields, 'single'), yes(fields, 'many'), yes(fields, 'stays')];
+  if (stays && !single) return wrong('stays', 'needs "single": nobody could open it again');
   const window = fields.window ?? {};
   if (!isTable(window)) return wrong('window', 'has to be a table');
   const icon = text(fields, 'icon');
@@ -168,6 +177,8 @@ export function parseManifest(source: string): Manifest {
     search: texts(fields, 'search').map((word) => matching(WORD, 'search', word)),
     permissions: [...new Set(texts(fields, 'permissions').map(permissionOf))],
     single,
+    many,
+    stays,
     window: sizeOf(window),
   };
 }

@@ -17,6 +17,19 @@ const SIGNS: Readonly<Record<string, string>> = {
   shift: '⇧',
 };
 const ORDER = '⌃⌥⇧⌘';
+/** Keys that have a sign, by the name they have in an accelerator. */
+export const KEYS: Readonly<Record<string, string>> = {
+  Backspace: '⌫',
+  Delete: '⌦',
+  Tab: '⇥',
+  Return: '↩',
+  Escape: '⎋',
+  Up: '↑',
+  Down: '↓',
+  Left: '←',
+  Right: '→',
+  Plus: '+',
+};
 
 /** `CmdOrCtrl+Shift+N` as the menus of the shell show it. */
 export function keysOf(accelerator: string): string {
@@ -25,7 +38,7 @@ export function keysOf(accelerator: string): string {
   const key = parts.pop() ?? '';
   const signs = parts.map((part) => SIGNS[part.toLowerCase()] ?? '');
   const held = signs.toSorted((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('');
-  return held + (key.length === 1 ? key.toUpperCase() : key);
+  return held + (KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key));
 }
 
 /** The standard items (quit, close, …) are left out: the shell has them in menus of its own. */
@@ -53,6 +66,7 @@ const entries = (
             label: item.label,
             disabled: item.enabled === false,
             ...(item.accelerator === undefined ? {} : { shortcut: keysOf(item.accelerator) }),
+            ...(item.checked === undefined ? {} : { checked: item.checked }),
             onSelect: () => select(item.id),
           },
         ];

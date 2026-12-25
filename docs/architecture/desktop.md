@@ -70,15 +70,21 @@ the alarms, so they do not wait for the program. A repeated event is one row wit
 of calendar files (RFC 5545); its single times are counted when they are shown
 (`programs/calendar/time`), on the wall of the zone of the event.
 
-Files and Notes are not bundles yet: a desktop entry in `apps/yuzuos/share/applications` and the
-command `yuzuos-program <name>` start them, and they hear the settings over the session bus, from
-`com.kazumigx.YuzuOS.Settings`. `settingsOf` checks every field of a change, from either side. The shell draws the title bars of these
-windows, because KGX cannot ask the compositor for a window without one yet.
+A program with `many` in its manifest opens its windows itself (`windows.open` of `ProgramContext`), and
+`open` asks it for the first one too: Files and Terminal do so, each in one process. With `stays` it runs
+on without a window. What the shell asks of a program that only begins to start waits until it is there.
+Files of the person come as `host.fs` to a program that asks for `files`.
+
+The shell draws the title bars of these windows, because KGX cannot ask the compositor for a window
+without one yet. `settingsOf` checks every field of a change that a program asks for.
 
 **Files is the program of the desktop.** The shell starts it with the session,
 without a window (`--wait`), and again when it ends. It has the first place in the dock, no Quit,
-and the menu bar when nothing else is in front. A press on it asks the running process for a window
-by `org.freedesktop.Application`. Other shells name such a program in `AppsPort.desktopApp`.
+and the menu bar when nothing else is in front. Other shells name such a program in
+`AppsPort.desktopApp`.
+
+A program without a window (`Terminal=true`) runs in the terminal of `$TERMINAL`, or in ours: the shell
+opens it with a folder, `--` and the command.
 
 ## Accent and caret
 

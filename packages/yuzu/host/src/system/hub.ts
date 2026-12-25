@@ -36,6 +36,8 @@ export interface HubOptions {
   readonly apps: readonly AppInfo[];
   /** Starts a program or brings it to the front. */
   readonly launch: (app: string, files: readonly string[]) => void;
+  /** Asks the person whether a program goes. Left out where none can be removed. */
+  readonly remove?: (app: string) => void;
 }
 
 /**
@@ -159,9 +161,17 @@ export class Hub {
     ...HERE,
     list: () => Promise.resolve(this.apps),
     open: (id, files = []) => {
-      if (!this.apps.some((app) => app.id === id))
+      if (!id.startsWith('/') && !this.apps.some((app) => app.id === id))
         return Promise.reject(new Error(`There is no program ${id}.`));
       this.options.launch(id, files);
+      return Promise.resolve();
+    },
+    remove: (id) => {
+      const { remove } = this.options;
+      const app = this.apps.find((one) => one.id === id);
+      if (!app) return Promise.reject(new Error(`There is no program ${id}.`));
+      if (!remove || app.system) return Promise.reject(new Error(`${app.name} cannot be removed.`));
+      remove(id);
       return Promise.resolve();
     },
     onChange: (listener) => {

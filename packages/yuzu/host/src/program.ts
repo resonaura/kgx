@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { ReactNode } from 'react';
+import type { AppHost } from '@kgx/app';
 import type { Plain, YuzuHost } from './port/services.js';
 
 /** The settings of the whole desktop, as the shell tells them. */
@@ -17,10 +18,46 @@ export interface DesktopLook {
   readonly keepKey: (key: string | null) => Promise<void>;
 }
 
+export interface Space {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface ShownWindow {
+  /** The clipboard, dialogs and the like, of this window. */
+  readonly host: AppHost;
+  readonly focus: () => void;
+  readonly close: () => void;
+  /** Calls `listener` once, when the window is closed. */
+  readonly onClose: (listener: () => void) => () => void;
+}
+
+/** What is left out is as the manifest says. */
+export interface WindowWish {
+  readonly title?: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly render: (space: Space) => ReactNode;
+}
+
+export interface ProgramWindows {
+  readonly open: (wish: WindowWish) => ShownWindow;
+  /** Those that are open, the oldest first. */
+  readonly all: () => readonly ShownWindow[];
+}
+
 export interface ProgramContext {
+  /**
+   * What belongs to a window, as the clipboard does, comes from the newest one. A program that
+   * has many has to have one open by then.
+   */
   readonly host: YuzuHost;
   readonly desktop: DesktopLook;
-  /** The files that the person opened the program with. */
+  readonly windows: ProgramWindows;
+  /**
+   * What the person opened the program with: paths and links. A program with many windows gets
+   * this by `open` instead, and nothing here.
+   */
   readonly files: readonly string[];
 }
 
@@ -36,9 +73,12 @@ export interface ProgramFound {
 
 /** A program that runs. */
 export interface RunningProgram {
-  /** What is in its window. */
-  readonly render: (window: { readonly width: number; readonly height: number }) => ReactNode;
-  /** The person opens it again while it runs, perhaps with files. */
+  /** What is in its window. Left out by a program that has `many` in its manifest. */
+  readonly render?: (space: Space) => ReactNode;
+  /**
+   * The person opens it again while it runs, perhaps with files. A program with many windows is
+   * asked for the first one in this way too.
+   */
   readonly open?: (files: readonly string[]) => void;
   /**
    * Answers the search of the shell, for a program whose manifest has words for it. What is chosen

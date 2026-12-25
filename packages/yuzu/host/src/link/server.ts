@@ -214,6 +214,8 @@ class Client {
         return registry.list();
       case 'registry.open':
         return registry.open(text(first), Array.isArray(second) ? second.map(text) : []);
+      case 'registry.remove':
+        return registry.remove(text(first));
       case 'associations.typeOf':
         return associations.typeOf(text(first));
       case 'associations.appsFor':

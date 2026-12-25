@@ -33,7 +33,7 @@ export interface ConsoleProps {
   readonly padding?: number;
   readonly onCopy: (text: string) => void;
   /** The text on the clipboard, or null where only the keyboard brings it. */
-  readonly onPaste?: () => string | null;
+  readonly onPaste?: () => string | null | Promise<string | null>;
   readonly onSearch?: () => void;
   readonly onLink?: (url: string) => void;
   /** Keys that the window takes before the terminal. Tells whether it did. */
@@ -207,7 +207,12 @@ export function Console({
       // The letters come in by the field where the program cannot read the clipboard.
       pastedAt.current = Date.now();
       if (text === null) return false;
-      screen.paste(text);
+      const put = (found: string | null): void => {
+        if (found !== null) screen.paste(found);
+      };
+      // What cannot be read is as an empty clipboard.
+      if (typeof text === 'string') put(text);
+      else void text.then(put, () => undefined);
     }
     return true;
   };

@@ -4,7 +4,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createNotesHost, freePath, type NotesWindow } from '../src/programs/notes.js';
+import { createNotesHost, freePath } from '../src/programs/notes.js';
 
 const { spawn } = vi.hoisted(() => ({ spawn: vi.fn(() => ({ once: vi.fn(), unref: vi.fn() })) }));
 vi.mock('node:child_process', () => ({ spawn }));
@@ -12,16 +12,13 @@ vi.mock('node:child_process', () => ({ spawn }));
 const report = vi.fn();
 let folder: string;
 
-const hostOf = (window: Partial<NotesWindow> = {}) =>
+const readText = vi.fn(async (): Promise<string | null> => null);
+const writeText = vi.fn(async (): Promise<void> => undefined);
+const hostOf = (picked: readonly string[] | null = null) =>
   createNotesHost({
     folder: join(folder, 'out'),
     report,
-    window: () => ({
-      promptForPaths: () => Promise.resolve(null),
-      writeToClipboard: vi.fn(),
-      readFromClipboard: () => null,
-      ...window,
-    }),
+    host: { dialogs: { openPaths: async () => picked }, clipboard: { readText, writeText } },
   });
 
 beforeEach(async () => {
@@ -51,7 +48,7 @@ describe('files that leave a note', () => {
 it('opens what the person picked, and only text where a note is brought in', async () => {
   const paths = [join(folder, 'a.md'), join(folder, 'b.png')];
   await Promise.all(paths.map((path) => writeFile(path, 'x')));
-  const host = hostOf({ promptForPaths: () => Promise.resolve(paths) });
+  const host = hostOf(paths);
   expect((await host.open('any')).map(({ name, mime }) => [name, mime])).toEqual([
     ['a.md', 'text/markdown'],
     ['b.png', 'image/png'],
@@ -69,4 +66,15 @@ it('follows links to pages and letters, and starts nothing else', () => {
   expect(report).toHaveBeenCalledTimes(4);
   host.openLink('https://example.com/');
   expect(spawn).toHaveBeenCalledWith('xdg-open', ['https://example.com/'], expect.anything());
+});
+
+it('reads and writes the clipboard of the window, and says when it cannot', async () => {
+  readText.mockResolvedValueOnce('tea');
+  const host = hostOf();
+  expect(await host.paste?.()).toBe('tea');
+  host.copy('cake');
+  expect(writeText).toHaveBeenCalledWith('cake');
+  writeText.mockRejectedValueOnce(new Error('no window'));
+  host.copy('cake');
+  await vi.waitFor(() => expect(report).toHaveBeenCalledWith(expect.stringContaining('no window')));
 });

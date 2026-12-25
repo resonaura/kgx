@@ -164,9 +164,8 @@ export function commandOf(entry: DesktopEntry, files: readonly string[] = []): r
   });
 }
 
-/** A program without a window of its own, in the terminal that the person set or in ours. */
+/** A program without a window of its own in the terminal that the person set. Null: in ours. */
 export const inTerminal = (
   { TERMINAL }: { readonly TERMINAL?: string | undefined },
   words: readonly string[],
-): readonly string[] =>
-  TERMINAL ? [TERMINAL, '-e', ...words] : ['yuzuos-program', 'terminal', '--', ...words];
+): readonly string[] | null => (TERMINAL ? [TERMINAL, '-e', ...words] : null);

@@ -34,7 +34,7 @@ export interface TerminalPort {
   readonly open: (options: PtyOptions) => Pty;
   readonly copy: (text: string) => void;
   /** The text on the clipboard. Null where only the keyboard brings it. */
-  readonly paste?: () => string | null;
+  readonly paste?: () => string | null | Promise<string | null>;
   readonly link: (url: string) => void;
   /** Written as `~` in titles. */
   readonly home?: string;

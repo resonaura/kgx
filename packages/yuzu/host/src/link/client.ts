@@ -69,19 +69,37 @@ const isMessage = (value: Plain): value is Plain & IpcMessage =>
   value.data !== undefined;
 
 class Listeners<Item extends readonly unknown[]> {
-  private readonly all = new Set<(...item: Item) => void>();
+  protected readonly all = new Set<(...item: Item) => void>();
 
   get size(): number {
     return this.all.size;
   }
 
-  readonly on = (listener: (...item: Item) => void): (() => void) => {
+  readonly on: (listener: (...item: Item) => void) => () => void = (
+    listener: (...item: Item) => void,
+  ): (() => void) => {
     this.all.add(listener);
     return () => void this.all.delete(listener);
   };
 
   tell(...item: Item): void {
     for (const listener of this.all) listener(...item);
+  }
+}
+
+/** Keeps what comes before anybody listens: the shell does not wait for a program to begin. */
+class Patient<Item extends readonly unknown[]> extends Listeners<Item> {
+  private readonly early: Item[] = [];
+
+  override readonly on = (listener: (...item: Item) => void): (() => void) => {
+    this.all.add(listener);
+    for (const item of this.early.splice(0)) listener(...item);
+    return () => void this.all.delete(listener);
+  };
+
+  override tell(...item: Item): void {
+    if (this.size === 0) this.early.push(item);
+    else super.tell(...item);
   }
 }
 
@@ -104,8 +122,8 @@ class Program {
   readonly menu = new Listeners<[string]>();
   readonly registry = new Listeners<[]>();
   readonly desktop = new Listeners<[]>();
-  readonly open = new Listeners<[readonly string[]]>();
-  readonly quit = new Listeners<[]>();
+  readonly open = new Patient<[readonly string[]]>();
+  readonly quit = new Patient<[]>();
   readonly search = new Listeners<[number, string]>();
 
   constructor(private readonly options: ShellLinkOptions) {
@@ -310,6 +328,7 @@ function servicesOf(program: Program): ShellServices {
       ...HERE,
       list: async () => infos(await program.call('registry.list')),
       open: (id, files = []) => nothing(program.call('registry.open', id, files)),
+      remove: (id) => nothing(program.call('registry.remove', id)),
       onChange: program.registry.on,
     },
     associations: {

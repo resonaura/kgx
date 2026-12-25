@@ -1,17 +1,20 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { homedir } from 'node:os';
-import { join } from 'node:path';
 import { createNativeAppHost } from '@kgx/app/native';
 import * as desktop from '@kgx/platform-desktop';
 import { openWindow } from '@kgx/react';
-import { missingFs, type FsPlaces } from '@kgx/yuzu-host';
-import { connectShell } from '@kgx/yuzu-host/node';
-import { readBundle } from '@kgx/yuzu-registry/node';
-import { SOCKET, TOKEN } from './names.js';
+import { missingFs, type FsService } from '@kgx/yuzu-host';
+import { connectShell, LocalFiles } from '@kgx/yuzu-host/node';
+import type { Manifest } from '@kgx/yuzu-registry';
+import { dataFolders, readBundle } from '@kgx/yuzu-registry/node';
+import { userPlaces } from '../apps/folders.js';
+import { SOCKET, TOKEN, WAIT } from './names.js';
 import { runBundle } from './run.js';
 
-const [folder, ...files] = process.argv.slice(2);
+const [folder, ...words] = process.argv.slice(2);
+const waits = words[0] === WAIT;
+const files = waits ? words.slice(1) : words;
 const { [SOCKET]: path, [TOKEN]: token, HOME: home = homedir() } = process.env;
 // What this program starts itself does not speak in its name.
 delete process.env[TOKEN];
@@ -19,15 +22,19 @@ delete process.env[TOKEN];
 let name = 'yuzu-host';
 const report = (message: string): void => console.error(`${name}: ${message}`);
 
-const places: FsPlaces = {
-  home,
-  desktop: join(home, 'Desktop'),
-  documents: join(home, 'Documents'),
-  downloads: join(home, 'Downloads'),
-  music: join(home, 'Music'),
-  pictures: join(home, 'Pictures'),
-  videos: join(home, 'Videos'),
-};
+/** The files of the person, for a program that says that it needs them. */
+async function filesFor({ permissions }: Manifest): Promise<FsService> {
+  const [data] = dataFolders(process.env);
+  const files = new LocalFiles({
+    home,
+    ...(data === undefined ? {} : { data }),
+    places: await userPlaces(process.env, home),
+    report,
+  });
+  return permissions.includes('files')
+    ? files
+    : missingFs(files.places, 'the manifest does not ask for "files"');
+}
 
 async function main(): Promise<void> {
   if (folder === undefined) throw new Error('Usage: yuzu-host <bundle> [files…]');
@@ -37,21 +44,19 @@ async function main(): Promise<void> {
   if (path === undefined || token === undefined)
     throw new Error('Only the shell of YuzuOS can start a program: it gives it a token.');
   const link = await connectShell({ path, token, report });
-  // The session of the person ends: the program closes as with its button, and saves.
-  let window: ReturnType<typeof openWindow> | undefined;
-  process.once('SIGTERM', () => (window ? window.close() : process.exit(0)));
+  const leave = new AbortController();
+  process.once('SIGTERM', () => leave.abort());
   try {
     await runBundle({
       bundle,
       files,
+      waits,
       link,
-      fs: missingFs(places, 'files of this computer come to programs in bundles with K11.6'),
-      openWindow: (options) => (window = openWindow(null, options)),
-      base: () => {
-        if (!window) throw new Error('There is no window yet.');
-        const { renderer } = window;
-        return createNativeAppHost({ renderer, appId: id, appName: bundle.manifest.name, desktop });
-      },
+      fs: await filesFor(bundle.manifest),
+      openWindow: (options) => openWindow(null, options),
+      base: ({ renderer }) =>
+        createNativeAppHost({ renderer, appId: id, appName: bundle.manifest.name, desktop }),
+      leave: leave.signal,
       report,
     });
   } finally {

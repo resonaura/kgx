@@ -71,6 +71,8 @@ describe('a manifest', () => {
       main: 'app/main.js',
       permissions: [],
       single: false,
+      many: false,
+      stays: false,
       window: { width: 800, height: 600 },
     });
     expect(infoOf(manifest, true)).toEqual({
@@ -96,6 +98,8 @@ describe('a manifest', () => {
     ['search', 'search = ["Two words"]'],
     ['permissions', 'permissions = ["everything"]'],
     ['single', 'single = "yes"'],
+    ['many', 'many = 1'],
+    ['stays', 'stays = true'],
     ['host', 'host = 99'],
     ['window.width', '[window]\nwidth = 0'],
     ['window.height', '[window]\nheight = 100\nminHeight = 200'],

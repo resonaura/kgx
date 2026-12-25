@@ -44,7 +44,7 @@ export interface EditorProps {
   readonly wanted: number;
   readonly above?: React.ReactNode;
   readonly onCopy: (text: string) => void;
-  readonly onPaste?: () => string | null;
+  readonly onPaste?: () => string | null | Promise<string | null>;
   readonly onLink: (url: string) => void;
   readonly onSave: (file: string) => void;
   readonly onFocusChange?: (focused: boolean) => void;
@@ -209,7 +209,12 @@ export function Editor({
         // The letters come in by the field where the program cannot read the clipboard.
         pastedAt.current = Date.now();
         if (text == null) return false;
-        writer.act((now) => pasteInto(now, text));
+        const put = (found: string | null): void => {
+          if (found !== null) writer.act((now) => pasteInto(now, found));
+        };
+        // Another process may have to be asked first. What cannot be read is as an empty clipboard.
+        if (typeof text === 'string') put(text);
+        else void text.then(put, () => undefined);
         return true;
       },
       leave: () => {

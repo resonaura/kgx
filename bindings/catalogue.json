@@ -78384,6 +78384,14 @@
               },
               "optional": true,
               "doc": "Electron's accelerator syntax: `CmdOrCtrl+Shift+N`."
+            },
+            {
+              "name": "checked",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": true,
+              "doc": "An item that is on or off. Left out for one that is neither."
             }
           ]
         },

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { execFile } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { readFile, readlink } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { promisify } from 'node:util';
@@ -55,8 +55,26 @@ export interface ShellOptions {
   readonly home: string;
 }
 
+/** The shell in the list of the people of this computer. Null where the list does not have them. */
+export function listedShell(list: string, uid: number): string | null {
+  const line = list.split('\n').find((one) => one.split(':')[2] === String(uid));
+  return line?.split(':')[6]?.trim() || null;
+}
+
+/** A session that nobody signed in to by hand may have no `SHELL`. */
 function shellOf(env: Env): string {
-  return env.SHELL || userInfo().shell || '/bin/sh';
+  const { shell, uid } = userInfo();
+  const listed = (): string | null => {
+    try {
+      return listedShell(readFileSync('/etc/passwd', 'utf8'), uid);
+    } catch {
+      // Not every system has such a list.
+      return null;
+    }
+  };
+  // The runtime says `unknown` for one that it does not know.
+  const found = [env.SHELL, shell].find((one) => one?.startsWith('/') === true) ?? listed();
+  return found ?? '/bin/sh';
 }
 
 export function programEnvironment(env: Env): Env {

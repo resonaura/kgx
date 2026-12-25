@@ -3,24 +3,18 @@
 import { constants } from 'node:fs';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
+import type { AppHost } from '@kgx/app';
 import { EMPTY, lost, openKeptNotes, type NotesStore } from '@kgx/desktop/data';
 import { dataBytes, firstNotes, type NotesHost, type OpenedFile } from '@kgx/desktop/programs';
 import { connectNotes } from '@kgx/yuzu-data/client';
 import { openLink } from '../services/links.js';
 
-/** What of a window the program needs beside its elements. */
-export interface NotesWindow {
-  readonly promptForPaths: (options: {
-    files: boolean;
-    multiple: boolean;
-    prompt: string;
-  }) => Promise<readonly string[] | null>;
-  readonly writeToClipboard: (text: string) => void;
-  readonly readFromClipboard: () => string | null;
-}
-
 export interface NotesHostOptions {
-  readonly window: () => NotesWindow | null;
+  /** The dialogs and the clipboard of the window. */
+  readonly host: {
+    readonly dialogs: Pick<AppHost['dialogs'], 'openPaths'>;
+    readonly clipboard: Pick<AppHost['clipboard'], 'readText' | 'writeText'>;
+  };
   /** Where files go that a person takes out of a note. */
   readonly folder: string;
   readonly report: (message: string) => void;
@@ -69,10 +63,10 @@ export async function freePath(folder: string, name: string): Promise<string> {
 }
 
 /** Files, the clipboard and links of the computer for Notes. */
-export function createNotesHost({ window, folder, report }: NotesHostOptions): NotesHost {
+export function createNotesHost({ host, folder, report }: NotesHostOptions): NotesHost {
   return {
     open: async (what) => {
-      const paths = await window()?.promptForPaths({ files: true, multiple: true, prompt: 'Add' });
+      const paths = await host.dialogs.openPaths({ files: true, multiple: true, prompt: 'Add' });
       const wanted = (paths ?? []).filter(
         (path) => what === 'any' || TEXTS.has(extname(path).toLowerCase()),
       );
@@ -83,8 +77,12 @@ export function createNotesHost({ window, folder, report }: NotesHostOptions): N
       // `wx`: a file that came in the meantime stays as it is.
       await writeFile(await freePath(folder, name), dataBytes(data), { flag: 'wx' });
     },
-    copy: (text) => window()?.writeToClipboard(text),
-    paste: () => window()?.readFromClipboard() ?? null,
+    copy: (text) => {
+      host.clipboard
+        .writeText(text)
+        .catch((error: unknown) => report(`The clipboard: ${String(error)}`));
+    },
+    paste: () => host.clipboard.readText(),
     openLink: (url) => openLink(url, report),
   };
 }

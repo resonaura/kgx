@@ -16,7 +16,7 @@ export interface NotesHost {
   readonly save: (name: string, data: string) => Promise<void>;
   readonly copy: (text: string) => void;
   /** Reads the clipboard. Left out where pasted text comes in by the keyboard only. */
-  readonly paste?: () => string | null;
+  readonly paste?: () => string | null | Promise<string | null>;
   readonly openLink: (url: string) => void;
   /** Left out where nothing prints. */
   readonly print?: (html: string) => void;

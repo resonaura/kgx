@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { ReactNode } from 'react';
-import type { AppHost, AppMenuEntry } from '@kgx/app';
+import { MENU_LIMITS, type AppHost, type AppMenuEntry } from '@kgx/app';
 import type { BarMenu } from '@kgx/shell';
 import type { MenuEntry } from '@kgx/ui';
+import { KEYS } from '../apps/menus.js';
 
 const WORDS: Readonly<Record<string, string>> = {
   '⌘': 'CmdOrCtrl',
@@ -16,12 +17,16 @@ const WORDS: Readonly<Record<string, string>> = {
 export function acceleratorOf(shortcut: string): string {
   const signs = /^[⌘⇧⌥⌃]*/u.exec(shortcut)?.[0] ?? '';
   const key = shortcut.slice(signs.length);
-  return [...[...signs].map((sign) => WORDS[sign] ?? ''), key].join('+');
+  const name = Object.keys(KEYS).find((one) => KEYS[one] === key) ?? key;
+  return [...[...signs].map((sign) => WORDS[sign] ?? ''), name].join('+');
 }
 
 /** A menu of another process has words and no elements. */
 const words = (label: ReactNode): string =>
-  typeof label === 'string' || typeof label === 'number' ? String(label) : '';
+  (typeof label === 'string' || typeof label === 'number' ? String(label) : '')
+    .slice(0, MENU_LIMITS.text)
+    // A note without a name is an item all the same, and an item has to have words.
+    .trim() || '—';
 
 /** Tells the shell of the menus of a program, again after every change, and does what is chosen. */
 export function shareMenus(
@@ -38,19 +43,19 @@ export function shareMenus(
     place: string,
     found: Map<string, () => void>,
   ): readonly AppMenuEntry[] =>
-    entries.map((entry, at): AppMenuEntry => {
+    entries.slice(0, MENU_LIMITS.items).map((entry, at): AppMenuEntry => {
       const id = `${place}.${at}`;
       // The shell draws its own menus, and what a program would draw in them stays out.
       if (entry === 'separator' || entry.type === 'separator' || entry.type === 'custom')
         return { type: 'separator' };
       if (entry.type === 'label') return { id, label: words(entry.label), enabled: false };
-      const { disabled, submenu, shortcut, onSelect } = entry;
+      const { disabled, submenu, shortcut, checked, onSelect } = entry;
       const label = words(entry.label);
       const enabled = disabled !== true;
       if (submenu) return { type: 'submenu', label, enabled, items: plain(submenu, id, found) };
       if (onSelect) found.set(id, onSelect);
       const accelerator = shortcut === undefined ? {} : { accelerator: acceleratorOf(shortcut) };
-      return { id, label, enabled, ...accelerator };
+      return { id, label, enabled, ...accelerator, ...(checked === undefined ? {} : { checked }) };
     });
   const tell = (): void => {
     waits = false;
