@@ -287,6 +287,63 @@ it('updates a host sidebar material and releases it on unmount', async () => {
   expect(backdrop.dispose).toHaveBeenCalledOnce();
 });
 
+it('animates sidebar collapse and expand with spring width and respects reducedMotion', async () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400);
+  const backdrop = {
+    update: vi.fn(),
+    dispose: vi.fn(),
+    getSnapshot: () => true,
+    subscribe: () => () => {},
+  };
+  let setOpen!: React.Dispatch<React.SetStateAction<boolean>>;
+  function Harness({ reducedMotion }: { readonly reducedMotion: boolean }) {
+    const [open, updateOpen] = React.useState(true);
+    setOpen = updateOpen;
+    return (
+      <KgxUiProvider viewport={{ reducedMotion }}>
+        <SidebarLayout sidebarOpen={open} sidebar={{ backdrop, width: 220 }}>
+          <div>Detail</div>
+        </SidebarLayout>
+      </KgxUiProvider>
+    );
+  }
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  dispose.push(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  await act(async () => root.render(<Harness reducedMotion={false} />));
+  expect(host.querySelector('[data-slot="sidebar-layout-track"]')).not.toBeNull();
+  expect(backdrop.update).toHaveBeenLastCalledWith(220, true);
+
+  await act(async () => setOpen(false));
+  // Still mounted while spring slides closed; unmounts once settled.
+  expect(host.querySelector('[data-slot="sidebar-layout-track"]')).not.toBeNull();
+  await act(async () => new Promise((r) => setTimeout(r, 420)));
+  expect(host.querySelector('[data-slot="sidebar-layout-track"]')).toBeNull();
+  const collapseWidths = backdrop.update.mock.calls.map(([w]) => w as number);
+  expect(collapseWidths.some((w) => w > 0 && w < 220)).toBe(true);
+  expect(backdrop.update).toHaveBeenLastCalledWith(0, true);
+
+  backdrop.update.mockClear();
+  await act(async () => setOpen(true));
+  expect(host.querySelector('[data-slot="sidebar-layout-track"]')).not.toBeNull();
+  await act(async () => new Promise((r) => setTimeout(r, 420)));
+  const expandWidths = backdrop.update.mock.calls.map(([w]) => w as number);
+  expect(expandWidths.every((w) => w > 0)).toBe(true);
+  expect(backdrop.update).toHaveBeenLastCalledWith(220, true);
+
+  // Reduced motion collapses immediately without waiting for spring ticks.
+  await act(async () => root.render(<Harness reducedMotion={true} />));
+  await act(async () => setOpen(false));
+  expect(host.querySelector('[data-slot="sidebar-layout-track"]')).toBeNull();
+  expect(backdrop.update).toHaveBeenLastCalledWith(0, true);
+});
+
 it('uses fade instead of progressive backdrop blur inside NavigationSidebar over a system backdrop', async () => {
   const sections = [
     { items: Array.from({ length: 12 }, (_, i) => ({ id: `item-${i}`, label: `Item ${i}` })) },
