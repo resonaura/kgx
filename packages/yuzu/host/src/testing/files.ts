@@ -114,6 +114,39 @@ export function fileChecks(options: YuzuConformanceOptions): readonly Conformanc
         same('after the writing', await fs.readText(`${folder}/a`), 'one');
       });
     }),
+    check('packs things into an archive and takes them out again', async (host) => {
+      await inFolder(host, async (folder) => {
+        const { fs } = host;
+        await fs.makeFolder(`${folder}/Папка/empty`);
+        await fs.write(`${folder}/Папка/чай.txt`, 'чай '.repeat(5000));
+        await fs.write(`${folder}/one`, '');
+        const single = await fs.compress([`${folder}/Папка`], folder);
+        same('the name', single.name, 'Папка.zip');
+        if ((single.size ?? 0) > 2000) fail('the archive is not smaller');
+        const out = await fs.extract(single.path, folder);
+        same('the folder', [out.name, out.kind], ['Папка 2', 'folder']);
+        same('what is in it', await names(fs, out.path), ['empty', 'чай.txt']);
+        same('the text', await fs.readText(`${out.path}/чай.txt`), 'чай '.repeat(5000));
+        const both = await fs.compress([`${folder}/Папка`, `${folder}/one`], folder);
+        same('the name of more', both.name, 'Archive.zip');
+        const more = await fs.extract(both.path, folder);
+        same(
+          'a folder for more',
+          [more.name, await names(fs, more.path)],
+          ['Archive', ['one', 'Папка']],
+        );
+        await fs.undo();
+        same('after the undo', await fs.stat(more.path), null);
+        await fs.write(`${folder}/bad.zip`, 'PK no archive');
+        await refuses('failed', () => fs.extract(`${folder}/bad.zip`, folder));
+        await refuses('missing', () => fs.extract(`${folder}/none.zip`, folder));
+        same(
+          'nothing is left behind',
+          (await names(fs, folder)).toSorted(),
+          ['Archive.zip', 'bad.zip', 'one', 'Папка', 'Папка 2', 'Папка.zip'].toSorted(),
+        );
+      });
+    }),
     check('keeps tags', async (host) => {
       await inFolder(host, async (folder) => {
         const { fs } = host;

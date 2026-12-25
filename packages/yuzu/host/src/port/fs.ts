@@ -87,6 +87,13 @@ export interface FsService {
   /** Moves or renames; `to` is the new path itself. */
   move(from: string, to: string, conflict?: FsConflict): Promise<FsEntry>;
   copy(from: string, to: string, conflict?: FsConflict): Promise<FsEntry>;
+  /** Packs things into one archive in the folder `to`, and names it after them. */
+  compress(paths: readonly string[], to: string): Promise<FsEntry>;
+  /**
+   * Unpacks an archive into the folder `to`. What comes out is one thing: that which is in the
+   * archive, or a folder with the name of the archive when there are more.
+   */
+  extract(path: string, to: string): Promise<FsEntry>;
   /** All that has the tag, wherever it is, without what is in the trash. */
   tagged(tag: string): Promise<readonly FsEntry[]>;
   setTags(path: string, tags: readonly string[]): Promise<FsEntry>;

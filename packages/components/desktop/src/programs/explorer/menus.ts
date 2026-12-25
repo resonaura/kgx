@@ -2,7 +2,7 @@
 
 import type { BarMenu } from '@kgx/shell';
 import type { FileManagerHandle, FileSidebarSection, FileViewMode, MenuEntry } from '@kgx/ui';
-import type { FilesSession } from './session.js';
+import type { FilesSession, TabAct } from './session.js';
 
 const VIEWS: readonly (readonly [FileViewMode, string])[] = [
   ['icons', 'as Icons'],
@@ -36,11 +36,18 @@ export function filesMenus(
     disabled: session.front === null,
     onSelect: () => session.front?.show(dialog),
   });
+  const tab = (label: string, act: TabAct, shortcut?: string): MenuEntry => ({
+    label,
+    ...(shortcut === undefined ? {} : { shortcut }),
+    disabled: session.front === null,
+    onSelect: () => session.front?.tab(act),
+  });
   return [
     {
       id: 'file',
       label: 'File',
       items: [
+        tab('New Tab', 'new', '⌘T'),
         item('New Folder', ({ commands }) => commands.create('createDirectory'), '⇧⌘N'),
         item('New File', ({ commands }) => commands.create('createFile')),
         'separator',
@@ -48,6 +55,7 @@ export function filesMenus(
         item('Get Info', ({ commands }) => commands.inspect(), '⌘I'),
         item('Rename', ({ commands }) => commands.rename()),
         item('Duplicate', ({ commands }) => commands.apply('duplicate'), '⌘D'),
+        item('Compress', ({ commands }) => commands.compress()),
         'separator',
         item('Move to Trash', ({ commands }) => commands.apply('trash'), '⌘⌫'),
         item('Empty Trash…', ({ commands }) => commands.discard('trash'), '⇧⌘⌫'),
@@ -71,6 +79,9 @@ export function filesMenus(
       id: 'view',
       label: 'View',
       items: [
+        tab('Next Tab', 'next', '⌃⇥'),
+        tab('Previous Tab', 'previous', '⌃⇧⇥'),
+        'separator',
         ...VIEWS.map(([mode, label], index): MenuEntry => ({
           label,
           shortcut: `⌘${index + 1}`,

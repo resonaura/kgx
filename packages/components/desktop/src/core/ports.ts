@@ -38,6 +38,8 @@ export interface Volume {
   readonly id: string;
   readonly name: string;
   readonly kind: 'disk' | 'removable' | 'network';
+  /** It opens only with a password. */
+  readonly locked?: boolean;
   /** Where its files are; none while it is not open. */
   readonly path?: string;
   /** In bytes. */
@@ -53,13 +55,19 @@ export interface Login {
   readonly password: string;
 }
 
+/** A server that nobody here has met: only the person can say whether it is the right one. */
+export class StrangeServerError extends Error {
+  override readonly name = 'StrangeServerError';
+}
+
 export interface VolumesPort extends Port<readonly Volume[]> {
   /** Opens the disk and says where its files are. */
-  readonly mount: (id: string) => Promise<string>;
+  readonly mount: (id: string, password?: string) => Promise<string>;
   /** Writes what is left, closes the disk, and lets it be taken out. */
   readonly eject: (id: string) => Promise<void>;
   /** Without a login the person comes as a guest, or with what the system keeps of them. */
-  readonly connect: (address: string, login?: Login) => Promise<string>;
+  /** `trusted` lets in a server that failed with a `StrangeServerError` before. */
+  readonly connect: (address: string, login?: Login, trusted?: boolean) => Promise<string>;
 }
 
 /** How the person wants the icons of programs. */

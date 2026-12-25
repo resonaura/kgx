@@ -9,8 +9,23 @@ import {
   type FsService,
   type FsTrashed,
 } from '../port/fs.js';
+import { archiveName, stemOf, writeZip } from '../archive/index.js';
+import { whole } from '../archive/bytes.js';
 import { buildImage, encode, placesOf, type BuiltImage, type DiskImage } from './image.js';
 import { Draft, ROOT, TRASH, Tree, type DiskNode, type NodeChange } from './node.js';
+import { planted, treeOf, unpacked, type Unpacked } from './archive.js';
+import {
+  above,
+  entryOf,
+  find,
+  folderAt,
+  holdsProtected,
+  mayWriteIn,
+  nodeAt,
+  pathsOf,
+  refused,
+  trashedOf,
+} from './look.js';
 import { checkName, folderOf, freeName, join, nameOf, split } from './path.js';
 import { DISK_VERSION, mergeImage, readSaved, type SavedDisk } from './saved.js';
 import type { DiskStorage } from './storage.js';
@@ -148,6 +163,25 @@ export class VirtualDisk implements FsService {
     });
   }
 
+  async compress(paths: readonly string[], to: string): Promise<FsEntry> {
+    const draft = await this.look();
+    const folder = folderOf(join(to, 'archive'));
+    const nodes = paths.map((path) => nodeAt(draft, path));
+    const parts: Uint8Array[] = [];
+    await writeZip(
+      treeOf(draft, nodes, (path) => this.read(path)),
+      (part) => void parts.push(part),
+    );
+    const bytes = await whole(parts);
+    const name = archiveName(nodes.map((node) => node.name));
+    return this.plant(folder, 'compress', [{ path: [name], kind: 'file', modified: 0, bytes }]);
+  }
+
+  async extract(path: string, to: string): Promise<FsEntry> {
+    const files = await unpacked(await this.read(path));
+    return this.plant(to, 'extract', files, stemOf(nameOf(path)));
+  }
+
   async tagged(tag: string): Promise<readonly FsEntry[]> {
     const draft = await this.look();
     return [...(await this.load()).tree.all()]
@@ -240,6 +274,33 @@ export class VirtualDisk implements FsService {
     const watcher = { path: `/${split(path).join('/')}`, listener };
     this.watchers.add(watcher);
     return () => this.watchers.delete(watcher);
+  }
+
+  /** Puts whole trees into a folder in one step. */
+  private plant(
+    folder: string,
+    label: string,
+    files: readonly Unpacked[],
+    stem?: string,
+  ): Promise<FsEntry> {
+    const ids = files.map(() => this.newId());
+    const added = new Map(
+      files.flatMap(({ bytes }, index) => {
+        const id = ids[index];
+        return id === undefined || !bytes?.length ? [] : [[id, bytes] as const];
+      }),
+    );
+    return this.change(
+      label,
+      (draft) => {
+        const parent = folderAt(draft, folder);
+        mayWriteIn(parent, folder);
+        const make = (at: string, name: string, kind: DiskNode['kind']) =>
+          this.fresh(at, name, kind);
+        return planted(draft, parent, files, ids, make, stem);
+      },
+      added,
+    );
   }
 
   private load(): Promise<Loaded> {
@@ -411,70 +472,6 @@ export class VirtualDisk implements FsService {
     draft.delete(there.id);
     return { parent: parent.id, name };
   }
-}
-
-const refused = (path: string): FsError =>
-  new FsError('protected', path, 'This belongs to the system.');
-
-const above = (draft: Draft, node: DiskNode): DiskNode | undefined =>
-  node.parent === null ? undefined : draft.get(node.parent);
-
-/** Nothing can be put into the root; a protected folder below it takes things as any other. */
-function mayWriteIn(folder: DiskNode, path: string): void {
-  if (folder.id === ROOT) throw refused(path);
-}
-
-const holdsProtected = (draft: Draft, node: DiskNode): boolean =>
-  draft.children(node.id).some((child) => child.protected === true || holdsProtected(draft, child));
-
-function find(draft: Draft, path: string): DiskNode | undefined {
-  let at = draft.get(ROOT);
-  for (const name of split(path)) at = at && draft.child(at.id, name);
-  return at;
-}
-
-function nodeAt(draft: Draft, path: string): DiskNode {
-  const node = find(draft, path);
-  if (!node) throw new FsError('missing', path, 'Nothing is there.');
-  return node;
-}
-
-function folderAt(draft: Draft, path: string): DiskNode {
-  const node = nodeAt(draft, path);
-  if (node.kind !== 'folder') throw new FsError('not-a-folder', path, 'This is a file.');
-  return node;
-}
-
-function entryOf(draft: Draft, node: DiskNode, path = draft.path(node)): FsEntry {
-  const { name, kind, created, modified, size, tags = [] } = node;
-  return {
-    path: path ?? node.origin ?? name,
-    name: node.id === ROOT ? '/' : name,
-    kind,
-    created,
-    modified,
-    tags,
-    protected: node.protected === true,
-    ...(kind === 'file' ? { size } : {}),
-  };
-}
-
-const trashedOf = (draft: Draft, node: DiskNode): FsTrashed => ({
-  id: node.id,
-  origin: node.origin ?? `/${node.name}`,
-  deleted: node.deleted ?? node.modified,
-  entry: entryOf(draft, node),
-});
-
-/** Every place that is another one now, as it was called before and is after. */
-function pathsOf(before: Draft, after: Draft, changes: readonly NodeChange[]): ReadonlySet<string> {
-  const paths = new Set<string>();
-  for (const change of changes) {
-    const was = change.before && before.path(change.before);
-    const is = change.after && after.path(change.after);
-    for (const path of [was, is]) if (path) paths.add(path);
-  }
-  return paths;
 }
 
 /** The bytes that are still needed, those too that an undo would bring back. */

@@ -1,23 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import {
-  colorToken,
-  corners,
-  insets,
-  parseColorInput,
-  pct,
-  px,
-  rgba,
-  SolidMaterial,
-} from '@kgx/ir';
+import { insets, parseColorInput, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Console, type ConsoleHandle, type TerminalPalette } from '@kgx/console';
 import {
   Box,
   ContextMenu,
-  KgxIcon,
   KgxUiThemeScope,
-  Pressable,
   Row,
   Text,
   useKeyStyle,
@@ -25,6 +14,7 @@ import {
   WindowControls,
 } from '@kgx/ui';
 import type { ProgramWindow } from '../host.js';
+import { TabButton } from '../tabs.js';
 import { Tool, Tools } from '../notes/view/parts.js';
 import { isDark, paletteOf } from './colours.js';
 import { EndDialog, TerminalSettings, useTerminalWishes } from './dialogs.js';
@@ -51,65 +41,6 @@ function TabName({ tab, home }: { readonly tab: Tab; readonly home: string | und
     <Text size={12.5} style={{ typography: { truncate: true } }}>
       {rang ? `● ${name}` : name}
     </Text>
-  );
-}
-
-function TabButton({
-  tab,
-  home,
-  active,
-  onChoose,
-  onClose,
-}: {
-  readonly tab: Tab;
-  readonly home: string | undefined;
-  readonly active: boolean;
-  readonly onChoose: () => void;
-  readonly onClose: () => void;
-}) {
-  return (
-    <Row
-      gapPx={2}
-      style={{
-        layout: {
-          flexGrow: 1,
-          flexShrink: 1,
-          minWidth: px(56),
-          maxWidth: px(220),
-          height: px(28),
-          padding: insets(0, 4, 0, 10),
-        },
-        corners: corners(8),
-        material: new SolidMaterial(active ? colorToken('textPrimary', 0.12) : CLEAR),
-      }}
-    >
-      <Pressable
-        role="tab"
-        ariaSelected={active}
-        onPress={onChoose}
-        style={{ layout: { flexGrow: 1, flexShrink: 1, minWidth: px(0) } }}
-      >
-        <TabName tab={tab} home={home} />
-      </Pressable>
-      <Pressable
-        ariaLabel="Close Tab"
-        onPress={onClose}
-        style={{
-          layout: {
-            width: px(20),
-            height: px(20),
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          },
-          corners: corners(6),
-          opacity: active ? 0.8 : 0.45,
-        }}
-      >
-        <KgxIcon name="close" size={12} />
-      </Pressable>
-    </Row>
   );
 }
 
@@ -259,12 +190,12 @@ export function TerminalApp({
               tabs.map((one) => (
                 <TabButton
                   key={one.id}
-                  tab={one}
-                  home={session.port.home}
                   active={one.id === active}
                   onChoose={() => own.choose(one.id)}
                   onClose={() => closeTab(one.id)}
-                />
+                >
+                  <TabName tab={one} home={session.port.home} />
+                </TabButton>
               ))
             )}
           </Row>

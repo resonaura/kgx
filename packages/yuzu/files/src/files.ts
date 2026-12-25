@@ -12,6 +12,7 @@ import {
 } from '@kgx/ui';
 import {
   FsError,
+  isArchive,
   type AssociationsService,
   type FsEntry,
   type FsErrorCode,
@@ -35,6 +36,8 @@ const OPERATIONS = [
   'move',
   'copy',
   'duplicate',
+  'compress',
+  'extract',
   'trash',
   'restore',
   'delete',
@@ -195,6 +198,10 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       }
       case 'duplicate':
         return entry(await fs.copy(operation.id, operation.id, 'keep-both'));
+      case 'compress':
+        return entry(await fs.compress(operation.ids, operation.parentId));
+      case 'extract':
+        return entry(await fs.extract(operation.id, operation.parentId));
       case 'trash':
         await fs.trash(operation.id);
         return null;
@@ -283,6 +290,7 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       signal.throwIfAborted();
       return told(work(operation));
     },
+    isArchive: ({ type, name }) => type === 'file' && isArchive(name),
     ...(opening
       ? {
           openers,
@@ -297,6 +305,10 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       const [first] = await openers(item);
       signal.throwIfAborted();
       const chosen = app ?? (first?.other === true ? undefined : first?.id);
+      if (chosen === undefined && isArchive(item.name) && item.parentId !== null) {
+        await told(fs.extract(item.id, item.parentId));
+        return;
+      }
       if (chosen === undefined)
         throw new FileSystemError('notFound', `No program opens “${item.name}”.`);
       await opening?.open(chosen, [item.id]);

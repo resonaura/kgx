@@ -76,10 +76,13 @@ function read(text: string | null): FilesWishes {
 
 export type FilesDialog = 'settings' | 'connect';
 
+export type TabAct = 'new' | 'close' | 'next' | 'previous';
+
 /** A window of the file manager, for the menus. */
 export interface FilesFront {
   readonly manager: () => FileManagerHandle | null;
   readonly show: (dialog: FilesDialog) => void;
+  readonly tab: (act: TabAct) => void;
 }
 
 /** What all windows of the file manager share. */

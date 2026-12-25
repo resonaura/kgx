@@ -27856,6 +27856,14 @@
             }
           },
           "optional": false
+        },
+        {
+          "name": "status",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Stands at the end: how many entries there are."
         }
       ],
       "events": [
@@ -84423,6 +84431,63 @@
             },
             {
               "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "compress"
+              },
+              "optional": false
+            },
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "parentId",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "extract"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "parentId",
               "type": {
                 "kind": "string"
               },

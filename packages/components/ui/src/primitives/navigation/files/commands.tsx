@@ -118,6 +118,8 @@ export interface FileCommands {
   readonly gather: () => void;
   readonly paste: () => void;
   readonly rename: () => void;
+  readonly compress: () => void;
+  readonly extract: () => void;
   readonly apply: (type: 'trash' | 'duplicate' | 'restore') => void;
   readonly discard: (what: 'chosen' | 'trash') => void;
   readonly stage: (type: ClipboardItem['type']) => void;
@@ -233,6 +235,10 @@ export function fileCommands(ctx: FileCommands, entries: readonly FileEntry[]): 
     list.push({ label: 'Rename', shortcut: 'F2', onSelect: ctx.rename });
   if (open && can('duplicate'))
     list.push({ label: 'Duplicate', shortcut: '⌘D', onSelect: () => apply('duplicate') });
+  if (!thrown && destination && can('compress'))
+    list.push({ label: `Compress ${namesOf(entries)}`, onSelect: ctx.compress });
+  if (!thrown && destination && can('extract') && entries.every((one) => source.isArchive?.(one)))
+    list.push({ label: `Extract ${namesOf(entries)}`, onSelect: ctx.extract });
   if (open && destination && entries.length > 1 && can('move') && can('createDirectory'))
     list.push({
       label: `New Folder with Selection (${entries.length} Items)`,

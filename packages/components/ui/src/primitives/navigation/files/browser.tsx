@@ -17,6 +17,7 @@ import {
   type FileSort,
   type FileViewProps,
   type FileViewMode,
+  fileCount,
 } from './model.js';
 import { FileToolbar, fileSortMenu } from './toolbar.js';
 import type { FileSidebarSection } from './sidebar.js';
@@ -369,7 +370,13 @@ export function FileBrowser(props: FileBrowserProps) {
     >
       {banner?.(current)}
       {viewContent}
-      {props.pathBar !== false && <FilePathBar items={[...parents, ...branch]} onOpen={open} />}
+      {props.pathBar !== false && (
+        <FilePathBar
+          items={[...parents, ...branch]}
+          onOpen={open}
+          status={fileCount(items, props.selected ?? (selected ? [selected.id] : []))}
+        />
+      )}
     </SidebarLayout>
   );
   return framed ? (

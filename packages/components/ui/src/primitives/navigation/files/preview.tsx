@@ -295,9 +295,12 @@ export function FilePreview({
 export function FilePathBar({
   items,
   onOpen,
+  status,
 }: {
   readonly items: readonly FileItem[];
   readonly onOpen?: (item: FileItem) => void;
+  /** Stands at the end: how many entries there are. */
+  readonly status?: string;
 }) {
   const { theme } = useKgxUi();
   const colors = resolveWindowColors(theme);
@@ -348,6 +351,19 @@ export function FilePathBar({
           </Pressable>
         </React.Fragment>
       ))}
+      {status !== undefined && (
+        <Text
+          size={11}
+          tone="muted"
+          role="status"
+          style={{
+            layout: { flexGrow: 1, flexShrink: 0, padding: insets(0, 0, 0, 12) },
+            typography: { align: 'right' },
+          }}
+        >
+          {status}
+        </Text>
+      )}
     </Row>
   );
 }

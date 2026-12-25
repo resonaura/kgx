@@ -76,6 +76,21 @@ describe('the files of the page', () => {
     expect(copy?.name).toBe('Letter 2.txt');
   });
 
+  it('packs files, takes archives apart, and opens one by doing so', async () => {
+    const { files } = open();
+    const folder = `${HOME}/Documents`;
+    const { entries } = await files.list(folder, { signal });
+    const ids = entries.filter(({ type }) => type === 'file').map(({ id }) => id);
+    const archive = await run(files, { type: 'compress', ids, parentId: folder });
+    if (!archive) throw new Error('No archive.');
+    expect(archive.name).toBe('Archive.zip');
+    expect(files.isArchive?.(archive)).toBe(true);
+    const out = await run(files, { type: 'extract', id: archive.id, parentId: folder });
+    expect(out).toMatchObject({ name: 'Archive', type: 'directory' });
+    await files.open?.(archive, signal);
+    expect(await names(files, `${folder}/Archive 2`)).toHaveLength(ids.length);
+  });
+
   it('has a place for each tag, and one for the disks of a network', async () => {
     const { files, volumes } = open();
     const id = `${HOME}/Documents/Letter.txt`;

@@ -245,6 +245,14 @@ export function FileManager({
     gather,
     paste,
     rename: () => rename(selection),
+    compress: () => {
+      if (destination)
+        perform([{ type: 'compress', ids: entries.map(({ id }) => id), parentId: destination }]);
+    },
+    extract: () => {
+      if (destination)
+        perform(entries.map(({ id }) => ({ type: 'extract', id, parentId: destination })));
+    },
     apply: each,
     discard: (what) => {
       if (what === 'trash' && !confirmEmpty) perform([{ type: 'emptyTrash' }]);

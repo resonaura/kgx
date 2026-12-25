@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Login, Volume } from '@kgx/desktop';
+import { StrangeServerError, type Login, type Volume } from '@kgx/desktop';
 import type { Mount } from '@kgx/yuzu-host/node';
 import { orNothing } from '../apps/folders.js';
 
@@ -65,6 +65,13 @@ const SCHEMES = /^(smb|sftp|ssh|ftps?|davs?|nfs|afp):$/;
 /** Nobody waits longer for a server that does not answer. */
 const WAIT_MS = 45_000;
 
+export interface GioOptions {
+  readonly command?: string;
+  readonly wait?: number;
+  /** The person lets in a server that the system does not know. */
+  readonly trusted?: boolean;
+}
+
 /**
  * Runs `gio`, and answers what it asks. It asks for the same thing again when the answer was not
  * taken, so the second time is the end. The password goes through a pipe: arguments of a program
@@ -73,7 +80,7 @@ const WAIT_MS = 45_000;
 export function runGio(
   args: readonly string[],
   login?: Login,
-  { command = 'gio', wait = WAIT_MS }: { readonly command?: string; readonly wait?: number } = {},
+  { command = 'gio', wait = WAIT_MS, trusted = false }: GioOptions = {},
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
@@ -84,8 +91,9 @@ export function runGio(
     let failure: Error | undefined;
     let errors = '';
     let tail = '';
-    const stop = (message: string): void => {
-      failure ??= new Error(message);
+    let told = '';
+    const stop = (message: string | Error): void => {
+      failure ??= typeof message === 'string' ? new Error(message) : message;
       child.kill();
     };
     const timer = setTimeout(() => stop('The server does not answer.'), wait);
@@ -97,11 +105,13 @@ export function runGio(
     };
     child.stdout.setEncoding('utf8').on('data', (part: string) => {
       tail = (tail + part).slice(-400);
+      told = (told + part).slice(-4000);
       const question = /(User|Domain|Password)(?: \[([^\]]*)\])?: *$/.exec(tail);
       if (!question) {
-        // Whether to trust a server is for the person to say, and there is no such dialog yet.
-        if (/Choice: *$/.test(tail))
-          stop('The system does not know this server and cannot trust it.');
+        if (!/Choice: *$/.test(tail)) return;
+        if (trusted && !asked.has('Choice')) reply('Choice', yesOf(told));
+        else stop(new StrangeServerError(questionOf(told)));
+        tail = '';
         return;
       }
       tail = '';
@@ -128,6 +138,18 @@ export function runGio(
     });
   });
 }
+
+/** What `gio` says before its choices: `[1] Log In Anyway`. */
+function questionOf(told: string): string {
+  const said = told.split(/^\[1\]/m)[0]?.trim() ?? '';
+  return said || 'The system does not know this server.';
+}
+
+/** The number of the choice that goes on, which is never the one that gives up. */
+const yesOf = (told: string): string =>
+  [...told.matchAll(/^\[(\d+)\] (.*)$/gm)].find(
+    ([, , label = '']) => !/cancel|no\b/i.test(label),
+  )?.[1] ?? '1';
 
 /** The address of a server as `gio` wants it. A password in it would be seen, so it stays out. */
 export function addressOf(text: string, login?: Login): string {

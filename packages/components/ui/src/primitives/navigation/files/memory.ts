@@ -161,6 +161,8 @@ export function createMemoryFileSystem(
       for (const item of children(trashId)) remove(item);
       return null;
     }
+    if (op.type === 'compress' || op.type === 'extract')
+      throw new FileSystemError('invalidData', 'This volume has no archives.');
     if (!('id' in op)) {
       writable(op.parentId);
       const name = available(op.parentId, op.name);

@@ -879,6 +879,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   the files. Encrypted disks and unknown servers cannot be opened yet: there is no dialog for them.
 - [~] K11.7 `Applications` in Files, preview by Space, opening with another program.
   There: all but the preview; choices are in `mimeapps.list`, as all desktops have them.
+  Also tabs, archives (zip and tar, both without a program of the system; hard links are refused), disks
+  with a password through UDisks2, a question before a server that nobody knows, and counts below.
+  Checks: `packages/yuzu/host/test/archive.test.ts`, `packages/yuzu/files`, `desktop/test/files.test.tsx`,
+  `apps/yuzuos/test/computer.test.ts` (UDisks2 and `gio` are stand-ins there, not the real ones).
 - [ ] K11.8 Launchpad on the registry, with a saved arrangement and removal.
 - [ ] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
 - [ ] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.

@@ -172,3 +172,14 @@ export function filePath(items: readonly FileItem[], id?: string | null): FileIt
   }
   return [];
 }
+
+/** “12 items”, or “2 of 12 selected, 4 KB”. */
+export function fileCount(items: readonly FileItem[], selected: readonly string[]): string {
+  const chosen = items.filter(({ id }) => selected.includes(id));
+  const all = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+  if (chosen.length === 0) return all;
+  // Nobody knows the size of a folder without a walk through it.
+  const known = chosen.every(({ size, children }) => size !== undefined && !children);
+  const size = chosen.reduce((sum, item) => sum + (item.size ?? 0), 0);
+  return `${chosen.length} of ${items.length} selected${known ? `, ${formatSize(size)}` : ''}`;
+}

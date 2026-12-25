@@ -48,6 +48,14 @@ export type FileOperation =
       readonly conflict?: 'replace' | 'keepBoth';
     }
   | { readonly type: 'duplicate'; readonly id: string }
+  /** Packs the entries into one archive in the folder. */
+  | {
+      readonly type: 'compress';
+      readonly ids: readonly string[];
+      readonly parentId: string;
+    }
+  /** Takes everything out of an archive, into the folder. */
+  | { readonly type: 'extract'; readonly id: string; readonly parentId: string }
   | { readonly type: 'trash'; readonly id: string }
   /** For good, past the trash and also out of it. */
   | { readonly type: 'delete'; readonly id: string }
@@ -75,6 +83,8 @@ export interface FileSystemAdapter {
   execute?(operation: FileOperation, signal: AbortSignal): Promise<FileEntry | null>;
   /** Opens with the program for such files, or with the one named by `opener`. */
   open?(entry: FileEntry, signal: AbortSignal, opener?: string): Promise<void>;
+  /** Whether `extract` can take the entry apart. */
+  isArchive?(entry: FileEntry): boolean;
   /** The programs that can open the entry, the one that does first. */
   openers?(entry: FileEntry): Promise<readonly FileOpener[]>;
   /** From now on all files of this kind open with that program. */

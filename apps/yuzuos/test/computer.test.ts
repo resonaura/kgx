@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DBusConnection, Variant } from '@kgx/platform-desktop';
+import { StrangeServerError } from '@kgx/desktop';
 import type { FileSystemAdapter } from '@kgx/ui';
 import { openFiles } from '@kgx/yuzu-files';
 import type { AppInfo } from '@kgx/yuzu-host';
@@ -201,6 +202,25 @@ sleep 5
     await expect(runGio(['mount'], undefined, { command })).rejects.toThrow('wants a name');
     await expect(runGio([], undefined, { command: join(home, 'no') })).rejects.toThrow('no `gio`');
   });
+
+  it('asks the person about a server that nobody knows', async () => {
+    const command = await put(
+      'strange',
+      `#!/bin/sh
+printf 'Identity Verification Failed\nThe key of nas is ab:cd.\n[1] Cancel Login\n[2] Log In Anyway\nChoice: '
+read choice
+[ "$choice" = 2 ] && exit 0
+exit 2
+`,
+    );
+    await chmod(command, 0o755);
+    const failure = await runGio(['mount'], undefined, { command }).catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(StrangeServerError);
+    expect(String(failure)).toContain('ab:cd');
+    await runGio(['mount'], undefined, { command, trusted: true });
+  });
 });
 
 describe('disks', () => {
@@ -278,6 +298,63 @@ describe('disks', () => {
     const calls = bus.received.map(({ member, path }) => `${member} ${path}`);
     expect(calls.slice(0, 2)).toEqual(['Unmount /b/usb', 'PowerOff /d/usb']);
     expect(port.state()[0]?.path).toBeUndefined();
+    stop();
+  });
+
+  it('unlocks a disk with its password, and locks it again', async () => {
+    let [unlocked, open] = [false, false];
+    const daemon = bus.daemon;
+    const faces = (more: string, values: Record<string, Variant>) => [
+      `${face}.${more}`,
+      new Map(Object.entries(values)),
+    ];
+    bus.daemon = (message) => {
+      const { member = '', path, body } = message;
+      if (member === 'GetManagedObjects') {
+        const outer = new Map(block('/d/usb', 'Backup', []));
+        outer.delete(`${face}.Filesystem`);
+        const clear = unlocked ? '/b/clear' : '/';
+        const [name, values] = faces('Encrypted', { CleartextDevice: new Variant('o', clear) });
+        const inner = new Map(block('/', 'Backup', open ? ['/run/media/ann/Backup'] : []));
+        const about = inner.get(`${face}.Block`);
+        about?.set('CryptoBackingDevice', new Variant('o', '/b/luks'));
+        const objects = new Map<string, unknown>([
+          ['/d/usb', drive({ Removable: true, CanPowerOff: true })],
+          ['/b/luks', new Map([...outer, [name, values] as const])],
+          ...(unlocked ? [['/b/clear', inner] as const] : []),
+        ]);
+        return { signature: 'a{oa{sa{sv}}}', body: [objects] };
+      }
+      if (member === 'Unlock') {
+        if (body?.[0] !== 'tea') return { error: `${face}.Error.Failed` };
+        unlocked = true;
+        return { signature: 'o', body: ['/b/clear'] };
+      }
+      if (member === 'Mount' && path === '/b/clear') {
+        open = true;
+        return { signature: 's', body: ['/run/media/ann/Backup'] };
+      }
+      if (member === 'Unmount') open = false;
+      if (member === 'Lock') unlocked = false;
+      return daemon?.(message);
+    };
+    const { port, stop } = await openVolumes({
+      disks: new Service(client, face),
+      shares: join(home, 'gvfs'),
+      report,
+      mounts: async () => [],
+    });
+    expect(port.state()).toMatchObject([{ id: '/b/luks', name: 'Backup', locked: true }]);
+    await expect(port.mount('/b/luks')).rejects.toThrow('only with a password');
+    await expect(port.mount('/b/luks', 'wrong')).rejects.toThrow('not the password');
+    expect(await port.mount('/b/luks', 'tea')).toBe('/run/media/ann/Backup');
+    expect(port.state()).toMatchObject([{ id: '/b/clear', path: '/run/media/ann/Backup' }]);
+    expect(port.state()[0]?.locked).toBeUndefined();
+    bus.received.length = 0;
+    await port.eject('/b/clear');
+    const calls = bus.received.map(({ member, path }) => `${member} ${path}`);
+    expect(calls.slice(0, 3)).toEqual(['Unmount /b/clear', 'Lock /b/luks', 'PowerOff /d/usb']);
+    expect(port.state()).toMatchObject([{ id: '/b/luks', locked: true }]);
     stop();
   });
 

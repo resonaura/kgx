@@ -20,6 +20,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join as joined } from 'node:path';
 import type { Support } from '@kgx/app';
+import { archiveName, stemOf } from '../archive/index.js';
 import { placesOf } from '../disk/image.js';
 import { checkName, folderOf, freeName, join, nameOf, split } from '../disk/path.js';
 import {
@@ -30,6 +31,7 @@ import {
   type FsService,
   type FsTrashed,
 } from '../port/fs.js';
+import { pack, unpackInto } from './archive.js';
 import { codeOf, told, unlessMissing } from './errors.js';
 import { readMounts } from './mounts.js';
 import { TagBook } from './tags.js';
@@ -186,6 +188,33 @@ export class LocalFiles implements FsService {
     });
   }
 
+  compress(paths: readonly string[], to: string): Promise<FsEntry> {
+    return this.change(to, async (folder) => {
+      const from = paths.map(norm);
+      const goal = await freeIn(folder, archiveName(from.map(nameOf)));
+      await this.placed(goal, (fresh) => pack(from, fresh));
+      this.undoable(`compress ${nameOf(goal)}`, () => this.away(goal));
+      return goal;
+    });
+  }
+
+  extract(path: string, to: string): Promise<FsEntry> {
+    return this.change(to, async (folder) => {
+      const at = norm(path);
+      let goal = folder;
+      await this.staged(folder, async (fresh) => {
+        await mkdir(fresh);
+        await unpackInto(at, fresh);
+        const [first, ...others] = await readdir(fresh);
+        const one = first !== undefined && others.length === 0 ? first : undefined;
+        goal = await freeIn(folder, one ?? stemOf(nameOf(at)));
+        await rename(one === undefined ? fresh : join(fresh, one), goal);
+      });
+      this.undoable(`extract ${nameOf(at)}`, () => this.away(goal));
+      return goal;
+    });
+  }
+
   setTags(path: string, tags: readonly string[]): Promise<FsEntry> {
     return this.change(path, async (at) => {
       await lstat(at);
@@ -229,11 +258,7 @@ export class LocalFiles implements FsService {
       const thrown = await this.bin.find(at);
       const folder = folderOf(thrown.origin);
       await mkdir(folder, { recursive: true });
-      const names = new Set(await readdir(folder));
-      const goal = join(
-        folder,
-        freeName(nameOf(thrown.origin), (name) => names.has(name)),
-      );
+      const goal = await freeIn(folder, nameOf(thrown.origin));
       await this.back(thrown, goal);
       this.undoable('restore', async () => {
         await this.throwAway(goal);
@@ -350,15 +375,21 @@ export class LocalFiles implements FsService {
   }
 
   /** Lets `make` fill a hidden place beside `goal`, and gives it the name when it is whole. */
-  private async placed(goal: string, make: (fresh: string) => Promise<void>): Promise<void> {
-    this.count += 1;
-    const fresh = join(folderOf(goal), `.yuzu-${process.pid}-${this.count}.part`);
-    try {
+  private placed(goal: string, make: (fresh: string) => Promise<void>): Promise<void> {
+    return this.staged(folderOf(goal), async (fresh) => {
       await make(fresh);
       await rename(fresh, goal);
-    } catch (error) {
+    });
+  }
+
+  /** Gives `act` a hidden name in the folder, and clears away what is left there. */
+  private async staged(folder: string, act: (fresh: string) => Promise<void>): Promise<void> {
+    this.count += 1;
+    const fresh = join(folder, `.yuzu-${process.pid}-${this.count}.part`);
+    try {
+      await act(fresh);
+    } finally {
       await rm(fresh, { recursive: true, force: true });
-      throw error;
     }
   }
 
@@ -432,19 +463,21 @@ export class LocalFiles implements FsService {
     // On some disks `a` and `A` are one name, and only its letters change.
     if (!there || (moving && there.ino === own.ino && there.dev === own.dev)) return to;
     if (conflict === 'fail') throw new FsError('exists', to, 'This name is taken.');
-    if (conflict === 'keep-both') {
-      const names = new Set(await readdir(folder));
-      return join(
-        folder,
-        freeName(nameOf(to), (name) => names.has(name)),
-      );
-    }
+    if (conflict === 'keep-both') return freeIn(folder, nameOf(to));
     if (within(to, from))
       throw new FsError('invalid', to, 'A folder cannot be replaced by what is in it.');
     // Not for good: the person may have meant another one.
     await this.throwAway(to);
     return to;
   }
+}
+
+async function freeIn(folder: string, name: string): Promise<string> {
+  const names = new Set(await readdir(folder));
+  return join(
+    folder,
+    freeName(name, (one) => names.has(one)),
+  );
 }
 
 const mayWrite = (folder: string): Promise<boolean> =>

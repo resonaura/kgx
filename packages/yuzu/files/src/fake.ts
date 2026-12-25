@@ -6,21 +6,31 @@ import { FsError, type FsService } from '@kgx/yuzu-host';
 /** A disk that is not there: its files are in a folder of the disk of the page. */
 export interface FakeVolume extends Omit<Volume, 'path'> {
   readonly folder: string;
+  /** Closed at first, and opens with this. */
+  readonly password?: string;
 }
 
 /** Disks and servers for a page. Whoever connects to an address gets an empty shared folder. */
 export function createFakeVolumes(fs: FsService, first: readonly FakeVolume[]): VolumesPort {
   const folders = new Map(first.map(({ id, folder }) => [id, folder]));
+  const passwords = new Map(first.map(({ id, password }) => [id, password]));
   const { state, subscribe, set } = createValue<readonly Volume[]>(
-    first.map(({ folder, ...volume }) => ({ ...volume, path: folder })),
+    first.map(({ folder, password, ...volume }) =>
+      password === undefined ? { ...volume, path: folder } : { ...volume, locked: true },
+    ),
   );
   return {
     state,
     subscribe,
-    mount: async (id) => {
+    mount: async (id, password) => {
       const path = folders.get(id);
       if (path === undefined) throw new Error('This disk is not there any more.');
-      set((all) => all.map((volume) => (volume.id === id ? { ...volume, path } : volume)));
+      const wanted = passwords.get(id);
+      if (wanted !== undefined && password !== wanted)
+        throw new Error('This is not the password of the disk.');
+      set((all) =>
+        all.map((volume) => (volume.id === id ? { ...volume, path, locked: false } : volume)),
+      );
       return path;
     },
     eject: async (id) =>
@@ -30,7 +40,7 @@ export function createFakeVolumes(fs: FsService, first: readonly FakeVolume[]): 
             ? [volume]
             : volume.kind === 'network'
               ? []
-              : [{ ...volume, path: undefined }],
+              : [{ ...volume, path: undefined, locked: passwords.get(id) !== undefined }],
         ),
       ),
     connect: async (address) => {
