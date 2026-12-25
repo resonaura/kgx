@@ -25930,6 +25930,11 @@
           "optional": true
         },
         {
+          "name": "onDragOut",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
           "name": "onFileKeyDown",
           "reason": "a function that returns a value",
           "optional": true
@@ -28139,6 +28144,11 @@
           "optional": true
         },
         {
+          "name": "onDragOut",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
           "name": "preview",
           "reason": "a function that returns a value",
           "optional": true
@@ -29138,6 +29148,11 @@
         {
           "name": "groundRef",
           "reason": "a React Ref",
+          "optional": true
+        },
+        {
+          "name": "onDragOut",
+          "reason": "a function that returns a value",
           "optional": true
         },
         {

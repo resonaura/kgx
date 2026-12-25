@@ -916,13 +916,17 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   DOM and in WASM. Limits: removal of a real bundle by eye on Linux is not tried.
 - [+] K11.9 Search: index, ranking by habit, instant answers, actions and preview
   (`packages/yuzu/search`, `apps/yuzuos/src/services/search.ts`, `docs/architecture/search.md`). Not there:
-  a picture of the screen as a command, dragging a hit out of the list. Not tried on real Linux.
+  dragging a hit out of the list. A picture of the screen is a command only in the page of the engine:
+  on Linux the engine cannot read its picture back yet (`render_to_image`). `bin/yuzuos` starts the shell
+  again after `Restart Shell`. Not tried on real Linux.
 - [+] K11.10 Search: creating things, providers of bundles (`search` in `Yuzu.toml`), rates and an assistant
   that are off until they are set up. The assistant is tested with a server of the tests, not a model.
 - [~] K11.11 TextEdit, and the ways between all programs.
   There: `yuzu:` links, the dialogs for files, dark and accent for other programs by the portal
   (`org.freedesktop.impl.portal.Settings`), the screen of the session for services of the bus, recent
-  files in the `recently-used.xbel` of the desktop, and folders that open under a drag.
+  files in the `recently-used.xbel` of the desktop, folders that open under a drag, and files let go on
+  the icon of a program in the dock. The last works where Files and the shell are one page: the compositor
+  does not tell the shell yet what is dragged between processes.
   Checks: `apps/yuzuos/test/portal.test.ts`, `platform/desktop/test/portal.test.ts`, parity of `FileChooser`.
 - [+] K11.12 Terminal: `@kgx/console` (the state is `@xterm/headless`, drawn with elements of KGX, so it is
   the same in the DOM, the engine and WASM) and the program in `desktop/src/programs/terminal` with

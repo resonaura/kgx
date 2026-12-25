@@ -70,13 +70,23 @@ export interface FileManagerProps extends Pick<
   readonly returnKey?: 'open' | 'rename';
   readonly onError?: (error: unknown) => void;
   readonly onOperation?: (operation: FileOperation, result: FileEntry | null) => void;
+  /** As `onDragOut` of a view, with the entries themselves. */
+  readonly onDragOut?: (
+    entries: readonly FileEntry[],
+    ...rest: Tail<Parameters<NonNullable<FileBrowserProps['onDragOut']>>>
+  ) => boolean;
 }
+
+type Tail<List extends readonly unknown[]> = List extends readonly [unknown, ...infer Rest]
+  ? Rest
+  : never;
 
 /** Commands always address stable ids. The host owns permissions, file content and external launches. */
 export function FileManager({
   fileSystem: source,
   onOperation,
   onError,
+  onDragOut,
   handle,
   confirmEmpty = true,
   returnKey = 'open',
@@ -346,6 +356,15 @@ export function FileManager({
           if (name !== null && name !== item.name) perform([{ type: 'rename', id: item.id, name }]);
         }}
         onDropItems={can('move') ? drop : undefined}
+        onDragOut={
+          onDragOut &&
+          ((ids, at, dropped) =>
+            onDragOut(
+              ids.flatMap((id) => entryOf(id) ?? []),
+              at,
+              dropped,
+            ))
+        }
         onDragChange={(active) => {
           if (active) carried.current = index;
         }}

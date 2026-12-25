@@ -6,7 +6,7 @@ their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
 - Components: 871; usable from other languages: 845.
-- Props, events and slots: 6404 cross; 284 are TypeScript-only.
+- Props, events and slots: 6404 cross; 287 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
 - Named types: 310.
 
@@ -177,6 +177,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | FileBrowser | `menu` | a function that returns a value |
 | FileBrowser | `banner` | a function that returns a value |
 | FileBrowser | `groundRef` | a React RefObject |
+| FileBrowser | `onDragOut` | a function that returns a value |
 | FileBrowser | `onFileKeyDown` | a function that returns a value |
 | FileBrowser | `preview` | a function that returns a value |
 | FileChooser | `fileSystem` | tagOf: a method |
@@ -186,6 +187,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | FileInput | `onFileChange` | the argument file is the platform type File |
 | FileManager | `fileSystem` | tagOf: a method |
 | FileManager | `handle` | a React Ref |
+| FileManager | `onDragOut` | a function that returns a value |
 | FileManager | `preview` | a function that returns a value |
 | FileManager | `windowControls` | zoomMenu: a function that returns a value |
 | FileManager | `menu` | a function that returns a value |
@@ -194,6 +196,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | FileTree | `defaultExpandedKeys` | the platform type Iterable |
 | FileTree | `onExpandedChange` | the argument keys is the platform type Set |
 | FileView | `groundRef` | a React Ref |
+| FileView | `onDragOut` | a function that returns a value |
 | FileView | `dropAt` | a function that returns a value |
 | FileView | `onFileKeyDown` | a function that returns a value |
 | FileView | `menu` | a function that returns a value |

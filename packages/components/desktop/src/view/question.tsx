@@ -9,6 +9,7 @@ const QUESTIONS = {
   restart: ['Restart the computer?', 'Programs that run will quit.', 'Restart'],
   'shut-down': ['Shut down the computer?', 'Programs that run will quit.', 'Shut Down'],
   'log-out': ['Log out?', 'Programs that run will quit.', 'Log Out'],
+  'restart-shell': ['Restart the shell?', 'Programs that run will quit.', 'Restart'],
 } as const;
 
 /** Asks before the session ends, and tells what this is. */
@@ -17,7 +18,7 @@ export function Question() {
   const { asking } = useShellState();
   const close = (): void => shell.set({ asking: null });
   const question =
-    asking === 'restart' || asking === 'shut-down' || asking === 'log-out' ? asking : null;
+    asking !== null && asking in QUESTIONS ? (asking as keyof typeof QUESTIONS) : null;
   const [title, description, action] = question ? QUESTIONS[question] : [undefined, undefined, ''];
   return (
     <AlertDialog

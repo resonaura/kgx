@@ -9,7 +9,7 @@ import { createValue, type Value } from '../core/value.js';
 import { CalendarApp, CalendarSession } from '../programs/calendar/index.js';
 import { FilesSession } from '../programs/explorer/index.js';
 import type { Secret } from '../programs/host.js';
-import { FilesApp } from '../programs/files.js';
+import { FilesApp, type DragOut } from '../programs/files.js';
 import type { ProgramWindow } from '../programs/host.js';
 import { TerminalApp, TerminalSession, TerminalWindow } from '../programs/terminal/index.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
@@ -45,10 +45,35 @@ function Files({
   ...props
 }: Props & { readonly files: ProgramFiles; readonly terminal: TerminalSession }) {
   const { apps } = props.system.ports;
+  const { tiles } = useShell();
+  const { takers, openWith, ...rest } = files;
+  /** Who takes what is in the hand. It is asked once for each drag. */
+  const able = React.useRef<{ readonly key: string; apps: readonly string[] }>(undefined);
+  const onDragOut: DragOut = (paths, at, dropped) => {
+    if (!openWith || !takers) return false;
+    if (at === null) {
+      able.current = undefined;
+      tiles.over(null, () => false);
+      return false;
+    }
+    const key = paths.join('\n');
+    if (able.current?.key !== key) {
+      const asked = { key, apps: [] as readonly string[] };
+      able.current = asked;
+      void takers(paths).then(
+        (found) => (asked.apps = found),
+        () => undefined,
+      );
+    }
+    const app = tiles.over(at, (one) => able.current?.apps.includes(one) === true);
+    if (app !== null && dropped) openWith(app, paths);
+    return app !== null;
+  };
   return (
     <FilesApp
       window={useProgramWindow(props)}
-      {...files}
+      {...rest}
+      onDragOut={onDragOut}
       onTerminal={(folder) => {
         terminal.folder = folder;
         apps.launch('terminal');
@@ -120,6 +145,9 @@ export interface ProgramFiles {
   /** What its windows share, its settings among it. */
   readonly session?: FilesSession;
   readonly onCopy?: (text: string) => void;
+  /** The programs that take all of these files, for their icons in the dock. */
+  readonly takers?: (paths: readonly string[]) => Promise<readonly string[]>;
+  readonly openWith?: (app: string, paths: readonly string[]) => void;
 }
 
 /** The mock programs. What the person does in a window stays with the system it belongs to. */

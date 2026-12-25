@@ -157,7 +157,14 @@ export interface NotificationsPort extends Port<readonly ShellNotification[]> {
   readonly act: (id: string, action: string) => void;
 }
 
-export type SessionEnd = 'lock' | 'sleep' | 'restart' | 'shut-down' | 'log-out';
+export type SessionEnd =
+  | 'lock'
+  | 'sleep'
+  | 'restart'
+  | 'shut-down'
+  | 'log-out'
+  /** The shell alone begins anew. Its programs go with it, for it is their display. */
+  | 'restart-shell';
 
 export interface SessionPort {
   /** What this computer can do. */

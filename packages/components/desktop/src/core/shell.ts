@@ -24,6 +24,7 @@ import { WindowBridge } from './bridge.js';
 import { calmState } from './calm.js';
 import { keyMap, type KeyMap } from './keys.js';
 import type { DesktopPorts, SessionEnd } from './ports.js';
+import { DropTiles } from './tiles.js';
 import { readWishes, WISHES, type Wishes } from './wishes.js';
 
 export type View = 'desk' | 'overview' | 'app-windows' | 'launchpad';
@@ -59,6 +60,8 @@ const EDGE_MS = 900;
  * What draws it only shows the state and says what the person did.
  */
 export class DesktopShell {
+  /** Where files that are in the hand may go. */
+  readonly tiles = new DropTiles();
   private current: ShellState;
   private resting: ShellState;
   private keys: KeyMap;

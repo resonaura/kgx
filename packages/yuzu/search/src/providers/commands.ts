@@ -20,12 +20,22 @@ const ENDS: Readonly<
   restart: ['Restart', 'refresh', 'перезагрузить', 'перезавантажити', 'reboot'],
   'shut-down': ['Shut Down', 'stop', 'выключить', 'вимкнути', 'power off'],
   'log-out': ['Log Out', 'user', 'выйти', 'вийти'],
+  'restart-shell': [
+    'Restart Shell',
+    'refresh',
+    'reload shell',
+    'перезапустить оболочку',
+    'перезапустити оболонку',
+  ],
 };
 const LEVEL =
   /^(volume|sound|громкость|гучність|brightness|яркость|яскравість)\s+(\d{1,3})\s*%?$/iu;
 
 /** What the shell can do by its name. */
-export const commands = (shell: DesktopShell, { emptyTrash }: SearchHost): SearchProvider => ({
+export const commands = (
+  shell: DesktopShell,
+  { emptyTrash, screenshot }: SearchHost,
+): SearchProvider => ({
   id: 'command',
   group: 'Commands',
   priority: 50,
@@ -114,6 +124,15 @@ export const commands = (shell: DesktopShell, { emptyTrash }: SearchHost): Searc
             command('trash', 'Empty Trash', { name: 'trash' }, emptyTrash, [
               'очистить корзину',
               'очистити кошик',
+            ]),
+          ]
+        : []),
+      ...(screenshot
+        ? [
+            command('screenshot', 'Take Screenshot', { name: 'image' }, screenshot, [
+              'screenshot',
+              'снимок экрана',
+              'знімок екрана',
             ]),
           ]
         : []),

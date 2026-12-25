@@ -50,7 +50,7 @@ import { openLookPortal } from './services/portal.js';
 import { openBattery } from './services/power.js';
 import { openSearch } from './services/search.js';
 import { openSecret } from './services/secret.js';
-import { openDisplay, openSession } from './services/session.js';
+import { openDisplay, openSession, withRestart } from './services/session.js';
 import { followSettings, isChange } from './services/settings.js';
 import { openSound } from './services/sound.js';
 import { openStore } from './services/store.js';
@@ -62,6 +62,8 @@ export interface SystemOptions {
   /** Where the bundles of the system are, when not where the build puts them. */
   readonly bundles?: string;
   readonly leave: () => void;
+  /** Left out where nothing would start the shell again. */
+  readonly restart?: (() => void) | undefined;
   /** Inside of another desktop, whose services stay with it. */
   readonly nested?: boolean;
   /** Puts a text into the clipboard. */
@@ -354,10 +356,13 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         dismiss: nothing,
         act: nothing,
       },
-      session: ending ?? {
-        can: ['log-out'],
-        end: (how) => (how === 'log-out' ? leave() : undefined),
-      },
+      session: withRestart(
+        ending ?? {
+          can: ['log-out'],
+          end: (how) => (how === 'log-out' ? leave() : undefined),
+        },
+        options.restart,
+      ),
       store: openStore(stateFile(env), report),
     },
   };

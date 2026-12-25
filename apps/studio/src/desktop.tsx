@@ -156,6 +156,23 @@ const FILES: ProgramFiles = {
   volumes,
   session,
   onCopy: (text) => page.copy(text),
+  takers: async (paths) => {
+    const each = await Promise.all(
+      paths.map(async (path) => {
+        // A folder opens in Files already; the terminal begins in it.
+        if ((await fs.stat(path))?.kind === 'folder') return ['terminal'];
+        const able = await associations.appsFor(await associations.typeOf(path));
+        return able.map(({ id }) => id);
+      }),
+    );
+    return (each[0] ?? []).filter((id) => each.every((some) => some.includes(id)));
+  },
+  openWith: (app, paths) => {
+    if (app === 'terminal') {
+      terminal.folder = paths[0];
+      shell?.launch(app);
+    } else void opening.open(app, paths);
+  },
 };
 
 /** The shell of the page works on the same disk as Files. */
@@ -188,7 +205,22 @@ const secret = {
   },
 };
 
+/** What the engine draws is one canvas, so a picture of it is a picture of the screen. */
+async function screenshot(): Promise<void> {
+  const canvas = document.querySelector('canvas');
+  if (!canvas) throw new Error('There is nothing to take a picture of.');
+  // The search has to be gone from the screen, and the picture is only there within a frame.
+  await new Promise((done) => setTimeout(done, 400));
+  const blob = await new Promise<Blob | null>((done) =>
+    requestAnimationFrame(() => canvas.toBlob(done)),
+  );
+  if (!blob) throw new Error('The browser gives no picture of the screen.');
+  const name = `Screenshot ${new Date().toISOString().slice(0, 19).replaceAll(':', '.')}.png`;
+  await fs.write(`${fs.places.pictures}/${name}`, new Uint8Array(await blob.arrayBuffer()));
+}
+
 const search = pageSearch({
+  ...(renderer === 'wasm' ? { screenshot } : {}),
   fs,
   files: session,
   copy: page.copy,
@@ -225,6 +257,9 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         terminal={terminal}
         search={search}
         secret={secret}
+        onEnd={(how) => {
+          if (how === 'restart' || how === 'restart-shell') location.reload();
+        }}
         onReady={(made, _system, texts) => {
           shell = made;
           notes = texts;

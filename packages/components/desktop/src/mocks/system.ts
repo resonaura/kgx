@@ -294,7 +294,10 @@ export function createMockSystem({
         dismiss,
         act: dismiss,
       },
-      session: { can: ['sleep', 'restart', 'shut-down', 'lock', 'log-out'], end: onEnd },
+      session: {
+        can: ['sleep', 'restart', 'shut-down', 'lock', 'log-out', 'restart-shell'],
+        end: onEnd,
+      },
       store,
       ...(search ? { search } : {}),
     },

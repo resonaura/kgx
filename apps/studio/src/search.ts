@@ -26,14 +26,17 @@ export interface PageSearch {
   readonly timers: StorePort;
   readonly rates: StorePort;
   readonly secret: Secret;
+  /** Left out where the page is not drawn on one canvas. */
+  readonly screenshot?: () => Promise<void>;
 }
 
 /** Everything of the page: its notes, its events and the disk that is kept in the browser. */
 export const pageSearch =
-  ({ fs, files, copy, openLink, openFile, habits, timers, rates, secret }: PageSearch) =>
+  ({ fs, files, copy, openLink, openFile, habits, timers, rates, secret, ...own }: PageSearch) =>
   (shell: DesktopShell, { notes, calendar, system }: MockParts): SearchPort => {
     const ratesOf = openRates({ store: rates });
     const host: SearchHost = {
+      ...own,
       copy,
       openLink,
       open: (app, what) => shell.openWith(app, what),

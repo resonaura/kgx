@@ -22,7 +22,7 @@ import {
   openNotes,
 } from '../programs/notes/index.js';
 import { terminalMenus, TerminalSession } from '../programs/terminal/index.js';
-import type { StorePort } from '../core/ports.js';
+import type { SessionEnd, StorePort } from '../core/ports.js';
 import {
   calendarMenus,
   CalendarSession,
@@ -65,6 +65,8 @@ export interface MockDesktopProps {
   readonly search?: (shell: DesktopShell, parts: MockParts) => SearchPort;
   /** Where the settings keep the key of the assistant. */
   readonly secret?: Secret;
+  /** The person ends the session, which here does nothing by itself. */
+  readonly onEnd?: (how: SessionEnd) => void;
   readonly onReady?: (shell: DesktopShell, system: MockSystem, notes: NotesSession) => void;
 }
 
@@ -92,6 +94,7 @@ export function MockDesktop({
   keyboard,
   search,
   secret,
+  onEnd,
   onReady,
 }: MockDesktopProps): React.ReactElement {
   const [session] = React.useState(
@@ -141,6 +144,7 @@ export function MockDesktop({
           }
         : {}),
       ...(store ? { store } : {}),
+      ...(onEnd ? { onEnd } : {}),
     });
     return made;
   });

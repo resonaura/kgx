@@ -102,6 +102,9 @@ export function Field({
   React.useEffect(() => () => clearTimeout(spring.current?.timer), []);
   const set = (next: Act | null): void => {
     rest(next?.type === 'drag' ? next.over : null);
+    const { current } = now;
+    if (current?.type === 'drag' && next === null)
+      latest.current.view.onDragOut?.(current.ids, null, false);
     const [was, is] = [now.current?.type === 'drag', next?.type === 'drag'];
     now.current = next;
     show(next?.type === 'press' ? null : next);
@@ -130,7 +133,7 @@ export function Field({
         set({ type: 'band', from, to: at, kept: more ? [...view.selected] : [] });
         return;
       }
-      if (!view.onDropItems) return set(null);
+      if (!view.onDropItems && !view.onDragOut) return set(null);
       const ids = view.selected.includes(item.id) ? view.selected : [item.id];
       if (ids.length === 1) view.onSelectedChange(ids, item.id);
       const client = { x: event.clientX, y: event.clientY };
@@ -146,8 +149,10 @@ export function Field({
       set({ ...state, to: at });
       return;
     }
-    const under = places.find((place) => holds(place, at))?.item;
     const client = { x: event.clientX, y: event.clientY };
+    if (view.onDragOut?.(state.ids, client, false))
+      return set({ ...state, at: client, over: null });
+    const under = places.find((place) => holds(place, at))?.item;
     const inside = under?.children && !state.ids.includes(under.id) ? under.id : null;
     const within =
       at.x >= 0 &&
@@ -164,6 +169,8 @@ export function Field({
   const up = (event: HostSurfacePointerEvent): void => {
     const { view } = latest.current;
     const state = now.current;
+    const client = { x: event.clientX, y: event.clientY };
+    const taken = state?.type === 'drag' && view.onDragOut?.(state.ids, client, true) === true;
     set(null);
     if (!state) return;
     if (state.type === 'press') {
@@ -177,7 +184,7 @@ export function Field({
       view.dragged.current = false;
     });
     if (state.type !== 'drag') return;
-    if (state.over !== null) view.onDropItems?.(state.ids, state.over, copies(event));
+    if (state.over !== null && !taken) view.onDropItems?.(state.ids, state.over, copies(event));
     else view.onSpring?.(null);
   };
 

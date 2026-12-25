@@ -187,6 +187,38 @@ it('takes what is chosen to a folder by hand, and copies with the key for it', a
   expect(await names(fs)).toContain('b.txt');
 });
 
+it('lets something beside it take what is dragged, and then moves nothing', async () => {
+  const fs = disk();
+  const seen = vi.fn();
+  await mount(fs, {
+    onDragOut: (entries, at, dropped) => {
+      seen(entries.map(({ name }) => name).join(), at?.x ?? null, dropped);
+      return at !== null && at.x > 700;
+    },
+  });
+  await act(async () => {
+    entry('b.txt').dispatchEvent(pointer('pointerdown', 568, 40));
+    entry('b.txt').dispatchEvent(pointer('pointermove', 500, 40));
+    entry('b.txt').dispatchEvent(pointer('pointermove', 306, 40));
+  });
+  expect(document.querySelector('[data-kgx-kind="file-target"]')).not.toBeNull();
+  await act(async () => {
+    entry('b.txt').dispatchEvent(pointer('pointermove', 790, 40));
+  });
+  expect(document.querySelector('[data-kgx-kind="file-target"]')).toBeNull();
+  await act(async () => {
+    entry('b.txt').dispatchEvent(pointer('pointerup', 790, 40));
+  });
+  expect(seen.mock.calls).toEqual([
+    ['b.txt', 306, false],
+    ['b.txt', 790, false],
+    ['b.txt', 790, true],
+    ['b.txt', null, false],
+  ]);
+  expect(await names(fs, 'work')).toEqual([]);
+  expect(await names(fs)).toContain('b.txt');
+});
+
 describe('a folder that something is held over', () => {
   // Folders come first: `Docs`, `Trash`, `Work`, and then the files from the fourth column on.
   const at = (column: number) => 4 + 131 * column + 40;

@@ -94,6 +94,15 @@ export interface FileViewProps {
   readonly onSpring?: (id: string | null) => void;
   /** The folder that has opened under a drag: what is let go beside its entries goes into it. */
   readonly sprung?: string | null;
+  /**
+   * What is dragged is at this point of the page, or `null` when the drag has ended elsewhere. True
+   * where something beside the files takes it, and with `dropped` has taken it.
+   */
+  readonly onDragOut?: (
+    ids: readonly string[],
+    at: { readonly x: number; readonly y: number } | null,
+    dropped: boolean,
+  ) => boolean;
   /** A place outside of the view under this point of the window. */
   readonly dropAt?: (x: number, y: number) => string | null;
   readonly foldersFirst?: boolean;

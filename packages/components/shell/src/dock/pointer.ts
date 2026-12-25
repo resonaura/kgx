@@ -139,6 +139,7 @@ export function useDockPointer(options: DockPointerOptions) {
 
   return {
     hovered,
+    under,
     order: drag.order,
     carried: drag.carried,
     /** True for the press that ends a drag. */

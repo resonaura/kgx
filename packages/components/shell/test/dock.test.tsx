@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dock, type DockItem } from '../src/index.js';
 import { screen, type Screen } from './fixtures/screen.js';
@@ -115,6 +116,34 @@ describe('Dock', () => {
     expect(widths()).not.toContain('72px');
     shown.pointer(mail, 'pointermove', middle(1), 40);
     expect(widths()).toContain('72px');
+  });
+
+  it('tells the tile under a hand with files, and marks the one that takes them', () => {
+    let find: (at: { x: number; y: number } | null) => string | null = () => null;
+    const away = vi.fn();
+    const tileAt = (made: typeof find) => {
+      find = made;
+      return away;
+    };
+    const dock = (target: string | null) => (
+      <Dock items={ITEMS} onActivate={vi.fn()} tileAt={tileAt} target={target} />
+    );
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(100, 500, 300, 72),
+    );
+    shown = screen(dock(null));
+    // The first question makes it measure where it is.
+    act(() => void find({ x: 0, y: 0 }));
+    expect(find({ x: 100 + middle(1), y: 530 })).toBe('mail');
+    expect(find({ x: 100 + middle(4) - 17, y: 530 })).toBeNull();
+    expect(find({ x: 100 + middle(1), y: 400 })).toBeNull();
+    shown.render(dock('mail'));
+    expect(shown.all('[data-kgx-kind="dock-label"]').map((el) => el.textContent)).toEqual(['Mail']);
+    act(() => void find(null));
+    shown.close();
+    shown = undefined;
+    expect(away).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
   });
 
   it('names the tile under the pointer and opens its menu', () => {

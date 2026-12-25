@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+# Runs the shell, and runs it again when it asks for that: `yuzuos [--nested]`.
+here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
+export YUZU_RESTARTS=1
+# A signal is for the shell, which closes its programs; this waits for it.
+trap 'kill -TERM "$shell" 2>/dev/null' TERM INT HUP
+while :; do
+  ${YUZU_SHELL:-bun "$here/src/main.tsx"} "$@" &
+  shell=$!
+  wait "$shell"
+  status=$?
+  # A signal ends the first wait before the shell has ended.
+  if kill -0 "$shell" 2>/dev/null; then
+    wait "$shell"
+    status=$?
+  fi
+  [ "$status" -eq 75 ] || exit "$status"
+done

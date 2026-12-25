@@ -37,6 +37,7 @@ export function ScreenDock({
     const window = desktop.windows[id];
     return window?.minimized ? [window] : [];
   });
+  const target = usePort(shell.tiles);
   const launchpad = ports.apps.icon(LAUNCHPAD, iconLook(wishes));
 
   const items: readonly DockItem[] = [
@@ -151,6 +152,8 @@ export function ScreenDock({
           } else shell.open(id);
         }}
         menu={menu}
+        target={target}
+        tileAt={shell.tiles.add}
         onReorder={(ids) => {
           // A program that is moved stays in the dock, as one that was put there.
           const before = [...kept, ...others];

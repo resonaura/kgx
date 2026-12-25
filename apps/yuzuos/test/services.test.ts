@@ -12,7 +12,7 @@ import { Service } from '../src/services/bus.js';
 import { openWifi } from '../src/services/network.js';
 import { openNotices, plainBody } from '../src/services/notices.js';
 import { batteryOf, openBattery } from '../src/services/power.js';
-import { openDisplay, openSession } from '../src/services/session.js';
+import { openDisplay, openSession, withRestart } from '../src/services/session.js';
 import { openSound, soundOf } from '../src/services/sound.js';
 
 /** The unique name of the services. A real bus sends signals under it, never the known name. */
@@ -310,6 +310,18 @@ describe('the end of a session and the light of the screen', () => {
     expect(asked('PowerOff')).toHaveLength(0);
     session.end('log-out');
     expect(leave).toHaveBeenCalledOnce();
+  });
+
+  it('offers to begin the shell anew only where something starts it again', () => {
+    const [end, restart] = [vi.fn(), vi.fn()];
+    const plain = { can: ['log-out'], end } as const;
+    expect(withRestart(plain, undefined).can).toEqual(['log-out']);
+    const session = withRestart(plain, restart);
+    expect(session.can).toEqual(['log-out', 'restart-shell']);
+    session.end('restart-shell');
+    session.end('log-out');
+    expect(restart).toHaveBeenCalledOnce();
+    expect(end.mock.calls).toEqual([['log-out']]);
   });
 
   it('changes the backlight but never to black', async () => {

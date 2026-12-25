@@ -140,6 +140,13 @@ function titleOf(
   return place?.label ?? tagOf?.(location) ?? (location.split('/').at(-1) || location);
 }
 
+/** Files are at this point of the page; true where something takes them, as in `FileManager`. */
+export type DragOut = (
+  paths: readonly string[],
+  at: { readonly x: number; readonly y: number } | null,
+  dropped: boolean,
+) => boolean;
+
 /** The file manager of the kit as a program: its own title bar has the buttons of the window. */
 export function FilesApp({
   window,
@@ -151,6 +158,7 @@ export function FilesApp({
   session: shared,
   onTerminal,
   onCopy,
+  onDragOut,
 }: {
   readonly window: ProgramWindow;
   readonly disk: FileSystemAdapter;
@@ -166,6 +174,8 @@ export function FilesApp({
   readonly onTerminal?: (folder: string) => void;
   /** Puts a text on the clipboard. Left out where there is none. */
   readonly onCopy?: (text: string) => void;
+  /** Tells where files are dragged to, as `FileManager` does. */
+  readonly onDragOut?: DragOut;
 }): React.ReactElement {
   useBackdrop(window, SIDEBAR);
   const [own] = React.useState(() => shared ?? new FilesSession());
@@ -394,6 +404,15 @@ export function FilesApp({
             locations={sections}
             location={one.location}
             onLocationChange={navigate}
+            onDragOut={
+              onDragOut &&
+              ((entries, at, dropped) =>
+                onDragOut(
+                  entries.flatMap((entry) => pathOf(disk, entry) ?? []),
+                  at,
+                  dropped,
+                ))
+            }
             mode={wishes.mode}
             onModeChange={(mode) => session.change({ mode })}
             {...(wishes.sort ? { sort: wishes.sort } : {})}

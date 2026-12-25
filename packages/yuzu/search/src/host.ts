@@ -48,6 +48,8 @@ export interface SearchHost {
     readonly preview?: (file: FoundFile, signal: AbortSignal) => Promise<Partial<SearchPreview>>;
   };
   readonly emptyTrash?: () => Promise<void>;
+  /** Puts a picture of the screen among the pictures of the person. */
+  readonly screenshot?: () => Promise<void>;
   /** Where the files of a program are, for `Show in Files`. */
   readonly pathOf?: (app: string) => string | undefined;
   readonly timers?: Timers;
