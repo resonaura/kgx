@@ -2,12 +2,20 @@
 
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
-import { createPageStore, MockDesktop, type SettingsPage } from '@kgx/desktop/mocks';
-import type { ScreenLayout } from '@kgx/desktop';
+import {
+  createMockFiles,
+  createPageStore,
+  MockDesktop,
+  type ProgramFiles,
+  type SettingsPage,
+} from '@kgx/desktop/mocks';
+import type { DesktopShell, ScreenLayout } from '@kgx/desktop';
 import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider, Picker, Section } from '@kgx/ui';
+import { APPLICATIONS, openFiles, placesOf } from './files.js';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
+import { openSystem } from './system.js';
 import { startWasm } from './wasm.js';
 
 /** `?screens=2` puts two screens side by side, `?dark` begins in the dark where no settings are saved. */
@@ -81,6 +89,14 @@ function layout(): readonly ScreenLayout[] {
 const STORE = createPageStore('kgx.desktop.shell.v1');
 const NOTES = createPageStore('kgx.desktop.notes.v1');
 
+let shell: DesktopShell | undefined;
+const { fs } = openSystem([], (app) => shell?.open(app)).host('files');
+const FILES: ProgramFiles = {
+  disk: openFiles(fs, createMockFiles()),
+  places: placesOf(fs),
+  first: APPLICATIONS,
+};
+
 /** The shell on a whole page, as on a computer of its own. */
 function Page({ host }: { readonly host?: UiContentHost }) {
   const [screens, setScreens] = React.useState(layout);
@@ -97,6 +113,10 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         pages={PAGES}
         store={STORE}
         notes={NOTES}
+        files={FILES}
+        onReady={(made) => {
+          shell = made;
+        }}
         {...(host ? { keyboard: document.body } : {})}
       />
     </KgxUiProvider>

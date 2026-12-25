@@ -8,6 +8,7 @@ export {
   type MockSystem,
 } from './system.js';
 export { createPageHost, createPageStore } from './page.js';
-export { createPrograms } from './programs.js';
+export { createMockFiles } from './disk.js';
+export { createPrograms, type ProgramFiles } from './programs.js';
 export type { SettingsPage } from '../programs/settings.js';
 export { bindKeyboard, PAGE_KEYS } from './keyboard.js';

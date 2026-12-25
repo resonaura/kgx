@@ -2,7 +2,7 @@
 
 # ADR 0011 — Applications of YuzuOS: bundles, a host contract, a registry and local databases
 
-Status: **proposed** (Phase 11). Nothing of it is built until the owner agrees.
+Status: **accepted** by the owner on 2026-12-24 (Phase 11). K11.1 is built.
 
 ## Context
 
@@ -38,8 +38,10 @@ A new group `packages/yuzu`, a layer between `hosts` and `apps`:
 The programs move to `packages/programs/<name>`, and a build makes `Name.app` of each. `apps/yuzuos` keeps
 the shell and gets the runner `yuzu-host`. `@kgx/desktop` keeps the shell alone.
 
-`YuzuHost` **extends** `AppHost` and does not repeat it: `fs`, `db`, `settings`, `menubar`, `ipc`,
-`registry` and `associations` are new, and a service still says why it does not work.
+`YuzuHost` **extends** `AppHost` and does not repeat it: `fs`, `settings`, `dock`, `ipc`, `registry` and
+`associations` are new, and a service still says why it does not work. Menus stay with the
+`applicationMenu` that `AppHost` has already. `db` comes in K11.4 together with its first adapter, since a
+port that nobody implements proves nothing.
 
 ### 2. Bundles: the manifest is in `Contents/Resources`
 

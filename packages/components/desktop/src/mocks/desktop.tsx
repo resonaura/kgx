@@ -11,7 +11,7 @@ import { bindKeyboard, PAGE_KEYS } from './keyboard.js';
 import { firstNotes, NotesSession, notesMenus, openNotes } from '../programs/notes/index.js';
 import type { StorePort } from '../core/ports.js';
 import { createPageHost } from './page.js';
-import { createPrograms } from './programs.js';
+import { createPrograms, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
 
 export interface MockDesktopProps {
@@ -24,6 +24,8 @@ export interface MockDesktopProps {
   readonly store?: StorePort;
   /** Keeps the notes; they are gone with the page where it is left out. */
   readonly notes?: StorePort;
+  /** What the file manager shows; a disk in memory where it is left out. */
+  readonly files?: ProgramFiles;
   /** Where keys come from when the shell is not made of elements of the page. */
   readonly keyboard?: HTMLElement;
   readonly onReady?: (shell: DesktopShell, system: MockSystem) => void;
@@ -47,6 +49,7 @@ export function MockDesktop({
   pages,
   store,
   notes,
+  files,
   keyboard,
   onReady,
 }: MockDesktopProps): React.ReactElement {
@@ -55,7 +58,7 @@ export function MockDesktop({
   );
   const [system] = React.useState(() =>
     createMockSystem({
-      content: createPrograms(session, pages),
+      content: createPrograms(session, pages, files),
       menus: (app) => (app === 'notes' ? notesMenus(session) : undefined),
       startMs,
       ...(store ? { store } : {}),

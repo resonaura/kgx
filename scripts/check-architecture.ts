@@ -17,6 +17,8 @@ const LAYERS: Readonly<Record<string, number>> = {
   renderers: 5,
   components: 6,
   hosts: 7,
+  // What the programs of YuzuOS are made of.
+  yuzu: 7.5,
   // Engine bindings (crates/engine/packages/*) may only depend on layer 0 (`@kgx/log`).
   engine: 1,
   // Applications, examples and benchmarks may use anything; nothing may depend on them.

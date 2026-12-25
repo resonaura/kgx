@@ -8,7 +8,7 @@ KGX separates **capability** (what an engine can draw) from **policy** (what a t
 log · shaders (0) → ir · engine: native, react (1) → platform/* (1) · effects · styles · contracts ·
   compiler · host (2) → theme (3) → themes/* (4) → renderer-dom · renderer-mobile (5)
   → ui · charts · canvas (6) → renderer-native (6.5) → renderer-canvas (6.6) → terminal (6.7)
-  → hosts/* (7) → apps/* · examples/* · benchmarks/* (8)
+  → hosts/* (7) → yuzu/* (7.5) → apps/* · examples/* · benchmarks/* (8)
 ```
 
 `engine` is `crates/engine/packages/{native,react}`: the NAPI/WASM binding and its React
@@ -79,6 +79,8 @@ is no longer needed.
   (`BrowserWindow` satisfies it); diagnostics go through `configurePlatformLogger`.
 - **`@kgx/platform-desktop`** — desktop OS services for KazumiGX or Electron-main hosts:
   clipboard, dialogs, context menus, single-instance ownership, AppKit quit hooks, OS keyring.
+- **`@kgx/yuzu-host`** — what a program of YuzuOS gets from outside (ADR 0011): files, settings,
+  messages and other programs, over a virtual disk in memory or on a page, with one suite for all adapters.
 - **`@kgx/host-electron`** — Electron as a platform host around the DOM renderer: window
   chrome and materials, sender-checked IPC, navigation guard, native menus and file picker, crash
   recovery reports. Entries: main (`.`), `/preload`, process-neutral `/shared`.

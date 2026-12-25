@@ -119,6 +119,9 @@ importers:
 
   apps/studio:
     dependencies:
+      '@kgx/app':
+        specifier: workspace:*
+        version: link:../../packages/hosts/app
       '@kgx/canvas':
         specifier: workspace:*
         version: link:../../packages/components/canvas
@@ -185,6 +188,9 @@ importers:
       '@kgx/ui':
         specifier: workspace:*
         version: link:../../packages/components/ui
+      '@kgx/yuzu-host':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/host
       lucide-react:
         specifier: ^1.90.0
         version: 1.90.0(@types/react@19.3.3)(react@19.3.1)
@@ -1560,6 +1566,19 @@ importers:
       '@kgx/theme-base':
         specifier: workspace:*
         version: link:../base
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/yuzu/host:
+    dependencies:
+      '@kgx/app':
+        specifier: workspace:*
+        version: link:../../hosts/app
     devDependencies:
       '@types/node':
         specifier: ^26.6.5

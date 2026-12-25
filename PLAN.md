@@ -844,9 +844,12 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
 
 ## Phase 11 — Applications of YuzuOS (owner, 2026-12-24)
 
-The design is ADR 0011, which is proposed: no step begins before the owner agrees to it.
+The design is ADR 0011, which the owner accepted on 2026-12-24.
 
-- [ ] K11.1 `YuzuHost` with conformance tests, a memory and a page adapter, and the virtual disk.
+- [+] K11.1 `YuzuHost` with conformance tests, a memory and a page adapter, and the virtual disk.
+  `packages/yuzu/host`; Files of `desktop.html` runs on it (`apps/studio/src/{files,system}.ts`). The suite
+  passes in memory (vitest) and over IndexedDB (by hand, in Chrome). Two tabs at once are not merged:
+  the last one to write wins.
 - [ ] K11.2 Bundles and their build, the runner `yuzu-host`, IPC with the shell, a process per program.
 - [ ] K11.3 The registry of applications: four sources, watching, installing and removing.
 - [ ] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.

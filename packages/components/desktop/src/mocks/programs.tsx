@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { Rect } from '@kgx/spaces';
-import type { FileSystemAdapter } from '@kgx/ui';
+import type { FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
 import { settingsOf } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
 import { Calendar, firstEvents } from '../programs/calendar.js';
@@ -32,8 +32,8 @@ function useProgramWindow({ id, system: { compositor } }: Props): ProgramWindow 
   return { height, controls, backdrop };
 }
 
-function Files({ disk, ...props }: Props & { readonly disk: FileSystemAdapter }) {
-  return <FilesApp window={useProgramWindow(props)} disk={disk} />;
+function Files({ files, ...props }: Props & { readonly files: ProgramFiles }) {
+  return <FilesApp window={useProgramWindow(props)} {...files} />;
 }
 
 function Notes({ session, ...props }: Props & { readonly session: NotesSession }) {
@@ -55,18 +55,26 @@ function Settings({ more, ...props }: Props & { readonly more?: readonly Setting
   );
 }
 
+/** A disk for the file manager, with the places at its side. */
+export interface ProgramFiles {
+  readonly disk: FileSystemAdapter;
+  readonly places?: readonly FileSidebarSection[];
+  /** The place it opens at. */
+  readonly first?: string;
+}
+
 /** The mock programs. What the person does in a window stays with the system it belongs to. */
 export function createPrograms(
   notes: NotesSession,
   more?: readonly SettingsPage[],
+  files: ProgramFiles = { disk: createMockFiles() },
 ): (id: number, app: string, system: MockSystem) => React.ReactNode {
-  const disk = createMockFiles();
   const sums = new Map<number, Value<Sum>>();
   const events = createValue(firstEvents());
   return (id, app, system) => {
     switch (app) {
       case 'files':
-        return <Files id={id} disk={disk} system={system} />;
+        return <Files id={id} files={files} system={system} />;
       case 'notes':
         return <Notes id={id} system={system} session={notes} />;
       case 'photos':
