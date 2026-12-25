@@ -29,9 +29,8 @@ import { Places } from './view/sidebar.js';
 
 const SIDEBAR = 200;
 const LIST = 246;
-/** What the tools over a note need, and what they need with those for its text in the menu. */
-const TOOLS = 390;
-const FEW_TOOLS = 290;
+/** What the tools over a note need. In less, those for its text are in the menu. */
+const TOOLS = 450;
 
 const header = {
   display: 'flex',
@@ -180,7 +179,7 @@ export function NotesApp({
         {view.files ? 'Attachments' : placeName(library, view.place)}
       </Text>
       {counts && !view.files && (
-        <Text size={11} tone="muted" role="status">
+        <Text size={11} tone="muted" role="status" style={{ typography: { truncate: true } }}>
           {count === 1 ? '1 note' : `${count} notes`}
         </Text>
       )}
@@ -215,8 +214,7 @@ export function NotesApp({
     </>
   );
   const listed = !wide && !gallery && !(narrow && aside);
-  const list = window.width < LIST + FEW_TOOLS ? 190 : LIST;
-  const room = window.width - (sidebar ? SIDEBAR : 0) - (listed ? list : 0);
+  const room = window.width - (sidebar ? SIDEBAR : 0) - (listed ? LIST : 0);
 
   return (
     <Box
@@ -277,7 +275,7 @@ export function NotesApp({
           {listed && (
             <Box
               style={{
-                layout: { ...column.layout, width: px(list), flexShrink: 0 },
+                layout: { ...column.layout, width: px(LIST), flexShrink: 0 },
                 material: new SolidMaterial(colorToken('textPrimary', 0.035)),
                 border: {
                   width: 0,

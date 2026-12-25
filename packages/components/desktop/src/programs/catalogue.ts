@@ -40,7 +40,7 @@ export const PROGRAMS: readonly Program[] = [
     width: 1000,
     height: 640,
     ownTitle: 52,
-    limits: { minWidth: 640, minHeight: 360 },
+    limits: { minWidth: 580, minHeight: 360 },
   },
   {
     id: 'photos',
