@@ -69,7 +69,7 @@ export function Written({
   readonly color: ColorValue;
   readonly weight?: 400 | 500 | 600;
 }): React.ReactElement {
-  const parts = [...text.matchAll(/([\^_])\{(.*?)\}|[^\^_]+/gu)];
+  const parts = [...text.matchAll(/([\^_])\{(.*?)\}|[^^_]+/gu)];
   const typography = { color, whiteSpace: 'nowrap' as const, tabularNums: true };
   if (parts.length < 2) {
     return (

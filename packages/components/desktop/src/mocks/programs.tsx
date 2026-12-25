@@ -6,7 +6,7 @@ import { areaOf, reportRect, screenOf, type Rect } from '@kgx/spaces';
 import type { FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
 import type { VolumesPort } from '../core/ports.js';
 import { settingsOf } from '../core/settings.js';
-import { createValue, type Value } from '../core/value.js';
+import type { Value } from '../core/value.js';
 import { CalculatorApp, type CalculatorSession } from '../programs/calculator/index.js';
 import { CalendarApp, CalendarSession } from '../programs/calendar/index.js';
 import { FilesSession } from '../programs/explorer/index.js';

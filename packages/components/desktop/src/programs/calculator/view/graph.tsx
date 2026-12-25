@@ -1,16 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import {
-  colorToken,
-  corners,
-  insets,
-  pct,
-  px,
-  rgba,
-  SolidMaterial,
-  type ColorValue,
-} from '@kgx/ir';
+import { colorToken, corners, insets, px, rgba, SolidMaterial, type ColorValue } from '@kgx/ir';
 import { resolveColorToCss, type HostSurfacePointerEvent } from '@kgx/host';
 import { Box, Text, useKgxUi, VectorGraphic, WINDOW_HEADER_HEIGHT } from '@kgx/ui';
 import type { Curve } from '../formulas/lines.js';

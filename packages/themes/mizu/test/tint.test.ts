@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { describe, expect, it } from 'vitest';
-import { hueWay, rgba, srgbToLch, type ColorValue, type Srgb } from '@kgx/ir';
+import { hueWay, rgba, srgbToLch, type Srgb } from '@kgx/ir';
 import { resolveTheme } from '@kgx/theme';
 import {
   leanTo,
@@ -15,10 +15,6 @@ import {
 const PLUM = { light: [150, 112, 226], dark: [112, 66, 178] } as const;
 const colorsOf = (value: SystemAccent, tint?: typeof PLUM) =>
   resolveTheme(mizu, mizuAccentSelection(mizu, value, true, undefined, tint)).palette.colors;
-const lch = (color: ColorValue) => {
-  if (color.kind !== 'rgba') throw new Error('not a plain colour');
-  return srgbToLch([color.r, color.g, color.b]);
-};
 
 describe('a colour that leans to another', () => {
   it('turns a little, and stays exactly as saturated and as bright', () => {
