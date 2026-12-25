@@ -3,7 +3,6 @@
 //! Programs of X11 through XWayland. Like the other programs, it has to be installed; where it is
 //! not, these tests say so and do nothing.
 
-use std::fs::File;
 use std::io::{Read as _, Write as _};
 use std::os::fd::AsFd as _;
 use std::process::{Child, Command, Stdio};
@@ -20,9 +19,10 @@ use x11rb::protocol::xproto::{
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
+use crate::data::read_text;
 use crate::seat::{LEFT, click, key, point, press, release};
 use crate::shell::Shell;
-use crate::support::{Client, PATIENCE, Turn};
+use crate::support::{Client, PATIENCE, Turn, pipe};
 use crate::{NOTHING, RED, colour, desktop, desktop_of, place};
 
 const TEXT: &str = "text/plain;charset=utf-8";
@@ -469,18 +469,11 @@ fn the_clipboard_goes_between_x11_and_wayland() {
         let is_own = kinds.iter().any(|kind| kind == OWN);
         offer.filter(|_| is_text && !is_own)
     });
-    let (from, to) = rustix::pipe::pipe().expect("a pipe");
+    let (from, to) = pipe();
     offer.receive(TEXT.into(), to.as_fd());
     client.settle(&mut desktop);
     drop(to);
-    let reading = std::thread::spawn(move || {
-        let mut text = String::new();
-        File::from(from).read_to_string(&mut text).map(|_| text)
-    });
-    wait(&mut desktop, "the text in Wayland", |_| {
-        reading.is_finished().then_some(())
-    });
-    let text = reading.join().expect("it ends").expect("the text");
+    let text = read_text(&mut desktop, from);
     writer.kill().ok();
     writer.wait().ok();
     assert_eq!(text, "from X11");

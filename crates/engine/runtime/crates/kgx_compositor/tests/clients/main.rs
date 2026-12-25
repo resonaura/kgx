@@ -4,6 +4,7 @@
 
 #![cfg(target_os = "linux")]
 
+mod cpu;
 mod data;
 mod desktop;
 mod dmabufs;

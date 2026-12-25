@@ -1,10 +1,11 @@
-/// KGX debug frame overlay: mode cycling and a visual paint check.
+/// Options of a window that do not go through React: the debug frame overlay and the level of
+/// effects.
 
 import fs from "fs"
 import path from "path"
 import React from "react"
-import { beforeAll, describe, expect, it } from "vitest"
-import { render, resetRender } from "../reconciler/renderer.js"
+import { beforeAll, describe, expect, it, vi } from "vitest"
+import { render, resetRender, type RenderOptions } from "../reconciler/renderer.js"
 import { createTestRoot, hasNativeTestRenderer, TestRenderer } from "../testing.js"
 import { expectScreenshotsDiffer, SHOTS_DIR } from "./test-utils.js"
 
@@ -79,5 +80,24 @@ describeNative("debug frame overlay", () => {
     renderer.setDebugFrameOverlay("full")
     renderer.captureScreenshot(after)
     expectScreenshotsDiffer(before, after)
+  })
+})
+
+/** What the window is told for `options`. */
+function told(options: RenderOptions): unknown[][] {
+  resetRender()
+  const setRenderQuality = vi.fn()
+  const renderer = Object.assign(new TestRenderer(), { setRenderQuality })
+  render(<div />, { ...options, renderer })
+  return setRenderQuality.mock.calls
+}
+
+describeNative("render({ renderQuality })", () => {
+  it("tells the window the level the app asks for", () => {
+    expect(told({ renderQuality: "light" })).toEqual([["light"]])
+  })
+
+  it("leaves the window to find its level when the app asks for none", () => {
+    expect(told({})).toEqual([])
   })
 })

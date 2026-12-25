@@ -3,8 +3,6 @@
 //! Data that is dragged between programs of X11 and clients of Wayland, on the plain desktop and
 //! between elements of KGX.
 
-use std::fs::File;
-use std::io::Read as _;
 use std::os::fd::AsFd as _;
 
 use kgx::{IntoElement as _, ParentElement as _, Styled as _, div, px};
@@ -18,9 +16,9 @@ use x11rb::protocol::xproto::{
 };
 use x11rb::wrapper::ConnectionExt as _;
 
-use crate::data::{Side, TEXT};
+use crate::data::{Side, TEXT, read_text};
 use crate::shell::{Shell, named as element};
-use crate::support::Client;
+use crate::support::{Client, pipe};
 use crate::x11::{Program, Stage, start, wait};
 use crate::{GREEN, RED, desktop, named, seat};
 
@@ -302,7 +300,7 @@ fn from_x11_to_wayland<D: Desk>(mut desk: D) {
     let heard = to.client.heard(&mut desk);
     assert!(heard.contains(&"drop".into()), "{heard:?}");
 
-    let (from, writer) = rustix::pipe::pipe().expect("a pipe");
+    let (from, writer) = pipe();
     offer.receive(TEXT.into(), writer.as_fd());
     to.client.settle(&mut desk);
     drop(writer);
@@ -344,14 +342,7 @@ fn from_x11_to_wayland<D: Desk>(mut desk: D) {
         });
         program.put(reader, request.property, text, part.as_bytes());
     }
-    let reading = std::thread::spawn(move || {
-        let mut text = String::new();
-        File::from(from).read_to_string(&mut text).map(|_| text)
-    });
-    wait(&mut desk, "the text in Wayland", |_| {
-        reading.is_finished().then_some(())
-    });
-    let read = reading.join().expect("it ends").expect("the text");
+    let read = read_text(&mut desk, from);
     assert_eq!(read, "from X11");
     offer.finish();
     to.client.settle(&mut desk);

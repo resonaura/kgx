@@ -1528,7 +1528,7 @@ pub struct Window {
     active: Rc<Cell<bool>>,
     hovered: Rc<Cell<bool>>,
     pub(crate) needs_present: Rc<Cell<bool>>,
-    quality: QualityGovernor,
+    pub(crate) quality: QualityGovernor,
     /// Tracks recent input event timestamps to determine if input is arriving at a high rate.
     /// Used to selectively enable VRR optimization only when input rate exceeds 60fps.
     pub(crate) input_rate_tracker: Rc<RefCell<InputRateTracker>>,
@@ -1845,7 +1845,7 @@ impl Window {
                 * f32::from(content_size.height)
                 * scale_factor
                 * scale_factor;
-            QualityGovernor::new(on_cpu, pixels as u64)
+            QualityGovernor::new(on_cpu, pixels as u64, cx.mode.is_test())
         };
         let next_frame_callbacks: Rc<RefCell<Vec<FrameCallback>>> = Default::default();
         let input_rate_tracker = Rc::new(RefCell::new(InputRateTracker::default()));
@@ -3895,7 +3895,9 @@ impl Window {
 
     /// Holds the window at one level of effects. With `None` the window finds the level its
     /// machine keeps up with, as it does from the start: everything on a GPU, and on a CPU what
-    /// the time of its frames allows. `KGX_QUALITY` sets the level before the app does.
+    /// the time of its frames allows. `KGX_QUALITY` holds a level wherever the app asks for none,
+    /// and windows of tests hold [`RenderQuality::Full`] there, so that their pictures do not
+    /// depend on the machine.
     pub fn set_render_quality(&mut self, quality: Option<RenderQuality>) {
         if self.quality.pin(quality) {
             self.refresh();

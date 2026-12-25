@@ -487,7 +487,11 @@ impl PlatformWindow for TestWindow {
     fn update_ime_position(&self, _bounds: Bounds<Pixels>) {}
 
     fn gpu_specs(&self) -> Option<GpuSpecs> {
-        None
+        let platform = self.0.lock().platform.upgrade()?;
+        platform.draws_on_cpu.get().then(|| GpuSpecs {
+            is_software_emulated: true,
+            ..GpuSpecs::default()
+        })
     }
 
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]

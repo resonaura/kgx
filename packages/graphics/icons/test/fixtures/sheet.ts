@@ -5,8 +5,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { decodeWithCanvas } from '../../dist/canvas.js';
-import { createAppIcons, encodePngRgba } from '../../dist/node/index.js';
+import { decodeWithCanvas } from '@kgx/icons/canvas';
+import { createAppIcons, encodePngRgba } from '@kgx/icons/node';
 import { SOURCES } from './sources.ts';
 
 const [out = 'icons.png', ...paths] = process.argv.slice(2);

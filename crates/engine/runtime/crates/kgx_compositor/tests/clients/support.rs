@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use kgx_compositor::Compositor;
 use rustix::fs::{MemfdFlags, memfd_create};
+use rustix::pipe::{PipeFlags, pipe_with};
 use wayland_client::backend::{ObjectId, WaylandError};
 use wayland_client::protocol::{
     wl_buffer, wl_callback, wl_compositor, wl_region, wl_registry, wl_shm, wl_shm_pool,
@@ -245,6 +246,12 @@ impl Client {
 
 pub fn memory(name: &str, flags: MemfdFlags) -> OwnedFd {
     memfd_create(name, flags).expect("a memfd")
+}
+
+/// A pipe that ends when this test closes it. A program another test starts at the same time would
+/// otherwise get a copy, and keep the pipe open for as long as it runs.
+pub fn pipe() -> (OwnedFd, OwnedFd) {
+    pipe_with(PipeFlags::CLOEXEC).expect("a pipe")
 }
 
 /// Sends what is waiting, then reads until the compositor has answered all of it.
