@@ -36,10 +36,10 @@ use smallvec::SmallVec;
 use std::{
     any::{Any, TypeId},
     cell::{Cell, RefCell},
-    cmp::Ordering,
     fmt::Debug,
     marker::PhantomData,
     mem,
+    ops::Range,
     rc::Rc,
     sync::Arc,
     time::Duration,
@@ -2001,8 +2001,12 @@ impl Element for Div {
 
         let mut child_min = point(Pixels::MAX, Pixels::MAX);
         let mut child_max = Point::default();
-        if let Some(handle) = self.interactivity.scroll_anchor.as_ref() {
-            *handle.last_origin.borrow_mut() = bounds.origin - window.element_offset();
+        if let Some(anchor) = self.interactivity.scroll_anchor.as_ref() {
+            // Only the scrolling of the tracked container is taken out, not that of what it is in.
+            let offset = window.element_offset();
+            let outer = offset - anchor.handle.visual_offset();
+            *anchor.last_origin.borrow_mut() =
+                bounds.origin - window.pixel_snap_point(offset) + window.pixel_snap_point(outer);
         }
         let measure_children = self.interactivity.scroll_offset.is_some()
             || has_prepaint_listener
@@ -2593,15 +2597,7 @@ impl Interactivity {
                 scroll_to_bottom = mem::take(&mut scroll_handle_state.scroll_to_bottom);
             }
 
-            let rem_size = window.rem_size();
-            // Taffy lays the box out with the padding snapped to the device pixel
-            // grid (`to_taffy`); recomputed unsnapped, e.g. py_1 at a fractional
-            // rem size, it exceeds `bounds` and leaves the box scrollable by the
-            // sub-pixel difference.
-            let padding = style
-                .padding
-                .to_pixels(bounds.size.into(), rem_size)
-                .map(|edge| window.pixel_snap(*edge));
+            let padding = window.element_padding();
             let padding_size = size(padding.left + padding.right, padding.top + padding.bottom);
             // The floating point values produced by Taffy and ours often vary
             // slightly after ~5 decimal places. This can lead to cases where after
@@ -3728,17 +3724,22 @@ impl Interactivity {
                     }
                     let unwound = point(delta_x - content_delta.x, delta_y - content_delta.y);
 
-                    let (next_x, next_y) = if let Some(max) = cached_max {
-                        (
-                            (old_scroll_offset.x + content_delta.x).clamp(-max.x, Pixels::ZERO),
-                            (old_scroll_offset.y + content_delta.y).clamp(-max.y, Pixels::ZERO),
-                        )
-                    } else {
-                        (
-                            old_scroll_offset.x + content_delta.x,
-                            old_scroll_offset.y + content_delta.y,
-                        )
+                    // An axis that stays may hold an offset set for content that is not laid out
+                    // yet, which the last range knows nothing of.
+                    let moved = |offset: Pixels, delta: Pixels, max: Option<Pixels>| match max {
+                        Some(max) if !delta.is_zero() => (offset + delta).clamp(-max, Pixels::ZERO),
+                        _ => offset + delta,
                     };
+                    let next_x = moved(
+                        old_scroll_offset.x,
+                        content_delta.x,
+                        cached_max.map(|max| max.x),
+                    );
+                    let next_y = moved(
+                        old_scroll_offset.y,
+                        content_delta.y,
+                        cached_max.map(|max| max.y),
+                    );
                     scroll_offset.x = next_x;
                     scroll_offset.y = next_y;
 
@@ -4765,6 +4766,29 @@ impl ScrollAnchor {
     }
 }
 
+impl ScrollHandleState {
+    /// The children on screen, from the first to the last that has a height. Where the viewport
+    /// falls between two of them it is the next one.
+    fn visible_children(&self) -> Range<usize> {
+        let children = &self.child_bounds;
+        let offset = self.offset.borrow().y;
+        let (top, bottom) = (self.bounds.top() - offset, self.bounds.bottom() - offset);
+        let start = children.partition_point(|child| child.bottom() <= top);
+        let end = children.partition_point(|child| child.top() < bottom);
+        let has_height = |ix: &usize| !children[*ix].size.height.is_zero();
+        match (
+            (start..end).find(has_height),
+            (start..end).rfind(has_height),
+        ) {
+            (Some(first), Some(last)) => first..last + 1,
+            _ => {
+                let next = start.min(children.len().saturating_sub(1));
+                next..next + 1
+            }
+        }
+    }
+}
+
 #[derive(Default, Debug)]
 struct ScrollHandleState {
     offset: Rc<RefCell<Point<Pixels>>>,
@@ -4835,40 +4859,12 @@ impl ScrollHandle {
 
     /// Get the top child that's scrolled into view.
     pub fn top_item(&self) -> usize {
-        let state = self.0.borrow();
-        let top = state.bounds.top() - state.offset.borrow().y;
-
-        match state.child_bounds.binary_search_by(|bounds| {
-            if top < bounds.top() {
-                Ordering::Greater
-            } else if top > bounds.bottom() {
-                Ordering::Less
-            } else {
-                Ordering::Equal
-            }
-        }) {
-            Ok(ix) => ix,
-            Err(ix) => ix.min(state.child_bounds.len().saturating_sub(1)),
-        }
+        self.0.borrow().visible_children().start
     }
 
     /// Get the bottom child that's scrolled into view.
     pub fn bottom_item(&self) -> usize {
-        let state = self.0.borrow();
-        let bottom = state.bounds.bottom() - state.offset.borrow().y;
-
-        match state.child_bounds.binary_search_by(|bounds| {
-            if bottom < bounds.top() {
-                Ordering::Greater
-            } else if bottom > bounds.bottom() {
-                Ordering::Less
-            } else {
-                Ordering::Equal
-            }
-        }) {
-            Ok(ix) => ix,
-            Err(ix) => ix.min(state.child_bounds.len().saturating_sub(1)),
-        }
+        self.0.borrow().visible_children().end.saturating_sub(1)
     }
 
     /// Return the bounds into which this child is painted

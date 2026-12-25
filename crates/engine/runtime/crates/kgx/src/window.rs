@@ -1,5 +1,6 @@
 mod actions;
 mod local;
+mod padding;
 mod touch;
 
 #[cfg(feature = "profiler")]
@@ -1488,6 +1489,7 @@ pub struct Window {
     rem_size_override_stack: SmallVec<[Pixels; 8]>,
     pub(crate) viewport_size: Size<Pixels>,
     layout_engine: Option<TaffyLayoutEngine>,
+    pub(crate) prepaint_layout_id: Option<LayoutId>,
     pub(crate) layout_keys: LayoutKeys,
     pub(crate) root: Option<AnyView>,
     pub(crate) element_id_stack: ElementIdStack,
@@ -2269,6 +2271,7 @@ impl Window {
             rem_size_override_stack: SmallVec::new(),
             viewport_size: content_size,
             layout_engine: Some(TaffyLayoutEngine::new()),
+            prepaint_layout_id: None,
             layout_keys: LayoutKeys::default(),
             root: None,
             element_id_stack: ElementIdStack::default(),
@@ -3308,8 +3311,10 @@ impl Window {
 
     /// Updates the window's title at the platform level.
     pub fn set_window_title(&mut self, title: &str) {
-        self.platform_window.set_title(title);
-        self.a11y.set_window_title(title.to_string());
+        // Views set the title as they render, and AppKit takes most of a small frame to set one.
+        if self.a11y.replace_window_title(title) {
+            self.platform_window.set_title(title);
+        }
     }
 
     /// Sets the position of the macOS traffic light buttons.

@@ -3,7 +3,9 @@
 
 mod grow;
 mod shift;
+mod sort;
 mod view;
+use sort::sort_in_place;
 pub use view::LayerView;
 
 use schemars::JsonSchema;
@@ -70,7 +72,7 @@ struct PrimitiveSnapshot {
 #[expect(missing_docs)]
 pub struct Scene {
     pub(crate) paint_operations: Vec<PaintOperation>,
-    primitive_bounds: BoundsTree<ScaledPixels>,
+    primitive_bounds: BoundsTree,
     layer_stack: Vec<DrawOrder>,
     spans: FxHashMap<SpanId, PaintSpan>,
     span_stack: Vec<(SpanId, usize, Bounds<Pixels>)>,
@@ -821,89 +823,37 @@ impl Scene {
         }
         let bulk_len =
             self.quads.len() + self.monochrome_sprites.len() + self.polychrome_sprites.len();
-        if bulk_len >= 4096 {
-            let quads = &mut self.quads;
-            let mono = &mut self.monochrome_sprites;
-            let poly = &mut self.polychrome_sprites;
-            let shadows = &mut self.shadows;
-            let backdrops = &mut self.backdrops;
-            let shaders = &mut self.shaders;
-            let paths = &mut self.paths;
-            let underlines = &mut self.underlines;
-            let subpixel = &mut self.subpixel_sprites;
-            let surfaces = &mut self.surfaces;
-            std::thread::scope(|s| {
-                s.spawn(move || {
-                    if quads.len() > 1 {
-                        quads.sort_by_key(|quad| quad.order);
-                    }
-                });
-                s.spawn(move || {
-                    if mono.len() > 1 {
-                        mono.sort_by_key(|sprite| (sprite.order, sprite.tile.tile_id));
-                    }
-                });
-                if poly.len() > 1 {
-                    poly.sort_by_key(|sprite| (sprite.order, sprite.tile.tile_id));
-                }
-                if shadows.len() > 1 {
-                    shadows.sort_by_key(|shadow| shadow.order);
-                }
-                if backdrops.len() > 1 {
-                    backdrops.sort_by_key(|backdrop| backdrop.order);
-                }
-                if shaders.len() > 1 {
-                    shaders.sort_by_key(|shader| (shader.order, shader.shader));
-                }
-                if paths.len() > 1 {
-                    paths.sort_by_key(|path| path.order);
-                }
-                if underlines.len() > 1 {
-                    underlines.sort_by_key(|underline| underline.order);
-                }
-                if subpixel.len() > 1 {
-                    subpixel.sort_by_key(|sprite| (sprite.order, sprite.tile.tile_id));
-                }
-                if surfaces.len() > 1 {
-                    surfaces.sort_by_key(|surface| surface.order);
-                }
+        let quads = &mut self.quads;
+        let mono = &mut self.monochrome_sprites;
+        let mut sort_quads = |keys: &mut Vec<_>| sort_in_place(quads, keys, |quad| (quad.order, 0));
+        let mut sort_mono = |keys: &mut Vec<_>| {
+            sort_in_place(mono, keys, |sprite| (sprite.order, sprite.tile.tile_id.0))
+        };
+        let keys = &mut Vec::new();
+        std::thread::scope(|scope| {
+            if bulk_len >= 4096 {
+                scope.spawn(move || sort_quads(&mut Vec::new()));
+                scope.spawn(move || sort_mono(&mut Vec::new()));
+            } else {
+                sort_quads(keys);
+                sort_mono(keys);
+            }
+            sort_in_place(&mut self.polychrome_sprites, keys, |sprite| {
+                (sprite.order, sprite.tile.tile_id.0)
             });
-            return;
-        }
-        if self.shadows.len() > 1 {
-            self.shadows.sort_by_key(|shadow| shadow.order);
-        }
-        if self.backdrops.len() > 1 {
-            self.backdrops.sort_by_key(|backdrop| backdrop.order);
-        }
-        if self.quads.len() > 1 {
-            self.quads.sort_by_key(|quad| quad.order);
-        }
-        if self.shaders.len() > 1 {
-            self.shaders
-                .sort_by_key(|shader| (shader.order, shader.shader));
-        }
-        if self.paths.len() > 1 {
+            sort_in_place(&mut self.subpixel_sprites, keys, |sprite| {
+                (sprite.order, sprite.tile.tile_id.0)
+            });
+            sort_in_place(&mut self.shadows, keys, |shadow| (shadow.order, 0));
+            sort_in_place(&mut self.backdrops, keys, |backdrop| (backdrop.order, 0));
+            sort_in_place(&mut self.shaders, keys, |shader| {
+                (shader.order, shader.shader.0)
+            });
+            sort_in_place(&mut self.underlines, keys, |underline| (underline.order, 0));
+            // These own what they draw, so they cannot be copied into place.
             self.paths.sort_by_key(|path| path.order);
-        }
-        if self.underlines.len() > 1 {
-            self.underlines.sort_by_key(|underline| underline.order);
-        }
-        if self.monochrome_sprites.len() > 1 {
-            self.monochrome_sprites
-                .sort_by_key(|sprite| (sprite.order, sprite.tile.tile_id));
-        }
-        if self.subpixel_sprites.len() > 1 {
-            self.subpixel_sprites
-                .sort_by_key(|sprite| (sprite.order, sprite.tile.tile_id));
-        }
-        if self.polychrome_sprites.len() > 1 {
-            self.polychrome_sprites
-                .sort_by_key(|sprite| (sprite.order, sprite.tile.tile_id));
-        }
-        if self.surfaces.len() > 1 {
             self.surfaces.sort_by_key(|surface| surface.order);
-        }
+        });
     }
 
     pub fn backdrop_underneath_digest_for_backdrops(

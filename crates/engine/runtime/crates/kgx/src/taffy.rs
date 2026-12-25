@@ -264,7 +264,6 @@ impl TaffyLayoutEngine {
                 hasher.write_u64(pair(layout.location.x, layout.location.y));
             }
             hasher.write_u64(pair(layout.size.width, layout.size.height));
-            hasher.write_u64(pair(layout.content_size.width, layout.content_size.height));
             for edges in [&layout.padding, &layout.border] {
                 hasher.write_u64(pair(edges.left, edges.right));
                 hasher.write_u64(pair(edges.top, edges.bottom));
@@ -534,8 +533,8 @@ impl TaffyLayoutEngine {
             taffy_style.size.width = taffy::style::Dimension::length(raw_device_size.width);
             taffy_style.size.height = taffy::style::Dimension::length(raw_device_size.height);
             taffy_style.min_size = taffy::geometry::Size {
-                width: taffy::style::Dimension::length(0.0),
-                height: taffy::style::Dimension::length(0.0),
+                width: taffy::style::LengthPercentageAuto::length(0.0),
+                height: taffy::style::LengthPercentageAuto::length(0.0),
             };
             taffy_style.max_size = taffy::geometry::Size::auto();
             taffy_style.flex_basis = taffy::style::Dimension::auto();
@@ -880,6 +879,24 @@ impl TaffyLayoutEngine {
         layout
     }
 
+    /// The padding of a node between the edges its box and its children are snapped to. All four
+    /// percentages are of the width of the parent, which only the layout knows.
+    pub(crate) fn snapped_padding(&mut self, id: LayoutId, scale_factor: f32) -> Edges<Pixels> {
+        let origin = self.absolute_layout(id, scale_factor).outer_origin;
+        let layout = self.taffy.layout(id.into()).expect(EXPECT_MESSAGE);
+        let far = crate::point(origin.x + layout.size.width, origin.y + layout.size.height);
+        let padding = layout.padding;
+        let span = |start, end| {
+            Pixels((round_half_toward_zero(end) - round_half_toward_zero(start)) / scale_factor)
+        };
+        Edges {
+            top: span(origin.y, origin.y + padding.top),
+            right: span(far.x - padding.right, far.x),
+            bottom: span(far.y - padding.bottom, far.y),
+            left: span(origin.x, origin.x + padding.left),
+        }
+    }
+
     pub fn raw_layout_geometry(&mut self, id: LayoutId, scale_factor: f32) -> (Point<f32>, Size<f32>) {
         let origin = self.absolute_layout(id, scale_factor).outer_origin;
         let layout = self.taffy.layout(id.into()).expect(EXPECT_MESSAGE);
@@ -1167,10 +1184,10 @@ impl ToTaffy<taffy::style::Style> for Style {
             margin: self.margin.to_taffy(rem_size, scale_factor),
             padding: self.padding.to_taffy(rem_size, scale_factor),
             border: border_widths_to_taffy(&self.border_widths, rem_size, scale_factor),
-            align_items: self.align_items.map(|x| x.into()),
+            align_items: self.align_items.map(Into::into).unwrap_or_default(),
             align_self: self.align_self.map(|x| x.into()),
-            align_content: self.align_content.map(|x| x.into()),
-            justify_content: self.justify_content.map(|x| x.into()),
+            align_content: self.align_content.map(Into::into).unwrap_or_default(),
+            justify_content: self.justify_content.map(Into::into).unwrap_or_default(),
             gap: self.gap.to_taffy(rem_size, scale_factor),
             flex_direction: self.flex_direction.into(),
             direction: self.direction.into(),

@@ -3121,6 +3121,7 @@ impl PartialOrd for ScaledPixels {
 }
 
 impl Ord for ScaledPixels {
+    // The pages of `bounds_tree` encode this order in integers: change both together.
     fn cmp(&self, other: &Self) -> cmp::Ordering {
         self.0.total_cmp(&other.0)
     }
