@@ -3,7 +3,14 @@
 import * as React from 'react';
 import { colorToken, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
-import { Box, SearchField, SidebarLayout, Text, WindowControls } from '@kgx/ui';
+import {
+  Box,
+  SearchField,
+  SidebarLayout,
+  Text,
+  WindowControls,
+  WINDOW_LIGHTS_INSET,
+} from '@kgx/ui';
 import { BARE, useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
 import { TRASH } from './library/types.js';
@@ -233,9 +240,7 @@ export function NotesApp({
                 ariaLabel: 'Folders',
                 backdrop: window.backdrop !== undefined,
                 header: (
-                  <Box
-                    style={{ layout: { ...header, height: px(36), padding: insets(0, 0, 0, 4) } }}
-                  >
+                  <Box style={{ layout: { ...header, height: px(36) } }}>
                     {buttons}
                     {space}
                     <Tools>
@@ -285,7 +290,14 @@ export function NotesApp({
                 },
               }}
             >
-              <Box style={{ layout: { ...header, padding: insets(0, 10, 0, sidebar ? 14 : 16) } }}>
+              <Box
+                style={{
+                  layout: {
+                    ...header,
+                    padding: insets(0, 10, 0, sidebar ? 14 : WINDOW_LIGHTS_INSET),
+                  },
+                }}
+              >
                 {lead}
                 {space}
                 {options}
@@ -296,7 +308,10 @@ export function NotesApp({
           <Box style={{ layout: { ...column.layout, flexGrow: 1, width: px(0) } }}>
             <Box
               style={{
-                layout: { ...header, padding: insets(0, 14, 0, listed || sidebar ? 12 : 16) },
+                layout: {
+                  ...header,
+                  padding: insets(0, 14, 0, listed || sidebar ? 12 : WINDOW_LIGHTS_INSET),
+                },
               }}
             >
               {!listed && lead}

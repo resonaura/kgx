@@ -74,11 +74,7 @@ export function ViewerApp({
                 ariaLabel: 'Thumbnails',
                 backdrop: window.backdrop !== undefined,
                 header: (
-                  <Row
-                    justify="between"
-                    align="center"
-                    style={{ layout: { height: px(36), padding: insets(0, 4) } }}
-                  >
+                  <Row justify="between" align="center" style={{ layout: { height: px(36) } }}>
                     {buttons}
                     <ViewerPill>
                       <ViewerTool

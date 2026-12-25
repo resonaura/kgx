@@ -16,6 +16,7 @@ import {
   Text,
   WindowControls,
   type WindowControlsProps,
+  WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
 import { useWindowMaterial } from '../../view/material.js';
 import { computeSolarArc, formatLocalTimeFromOffset } from './astro.js';
@@ -174,7 +175,12 @@ export function WeatherSidebar({
         },
       }}
     >
-      <Row align="center" justify="between" gapPx={8} style={{ layout: { height: px(32) } }}>
+      <Row
+        align="center"
+        justify="between"
+        gapPx={8}
+        style={{ layout: { height: px(32), padding: insets(0, 0, 0, WINDOW_LIGHTS_INSET - 12) } }}
+      >
         {controls ? <WindowControls {...controls} /> : <Box />}
         <Row align="center" gapPx={6}>
           <Button

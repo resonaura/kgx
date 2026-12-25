@@ -33,7 +33,7 @@ import { screenMenu, windowKey, type TerminalActions } from './menus.js';
 import { SearchBar } from './search.js';
 import type { Shown, Tab, TerminalWindow } from './session.js';
 
-const TITLE = 34;
+const TITLE = 40;
 const CLEAR = rgba(0, 0, 0, 0);
 
 const useTab = ({ state }: Tab) =>
@@ -226,7 +226,7 @@ export function TerminalApp({
             material: new SolidMaterial(colorToken('textPrimary', 0.09)),
           }}
         >
-          <Row gapPx={12} style={{ layout: { height: px(TITLE), padding: insets(0, 4) } }}>
+          <Row gapPx={12} style={{ layout: { height: px(TITLE), padding: insets(0, 5) } }}>
             {controls && (
               <WindowControls
                 {...controls}

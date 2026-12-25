@@ -14,6 +14,7 @@ import {
   Text,
   WindowControls,
   type MenuEntry,
+  WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
 import { useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
@@ -220,7 +221,7 @@ export function WeatherApp({
                   direction: 'row',
                   alignItems: 'center',
                   justifyContent: 'between',
-                  padding: insets(0, 14),
+                  padding: insets(0, 14, 0, state.sidebarOpen ? 14 : WINDOW_LIGHTS_INSET),
                   zIndex: 25,
                 },
                 material: new SolidMaterial(scrolled ? rgba(10, 18, 30, 0.34) : transparentColor),

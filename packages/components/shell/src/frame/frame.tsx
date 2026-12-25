@@ -304,7 +304,7 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
                 onZoom: props.onZoom,
                 zoomMenu: props.zoomMenu,
               }}
-              style={{ layout: { height: px(FRAME.title), padding: insets(0, 14) } }}
+              style={{ layout: { height: px(FRAME.title), padding: insets(0, 15) } }}
             />
           </Box>
         )}

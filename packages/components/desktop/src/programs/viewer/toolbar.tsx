@@ -15,6 +15,7 @@ import {
   useKgxUi,
   type KgxIconProps,
   type MenuEntry,
+  WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
 import type { ViewerSession, ViewerState } from './session.js';
 
@@ -242,7 +243,11 @@ export function ViewerToolbar({
       gapPx={8}
       align="center"
       style={{
-        layout: { height: px(HEADER), padding: insets(0, 12), flexShrink: 0 },
+        layout: {
+          height: px(HEADER),
+          padding: insets(0, 12, 0, state.sidebar ? 12 : WINDOW_LIGHTS_INSET),
+          flexShrink: 0,
+        },
         border: {
           width: 0,
           style: 'solid',

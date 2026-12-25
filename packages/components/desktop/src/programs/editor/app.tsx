@@ -300,7 +300,6 @@ export function EditorApp({
                         alignItems: 'center',
                         justifyContent: 'between',
                         height: px(36),
-                        padding: insets(0, 4),
                         width: pct(100),
                       },
                     }}

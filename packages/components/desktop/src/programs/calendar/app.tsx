@@ -11,6 +11,7 @@ import {
   Text,
   WindowControls,
   type AgendaEvent,
+  WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
 import { BARE, useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
@@ -137,7 +138,6 @@ export function CalendarApp({
                         alignItems: 'center',
                         width: pct(100),
                         height: px(36),
-                        padding: insets(0, 0, 0, 4),
                       },
                     }}
                   >
@@ -166,7 +166,7 @@ export function CalendarApp({
                 width: pct(100),
                 height: px(HEADER),
                 flexShrink: 0,
-                padding: insets(0, 14, 0, sidebar ? 12 : 16),
+                padding: insets(0, 14, 0, sidebar ? 12 : WINDOW_LIGHTS_INSET),
               },
             }}
           >

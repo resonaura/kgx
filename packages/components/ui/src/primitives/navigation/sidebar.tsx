@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. */
+import { WINDOW_HEADER_HEIGHT, WINDOW_LIGHTS_INSET } from '../../tokens/chrome.js';
 import * as React from 'react';
 import {
   colorToken,
@@ -177,9 +178,7 @@ const Places = React.memo(function Places({
                         style={{
                           layout: { width: px(13), height: px(13), flexShrink: 0 },
                           corners: corners(6.5, 'round'),
-                          material: new SolidMaterial(
-                            color ? colors.marker(color) : transparentColor,
-                          ),
+                          material: new SolidMaterial(color ?? transparentColor),
                           border: {
                             width: color ? 0 : 1.25,
                             style: 'solid',
@@ -318,8 +317,8 @@ export function NavigationSidebar({
             layout: {
               position: 'absolute',
               inset: { top: px(0), left: px(0), right: px(0) },
-              height: px(52),
-              padding: insets(0, 19),
+              height: px(WINDOW_HEADER_HEIGHT),
+              padding: insets(0, WINDOW_LIGHTS_INSET),
             },
             material: viewport.reducedTransparency
               ? new SolidMaterial(colorToken('surfaceElevated'))

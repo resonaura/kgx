@@ -2,7 +2,15 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, KgxIcon, Pressable, Text, WindowControls, type WindowControlsProps } from '@kgx/ui';
+import {
+  Box,
+  KgxIcon,
+  Pressable,
+  Text,
+  WindowControls,
+  type WindowControlsProps,
+  WINDOW_LIGHTS_INSET,
+} from '@kgx/ui';
 import { languageLabel } from '../model/detect.js';
 import type { MarkdownView } from '../model/types.js';
 import { TEMPLATES } from '../samples.js';
@@ -98,7 +106,7 @@ export function EditorHeader({
           alignItems: 'center',
           gap: px(8),
           height: px(HEADER),
-          padding: insets(0, 12),
+          padding: insets(0, 12, 0, preferences.showSidebar ? 12 : WINDOW_LIGHTS_INSET),
           flexShrink: 0,
           width: pct(100),
         },

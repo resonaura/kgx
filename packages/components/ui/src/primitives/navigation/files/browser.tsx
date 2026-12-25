@@ -6,6 +6,7 @@ import { windowContract } from '@kgx/contracts';
 import { corners, insets, px, transparentColor, type UiStyleSpec } from '@kgx/ir';
 import type { HostBounds, HostKeyEvent } from '@kgx/host';
 import { Box, Text, Row } from '../../elements.js';
+import { WINDOW_LIGHTS_INSET } from '../../../tokens/chrome.js';
 import { SidebarLayout } from '../sidebar-layout.js';
 import type { SidebarBackdrop } from '../sidebar.js';
 import { useControllable } from '../../kit/controllable.js';
@@ -214,6 +215,12 @@ export function FileBrowser(props: FileBrowserProps) {
   const retroExplorer = useRetroExplorer();
   const framed = windowControls && windowSkin.kind('controls') === 'skin';
   const controls = windowControls && !framed ? <WindowControls {...windowControls} /> : null;
+  // The bar has 8 at its side already.
+  const inBar = controls && (
+    <Box style={{ layout: { flexShrink: 0, padding: insets(0, 0, 0, WINDOW_LIGHTS_INSET - 8) } }}>
+      {controls}
+    </Box>
+  );
   const actions = (item: FileItem | null): MenuEntry[] => [
     ...(item ? [{ label: 'Open', onSelect: () => open(item) }] : []),
     ...(menu?.(item, current) ?? []),
@@ -393,11 +400,11 @@ export function FileBrowser(props: FileBrowserProps) {
             locations
               ? trigger && (
                   <Row gapPx={8} align="center">
-                    {controls}
+                    {inBar}
                     {trigger}
                   </Row>
                 )
-              : controls
+              : inBar
           }
           title={mode === 'columns' && selected?.children ? selected.name : current.name}
           mode={mode}
