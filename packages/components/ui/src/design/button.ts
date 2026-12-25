@@ -17,7 +17,7 @@ import {
   type UiStyleSpec,
   type UiTheme,
 } from '@kgx/ir';
-import { buttonInk } from '../primitives/kit/button/contrast.js';
+import { inkOn } from '../primitives/kit/button/contrast.js';
 import {
   decoration,
   disabledLook,
@@ -124,7 +124,7 @@ export function designButton(input: ButtonDesignInput): ButtonDesign {
   const fill = solidColorOf(style);
   const labelColor =
     style.typography?.color ??
-    (fill && variant === 'filled' ? buttonInk(fill, ui) : colorToken('textPrimary'));
+    (fill && variant === 'filled' ? inkOn(fill, ui) : colorToken('textPrimary'));
   const deco: Decoration =
     input.grouped && variant === 'plain'
       ? { rim: null }

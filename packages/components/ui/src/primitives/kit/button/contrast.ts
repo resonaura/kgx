@@ -18,3 +18,13 @@ export function buttonInk(fill: ColorValue, theme: UiTheme): ColorValue {
     ? rgba(0, 0, 0, 1)
     : rgba(255, 255, 255, 1);
 }
+
+/**
+ * The ink on a fill. On the accent it is the one that the theme or the person chose for it, also
+ * while the fill of the control is a shade of it.
+ */
+export function inkOn(fill: ColorValue, theme: UiTheme, base: ColorValue = fill): ColorValue {
+  const accent = resolveColorToSrgb(theme.color('accent'), theme);
+  const same = resolveColorToSrgb(base, theme).every((channel, at) => channel === accent[at]);
+  return same ? theme.color('accentForeground') : buttonInk(fill, theme);
+}

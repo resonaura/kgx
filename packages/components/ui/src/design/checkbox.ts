@@ -12,7 +12,7 @@ import {
   type UiStyleSpec,
   type UiTheme,
 } from '@kgx/ir';
-import { buttonInk } from '../primitives/kit/button/contrast.js';
+import { inkOn } from '../primitives/kit/button/contrast.js';
 import { solidColorOf, surface, themed, withPolicyMaterial } from './apply.js';
 import type { DesignState } from './resolve.js';
 import { intentSelection, slotSkin } from './slots.js';
@@ -50,7 +50,7 @@ export function designCheckbox(input: CheckboxDesignInput): CheckboxDesign {
     ? input.kitGlyph
     : ((indicator.kind === 'skin' ? indicator.style.typography?.color : undefined) ??
       box.typography?.color ??
-      (fill ? buttonInk(fill, input.ui) : colorToken('textPrimary')));
+      (fill ? inkOn(fill, input.ui) : colorToken('textPrimary')));
   const label = slotSkin(component, 'label', selection);
   return {
     box: mergeStyleSpecs(box, { typography: { ...box.typography, color: glyph } }),

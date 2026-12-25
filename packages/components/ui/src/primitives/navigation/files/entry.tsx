@@ -15,7 +15,7 @@ import type { HostKeyEvent } from '@kgx/host';
 import { resolveWindowColors } from '../../../tokens/window.js';
 import { useRetroLook, type RetroLook } from '../../../tokens/retro.js';
 import { useKgxUi } from '../../context.js';
-import { buttonInk } from '../../kit/button/contrast.js';
+import { inkOn } from '../../kit/button/contrast.js';
 import { Box, Pressable, Text, TextInput } from '../../elements.js';
 import { nowMs } from '../../kit/controllable.js';
 import { shownName, stemOf, type FileItem, type FileSort, type FileViewProps } from './model.js';
@@ -57,7 +57,7 @@ export function useFileSelection() {
   const desktop = design?.resolved.component('window').slot('frame').state === 'bound';
   const colors = resolveWindowColors(theme);
   const highlight = colors.selection;
-  const foreground = buttonInk(highlight, theme);
+  const foreground = inkOn(highlight, theme);
   return {
     colors,
     retro,
