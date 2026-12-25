@@ -686,6 +686,11 @@ impl PlatformWindow for WebWindow {
 
     fn set_input_handler(&mut self, input_handler: PlatformInputHandler) {
         self.inner.state.borrow_mut().input_handler = Some(input_handler);
+        // A field that took focus by itself has no event of its own that would open the element
+        // for a paste, dictation or an IME before the first key.
+        if self.inner.ime_mirror.is_read_only() {
+            ImeMirror::schedule_sync(&self.inner);
+        }
     }
 
     fn take_input_handler(&mut self) -> Option<PlatformInputHandler> {
