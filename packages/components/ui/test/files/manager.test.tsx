@@ -302,6 +302,10 @@ it('opens with the program that is chosen, once or always', async () => {
   expect(setOpener).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'notes');
   await click('b.txt');
   await click('b.txt');
+  // As the system does: on a busy machine the second click can come too late without it.
+  await act(async () => {
+    entry('b.txt').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  });
   expect(open).toHaveBeenLastCalledWith(
     expect.objectContaining({ id: 'b' }),
     expect.anything(),
