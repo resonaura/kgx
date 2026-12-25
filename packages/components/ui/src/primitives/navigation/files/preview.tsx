@@ -36,7 +36,6 @@ export function FileTagDots({
   active?: boolean;
   trailing?: boolean;
 }) {
-  const { theme } = useKgxUi();
   const colors = tagColorsFor(item);
   if (!colors.length) return null;
   const ring = active ? rgba(255, 255, 255) : colorToken('textSecondary');
@@ -58,9 +57,7 @@ export function FileTagDots({
               margin: insets(0, 0, 0, i ? -3 : 0),
             },
             corners: corners(5, 'round'),
-            material: new SolidMaterial(
-              color ? resolveWindowColors(theme).marker(color) : transparentColor,
-            ),
+            material: new SolidMaterial(color ?? transparentColor),
             border: {
               width: active || !color ? 1 : 0.5,
               style: 'solid',

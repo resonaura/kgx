@@ -5,8 +5,10 @@ import { colorToken, corners, insets, px, rgba, SolidMaterial, type UiStyleSpec 
 import { resolveColorToCss } from '@kgx/host';
 import { around, linePath } from '@kgx/icons';
 import { ClockHands, useClock } from '@kgx/shell';
-import { Box, Pressable, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
+import { systemColor } from '@kgx/theme-mizu';
+import { Box, GlassRim, Pressable, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
 import { WALLPAPERS, wallpaperMaterial } from '../core/wallpapers.js';
+import { useColorTint } from '../view/themed.js';
 import type { Value } from '../core/value.js';
 
 const fill: UiStyleSpec = { layout: { position: 'absolute', inset: insets(0) } };
@@ -66,7 +68,7 @@ export function Clock() {
         <ClockHands
           hour={{ length: 0.5, width: 0.05, tail: 0.06, color: ink }}
           minute={{ length: 0.78, width: 0.034, tail: 0.06, color: ink }}
-          second={{ length: 0.86, width: 0.014, tail: 0.16, color: rgba(255, 138, 0) }}
+          second={{ length: 0.86, width: 0.014, tail: 0.16, color: colorToken('hueOrange') }}
         />
       </Box>
       <Text tone="secondary" size={14}>
@@ -150,6 +152,9 @@ const ROWS = ['C±%÷', '789×', '456−', '123+', '0.='];
 
 export function Calculator({ value }: { readonly value: Value<Sum> }) {
   const [sum, setSum] = useValue(value);
+  const { theme, viewport } = useKgxUi();
+  const tint = useColorTint();
+  const gray = (alpha: number) => ({ ...systemColor('Neutral', theme.mode, tint), a: alpha });
   const button = (key: string) => {
     const sign = '÷×−+='.includes(key);
     return (
@@ -159,6 +164,8 @@ export function Calculator({ value }: { readonly value: Value<Sum> }) {
         onActivate={() => setSum((before) => pressKey(before, key))}
         style={{
           layout: {
+            position: 'relative',
+            overflow: 'hidden',
             // `0` is as wide as two keys and the gap between them.
             width: px(key === '0' ? 104 : 48),
             flexGrow: 1,
@@ -172,7 +179,7 @@ export function Calculator({ value }: { readonly value: Value<Sum> }) {
           corners: corners(20, 'round'),
           cursor: 'default',
           material: new SolidMaterial(
-            sign ? rgba(255, 149, 0) : colorToken('textPrimary', 'C±%'.includes(key) ? 0.22 : 0.12),
+            sign ? colorToken('hueOrange') : gray('C±%'.includes(key) ? 0.46 : 0.26),
           ),
         }}
       >
@@ -185,6 +192,9 @@ export function Calculator({ value }: { readonly value: Value<Sum> }) {
         >
           {key}
         </Text>
+        {!viewport.reducedTransparency && (
+          <GlassRim preset="pill" radiusPx={20} continuous={false} opacity={0.4} />
+        )}
       </Pressable>
     );
   };

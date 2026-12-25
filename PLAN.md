@@ -959,6 +959,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   Checks: `desktop/test/{weather,forecast}.test.tsx`, by eye in the DOM and in WASM.
   Limits: a place without any forecast yet shows an example, and says so. The service refuses too many
   requests of one address (429); then the last forecast stays.
+- [+] K11.17 Named colours lean to the wallpaper of the desktop in front, with a switch in the settings: the
+  accents, the tags, the calendars, the keys of the Calculator, the buttons of windows. These have no colours of
+  their own, `paintLight` makes the glass, flat and aqua looks. They are as far from the side as from the top.
+  Checks: `mizu/test/tint`, `ui/test/design/lights`, `ir/test/lch`, by eye in the DOM and in WASM.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

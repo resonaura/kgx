@@ -148,6 +148,13 @@ describe('the dialogs for files of other programs', () => {
 });
 
 describe('the look for other programs', () => {
+  it('has the accent that the shell shows', () => {
+    const accent = (wishes: object) => lookOf({ ...WISHES, dark: false, ...wishes }).accent;
+    expect(accent({ tintColors: false })).toEqual([0, 136 / 255, 1]);
+    expect(accent({ wallpaper: 'dawn' })).not.toEqual(accent({ tintColors: false }));
+    expect(accent({ wallpaper: 'dawn' })).not.toEqual(accent({ wallpaper: 'yuzu' }));
+  });
+
   it('is told when asked, and when it changes', async () => {
     let look = lookOf({ ...WISHES, dark: false });
     const listeners = new Set<() => void>();

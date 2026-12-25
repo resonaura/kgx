@@ -7,7 +7,7 @@ export { useWindowControls } from './view/controls.js';
 export { DesktopShell, type ShellState, type View } from './core/shell.js';
 export { KEYS, KeyMap, keysOf, readKeys } from './core/keys.js';
 export { iconLook, readWishes, WISHES, type Wishes } from './core/wishes.js';
-export { isWallpaper, WALLPAPERS, type WallpaperName } from './core/wallpapers.js';
+export { isWallpaper, wallpaperHue, WALLPAPERS, type WallpaperName } from './core/wallpapers.js';
 export type * from './core/ports.js';
 export type * from './core/search.js';
 export { StrangeServerError } from './core/ports.js';
