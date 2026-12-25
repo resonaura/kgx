@@ -198,6 +198,7 @@ function renderKgxBox(
             deltaX: event.deltaX ?? 0,
             deltaY: -(event.deltaY ?? 0),
             deltaMode: event.precise ? 0 : 1,
+            zooms: event.modifiers?.ctrl === true || event.modifiers?.cmd === true,
             clientX: event.x ?? 0,
             clientY: event.y ?? 0,
             preventDefault: () => event.preventDefault?.(),

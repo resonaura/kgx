@@ -34,6 +34,7 @@ export function DomWheelBox({
         deltaX: event.deltaX,
         deltaY: event.deltaY,
         deltaMode: event.deltaMode,
+        zooms: event.ctrlKey || event.metaKey,
         clientX: event.clientX,
         clientY: event.clientY,
         preventDefault: () => event.preventDefault(),
