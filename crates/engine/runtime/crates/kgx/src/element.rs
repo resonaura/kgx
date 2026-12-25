@@ -67,6 +67,12 @@ pub trait Element: 'static + IntoElement {
     /// inspector and navigate to their source code.
     fn source_location(&self) -> Option<&'static panic::Location<'static>>;
 
+    /// Tells an element without an id from its siblings, so that its layout nodes are found again
+    /// when others come before it. Otherwise it is known by its position among them.
+    fn layout_key(&self) -> Option<u64> {
+        None
+    }
+
     /// Before an element can be painted, we need to know where it's going to be and how big it is.
     /// Use this method to request a layout from Taffy and initialize the element's state.
     fn request_layout(
@@ -278,7 +284,8 @@ impl<E: Element> Drawable<E> {
                     global_id_hash = Some(window.element_id_stack.hash());
                     window.element_id_stack.global_id()
                 });
-                window.layout_keys.enter(global_id_hash, id_path);
+                let layout_key = self.element.layout_key();
+                window.layout_keys.enter(global_id_hash, layout_key, id_path);
 
                 let inspector_id;
                 #[cfg(any(feature = "inspector", debug_assertions))]

@@ -243,8 +243,13 @@ export function KgxScrollView({
       const behavior = opts.behavior ?? 'instant';
       const targetId = extractInstanceId(target);
       const containerId = divRef.current?.id;
+      // An element far outside of the view is not painted, but it has a place all the same.
       const targetBounds =
-        targetId !== undefined ? (renderer?.getElementBounds?.(targetId) ?? null) : null;
+        targetId !== undefined
+          ? (renderer?.getElementBounds?.(targetId) ??
+            renderer?.getLayoutBounds?.(targetId) ??
+            null)
+          : null;
       const containerBounds =
         containerId !== undefined ? (renderer?.getElementBounds?.(containerId) ?? null) : null;
 

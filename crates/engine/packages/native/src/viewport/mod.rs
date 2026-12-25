@@ -5,6 +5,7 @@
 //! outside the viewport + overscan band collapse into geometry-preserving
 //! proxies (`spacer.rs`) and contiguous flex/grid runs (`plan.rs`).
 
+mod place;
 pub(crate) mod plan;
 pub(crate) mod record;
 pub(crate) mod spacer;
@@ -13,18 +14,16 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use kgx::{
-    px, Bounds, ElementId, FocusHandle, IntoElement, Point, ScrollHandle, Size, Style, Window,
-};
+use kgx::{px, Bounds, FocusHandle, Point, ScrollHandle, Size, Window};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::retained_tree::{RetainedElement, RetainedTree};
 
+pub(crate) use self::place::ViewportPlace;
 pub(crate) use self::record::{
-    mix_ancestor_hash, ViewportEpoch, ViewportPaintCollector, ViewportRecordTarget,
+    mix_ancestor_hash, PaintedRecord, ViewportEpoch, ViewportPaintCollector, ViewportRecordTarget,
 };
 use self::record::collect_focusables_preorder;
-use self::spacer::{placeholder_style, ViewportSpacerElement};
 
 /// Overscan margin (logical pixels) around each active scroll viewport.
 /// Keeps drop shadows, glass-rim glows, backdrop blurs, and fast trackpad
@@ -69,6 +68,8 @@ pub(crate) struct ViewportCache {
     collector: Rc<RefCell<ViewportPaintCollector>>,
     focusable_cache: FxHashMap<u64, (u64, Vec<u64>)>,
     last_tree_len: usize,
+    /// Counts the elements that were built because nobody knows yet whether they are in view.
+    pub(crate) unplaced: u64,
 }
 
 impl Default for ViewportCache {
@@ -82,6 +83,7 @@ impl Default for ViewportCache {
             collector: Rc::new(RefCell::new(ViewportPaintCollector::default())),
             focusable_cache: FxHashMap::default(),
             last_tree_len: 0,
+            unplaced: 0,
         }
     }
 }
@@ -97,6 +99,7 @@ impl ViewportCache {
             &mut self.culled_roots_this_frame,
         );
         self.culled_roots_this_frame.clear();
+        self.follow_left_out(tree);
         self.commit_painted(tree);
         self.collector.borrow_mut().clear();
 
@@ -306,6 +309,19 @@ impl ViewportCache {
         }
     }
 
+    /// Whether a child is built only because its place in the scroll container is not known.
+    pub(crate) fn is_unplaced(&self, child: &RetainedElement, clip: &ActiveScrollClip) -> bool {
+        let style = child.style.as_deref();
+        matches!(child.element_type.as_str(), "div" | "text")
+            && style.is_none_or(|style| {
+                style.display.as_deref() != Some("none")
+                    && !matches!(style.position.as_deref(), Some("fixed" | "sticky"))
+            })
+            && self.boxes.get(&child.id).is_none_or(|cached| {
+                cached.scroll_root_id != clip.scroll_root_id || cached.epoch != clip.epoch
+            })
+    }
+
     pub(crate) fn cullable_child(
         &self,
         child: &RetainedElement,
@@ -350,62 +366,6 @@ impl ViewportCache {
             return None;
         }
         Some(cached)
-    }
-
-    pub(crate) fn make_single_placeholder(
-        &mut self,
-        child: &RetainedElement,
-        tree: &RetainedTree,
-        focus_handles: &HashMap<u64, FocusHandle>,
-    ) -> Option<kgx::AnyElement> {
-        let cached = self.boxes.get(&child.id)?.clone();
-        self.culled_roots_this_frame.insert(cached.scroll_root_id);
-        let style = placeholder_style(child.style.as_deref(), cached.size);
-        let handles = if cached.contains_focusable {
-            self.boundary_focus_handles(&[child.id], tree, focus_handles)
-        } else {
-            Vec::new()
-        };
-        Some(
-            ViewportSpacerElement {
-                id: ElementId::Integer(child.id),
-                style,
-                focus_handles: handles,
-                scroll_root_id: cached.scroll_root_id,
-                invalidated: self.invalidated_roots.clone(),
-            }
-            .into_any_element(),
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn make_collapsed_run_spacer(
-        &mut self,
-        parent_id: u64,
-        slot: u64,
-        child_ids: &[u64],
-        style: Style,
-        scroll_root_id: u64,
-        has_focusable: bool,
-        tree: &RetainedTree,
-        focus_handles: &HashMap<u64, FocusHandle>,
-    ) -> kgx::AnyElement {
-        self.culled_roots_this_frame.insert(scroll_root_id);
-        let handles = if has_focusable {
-            self.boundary_focus_handles(child_ids, tree, focus_handles)
-        } else {
-            Vec::new()
-        };
-        let spacer_id =
-            (1u64 << 63) ^ parent_id.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(slot);
-        ViewportSpacerElement {
-            id: ElementId::Integer(spacer_id),
-            style,
-            focus_handles: handles,
-            scroll_root_id,
-            invalidated: self.invalidated_roots.clone(),
-        }
-        .into_any_element()
     }
 
     fn boundary_focus_handles(

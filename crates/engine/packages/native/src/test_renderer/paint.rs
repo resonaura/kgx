@@ -68,6 +68,23 @@ impl TestKazumiGXRenderer {
         })
     }
 
+    /// Where the last frame laid an element out: its painted bounds, or, for an element of a
+    /// scroll container that was left out of the frame as too far from what is in view, the
+    /// place it would be painted at. Null when it is hidden or not laid out yet.
+    #[napi]
+    pub fn get_layout_bounds(&self, id: f64) -> Result<Option<crate::renderer::ElementBounds>> {
+        let id = to_element_id(id)?;
+        self.flush()?;
+        self.with_state(|cx, handle, view| {
+            let view = view.clone();
+            cx.update_window(handle, |_, window, app| {
+                view.update(app, |view, _| view.layout_bounds(id, window))
+                    .map(crate::renderer::ElementBounds::from_painted)
+            })
+            .map_err(|error| Error::from_reason(error.to_string()))
+        })
+    }
+
     /// Bounds from the frame the view last published, without painting a new
     /// one. This is what `KazumiGXRenderer.getElementBounds` returns on Windows
     /// and Linux.

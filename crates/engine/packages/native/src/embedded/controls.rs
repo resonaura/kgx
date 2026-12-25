@@ -8,7 +8,7 @@ use std::sync::mpsc::sync_channel;
 use crate::renderer::{recv_ui_response_raw, UiCommand};
 #[cfg(target_os = "macos")]
 use crate::windowing::update_window_raw;
-use crate::renderer::raw_element_id;
+use crate::renderer::{raw_element_id, ElementBounds};
 use crate::scroll_state::NativeScrollState;
 
 use super::EmbeddedKazumiGXRenderer;
@@ -263,6 +263,27 @@ impl EmbeddedKazumiGXRenderer {
             let (response, receiver) = sync_channel(1);
             self.send_ui_command(UiCommand::GetListScrollTop { id, response })?;
             return Ok(recv_ui_response_raw(receiver, "the KGX list scroll query")?.map(|t| t.to_vec()));
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
+        Err("Unsupported operating system".to_string())
+    }
+
+    pub fn get_layout_bounds(&self, element_id: f64) -> Result<Option<ElementBounds>, String> {
+        let id = raw_element_id(element_id)?;
+        if self.headless.is_some() {
+            return Ok(None);
+        }
+        #[cfg(target_os = "macos")]
+        return update_window_raw(&self.window, move |view, window, _cx| {
+            view.layout_bounds(id, window).map(ElementBounds::from_painted)
+        });
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        {
+            let (response, receiver) = sync_channel(1);
+            self.send_ui_command(UiCommand::GetLayoutBounds { id, response })?;
+            return Ok(recv_ui_response_raw(receiver, "the KGX layout query")?
+                .map(ElementBounds::from_painted));
         }
         #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux", target_os = "freebsd")))]
         Err("Unsupported operating system".to_string())

@@ -3,10 +3,11 @@
 
 use kgx::{
     AnyElement, App, Bounds, ContentMask, Element, ElementId, EntityId, GlobalElementId,
-    InspectorElementId, IntoElement, IsZero, LayoutId, PaintIndex, Pixels, Point, Size, Style,
-    WeakEntity, Window,
+    InspectorElementId, IntoElement, IsZero, LayoutId, LayoutPlace, PaintIndex, Pixels, Point,
+    Size, Style, WeakEntity, Window,
 };
 use rustc_hash::FxHashSet;
+use std::sync::Arc;
 
 use super::subtree::{
     can_translate_geometry, SharedSubtreeCache, SubtreeCacheKey, SubtreeFallbackSpec,
@@ -14,6 +15,8 @@ use super::subtree::{
 };
 use crate::automation::{bounds_log_len, replay_bounds_range_translated};
 use crate::renderer::KazumiGXView;
+use crate::style::StyleDesc;
+use crate::viewport::ViewportPlace;
 use crate::text::paint::{
     replay_text_paint_range_translated, text_paint_checkpoint, TextPaintCheckpoint,
 };
@@ -23,11 +26,14 @@ enum SubtreeMode {
         inner: Option<AnyElement>,
         base_outer_style: Style,
         blocked: bool,
+        settled: bool,
         element_count: u64,
     },
     Replay {
         outer_style: Style,
         raw_device_size: Size<f32>,
+        /// Whether no layout changed since the subtree was recorded, so that its size still holds.
+        layout_clean: bool,
         weak_view: WeakEntity<KazumiGXView>,
         fallback: SubtreeFallbackSpec,
     },
@@ -36,6 +42,7 @@ enum SubtreeMode {
 pub(crate) struct CachedSubtreeElement {
     cache_id: u64,
     key: SubtreeCacheKey,
+    parent_style: Option<Arc<StyleDesc>>,
     scroll_offset: Point<Pixels>,
     cache: SharedSubtreeCache,
     kazumigx_view_id: EntityId,
@@ -47,17 +54,20 @@ impl CachedSubtreeElement {
     pub fn recording(
         cache_id: u64,
         key: SubtreeCacheKey,
+        parent_style: Option<Arc<StyleDesc>>,
         scroll_offset: Point<Pixels>,
         cache: SharedSubtreeCache,
         kazumigx_view_id: EntityId,
         inner: AnyElement,
         base_outer_style: Style,
         blocked: bool,
+        settled: bool,
         element_count: u64,
     ) -> Self {
         Self {
             cache_id,
             key,
+            parent_style,
             scroll_offset,
             cache,
             kazumigx_view_id,
@@ -65,6 +75,7 @@ impl CachedSubtreeElement {
                 inner: Some(inner),
                 base_outer_style,
                 blocked,
+                settled,
                 element_count,
             },
         }
@@ -74,44 +85,214 @@ impl CachedSubtreeElement {
     pub fn replaying(
         cache_id: u64,
         key: SubtreeCacheKey,
+        parent_style: Option<Arc<StyleDesc>>,
         scroll_offset: Point<Pixels>,
         cache: SharedSubtreeCache,
         kazumigx_view_id: EntityId,
         outer_style: Style,
         raw_device_size: Size<f32>,
+        layout_clean: bool,
         weak_view: WeakEntity<KazumiGXView>,
         fallback: SubtreeFallbackSpec,
     ) -> Self {
         Self {
             cache_id,
             key,
+            parent_style,
             scroll_offset,
             cache,
             kazumigx_view_id,
             mode: SubtreeMode::Replay {
                 outer_style,
                 raw_device_size,
+                layout_clean,
                 weak_view,
                 fallback,
             },
         }
     }
+
+    /// Asks for the layout of a subtree that is built in this frame.
+    fn request_built(
+        mut inner: AnyElement,
+        base_outer_style: Style,
+        blocked: bool,
+        settled: bool,
+        element_count: u64,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, SubtreeLayoutState) {
+        let place = window.layout_place();
+        let (layout_id, layout_entities) =
+            cx.detect_accessed_entities(|cx| inner.request_layout(window, cx));
+        (
+            layout_id,
+            SubtreeLayoutState::Recorded {
+                layout_id,
+                place,
+                inner,
+                layout_entities,
+                base_outer_style,
+                blocked,
+                settled,
+                element_count,
+            },
+        )
+    }
+
+    /// Holds the layout nodes of the recorded subtree, if what it inherits is still the same.
+    fn hold(&self, window: &mut Window) -> Held {
+        let text_style = window.text_style();
+        let (layout, place) = match self.cache.borrow().records.get(&self.cache_id) {
+            Some(record) if record.text_style == text_style => {
+                (record.layout, record.layout_place)
+            }
+            _ => return Held::Outdated,
+        };
+        match window.hold_layout(layout) {
+            Some(digest) => Held::Kept {
+                layout_id: layout.layout_id(),
+                digest,
+                place,
+            },
+            None => Held::Gone,
+        }
+    }
+
+    /// Prepaints a subtree that was built in this frame, and records it for the next one.
+    fn prepaint_built(
+        &mut self,
+        bounds: Bounds<Pixels>,
+        built: SubtreeLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> SubtreePrepaintState {
+        let SubtreeLayoutState::Recorded {
+            layout_id,
+            place,
+            mut inner,
+            layout_entities,
+            base_outer_style,
+            blocked,
+            settled,
+            element_count,
+        } = built
+        else {
+            unreachable!("a replayed subtree is not built")
+        };
+        let content_mask = window.content_mask();
+        let (raw_origin, raw_device_size) = window.raw_layout_geometry(layout_id);
+        let prepaint_start = window.prepaint_checkpoint();
+        let (_, prepaint_entities) =
+            cx.detect_accessed_entities(|cx| inner.prepaint(window, cx));
+        let prepaint_end = window.prepaint_checkpoint();
+
+        let mut accessed = layout_entities;
+        accessed.extend(prepaint_entities);
+        accessed.remove(&self.kazumigx_view_id);
+
+        let has_deferred = prepaint_start.has_deferred_draws(&prepaint_end);
+        let replayable = !blocked && !has_deferred;
+        let range = prepaint_start..prepaint_end;
+        let prepaint_translatable = if replayable && !window.has_active_element_transform() {
+            window.prepaint_range_translatable_axes(&range, content_mask.bounds)
+        } else {
+            (false, false)
+        };
+
+        self.cache.borrow_mut().records.insert(
+            self.cache_id,
+            SubtreeRecord {
+                key: self.key,
+                recorded_frame: window.drawn_frames(),
+                painted_frame: None,
+                bounds,
+                raw_origin,
+                raw_device_size,
+                layout: window.held_layout(layout_id),
+                layout_place: place,
+                parent_style: self.parent_style.clone(),
+                recorded_scroll_offset: self.scroll_offset,
+                content_mask,
+                text_style: window.text_style(),
+                rem_size: window.rem_size(),
+                scale_bits: window.scale_factor().to_bits(),
+                opacity: window.element_opacity(),
+                outer_style: base_outer_style,
+                accessed_entities: accessed,
+                prepaint_range: range,
+                paint_range: PaintIndex::default()..PaintIndex::default(),
+                bounds_log_range: 0..0,
+                text_paint_range: (
+                    TextPaintCheckpoint::default(),
+                    TextPaintCheckpoint::default(),
+                ),
+                element_count,
+                replayable,
+                settled,
+                prepaint_translatable,
+                translatable_x: false,
+                translatable_y: false,
+            },
+        );
+        SubtreePrepaintState::Painted(inner)
+    }
+
+    /// Builds the subtree where its layout is held, when it cannot be replayed there after all:
+    /// it finds the nodes it left, already laid out in the tree. Nothing when it asks for another
+    /// layout than the one that was held.
+    fn rebuild_held(
+        &self,
+        place: LayoutPlace,
+        weak_view: &WeakEntity<KazumiGXView>,
+        fallback: &SubtreeFallbackSpec,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<SubtreeLayoutState> {
+        let (inner, style, blocked, count) = weak_view
+            .update(cx, |view, cx| {
+                view.build_fallback_subtree(fallback, None, window, cx)
+            })
+            .ok()?;
+        let ((_, built), changed) = window.with_layout_place(place, |window| {
+            Self::request_built(inner, style, blocked, false, count, window, cx)
+        });
+        (!changed).then_some(built)
+    }
+}
+
+/// What became of the layout nodes of a recorded subtree.
+enum Held {
+    Kept {
+        layout_id: LayoutId,
+        digest: u64,
+        place: LayoutPlace,
+    },
+    /// The nodes are gone, or were never kept.
+    Gone,
+    /// The subtree inherits another text style, and would be laid out otherwise.
+    Outdated,
 }
 
 pub(crate) enum SubtreeLayoutState {
     Recorded {
         layout_id: LayoutId,
+        place: LayoutPlace,
         inner: AnyElement,
         layout_entities: FxHashSet<EntityId>,
         base_outer_style: Style,
         blocked: bool,
+        settled: bool,
         element_count: u64,
     },
     Replaying {
         layout_id: LayoutId,
+        /// How the nodes were laid out when they were held, and where to ask for them.
+        held: Option<(u64, LayoutPlace)>,
         weak_view: WeakEntity<KazumiGXView>,
         fallback: SubtreeFallbackSpec,
     },
+    Prepainted,
 }
 
 pub(crate) enum SubtreePrepaintState {
@@ -119,6 +300,8 @@ pub(crate) enum SubtreePrepaintState {
     Replayed {
         delta: Point<Pixels>,
         old_mask: ContentMask<Pixels>,
+        /// In a scroll container: the view, the element, and how far its layout moved.
+        scrolled: Option<(WeakEntity<KazumiGXView>, u64, Point<Pixels>, ViewportPlace)>,
     },
 }
 
@@ -134,11 +317,13 @@ impl Element for CachedSubtreeElement {
     type RequestLayoutState = SubtreeLayoutState;
     type PrepaintState = SubtreePrepaintState;
 
+    /// None, so that what is inside has the same ids and layout nodes whether it is built or not.
     fn id(&self) -> Option<ElementId> {
-        match self.mode {
-            SubtreeMode::Record { .. } => None,
-            SubtreeMode::Replay { .. } => Some(ElementId::Integer(self.cache_id | (1_u64 << 63))),
-        }
+        None
+    }
+
+    fn layout_key(&self) -> Option<u64> {
+        Some(self.cache_id)
     }
 
     fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
@@ -158,6 +343,7 @@ impl Element for CachedSubtreeElement {
                 inner: None,
                 base_outer_style: Style::default(),
                 blocked: true,
+                settled: false,
                 element_count: 0,
             },
         );
@@ -166,34 +352,52 @@ impl Element for CachedSubtreeElement {
                 mut inner,
                 base_outer_style,
                 blocked,
+                settled,
                 element_count,
             } => {
-                let mut element = inner.take().expect("recording subtree has inner element");
-                let (layout_id, layout_entities) =
-                    cx.detect_accessed_entities(|cx| element.request_layout(window, cx));
-                (
-                    layout_id,
-                    SubtreeLayoutState::Recorded {
-                        layout_id,
-                        inner: element,
-                        layout_entities,
-                        base_outer_style,
-                        blocked,
-                        element_count,
-                    },
+                let inner = inner.take().expect("recording subtree has inner element");
+                Self::request_built(
+                    inner,
+                    base_outer_style,
+                    blocked,
+                    settled,
+                    element_count,
+                    window,
+                    cx,
                 )
             }
             SubtreeMode::Replay {
                 outer_style,
                 raw_device_size,
+                layout_clean,
                 weak_view,
                 fallback,
             } => {
-                let layout_id = window.request_replayed_layout(outer_style, raw_device_size);
+                let (layout_id, held) = match self.hold(window) {
+                    Held::Kept {
+                        layout_id,
+                        digest,
+                        place,
+                    } => (layout_id, Some((digest, place))),
+                    Held::Gone if layout_clean => (
+                        window.request_replayed_layout(outer_style, raw_device_size),
+                        None,
+                    ),
+                    Held::Gone | Held::Outdated => {
+                        let built = weak_view.update(cx, |view, cx| {
+                            view.build_fallback_subtree(&fallback, None, window, cx)
+                        });
+                        let (inner, style, blocked, count) = built.unwrap_or_else(|_| {
+                            (kgx::Empty.into_any_element(), Style::default(), true, 0)
+                        });
+                        return Self::request_built(inner, style, blocked, false, count, window, cx);
+                    }
+                };
                 (
                     layout_id,
                     SubtreeLayoutState::Replaying {
                         layout_id,
+                        held,
                         weak_view,
                         fallback,
                     },
@@ -217,80 +421,25 @@ impl Element for CachedSubtreeElement {
         let scale_factor = window.scale_factor();
         let scale_bits = scale_factor.to_bits();
 
-        match request_layout {
-            SubtreeLayoutState::Recorded {
-                layout_id,
-                inner,
-                layout_entities,
-                base_outer_style,
-                blocked,
-                element_count,
-            } => {
-                let (raw_origin, raw_device_size) = window.raw_layout_geometry(*layout_id);
-                let prepaint_start = window.prepaint_checkpoint();
-                let (_, prepaint_entities) =
-                    cx.detect_accessed_entities(|cx| inner.prepaint(window, cx));
-                let prepaint_end = window.prepaint_checkpoint();
-
-                let mut accessed = std::mem::take(layout_entities);
-                accessed.extend(prepaint_entities);
-                accessed.remove(&self.kazumigx_view_id);
-
-                let has_deferred = prepaint_start.has_deferred_draws(&prepaint_end);
-                let replayable = !*blocked && !has_deferred;
-                let range = prepaint_start..prepaint_end;
-                let prepaint_translatable = if replayable && !window.has_active_element_transform()
-                {
-                    window.prepaint_range_translatable_axes(&range, content_mask.bounds)
-                } else {
-                    (false, false)
-                };
-
-                self.cache.borrow_mut().records.insert(
-                    self.cache_id,
-                    SubtreeRecord {
-                        key: self.key,
-                        recorded_frame: window.drawn_frames(),
-                        painted_frame: None,
-                        bounds,
-                        raw_origin,
-                        raw_device_size,
-                        recorded_scroll_offset: self.scroll_offset,
-                        content_mask,
-                        text_style,
-                        rem_size,
-                        scale_bits,
-                        opacity: window.element_opacity(),
-                        outer_style: base_outer_style.clone(),
-                        accessed_entities: accessed,
-                        prepaint_range: range,
-                        paint_range: PaintIndex::default()..PaintIndex::default(),
-                        bounds_log_range: 0..0,
-                        text_paint_range: (
-                            TextPaintCheckpoint::default(),
-                            TextPaintCheckpoint::default(),
-                        ),
-                        element_count: *element_count,
-                        replayable,
-                        prepaint_translatable,
-                        translatable_x: false,
-                        translatable_y: false,
-                    },
-                );
-
-                let dummy = kgx::Empty.into_any_element();
-                SubtreePrepaintState::Painted(std::mem::replace(inner, dummy))
+        match std::mem::replace(request_layout, SubtreeLayoutState::Prepainted) {
+            SubtreeLayoutState::Prepainted => unreachable!("an element is prepainted once"),
+            built @ SubtreeLayoutState::Recorded { .. } => {
+                self.prepaint_built(bounds, built, window, cx)
             }
             SubtreeLayoutState::Replaying {
                 layout_id,
+                held,
                 weak_view,
                 fallback,
             } => {
-                let (raw_origin, raw_device_size) = window.raw_layout_geometry(*layout_id);
+                let same_layout = held
+                    .is_none_or(|(digest, _)| window.layout_digest(layout_id) == digest);
+                let (raw_origin, raw_device_size) = window.raw_layout_geometry(layout_id);
                 let replay_check = {
                     let cache = self.cache.borrow();
                     cache.records.get(&self.cache_id).and_then(|record| {
-                        let base_valid = record.replayable
+                        let base_valid = same_layout
+                            && record.replayable
                             && record.key == self.key
                             && record.painted_frame == Some(record.recorded_frame)
                             && window.can_replay_subtree(record.recorded_frame)
@@ -311,7 +460,14 @@ impl Element for CachedSubtreeElement {
                             scale_factor,
                             window,
                         )?;
+                        // What moved, but not because it was scrolled there.
+                        let moved = delta - (self.scroll_offset - record.recorded_scroll_offset);
+                        // A scroll container inside knows where it was laid out.
+                        if !moved.is_zero() && self.key.scroll_hash != 0 {
+                            return None;
+                        }
                         Some((
+                            moved,
                             record.prepaint_range.clone(),
                             record.accessed_entities.clone(),
                             record.element_count,
@@ -321,8 +477,14 @@ impl Element for CachedSubtreeElement {
                     })
                 };
 
-                if let Some((prepaint_range, accessed_entities, element_count, delta, old_mask)) =
-                    replay_check
+                if let Some((
+                    moved,
+                    prepaint_range,
+                    accessed_entities,
+                    element_count,
+                    delta,
+                    old_mask,
+                )) = replay_check
                 {
                     let new_range = window.replay_prepaint_translated(
                         prepaint_range,
@@ -342,6 +504,7 @@ impl Element for CachedSubtreeElement {
                         record.recorded_frame = window.drawn_frames();
                         record.bounds = bounds;
                         record.raw_origin = raw_origin;
+                        record.layout = window.held_layout(layout_id);
                         record.recorded_scroll_offset = self.scroll_offset;
                         record.content_mask = content_mask;
                         record.prepaint_translatable = prepaint_ok;
@@ -352,7 +515,27 @@ impl Element for CachedSubtreeElement {
                         .replayed_elements_this_frame
                         .saturating_add(element_count);
                     crate::perf::add_frame_replayed_stats(1, element_count);
-                    return SubtreePrepaintState::Replayed { delta, old_mask };
+                    let scrolled = fallback
+                        .in_viewport
+                        .map(|place| (weak_view, fallback.element_id, moved, place));
+                    return SubtreePrepaintState::Replayed {
+                        delta,
+                        old_mask,
+                        scrolled,
+                    };
+                }
+
+                if fallback.in_viewport.is_some() {
+                    // It is built outside the scroll container, which will not hear of its place.
+                    weak_view
+                        .update(cx, |view, _| view.viewport_forget(fallback.element_id))
+                        .ok();
+                }
+                if let Some((_, place)) = held {
+                    let built = self.rebuild_held(place, &weak_view, &fallback, window, cx);
+                    if let Some(built) = built {
+                        return self.prepaint_built(bounds, built, window, cx);
+                    }
                 }
 
                 let fallback_spec = fallback.clone();
@@ -361,7 +544,7 @@ impl Element for CachedSubtreeElement {
                 let (built_opt, mut accessed) = cx.detect_accessed_entities(|cx| {
                     let built = view_handle
                         .update(cx, |view, cx| {
-                            view.build_fallback_subtree(&fallback_spec, bounds.size, window, cx)
+                            view.build_fallback_subtree(&fallback_spec, Some(bounds.size), window, cx)
                         })
                         .ok();
                     built.map(|(mut element, base_style, _blocked, count)| {
@@ -384,6 +567,9 @@ impl Element for CachedSubtreeElement {
                             bounds,
                             raw_origin,
                             raw_device_size,
+                            layout: window.held_layout(layout_id),
+                            layout_place: window.layout_place(),
+                            parent_style: self.parent_style.clone(),
                             recorded_scroll_offset: self.scroll_offset,
                             content_mask,
                             text_style,
@@ -401,6 +587,7 @@ impl Element for CachedSubtreeElement {
                             ),
                         element_count: count,
                         replayable: false,
+                        settled: false,
                         prepaint_translatable: (false, false),
                         translatable_x: false,
                         translatable_y: false,
@@ -443,8 +630,16 @@ impl Element for CachedSubtreeElement {
                     window,
                 );
             }
-            SubtreePrepaintState::Replayed { delta, old_mask } => {
+            SubtreePrepaintState::Replayed {
+                delta,
+                old_mask,
+                scrolled,
+            } => {
                 let (delta, old_mask) = (*delta, *old_mask);
+                if let Some((view, id, moved, place)) = scrolled {
+                    view.update(cx, |view, _| view.viewport_replayed(*id, *moved, *place))
+                        .ok();
+                }
                 let ranges = self.cache.borrow().records.get(&self.cache_id).map(|r| {
                     (
                         r.paint_range.clone(),
