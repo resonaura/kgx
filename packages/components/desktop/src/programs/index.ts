@@ -6,6 +6,7 @@ export {
   calendarMenus,
   CalendarSession,
   firstCalendar,
+  followCalendar,
   openCalendar,
   type CalendarHost,
   type CalendarStore,
@@ -18,6 +19,7 @@ export { LayeredIcons } from './icons.js';
 export {
   dataBytes,
   firstNotes,
+  followNotes,
   NotesApp,
   notesMenus,
   NotesSession,
@@ -26,7 +28,8 @@ export {
   type NotesHost,
   type OpenedFile,
 } from './notes/index.js';
-export { SettingsApp } from './settings.js';
+export { linkTo, readLink, splitLinks, type ProgramLink } from './links.js';
+export { FIRST_PAGE, SettingsApp } from './settings.js';
 export { Calculator, Clock, NO_SUM, Photos, type Sum } from './small.js';
 export {
   TerminalApp,

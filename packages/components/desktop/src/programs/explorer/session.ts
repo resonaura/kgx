@@ -90,10 +90,19 @@ export class FilesSession {
   readonly wishes: Value<FilesWishes>;
   /** The window that was used last. */
   front: FilesFront | null = null;
+  /** The folder that the next window opens at. */
+  wanted: string | undefined;
 
   constructor(store?: StorePort) {
     this.wishes = createValue(read(store?.load() ?? null));
     if (store) this.wishes.subscribe(() => store.save(JSON.stringify(this.wishes.state())));
+  }
+
+  /** Goes to a folder in the window in front, or in the one that opens next. */
+  visit(folder: string): void {
+    const manager = this.front?.manager();
+    if (manager) manager.navigate(folder);
+    else this.wanted = folder;
   }
 
   change(next: Partial<FilesWishes>): void {

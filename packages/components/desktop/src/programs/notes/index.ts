@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+export { followNotes } from './follow.js';
 export { NotesApp } from './app.js';
 export { dataBytes, dataText, textData, type NotesHost, type OpenedFile } from './host.js';
 export { openNotes, type NotesStore } from './library/store.js';

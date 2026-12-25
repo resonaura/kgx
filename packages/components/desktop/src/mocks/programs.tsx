@@ -64,7 +64,11 @@ function Calendar({ session, ...props }: Props & { readonly session: CalendarSes
   return <CalendarApp window={useProgramWindow(props)} session={session} />;
 }
 
-function Settings({ more, ...props }: Props & { readonly more?: readonly SettingsPage[] }) {
+function Settings({
+  more,
+  page,
+  ...props
+}: Props & { readonly more?: readonly SettingsPage[]; readonly page?: Value<string> }) {
   const shell = useShell();
   const settings = React.useMemo(() => settingsOf(shell), [shell]);
   const notify = (): void =>
@@ -75,7 +79,13 @@ function Settings({ more, ...props }: Props & { readonly more?: readonly Setting
       actions: [{ id: 'again', label: 'Once More' }],
     });
   return (
-    <SettingsApp window={useProgramWindow(props)} settings={settings} notify={notify} more={more} />
+    <SettingsApp
+      window={useProgramWindow(props)}
+      settings={settings}
+      notify={notify}
+      more={more}
+      page={page}
+    />
   );
 }
 
@@ -106,7 +116,16 @@ export interface ProgramFiles {
 
 /** The mock programs. What the person does in a window stays with the system it belongs to. */
 export function createPrograms(
-  { notes, calendar }: { readonly notes: NotesSession; readonly calendar: CalendarSession },
+  {
+    notes,
+    calendar,
+    page,
+  }: {
+    readonly notes: NotesSession;
+    readonly calendar: CalendarSession;
+    /** The page of the settings. */
+    readonly page?: Value<string>;
+  },
   more?: readonly SettingsPage[],
   files: ProgramFiles = { disk: createMockFiles(), session: new FilesSession() },
   terminal: TerminalSession = new TerminalSession(createPageTerminal()),
@@ -149,7 +168,7 @@ export function createPrograms(
       case 'terminal':
         return <Terminal id={id} system={system} tabs={tabsOf(id, system)} />;
       case 'settings':
-        return <Settings id={id} system={system} more={more} />;
+        return <Settings id={id} system={system} more={more} page={page} />;
       case 'counter':
       case 'dice':
         return <Extra id={app} />;

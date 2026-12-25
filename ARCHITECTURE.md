@@ -85,6 +85,8 @@ is no longer needed.
 - **`@kgx/yuzu-files`** — the files, disks, tags and openers of a system as the file system of the
   file manager: the page and the computer use the same one.
 - **`@kgx/yuzu-data`** — what the programs keep: SQLite with migrations, in a thread beside the window.
+- **`@kgx/yuzu-search`** — the search of the desktop: ranking by match and habit, instant answers and providers;
+  no React (`docs/architecture/search.md`).
 - **`@kgx/yuzu-registry`** — all programs of a computer in one list: bundles with `Yuzu.toml`, AppImages, desktop entries,
   Flatpak; installing, removing, and which of them the person has allowed.
 - **`@kgx/host-electron`** — Electron as a platform host around the DOM renderer: window

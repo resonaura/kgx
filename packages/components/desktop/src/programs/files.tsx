@@ -165,7 +165,10 @@ export function FilesApp({
   const [{ tabs, active }, setTabs] = React.useState<{
     readonly tabs: readonly FilesTab[];
     readonly active: number;
-  }>(() => ({ tabs: [{ id: 1, location: at ?? wishes.first ?? first }], active: 1 }));
+  }>(() => ({
+    tabs: [{ id: 1, location: at ?? session.wanted ?? wishes.first ?? first }],
+    active: 1,
+  }));
   const count = React.useRef(1);
   const location = tabs.find(({ id }) => id === active)?.location ?? first;
   const go = (to: string, tab = active): void =>
@@ -214,6 +217,7 @@ export function FilesApp({
   }));
   React.useEffect(() => {
     session.front = front;
+    session.wanted = undefined;
     return () => {
       if (session.front === front) session.front = null;
     };

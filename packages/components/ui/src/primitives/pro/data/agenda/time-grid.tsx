@@ -142,6 +142,32 @@ export function AgendaTimeGrid({
     return minHour;
   }, [ag, visibleDays]);
 
+  const selected = ag?.selectedEventId ?? null;
+  const selectedHour = React.useMemo(() => {
+    if (selected === null) return null;
+    const events = visibleDays.flatMap((day) => ag?.getEventsForDay(day) ?? []);
+    return events.find(({ id }) => id === selected)?.start.hour ?? null;
+  }, [ag, selected, visibleDays]);
+  // An event may be selected from outside. One that a person pressed is in sight already.
+  const revealedRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (selected === null) revealedRef.current = null;
+    if (selected === null || selectedHour === null || revealedRef.current === selected) return;
+    const scroller = scrollRef.current as {
+      readonly scrollTop?: number;
+      readonly clientHeight?: number;
+      readonly scrollTo?: (opts: { top: number; behavior: 'instant' }) => void;
+    } | null;
+    if (!scroller?.scrollTo || daysViewportWidth <= 0) return;
+    revealedRef.current = selected;
+    didAutoScrollRef.current = true;
+    const top = (selectedHour - startHour) * hourRowHeight;
+    const from = scroller.scrollTop ?? 0;
+    const height = scroller.clientHeight ?? 0;
+    if (top >= from && height > 0 && top + hourRowHeight <= from + height) return;
+    scroller.scrollTo({ top: Math.max(0, top - hourRowHeight), behavior: 'instant' });
+  }, [daysViewportWidth, hourRowHeight, selected, selectedHour, startHour]);
+
   React.useEffect(() => {
     if (didAutoScrollRef.current) return;
     const raf =

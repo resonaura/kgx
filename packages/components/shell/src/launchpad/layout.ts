@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { matchName } from '../match.js';
+
 export interface LaunchpadFolder {
   readonly kind: 'folder';
   readonly id: string;
@@ -137,26 +139,15 @@ export const renameFolder = (pages: LaunchpadPages, id: string, name: string): L
     page.map((cell) => (isFolder(cell) && cell.id === id ? { ...cell, name } : cell)),
   );
 
-const plain = (text: string): string =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
-
-/** Names that begin with the words come first, then words that do, then the rest. */
+/** The best answers first, and of equal ones by name. */
 export function searchApps<
   T extends { readonly name: string; readonly keywords?: readonly string[] },
 >(apps: readonly T[], query: string): readonly T[] {
-  const sought = plain(query.trim());
-  if (!sought) return apps;
-  const rank = ({ name, keywords = [] }: T): number => {
-    const text = plain(name);
-    if (text.startsWith(sought)) return 0;
-    if (text.split(/[\s\-_.]+/).some((word) => word.startsWith(sought))) return 1;
-    if (text.includes(sought)) return 2;
-    return keywords.some((word) => plain(word).startsWith(sought)) ? 3 : 4;
-  };
+  if (query.trim() === '') return apps;
   return apps
-    .map((app) => ({ app, order: rank(app) }))
-    .filter(({ order }) => order < 4)
-    .sort((a, b) => a.order - b.order || a.app.name.localeCompare(b.app.name))
+    .map((app) => ({ app, score: matchName(query, app.name, app.keywords) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || a.app.name.localeCompare(b.app.name))
     .map(({ app }) => app);
 }
 

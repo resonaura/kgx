@@ -4,19 +4,29 @@ import * as React from 'react';
 import { insets } from '@kgx/ir';
 import { Box } from '@kgx/ui';
 import { settingsOf, type SettingsPort } from '../core/settings.js';
+import type { SearchPort } from '../core/search.js';
 import type { DesktopShell } from '../core/shell.js';
 import type { Wishes } from '../core/wishes.js';
-import type { SettingsPage } from '../programs/settings.js';
+import { createValue } from '../core/value.js';
+import { splitLinks } from '../programs/links.js';
+import { FIRST_PAGE, type SettingsPage } from '../programs/settings.js';
 import { Desktop, type ScreenLayout } from '../view/desktop.js';
 import { bindKeyboard, PAGE_KEYS } from './keyboard.js';
 import { filesMenus } from '../programs/explorer/index.js';
-import { firstNotes, NotesSession, notesMenus, openNotes } from '../programs/notes/index.js';
+import {
+  firstNotes,
+  followNotes,
+  NotesSession,
+  notesMenus,
+  openNotes,
+} from '../programs/notes/index.js';
 import { terminalMenus, TerminalSession } from '../programs/terminal/index.js';
 import type { StorePort } from '../core/ports.js';
 import {
   calendarMenus,
   CalendarSession,
   firstCalendar,
+  followCalendar,
   openCalendar,
 } from '../programs/calendar/index.js';
 import { watchAlarms } from '../programs/calendar/library/alarms.js';
@@ -24,6 +34,13 @@ import { createPageCalendar, createPageHost } from './page.js';
 import { createPageTerminal } from './shell/index.js';
 import { createPrograms, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
+
+/** What of the mock a search looks into. */
+export interface MockParts {
+  readonly notes: NotesSession;
+  readonly calendar: CalendarSession;
+  readonly system: MockSystem;
+}
 
 export interface MockDesktopProps {
   readonly screens: readonly ScreenLayout[];
@@ -43,6 +60,8 @@ export interface MockDesktopProps {
   readonly terminal?: TerminalSession;
   /** Where keys come from when the shell is not made of elements of the page. */
   readonly keyboard?: HTMLElement;
+  /** Answers the search; programs are found by name where it is left out. */
+  readonly search?: (shell: DesktopShell, parts: MockParts) => SearchPort;
   readonly onReady?: (shell: DesktopShell, system: MockSystem, notes: NotesSession) => void;
 }
 
@@ -68,6 +87,7 @@ export function MockDesktop({
   files,
   terminal,
   keyboard,
+  search,
   onReady,
 }: MockDesktopProps): React.ReactElement {
   const [session] = React.useState(
@@ -81,9 +101,10 @@ export function MockDesktop({
       ),
   );
   const [shells] = React.useState(() => terminal ?? new TerminalSession(createPageTerminal()));
+  const [page] = React.useState(() => createValue(FIRST_PAGE));
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
-      content: createPrograms({ notes: session, calendar: events }, pages, files, shells),
+      content: createPrograms({ notes: session, calendar: events, page }, pages, files, shells),
       menus: (app) => {
         if (app === 'terminal') {
           return terminalMenus(shells, {
@@ -97,6 +118,19 @@ export function MockDesktop({
           : undefined;
       },
       startMs,
+      onOpen: (app, what) => {
+        const { links } = splitLinks(what);
+        if (app === 'notes') followNotes(session, links);
+        if (app === 'calendar') followCalendar(events, links);
+        const asked = links.findLast(({ kind }) => kind === 'page');
+        if (app === 'settings' && asked) page.set(() => asked.name);
+      },
+      ...(search
+        ? {
+            search: (shell: DesktopShell) =>
+              search(shell, { notes: session, calendar: events, system: made }),
+          }
+        : {}),
       ...(store ? { store } : {}),
     });
     return made;

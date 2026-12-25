@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { openTimers, type DesktopShell, type SearchPort, type StorePort } from '@kgx/desktop';
+import { ALL, excerptOf, notesIn, searchNotes, titleOf, writePlain } from '@kgx/desktop/data';
+import type { MockParts } from '@kgx/desktop/mocks';
+import type { FilesSession } from '@kgx/desktop/programs';
+import type { FsService } from '@kgx/yuzu-host';
+import {
+  createSearch,
+  openHabits,
+  ownProviders,
+  walk,
+  type FoundNote,
+  type SearchHost,
+} from '@kgx/yuzu-search';
+
+export interface PageSearch {
+  readonly fs: FsService;
+  readonly files: FilesSession;
+  readonly copy: (text: string) => void;
+  readonly openLink: (url: string) => void;
+  /** Opens a file with the program that is for it. */
+  readonly openFile: (path: string) => Promise<unknown>;
+  readonly habits: StorePort;
+  readonly timers: StorePort;
+}
+
+/** Everything of the page: its notes, its events and the disk that is kept in the browser. */
+export const pageSearch =
+  ({ fs, files, copy, openLink, openFile, habits, timers }: PageSearch) =>
+  (shell: DesktopShell, { notes, calendar, system }: MockParts): SearchPort => {
+    const host: SearchHost = {
+      copy,
+      openLink,
+      open: (app, what) => shell.openWith(app, what),
+      appOf: (program) => program,
+      notes: (query, most) => {
+        const library = notes.store.state();
+        const all = notesIn(library, ALL, Date.now());
+        const found = searchNotes(all, query, library).slice(0, most);
+        return Promise.resolve(
+          found.map((note): FoundNote => ({
+            id: note.id,
+            title: titleOf(note),
+            excerpt: excerptOf(note, library),
+            edited: note.edited,
+            locked: note.sealed !== undefined,
+          })),
+        );
+      },
+      noteText: (id) => {
+        const note = notes.note(id);
+        if (!note || note.sealed) return Promise.resolve(null);
+        const { files: kept } = notes.store.state();
+        return Promise.resolve(writePlain(note.blocks, (file) => kept[file]?.name ?? ''));
+      },
+      events: () => Promise.resolve(calendar.store.state().events),
+      files: {
+        search: (query, most, signal) => walk(fs, fs.places.home, query, most, signal),
+        open: async (path) => {
+          const entry = await fs.stat(path);
+          if (entry?.kind === 'folder') {
+            files.visit(path);
+            shell.open('files');
+          } else await openFile(path);
+        },
+        reveal: (path) => {
+          files.visit(path.slice(0, path.lastIndexOf('/')) || '/');
+          shell.open('files');
+        },
+        trash: async (path) => void (await fs.trash(path)),
+        preview: async ({ path, kind, size = 0 }) =>
+          kind === 'file' && size < 262_144 ? { text: await fs.readText(path) } : {},
+      },
+      emptyTrash: () => fs.emptyTrash(),
+      timers: openTimers(timers, ({ title }) => {
+        void system.notify({ appId: 'clock', title, body: 'The time is up.' });
+      }),
+    };
+    const providers = ownProviders(shell, host);
+    return createSearch({
+      providers: () => providers,
+      habits: openHabits(habits, Date.now),
+      report: (message) => console.warn(message),
+    });
+  };

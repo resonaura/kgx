@@ -37,6 +37,9 @@ export interface MockOptions {
   /** The menus of a program between its first one and that of its windows. */
   readonly menus?: (app: string) => readonly BarMenu[] | undefined;
   readonly onEnd?: (how: SessionEnd) => void;
+  /** Gives files and links to a program that runs. */
+  readonly onOpen?: (app: string, what: readonly string[]) => void;
+  readonly search?: DesktopPorts['search'];
 }
 
 const WIFI: WifiState = {
@@ -103,6 +106,8 @@ export function createMockSystem({
   store = createMemoryStore(),
   menus = () => undefined,
   onEnd = () => undefined,
+  onOpen,
+  search,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
   const wifi = createValue(WIFI);
@@ -171,6 +176,7 @@ export function createMockSystem({
         ...apps,
         ownerOf: ({ appId }) => appId ?? 'unknown',
         icon: (id, look) => icons.get(id, look),
+        ...(onOpen ? { open: onOpen } : {}),
         answer: (yes) => answered(yes),
         remove: (id) => {
           const app = EXTRAS.find((one) => one.id === id);
@@ -286,6 +292,7 @@ export function createMockSystem({
       },
       session: { can: ['sleep', 'restart', 'shut-down', 'lock', 'log-out'], end: onEnd },
       store,
+      ...(search ? { search } : {}),
     },
   };
   return system;

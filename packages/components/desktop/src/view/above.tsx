@@ -11,7 +11,7 @@ import { useApps, usePort, useShell, useShellState } from './context.js';
 import { ScreenDock } from './dock.js';
 import { ScreenLaunchpad } from './launchpad.js';
 import { Overview, type OverviewState } from './overview.js';
-import { Search } from './search.js';
+import { Search } from './search/search.js';
 import { Divider } from './split.js';
 import { useWallpaper } from './wallpaper.js';
 
@@ -116,7 +116,7 @@ export function Above({
       {main && <ScreenDock screen={screen} full={full} />}
       {active && search && (
         <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'auto' }}>
-          <Search width={frame.width} />
+          <Search width={frame.width} height={frame.height} />
         </Box>
       )}
       {active && switching !== null && (

@@ -115,7 +115,11 @@ function LaunchpadScreen({
   const strip = usePageStrip(page, width);
   /** The icons shake and can be removed, after one was held for a while. */
   const [editing, setEditing] = React.useState(false);
-  if (!open && editing) setEditing(false);
+  const [alt, setAlt] = React.useState(false);
+  if (!open && (editing || alt)) {
+    setEditing(false);
+    setAlt(false);
+  }
   const drag = useLaunchpadDrag({
     grid,
     width,
@@ -179,6 +183,8 @@ function LaunchpadScreen({
   };
 
   const keys = (event: HostKeyEvent): void => {
+    if (event.key === 'Alt') return setAlt(true);
+    if (alt && !event.altKey) setAlt(false);
     if (event.key === 'Escape' && editing) {
       event.preventDefault();
       return setEditing(false);
@@ -235,6 +241,11 @@ function LaunchpadScreen({
         else onClose();
       }}
       {...drag.handlers}
+      onPointerMoveEvent={(event) => {
+        // No element hears that the key is up again, but every move of the pointer says so.
+        if (alt && !event.altKey) setAlt(false);
+        drag.handlers.onPointerMoveEvent(event);
+      }}
       motion={{
         initial: still ? { opacity: 0 } : { opacity: 0, scale: 1.08 },
         animate: { opacity: open ? 1 : 0, scale: open || still ? 1 : 1.08 },
@@ -349,7 +360,7 @@ function LaunchpadScreen({
                   absent={id === drag.id || id === opened}
                   folder={isFolder(cell)}
                   still={still}
-                  editing={editing}
+                  editing={editing || alt}
                   menu={isFolder(cell) ? undefined : menuOf?.(id)}
                   onRemove={remover(id)}
                   onActivate={() => {
@@ -425,7 +436,7 @@ function LaunchpadScreen({
             if (!editing) onLaunch(id);
           }}
           onClose={closeFolder}
-          editing={editing}
+          editing={editing || alt}
           onRemove={onRemove}
           menuOf={menuOf}
           onRename={(name) => onPagesChange(renameFolder(base, folder.id, name))}

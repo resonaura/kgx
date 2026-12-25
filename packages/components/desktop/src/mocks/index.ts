@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-export { MockDesktop, type MockDesktopProps } from './desktop.js';
+export { MockDesktop, type MockDesktopProps, type MockParts } from './desktop.js';
 export {
   createMemoryStore,
   createMockSystem,

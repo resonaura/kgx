@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { ReactNode } from 'react';
+import type { SearchPort } from './search.js';
+import type { DesktopShell } from './shell.js';
 import type { IconAppearance, IconTintColor } from '@kgx/icons';
 import type {
   BarMenu,
@@ -94,6 +96,8 @@ export interface IconLook {
 export interface AppsPort extends Port<AppsState> {
   readonly launch: (id: string) => void;
   readonly quit: (id: string) => void;
+  /** Starts a program with files, or with links to something in it. */
+  readonly open?: (id: string, what: readonly string[]) => void;
   /** The answer to the question that is shown now. */
   readonly answer?: (yes: boolean) => void;
   /** Asks, and removes the program from the computer. */
@@ -180,4 +184,6 @@ export interface DesktopPorts {
   readonly notifications: NotificationsPort;
   readonly session: SessionPort;
   readonly store: StorePort;
+  /** What answers the search; where it is left out, programs and windows are found by name. */
+  readonly search?: (shell: DesktopShell) => SearchPort;
 }

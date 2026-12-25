@@ -18,6 +18,7 @@ import {
   WindowControls,
 } from '@kgx/ui';
 import type { SettingsPort, SettingsState } from '../core/settings.js';
+import { createValue, type Value } from '../core/value.js';
 import { BARE, useBackdrop } from './files.js';
 import type { ProgramWindow, SettingsHost } from './host.js';
 import { KeyboardPage } from './keyboard.js';
@@ -33,6 +34,7 @@ const PAGES = [
   { id: 'Notifications', label: 'Notifications', icon: 'info' },
 ] as const;
 
+export const FIRST_PAGE = 'Appearance';
 const SIDEBAR = 210;
 
 /** A page that whoever runs the shell adds to its settings. */
@@ -163,16 +165,22 @@ export function SettingsApp({
   settings,
   notify,
   more = [],
+  page: shown,
 }: SettingsHost & {
   readonly window: ProgramWindow;
+  /** The page that is open, for one who can ask for another from outside. */
+  readonly page?: Value<string>;
   readonly more?: readonly SettingsPage[];
 }): React.ReactElement {
   const { controls } = window;
   useBackdrop(window, SIDEBAR);
   const state = React.useSyncExternalStore(settings.subscribe, settings.state, settings.state);
   const props: PageProps = { state, change: settings.change };
-  const [page, setPage] = React.useState<string>('Appearance');
+  const [own] = React.useState(() => createValue<string>(FIRST_PAGE));
+  const at = shown ?? own;
+  const wanted = React.useSyncExternalStore(at.subscribe, at.state, at.state);
   const pages = [...PAGES, ...more.map(({ id, label, icon }) => ({ id, label, icon }))];
+  const page = pages.some(({ id }) => id === wanted) ? wanted : FIRST_PAGE;
   const title = pages.find((entry) => entry.id === page)?.label ?? page;
   return (
     <SidebarLayout
@@ -187,7 +195,7 @@ export function SettingsApp({
         ),
         sections: [{ items: pages }],
         selection: page,
-        onSelectionChange: setPage,
+        onSelectionChange: (next) => at.set(() => next),
       }}
       toolbar={(trigger) => (
         <Row

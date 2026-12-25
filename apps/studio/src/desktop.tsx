@@ -24,6 +24,7 @@ import {
   type NotesSession,
 } from '@kgx/desktop/programs';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
+import { pageSearch } from './search.js';
 import { openSystem, VOLUMES } from './system.js';
 import { startWasm } from './wasm.js';
 
@@ -162,6 +163,20 @@ const terminal = new TerminalSession(
   createPageStore('kgx.desktop.terminal.v1'),
 );
 
+const search = pageSearch({
+  fs,
+  files: session,
+  copy: page.copy,
+  openLink: page.openLink,
+  openFile: async (path) => {
+    const [app] = await associations.appsFor(await associations.typeOf(path));
+    if (!app) throw new Error('No program opens this file.');
+    await registry.open(app.id, [path]);
+  },
+  habits: createPageStore('kgx.desktop.habits.v1'),
+  timers: createPageStore('kgx.desktop.timers.v1'),
+});
+
 /** The shell on a whole page, as on a computer of its own. */
 function Page({ host }: { readonly host?: UiContentHost }) {
   const [screens, setScreens] = React.useState(layout);
@@ -181,6 +196,7 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         calendar={CALENDAR}
         files={FILES}
         terminal={terminal}
+        search={search}
         onReady={(made, _system, texts) => {
           shell = made;
           notes = texts;
@@ -213,7 +229,11 @@ if (renderer === 'dom') {
   );
 } else {
   startWasm(root).then(
-    ({ host, render }) => render(<Page host={host} />),
+    ({ host, render }) => {
+      render(<Page host={host} />);
+      // The engine hears keys through a field of its own, which else waits for the first press.
+      document.querySelector('textarea')?.focus();
+    },
     (error: unknown) => failed(root, error),
   );
 }

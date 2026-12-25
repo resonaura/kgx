@@ -268,6 +268,12 @@ export class DesktopShell {
     this.ports.apps.launch(app);
   }
 
+  /** Gives files or links to a program, which comes to the front with them. */
+  openWith(app: string, what: readonly string[]): void {
+    this.open(app);
+    this.ports.apps.open?.(app, what);
+  }
+
   drag(id: number, drag: FrameDrag): void {
     const { phase, from, to, alt, free } = drag;
     if (phase === 'start') this.take();

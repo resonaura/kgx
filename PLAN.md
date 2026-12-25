@@ -908,8 +908,11 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   person, so it is kept with the others; what is gone leaves it, and what is new comes last.
   Checks: `packages/components/shell/test/launchpad.test.tsx`, `desktop/test/walk.test.tsx`, pictures in the
   DOM and in WASM. Limits: removal of a real bundle by eye on Linux is not tried.
-- [ ] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
-- [ ] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.
+- [~] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
+  There: `@kgx/yuzu-search` with its providers, the two columns in `desktop/src/view/search`, the page.
+  Missing: the index of files and the adapters of a real system.
+- [~] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.
+  There: notes, events and timers from the search, by links that the programs follow.
 - [ ] K11.11 TextEdit, and the ways between all programs.
 - [+] K11.12 Terminal: `@kgx/console` (the state is `@xterm/headless`, drawn with elements of KGX, so it is
   the same in the DOM, the engine and WASM) and the program in `desktop/src/programs/terminal` with
