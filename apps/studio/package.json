@@ -34,6 +34,7 @@
     "@kgx/theme-mizu": "workspace:*",
     "@kgx/theme-silk": "workspace:*",
     "@kgx/ui": "workspace:*",
+    "@kgx/yuzu-files": "workspace:*",
     "@kgx/yuzu-host": "workspace:*",
     "lucide-react": "^1.90.0",
     "react": "^19.3.1",

@@ -8,7 +8,9 @@ import { EMPTY, type Library } from './types.js';
 
 export interface NotesStore extends Value<Library> {
   /** Writes what waits to be saved, before the program ends. */
-  readonly flush: () => void;
+  readonly flush: () => void | Promise<void>;
+  /** Saves what waits, and lets go of where it is kept. */
+  readonly close?: () => Promise<void>;
   /** Why notes are not kept; `null` while all is well. */
   readonly problem: Value<string | null>;
 }

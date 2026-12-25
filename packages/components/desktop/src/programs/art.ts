@@ -309,6 +309,38 @@ const launchpad: LayeredIcon = {
   ],
 };
 
+/** A dark tile with the sign that waits for a command, and the caret after it. */
+const terminal: LayeredIcon = {
+  ground: { light: ['#3b3f4a', '#15171c'], dark: ['#26282f', '#0b0c0f'] },
+  groups: [
+    {
+      shadow: { kind: 'neutral', opacity: 0.45 },
+      layers: [
+        {
+          path:
+            linePath([288, 340], [452, 500], 72) +
+            linePath([452, 500], [288, 660], 72) +
+            circlePath(452, 500, 36),
+          light: ['#ffffff', '#d4d8e2'],
+          dark: ['#eceef4', '#b3b8c4'],
+          tintable: [1, 0.8],
+        },
+      ],
+    },
+    {
+      shadow: { kind: 'chromatic', opacity: 0.5 },
+      layers: [
+        {
+          path: rectPath(520, 624, 232, 72, 36),
+          light: ['#ffe066', '#ffb81c'],
+          dark: ['#ffd84d', '#eba20c'],
+          tintable: 1,
+        },
+      ],
+    },
+  ],
+};
+
 export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   launchpad,
   files,
@@ -317,5 +349,6 @@ export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   calculator,
   clock,
   photos,
+  terminal,
   settings,
 };

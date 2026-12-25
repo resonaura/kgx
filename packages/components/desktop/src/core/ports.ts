@@ -25,12 +25,61 @@ export interface AppEntry {
   readonly id: string;
   readonly name: string;
   readonly keywords?: readonly string[];
+  /** What it is for, in the words of the desktop entries: `Utility`, `Game`. */
+  readonly categories?: readonly string[];
+  readonly removable?: boolean;
+}
+
+/** Something about programs that the person has to know, or to decide where there is an action. */
+export interface AppQuestion {
+  readonly title: string;
+  readonly text: string;
+  /** What the button says that agrees. */
+  readonly action?: string;
 }
 
 export interface AppsState {
   readonly installed: readonly AppEntry[];
   /** The programs that run, also those without a window. */
   readonly running: readonly string[];
+  readonly question?: AppQuestion;
+}
+
+/** A disk beside that of the system. */
+export interface Volume {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: 'disk' | 'removable' | 'network';
+  /** It opens only with a password. */
+  readonly locked?: boolean;
+  /** Where its files are; none while it is not open. */
+  readonly path?: string;
+  /** In bytes. */
+  readonly size?: number;
+  readonly ejectable: boolean;
+  /** Of a disk in a network: `smb://server/share`. */
+  readonly address?: string;
+}
+
+/** Who a server lets in. */
+export interface Login {
+  readonly user: string;
+  readonly password: string;
+}
+
+/** A server that nobody here has met: only the person can say whether it is the right one. */
+export class StrangeServerError extends Error {
+  override readonly name = 'StrangeServerError';
+}
+
+export interface VolumesPort extends Port<readonly Volume[]> {
+  /** Opens the disk and says where its files are. */
+  readonly mount: (id: string, password?: string) => Promise<string>;
+  /** Writes what is left, closes the disk, and lets it be taken out. */
+  readonly eject: (id: string) => Promise<void>;
+  /** Without a login the person comes as a guest, or with what the system keeps of them. */
+  /** `trusted` lets in a server that failed with a `StrangeServerError` before. */
+  readonly connect: (address: string, login?: Login, trusted?: boolean) => Promise<string>;
 }
 
 /** How the person wants the icons of programs. */
@@ -45,6 +94,10 @@ export interface IconLook {
 export interface AppsPort extends Port<AppsState> {
   readonly launch: (id: string) => void;
   readonly quit: (id: string) => void;
+  /** The answer to the question that is shown now. */
+  readonly answer?: (yes: boolean) => void;
+  /** Asks, and removes the program from the computer. */
+  readonly remove?: (id: string) => void;
   /** The program that the desktop belongs to. It always runs, and nothing quits it. */
   readonly desktopApp?: string;
   /** The program that a window belongs to. */
@@ -53,6 +106,10 @@ export interface AppsPort extends Port<AppsState> {
   readonly icon: (id: string, look: IconLook) => ShellIcon | undefined;
   /** The menus of a program between its own and that of its windows, where it tells them. */
   readonly menus?: (id: string) => readonly BarMenu[];
+  /** A few letters that a program wants on its icon. */
+  readonly badge?: (id: string) => string | undefined;
+  /** How far a program is with something long, from 0 to 1. */
+  readonly progress?: (id: string) => number | undefined;
 }
 
 export interface WindowsPort extends Compositor {

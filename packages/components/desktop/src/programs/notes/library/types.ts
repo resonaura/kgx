@@ -67,6 +67,28 @@ export interface Library {
   readonly preferences: Preferences;
 }
 
+/** What is another in a library since it was saved last. What is left out is as it was. */
+export interface NotesChange {
+  /** All folders in their order. */
+  readonly folders?: readonly Folder[];
+  readonly notes?: readonly Note[];
+  readonly goneNotes?: readonly string[];
+  readonly files?: readonly Attachment[];
+  readonly goneFiles?: readonly string[];
+  readonly preferences?: Preferences;
+}
+
+/** Where the notes of a person are kept. */
+export interface NotesRepository {
+  /** Null where nothing was kept yet. */
+  readonly load: () => Promise<Library | null>;
+  /** Saves all of the change or nothing of it. */
+  readonly save: (change: NotesChange) => Promise<void>;
+  /** Why nothing can be saved here, such as notes of a newer version. */
+  readonly readOnly?: string;
+  readonly close: () => Promise<void>;
+}
+
 export const FIRST_FOLDER = 'notes';
 /** Places in the sidebar that are no folders. */
 export const ALL = 'all';

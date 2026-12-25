@@ -8,7 +8,7 @@ export {
 } from './sidebar.js';
 export { FileToolbar, type FileToolbarProps } from './toolbar.js';
 export { FileIcon, FilePathBar, FilePreview } from './preview.js';
-export { FileView } from './views.js';
+export { FileView } from './view.js';
 export type { FileItem, FileSort, FileSortKey, FileViewMode, FileViewProps } from './model.js';
 export { FolderIcon, type FolderIconProps } from './folder.js';
 export { WindowControls, type WindowControlsProps } from './lights.js';
@@ -16,4 +16,5 @@ export { WindowControls, type WindowControlsProps } from './lights.js';
 export { fileTagColors, type FileItemIcon } from './model.js';
 export * from './filesystem.js';
 export * from './manager.js';
+export type { FileCommands } from './commands.js';
 export * from './memory.js';

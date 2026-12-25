@@ -329,6 +329,30 @@ describe('DOM caret overlay appearance', () => {
       mounted.unmount();
     }
   });
+
+  it('leaves the caret to an editor that draws its text itself', () => {
+    const mounted = mount(
+      <DomTextArea
+        props={{ bareKeys: true, value: 'notes', rows: 4 }}
+        context={context({
+          caret: { variant: 'glow', animation: 'steady', width: 3, fit: 'line' },
+        })}
+      />,
+    );
+    try {
+      const textarea = mounted.container.querySelector<HTMLTextAreaElement>('textarea');
+      expect(textarea).not.toBeNull();
+      if (!textarea) return;
+      fixRect(textarea, 30, 40, 220, 90);
+      act(() => {
+        textarea.focus();
+        textarea.dispatchEvent(new FocusEvent('focus'));
+      });
+      expect(document.querySelector('[data-kgx-caret]')).toBeNull();
+    } finally {
+      mounted.unmount();
+    }
+  });
 });
 
 describe('a slider that is dragged', () => {

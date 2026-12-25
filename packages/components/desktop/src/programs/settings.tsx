@@ -20,12 +20,14 @@ import {
 import type { SettingsPort, SettingsState } from '../core/settings.js';
 import { BARE, useBackdrop } from './files.js';
 import type { ProgramWindow, SettingsHost } from './host.js';
+import { KeyboardPage } from './keyboard.js';
 import { Appearance, CaretPage, GlassPage } from './looks.js';
 
 const PAGES = [
   { id: 'Appearance', label: 'Appearance', icon: 'palette' },
   { id: 'Glass', label: 'Liquid Glass', icon: 'layers' },
   { id: 'Caret', label: 'Text Caret', icon: 'pencil' },
+  { id: 'Keyboard', label: 'Keyboard', icon: 'keyboard' },
   { id: 'Dock', label: 'Dock', icon: 'layout-grid' },
   { id: 'Windows', label: 'Desktops & Windows', icon: 'app-window' },
   { id: 'Notifications', label: 'Notifications', icon: 'info' },
@@ -214,6 +216,7 @@ export function SettingsApp({
           {page === 'Appearance' && <Appearance {...props} />}
           {page === 'Glass' && <GlassPage {...props} />}
           {page === 'Caret' && <CaretPage {...props} />}
+          {page === 'Keyboard' && <KeyboardPage {...props} />}
           {page === 'Dock' && <DockPage {...props} />}
           {page === 'Windows' && <Windows {...props} />}
           {page === 'Notifications' && <Notifications {...props} notify={notify} />}

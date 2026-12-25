@@ -4,6 +4,7 @@ import { Window } from '../window.js';
 import { useSkin } from '../../../design/skin.js';
 import { windowContract } from '@kgx/contracts';
 import { corners, px, transparentColor, type UiStyleSpec } from '@kgx/ir';
+import type { HostBounds, HostKeyEvent } from '@kgx/host';
 import { Box, Text, Row } from '../../elements.js';
 import { SidebarLayout } from '../sidebar-layout.js';
 import type { SidebarBackdrop } from '../sidebar.js';
@@ -16,10 +17,11 @@ import {
   type FileSort,
   type FileViewProps,
   type FileViewMode,
+  fileCount,
 } from './model.js';
 import { FileToolbar, fileSortMenu } from './toolbar.js';
 import type { FileSidebarSection } from './sidebar.js';
-import { FileView } from './views.js';
+import { FileView } from './view.js';
 import { FilePathBar } from './preview.js';
 import { WindowControls, type WindowControlsProps } from './lights.js';
 import { useRetroExplorer, type RetroExplorerProps } from './retro/shared.js';
@@ -41,7 +43,18 @@ export interface FileBrowserProps extends Pick<
   | 'empty'
   | 'sort'
   | 'onSortChange'
+  | 'selected'
+  | 'onSelectedChange'
+  | 'renaming'
+  | 'unnamed'
+  | 'groundRef'
+  | 'onRename'
+  | 'onDropItems'
+  | 'foldersFirst'
+  | 'endings'
 > {
+  /** The way to what is chosen, below the list. */
+  readonly pathBar?: boolean;
   readonly root: FileItem;
   /** A provider can supply just the current listing plus its ancestors. */
   readonly directoryPath?: readonly FileItem[];
@@ -124,7 +137,10 @@ export function FileBrowser(props: FileBrowserProps) {
     [current, query],
   );
   const selectedPath = filePath(items, selection);
-  const first = mode === 'gallery' && !selectedPath.length ? sortFiles(items, sort)[0] : undefined;
+  const first =
+    mode === 'gallery' && !selectedPath.length
+      ? sortFiles(items, sort, props.foldersFirst)[0]
+      : undefined;
   const branch = first ? [first] : selectedPath;
   const parents = branch[0]?.ancestors ?? (current.virtual ? [] : path);
   const selected = branch.at(-1);
@@ -150,6 +166,16 @@ export function FileBrowser(props: FileBrowserProps) {
     if (item.children) navigate(item.id);
     else props.onOpen?.(item);
   };
+  const [dragging, setDragging] = React.useState(false);
+  const targets = React.useRef(new Map<string, HostBounds>());
+  const measure = React.useCallback((id: string, bounds: HostBounds) => {
+    targets.current.set(id, bounds);
+  }, []);
+  const dropAt = (x: number, y: number): string | null => {
+    for (const [id, at] of targets.current)
+      if (x >= at.x && x < at.x + at.width && y >= at.y && y < at.y + at.height) return id;
+    return null;
+  };
   const travel = (direction: 'back' | 'forward') => {
     const id = history[direction].at(-1);
     return id ? () => navigate(id, direction) : undefined;
@@ -169,6 +195,26 @@ export function FileBrowser(props: FileBrowserProps) {
     const next = filePath(items, id).at(-1);
     if (mode === 'columns' && next?.children) props.onExpand?.(next);
   };
+  const onKey = (event: HostKeyEvent, item: FileItem | null): boolean => {
+    if (props.onFileKeyDown?.(event, item) === true) return true;
+    if (!event.metaKey && !event.ctrlKey) return false;
+    const parent = path.at(-2);
+    const go =
+      event.key === '['
+        ? travel('back')
+        : event.key === ']'
+          ? travel('forward')
+          : event.key === 'ArrowUp'
+            ? parent && (() => navigate(parent.id))
+            : event.key === 'ArrowDown' || event.key.toLowerCase() === 'o'
+              ? item && (() => open(item))
+              : undefined;
+    if (!go) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    go();
+    return true;
+  };
   const viewContent = (
     <FileView
       key={current.id}
@@ -181,7 +227,21 @@ export function FileBrowser(props: FileBrowserProps) {
       selection={selected?.id ?? null}
       onSelectionChange={choose}
       onExpand={props.onExpand}
-      onFileKeyDown={props.onFileKeyDown}
+      onFileKeyDown={onKey}
+      selected={props.selected}
+      onSelectedChange={props.onSelectedChange}
+      renaming={props.renaming}
+      unnamed={props.unnamed}
+      groundRef={props.groundRef}
+      onRename={props.onRename}
+      onDropItems={props.onDropItems}
+      onDragChange={(active) => {
+        if (active) targets.current.clear();
+        setDragging(active);
+      }}
+      dropAt={dropAt}
+      foldersFirst={props.foldersFirst}
+      endings={props.endings}
       onOpen={open}
       menu={actions}
       preview={preview}
@@ -269,6 +329,7 @@ export function FileBrowser(props: FileBrowserProps) {
               selection: current.id,
               onSelectionChange: navigate,
               backdrop: props.backdrop,
+              onMeasure: dragging ? measure : undefined,
             }
           : undefined
       }
@@ -309,7 +370,13 @@ export function FileBrowser(props: FileBrowserProps) {
     >
       {banner?.(current)}
       {viewContent}
-      <FilePathBar items={[...parents, ...branch]} onOpen={open} />
+      {props.pathBar !== false && (
+        <FilePathBar
+          items={[...parents, ...branch]}
+          onOpen={open}
+          status={fileCount(items, props.selected ?? (selected ? [selected.id] : []))}
+        />
+      )}
     </SidebarLayout>
   );
   return framed ? (

@@ -39,7 +39,7 @@ export function bindKeyboard(root: HTMLElement, compositor: FakeCompositor): () 
 
 /** Other keys for what a page never gets on the computer it runs on. */
 export const PAGE_KEYS: Readonly<Record<string, readonly string[]>> = {
-  search: ['super-space', 'alt-space', 'super-k'],
+  search: ['super-space', 'alt-space'],
   overview: ['ctrl-up', 'f3'],
   'space-left': ['ctrl-left', 'ctrl-alt-left'],
   'space-right': ['ctrl-right', 'ctrl-alt-right'],

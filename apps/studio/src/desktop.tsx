@@ -4,7 +4,9 @@ import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   createMockFiles,
+  createPageHost,
   createPageStore,
+  createPageTerminal,
   MockDesktop,
   type ProgramFiles,
   type SettingsPage,
@@ -13,9 +15,16 @@ import type { DesktopShell, ScreenLayout } from '@kgx/desktop';
 import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider, Picker, Section } from '@kgx/ui';
-import { APPLICATIONS, openFiles, placesOf } from './files.js';
+import { APPLICATIONS, createFakeVolumes, openFiles, placesOf } from '@kgx/yuzu-files';
+import {
+  FilesSession,
+  PROGRAMS,
+  TerminalSession,
+  textData,
+  type NotesSession,
+} from '@kgx/desktop/programs';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
-import { openSystem } from './system.js';
+import { openSystem, VOLUMES } from './system.js';
 import { startWasm } from './wasm.js';
 
 /** `?screens=2` puts two screens side by side, `?dark` begins in the dark where no settings are saved. */
@@ -90,12 +99,67 @@ const STORE = createPageStore('kgx.desktop.shell.v1');
 const NOTES = createPageStore('kgx.desktop.notes.v1');
 
 let shell: DesktopShell | undefined;
-const { fs } = openSystem([], (app) => shell?.open(app)).host('files');
+let notes: NotesSession | undefined;
+
+/** Starts a program, and gives it the files that it knows what to do with. */
+async function launch(app: string, files: readonly string[]): Promise<void> {
+  shell?.open(app);
+  if (app !== 'notes' || files.length === 0) return;
+  const texts = await Promise.all(
+    files.map(async (path) => ({
+      name: path.slice(path.lastIndexOf('/') + 1),
+      data: textData('text/plain', await fs.readText(path)),
+    })),
+  );
+  notes?.takeTexts(texts);
+}
+
+const { fs, associations, registry } = openSystem(
+  PROGRAMS.map(({ id, name, opens = [] }) => ({ id, name, opens, categories: [], system: true })),
+  (app, files) => {
+    launch(app, files).catch((error: unknown) => console.error(`${app}: ${String(error)}`));
+  },
+).host('files');
+const session = new FilesSession(createPageStore('kgx.desktop.files.v1'));
+const volumes = createFakeVolumes(fs, VOLUMES);
 const FILES: ProgramFiles = {
-  disk: openFiles(fs, createMockFiles()),
-  places: placesOf(fs),
+  disk: openFiles({
+    fs,
+    programs: createMockFiles(),
+    opening: {
+      ...associations,
+      list: () => registry.list(),
+      open: (id, files) => registry.open(id, files),
+    },
+    volumes,
+    wishes: session.wishes,
+    launch: (app) => shell?.open(app),
+  }),
+  places: placesOf(fs.places),
   first: APPLICATIONS,
+  volumes,
+  session,
 };
+
+/** The shell of the page works on the same disk as Files. */
+const page = createPageHost();
+const terminal = new TerminalSession(
+  createPageTerminal(
+    {
+      home: fs.places.home,
+      list: (path) => fs.list(path),
+      stat: (path) => fs.stat(path),
+      read: (path) => fs.readText(path),
+      write: (path, text) => fs.write(path, text),
+      makeFolder: (path) => fs.makeFolder(path),
+      move: (from, to) => fs.move(from, to),
+      copy: (from, to) => fs.copy(from, to),
+      trash: (path) => fs.trash(path),
+    },
+    { copy: page.copy, link: page.openLink },
+  ),
+  createPageStore('kgx.desktop.terminal.v1'),
+);
 
 /** The shell on a whole page, as on a computer of its own. */
 function Page({ host }: { readonly host?: UiContentHost }) {
@@ -114,8 +178,10 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         store={STORE}
         notes={NOTES}
         files={FILES}
-        onReady={(made) => {
+        terminal={terminal}
+        onReady={(made, _system, texts) => {
           shell = made;
+          notes = texts;
         }}
         {...(host ? { keyboard: document.body } : {})}
       />

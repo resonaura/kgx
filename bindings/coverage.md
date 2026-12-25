@@ -5,10 +5,10 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 867; usable from other languages: 843.
-- Props, events and slots: 6342 cross; 273 are TypeScript-only.
+- Components: 870; usable from other languages: 845.
+- Props, events and slots: 6375 cross; 281 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
-- Named types: 306.
+- Named types: 307.
 
 ## TypeScript-only components
 
@@ -26,7 +26,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | ChartSurface | @kgx/charts | `spec`: xAxis: formatTimestamp: a function that returns a value |
 | CustomScrollFrame | @kgx/ui | `renderViewport`: a function that returns a value |
 | DataGrid | @kgx/ui | `columns`: accessorKey: toString: a function that returns a value |
-| FileManager | @kgx/ui | `fileSystem`: list: a method |
+| FileManager | @kgx/ui | `fileSystem`: tagOf: a method |
 | ForEach | @kgx/ui | `children`: a function that returns a value |
 | GeometryReader | @kgx/ui | `children`: a function that returns a value |
 | KeyframeAnimator | @kgx/ui | `children`: a function that returns a value |
@@ -40,6 +40,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | ScrollViewReader | @kgx/ui | `children`: a function that returns a value |
 | SkinRim | @kgx/ui | `skin`: design: source: spec: extends: spec: extends: spec: extends: spec: extends: a type nested too deeply |
 | TimelineView | @kgx/ui | `children`: a function that returns a value |
+| TypingField | @kgx/ui | `handle`: a React Ref; `onKey`: a function that returns a value |
 
 ## TypeScript-only props
 
@@ -174,10 +175,13 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | FileBrowser | `windowControls` | zoomMenu: a function that returns a value |
 | FileBrowser | `menu` | a function that returns a value |
 | FileBrowser | `banner` | a function that returns a value |
+| FileBrowser | `groundRef` | a React RefObject |
+| FileBrowser | `onFileKeyDown` | a function that returns a value |
 | FileBrowser | `preview` | a function that returns a value |
 | FileImporter | `onCompletion` | the argument file is file: the platform type File |
 | FileInput | `onFileChange` | the argument file is the platform type File |
-| FileManager | `fileSystem` | list: a method |
+| FileManager | `fileSystem` | tagOf: a method |
+| FileManager | `handle` | a React Ref |
 | FileManager | `preview` | a function that returns a value |
 | FileManager | `windowControls` | zoomMenu: a function that returns a value |
 | FileManager | `menu` | a function that returns a value |
@@ -185,6 +189,9 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | FileTree | `expandedKeys` | the platform type Iterable |
 | FileTree | `defaultExpandedKeys` | the platform type Iterable |
 | FileTree | `onExpandedChange` | the argument keys is the platform type Set |
+| FileView | `groundRef` | a React Ref |
+| FileView | `dropAt` | a function that returns a value |
+| FileView | `onFileKeyDown` | a function that returns a value |
 | FileView | `menu` | a function that returns a value |
 | FileView | `preview` | a function that returns a value |
 | ForEach | `id` | the type keyof T |
@@ -312,6 +319,8 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | ToggleButtonGroup | `defaultSelectedKeys` | the platform type Iterable |
 | ToggleButtonGroup | `onSelectionChange` | the argument keys is the platform type Set |
 | TouchBarProvider | `port` | mount: a method |
+| TypingField | `handle` | a React Ref |
+| TypingField | `onKey` | a function that returns a value |
 | Typography | `render` | a function that returns a value |
 | VectorGraphic | `groupRef` | a React Ref |
 | VectorGraphic | `paths` | pathRef: a React Ref |

@@ -25387,6 +25387,14 @@
       "doc": "Browses an application-owned tree. File mutations and window commands stay with the host.",
       "props": [
         {
+          "name": "pathBar",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "The way to what is chosen, below the list."
+        },
+        {
           "name": "root",
           "type": {
             "kind": "ref",
@@ -25521,6 +25529,56 @@
           "optional": true
         },
         {
+          "name": "selected",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true,
+          "doc": "All that is chosen, `selection` among them. Without it only that one is."
+        },
+        {
+          "name": "renaming",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "null"
+              },
+              {
+                "kind": "string"
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "The entry whose name is being written."
+        },
+        {
+          "name": "unnamed",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "That entry was made just now, and its name is only a proposal."
+        },
+        {
+          "name": "foldersFirst",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "endings",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Endings of names are left out where this is `false`."
+        },
+        {
           "name": "sort",
           "type": {
             "kind": "ref",
@@ -25620,6 +25678,97 @@
           "optional": true
         },
         {
+          "name": "onSelectedChange",
+          "payload": [
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "lead",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onRename",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDropItems",
+          "payload": [
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "copy",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Entries were dragged to a folder; `copy` when the person holds the key for it."
+        },
+        {
           "name": "onExpand",
           "payload": [
             {
@@ -25630,31 +25779,6 @@
               },
               "optional": false
             }
-          ],
-          "optional": true
-        },
-        {
-          "name": "onFileKeyDown",
-          "payload": [
-            {
-              "name": "item",
-              "type": {
-                "kind": "union",
-                "members": [
-                  {
-                    "kind": "null"
-                  },
-                  {
-                    "kind": "ref",
-                    "name": "FileItem"
-                  }
-                ]
-              },
-              "optional": false
-            }
-          ],
-          "omitted": [
-            "event"
           ],
           "optional": true
         },
@@ -25707,6 +25831,16 @@
         },
         {
           "name": "banner",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
+          "name": "groundRef",
+          "reason": "a React RefObject",
+          "optional": true
+        },
+        {
+          "name": "onFileKeyDown",
           "reason": "a function that returns a value",
           "optional": true
         },
@@ -25975,6 +26109,28 @@
       "doc": "Commands always address stable ids. The host owns permissions, file content and external launches.",
       "props": [
         {
+          "name": "confirmEmpty",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Asks before the trash is emptied.",
+          "default": true
+        },
+        {
+          "name": "returnKey",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "open",
+              "rename"
+            ]
+          },
+          "optional": true,
+          "doc": "What the Return key does with an entry.",
+          "default": "open"
+        },
+        {
           "name": "selection",
           "type": {
             "kind": "union",
@@ -25990,12 +26146,35 @@
           "optional": true
         },
         {
+          "name": "foldersFirst",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "endings",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Endings of names are left out where this is `false`."
+        },
+        {
           "name": "sort",
           "type": {
             "kind": "ref",
             "name": "FileSort"
           },
           "optional": true
+        },
+        {
+          "name": "pathBar",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "The way to what is chosen, below the list."
         },
         {
           "name": "backdrop",
@@ -26164,6 +26343,34 @@
                           "kind": "boolean"
                         },
                         "optional": true
+                      },
+                      {
+                        "name": "can",
+                        "type": {
+                          "kind": "list",
+                          "item": {
+                            "kind": "enum",
+                            "values": [
+                              "compress",
+                              "copy",
+                              "createDirectory",
+                              "createFile",
+                              "delete",
+                              "duplicate",
+                              "emptyTrash",
+                              "extract",
+                              "move",
+                              "rename",
+                              "restore",
+                              "setShared",
+                              "setTags",
+                              "trash",
+                              "undo"
+                            ]
+                          }
+                        },
+                        "optional": true,
+                        "doc": "All that can be done with it. Left out where that is whatever the volume can."
                       },
                       {
                         "name": "id",
@@ -27631,8 +27838,13 @@
       "typescriptOnly": [
         {
           "name": "fileSystem",
-          "reason": "list: a method",
+          "reason": "tagOf: a method",
           "optional": false
+        },
+        {
+          "name": "handle",
+          "reason": "a React Ref",
+          "optional": true
         },
         {
           "name": "preview",
@@ -27672,6 +27884,14 @@
             }
           },
           "optional": false
+        },
+        {
+          "name": "status",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Stands at the end: how many entries there are."
         }
       ],
       "events": [
@@ -27817,6 +28037,28 @@
             }
           ],
           "optional": true
+        },
+        {
+          "name": "onMeasure",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "bounds",
+              "type": {
+                "kind": "ref",
+                "name": "HostBounds"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Hears where each place lies in the window, while something is dragged."
         }
       ],
       "slots": [
@@ -28277,6 +28519,56 @@
           "optional": true
         },
         {
+          "name": "selected",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true,
+          "doc": "All that is chosen, `selection` among them. Without it only that one is."
+        },
+        {
+          "name": "renaming",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "null"
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "The entry whose name is being written."
+        },
+        {
+          "name": "unnamed",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "That entry was made just now, and its name is only a proposal."
+        },
+        {
+          "name": "foldersFirst",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "endings",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Endings of names are left out where this is `false`."
+        },
+        {
           "name": "sort",
           "type": {
             "kind": "ref",
@@ -28322,6 +28614,110 @@
           "optional": true
         },
         {
+          "name": "onSelectedChange",
+          "payload": [
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "lead",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onRename",
+          "payload": [
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "FileItem"
+              },
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "string"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDropItems",
+          "payload": [
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "copy",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Entries were dragged to a folder; `copy` when the person holds the key for it."
+        },
+        {
+          "name": "onDragChange",
+          "payload": [
+            {
+              "name": "dragging",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
           "name": "onExpand",
           "payload": [
             {
@@ -28332,31 +28728,6 @@
               },
               "optional": false
             }
-          ],
-          "optional": true
-        },
-        {
-          "name": "onFileKeyDown",
-          "payload": [
-            {
-              "name": "item",
-              "type": {
-                "kind": "union",
-                "members": [
-                  {
-                    "kind": "null"
-                  },
-                  {
-                    "kind": "ref",
-                    "name": "FileItem"
-                  }
-                ]
-              },
-              "optional": false
-            }
-          ],
-          "omitted": [
-            "event"
           ],
           "optional": true
         },
@@ -28397,6 +28768,21 @@
       ],
       "methods": [],
       "typescriptOnly": [
+        {
+          "name": "groundRef",
+          "reason": "a React Ref",
+          "optional": true
+        },
+        {
+          "name": "dropAt",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
+        {
+          "name": "onFileKeyDown",
+          "reason": "a function that returns a value",
+          "optional": true
+        },
         {
           "name": "menu",
           "reason": "a function that returns a value",
@@ -34760,6 +35146,32 @@
         }
       ],
       "available": false
+    },
+    {
+      "name": "KeyStyleScope",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "How the menus inside write their keys. Without it, as this computer does.",
+      "props": [
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "KeyStyle"
+          },
+          "optional": false
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
     },
     {
       "name": "KgxActionMenu",
@@ -43059,7 +43471,7 @@
             "name": "ColorValue"
           },
           "optional": true,
-          "doc": "Placeholder text colour; DOM and React Native honour it, KGX ignores it."
+          "doc": "Placeholder text colour; the theme's own where it is left out."
         },
         {
           "name": "id",
@@ -51012,6 +51424,28 @@
             }
           ],
           "optional": true
+        },
+        {
+          "name": "onMeasure",
+          "payload": [
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "bounds",
+              "type": {
+                "kind": "ref",
+                "name": "HostBounds"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Hears where each place lies in the window, while something is dragged."
         }
       ],
       "slots": [
@@ -63673,6 +64107,43 @@
       "available": true
     },
     {
+      "name": "Shortcut",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Keys beside a command. The signs are icons, since few fonts have letters for them.",
+      "props": [
+        {
+          "name": "keys",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false,
+          "doc": "As `⇧⌘N`: the signs of the keys that are held, and the key. Other text is shown as it is."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 13
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "ref",
+            "name": "ColorValue"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "Sidebar",
       "package": "@kgx/ui",
       "aliases": [],
@@ -71199,7 +71670,7 @@
             "name": "ColorValue"
           },
           "optional": true,
-          "doc": "Placeholder text colour; DOM and React Native honour it, KGX ignores it."
+          "doc": "Placeholder text colour; the theme's own where it is left out."
         }
       ],
       "events": [
@@ -71948,7 +72419,7 @@
             "name": "ColorValue"
           },
           "optional": true,
-          "doc": "Placeholder text colour; DOM and React Native honour it, KGX ignores it."
+          "doc": "Placeholder text colour; the theme's own where it is left out."
         },
         {
           "name": "caret",
@@ -74344,6 +74815,78 @@
       "methods": [],
       "typescriptOnly": [],
       "available": true
+    },
+    {
+      "name": "TypingField",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "A field of the system that nobody sees. It takes what comes from a keyboard, a method that\ncomposes letters, dictation or the clipboard, and tells the difference to what it had before.",
+      "props": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "description",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onText",
+          "payload": [
+            {
+              "name": "back",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "text",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onFocusChange",
+          "payload": [
+            {
+              "name": "focused",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "handle",
+          "reason": "a React Ref",
+          "optional": false
+        },
+        {
+          "name": "onKey",
+          "reason": "a function that returns a value",
+          "optional": false
+        }
+      ],
+      "available": false
     },
     {
       "name": "Typography",
@@ -81463,6 +82006,14 @@
           "optional": true
         },
         {
+          "name": "fixed",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Nothing can be put into it."
+        },
+        {
           "name": "id",
           "type": {
             "kind": "string"
@@ -82884,6 +83435,34 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "can",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "enum",
+              "values": [
+                "compress",
+                "copy",
+                "createDirectory",
+                "createFile",
+                "delete",
+                "duplicate",
+                "emptyTrash",
+                "extract",
+                "move",
+                "rename",
+                "restore",
+                "setShared",
+                "setTags",
+                "trash",
+                "undo"
+              ]
+            }
+          },
+          "optional": true,
+          "doc": "All that can be done with it. Left out where that is whatever the volume can."
         }
       ]
     },
@@ -83880,6 +84459,18 @@
                 "kind": "string"
               },
               "optional": false
+            },
+            {
+              "name": "conflict",
+              "type": {
+                "kind": "enum",
+                "values": [
+                  "replace",
+                  "keepBoth"
+                ]
+              },
+              "optional": true,
+              "doc": "What to do when the name is taken there. Without it that is a `conflict`."
             }
           ]
         },
@@ -83910,6 +84501,63 @@
               "name": "type",
               "type": {
                 "kind": "literal",
+                "value": "compress"
+              },
+              "optional": false
+            },
+            {
+              "name": "ids",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "parentId",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "extract"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "parentId",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
                 "value": "trash"
               },
               "optional": false
@@ -83918,6 +84566,39 @@
               "name": "id",
               "type": {
                 "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "delete"
+              },
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ]
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "undo"
               },
               "optional": false
             }
@@ -86738,6 +87419,13 @@
         "win"
       ]
     },
+    "KeyStyle": {
+      "kind": "enum",
+      "values": [
+        "command",
+        "control"
+      ]
+    },
     "KgxColorSpace": {
       "kind": "enum",
       "values": [
@@ -87971,7 +88659,8 @@
           "type": {
             "kind": "string"
           },
-          "optional": true
+          "optional": true,
+          "doc": "As `⇧⌘N`. It is written the way of the keyboard at hand, see `Shortcut`."
         },
         {
           "name": "submenu",
@@ -88271,6 +88960,39 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "action",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "label",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": false
+              },
+              {
+                "name": "icon",
+                "type": {
+                  "kind": "ref",
+                  "name": "IconSource"
+                },
+                "optional": false
+              },
+              {
+                "name": "onActivate",
+                "type": {
+                  "kind": "event",
+                  "payload": []
+                },
+                "optional": false
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "A small button at the end, such as one that ejects a disk."
         }
       ]
     },
@@ -88338,6 +89060,31 @@
             ]
           },
           "optional": true
+        },
+        {
+          "name": "onMeasure",
+          "type": {
+            "kind": "event",
+            "payload": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": false
+              },
+              {
+                "name": "bounds",
+                "type": {
+                  "kind": "ref",
+                  "name": "HostBounds"
+                },
+                "optional": false
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Hears where each place lies in the window, while something is dragged."
         },
         {
           "name": "header",

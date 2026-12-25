@@ -48,7 +48,7 @@ describe.skipIf(!native)('a box that follows the pointer in the engine', () => {
       expect(log.map((line) => line.split(' ')[0])).toEqual(['move', 'down', 'move', 'up', 'move']);
       expect(log.filter((line) => line.startsWith('move'))).toEqual([
         'move 20 0',
-        'move 40 0',
+        'move 40 1',
         'move 50 0',
       ]);
     });

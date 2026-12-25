@@ -8,6 +8,7 @@ import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider } from '@kgx/ui';
 import { appIdOf } from './programs/names.js';
+import { keyboardOf } from './services/keyboard.js';
 import { openSystem, type System } from './system.js';
 
 /** What a new person finds in the dock. */
@@ -73,6 +74,8 @@ const failed = compositor.subscribe(() => {
 });
 
 try {
+  // For the menus of the shell, and of the programs that it starts.
+  process.env.KGX_KEY_STYLE ||= await keyboardOf(process.env);
   system = await openSystem({ compositor, env: process.env, leave, report });
   const { begin } = system;
   const onShell = (made: DesktopShell): void => {

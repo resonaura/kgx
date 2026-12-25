@@ -1,23 +1,17 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import * as React from 'react';
-import { Themed, type SettingsPort, createValue } from '@kgx/desktop';
+import { Themed } from '@kgx/desktop';
 import {
-  Calculator,
-  Calendar,
-  Clock,
   FilesApp,
-  firstEvents,
-  firstNotes,
-  NO_SUM,
   NotesApp,
   NotesSession,
-  openNotes,
-  Photos,
   PROGRAMS,
-  SettingsApp,
+  TerminalApp,
+  TerminalSession,
+  TerminalWindow,
   type ProgramWindow,
 } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
@@ -26,13 +20,16 @@ import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
 import { Box, KgxUiProvider } from '@kgx/ui';
 import { colorToken, insets, SolidMaterial } from '@kgx/ir';
-import { dataFolders } from '../apps/folders.js';
+import { dataFolders } from '@kgx/yuzu-registry/node';
+import { stateFile } from '../apps/folders.js';
 import { activate, answer } from '../services/activation.js';
+import { systemBus } from '../services/bus.js';
 import { openSettings } from '../services/settings.js';
 import { openStore } from '../services/store.js';
-import { openDisk } from './disk.js';
-import { appIdOf, FILES, NOTES, WAIT } from './names.js';
-import { createNotesHost } from './notes.js';
+import { openPty } from '../services/terminal.js';
+import { openComputer } from './computer.js';
+import { appIdOf, FILES, NOTES, TERMINAL, WAIT } from './names.js';
+import { createNotesHost, openFile, openNotesOf } from './notes.js';
 
 const [name = ''] = process.argv.slice(2);
 const report = (message: string): void => console.error(`yuzuos ${name}: ${message}`);
@@ -51,27 +48,31 @@ const settings = await openSettings(bus, report);
 
 const home = process.env.HOME ?? homedir();
 const [data = join(home, '.local/share')] = dataFolders(process.env);
-const PLACES = [
-  {
-    title: 'Favourites',
-    items: [
-      { id: home, label: 'Home', icon: 'home' },
-      { id: join(home, 'Desktop'), label: 'Desktop', icon: 'monitor' },
-      { id: join(home, 'Documents'), label: 'Documents', icon: 'file' },
-      { id: join(home, 'Downloads'), label: 'Downloads', icon: 'download' },
-      { id: join(home, 'Music'), label: 'Music', icon: 'music' },
-      { id: join(home, 'Pictures'), label: 'Pictures', icon: 'image' },
-    ],
-  },
-  {
-    title: 'Locations',
-    muted: true,
-    items: [
-      { id: '/', label: 'Computer', icon: 'hard-drive' },
-      { id: join(data, 'Trash/files'), label: 'Trash', icon: 'trash' },
-    ],
-  },
-];
+// What comes after `--` is a command for the terminal.
+const words = process.argv.slice(3);
+const at = appId === TERMINAL ? words.indexOf('--') : -1;
+const command = at < 0 ? undefined : words.slice(at + 1);
+const files = (at < 0 ? words : words.slice(0, at))
+  .filter((word) => !word.startsWith('--'))
+  .map((path) => resolve(path));
+const system =
+  appId === FILES
+    ? await systemBus().catch((error: unknown) => {
+        report(`System bus: ${String(error)}`);
+        return null;
+      })
+    : null;
+const computer =
+  appId === FILES
+    ? await openComputer({
+        env: process.env,
+        home,
+        session: bus,
+        system,
+        settings: settings.port,
+        report,
+      })
+    : null;
 
 /** The shell draws the title and the buttons around the window of a program. */
 function useFrame(): ProgramWindow {
@@ -79,57 +80,47 @@ function useFrame(): ProgramWindow {
   return { height };
 }
 
-function notify(): void {
-  bus
-    ?.call({
-      destination: 'org.freedesktop.Notifications',
-      path: '/org/freedesktop/Notifications',
-      interface: 'org.freedesktop.Notifications',
-      member: 'Notify',
-      signature: 'susssasa{sv}i',
-      body: ['Settings', 0, '', 'Tea is ready', 'Four minutes have passed.', [], new Map(), -1],
-    })
-    .catch((error: unknown) => report(String(error)));
-}
+/** The clipboard, files and links of the computer. */
+const pages = createNotesHost({
+  window: () => openWindows().at(-1)?.renderer ?? null,
+  folder: join(home, 'Downloads'),
+  report,
+});
 
-/** The notes of this person. Only one process has them open, so none writes over another. */
-const notes =
-  appId === NOTES
-    ? new NotesSession(
-        openNotes(openStore(join(data, 'yuzuos/notes.json'), report), firstNotes),
-        createNotesHost({
-          window: () => openWindows().at(-1)?.renderer ?? null,
-          folder: join(home, 'Downloads'),
-          report,
-        }),
+/** The notes of this person. Only the first process opens them, so none writes over another. */
+let notes: NotesSession | null = null;
+
+const terminal =
+  appId === TERMINAL
+    ? new TerminalSession(
+        {
+          open: (options) => openPty(options, { env: process.env, home }),
+          copy: pages.copy,
+          ...(pages.paste ? { paste: pages.paste } : {}),
+          link: pages.openLink,
+          home,
+        },
+        openStore(join(dirname(stateFile(process.env)), 'terminal.json'), report),
       )
     : null;
-const sum = createValue(NO_SUM);
-const events = createValue(firstEvents());
 
-function Content({ port }: { readonly port: SettingsPort }) {
+function Content({
+  folder,
+  tabs,
+}: {
+  readonly folder: string | undefined;
+  readonly tabs: TerminalWindow | undefined;
+}) {
   const window = useFrame();
-  const [disk] = React.useState(() => openDisk({ trash: join(data, 'Trash') }));
-  switch (name) {
-    case 'files':
-      return <FilesApp window={window} disk={disk} places={PLACES} first={home} />;
-    case 'settings':
-      return <SettingsApp window={window} settings={port} notify={notify} />;
-    case 'calendar':
-      return <Calendar value={events} />;
-    case 'calculator':
-      return <Calculator value={sum} />;
-    case 'clock':
-      return <Clock />;
-    case 'photos':
-      return <Photos />;
-    default:
-      return notes && <NotesApp window={window} session={notes} />;
+  if (tabs) return <TerminalApp window={window} tabs={tabs} onNewWindow={() => show()} />;
+  if (computer) {
+    return <FilesApp window={window} {...computer} {...(folder ? { at: folder } : {})} />;
   }
+  return notes && <NotesApp window={window} session={notes} />;
 }
 
 /** The program in the colours that the person has chosen for the whole desktop. */
-function Program() {
+function Program({ folder, tabs }: { readonly folder?: string; readonly tabs?: TerminalWindow }) {
   const { port } = settings;
   const { wishes } = React.useSyncExternalStore(port.subscribe, port.state, port.state);
   return (
@@ -146,21 +137,26 @@ function Program() {
             typography: { color: colorToken('textPrimary') },
           }}
         >
-          <Content port={port} />
+          <Content folder={folder} tabs={tabs} />
         </Box>
       </Themed>
     </KgxUiProvider>
   );
 }
 
-const open = (): void => {
+const show = (folder?: string): void => {
   const [shown] = openWindows();
   if (notes && shown) {
     shown.focus();
     return;
   }
   const { title, width, height, limits } = program;
-  const window = openWindow(<Program />, {
+  const tabs = terminal ? new TerminalWindow(terminal) : undefined;
+  tabs?.add({ folder: folder ?? home, ...(command ? { command } : {}) });
+  const content = (
+    <Program {...(folder === undefined ? {} : { folder })} {...(tabs ? { tabs } : {})} />
+  );
+  const window = openWindow(content, {
     title,
     appId,
     width,
@@ -168,23 +164,49 @@ const open = (): void => {
     ...(limits ? { minWidth: limits.minWidth, minHeight: limits.minHeight } : {}),
     resizable: limits?.maxWidth === undefined,
   });
+  if (tabs) tabs.onEmpty = () => window.close();
   window.onClose(() => {
+    tabs?.dispose();
     notes?.end().catch((error: unknown) => report(`The notes are not saved: ${String(error)}`));
   });
 };
 
-if (notes) {
-  // The session of the person ends: what was written last is saved before.
-  process.once('SIGTERM', () => {
-    void notes.end().finally(() => process.exit(0));
-  });
-}
+/** Folders each get a window of Files or a shell, texts become notes. */
+const open = (paths: readonly string[]): void => {
+  if ((computer || terminal) && paths.length > 0) {
+    for (const path of paths) show(path);
+    return;
+  }
+  show();
+  if (!notes || paths.length === 0) return;
+  const session = notes;
+  Promise.all(paths.map(openFile)).then(
+    (texts) => session.takeTexts(texts),
+    (error: unknown) => report(`The file is not opened: ${String(error)}`),
+  );
+};
 
 // The desktop belongs to Files and the notes to Notes, so there is one process of each.
-const single = appId === FILES || appId === NOTES;
-const second = single && bus !== null && !(await answer(bus, appId, open));
+// The windows of the terminal are in one too, but a command that somebody waits for has its own.
+/** Another process may ask before the notes are read; it is answered after. */
+const ready = Promise.withResolvers<void>();
+const openReady = (paths: readonly string[]): void => void ready.promise.then(() => open(paths));
+const single = appId === FILES || appId === NOTES || (appId === TERMINAL && command === undefined);
+const second = single && bus !== null && !(await answer(bus, appId, openReady));
 if (second) {
-  await activate(bus, appId);
+  await activate(bus, appId, files);
   process.exit(0);
 }
-if (!process.argv.includes(WAIT)) open();
+if (appId === NOTES) {
+  const session = new NotesSession(await openNotesOf(join(data, 'yuzuos'), report), pages);
+  notes = session;
+  // The session of the person ends: what was written last is saved before.
+  process.once('SIGTERM', () => {
+    void session
+      .end()
+      .then(() => session.store.close?.())
+      .finally(() => process.exit(0));
+  });
+}
+ready.resolve();
+if (!process.argv.includes(WAIT)) open(files);

@@ -14,7 +14,7 @@ export {
   type TerminalKeyInput,
   type TerminalKeyModes,
   type TerminalKeyOutcome,
-} from './keymap.js';
+} from '@kgx/console';
 export {
   extractPlainText,
   extractSelectionText,
@@ -26,12 +26,12 @@ export {
   type BufferSearchMatch,
   type BufferSearchResult,
   type BufferSelection,
-} from './search.js';
+} from '@kgx/console';
 export { KgxXtermTerminal, type KgxXtermHandle, type KgxXtermTerminalProps } from './surface.js';
-export type { TerminalSearchOptions } from './options.js';
+export type { TerminalSearchOptions } from '@kgx/console';
 export {
   resolvePaletteIndex,
   resolveTerminalPalette,
   rgbIntToCss,
   type TerminalPalette,
-} from './theme.js';
+} from '@kgx/console';

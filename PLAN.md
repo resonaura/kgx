@@ -864,16 +864,56 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   `packages/yuzu/host`; Files of `desktop.html` runs on it (`apps/studio/src/{files,system}.ts`). The suite
   passes in memory (vitest) and over IndexedDB (by hand, in Chrome). Two tabs at once are not merged:
   the last one to write wins.
-- [ ] K11.2 Bundles and their build, the runner `yuzu-host`, IPC with the shell, a process per program.
-- [ ] K11.3 The registry of applications: four sources, watching, installing and removing.
-- [ ] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.
+- [~] K11.2 Bundles and their build, the runner `yuzu-host`, IPC with the shell, a process per program.
+  Done: `packages/yuzu/registry` (manifests, bundles), `packages/yuzu/host/src/link` (the socket),
+  `apps/yuzuos/{build,programs,src/host}`; Calculator, Calendar, Clock, Photos and Settings are bundles.
+  Tests start real processes with windows that are not on a screen. Open: Files and Notes as bundles
+  (they need the files of the computer from `YuzuHost`), the self-contained build, a launcher for other
+  systems, the programs in packages of their own, a run on a real Linux desktop.
+- [+] K11.3 The registry of applications: four sources, watching, installing and removing.
+  `packages/yuzu/registry/src/local`: bundles of the system, `~/Applications` with bundles and AppImages, desktop
+  entries, Flatpak. The shell and Files each follow the disk. Installing goes by a copy on `Applications` or from an
+  archive, one rename at the end; a program from elsewhere asks before its first start, and anew when it is another.
+  Packages: `apps/yuzuos/src/services/packages.ts` (`flatpak`, PackageKit with a trial before).
+  Checks: `packages/yuzu/registry/test/registry.test.ts` (hostile archives, a real AppImage made by `mksquashfs`),
+  `apps/yuzuos/test/{apps,packages}.test.ts`, `packages/yuzu/files`.
+  Limits: Flatpak and PackageKit are stand-ins in the tests; the session has no polkit agent yet, so PackageKit can
+  refuse where it needs a password; without `unsquashfs` an AppImage has only the name of its file.
+- [+] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.
+  `packages/yuzu/data`: Drizzle over `node:sqlite` in a thread, a copy before each migration, a newer database is
+  only read, attachments by their hash, an index of words. `openKeptNotes` saves only what is another.
+  Checks: `packages/yuzu/data/test` (one set of rules for SQLite and the page, a full disk, a broken file of before,
+  words of a locked note are nowhere in the closed database).
+  Limits: until the database is closed its journal can still hold the words of a note that was locked just now;
+  Notes itself was not started with a window on this machine.
 - [ ] K11.5 Calendar on data, with `RRULE` and `.ics`.
-- [ ] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
-- [ ] K11.7 `Applications` in Files, preview by Space, opening with another program.
+- [~] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
+  There: all but tabs and `FileChooser`; disks by UDisks2, servers by `gio`, settings. Tests use a
+  fake bus and a fake `gio`; not tried on a real Linux system. Tags are in a book of ours, not in
+  the files. Encrypted disks and unknown servers cannot be opened yet: there is no dialog for them.
+- [~] K11.7 `Applications` in Files, preview by Space, opening with another program.
+  There: all but the preview; choices are in `mimeapps.list`, as all desktops have them.
+  Also tabs, archives (zip and tar, both without a program of the system; hard links are refused), disks
+  with a password through UDisks2, a question before a server that nobody knows, and counts below.
+  Checks: `packages/yuzu/host/test/archive.test.ts`, `packages/yuzu/files`, `desktop/test/files.test.tsx`,
+  `apps/yuzuos/test/computer.test.ts` (UDisks2 and `gio` are stand-ins there, not the real ones).
 - [ ] K11.8 Launchpad on the registry, with a saved arrangement and removal.
 - [ ] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
 - [ ] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.
 - [ ] K11.11 TextEdit, and the ways between all programs.
+- [+] K11.12 Terminal: `@kgx/console` (the state is `@xterm/headless`, drawn with elements of KGX, so it is
+  the same in the DOM, the engine and WASM) and the program in `desktop/src/programs/terminal` with
+  tabs, search, colours and settings. Behind it `apps/yuzuos/src/services/terminal.ts` opens a real
+  pseudoterminal; a page has a shell of its own in `desktop/src/mocks/shell`.
+  Checks: `packages/components/console`, `desktop/test/terminal.test.tsx`, `apps/yuzuos/test/terminal.test.ts`
+  (a real `sh`: Ctrl+C, Ctrl+Z, sizes, SIGHUP), `vim`, `less` and `top` by hand without a window.
+  Limits: tried on the machine it was written on, not on Linux, and the program never had a real window. No pictures in
+  the terminal (sixel), no links by OSC 8, no blinking letters. Signs that the font of the engine in
+  a page does not have are boxes.
+- [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
+      Toshy) ask it which window has the keyboard, and know no program without it.
+- [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that
+      renaming a file can choose the name without its ending.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 

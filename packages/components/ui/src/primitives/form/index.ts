@@ -121,3 +121,4 @@ export * from './declarative.js';
 export * from './editing-controls.js';
 export * from './media-pickers.js';
 export * from './value-controls.js';
+export { TypingField, type TypingFieldHandle } from './typing.js';

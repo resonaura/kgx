@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { Worker } from 'node:worker_threads';
+import type { Library, NotesRepository } from '@kgx/desktop/data';
+import type { NotesHit } from '../notes/data.js';
+import { fields, type Ask, type Job } from './words.js';
+
+const OWN = new URL(import.meta.resolve('@kgx/yuzu-data/worker'));
+
+interface Line {
+  readonly readOnly?: string;
+  readonly ask: (method: string, ...args: readonly unknown[]) => Promise<unknown>;
+  readonly close: () => Promise<void>;
+}
+
+/** Opens data in a thread of its own, and fails with its reason where it cannot be opened. */
+async function connect(job: Job, script: URL): Promise<Line> {
+  const worker = new Worker(script, { workerData: job });
+  const waiting = new Map<
+    number,
+    { readonly done: (value: unknown) => void; readonly fail: (error: Error) => void }
+  >();
+  let ended: Error | undefined;
+  /** The thread keeps the program running only while an answer is due. */
+  const settle = (): void => {
+    if (waiting.size === 0) worker.unref();
+  };
+  const end = (error: Error): void => {
+    ended ??= error;
+    for (const { fail } of waiting.values()) fail(ended);
+    waiting.clear();
+    settle();
+  };
+  const ready = await new Promise<Readonly<Record<string, unknown>>>((resolve, reject) => {
+    worker.once('error', reject);
+    worker.once('exit', () => reject(new Error('The data does not open.')));
+    worker.once('message', (first: unknown) => resolve(fields(first)));
+  });
+  worker.removeAllListeners();
+  worker.on('error', (error) => end(error instanceof Error ? error : new Error(String(error))));
+  worker.on('exit', () => end(new Error('The data is closed.')));
+  worker.on('message', (answer: unknown) => {
+    const { id, value, error } = fields(answer);
+    if (typeof id !== 'number') return;
+    const one = waiting.get(id);
+    waiting.delete(id);
+    settle();
+    if (typeof error === 'string') one?.fail(new Error(error));
+    else one?.done(value);
+  });
+  settle();
+  let count = 0;
+  const ask: Line['ask'] = (method, ...args) =>
+    new Promise((done, fail) => {
+      if (ended) return fail(ended);
+      count += 1;
+      waiting.set(count, { done, fail });
+      worker.ref();
+      worker.postMessage({ id: count, method, args } satisfies Ask);
+    });
+  return {
+    ...(typeof ready.readOnly === 'string' ? { readOnly: ready.readOnly } : {}),
+    ask,
+    close: async () => {
+      if (ended) return;
+      await ask('close');
+      await worker.terminate();
+    },
+  };
+}
+
+export interface NotesLine extends NotesRepository {
+  readonly search: (query: string, most?: number) => Promise<readonly NotesHit[]>;
+}
+
+/** The notes in SQLite, from a program whose window never waits for the disk. */
+export async function connectNotes(job: Omit<Job, 'kind'>, script: URL = OWN): Promise<NotesLine> {
+  const { readOnly, ask, close } = await connect({ ...job, kind: 'notes' }, script);
+  return {
+    ...(readOnly === undefined ? {} : { readOnly }),
+    // The other end is this package itself, and has read and checked what it sends.
+    load: async () => (await ask('load')) as Library | null,
+    save: async (change) => void (await ask('save', change)),
+    search: async (query, most) => (await ask('search', query, most)) as readonly NotesHit[],
+    close,
+  };
+}

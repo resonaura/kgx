@@ -10,7 +10,7 @@ import { useMenuMetrics } from './picker/metrics.js';
 import * as React from 'react';
 import { menuContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, px, transparentColor } from '@kgx/ir';
+import { autoLength, colorToken, corners, insets, px, transparentColor } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
@@ -18,6 +18,7 @@ import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
 import { useRetroLook } from '../../tokens/retro.js';
+import { Shortcut } from '../display/shortcut.js';
 import { Box, Divider, Pressable, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { KgxPopover } from '../feedback.js';
@@ -31,6 +32,7 @@ export interface MenuActionItem {
   readonly label: React.ReactNode;
   readonly icon?: React.ReactNode;
   readonly checked?: boolean;
+  /** As `⇧⌘N`. It is written the way of the keyboard at hand, see `Shortcut`. */
   readonly shortcut?: string;
   readonly submenu?: readonly MenuEntry[];
   readonly destructive?: boolean;
@@ -222,9 +224,12 @@ export function MenuCardRows({
               key={`sep-${idx}`}
               style={
                 retro
-                  ? composeStyles({ layout: { margin: insets(3, 2) } }, retro.menuSeparator)
+                  ? composeStyles(
+                      { layout: { width: autoLength, margin: insets(3, 2) } },
+                      retro.menuSeparator,
+                    )
                   : skin.style('separator', {
-                      layout: { margin: insets(6, 10) },
+                      layout: { width: autoLength, margin: insets(6, 10) },
                       material: new SolidMaterial(colorToken('separator')),
                     })
               }
@@ -364,15 +369,13 @@ export function MenuCardRows({
                     }
                   />
                 ) : (
-                  <Text
-                    size={retro ? Math.max(11, retroSize - 1) : 13}
-                    tone="secondary"
-                    style={
-                      retroInk && highlighted ? { typography: { color: retroInk } } : undefined
-                    }
-                  >
-                    {item.shortcut}
-                  </Text>
+                  item.shortcut !== undefined && (
+                    <Shortcut
+                      keys={item.shortcut}
+                      size={retro ? Math.max(11, retroSize - 1) : 13}
+                      color={highlighted ? retroInk : undefined}
+                    />
+                  )
                 )}
               </>
             )}

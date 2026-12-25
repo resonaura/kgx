@@ -408,12 +408,14 @@ export class NotesSession {
 
   /** Each text file becomes a note; Markdown keeps its styles. */
   importTexts(): Promise<void> {
-    return this.tell(async () => {
-      for (const { name, data } of await this.host.open('text')) {
-        const read = /\.(md|markdown)$/i.test(name) ? readMarkdown : readPlain;
-        this.create(read(dataText(data)));
-      }
-    });
+    return this.tell(async () => this.takeTexts(await this.host.open('text')));
+  }
+
+  takeTexts(files: readonly Pick<OpenedFile, 'name' | 'data'>[]): void {
+    for (const { name, data } of files) {
+      const read = /\.(md|markdown)$/i.test(name) ? readMarkdown : readPlain;
+      this.create(read(dataText(data)));
+    }
   }
 
   textAs(format: Format): string | null {
@@ -455,6 +457,6 @@ export class NotesSession {
     await Promise.all(
       [...this.opened.keys()].map((id) => this.sealAgain(id)).concat([...this.sealing.values()]),
     );
-    this.store.flush();
+    await this.store.flush();
   }
 }

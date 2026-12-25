@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.calendar"
+name = "Calendar"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["date", "day", "agenda", "events"]
+categories = ["Office"]
+permissions = []
+single = true
+
+[window]
+width = 860
+height = 560
+minWidth = 380
+minHeight = 320

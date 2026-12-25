@@ -21,6 +21,7 @@ import {
   KgxDivider,
   KgxIcon,
   KgxNodeView,
+  KeyStyleScope,
   KgxUiThemeScope,
   ListView,
   Mirror,
@@ -31,6 +32,7 @@ import {
   Row,
   SafeAreaTaken,
   Spinner,
+  Shortcut,
   Stack,
   Surface,
   Text,
@@ -38,6 +40,7 @@ import {
   Toolbar,
   ToolbarTitle,
   TouchBarProvider,
+  TypingField,
   TrendChip,
   Typography,
   useKgxUi,
@@ -110,6 +113,34 @@ export const display: readonly Specimen[] = [
         <Text size={20}>Living r</Text>
         <TextCaret fontSize={20} lineHeight={28} />
         <Text size={20}>oom</Text>
+      </Row>
+    ),
+  },
+  {
+    name: 'KeyStyleScope and Shortcut',
+    render: () => (
+      <Row gapPx={16} align="center">
+        <Shortcut keys="⌘⇧N" />
+        <KeyStyleScope style="control">
+          <Shortcut keys="⌘⇧N" />
+        </KeyStyleScope>
+      </Row>
+    ),
+  },
+  {
+    name: 'TypingField',
+    render: () => (
+      <Row align="center">
+        {/* The field is not seen, so there is something beside it to compare. */}
+        <ProgressCircle value={40} />
+        <TypingField
+          handle={null}
+          label="Page"
+          description="Type to write"
+          onText={() => undefined}
+          onKey={() => false}
+          onFocusChange={() => undefined}
+        />
       </Row>
     ),
   },

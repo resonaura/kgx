@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.calculator"
+name = "Calculator"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["numbers", "sum"]
+categories = ["Utility"]
+permissions = []
+single = false
+
+[window]
+width = 232
+height = 316
+minWidth = 232
+minHeight = 316
+maxWidth = 232
+maxHeight = 316

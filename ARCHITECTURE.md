@@ -81,6 +81,12 @@ is no longer needed.
   clipboard, dialogs, context menus, single-instance ownership, AppKit quit hooks, OS keyring.
 - **`@kgx/yuzu-host`** — what a program of YuzuOS gets from outside (ADR 0011): files, settings,
   messages and other programs, over a virtual disk in memory or on a page, with one suite for all adapters.
+  `/node` has the socket between the shell and its programs.
+- **`@kgx/yuzu-files`** — the files, disks, tags and openers of a system as the file system of the
+  file manager: the page and the computer use the same one.
+- **`@kgx/yuzu-data`** — what the programs keep: SQLite with migrations, in a thread beside the window.
+- **`@kgx/yuzu-registry`** — all programs of a computer in one list: bundles with `Yuzu.toml`, AppImages, desktop entries,
+  Flatpak; installing, removing, and which of them the person has allowed.
 - **`@kgx/host-electron`** — Electron as a platform host around the DOM renderer: window
   chrome and materials, sender-checked IPC, navigation guard, native menus and file picker, crash
   recovery reports. Entries: main (`.`), `/preload`, process-neutral `/shared`.
@@ -123,6 +129,8 @@ is no longer needed.
   WebGL2 over native OpenGL (`koffi`), plus a GLSL ES → Core transpiler. Compose it with
   `{ ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST }`. `renderer-native` keeps `@napi-rs/canvas` only as an
   optional peer for image sampling.
+- **`@kgx/console`** — a terminal of KGX elements over `@xterm/headless`: state, keys, mouse, view. It
+  needs no canvas, so it runs wherever KGX draws.
 - **`@kgx/terminal`** — optional `@xterm/headless` terminal (`KgxXtermTerminal`, engine,
   keymap, search, palette) painted on a `renderer-canvas` surface. `./theme` is the palette
   alone, with no imports, for browser bundles that must not load the native canvas.

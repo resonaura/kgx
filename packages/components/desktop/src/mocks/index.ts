@@ -12,3 +12,4 @@ export { createMockFiles } from './disk.js';
 export { createPrograms, type ProgramFiles } from './programs.js';
 export type { SettingsPage } from '../programs/settings.js';
 export { bindKeyboard, PAGE_KEYS } from './keyboard.js';
+export { createPageTerminal, type ShellDisk } from './shell/index.js';

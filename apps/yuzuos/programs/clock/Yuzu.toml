@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.clock"
+name = "Clock"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["time", "timer"]
+categories = ["Utility"]
+permissions = []
+single = true
+
+[window]
+width = 340
+height = 330
+minWidth = 280
+minHeight = 300

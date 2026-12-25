@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import type { TerminalSearchOptions } from './options.js';
+import type { TerminalSearchOptions } from '@kgx/console';
 import type { SKRSContext2D } from '@napi-rs/canvas';
 import xtermPkg from '@xterm/headless';
 import type { Terminal as XtermTerminalType } from '@xterm/headless';
@@ -27,8 +27,8 @@ import {
   type BufferCellPos,
   type BufferSearchMatch,
   type BufferSelection,
-} from './search.js';
-import { resolveTerminalPalette, type TerminalPalette } from './theme.js';
+} from '@kgx/console';
+import { resolveTerminalPalette, type TerminalPalette } from '@kgx/console';
 
 export interface KgxXtermEngineOptions {
   readonly readOnly: boolean;

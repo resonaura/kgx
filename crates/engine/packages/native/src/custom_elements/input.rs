@@ -440,6 +440,7 @@ impl CustomElement for TextEditorElement {
                 let selection_color = self.theme.selection;
                 let caret_style = self.theme.caret_style.clone();
                 let light_appearance = self.theme.is_light();
+                let placeholder_color = self.theme.text_faint;
                 let callback = callback.clone();
                 let id = ctx.id;
                 let cursor = value.len();
@@ -455,6 +456,7 @@ impl CustomElement for TextEditorElement {
                     focus_handle: state_focus_handle,
                     content: value,
                     placeholder: placeholder.into(),
+                    placeholder_color,
                     multiline,
                     read_only,
                     input_type,
@@ -534,6 +536,10 @@ impl CustomElement for TextEditorElement {
             state.max_rows = self.max_rows.max(state.min_rows);
             if state.selection_color != self.theme.selection {
                 state.selection_color = self.theme.selection;
+                cx.notify();
+            }
+            if state.placeholder_color != self.theme.text_faint {
+                state.placeholder_color = self.theme.text_faint;
                 cx.notify();
             }
             if state.caret_color != self.theme.caret {
@@ -801,6 +807,7 @@ struct TextEditorState {
     focus_handle: FocusHandle,
     content: String,
     placeholder: SharedString,
+    placeholder_color: kgx::Hsla,
     multiline: bool,
     read_only: bool,
     input_type: String,
@@ -1599,7 +1606,7 @@ impl TextEditorState {
         // request_layout instead.
         self.line_height = style.line_height_in_pixels(rem_size);
         let color = if is_placeholder {
-            kgx::rgba(0x8f8f8fff).into()
+            self.placeholder_color
         } else if is_masked {
             kgx::rgba(0x00000000).into()
         } else {

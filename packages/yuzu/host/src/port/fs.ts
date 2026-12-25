@@ -34,6 +34,8 @@ export interface FsEntry {
   readonly path: string;
   readonly name: string;
   readonly kind: 'folder' | 'file';
+  /** A name for something elsewhere, which a walk through folders does not follow. */
+  readonly link?: boolean;
   /** In bytes; of a folder it is not known without a walk through it. */
   readonly size?: number;
   /** In milliseconds since 1970. */
@@ -85,6 +87,15 @@ export interface FsService {
   /** Moves or renames; `to` is the new path itself. */
   move(from: string, to: string, conflict?: FsConflict): Promise<FsEntry>;
   copy(from: string, to: string, conflict?: FsConflict): Promise<FsEntry>;
+  /** Packs things into one archive in the folder `to`, and names it after them. */
+  compress(paths: readonly string[], to: string): Promise<FsEntry>;
+  /**
+   * Unpacks an archive into the folder `to`. What comes out is one thing: that which is in the
+   * archive, or a folder with the name of the archive when there are more.
+   */
+  extract(path: string, to: string): Promise<FsEntry>;
+  /** All that has the tag, wherever it is, without what is in the trash. */
+  tagged(tag: string): Promise<readonly FsEntry[]>;
   setTags(path: string, tags: readonly string[]): Promise<FsEntry>;
   /** For good, past the trash. */
   remove(path: string): Promise<void>;
@@ -92,6 +103,8 @@ export interface FsService {
   trashed(): Promise<readonly FsTrashed[]>;
   /** Back to where it was, or beside what has its name now. Folders that are gone are made. */
   restore(id: string): Promise<FsEntry>;
+  /** One thing in the trash, for good. */
+  discard(id: string): Promise<void>;
   emptyTrash(): Promise<void>;
   /** Takes back the last change that can be, and says what it was; null when there is none. */
   undo(): Promise<string | null>;

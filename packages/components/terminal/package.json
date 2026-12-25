@@ -26,6 +26,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@kgx/console": "workspace:*",
     "@kgx/react": "workspace:*",
     "@kgx/renderer-canvas": "workspace:*",
     "@kgx/ui": "workspace:*",

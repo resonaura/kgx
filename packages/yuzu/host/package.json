@@ -16,6 +16,16 @@
       "development": "./src/memory.ts",
       "default": "./dist/memory.js"
     },
+    "./node": {
+      "types": "./src/node.ts",
+      "development": "./src/node.ts",
+      "default": "./dist/node.js"
+    },
+    "./program": {
+      "types": "./src/program.ts",
+      "development": "./src/program.ts",
+      "default": "./dist/program.js"
+    },
     "./web": {
       "types": "./src/web.ts",
       "development": "./src/web.ts",
@@ -36,11 +46,17 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kgx/app": "workspace:*"
+    "@kgx/app": "workspace:*",
+    "@kgx/runtime": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
+    "react": "^19.3.1",
     "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "react": ">=19"
   },
   "publishConfig": {
     "registry": "https://npm.rsnra.com/",
@@ -53,6 +69,14 @@
       "./memory": {
         "types": "./dist/memory.d.ts",
         "default": "./dist/memory.js"
+      },
+      "./node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "./program": {
+        "types": "./dist/program.d.ts",
+        "default": "./dist/program.js"
       },
       "./web": {
         "types": "./dist/web.d.ts",

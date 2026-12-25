@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.photos"
+name = "Photos"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["pictures", "images"]
+categories = ["Graphics"]
+permissions = []
+single = true
+
+[window]
+width = 600
+height = 400
+minWidth = 320
+minHeight = 240

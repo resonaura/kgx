@@ -27,6 +27,7 @@ import {
   type RenderContext,
 } from '@kgx/host';
 import { normalizeMaskIR } from '@kgx/ir';
+import { GONE } from './gone.js';
 import { ReactNativeRenderer } from '@kgx/renderer-mobile/compilers';
 import { resolveShaderBackdrop } from '@kgx/renderer-dom';
 import { boxOverscroll } from './overscroll.js';
@@ -481,10 +482,7 @@ export function styleFor(style: UiStyleSpec | undefined, context: RenderContext)
   const active = overlayStyleDesc(style?.states?.pressed, context);
   const focusVisible = overlayStyleDesc(style?.states?.focus, context);
   return {
-    display:
-      style?.layout?.display === 'grid' || style?.layout?.display === 'none'
-        ? style.layout.display
-        : 'flex',
+    display: style?.layout?.display === 'grid' ? 'grid' : 'flex',
     flexDirection: 'column',
     ...base,
     ...boxOverscroll(base, context),
@@ -494,5 +492,6 @@ export function styleFor(style: UiStyleSpec | undefined, context: RenderContext)
     ...(hover ? { hover } : {}),
     ...(active ? { active } : {}),
     ...(focusVisible ? { focusVisible } : {}),
+    ...(style?.layout?.display === 'none' ? GONE : {}),
   };
 }

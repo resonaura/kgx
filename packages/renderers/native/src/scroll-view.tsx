@@ -24,6 +24,7 @@ import {
 } from '@kgx/host';
 import { overscrollStyle } from './overscroll.js';
 import { textScope } from './text.js';
+import { GONE } from './gone.js';
 import { styleFor } from './style.js';
 
 const SMOOTH_SCROLL_MS = 220;
@@ -102,7 +103,7 @@ export function buildKgxScrollViewStyle(
 
   return {
     ...baseStyle,
-    display: hidden ? 'none' : 'flex',
+    display: 'flex',
     flexDirection: baseStyle.flexDirection ?? (orientation === 'horizontal' ? 'row' : 'column'),
     overflowX:
       props.scrollPolicy === 'both'
@@ -123,6 +124,7 @@ export function buildKgxScrollViewStyle(
     overscroll: overscrollStyle(props.overscroll, context, overscrollBehavior),
     ...(scrollShadow ? { scrollShadow } : {}),
     flexShrink: 1,
+    ...(hidden || style?.layout?.display === 'none' ? GONE : {}),
   };
 }
 

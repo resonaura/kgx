@@ -11,6 +11,7 @@ import {
   resolveColorToCss,
   resolvePaintColorToCss,
   resolveSelectionCssColor,
+  type HostPlaceholderProps,
   type RenderContext,
 } from '@kgx/host';
 
@@ -73,4 +74,21 @@ export function nativeThemeFor(context: RenderContext): KazumiGXTheme {
   };
   cache.set(context, resolved);
   return resolved;
+}
+
+const hinted = new WeakMap<KazumiGXTheme, Map<string, KazumiGXTheme>>();
+
+/** The theme of a field whose placeholder may have a colour of its own. */
+export function fieldThemeFor(
+  { placeholderColor }: HostPlaceholderProps,
+  context: RenderContext,
+): KazumiGXTheme {
+  const theme = nativeThemeFor(context);
+  if (placeholderColor === undefined) return theme;
+  const textFaint = resolveColorToCss(placeholderColor, context.theme, false);
+  const known = hinted.get(theme) ?? new Map<string, KazumiGXTheme>();
+  hinted.set(theme, known);
+  const own = known.get(textFaint) ?? { ...theme, textFaint };
+  known.set(textFaint, own);
+  return own;
 }

@@ -7,8 +7,8 @@
 
 import type { SKRSContext2D } from '@napi-rs/canvas';
 import type { IBufferCell, Terminal as XtermTerminalType } from '@xterm/headless';
-import { isCellSelected, type BufferSearchMatch, type BufferSelection } from './search.js';
-import { resolvePaletteIndex, rgbIntToCss, type TerminalPalette } from './theme.js';
+import { isCellSelected, type BufferSearchMatch, type BufferSelection } from '@kgx/console';
+import { resolvePaletteIndex, rgbIntToCss, type TerminalPalette } from '@kgx/console';
 
 export const TERMINAL_FONT_FAMILY =
   '"SF Mono", ".SF NS Mono", Menlo, "FiraCode Nerd Font Mono", Consolas, monospace';

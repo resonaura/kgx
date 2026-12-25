@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ICON_APPEARANCES, renderLayeredIcon } from '@kgx/icons';
-import { frontApp } from '@kgx/spaces';
+import { addSpace, frontApp, rowOf } from '@kgx/spaces';
 import {
   DesktopShell,
   iconLook,
@@ -110,6 +110,18 @@ describe('the program of the desktop', () => {
     expect(shell.state().desktop.bare).toBe(true);
     shell.pressDesktop();
     expect(shell.state().desktop.bare).toBe(false);
+  });
+
+  it('is in front on a desktop without windows, and gives way on the way back', () => {
+    shell.open('notes');
+    vi.advanceTimersByTime(50);
+    shell.act((state) => addSpace(state, rowOf(state, state.screen)));
+    expect(frontApp(shell.state().desktop)).toBe('notes');
+    shell.command('space-right');
+    expect(frontApp(shell.state().desktop)).toBe('files');
+    expect(shell.state().desktop.focused).toBeNull();
+    shell.command('space-left');
+    expect(frontApp(shell.state().desktop)).toBe('notes');
   });
 });
 

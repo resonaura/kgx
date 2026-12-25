@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createValue, type DisplayPort, type SessionEnd, type SessionPort } from '@kgx/desktop';
 import type { DisplayState } from '@kgx/shell';
-import { orNothing } from '../apps/folders.js';
+import { orNothing } from '@kgx/yuzu-registry/node';
 import type { Service } from './bus.js';
 
 const PATH = '/org/freedesktop/login1';

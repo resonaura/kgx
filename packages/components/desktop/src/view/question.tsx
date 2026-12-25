@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { YuzuLogo } from '@kgx/shell';
 import { AlertDialog, Button, Row } from '@kgx/ui';
-import { useShell, useShellState } from './context.js';
+import { usePort, useShell, useShellState } from './context.js';
 
 const QUESTIONS = {
   restart: ['Restart the computer?', 'Programs that run will quit.', 'Restart'],
@@ -40,5 +40,32 @@ export function Question() {
     >
       {question ? null : <YuzuLogo size={64} />}
     </AlertDialog>
+  );
+}
+
+/** What there is to say or to decide about a program: whether it may start, or be removed. */
+export function AppQuestions() {
+  const { apps } = useShell().ports;
+  const { question } = usePort(apps);
+  const answer = (yes: boolean): void => apps.answer?.(yes);
+  return (
+    <AlertDialog
+      open={question !== undefined}
+      onOpenChange={(open) => {
+        if (!open) answer(false);
+      }}
+      title={question?.title ?? ''}
+      description={question?.text ?? ''}
+      actions={
+        <Row justify="end">
+          <Button onClick={() => answer(false)}>{question?.action ? 'Cancel' : 'OK'}</Button>
+          {question?.action && (
+            <Button variant="primary" onClick={() => answer(true)}>
+              {question.action}
+            </Button>
+          )}
+        </Row>
+      }
+    />
   );
 }

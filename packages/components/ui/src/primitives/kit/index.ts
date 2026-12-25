@@ -115,3 +115,12 @@ export {
   type ToggleButtonGroupProps,
   type ToggleButtonGroupSeparatorProps,
 } from './button/toggle.js';
+export {
+  detectKeyStyle,
+  KeyStyleScope,
+  Shortcut,
+  shortcutWords,
+  useKeyStyle,
+  type KeyStyle,
+  type ShortcutProps,
+} from '../display/shortcut.js';

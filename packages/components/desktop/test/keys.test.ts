@@ -26,6 +26,17 @@ describe('the keys of the shell', () => {
     expect(keys.label('left')).toBe('⌃⌘←');
   });
 
+  it('has the keys and the words of a keyboard with Ctrl', () => {
+    const keys = new KeyMap({}, 'control');
+    expect(keys.command('alt-f4')).toBe('close');
+    expect(keys.command('super-w')).toBe('close');
+    expect(keys.command('super-a')).toBe('launchpad');
+    expect(keys.label('close')).toBe('Alt+F4');
+    expect(keys.label('left')).toBe('Ctrl+Super+Left');
+    const names = keys.all;
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   it('names only window commands that the model knows', () => {
     const own = new Set(
       'overview app-windows launchpad search switch-app switch-app-back close quit louder quieter mute brighter dimmer'.split(

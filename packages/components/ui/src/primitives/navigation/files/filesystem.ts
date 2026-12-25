@@ -18,11 +18,15 @@ interface EntryMetadata extends Omit<
   readonly readOnly?: boolean;
   readonly shared?: boolean;
   readonly inTrash?: boolean;
+  /** All that can be done with it. Left out where that is whatever the volume can. */
+  readonly can?: readonly FileOperation['type'][];
 }
 export interface DirectoryEntry extends EntryMetadata {
   readonly type: 'directory';
   readonly childCount?: number;
   readonly virtual?: boolean;
+  /** Nothing can be put into it. */
+  readonly fixed?: boolean;
 }
 export type FileEntry = DirectoryEntry | (EntryMetadata & { readonly type: 'file' });
 export interface FileListing {
@@ -38,9 +42,27 @@ export type FileOperation =
       readonly name: string;
     }
   | { readonly type: 'rename'; readonly id: string; readonly name: string }
-  | { readonly type: 'move' | 'copy'; readonly id: string; readonly parentId: string }
+  | {
+      readonly type: 'move' | 'copy';
+      readonly id: string;
+      readonly parentId: string;
+      /** What to do when the name is taken there. Without it that is a `conflict`. */
+      readonly conflict?: 'replace' | 'keepBoth';
+    }
   | { readonly type: 'duplicate'; readonly id: string }
+  /** Packs the entries into one archive in the folder. */
+  | {
+      readonly type: 'compress';
+      readonly ids: readonly string[];
+      readonly parentId: string;
+    }
+  /** Takes everything out of an archive, into the folder. */
+  | { readonly type: 'extract'; readonly id: string; readonly parentId: string }
   | { readonly type: 'trash'; readonly id: string }
+  /** For good, past the trash and also out of it. */
+  | { readonly type: 'delete'; readonly id: string }
+  /** Takes back the last operation that can be. */
+  | { readonly type: 'undo' }
   | { readonly type: 'restore'; readonly id: string }
   | { readonly type: 'emptyTrash' }
   | { readonly type: 'setTags'; readonly id: string; readonly tags: readonly string[] }
@@ -55,13 +77,30 @@ export interface FileSystemAdapter {
   readonly rootId: string;
   readonly trashId?: string;
   readonly tags?: readonly FileTag[];
+  /** The tag that a place of the sidebar stands for: what is dropped there gets it. */
+  tagOf?(id: string): string | undefined;
   /** Read-only adapters omit both operations and execute. Enforce permissions at the adapter. */
   readonly operations?: readonly FileOperation['type'][];
   list(directoryId: string, options: FileListOptions): Promise<FileListing>;
   execute?(operation: FileOperation, signal: AbortSignal): Promise<FileEntry | null>;
-  open?(entry: FileEntry, signal: AbortSignal): Promise<void>;
+  /** Opens with the program for such files, or with the one named by `opener`. */
+  open?(entry: FileEntry, signal: AbortSignal, opener?: string): Promise<void>;
+  /** Whether `extract` can take the entry apart. */
+  isArchive?(entry: FileEntry): boolean;
+  /** The programs that can open the entry, the one that does first. */
+  openers?(entry: FileEntry): Promise<readonly FileOpener[]>;
+  /** From now on all files of this kind open with that program. */
+  setOpener?(entry: FileEntry, opener: string): Promise<void>;
   /** Notify the view when another client changes the volume. */
   subscribe?(invalidate: () => void): () => void;
+}
+
+export interface FileOpener {
+  readonly id: string;
+  readonly name: string;
+  readonly icon?: FileItem['icon'];
+  /** It does not say that it opens such files, but the person may want it to. */
+  readonly other?: boolean;
 }
 
 export class FileSystemError extends Error {

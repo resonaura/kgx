@@ -3,16 +3,16 @@
 import * as React from 'react';
 import { colorToken, rgba } from '@kgx/ir';
 import { mizuAccentSelection } from '@kgx/theme-mizu';
-import { KgxUiThemeScope, useKgxUi } from '@kgx/ui';
+import { KeyStyleScope, KgxUiThemeScope, useKgxUi } from '@kgx/ui';
 import { wallpaperTint, type WallpaperName } from '../core/wallpapers.js';
-import type { Wishes } from '../core/wishes.js';
+import { keyStyle, type Wishes } from '../core/wishes.js';
 
 const INKS = { white: rgba(255, 255, 255), black: rgba(0, 0, 0) } as const;
 
 export interface ThemedProps {
   readonly wishes: Pick<
     Wishes,
-    'dark' | 'accent' | 'onAccent' | 'caret' | 'strength' | 'tintWindows' | 'wallpaper'
+    'dark' | 'accent' | 'onAccent' | 'caret' | 'strength' | 'tintWindows' | 'wallpaper' | 'keyboard'
   >;
   /** The one on the desktop in front, where that is not the same everywhere. */
   readonly wallpaper?: WallpaperName;
@@ -53,7 +53,7 @@ export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: Theme
       selection={selection}
       caret={shown}
     >
-      {children}
+      <KeyStyleScope style={keyStyle(wishes)}>{children}</KeyStyleScope>
     </KgxUiThemeScope>
   );
 }

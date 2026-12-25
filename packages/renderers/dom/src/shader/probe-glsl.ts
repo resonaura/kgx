@@ -211,7 +211,10 @@ void main() {
             vec2 t_enc = kgx_encode_u16(t_avg, 0.0, 4.0);
             outColor = vec4(t_enc, clamp(y_mid.a, 0.0, 1.0), 1.0);
         } else if (slot == 11) {
-            outColor = vec4(clamp(c_add, vec3(0.0), vec3(1.0)), 1.0);
+            // Its alpha is its brightness: over nothing, as in glass on glass, it adds no black.
+        vec3 light = clamp(c_add, vec3(0.0), vec3(1.0));
+        float most = max(light.r, max(light.g, light.b));
+        outColor = most > 0.0 ? vec4(light / most, most) : vec4(0.0);
         } else {
             outColor = vec4(0.0, 0.0, 0.0, 1.0);
         }
@@ -242,8 +245,7 @@ void main() {
 
     if (y_mid.a <= 0.01) {
         if (u_pass == 0) outColor = vec4(0.0);
-        else if (u_pass == 4) outColor = vec4(0.0);
-        else if (u_pass == 5) outColor = vec4(0.0, 0.0, 0.0, 1.0);
+        else if (u_pass == 4 || u_pass == 5) outColor = vec4(0.0);
         else outColor = vec4(128.0 / 255.0, 128.0 / 255.0, 0.5, 1.0);
         return;
     }
@@ -259,7 +261,10 @@ void main() {
     }
 
     if (u_pass == 5) {
-        outColor = vec4(clamp(c_add, vec3(0.0), vec3(1.0)), 1.0);
+        // Its alpha is its brightness: over nothing, as in glass on glass, it adds no black.
+        vec3 light = clamp(c_add, vec3(0.0), vec3(1.0));
+        float most = max(light.r, max(light.g, light.b));
+        outColor = most > 0.0 ? vec4(light / most, most) : vec4(0.0);
         return;
     }
 

@@ -3,7 +3,14 @@
 import * as React from 'react';
 import { colorToken, insets, pct, px } from '@kgx/ir';
 import type { HostKeyEvent, HostSurfacePointerEvent } from '@kgx/host';
-import { Box, ScrollView, useKgxUi, resolveWindowColors } from '@kgx/ui';
+import {
+  Box,
+  resolveWindowColors,
+  ScrollView,
+  TypingField,
+  useKgxUi,
+  type TypingFieldHandle,
+} from '@kgx/ui';
 import type { Library } from '../library/types.js';
 import { caret, isCaret, partOf, rangeOf, settled, wordAt } from '../text/choice.js';
 import { removeChosen } from '../text/edit.js';
@@ -14,7 +21,6 @@ import { resultsOf } from '../text/sums.js';
 import type { Block, Choice, Draft, Spot } from '../text/types.js';
 import type { Writer } from '../text/writer.js';
 import { copy, pasteInto } from './clip.js';
-import { Field, type FieldHandle } from './field.js';
 import { FileView } from './file.js';
 import type { Hit } from './find.js';
 import { pressKey } from './keys.js';
@@ -101,7 +107,7 @@ export function Editor({
   const [places] = React.useState(() => new Places());
   const [probe, setProbe] = React.useState<Probe | null>(null);
   const [focused, setFocused] = React.useState(false);
-  const field = React.useRef<FieldHandle>(null);
+  const field = React.useRef<TypingFieldHandle>(null);
   const content = React.useRef<unknown>(null);
   const caretNode = React.useRef<unknown>(null);
   const goal = React.useRef<number | null>(null);
@@ -403,7 +409,7 @@ export function Editor({
             pointerEvents: 'none',
           }}
         >
-          <Field
+          <TypingField
             handle={field}
             label={title}
             description={blockText(

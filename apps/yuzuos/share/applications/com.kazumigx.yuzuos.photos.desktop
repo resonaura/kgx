@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Photos
-Exec=yuzuos-program photos
-Icon=com.kazumigx.yuzuos.photos
-Keywords=pictures;images;
-Categories=Graphics;Viewer;
-StartupWMClass=com.kazumigx.yuzuos.photos
-OnlyShowIn=YuzuOS;

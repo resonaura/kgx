@@ -73,12 +73,30 @@ export interface FileViewProps {
   readonly onTag?: (item: FileItem) => void;
   readonly selection?: string | null;
   readonly onSelectionChange?: (id: string | null) => void;
+  /** All that is chosen, `selection` among them. Without it only that one is. */
+  readonly selected?: readonly string[];
+  readonly onSelectedChange?: (ids: readonly string[], lead: string | null) => void;
+  /** What takes the keys while no entry does. */
+  readonly groundRef?: React.Ref<unknown>;
+  /** The entry whose name is being written. */
+  readonly renaming?: string | null;
+  /** That entry was made just now, and its name is only a proposal. */
+  readonly unnamed?: boolean;
+  readonly onRename?: (item: FileItem, name: string | null) => void;
+  /** Entries were dragged to a folder; `copy` when the person holds the key for it. */
+  readonly onDropItems?: (ids: readonly string[], target: string, copy: boolean) => void;
+  readonly onDragChange?: (dragging: boolean) => void;
+  /** A place outside of the view under this point of the window. */
+  readonly dropAt?: (x: number, y: number) => string | null;
+  readonly foldersFirst?: boolean;
+  /** Endings of names are left out where this is `false`. */
+  readonly endings?: boolean;
   readonly onExpand?: (item: FileItem) => void;
-  readonly onFileKeyDown?: (event: HostKeyEvent, item: FileItem | null) => void;
+  readonly onFileKeyDown?: (event: HostKeyEvent, item: FileItem | null) => boolean | void;
   readonly onOpen?: (item: FileItem) => void;
   readonly sort?: FileSort;
   readonly onSortChange?: (sort: FileSort) => void;
-  readonly menu?: (item: FileItem) => readonly MenuEntry[];
+  readonly menu?: (item: FileItem | null) => readonly MenuEntry[];
   readonly preview?: (item: FileItem) => React.ReactNode;
   readonly empty?: React.ReactNode;
 }
@@ -92,6 +110,14 @@ export const sortLabels: Record<FileSortKey, string> = {
   created: 'Date Created',
   size: 'Size',
   tags: 'Tags',
+};
+/** The name as it is shown: without its ending where the person wants none. */
+export const shownName = ({ name, children }: FileItem, endings = true): string =>
+  endings || children ? name : name.slice(0, stemOf(name)) || name;
+/** Where the ending of a name begins. */
+export const stemOf = (name: string): number => {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? dot : name.length;
 };
 export const fileKind = (item: FileItem) => item.kind ?? (item.children ? 'Folder' : 'Document');
 export function formatSize(size?: number) {
@@ -119,6 +145,7 @@ const names = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' 
 export function sortFiles(
   files: readonly FileItem[],
   { key, descending }: FileSort,
+  foldersFirst = key === 'name',
 ): readonly FileItem[] {
   const field = (item: FileItem) =>
     key === 'kind'
@@ -127,7 +154,7 @@ export function sortFiles(
         ? (item.tags?.join(', ') ?? '')
         : (item[key] ?? -1);
   return [...files].sort((left, right) => {
-    if (key === 'name' && !!left.children !== !!right.children) return left.children ? -1 : 1;
+    if (foldersFirst && !!left.children !== !!right.children) return left.children ? -1 : 1;
     const a = field(left),
       b = field(right);
     const diff =
@@ -144,4 +171,15 @@ export function filePath(items: readonly FileItem[], id?: string | null): FileIt
     if (nested.length) return [item, ...nested];
   }
   return [];
+}
+
+/** “12 items”, or “2 of 12 selected, 4 KB”. */
+export function fileCount(items: readonly FileItem[], selected: readonly string[]): string {
+  const chosen = items.filter(({ id }) => selected.includes(id));
+  const all = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+  if (chosen.length === 0) return all;
+  // Nobody knows the size of a folder without a walk through it.
+  const known = chosen.every(({ size, children }) => size !== undefined && !children);
+  const size = chosen.reduce((sum, item) => sum + (item.size ?? 0), 0);
+  return `${chosen.length} of ${items.length} selected${known ? `, ${formatSize(size)}` : ''}`;
 }

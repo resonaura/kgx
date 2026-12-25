@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.settings"
+name = "Settings"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["preferences", "wallpaper", "icons", "dock"]
+categories = ["Settings"]
+permissions = ["desktop", "notifications"]
+single = true
+
+[window]
+width = 700
+height = 480
+minWidth = 420
+minHeight = 300

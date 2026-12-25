@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { HostKeyEvent } from '@kgx/host';
+import { detectKeyStyle, type KeyStyle } from '@kgx/ui';
+import { keyStyle, type Wishes } from './wishes.js';
 
 const MODIFIERS = ['ctrl', 'alt', 'shift', 'super'] as const;
 type Modifier = (typeof MODIFIERS)[number];
@@ -63,6 +65,14 @@ export const KEYS: Readonly<Record<string, readonly string[]>> = {
   'resize:right': ['alt-super-]'],
 };
 
+/** What people with a Ctrl keyboard press as well. Programs that change keys send these too. */
+const CONTROL_KEYS: Readonly<Record<string, readonly string[]>> = {
+  close: ['alt-f4', 'super-w'],
+  search: ['super-space', 'alt-f2'],
+  launchpad: ['super-a', 'f4', 'alt-f1'],
+  'show-desktop': ['super-d', 'f11'],
+};
+
 /** The modifiers in the order of `MODIFIERS`, then the key; `null` for what names no key. */
 export function readKeys(name: string): string | null {
   const parts = name.toLowerCase().split('-');
@@ -105,8 +115,11 @@ export class KeyMap {
   private readonly keys: Readonly<Record<string, readonly string[]>>;
 
   /** `changed` has the keys of the person; an empty list takes those of a command away. */
-  constructor(changed: Readonly<Record<string, readonly string[]>> = {}) {
-    this.keys = { ...KEYS, ...changed };
+  constructor(
+    changed: Readonly<Record<string, readonly string[]>> = {},
+    private readonly style: KeyStyle = 'command',
+  ) {
+    this.keys = { ...KEYS, ...(style === 'control' ? CONTROL_KEYS : {}), ...changed };
     for (const [command, names] of Object.entries(this.keys)) {
       for (const name of names) {
         const keys = readKeys(name);
@@ -131,6 +144,14 @@ export class KeyMap {
     if (keys === null) return undefined;
     const parts = keys.split('-');
     const key = parts.pop() ?? '';
+    if (this.style === 'control') {
+      const names = { ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', super: 'Super' } as const;
+      const words = [...MODIFIERS].filter((modifier) => parts.includes(modifier));
+      return [
+        ...words.map((modifier) => names[modifier]),
+        key.charAt(0).toUpperCase() + key.slice(1),
+      ].join('+');
+    }
     const signs = { ctrl: '⌃', alt: '⌥', shift: '⇧', super: '⌘' } as const;
     const arrows: Readonly<Record<string, string>> = {
       left: '←',
@@ -144,3 +165,7 @@ export class KeyMap {
     return held.map((modifier) => signs[modifier]).join('') + (arrows[key] ?? key.toUpperCase());
   }
 }
+
+/** The keys as the person has set them, on the keyboard that they have. */
+export const keyMap = (wishes: Pick<Wishes, 'keys' | 'keyboard'>): KeyMap =>
+  new KeyMap(wishes.keys, keyStyle(wishes) ?? detectKeyStyle());

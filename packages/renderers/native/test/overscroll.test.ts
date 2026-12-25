@@ -12,6 +12,19 @@ const context: RenderContext = {
 };
 const scrolling = { layout: { overflowY: 'auto' } } as const;
 
+describe('a box that is not shown', () => {
+  it('takes no room and paints nothing, for the engine has no other word for it', () => {
+    const style = styleFor({ layout: { display: 'none', width: 'full', height: 200 } }, context);
+    expect(style).toMatchObject({
+      visibility: 'hidden',
+      position: 'absolute',
+      width: 0,
+      height: 0,
+    });
+    expect(styleFor({ layout: {} }, context).visibility).toBeUndefined();
+  });
+});
+
 describe('overscroll of a box that scrolls', () => {
   it('leaves the engine default alone until something asks for another', () => {
     expect(styleFor(scrolling, context).overscroll).toBeUndefined();

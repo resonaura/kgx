@@ -16,6 +16,7 @@ import {
 } from '@kgx/ir';
 import { systemSwatches, type SystemAccent } from '@kgx/theme-mizu';
 import { DOCK_STRENGTH } from '@kgx/shell';
+import type { KeyStyle } from '@kgx/ui';
 import type { LaunchpadCell, LaunchpadPages } from '@kgx/shell';
 import type { IconLook } from './ports.js';
 import { isWallpaper, wallpaperWash, type WallpaperName } from './wallpapers.js';
@@ -48,6 +49,14 @@ export interface CaretWish {
   readonly color: 'accent' | 'text';
 }
 
+/** How keys are written, and which are the usual ones; `auto` goes by the computer. */
+export const KEYBOARDS = ['auto', 'command', 'control'] as const;
+export type Keyboard = (typeof KEYBOARDS)[number];
+
+/** The style of the keys, or nothing where the computer says it. */
+export const keyStyle = ({ keyboard }: Pick<Wishes, 'keyboard'>): KeyStyle | undefined =>
+  keyboard === 'auto' ? undefined : keyboard;
+
 /** What the person has chosen for the shell. */
 export interface Wishes {
   readonly dark: boolean;
@@ -72,6 +81,7 @@ export interface Wishes {
     readonly autoHide: boolean;
   };
   readonly launchpad: LaunchpadPages;
+  readonly keyboard: Keyboard;
   /** The keys that differ from those the shell comes with, by command. */
   readonly keys: Readonly<Record<string, readonly string[]>>;
   /** No banners: they go to the Notification Center at once. */
@@ -93,6 +103,7 @@ export const WISHES: Wishes = {
   tintWindows: true,
   dock: { apps: [], tile: 56, magnification: 1.5, autoHide: false },
   launchpad: [],
+  keyboard: 'auto',
   keys: {},
   quiet: false,
 };
@@ -166,6 +177,7 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
     launchpad: Array.isArray(value.launchpad)
       ? value.launchpad.map((page) => (Array.isArray(page) ? page.flatMap(cellOf) : []))
       : or.launchpad,
+    keyboard: KEYBOARDS.find((name) => name === value.keyboard) ?? or.keyboard,
     keys: Object.fromEntries(
       Object.entries(keys).flatMap(([command, names]) => {
         const list = texts(names);

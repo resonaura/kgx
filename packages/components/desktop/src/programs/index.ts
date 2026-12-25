@@ -4,6 +4,7 @@ export { APP_ART } from './art.js';
 export { Calendar, firstEvents } from './calendar.js';
 export { PROGRAMS, type Program } from './catalogue.js';
 export { FilesApp } from './files.js';
+export { filesMenus, FilesSession, type FilesWishes } from './explorer/index.js';
 export type { ProgramWindow, SettingsHost } from './host.js';
 export { LayeredIcons } from './icons.js';
 export {
@@ -19,3 +20,13 @@ export {
 } from './notes/index.js';
 export { SettingsApp } from './settings.js';
 export { Calculator, Clock, NO_SUM, Photos, type Sum } from './small.js';
+export {
+  TerminalApp,
+  terminalMenus,
+  TerminalSession,
+  TerminalWindow,
+  type Pty,
+  type PtyEnd,
+  type PtyOptions,
+  type TerminalPort,
+} from './terminal/index.js';

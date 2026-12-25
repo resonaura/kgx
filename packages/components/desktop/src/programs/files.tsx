@@ -1,9 +1,32 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { FileManager, type FileSidebarSection, type FileSystemAdapter } from '@kgx/ui';
-import { corners, rgba, type UiStyleSpec } from '@kgx/ir';
+import {
+  Box,
+  Button,
+  FileManager,
+  Row,
+  Text,
+  useKeyStyle,
+  type FileItem,
+  type FileManagerHandle,
+  type FileSidebarSection,
+  type FileSystemAdapter,
+  type FileTag,
+  type MenuEntry,
+} from '@kgx/ui';
+import { corners, insets, pct, rgba, type UiStyleSpec } from '@kgx/ir';
+import type { Volume, VolumesPort } from '../core/ports.js';
+import { FilesSettings, useFilesWishes } from './explorer/dialogs.js';
+import { ConnectDialog, UnlockDialog } from './explorer/servers.js';
+import {
+  FilesSession,
+  type FilesDialog,
+  type FilesFront,
+  type TabAct,
+} from './explorer/session.js';
 import type { ProgramWindow } from './host.js';
+import { TabButton } from './tabs.js';
 
 const PLACES: readonly FileSidebarSection[] = [
   {
@@ -20,7 +43,16 @@ const PLACES: readonly FileSidebarSection[] = [
   { title: 'Locations', muted: true, items: [{ id: 'Trash', label: 'Trash', icon: 'trash' }] },
 ];
 
+const EJECT = {
+  width: 24,
+  height: 24,
+  body: '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 5 5 14h14ZM5 19h14"/>',
+} as const;
 const SIDEBAR = 210;
+/** The place of the disks in a network. */
+const NETWORK = 'Network';
+/** A disk that is not open has no path to go by. */
+const CLOSED = 'volume:';
 
 /** Asks for glass behind the sidebar. */
 export function useBackdrop({ backdrop, height }: ProgramWindow, width: number): void {
@@ -33,31 +65,329 @@ export const BARE: UiStyleSpec = {
   border: { width: 0, style: 'none', color: rgba(0, 0, 0, 0) },
 };
 
+/** The places at the side as the person wants them, with the disks and the tags there are. */
+function sectionsOf(
+  places: readonly FileSidebarSection[],
+  without: readonly string[],
+  volumes: readonly Volume[],
+  tags: readonly FileTag[],
+  eject: (volume: Volume) => void,
+): readonly FileSidebarSection[] {
+  const disks = volumes.map((volume) => ({
+    id: volume.path ?? CLOSED + volume.id,
+    label: volume.name,
+    icon: volume.kind === 'network' ? ('globe' as const) : ('hard-drive' as const),
+    ...(volume.ejectable && volume.path !== undefined
+      ? {
+          action: {
+            label: `Eject ${volume.name}`,
+            icon: EJECT,
+            onActivate: () => eject(volume),
+          },
+        }
+      : {}),
+  }));
+  const shown = places.map((section, index) => ({
+    ...section,
+    items: [
+      ...section.items.filter(({ id }) => id === '/' && !without.includes(id)),
+      ...(index === places.length - 1 ? disks : []),
+      ...section.items.filter(({ id }) => id !== '/' && !without.includes(id)),
+    ],
+  }));
+  return [
+    ...shown.filter(({ items }) => items.length > 0),
+    ...(tags.length > 0
+      ? [
+          {
+            title: 'Tags',
+            items: tags.map(({ name, color }) => ({ id: `tag:${name}`, label: name, color })),
+          },
+        ]
+      : []),
+  ];
+}
+
+const NO_VOLUMES: readonly Volume[] = [];
+const none = (): readonly Volume[] => NO_VOLUMES;
+const never = () => () => undefined;
+
+/** Where a tab is; its number stays the same while it goes from folder to folder. */
+interface FilesTab {
+  readonly id: number;
+  readonly location: string;
+}
+
+/** What a tab is called: the word at the side, or the last part of its path. */
+function titleOf(
+  location: string,
+  sections: readonly FileSidebarSection[],
+  { tagOf }: FileSystemAdapter,
+): string {
+  const place = sections.flatMap(({ items }) => items).find(({ id }) => id === location);
+  return place?.label ?? tagOf?.(location) ?? (location.split('/').at(-1) || location);
+}
+
 /** The file manager of the kit as a program: its own title bar has the buttons of the window. */
 export function FilesApp({
   window,
   disk,
   places = PLACES,
   first = 'Applications',
+  at,
+  volumes,
+  session: shared,
+  onTerminal,
 }: {
   readonly window: ProgramWindow;
   readonly disk: FileSystemAdapter;
   readonly places?: readonly FileSidebarSection[];
   /** The place it opens at. */
   readonly first?: string;
+  /** The folder that this window was asked for. */
+  readonly at?: string;
+  readonly volumes?: VolumesPort;
+  /** What the windows of the program share; one of its own where it is left out. */
+  readonly session?: FilesSession;
+  /** Opens a shell in a folder. Left out where there is no terminal. */
+  readonly onTerminal?: (folder: string) => void;
 }): React.ReactElement {
   useBackdrop(window, SIDEBAR);
+  const [own] = React.useState(() => shared ?? new FilesSession());
+  const session = shared ?? own;
+  const wishes = useFilesWishes(session);
+  const command = useKeyStyle() === 'command';
+  const disks = React.useSyncExternalStore(
+    volumes?.subscribe ?? never,
+    volumes?.state ?? none,
+    volumes?.state ?? none,
+  );
+  const [{ tabs, active }, setTabs] = React.useState<{
+    readonly tabs: readonly FilesTab[];
+    readonly active: number;
+  }>(() => ({ tabs: [{ id: 1, location: at ?? wishes.first ?? first }], active: 1 }));
+  const count = React.useRef(1);
+  const location = tabs.find(({ id }) => id === active)?.location ?? first;
+  const go = (to: string, tab = active): void =>
+    setTabs((was) => ({
+      ...was,
+      tabs: was.tabs.map((one) => (one.id === tab ? { ...one, location: to } : one)),
+    }));
+  const [dialog, show] = React.useState<FilesDialog | null>(null);
+  const [locked, unlock] = React.useState<Volume | null>(null);
+  const [failure, fail] = React.useState<string>();
+  const managers = React.useRef(new Map<number, FileManagerHandle>());
+  const add = (to: string): void => {
+    count.current += 1;
+    const id = count.current;
+    setTabs((was) => {
+      const index = was.tabs.findIndex((one) => one.id === was.active);
+      return { tabs: was.tabs.toSpliced(index + 1, 0, { id, location: to }), active: id };
+    });
+  };
+  const close = (id: number): void =>
+    setTabs((was) => {
+      const index = was.tabs.findIndex((one) => one.id === id);
+      if (index < 0 || was.tabs.length === 1) return was;
+      const rest = was.tabs.toSpliced(index, 1);
+      const next = rest[Math.min(index, rest.length - 1)]?.id ?? was.active;
+      return { tabs: rest, active: was.active === id ? next : was.active };
+    });
+  const step = (by: number): void =>
+    setTabs((was) => {
+      const index = was.tabs.findIndex((one) => one.id === was.active);
+      const next = was.tabs[(index + by + was.tabs.length) % was.tabs.length];
+      return next ? { ...was, active: next.id } : was;
+    });
+  const tab = (act: TabAct): void => {
+    if (act === 'new') add(wishes.first ?? first);
+    else if (act === 'close') close(active);
+    else step(act === 'next' ? 1 : -1);
+  };
+  // The menus of the bar speak to the tab that is shown now.
+  const latest = React.useRef({ active, tab });
+  latest.current = { active, tab };
+  const [front] = React.useState<FilesFront>(() => ({
+    manager: () => managers.current.get(latest.current.active) ?? null,
+    show,
+    tab: (act) => latest.current.tab(act),
+  }));
+  React.useEffect(() => {
+    session.front = front;
+    return () => {
+      if (session.front === front) session.front = null;
+    };
+  }, [session, front]);
+  // The keys go to the files again after a dialog, and to those of another tab.
+  const asks = dialog !== null || locked !== null;
+  const before = React.useRef({ asks, active });
+  React.useEffect(() => {
+    const was = before.current;
+    before.current = { asks, active };
+    if (!asks && (was.asks || was.active !== active)) managers.current.get(active)?.focus();
+  }, [asks, active]);
+  const attempt = (work: Promise<unknown>): void => {
+    fail(undefined);
+    work.catch((error: unknown) => fail(error instanceof Error ? error.message : String(error)));
+  };
+  const eject = (volume: Volume): void => {
+    const { path } = volume;
+    if (path !== undefined)
+      for (const one of tabs)
+        if (one.location === path || one.location.startsWith(`${path}/`)) go(first, one.id);
+    if (volumes) attempt(volumes.eject(volume.id));
+  };
+  const navigate = (id: string): void => {
+    if (!volumes || !id.startsWith(CLOSED)) return go(id);
+    const volume = disks.find((one) => one.id === id.slice(CLOSED.length));
+    if (volume?.locked === true) unlock(volume);
+    else if (volume) attempt(volumes.mount(volume.id).then((path) => go(path)));
+  };
+  const tags = wishes.tags && disk.tagOf ? (disk.tags ?? []) : [];
+  const sections = sectionsOf(places, wishes.without, disks, tags, eject);
+  const menu = (item: FileItem | null): readonly MenuEntry[] => {
+    const terminal = (folder: string): MenuEntry[] =>
+      onTerminal && folder.startsWith('/')
+        ? [{ label: 'Open in Terminal', onSelect: () => onTerminal(folder) }]
+        : [];
+    if (item)
+      return item.children === undefined
+        ? []
+        : [{ label: 'Open in New Tab', onSelect: () => add(item.id) }, ...terminal(item.id)];
+    return [
+      'separator',
+      ...terminal(location),
+      ...(volumes
+        ? [{ label: 'Connect to Server…', shortcut: '⌘K', onSelect: () => show('connect') }]
+        : []),
+      { label: 'Files Settings…', shortcut: '⌘,', onSelect: () => show('settings') },
+    ];
+  };
+  const banner = (
+    <>
+      {tabs.length > 1 && (
+        <Row
+          role="tablist"
+          gapPx={4}
+          style={{ layout: { padding: insets(2, 8, 6, 8), flexShrink: 0 } }}
+        >
+          {tabs.map((one) => (
+            <TabButton
+              key={one.id}
+              active={one.id === active}
+              onChoose={() => setTabs((was) => ({ ...was, active: one.id }))}
+              onClose={() => close(one.id)}
+            >
+              <Text size={12.5} style={{ typography: { truncate: true } }}>
+                {titleOf(one.location, sections, disk)}
+              </Text>
+            </TabButton>
+          ))}
+        </Row>
+      )}
+      {failure !== undefined && (
+        <Row justify="between" paddingPx={6} role="alert">
+          <Text size={12}>{failure}</Text>
+          <Button size="sm" onPress={() => fail(undefined)}>
+            Dismiss
+          </Button>
+        </Row>
+      )}
+      {location === NETWORK && volumes && (
+        <Row justify="between" style={{ layout: { padding: insets(8) } }}>
+          <Text tone="secondary" size={12}>
+            Servers you are connected to
+          </Text>
+          <Button size="sm" onPress={() => show('connect')}>
+            Connect to Server…
+          </Button>
+        </Row>
+      )}
+    </>
+  );
   return (
-    <FileManager
-      fileSystem={disk}
-      locations={places}
-      defaultLocation={first}
-      defaultMode="icons"
-      height={window.height}
-      sidebarWidth={SIDEBAR}
-      backdrop={window.backdrop !== undefined}
-      windowControls={window.controls}
-      style={BARE}
-    />
+    <Box
+      onPointerDownEvent={() => {
+        session.front = front;
+      }}
+      onKeyDown={(event) => {
+        if (!event.metaKey && !event.ctrlKey) return;
+        const key = event.key.toLowerCase();
+        if (key === ',') show('settings');
+        else if (key === 'k' && volumes) show('connect');
+        else if (key === 't') tab('new');
+        // The last tab goes with its window, which is for the shell to close.
+        else if (key === 'w' && tabs.length > 1) tab('close');
+        else if (key === 'tab' && event.ctrlKey) tab(event.shiftKey ? 'previous' : 'next');
+        else if ((key === '.' || key === '>') && event.shiftKey)
+          session.change({ hidden: !wishes.hidden });
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      style={{ layout: { width: pct(100), height: pct(100), position: 'relative' } }}
+    >
+      {tabs.map((one) => (
+        <Box
+          key={one.id}
+          style={{
+            layout: {
+              width: pct(100),
+              height: pct(100),
+              ...(one.id === active ? {} : { display: 'none' }),
+            },
+          }}
+        >
+          <FileManager
+            handle={(manager) => {
+              if (manager) managers.current.set(one.id, manager);
+              else managers.current.delete(one.id);
+            }}
+            fileSystem={disk}
+            locations={sections}
+            location={one.location}
+            onLocationChange={navigate}
+            mode={wishes.mode}
+            onModeChange={(mode) => session.change({ mode })}
+            {...(wishes.sort ? { sort: wishes.sort } : {})}
+            onSortChange={(sort) => session.change({ sort })}
+            endings={wishes.endings}
+            foldersFirst={wishes.foldersFirst}
+            pathBar={wishes.pathBar}
+            confirmEmpty={wishes.confirmEmpty}
+            returnKey={wishes.returnKey ?? (command ? 'rename' : 'open')}
+            menu={menu}
+            banner={() => banner}
+            height={window.height}
+            sidebarWidth={SIDEBAR}
+            backdrop={window.backdrop !== undefined}
+            windowControls={window.controls}
+            style={BARE}
+          />
+        </Box>
+      ))}
+      {dialog === 'settings' && (
+        <FilesSettings session={session} places={places} first={first} onClose={() => show(null)} />
+      )}
+      {dialog === 'connect' && volumes && (
+        <ConnectDialog
+          volumes={volumes}
+          onDone={(path) => {
+            show(null);
+            if (path !== null) go(path);
+          }}
+        />
+      )}
+      {locked && volumes && (
+        <UnlockDialog
+          volume={locked}
+          volumes={volumes}
+          onDone={(path) => {
+            unlock(null);
+            if (path !== null) go(path);
+          }}
+        />
+      )}
+    </Box>
   );
 }

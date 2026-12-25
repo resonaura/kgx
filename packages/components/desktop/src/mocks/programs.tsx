@@ -3,17 +3,21 @@
 import * as React from 'react';
 import type { Rect } from '@kgx/spaces';
 import type { FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
+import type { VolumesPort } from '../core/ports.js';
 import { settingsOf } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
 import { Calendar, firstEvents } from '../programs/calendar.js';
+import { FilesSession } from '../programs/explorer/index.js';
 import { FilesApp } from '../programs/files.js';
 import type { ProgramWindow } from '../programs/host.js';
+import { TerminalApp, TerminalSession, TerminalWindow } from '../programs/terminal/index.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
 import { NotesApp, NotesSession } from '../programs/notes/index.js';
 import { Calculator, Clock, NO_SUM, Photos, type Sum } from '../programs/small.js';
 import { useLiveWindow, useShell } from '../view/context.js';
 import { useWindowControls } from '../view/controls.js';
 import { createMockFiles } from './disk.js';
+import { createPageTerminal } from './shell/index.js';
 import type { MockSystem } from './system.js';
 
 interface Props {
@@ -32,8 +36,22 @@ function useProgramWindow({ id, system: { compositor } }: Props): ProgramWindow 
   return { height, controls, backdrop };
 }
 
-function Files({ files, ...props }: Props & { readonly files: ProgramFiles }) {
-  return <FilesApp window={useProgramWindow(props)} {...files} />;
+function Files({
+  files,
+  terminal,
+  ...props
+}: Props & { readonly files: ProgramFiles; readonly terminal: TerminalSession }) {
+  const { apps } = props.system.ports;
+  return (
+    <FilesApp
+      window={useProgramWindow(props)}
+      {...files}
+      onTerminal={(folder) => {
+        terminal.folder = folder;
+        apps.launch('terminal');
+      }}
+    />
+  );
 }
 
 function Notes({ session, ...props }: Props & { readonly session: NotesSession }) {
@@ -55,26 +73,61 @@ function Settings({ more, ...props }: Props & { readonly more?: readonly Setting
   );
 }
 
+function Terminal({ tabs, ...props }: Props & { readonly tabs: TerminalWindow }) {
+  const { compositor, ports } = props.system;
+  React.useEffect(() => {
+    tabs.onEmpty = () => compositor.close(props.id);
+  }, [tabs, compositor, props.id]);
+  return (
+    <TerminalApp
+      window={useProgramWindow(props)}
+      tabs={tabs}
+      onNewWindow={() => ports.apps.launch('terminal')}
+    />
+  );
+}
+
 /** A disk for the file manager, with the places at its side. */
 export interface ProgramFiles {
   readonly disk: FileSystemAdapter;
   readonly places?: readonly FileSidebarSection[];
   /** The place it opens at. */
   readonly first?: string;
+  readonly volumes?: VolumesPort;
+  /** What its windows share, its settings among it. */
+  readonly session?: FilesSession;
 }
 
 /** The mock programs. What the person does in a window stays with the system it belongs to. */
 export function createPrograms(
   notes: NotesSession,
   more?: readonly SettingsPage[],
-  files: ProgramFiles = { disk: createMockFiles() },
+  files: ProgramFiles = { disk: createMockFiles(), session: new FilesSession() },
+  terminal: TerminalSession = new TerminalSession(createPageTerminal()),
 ): (id: number, app: string, system: MockSystem) => React.ReactNode {
   const sums = new Map<number, Value<Sum>>();
   const events = createValue(firstEvents());
+  const terminals = new Map<number, TerminalWindow>();
+  /** The shells of a window end with it, and not when it is only not shown for a while. */
+  const tabsOf = (id: number, { compositor }: MockSystem): TerminalWindow => {
+    const known = terminals.get(id);
+    if (known) return known;
+    const made = new TerminalWindow(terminal);
+    made.add(terminal.folder === undefined ? {} : { folder: terminal.folder });
+    terminal.folder = undefined;
+    terminals.set(id, made);
+    const unsubscribe = compositor.subscribe(() => {
+      if (compositor.state().windows.some((window) => window.id === id)) return;
+      unsubscribe();
+      terminals.delete(id);
+      made.dispose();
+    });
+    return made;
+  };
   return (id, app, system) => {
     switch (app) {
       case 'files':
-        return <Files id={id} files={files} system={system} />;
+        return <Files id={id} files={files} system={system} terminal={terminal} />;
       case 'notes':
         return <Notes id={id} system={system} session={notes} />;
       case 'photos':
@@ -88,6 +141,8 @@ export function createPrograms(
         sums.set(id, value);
         return <Calculator value={value} />;
       }
+      case 'terminal':
+        return <Terminal id={id} system={system} tabs={tabsOf(id, system)} />;
       case 'settings':
         return <Settings id={id} system={system} more={more} />;
       default:

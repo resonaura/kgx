@@ -188,6 +188,9 @@ importers:
       '@kgx/ui':
         specifier: workspace:*
         version: link:../../packages/components/ui
+      '@kgx/yuzu-files':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/files
       '@kgx/yuzu-host':
         specifier: workspace:*
         version: link:../../packages/yuzu/host
@@ -225,12 +228,18 @@ importers:
 
   apps/yuzuos:
     dependencies:
+      '@kgx/app':
+        specifier: workspace:*
+        version: link:../../packages/hosts/app
       '@kgx/compositor':
         specifier: workspace:*
         version: link:../../packages/hosts/compositor
       '@kgx/desktop':
         specifier: workspace:*
         version: link:../../packages/components/desktop
+      '@kgx/host':
+        specifier: workspace:*
+        version: link:../../packages/core/host
       '@kgx/icons':
         specifier: workspace:*
         version: link:../../packages/graphics/icons
@@ -258,6 +267,18 @@ importers:
       '@kgx/ui':
         specifier: workspace:*
         version: link:../../packages/components/ui
+      '@kgx/yuzu-data':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/data
+      '@kgx/yuzu-files':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/files
+      '@kgx/yuzu-host':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/host
+      '@kgx/yuzu-registry':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/registry
       '@napi-rs/canvas':
         specifier: ^1.2.1
         version: 1.2.1
@@ -271,6 +292,9 @@ importers:
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.3
+      rolldown:
+        specifier: ^1.4.0
+        version: 1.4.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -457,8 +481,54 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/components/console:
+    dependencies:
+      '@kgx/host':
+        specifier: workspace:*
+        version: link:../../core/host
+      '@kgx/ir':
+        specifier: workspace:*
+        version: link:../../core/ir
+      '@kgx/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@xterm/headless':
+        specifier: ^6.0.0
+        version: 6.0.0
+    devDependencies:
+      '@kgx/renderer-dom':
+        specifier: workspace:*
+        version: link:../../renderers/dom
+      '@kgx/theme-mizu':
+        specifier: workspace:*
+        version: link:../../themes/mizu
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ~19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/components/desktop:
     dependencies:
+      '@kgx/console':
+        specifier: workspace:*
+        version: link:../console
       '@kgx/host':
         specifier: workspace:*
         version: link:../../core/host
@@ -554,6 +624,9 @@ importers:
 
   packages/components/terminal:
     dependencies:
+      '@kgx/console':
+        specifier: workspace:*
+        version: link:../console
       '@kgx/react':
         specifier: workspace:*
         version: link:../../../crates/engine/packages/react
@@ -1574,11 +1647,74 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/yuzu/data:
+    dependencies:
+      '@kgx/desktop':
+        specifier: workspace:*
+        version: link:../../components/desktop
+      drizzle-orm:
+        specifier: 1.0.0-rc.6
+        version: 1.0.0-rc.6(zod@4.6.7)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/yuzu/files:
+    dependencies:
+      '@kgx/desktop':
+        specifier: workspace:*
+        version: link:../../components/desktop
+      '@kgx/ui':
+        specifier: workspace:*
+        version: link:../../components/ui
+      '@kgx/yuzu-host':
+        specifier: workspace:*
+        version: link:../host
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/yuzu/host:
     dependencies:
       '@kgx/app':
         specifier: workspace:*
         version: link:../../hosts/app
+      '@kgx/runtime':
+        specifier: workspace:*
+        version: link:../../hosts/runtime
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/yuzu/registry:
+    dependencies:
+      '@kgx/yuzu-host':
+        specifier: workspace:*
+        version: link:../host
     devDependencies:
       '@types/node':
         specifier: ^26.6.5
@@ -4204,6 +4340,156 @@ packages:
 
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
+
+  drizzle-orm@1.0.0-rc.6:
+    resolution: {integrity: sha512-z/2UDIuD/IbA862MbficiLc0BZodaWoXqSrv3Opdi1k0lx5oK4iX+rayJ1RwHbwFvvDGJpVP2mTYwxefar1xEg==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@aws-sdk/client-rds-data': '>=3'
+      '@aws/aurora-dsql-node-postgres-connector': '>=0.1.9'
+      '@aws/aurora-dsql-postgresjs-connector': '>=0.3.0'
+      '@cloudflare/workers-types': '>=4'
+      '@effect/sql-d1': '>=4.0.0'
+      '@effect/sql-libsql': '>=4.0.0'
+      '@effect/sql-mysql2': '>=4.0.0'
+      '@effect/sql-pg': '>=4.0.0'
+      '@effect/sql-pglite': '>=4.0.0'
+      '@effect/sql-sqlite-bun': '>=4.0.0'
+      '@effect/sql-sqlite-do': '>=4.0.0'
+      '@effect/sql-sqlite-node': '>=4.0.0'
+      '@effect/sql-sqlite-wasm': '>=4.0.0'
+      '@electric-sql/pglite': '>=0.2.0'
+      '@libsql/client': '>=0.10.0'
+      '@libsql/client-wasm': '>=0.10.0'
+      '@neondatabase/serverless': '>=0.10.0'
+      '@op-engineering/op-sqlite': '>=17'
+      '@opentelemetry/api': ^1.4.1
+      '@planetscale/database': '>=1.13'
+      '@sinclair/typebox': '>=0.34.8'
+      '@sqlitecloud/drivers': '>=1.0.653'
+      '@tidbcloud/serverless': '*'
+      '@tursodatabase/database': '>=0.7.1'
+      '@tursodatabase/database-common': '>=0.7.1'
+      '@tursodatabase/database-wasm': '>=0.7.1'
+      '@tursodatabase/serverless': '>=1.4.0'
+      '@tursodatabase/sync': '>=0.7.1'
+      '@types/better-sqlite3': '*'
+      '@types/mssql': '>=9.1.11'
+      '@types/pg': '*'
+      '@types/sql.js': '*'
+      '@vercel/postgres': '>=0.8.0'
+      '@xata.io/client': '*'
+      arktype: '>=2.0.0'
+      better-sqlite3: '>=9.3.0'
+      bun-types: '*'
+      effect: '>=4.0.0'
+      expo-sqlite: '>=14.0.0'
+      mssql: '>=11.0.1'
+      mysql2: '>=2'
+      pg: '>=8'
+      postgres: '>=3'
+      sql.js: '>=1'
+      sqlite3: '>=5'
+      typebox: '>=1.2.0'
+      valibot: '>=1.0.0-beta.7'
+      zod: ^3.25.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@aws-sdk/client-rds-data':
+        optional: true
+      '@aws/aurora-dsql-node-postgres-connector':
+        optional: true
+      '@aws/aurora-dsql-postgresjs-connector':
+        optional: true
+      '@cloudflare/workers-types':
+        optional: true
+      '@effect/sql-d1':
+        optional: true
+      '@effect/sql-libsql':
+        optional: true
+      '@effect/sql-mysql2':
+        optional: true
+      '@effect/sql-pg':
+        optional: true
+      '@effect/sql-pglite':
+        optional: true
+      '@effect/sql-sqlite-bun':
+        optional: true
+      '@effect/sql-sqlite-do':
+        optional: true
+      '@effect/sql-sqlite-node':
+        optional: true
+      '@effect/sql-sqlite-wasm':
+        optional: true
+      '@electric-sql/pglite':
+        optional: true
+      '@libsql/client':
+        optional: true
+      '@libsql/client-wasm':
+        optional: true
+      '@neondatabase/serverless':
+        optional: true
+      '@op-engineering/op-sqlite':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+      '@planetscale/database':
+        optional: true
+      '@sinclair/typebox':
+        optional: true
+      '@sqlitecloud/drivers':
+        optional: true
+      '@tidbcloud/serverless':
+        optional: true
+      '@tursodatabase/database':
+        optional: true
+      '@tursodatabase/database-common':
+        optional: true
+      '@tursodatabase/database-wasm':
+        optional: true
+      '@tursodatabase/serverless':
+        optional: true
+      '@tursodatabase/sync':
+        optional: true
+      '@types/better-sqlite3':
+        optional: true
+      '@types/mssql':
+        optional: true
+      '@types/pg':
+        optional: true
+      '@types/sql.js':
+        optional: true
+      '@vercel/postgres':
+        optional: true
+      '@xata.io/client':
+        optional: true
+      arktype:
+        optional: true
+      better-sqlite3:
+        optional: true
+      bun-types:
+        optional: true
+      effect:
+        optional: true
+      expo-sqlite:
+        optional: true
+      mssql:
+        optional: true
+      mysql2:
+        optional: true
+      pg:
+        optional: true
+      postgres:
+        optional: true
+      sql.js:
+        optional: true
+      sqlite3:
+        optional: true
+      typebox:
+        optional: true
+      valibot:
+        optional: true
+      zod:
+        optional: true
 
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
@@ -8559,6 +8845,10 @@ snapshots:
       dom-serializer: 2.0.0
       domelementtype: 2.3.0
       domhandler: 5.0.3
+
+  drizzle-orm@1.0.0-rc.6(zod@4.6.7):
+    optionalDependencies:
+      zod: 4.6.7
 
   ee-first@1.1.1: {}
 

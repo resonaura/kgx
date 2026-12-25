@@ -1,0 +1,271 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+// @vitest-environment happy-dom
+import * as React from 'react';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, expect, it, vi } from 'vitest';
+import { mizu } from '@kgx/theme-mizu';
+import {
+  createMemoryFileSystem,
+  FileManager,
+  type FileManagerHandle,
+  KeyStyleScope,
+  KgxUiProvider,
+  type FileItem,
+  type FileManagerProps,
+  type FileSystemAdapter,
+} from '../../src/index.js';
+
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+const file = (id: string, name: string): FileItem => ({ id, name, size: 1 });
+const tree: FileItem = {
+  id: 'root',
+  name: 'Home',
+  children: [
+    { id: 'docs', name: 'Docs', children: [file('old', 'a.txt')] },
+    { id: 'work', name: 'Work', children: [] },
+    file('a', 'a.txt'),
+    file('b', 'b.txt'),
+    file('c', 'c.txt'),
+    { id: 'Trash', name: 'Trash', children: [] },
+  ],
+};
+const disk = (): FileSystemAdapter =>
+  createMemoryFileSystem(tree, { trashId: 'Trash', pinned: ['Trash'] });
+const signal = new AbortController().signal;
+const names = async (fs: FileSystemAdapter, id = 'root') =>
+  (await fs.list(id, { signal })).entries.map(({ name }) => name).toSorted();
+
+const cleanup: (() => void)[] = [];
+afterEach(() => {
+  for (const dispose of cleanup.splice(0)) dispose();
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
+
+async function mount(fs: FileSystemAdapter, props: Partial<FileManagerProps> = {}) {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400);
+  const parent = document.createElement('div');
+  document.body.append(parent);
+  const root = createRoot(parent);
+  await act(async () =>
+    root.render(
+      <KgxUiProvider design={mizu} mode="dark" viewport={{ reducedMotion: true }}>
+        <KeyStyleScope style="command">
+          <FileManager fileSystem={fs} defaultMode="icons" {...props} />
+        </KeyStyleScope>
+      </KgxUiProvider>,
+    ),
+  );
+  cleanup.push(() => act(() => root.unmount()));
+}
+const entry = (name: string): HTMLButtonElement => {
+  const node = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  if (!node) throw new Error(`Missing ${name}`);
+  return node;
+};
+const chosen = () =>
+  [...document.querySelectorAll('[aria-label="Files"] button[aria-pressed="true"]')].map((node) =>
+    node.getAttribute('aria-label'),
+  );
+const pointer = (type: string, x: number, y: number, held: PointerEventInit = {}) =>
+  new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    buttons: type === 'pointerup' ? 0 : 1,
+    clientX: x,
+    clientY: y,
+    ...held,
+  });
+async function click(name: string, held: PointerEventInit = {}) {
+  await act(async () => {
+    entry(name).dispatchEvent(pointer('pointerdown', 0, 0, held));
+    entry(name).dispatchEvent(pointer('pointerup', 0, 0, held));
+    entry(name).click();
+  });
+}
+async function press(key: string, held: KeyboardEventInit = {}) {
+  const field = document.querySelector('[aria-label="Files"]');
+  await act(async () => {
+    field?.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...held }),
+    );
+  });
+}
+async function command(name: string) {
+  const node = [...document.querySelectorAll<HTMLElement>('button')].find((button) =>
+    button.textContent?.startsWith(name),
+  );
+  if (!node) throw new Error(`Missing command ${name}`);
+  await act(async () => node.click());
+}
+async function menu(target: Element | null) {
+  await act(async () => {
+    target?.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }),
+    );
+  });
+}
+
+it('chooses several with the keys for it, and throws them away and takes them back', async () => {
+  const fs = disk();
+  await mount(fs);
+  await click('a.txt');
+  await click('c.txt', { shiftKey: true });
+  expect(chosen()).toEqual(['a.txt', 'b.txt', 'c.txt']);
+  await click('b.txt', { metaKey: true });
+  expect(chosen()).toEqual(['a.txt', 'c.txt']);
+  await press('Backspace', { metaKey: true });
+  expect(await names(fs)).toEqual(['b.txt', 'Docs', 'Trash', 'Work'].toSorted());
+  await press('z', { metaKey: true });
+  await press('z', { metaKey: true });
+  expect(await names(fs)).toEqual(['Docs', 'Trash', 'Work', 'a.txt', 'b.txt', 'c.txt']);
+  await press('a', { metaKey: true });
+  expect(chosen()).toHaveLength(6);
+});
+
+it('makes a folder from the menu of the ground, and lets its name be written', async () => {
+  const fs = disk();
+  await mount(fs);
+  await menu(document.querySelector('[aria-label="Files"]'));
+  await command('New Folder');
+  const field = document.querySelector<HTMLInputElement>('input[aria-label="File name"]');
+  expect(field?.value).toBe('New Folder');
+  await act(async () => {
+    if (!field) return;
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    set?.call(field, 'Plans');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => {
+    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  });
+  expect(await names(fs)).toContain('Plans');
+  expect(chosen()).toEqual(['Plans']);
+});
+
+it('asks when a name is taken, and does as the person says', async () => {
+  const fs = disk();
+  await mount(fs);
+  await click('a.txt');
+  await press('c', { metaKey: true });
+  await click('Docs');
+  await click('Docs');
+  await press('v', { metaKey: true });
+  expect(document.body.textContent).toContain('“a.txt” is already there');
+  await command('Keep Both');
+  expect(await names(fs, 'docs')).toEqual(['a copy.txt', 'a.txt']);
+  await press('v', { metaKey: true });
+  await command('Stop');
+  expect(await names(fs, 'docs')).toHaveLength(2);
+});
+
+it('takes what is chosen to a folder by hand, and copies with the key for it', async () => {
+  const fs = disk();
+  await mount(fs);
+  await click('b.txt');
+  await click('c.txt', { metaKey: true });
+  // Six columns of 131 in 800: folders come first, so `Work` is the third and `b.txt` the fifth.
+  const at = (column: number) => 4 + 131 * column + 40;
+  const drag = async (held: PointerEventInit) => {
+    await act(async () => {
+      entry('b.txt').dispatchEvent(pointer('pointerdown', at(4), 40, held));
+      entry('b.txt').dispatchEvent(pointer('pointermove', at(3), 40, held));
+      entry('b.txt').dispatchEvent(pointer('pointermove', at(2), 40, held));
+    });
+    expect(document.querySelector('[data-kgx-kind="file-target"]')).not.toBeNull();
+    await act(async () => {
+      entry('b.txt').dispatchEvent(pointer('pointerup', at(2), 40, held));
+    });
+  };
+  await drag({ altKey: true });
+  expect(await names(fs, 'work')).toEqual(['b.txt', 'c.txt']);
+  expect(await names(fs)).toContain('b.txt');
+});
+
+it('draws a band around entries', async () => {
+  await mount(disk());
+  const ground = entry('Docs').parentElement?.parentElement?.parentElement;
+  await act(async () => {
+    ground?.dispatchEvent(pointer('pointerdown', 790, 300));
+    ground?.dispatchEvent(pointer('pointermove', 700, 100));
+    ground?.dispatchEvent(pointer('pointermove', 560, 60));
+  });
+  expect(document.querySelector('[data-kgx-kind="file-band"]')).not.toBeNull();
+  await act(async () => {
+    ground?.dispatchEvent(pointer('pointerup', 560, 60));
+  });
+  expect(chosen()).toEqual(['b.txt', 'c.txt']);
+  expect(document.querySelector('[data-kgx-kind="file-band"]')).toBeNull();
+});
+
+it('opens with the program that is chosen, once or always', async () => {
+  const open = vi.fn(async () => undefined);
+  const setOpener = vi.fn(async () => undefined);
+  const openers = async () => [
+    { id: 'edit', name: 'Editor' },
+    { id: 'notes', name: 'Notes' },
+  ];
+  await mount({ ...disk(), open, openers, setOpener });
+  await menu(entry('a.txt'));
+  await command('Open With');
+  await command('Notes');
+  expect(open).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: 'a' }),
+    expect.anything(),
+    'notes',
+  );
+  await menu(entry('a.txt'));
+  await command('Open With');
+  await command('Always Open With');
+  await command('Notes');
+  expect(setOpener).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'notes');
+  await click('b.txt');
+  await click('b.txt');
+  expect(open).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: 'b' }),
+    expect.anything(),
+    undefined,
+  );
+});
+
+it('asks before anything goes for good', async () => {
+  const fs = disk();
+  await mount(fs);
+  await click('a.txt');
+  await press('Backspace', { metaKey: true, altKey: true });
+  await command('Cancel');
+  expect(await names(fs)).toContain('a.txt');
+  await press('Backspace', { metaKey: true, altKey: true });
+  await command('Delete');
+  expect(await names(fs)).not.toContain('a.txt');
+  expect(await names(fs, 'Trash')).toEqual([]);
+});
+
+it('finds a name by its first letters, and hides endings where asked to', async () => {
+  await mount(disk(), { endings: false, returnKey: 'rename' });
+  await press('b');
+  expect(chosen()).toEqual(['b.txt']);
+  expect(entry('b.txt').textContent).toBe('b');
+  await press('Enter');
+  expect(document.querySelector<HTMLInputElement>('input[aria-label="File name"]')?.value).toBe(
+    'b.txt',
+  );
+});
+
+it('gives the keys back to the list when a name is written', async () => {
+  const fs = disk();
+  const handle = React.createRef<FileManagerHandle>();
+  await mount(fs, { handle });
+  await act(async () => handle.current?.commands.create('createDirectory'));
+  const field = document.querySelector<HTMLInputElement>('input[aria-label="File name"]');
+  expect(document.activeElement).toBe(field);
+  await act(async () =>
+    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+  );
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Files');
+});

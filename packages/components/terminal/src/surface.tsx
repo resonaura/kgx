@@ -7,15 +7,15 @@
  */
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react';
-import type { TerminalSearchOptions } from './options.js';
+import type { TerminalSearchOptions } from '@kgx/console';
 import type { EventPayload, KeyEvent, StyleDesc } from '@kgx/react';
 import { useKazumiGX } from '@kgx/react';
 import { useKgxUi } from '@kgx/ui';
 import type { KgxCanvasElement } from '@kgx/renderer-canvas';
 import { KgxCanvas } from '@kgx/renderer-canvas';
 import { KgxXtermEngine } from './engine.js';
-import { encodeBracketedPaste, encodeTerminalKeyEvent } from './keymap.js';
-import type { BufferCellPos } from './search.js';
+import { encodeBracketedPaste, encodeTerminalKeyEvent } from '@kgx/console';
+import type { BufferCellPos } from '@kgx/console';
 
 export interface KgxXtermHandle {
   write(data: string | Uint8Array, onWritten?: () => void): void;

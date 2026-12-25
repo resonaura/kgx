@@ -22,7 +22,7 @@ import {
 } from '@kgx/spaces';
 import { WindowBridge } from './bridge.js';
 import { calmState } from './calm.js';
-import { KeyMap } from './keys.js';
+import { keyMap, type KeyMap } from './keys.js';
 import type { DesktopPorts, SessionEnd } from './ports.js';
 import { readWishes, WISHES, type Wishes } from './wishes.js';
 
@@ -78,7 +78,7 @@ export class DesktopShell {
     const saved = ports.store.load();
     const read = readSaved(saved);
     const all = readWishes(read?.wishes, { ...WISHES, ...wishes });
-    this.keys = new KeyMap(all.keys);
+    this.keys = keyMap(all);
     this.bridge = new WindowBridge(ports.windows, ports.apps);
     this.seen = new Set(ports.notifications.state().map(({ id }) => id));
     this.current = {
@@ -142,8 +142,8 @@ export class DesktopShell {
     this.resting = calmState(this.resting, this.current);
     const { desktop, wishes } = this.current;
     if (desktop !== before.desktop) this.bridge.push(before.desktop, desktop);
-    if (wishes.keys !== before.wishes.keys) {
-      this.keys = new KeyMap(wishes.keys);
+    if (wishes.keys !== before.wishes.keys || wishes.keyboard !== before.wishes.keyboard) {
+      this.keys = keyMap(wishes);
       this.listen();
     }
     if (desktop !== before.desktop || wishes !== before.wishes) {
@@ -154,8 +154,17 @@ export class DesktopShell {
 
   /** Changes the windows and desktops with a function of `@kgx/spaces`. */
   act(change: (desktop: DesktopState) => DesktopState): void {
-    const desktop = change(this.current.desktop);
-    if (desktop !== this.current.desktop) this.set({ desktop });
+    const before = this.current.desktop;
+    const desktop = this.owned(before, change(before));
+    if (desktop !== before) this.set({ desktop });
+  }
+
+  /** On a desktop without a window to go to, the program that owns the desktop is in front. */
+  private owned(before: DesktopState, after: DesktopState): DesktopState {
+    const { desktopApp } = this.ports.apps;
+    if (after.current === before.current || after.focused !== null) return after;
+    if (desktopApp === undefined || !after.apps.includes(desktopApp)) return after;
+    return startApp(after, desktopApp);
   }
 
   wish(change: Partial<Wishes>): void {
