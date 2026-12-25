@@ -1,7 +1,7 @@
 //! Child range planning for Tier 1 (per-child placeholder) and Tier 2
 //! (contiguous flex/grid offscreen run collapsing).
 
-use kgx::{px, Style};
+use kgx::{px, Axis, Style};
 use rustc_hash::FxHashSet;
 
 use crate::retained_tree::{RetainedElement, RetainedTree};
@@ -28,17 +28,21 @@ pub(crate) enum ChildPlan {
         slot: u64,
         start: usize,
         end: usize,
+        /// The axis the run goes along, and where on it the run starts.
+        main: (Axis, f32),
         style: Style,
         has_focusable: bool,
     },
 }
 
+/// `one_by_one` is set when the parent needs a box for each child: it wraps every one, or is about
+/// to scroll to one it knows by its number.
 pub(crate) fn classify_run_collapse(
     element: &RetainedElement,
     style: Option<&StyleDesc>,
-    overflow_x_only: bool,
+    one_by_one: bool,
 ) -> RunCollapseMode {
-    if overflow_x_only || element.children.len() < 4 || element.content.is_some() {
+    if one_by_one || element.children.len() < 4 || element.content.is_some() {
         return RunCollapseMode::None;
     }
     let Some(s) = style else {
@@ -111,7 +115,7 @@ fn spacer_slot(start: usize, end: usize, total: usize, interior_ordinal: &mut u6
 pub(crate) fn plan_host_children(
     parent: &RetainedElement,
     parent_style: Option<&StyleDesc>,
-    overflow_x_only: bool,
+    one_by_one: bool,
     cache: &ViewportCache,
     clip: &ActiveScrollClip,
     ancestor_own_hash: u64,
@@ -122,7 +126,7 @@ pub(crate) fn plan_host_children(
     if children.is_empty() {
         return Vec::new();
     }
-    let mode = classify_run_collapse(parent, parent_style, overflow_x_only);
+    let mode = classify_run_collapse(parent, parent_style, one_by_one);
     match mode {
         RunCollapseMode::Grid { cols } => plan_grid_children(
             parent,
@@ -273,6 +277,7 @@ fn plan_flex_children(
                 slot,
                 start: run_start,
                 end: i,
+                main: (if vertical { Axis::Vertical } else { Axis::Horizontal }, min_main),
                 style,
                 has_focusable,
             });
@@ -362,6 +367,7 @@ fn plan_grid_children(
                     slot,
                     start: start_idx,
                     end: end_idx,
+                    main: (Axis::Vertical, min_top),
                     style: grid_spacer_style(cols, px(span_h)),
                     has_focusable,
                 });

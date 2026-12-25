@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use kgx::{px, Bounds, Pixels, Point, ScrollHandle, Size};
+use kgx::{px, Axis, Bounds, Pixels, Point, ScrollHandle, Size};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct ViewportEpoch {
@@ -31,14 +31,64 @@ pub(crate) struct PaintedRecord {
     pub clips_children: bool,
 }
 
+/// Where a spacer was drawn, see [`LeftOut`].
+pub(crate) struct LeftOutRecord {
+    pub parent_id: Option<u64>,
+    pub first: u64,
+    pub count: usize,
+    pub main: Option<Axis>,
+    /// How far the spacer is from where what it stands for was.
+    pub moved: Point<Pixels>,
+    /// How far the scroll container is from where it was, when it is not inside another one.
+    pub root_moved: Option<Point<Pixels>>,
+}
+
+/// What a spacer stands for: a child that is left out of the frame, or a run of them.
+pub(crate) struct LeftOut {
+    pub collector: Rc<RefCell<ViewportPaintCollector>>,
+    pub scroll_handles: Rc<[ScrollHandle]>,
+    pub parent_id: Option<u64>,
+    pub first: u64,
+    pub count: usize,
+    /// The axis a run goes along. Across it, the children are placed one by one in their parent.
+    pub main: Option<Axis>,
+    /// Where they started, in the content of the scroll container.
+    pub start: Point<Pixels>,
+    /// Where the outermost scroll container was.
+    pub root_origin: Point<Pixels>,
+}
+
+impl LeftOut {
+    pub(crate) fn record(&self, spacer: Bounds<Pixels>) {
+        let mut origin = spacer.origin;
+        for handle in self.scroll_handles.iter() {
+            origin -= handle.visual_offset();
+        }
+        let root_moved = match self.scroll_handles.as_ref() {
+            [root] => Some(root.bounds().origin - self.root_origin),
+            _ => None,
+        };
+        self.collector.borrow_mut().left_out.push(LeftOutRecord {
+            parent_id: self.parent_id,
+            first: self.first,
+            count: self.count,
+            main: self.main,
+            moved: origin - self.start,
+            root_moved,
+        });
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct ViewportPaintCollector {
     pub(crate) entries: Vec<PaintedRecord>,
+    pub(crate) left_out: Vec<LeftOutRecord>,
 }
 
 impl ViewportPaintCollector {
     pub(crate) fn clear(&mut self) {
         self.entries.clear();
+        self.left_out.clear();
     }
 
     pub(crate) fn push(&mut self, record: PaintedRecord) {

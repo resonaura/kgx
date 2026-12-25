@@ -236,6 +236,12 @@ export declare class KazumiGXRenderer {
   getAutomationTree(forceRender?: boolean | undefined | null): string
   getElementBounds(id: number, forceRender?: boolean | undefined | null): ElementBounds | null
   /**
+   * Where the last frame laid an element out: its painted bounds, or, for an element of a
+   * scroll container that was left out of the frame as too far from what is in view, the
+   * place it would be painted at. Null when it is not laid out yet.
+   */
+  getLayoutBounds(id: number): ElementBounds | null
+  /**
    * The elements whose last painted box holds the window point `(x, y)`,
    * topmost first, like the DOM's `elementsFromPoint`. An element that did
    * not paint is never listed, `overflow: hidden | scroll` clips what lies
@@ -623,6 +629,12 @@ export declare class TestKazumiGXRenderer {
   getAutomationTree(): string
   /** Last painted bounds for an element, or null if it was not painted. */
   getElementBounds(id: number): ElementBounds | null
+  /**
+   * Where the last frame laid an element out: its painted bounds, or, for an element of a
+   * scroll container that was left out of the frame as too far from what is in view, the
+   * place it would be painted at. Null when it is not laid out yet.
+   */
+  getLayoutBounds(id: number): ElementBounds | null
   /**
    * Bounds from the frame the view last published, without painting a new
    * one. This is what `KazumiGXRenderer.getElementBounds` returns on Windows

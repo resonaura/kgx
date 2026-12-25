@@ -2,15 +2,19 @@
 //! offscreen viewport virtualization.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use kgx::{
-    px, AbsoluteLength, AlignSelf, App, Bounds, DefiniteLength, Display, Edges, Element, ElementId,
+    px, AbsoluteLength, AlignSelf, Along as _, App, Axis, Bounds, DefiniteLength, Display, Edges, Element, ElementId,
     FocusHandle, GlobalElementId, GridLocation, GridPlacement, InspectorElementId, IntoElement,
-    LayoutId, Length, Pixels, Position, Size, Style, Window,
+    LayoutId, Length, Pixels, Point, Position, Size, Style, Window,
 };
 use rustc_hash::FxHashSet;
 
+use super::record::LeftOut;
+use super::{ActiveScrollClip, ViewportCache};
+use crate::retained_tree::{RetainedElement, RetainedTree};
 use crate::style::StyleDesc;
 
 /// Self-heal trigger band inside `Element::prepaint`. Strictly smaller than
@@ -179,12 +183,77 @@ pub(crate) fn placeholder_style(desc: Option<&StyleDesc>, size: Size<Pixels>) ->
     style
 }
 
+impl ViewportCache {
+    pub(crate) fn make_single_placeholder(
+        &mut self,
+        child: &RetainedElement,
+        tree: &RetainedTree,
+        focus_handles: &HashMap<u64, FocusHandle>,
+        clip: &ActiveScrollClip,
+    ) -> Option<kgx::AnyElement> {
+        let cached = self.boxes.get(&child.id)?.clone();
+        self.culled_roots_this_frame.insert(cached.scroll_root_id);
+        let style = placeholder_style(child.style.as_deref(), cached.size);
+        let handles = if cached.contains_focusable {
+            self.boundary_focus_handles(&[child.id], tree, focus_handles)
+        } else {
+            Vec::new()
+        };
+        Some(
+            ViewportSpacerElement {
+                id: ElementId::Integer(child.id),
+                style,
+                focus_handles: handles,
+                scroll_root_id: cached.scroll_root_id,
+                invalidated: self.invalidated_roots.clone(),
+                left_out: self.left_out(clip, child.parent, &[child.id], None, cached.content_origin),
+            }
+            .into_any_element(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn make_collapsed_run_spacer(
+        &mut self,
+        parent_id: u64,
+        slot: u64,
+        child_ids: &[u64],
+        main: (Axis, f32),
+        style: Style,
+        clip: &ActiveScrollClip,
+        has_focusable: bool,
+        tree: &RetainedTree,
+        focus_handles: &HashMap<u64, FocusHandle>,
+    ) -> kgx::AnyElement {
+        let scroll_root_id = clip.scroll_root_id;
+        self.culled_roots_this_frame.insert(scroll_root_id);
+        let handles = if has_focusable {
+            self.boundary_focus_handles(child_ids, tree, focus_handles)
+        } else {
+            Vec::new()
+        };
+        let spacer_id =
+            (1u64 << 63) ^ parent_id.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(slot);
+        let start = Point::default().apply_along(main.0, |_| px(main.1));
+        ViewportSpacerElement {
+            id: ElementId::Integer(spacer_id),
+            style,
+            focus_handles: handles,
+            scroll_root_id,
+            invalidated: self.invalidated_roots.clone(),
+            left_out: self.left_out(clip, Some(parent_id), child_ids, Some(main.0), start),
+        }
+        .into_any_element()
+    }
+}
+
 pub(crate) struct ViewportSpacerElement {
     pub id: ElementId,
     pub style: Style,
     pub focus_handles: Vec<FocusHandle>,
     pub scroll_root_id: u64,
     pub invalidated: Rc<RefCell<FxHashSet<u64>>>,
+    pub left_out: LeftOut,
 }
 
 impl IntoElement for ViewportSpacerElement {
@@ -247,12 +316,13 @@ impl Element for ViewportSpacerElement {
         &mut self,
         _id: Option<&GlobalElementId>,
         _inspector_id: Option<&InspectorElementId>,
-        _bounds: Bounds<Pixels>,
+        bounds: Bounds<Pixels>,
         _request_layout: &mut Self::RequestLayoutState,
         _prepaint: &mut Self::PrepaintState,
         window: &mut Window,
         _cx: &mut App,
     ) {
+        self.left_out.record(bounds);
         for handle in &self.focus_handles {
             window.register_tab_stop(handle);
         }

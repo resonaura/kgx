@@ -56,6 +56,7 @@ export interface NativeTestRendererApi extends NativeRenderer {
   getAutomationTree(): string
   getRetainedElementCount(): number
   getElementBounds(elementId: number): ElementBounds | null
+  getLayoutBounds(elementId: number): ElementBounds | null
   getPublishedElementBounds(elementId: number): ElementBounds | null
   getElementsAt(x: number, y: number): number[]
   clockPause(): number

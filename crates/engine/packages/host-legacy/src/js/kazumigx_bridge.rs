@@ -336,6 +336,10 @@ fn invoke_json(
             args["forceRender"].as_bool(),
         )?)
         .unwrap_or(JsonValue::Null),
+        "getLayoutBounds" => {
+            serde_json::to_value(r.get_layout_bounds(args.as_f64().unwrap_or(0.0))?)
+                .unwrap_or(JsonValue::Null)
+        }
         "getElementsAt" => json!(r.get_elements_at(
             args["x"].as_f64().unwrap_or(0.0),
             args["y"].as_f64().unwrap_or(0.0),
