@@ -6,10 +6,8 @@ import * as React from 'react';
 import { Themed } from '@kgx/desktop';
 import {
   FilesApp,
-  firstNotes,
   NotesApp,
   NotesSession,
-  openNotes,
   PROGRAMS,
   TerminalApp,
   TerminalSession,
@@ -31,7 +29,7 @@ import { openStore } from '../services/store.js';
 import { openPty } from '../services/terminal.js';
 import { openComputer } from './computer.js';
 import { appIdOf, FILES, NOTES, TERMINAL, WAIT } from './names.js';
-import { createNotesHost, openFile } from './notes.js';
+import { createNotesHost, openFile, openNotesOf } from './notes.js';
 
 const [name = ''] = process.argv.slice(2);
 const report = (message: string): void => console.error(`yuzuos ${name}: ${message}`);
@@ -89,14 +87,8 @@ const pages = createNotesHost({
   report,
 });
 
-/** The notes of this person. Only one process has them open, so none writes over another. */
-const notes =
-  appId === NOTES
-    ? new NotesSession(
-        openNotes(openStore(join(data, 'yuzuos/notes.json'), report), firstNotes),
-        pages,
-      )
-    : null;
+/** The notes of this person. Only the first process opens them, so none writes over another. */
+let notes: NotesSession | null = null;
 
 const terminal =
   appId === TERMINAL
@@ -187,25 +179,34 @@ const open = (paths: readonly string[]): void => {
   }
   show();
   if (!notes || paths.length === 0) return;
+  const session = notes;
   Promise.all(paths.map(openFile)).then(
-    (texts) => notes.takeTexts(texts),
+    (texts) => session.takeTexts(texts),
     (error: unknown) => report(`The file is not opened: ${String(error)}`),
   );
 };
 
-if (notes) {
-  // The session of the person ends: what was written last is saved before.
-  process.once('SIGTERM', () => {
-    void notes.end().finally(() => process.exit(0));
-  });
-}
-
 // The desktop belongs to Files and the notes to Notes, so there is one process of each.
 // The windows of the terminal are in one too, but a command that somebody waits for has its own.
+/** Another process may ask before the notes are read; it is answered after. */
+const ready = Promise.withResolvers<void>();
+const openReady = (paths: readonly string[]): void => void ready.promise.then(() => open(paths));
 const single = appId === FILES || appId === NOTES || (appId === TERMINAL && command === undefined);
-const second = single && bus !== null && !(await answer(bus, appId, open));
+const second = single && bus !== null && !(await answer(bus, appId, openReady));
 if (second) {
   await activate(bus, appId, files);
   process.exit(0);
 }
+if (appId === NOTES) {
+  const session = new NotesSession(await openNotesOf(join(data, 'yuzuos'), report), pages);
+  notes = session;
+  // The session of the person ends: what was written last is saved before.
+  process.once('SIGTERM', () => {
+    void session
+      .end()
+      .then(() => session.store.close?.())
+      .finally(() => process.exit(0));
+  });
+}
+ready.resolve();
 if (!process.argv.includes(WAIT)) open(files);

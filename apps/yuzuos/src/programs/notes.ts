@@ -4,7 +4,9 @@ import { spawn } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
-import { dataBytes, type NotesHost, type OpenedFile } from '@kgx/desktop/programs';
+import { EMPTY, openKeptNotes, type NotesStore } from '@kgx/desktop/data';
+import { dataBytes, firstNotes, type NotesHost, type OpenedFile } from '@kgx/desktop/programs';
+import { connectNotes } from '@kgx/yuzu-data';
 
 /** What of a window the program needs beside its elements. */
 export interface NotesWindow {
@@ -95,4 +97,27 @@ export function createNotesHost({ window, folder, report }: NotesHostOptions): N
       child.unref();
     },
   };
+}
+
+/** The notes in the folder of data. Where they do not open, the program says why and keeps nothing. */
+export async function openNotesOf(
+  folder: string,
+  report: (message: string) => void,
+): Promise<NotesStore> {
+  try {
+    const repository = await connectNotes({
+      file: join(folder, 'notes/notes.db'),
+      before: join(folder, 'notes.json'),
+    });
+    return await openKeptNotes(repository, { first: firstNotes });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    report(`The notes do not open: ${reason}`);
+    return openKeptNotes({
+      load: async () => EMPTY,
+      save: async () => undefined,
+      readOnly: `${reason} New notes are not kept.`,
+      close: async () => undefined,
+    });
+  }
 }

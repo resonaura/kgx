@@ -879,7 +879,13 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   `apps/yuzuos/test/{apps,packages}.test.ts`, `packages/yuzu/files`.
   Limits: Flatpak and PackageKit are stand-ins in the tests; the session has no polkit agent yet, so PackageKit can
   refuse where it needs a password; without `unsquashfs` an AppImage has only the name of its file.
-- [ ] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.
+- [+] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.
+  `packages/yuzu/data`: Drizzle over `node:sqlite` in a thread, a copy before each migration, a newer database is
+  only read, attachments by their hash, an index of words. `openKeptNotes` saves only what is another.
+  Checks: `packages/yuzu/data/test` (one set of rules for SQLite and the page, a full disk, a broken file of before,
+  words of a locked note are nowhere in the closed database).
+  Limits: until the database is closed its journal can still hold the words of a note that was locked just now;
+  Notes itself was not started with a window on this machine.
 - [ ] K11.5 Calendar on data, with `RRULE` and `.ics`.
 - [~] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
   There: all but tabs and `FileChooser`; disks by UDisks2, servers by `gio`, settings. Tests use a

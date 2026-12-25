@@ -20,6 +20,11 @@
       "types": "./src/programs/index.ts",
       "development": "./src/programs/index.ts",
       "default": "./dist/programs/index.js"
+    },
+    "./data": {
+      "types": "./src/programs/data.ts",
+      "development": "./src/programs/data.ts",
+      "default": "./dist/programs/data.js"
     }
   },
   "files": [
@@ -68,6 +73,10 @@
       "./programs": {
         "types": "./dist/programs/index.d.ts",
         "default": "./dist/programs/index.js"
+      },
+      "./data": {
+        "types": "./dist/programs/data.d.ts",
+        "default": "./dist/programs/data.js"
       }
     }
   }

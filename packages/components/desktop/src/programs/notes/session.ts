@@ -457,6 +457,6 @@ export class NotesSession {
     await Promise.all(
       [...this.opened.keys()].map((id) => this.sealAgain(id)).concat([...this.sealing.values()]),
     );
-    this.store.flush();
+    await this.store.flush();
   }
 }
