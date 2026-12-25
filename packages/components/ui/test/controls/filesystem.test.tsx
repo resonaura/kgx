@@ -287,6 +287,31 @@ it('updates a host sidebar material and releases it on unmount', async () => {
   expect(backdrop.dispose).toHaveBeenCalledOnce();
 });
 
+it('uses fade instead of progressive backdrop blur inside NavigationSidebar over a system backdrop', async () => {
+  const sections = [
+    { items: Array.from({ length: 12 }, (_, i) => ({ id: `item-${i}`, label: `Item ${i}` })) },
+  ];
+  const scrollAndCountBlurs = async (backdrop: boolean) => {
+    const parent = await mount(
+      <SidebarLayout sidebar={{ backdrop, header: <div>Header</div>, sections }} />,
+    );
+    const node = parent.querySelector<HTMLElement>('[data-kgx-scroll-shadow="true"]');
+    if (!node) throw Error('Expected a sidebar scroll shadow');
+    Object.defineProperties(node, { scrollHeight: { value: 420 }, clientHeight: { value: 140 } });
+    await act(async () => {
+      node.scrollTop = 64;
+      node.dispatchEvent(new Event('scroll'));
+    });
+    const frame = node.closest('[data-kgx-kind="scroll-frame"]');
+    if (!frame) throw Error('Expected a sidebar scroll frame');
+    const blurs = frame.querySelectorAll('[style*="backdrop-filter"]').length;
+    dispose.pop()?.();
+    return blurs;
+  };
+  expect(await scrollAndCountBlurs(true)).toBe(0);
+  expect(await scrollAndCountBlurs(false)).toBe(3);
+});
+
 it('places a round tag before the grid name, after list and column names and in the gallery inspector', async () => {
   const { fs, run } = volume();
   await run({ type: 'setTags', id: 'docs', tags: ['Red'] });

@@ -435,3 +435,61 @@ fn backdrop_primitive_and_layer_effect_corner_clip_work() {
         "layer interior should be cyan: {inside_layer:?}"
     );
 }
+
+#[test]
+fn progressive_blur_preserves_transparent_backdrop() {
+    let prog_blur = Shader::new(
+        ShaderSource::new("haus.progressive-blur.v1", PROGRESSIVE_BLUR_WGSL).samples_backdrop(true),
+    )
+    .expect("register haus.progressive-blur.v1");
+
+    let mut renderer = SoftwareRenderer::new();
+    renderer.set_clear_color_bgra([0, 0, 0, 0]);
+    renderer.resize(size(DevicePixels(120), DevicePixels(120)));
+
+    let mut scene = Scene::default();
+    scene.quads.push(Quad {
+        order: 0,
+        bounds: Bounds {
+            origin: point(ScaledPixels(40.0), ScaledPixels(40.0)),
+            size: size(ScaledPixels(80.0), ScaledPixels(80.0)),
+        },
+        content_mask: full_mask(120.0, 120.0),
+        background: rgba(0xffffffff).into(),
+        ..Default::default()
+    });
+    let mut params = [0.0f32; kgx::SHADER_PARAM_COUNT];
+    params[0] = 0.0; // start
+    params[1] = 1.0; // top edge
+    params[2] = 0.9; // plateau
+    scene.shaders.push(ShaderQuad {
+        order: 1,
+        shader: prog_blur.id(),
+        opacity: 1.0,
+        time: 0.0,
+        bounds: Bounds {
+            origin: point(ScaledPixels(0.0), ScaledPixels(0.0)),
+            size: size(ScaledPixels(120.0), ScaledPixels(80.0)),
+        },
+        content_mask: full_mask(120.0, 120.0),
+        corner_radii: Corners::all(ScaledPixels(0.0)),
+        scale_factor: 1.0,
+        corner_smoothing: 0.0,
+        flags: SHADER_FLAG_SAMPLES_BACKDROP,
+        backdrop_blur_radius: 6.0,
+        params,
+        colors: [[0.0; 4]; kgx::SHADER_COLOR_COUNT],
+    });
+
+    renderer.draw_scene(&scene);
+    let buf = renderer.to_rgba_bytes();
+
+    // Empty transparent OS-backdrop region in full plateau must stay transparent, never black.
+    assert_eq!(pixel_at(&buf, 120, 10, 5), [0, 0, 0, 0]);
+    // Blurred fringe just above the white quad stays bright (unpremultiplied cleanly).
+    let fringe = pixel_at(&buf, 120, 80, 38);
+    assert!(
+        fringe[3] > 10 && fringe[3] < 245 && fringe[0] >= fringe[3].saturating_sub(4),
+        "expected bright premultiplied white fringe over transparent backdrop, got {fringe:?}"
+    );
+}

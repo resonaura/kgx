@@ -32,7 +32,7 @@ pub(crate) fn build_ps_progressive_blur(profile: ShaderProfile) -> Vec<u32> {
     let mut a = ShaderAsm::new(profile);
     a.dcl_ps_texcoord(0, MASK_XY);
     a.dcl_2d(0);
-    a.def(30, 1.0, 3.0, -2.0, 0.0);
+    a.def(30, 1.0, 3.0, -2.0, 1e-3);
     let t0 = a.ps_in(0);
     a.sub(rd(0, MASK_X), c(30).x(), t0.y());
     a.lrp(rd(0, MASK_X), c(0).y(), r(0).x(), t0.y());
@@ -44,7 +44,11 @@ pub(crate) fn build_ps_progressive_blur(profile: ShaderProfile) -> Vec<u32> {
     a.mov(rd(1, MASK_XY).sat(), t0);
     a.mad(rd(1, MASK_XY), r(1), c(11).swz(swiz(2, 3, 2, 3)), c(11));
     a.texld(rd(2, MASK_ALL), r(1), s(0));
-    a.mul(rd(2, MASK_W).sat(), r(0).w(), c(9).w());
+    a.max(rd(3, MASK_X), r(2).w(), c(30).w());
+    a.rcp(rd(3, MASK_Y), r(3).x());
+    a.mul(rd(2, MASK_XYZ).sat(), r(2), r(3).y());
+    a.mul(rd(3, MASK_Z), r(0).w(), c(9).w());
+    a.mul(rd(2, MASK_W).sat(), r(3).z(), r(2).w());
     a.mov(o_c0(), r(2));
     a.finish()
 }

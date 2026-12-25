@@ -412,5 +412,14 @@ pub(super) fn shade_progressive_blur(
         return [0.0; 4];
     }
     let blurred = sample_backdrop_elem_uv(quad, backdrop, uv_x, uv_y);
-    [blurred[0], blurred[1], blurred[2], strength]
+    let bg_alpha = blurred[3];
+    if bg_alpha <= 0.001 {
+        return [0.0; 4];
+    }
+    [
+        (blurred[0] / bg_alpha).min(1.0),
+        (blurred[1] / bg_alpha).min(1.0),
+        (blurred[2] / bg_alpha).min(1.0),
+        strength * bg_alpha,
+    ]
 }
