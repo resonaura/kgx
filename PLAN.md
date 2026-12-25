@@ -850,7 +850,12 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   `packages/yuzu/host`; Files of `desktop.html` runs on it (`apps/studio/src/{files,system}.ts`). The suite
   passes in memory (vitest) and over IndexedDB (by hand, in Chrome). Two tabs at once are not merged:
   the last one to write wins.
-- [ ] K11.2 Bundles and their build, the runner `yuzu-host`, IPC with the shell, a process per program.
+- [~] K11.2 Bundles and their build, the runner `yuzu-host`, IPC with the shell, a process per program.
+  Done: `packages/yuzu/registry` (manifests, bundles), `packages/yuzu/host/src/link` (the socket),
+  `apps/yuzuos/{build,programs,src/host}`; Calculator, Calendar, Clock, Photos and Settings are bundles.
+  Tests start real processes with windows that are not on a screen. Open: Files and Notes as bundles
+  (they need the files of the computer from `YuzuHost`), the self-contained build, a launcher for other
+  systems, the programs in packages of their own, a run on a real Linux desktop.
 - [ ] K11.3 The registry of applications: four sources, watching, installing and removing.
 - [ ] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.
 - [ ] K11.5 Calendar on data, with `RRULE` and `.ics`.

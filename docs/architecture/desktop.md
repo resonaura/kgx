@@ -46,13 +46,27 @@ Files, Notes, Calendar, Photos, Clock, Calculator and Settings are components in
 `@kgx/desktop/programs`. They know a `ProgramWindow` and data, never the shell:
 
 - in the Studio they draw in the page, inside the windows of the mock system;
-- on Linux each is a program of its own: a desktop entry in `apps/yuzuos/share/applications`, the
-  command `yuzuos-program <name>`, a process, a KGX window and an app id. The shell starts them as
-  it starts any other program. One that breaks takes nothing with it.
+- on Linux each is a program of its own, with a process, a KGX window and an app id. The shell
+  starts them as it starts any other program. One that breaks takes nothing with it.
 
-What crosses the border goes over the session bus. Settings reads and changes the shell through
-`com.kazumigx.YuzuOS.Settings`; `settingsOf` checks every field, since any program may call it. The
-other programs follow the light or dark mode from there. The shell draws the title bars of these
+Calculator, Calendar, Clock, Photos and Settings are **bundles** (ADR 0011). Each has a folder in
+`apps/yuzuos/programs` with `Yuzu.toml` and `main.tsx`, and `pnpm --dir apps/yuzuos build:programs`
+makes `Name.app` of it:
+
+- `yuzu-host Name.app [files…]` runs one. React, KGX and the parts of the shell are those of the
+  host, one copy in a process; the rest is built into the bundle. A bundle that asks for another
+  module is refused.
+- The shell gives the process a token and listens at `$XDG_RUNTIME_DIR/yuzu/shell.sock`. Settings,
+  menus, the badge, progress, messages and "open these files" go there; `@kgx/yuzu-host/node` has
+  both ends. A program outlives its shell and shows itself to the next one.
+- `desktop` and `ipc` in the manifest are checked by the shell. This is no sandbox: a process of the
+  person can do what the person can.
+- With `single` a second start brings the running process to the front.
+- A process of a small program takes 110 to 120 MB (macOS, a window that is not on a screen).
+
+Files and Notes are not bundles yet: a desktop entry in `apps/yuzuos/share/applications` and the
+command `yuzuos-program <name>` start them, and they hear the settings over the session bus, from
+`com.kazumigx.YuzuOS.Settings`. `settingsOf` checks every field of a change, from either side. The shell draws the title bars of these
 windows, because KGX cannot ask the compositor for a window without one yet.
 
 **Files is the program of the desktop.** The shell starts it with the session,

@@ -43,6 +43,8 @@ export function ScreenDock({
     { id: LAUNCHPAD, label: 'Launchpad', icon: launchpad },
     ...[...kept, ...others].map((id): DockItem => {
       const { name, icon } = apps.of(id);
+      const badge = ports.apps.badge?.(id);
+      const progress = ports.apps.progress?.(id);
       const count = notifications.filter(({ appId }) => appId === id).length;
       return {
         id,
@@ -51,7 +53,9 @@ export function ScreenDock({
         running: running.includes(id),
         bouncing: starting.includes(id),
         movable: id !== home,
-        ...(count > 0 ? { badge: count } : {}),
+        // What a program says itself comes before a count of its notifications.
+        ...(badge !== undefined ? { badge } : count > 0 ? { badge: count } : {}),
+        ...(progress !== undefined ? { progress } : {}),
       };
     }),
     ...(windows.length > 0 ? [{ id: 'line', kind: 'separator' as const, label: '' }] : []),

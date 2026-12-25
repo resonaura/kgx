@@ -38,6 +38,12 @@ describe('Dock', () => {
     expect(shown.all('[role="separator"]')).toHaveLength(1);
   });
 
+  it('says how far a program is', () => {
+    const items = [{ id: 'a', label: 'Files', progress: 0.42, running: true }];
+    shown = screen(<Dock items={items} onActivate={vi.fn()} />);
+    expect(shown.named('Files, 42 %, running')).toBeTruthy();
+  });
+
   it('is one stop of the Tab key and walks with the arrows', () => {
     const activate = vi.fn();
     shown = screen(<Dock items={ITEMS} onActivate={activate} />);

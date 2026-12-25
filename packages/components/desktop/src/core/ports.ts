@@ -53,6 +53,10 @@ export interface AppsPort extends Port<AppsState> {
   readonly icon: (id: string, look: IconLook) => ShellIcon | undefined;
   /** The menus of a program between its own and that of its windows, where it tells them. */
   readonly menus?: (id: string) => readonly BarMenu[];
+  /** A few letters that a program wants on its icon. */
+  readonly badge?: (id: string) => string | undefined;
+  /** How far a program is with something long, from 0 to 1. */
+  readonly progress?: (id: string) => number | undefined;
 }
 
 export interface WindowsPort extends Compositor {

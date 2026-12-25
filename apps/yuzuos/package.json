@@ -6,12 +6,15 @@
   "type": "module",
   "description": "YuzuOS: the desktop of @kgx/desktop on the Wayland compositor of KGX, with the services of a Linux system.",
   "scripts": {
-    "start": "bun src/main.tsx",
+    "build:programs": "bun --conditions=development build/main.ts",
+    "start": "pnpm run build:programs && bun src/main.tsx",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@kgx/app": "workspace:*",
     "@kgx/compositor": "workspace:*",
     "@kgx/desktop": "workspace:*",
+    "@kgx/host": "workspace:*",
     "@kgx/icons": "workspace:*",
     "@kgx/ir": "workspace:*",
     "@kgx/platform-desktop": "workspace:*",
@@ -21,12 +24,15 @@
     "@kgx/spaces": "workspace:*",
     "@kgx/theme-mizu": "workspace:*",
     "@kgx/ui": "workspace:*",
+    "@kgx/yuzu-host": "workspace:*",
+    "@kgx/yuzu-registry": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
     "react": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
+    "rolldown": "^1.4.0",
     "typescript": "^7.0.2"
   }
 }

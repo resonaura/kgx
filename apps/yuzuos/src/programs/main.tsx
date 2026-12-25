@@ -3,21 +3,14 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as React from 'react';
-import { Themed, type SettingsPort, createValue } from '@kgx/desktop';
+import { Themed } from '@kgx/desktop';
 import {
-  Calculator,
-  Calendar,
-  Clock,
   FilesApp,
-  firstEvents,
   firstNotes,
-  NO_SUM,
   NotesApp,
   NotesSession,
   openNotes,
-  Photos,
   PROGRAMS,
-  SettingsApp,
   type ProgramWindow,
 } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
@@ -79,19 +72,6 @@ function useFrame(): ProgramWindow {
   return { height };
 }
 
-function notify(): void {
-  bus
-    ?.call({
-      destination: 'org.freedesktop.Notifications',
-      path: '/org/freedesktop/Notifications',
-      interface: 'org.freedesktop.Notifications',
-      member: 'Notify',
-      signature: 'susssasa{sv}i',
-      body: ['Settings', 0, '', 'Tea is ready', 'Four minutes have passed.', [], new Map(), -1],
-    })
-    .catch((error: unknown) => report(String(error)));
-}
-
 /** The notes of this person. Only one process has them open, so none writes over another. */
 const notes =
   appId === NOTES
@@ -104,25 +84,13 @@ const notes =
         }),
       )
     : null;
-const sum = createValue(NO_SUM);
-const events = createValue(firstEvents());
 
-function Content({ port }: { readonly port: SettingsPort }) {
+function Content() {
   const window = useFrame();
   const [disk] = React.useState(() => openDisk({ trash: join(data, 'Trash') }));
   switch (name) {
     case 'files':
       return <FilesApp window={window} disk={disk} places={PLACES} first={home} />;
-    case 'settings':
-      return <SettingsApp window={window} settings={port} notify={notify} />;
-    case 'calendar':
-      return <Calendar value={events} />;
-    case 'calculator':
-      return <Calculator value={sum} />;
-    case 'clock':
-      return <Clock />;
-    case 'photos':
-      return <Photos />;
     default:
       return notes && <NotesApp window={window} session={notes} />;
   }
@@ -146,7 +114,7 @@ function Program() {
             typography: { color: colorToken('textPrimary') },
           }}
         >
-          <Content port={port} />
+          <Content />
         </Box>
       </Themed>
     </KgxUiProvider>

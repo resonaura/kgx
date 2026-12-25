@@ -1,0 +1,268 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { execFile } from 'node:child_process';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createValue, SETTINGS, type SettingsPort } from '@kgx/desktop';
+import { decodePixels, hasNativeTestRenderer } from '@kgx/react/testing';
+import { createFakeCompositor } from '@kgx/spaces/fake';
+import { Hub, openLink } from '@kgx/yuzu-host/node';
+import { infoOf } from '@kgx/yuzu-registry';
+import { findBundles, readBundle, type Bundle } from '@kgx/yuzu-registry/node';
+import { buildAll } from '../build/bundle.js';
+import { entryOf } from '../src/apps/bundles.js';
+import { commandOf } from '../src/apps/entry.js';
+import { keysOf } from '../src/apps/menus.js';
+import { createApps } from '../src/apps/port.js';
+import { IconThemes } from '../src/apps/theme.js';
+import { loadProgram } from '../src/host/load.js';
+import { appIdOf } from '../src/programs/names.js';
+import { followSettings } from '../src/services/settings.js';
+import { openTexts } from '../src/services/texts.js';
+import { openSystem } from '../src/system.js';
+
+const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
+const run = promisify(execFile);
+const [CALCULATOR, CLOCK] = [appIdOf('calculator'), appIdOf('clock')];
+const WAITING = { timeout: 60_000, interval: 100 };
+
+let folder: string;
+let bundles: readonly Bundle[];
+beforeAll(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'yz-'));
+  await buildAll(here('../programs'), join(folder, 'My "Programs" 100%'));
+  ({ bundles } = await findBundles(join(folder, 'My "Programs" 100%')));
+}, 60_000);
+afterAll(() => rm(folder, { recursive: true, force: true }));
+const report = vi.fn();
+const ends: (() => unknown)[] = [];
+afterEach(async () => {
+  for (const end of ends.splice(0).toReversed()) await end();
+  report.mockClear();
+});
+
+describe('a built bundle', () => {
+  it('has the program, what it is and its icon', async () => {
+    expect(bundles.map(({ manifest }) => manifest.name)).toEqual([
+      'Calculator',
+      'Calendar',
+      'Clock',
+      'Photos',
+      'Settings',
+    ]);
+    for (const { icon, main, path } of bundles) {
+      expect(await readFile(icon ?? '', 'utf8')).toMatch(/^<svg/);
+      expect(typeof (await loadProgram(main)).start).toBe('function');
+      expect(await readFile(join(path, 'Contents/Info.plist'), 'utf8')).toContain('<plist');
+    }
+  });
+
+  it('is one word in a command line, whatever its folder is called', () => {
+    const [bundle] = bundles;
+    if (!bundle) throw new Error('There is no bundle.');
+    const files = ['/a b.txt', '/$HOME'];
+    expect(commandOf(entryOf(bundle), files)).toEqual(['yuzu-host', bundle.path, ...files]);
+  });
+
+  it.runIf(process.platform === 'darwin')('takes a signature', async () => {
+    const path = bundles[0]?.path ?? '';
+    await run('codesign', ['--force', '--sign', '-', path]);
+    await run('codesign', ['--verify', '--strict', path]);
+    await expect(readBundle(path)).resolves.toMatchObject({ path });
+  });
+
+  it('gets no module but those of the system', async () => {
+    const file = join(folder, 'bad.js');
+    await writeFile(file, 'require("left-pad")');
+    await expect(loadProgram(file)).rejects.toThrow('"left-pad"');
+    await writeFile(file, 'exports.default = {}');
+    await expect(loadProgram(file)).rejects.toThrow('exports no program');
+  });
+});
+
+describe('what the shell keeps for its programs', () => {
+  it('is read again after a restart', () => {
+    let saved: string | null = null;
+    const store = { load: () => saved, save: (text: string) => void (saved = text) };
+    const texts = openTexts(store, report);
+    texts.set('a/b', '1');
+    texts.set('a/c', '2');
+    texts.delete('a/c');
+    expect(openTexts(store, report).get('a/b')).toBe('1');
+    expect(openTexts(store, report).get('a/c')).toBeNull();
+    saved = '{"a/b"';
+    expect(openTexts(store, report).get('a/b')).toBeNull();
+    expect(report).toHaveBeenCalledOnce();
+  });
+
+  it('tells of settings, also of a shell that comes later, and of nothing else', () => {
+    const port = createValue<SettingsPort | null>(null);
+    const heard = vi.fn();
+    const stop = followSettings(port, heard);
+    const state = createValue(SETTINGS);
+    const listeners = new Set<() => void>();
+    port.set(() => ({
+      state: state.state,
+      change: vi.fn(),
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    }));
+    expect(heard).toHaveBeenCalledTimes(1);
+    for (const listener of listeners) listener();
+    expect(heard).toHaveBeenCalledTimes(1);
+    state.set((before) => ({ ...before }));
+    for (const listener of listeners) listener();
+    expect(heard).toHaveBeenCalledTimes(2);
+    stop();
+    expect(listeners.size).toBe(0);
+  });
+
+  it('shows keys as the menus of the shell do', () => {
+    expect(keysOf('CmdOrCtrl+Shift+n')).toBe('⇧⌘N');
+    expect(keysOf('Ctrl++')).toBe('⌃+');
+    expect(keysOf('F5')).toBe('F5');
+  });
+});
+
+interface Line {
+  readonly event: string;
+  readonly pid: number;
+  readonly app: string;
+  readonly rss?: number;
+  readonly files?: readonly string[];
+}
+
+/** The shell without a screen, and a `yuzu-host` whose windows nobody sees. */
+async function session(name: string) {
+  const root = join(folder, name);
+  const bin = join(root, 'bin');
+  await mkdir(bin, { recursive: true });
+  const log = join(root, 'log');
+  await writeFile(log, '');
+  await writeFile(
+    join(bin, 'yuzu-host'),
+    `#!/bin/sh\nexec bun --conditions=development '${here('fixtures/host.tsx')}' "$@"\n`,
+    { mode: 0o755 },
+  );
+  const compositor = createFakeCompositor({ width: 1280, height: 800 });
+  const hub = new Hub({
+    texts: openTexts({ load: () => null, save: () => undefined }, report),
+    apps: bundles.map(({ manifest }) => infoOf(manifest, true)),
+    launch: (id, files) => apps.open(id, files),
+  });
+  const link = await openLink({
+    hub,
+    runtime: root,
+    report,
+    may: () => true,
+    desktop: { state: () => ({}), change: vi.fn(), subscribe: () => () => undefined },
+  });
+  ends.push(link.close);
+  const env = { HOME: root, PATH: process.env.PATH, YUZU_LOG: log };
+  const apps = createApps({
+    entries: [],
+    bundled: { bundles, link, hub },
+    compositor,
+    icons: { icon: async () => null },
+    themes: new IconThemes(env),
+    env,
+    report,
+    commands: bin,
+  });
+  ends.push(apps.stop);
+  const lines = async (event: string): Promise<readonly Line[]> =>
+    (await readFile(log, 'utf8'))
+      .split('\n')
+      .filter(Boolean)
+      .map((line): Line => JSON.parse(line))
+      .filter((line) => line.event === event);
+  const shown = async (count: number): Promise<readonly Line[]> => {
+    await vi.waitFor(async () => expect(await lines('shown')).toHaveLength(count), WAITING);
+    return lines('shown');
+  };
+  return { apps, hub, link, log, lines, shown };
+}
+
+describe('the system around the shell', () => {
+  it('has every program once, in a bundle or not, also without a bus', async () => {
+    const runtime = join(folder, 'run');
+    const system = await openSystem({
+      compositor: createFakeCompositor({ width: 1280, height: 800 }),
+      env: { HOME: folder, XDG_RUNTIME_DIR: runtime, XDG_DATA_DIRS: '/nowhere' },
+      bundles: join(folder, 'My "Programs" 100%'),
+      leave: vi.fn(),
+      report,
+    });
+    ends.push(system.stop);
+    const { installed } = system.ports.apps.state();
+    expect(installed.map(({ name }) => name)).toEqual([
+      'Calculator',
+      'Calendar',
+      'Clock',
+      'Files',
+      'Notes',
+      'Photos',
+      'Settings',
+    ]);
+    expect(system.ports.apps.desktopApp).toBe(appIdOf('files'));
+    expect(system.ports.apps.menus?.(CLOCK)).toEqual([]);
+    const said = report.mock.calls.flat().join('\n');
+    expect(said).not.toContain('socket of the programs');
+    await expect(
+      openLink({
+        hub: new Hub({
+          texts: openTexts({ load: () => null, save: vi.fn() }, report),
+          apps: [],
+          launch: vi.fn(),
+        }),
+        runtime,
+        report,
+        may: () => false,
+        desktop: { state: () => null, change: vi.fn(), subscribe: () => () => undefined },
+      }),
+    ).rejects.toThrow('Another shell');
+  }, 30_000);
+});
+
+describe.runIf(hasNativeTestRenderer)('a program in a process of its own', () => {
+  it('shows itself, runs twice or once as it says, and takes nobody with it', async () => {
+    const { apps, link, log, lines, shown } = await session('a');
+    apps.launch(CALCULATOR);
+    const [first] = await shown(1);
+    if (!first) throw new Error('Nothing is shown.');
+    const pixels = decodePixels(await readFile(`${log}.${first.pid}.png`));
+    expect(pixels.width).toBeGreaterThan(0);
+    if (process.env.KGX_SHOTS !== undefined)
+      await copyFile(`${log}.${first.pid}.png`, join(process.env.KGX_SHOTS, 'calculator.png'));
+    apps.launch(CALCULATOR);
+    await shown(2);
+    apps.launch(CLOCK);
+    const three = await shown(3);
+    expect(new Set(three.map(({ pid }) => pid)).size).toBe(3);
+    expect(apps.state().running).toEqual([CALCULATOR, CLOCK]);
+    if (process.env.KGX_SHOTS !== undefined) console.log(JSON.stringify(three));
+
+    // The clock runs once for all: it is asked for its window.
+    apps.open(CLOCK, ['/a.txt']);
+    await vi.waitFor(async () => expect(await lines('focus')).toHaveLength(1), WAITING);
+    expect(await lines('shown')).toHaveLength(3);
+
+    // One of them dies, and the shell and the others go on.
+    process.kill(first.pid, 'SIGKILL');
+    const clock = three.find(({ app }) => app === CLOCK);
+    apps.quit(CLOCK);
+    await vi.waitFor(async () => expect(await lines('closed')).toHaveLength(1), WAITING);
+    expect((await lines('closed'))[0]?.pid).toBe(clock?.pid);
+    await vi.waitFor(() => expect(apps.state().running).toEqual([CALCULATOR]), WAITING);
+    expect(link.connected()).toEqual([CALCULATOR]);
+    apps.quit(CALCULATOR);
+    await vi.waitFor(() => expect(apps.state().running).toEqual([]), WAITING);
+    expect(report).not.toHaveBeenCalled();
+  }, 120_000);
+});

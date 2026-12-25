@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Calendar
-Exec=yuzuos-program calendar
-Icon=com.kazumigx.yuzuos.calendar
-Keywords=date;day;agenda;events;
-Categories=Office;Calendar;
-StartupWMClass=com.kazumigx.yuzuos.calendar
-OnlyShowIn=YuzuOS;

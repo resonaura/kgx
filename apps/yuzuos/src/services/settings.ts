@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { createValue, readSettings, SETTINGS, type SettingsPort } from '@kgx/desktop';
+import { createValue, readSettings, SETTINGS, type SettingsPort, type Value } from '@kgx/desktop';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import { text } from './bus.js';
 
@@ -16,8 +16,34 @@ function parse(value: string): unknown {
     return undefined;
   }
 }
-const isChange = (value: unknown): value is Parameters<SettingsPort['change']>[0] =>
+export const isChange = (value: unknown): value is Parameters<SettingsPort['change']>[0] =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Calls `listener` when a setting is another one, also of a shell that comes only later. */
+export function followSettings(
+  from: Pick<Value<SettingsPort | null>, 'state' | 'subscribe'>,
+  listener: () => void,
+): () => void {
+  let port = from.state();
+  let last = port?.state();
+  // The shell calls for everything that moves on the screen, and most of it is no setting.
+  const look = (): void => {
+    if (port?.state() === last) return;
+    last = port?.state();
+    listener();
+  };
+  let leave = port?.subscribe(look);
+  const stop = from.subscribe(() => {
+    leave?.();
+    port = from.state();
+    leave = port?.subscribe(look);
+    look();
+  });
+  return () => {
+    stop();
+    leave?.();
+  };
+}
 
 /** The settings of this shell on the bus of the session, for programs in other processes. */
 export async function shareSettings(bus: DBusConnection, port: SettingsPort): Promise<() => void> {

@@ -225,12 +225,18 @@ importers:
 
   apps/yuzuos:
     dependencies:
+      '@kgx/app':
+        specifier: workspace:*
+        version: link:../../packages/hosts/app
       '@kgx/compositor':
         specifier: workspace:*
         version: link:../../packages/hosts/compositor
       '@kgx/desktop':
         specifier: workspace:*
         version: link:../../packages/components/desktop
+      '@kgx/host':
+        specifier: workspace:*
+        version: link:../../packages/core/host
       '@kgx/icons':
         specifier: workspace:*
         version: link:../../packages/graphics/icons
@@ -258,6 +264,12 @@ importers:
       '@kgx/ui':
         specifier: workspace:*
         version: link:../../packages/components/ui
+      '@kgx/yuzu-host':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/host
+      '@kgx/yuzu-registry':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/registry
       '@napi-rs/canvas':
         specifier: ^1.2.1
         version: 1.2.1
@@ -271,6 +283,9 @@ importers:
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.3
+      rolldown:
+        specifier: ^1.4.0
+        version: 1.4.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1586,6 +1601,12 @@ importers:
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.11
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

@@ -21,6 +21,11 @@
       "development": "./src/node.ts",
       "default": "./dist/node.js"
     },
+    "./program": {
+      "types": "./src/program.ts",
+      "development": "./src/program.ts",
+      "default": "./dist/program.js"
+    },
     "./web": {
       "types": "./src/web.ts",
       "development": "./src/web.ts",
@@ -46,7 +51,12 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
+    "@types/react": "~19.3.0",
+    "react": "^19.3.1",
     "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "react": ">=19"
   },
   "publishConfig": {
     "registry": "https://npm.rsnra.com/",
@@ -63,6 +73,10 @@
       "./node": {
         "types": "./dist/node.d.ts",
         "default": "./dist/node.js"
+      },
+      "./program": {
+        "types": "./dist/program.d.ts",
+        "default": "./dist/program.js"
       },
       "./web": {
         "types": "./dist/web.d.ts",

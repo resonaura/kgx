@@ -81,6 +81,8 @@ is no longer needed.
   clipboard, dialogs, context menus, single-instance ownership, AppKit quit hooks, OS keyring.
 - **`@kgx/yuzu-host`** — what a program of YuzuOS gets from outside (ADR 0011): files, settings,
   messages and other programs, over a virtual disk in memory or on a page, with one suite for all adapters.
+  `/node` has the socket between the shell and its programs.
+- **`@kgx/yuzu-registry`** — the bundles of those programs: reading and checking `Yuzu.toml`.
 - **`@kgx/host-electron`** — Electron as a platform host around the DOM renderer: window
   chrome and materials, sender-checked IPC, navigation guard, native menus and file picker, crash
   recovery reports. Entries: main (`.`), `/preload`, process-neutral `/shared`.

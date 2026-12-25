@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
-import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, Pressable, Text } from '@kgx/ui';
 import { AppIcon, type ShellIcon } from '../parts.js';
 
@@ -16,6 +16,8 @@ export interface DockItem {
   readonly running?: boolean;
   /** The number or word in the corner, such as the count of unread messages. */
   readonly badge?: string | number;
+  /** How far something long is, from 0 to 1. */
+  readonly progress?: number;
   /** The program is starting, or asks for attention. */
   readonly bouncing?: boolean;
   /** The person can put it elsewhere in the row or drag it out. */
@@ -41,11 +43,12 @@ export interface TileProps {
   readonly onBlur: () => void;
 }
 
-const spoken = ({ label, badge, running, kind }: DockItem): string =>
+const spoken = ({ label, badge, progress, running, kind }: DockItem): string =>
   [
     label,
     kind === 'window' ? 'minimised window' : undefined,
     badge === undefined ? undefined : `${badge}`,
+    progress === undefined ? undefined : `${Math.round(progress * 100)} %`,
     running ? 'running' : undefined,
   ]
     .filter((part) => part !== undefined)
@@ -88,6 +91,32 @@ function Badge({ value, scale }: { readonly value: string | number; readonly sca
   );
 }
 
+function Progress({ part, size }: { readonly part: number; readonly size: number }) {
+  const line = { height: px(size * 0.09), corners: corners(999, 'round') };
+  return (
+    <Box
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: { left: px(size * 0.1), right: px(size * 0.1), bottom: px(size * 0.1) },
+          height: line.height,
+          padding: insets(size * 0.015),
+        },
+        corners: line.corners,
+        material: new SolidMaterial(rgba(0, 0, 0, 0.55)),
+      }}
+    >
+      <Box
+        style={{
+          layout: { width: pct(Math.min(1, Math.max(0, part)) * 100), height: pct(100) },
+          corners: line.corners,
+          material: new SolidMaterial(rgba(255, 255, 255)),
+        }}
+      />
+    </Box>
+  );
+}
+
 /** One tile, laid out at the largest size it grows to. */
 export function Tile({
   item,
@@ -108,7 +137,7 @@ export function Tile({
   onBlur,
 }: TileProps): React.ReactElement {
   const full = tile * max;
-  const { kind, icon, thumbnail, label, badge, bouncing } = item;
+  const { kind, icon, thumbnail, label, badge, progress, bouncing } = item;
   return (
     <Box
       motionLayer={{ x: 0, y: 0, scale: 1 / max }}
@@ -196,6 +225,7 @@ export function Tile({
           ) : (
             <AppIcon name={label} icon={icon} size={full} />
           )}
+          {progress !== undefined && <Progress part={progress} size={full} />}
           {badge !== undefined && <Badge value={badge} scale={max} />}
         </Pressable>
       </Box>

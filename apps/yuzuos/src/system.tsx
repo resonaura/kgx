@@ -1,17 +1,29 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { connect } from 'node:net';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { ClientWindow } from '@kgx/compositor';
-import { createValue, settingsOf, type DesktopPorts, type DesktopShell } from '@kgx/desktop';
+import {
+  createValue,
+  SETTINGS,
+  settingsOf,
+  type DesktopPorts,
+  type DesktopShell,
+  type SettingsPort,
+} from '@kgx/desktop';
 import { createAppIcons } from '@kgx/icons/node';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { FRAME } from '@kgx/shell';
 import type { Compositor } from '@kgx/spaces';
-import { cacheFolder, readApps, stateFile, type Env } from './apps/folders.js';
+import { Hub, openLink } from '@kgx/yuzu-host/node';
+import { infoOf } from '@kgx/yuzu-registry';
+import { findBundles } from '@kgx/yuzu-registry/node';
+import { cacheFolder, programsFile, readApps, stateFile, type Env } from './apps/folders.js';
 import { ownerOf, createApps } from './apps/port.js';
 import { IconThemes } from './apps/theme.js';
+import { plainOf } from './host/settings.js';
 import { activate } from './services/activation.js';
 import { openBluetooth } from './services/bluetooth.js';
 import { Service } from './services/bus.js';
@@ -19,13 +31,16 @@ import { openWifi } from './services/network.js';
 import { openNotices } from './services/notices.js';
 import { openBattery } from './services/power.js';
 import { openDisplay, openSession } from './services/session.js';
-import { shareSettings } from './services/settings.js';
+import { followSettings, isChange, shareSettings } from './services/settings.js';
 import { openSound } from './services/sound.js';
 import { openStore } from './services/store.js';
+import { openTexts } from './services/texts.js';
 
 export interface SystemOptions {
   readonly compositor: Compositor;
   readonly env: Env;
+  /** Where the bundles of the system are. */
+  readonly bundles?: string;
   readonly leave: () => void;
   readonly report: (message: string) => void;
 }
@@ -87,8 +102,41 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   stops.push(() => void icons.dispose().catch((error: unknown) => report(String(error))));
   const system = await attempt('System bus', systemBus);
   const session = await attempt('Session bus', () => DBusConnection.session({ ...env }));
+  const { bundles, broken } = await findBundles(options.bundles ?? here('../dist/programs'));
+  for (const { path, reason } of broken) report(`${path}: ${reason}`);
+  if (bundles.length === 0) report('There are no bundles: `pnpm build:programs` makes them.');
+  const hub = new Hub({
+    texts: openTexts(openStore(programsFile(env), report), report),
+    apps: [
+      ...bundles.map(({ manifest }) => infoOf(manifest, true)),
+      ...entries.map(({ id, name }) => ({ id, name, categories: [], opens: [], system: false })),
+    ],
+    launch: (id, files) => apps.open(id, files),
+  });
+  stops.push(() => hub.dispose());
+  // Before there is a shell there is nothing to tell, and its programs do not run yet.
+  const settings = createValue<SettingsPort | null>(null);
+  const asked = new Map(bundles.map(({ manifest }) => [manifest.id, manifest.permissions]));
+  const link = await attempt('The socket of the programs', () =>
+    openLink({
+      hub,
+      runtime: env.XDG_RUNTIME_DIR || tmpdir(),
+      report,
+      may: (app, permission) => asked.get(app)?.includes(permission) === true,
+      desktop: {
+        state: () => plainOf(settings.state()?.state() ?? SETTINGS),
+        // The port itself checks every field.
+        change: (change) => {
+          if (isChange(change)) settings.state()?.change(change);
+        },
+        subscribe: (listener) => followSettings(settings, listener),
+      },
+    }),
+  );
+  if (link) stops.push(() => void link.close().catch((error: unknown) => report(String(error))));
   const apps = createApps({
     entries,
+    ...(link ? { bundled: { bundles, link, hub } } : {}),
     compositor,
     icons,
     themes: new IconThemes(env),
@@ -145,9 +193,11 @@ export async function openSystem(options: SystemOptions): Promise<System> {
 
   return {
     begin: (shell) => {
+      const port = settingsOf(shell);
+      settings.set(() => port);
       apps.keepDesktop();
       if (!session) return;
-      void attempt('Settings', () => shareSettings(session, settingsOf(shell))).then(
+      void attempt('Settings', () => shareSettings(session, port)).then(
         (stop) => stop && stops.push(stop),
       );
     },

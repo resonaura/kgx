@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+# Runs a program from its bundle, in a process of its own: `yuzu-host Name.app [files…]`.
+here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
+exec bun "$here/src/host/main.tsx" "$@"

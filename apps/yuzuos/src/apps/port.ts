@@ -5,13 +5,24 @@ import { LayeredIcons } from '@kgx/desktop/programs';
 import { createValue, type AppsPort, type AppsState, type IconLook } from '@kgx/desktop';
 import type { AppIcons } from '@kgx/icons/node';
 import type { ClientWindowState, Compositor } from '@kgx/spaces';
+import type { Hub, Link } from '@kgx/yuzu-host/node';
+import type { Bundle } from '@kgx/yuzu-registry/node';
+import { SOCKET, TOKEN } from '../host/names.js';
 import { FILES, programOf, WAIT } from '../programs/names.js';
+import { entryOf } from './bundles.js';
 import { commandOf, type DesktopEntry } from './entry.js';
 import type { Env } from './folders.js';
+import { barMenus } from './menus.js';
 import type { IconThemes } from './theme.js';
 
 export interface AppsOptions {
   readonly entries: readonly DesktopEntry[];
+  /** The programs in bundles, and how they reach the shell. */
+  readonly bundled?: {
+    readonly bundles: readonly Bundle[];
+    readonly link: Pick<Link, 'path' | 'token' | 'open' | 'quit'>;
+    readonly hub: Pick<Hub, 'look' | 'onLook' | 'select'>;
+  };
   readonly compositor: Pick<Compositor, 'state' | 'subscribe' | 'close'>;
   readonly icons: Pick<AppIcons, 'icon'>;
   readonly themes: Pick<IconThemes, 'find'>;
@@ -24,6 +35,8 @@ export interface AppsOptions {
 }
 
 export interface Apps extends AppsPort {
+  /** Starts a program with files, or gives them to it when it runs once for all. */
+  readonly open: (id: string, files: readonly string[]) => void;
   /** Starts the program of the desktop, without a window, and again whenever it ends. */
   readonly keepDesktop: () => void;
   readonly stop: () => void;
@@ -77,7 +90,15 @@ export function ownerOf(entries: readonly DesktopEntry[], window: ClientWindowSt
 }
 
 export function createApps(options: AppsOptions): Apps {
-  const { entries, compositor, icons, themes, env, report, commands, activate } = options;
+  const { bundled, compositor, icons, themes, env, report, commands, activate } = options;
+  const manifests = new Map(
+    bundled?.bundles.map((bundle) => [bundle.manifest.id, bundle.manifest]),
+  );
+  // A bundle comes before a desktop entry of the same name.
+  const entries = [
+    ...(bundled?.bundles.map(entryOf) ?? []),
+    ...options.entries.filter(({ id }) => !manifests.has(id)),
+  ].toSorted((a, b) => a.name.localeCompare(b.name));
   const own = new LayeredIcons();
   let keeping = false;
   let awake = false;
@@ -109,6 +130,8 @@ export function createApps(options: AppsOptions): Apps {
     wake();
   });
 
+  const unlook = bundled?.hub.onLook(() => state.set((before) => ({ ...before })));
+
   async function draw(key: string, icon: string, look: IconLook): Promise<void> {
     const source = await themes.find(icon);
     const style = { appearance: look.appearance, tint: look.tint };
@@ -118,11 +141,11 @@ export function createApps(options: AppsOptions): Apps {
     state.set((before) => ({ ...before }));
   }
 
-  function start(id: string, more: readonly string[] = []): void {
+  function start(id: string, more: readonly string[] = [], files: readonly string[] = []): void {
     const entry = byId.get(id);
     const { socket, display } = compositor.state();
     if (!entry || socket === undefined) return;
-    const words = [...commandOf(entry), ...more];
+    const words = [...commandOf(entry, files), ...more];
     const from = Date.now();
     const [program, ...rest] = entry.terminal
       ? [env.TERMINAL ?? 'xdg-terminal-exec', ...words]
@@ -130,7 +153,12 @@ export function createApps(options: AppsOptions): Apps {
     if (program === undefined) return;
     const child = spawn(program, rest, {
       cwd: entry.folder ?? env.HOME,
-      env: programEnv(withCommands(env, commands), socket, display),
+      env: {
+        ...programEnv(withCommands(env, commands), socket, display),
+        ...(bundled && manifests.has(id)
+          ? { [SOCKET]: bundled.link.path, [TOKEN]: bundled.link.token(id) }
+          : {}),
+      },
       stdio: 'ignore',
     });
     const mine = children.get(id) ?? new Set();
@@ -151,6 +179,21 @@ export function createApps(options: AppsOptions): Apps {
     count();
   }
 
+  const open = (id: string, files: readonly string[]): void => {
+    if (manifests.get(id)?.single === true && bundled?.link.open(id, files) === true) return;
+    if (id !== FILES || !activate) {
+      start(id, [], files);
+      return;
+    }
+    activate(id).then(
+      (done) => (done ? undefined : start(id)),
+      (error: unknown) => {
+        report(`${id}: ${String(error)}`);
+        start(id);
+      },
+    );
+  };
+
   return {
     state: state.state,
     subscribe: state.subscribe,
@@ -161,25 +204,23 @@ export function createApps(options: AppsOptions): Apps {
       count();
       wake();
     },
-    launch: (id) => {
-      if (id !== FILES || !activate) {
-        start(id);
-        return;
-      }
-      activate(id).then(
-        (done) => (done ? undefined : start(id)),
-        (error: unknown) => {
-          report(`${id}: ${String(error)}`);
-          start(id);
-        },
-      );
-    },
+    launch: (id) => open(id, []),
+    open,
+    ...(bundled
+      ? {
+          menus: (id: string) =>
+            barMenus(bundled.hub.look(id).menus, (item) => bundled.hub.select(id, item)),
+          badge: (id: string) => bundled.hub.look(id).badge ?? undefined,
+          progress: (id: string) => bundled.hub.look(id).progress ?? undefined,
+        }
+      : {}),
     // A program with windows is asked to close them: it may have something to save.
     quit: (id) => {
       if (id === FILES) return;
-      const open = compositor.state().windows.filter((window) => owner(window) === id);
-      for (const window of open) compositor.close(window.id);
-      if (open.length === 0) for (const child of children.get(id) ?? []) child.kill('SIGTERM');
+      const mine = compositor.state().windows.filter((window) => owner(window) === id);
+      for (const window of mine) compositor.close(window.id);
+      if (mine.length > 0 || bundled?.link.quit(id) === true) return;
+      for (const child of children.get(id) ?? []) child.kill('SIGTERM');
     },
     icon: (id, look) => {
       // Our own programs come in layers, which show the time and the day as well.
@@ -204,6 +245,7 @@ export function createApps(options: AppsOptions): Apps {
     stop: () => {
       keeping = false;
       unsubscribe();
+      unlook?.();
       for (const child of children.get(FILES) ?? []) child.kill('SIGTERM');
     },
   };

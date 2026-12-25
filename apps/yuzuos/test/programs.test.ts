@@ -10,6 +10,7 @@ import { createValue, SETTINGS, type SettingsPort } from '@kgx/desktop';
 import { PROGRAMS } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { createFakeCompositor } from '@kgx/spaces/fake';
+import { parseManifest } from '@kgx/yuzu-registry';
 import { fakeBus, type FakeBus } from '../../../packages/platform/desktop/test/dbus/daemon.js';
 import { commandOf } from '../src/apps/entry.js';
 import { readApps } from '../src/apps/folders.js';
@@ -20,6 +21,7 @@ import { appIdOf, FILES, programOf } from '../src/programs/names.js';
 import { activate, pathOf } from '../src/services/activation.js';
 import { openSettings, shareSettings } from '../src/services/settings.js';
 
+const SOURCES = fileURLToPath(new URL('../programs', import.meta.url));
 const SHARE = fileURLToPath(new URL('../share', import.meta.url));
 const report = vi.fn();
 const signal = new AbortController().signal;
@@ -34,13 +36,25 @@ afterEach(async () => {
 });
 
 describe('the programs of the shell', () => {
-  it('are programs of the system, one entry and one command for each', async () => {
+  it('are programs of the system, each once: with an entry or in a bundle', async () => {
     const entries = await readApps({ HOME: folder, XDG_DATA_DIRS: '/nowhere' }, [SHARE]);
-    expect(entries.map(({ id }) => programOf(id)).toSorted()).toEqual(
-      PROGRAMS.map(({ id }) => id).toSorted(),
-    );
     for (const entry of entries) {
       expect(commandOf(entry)).toEqual(['yuzuos-program', programOf(entry.id)]);
+    }
+    const manifests = await Promise.all(
+      (await readdir(SOURCES)).map(async (name) =>
+        parseManifest(await readFile(join(SOURCES, name, 'Yuzu.toml'), 'utf8')),
+      ),
+    );
+    expect([...entries, ...manifests].map(({ id }) => programOf(id)).toSorted()).toEqual(
+      PROGRAMS.map(({ id }) => id).toSorted(),
+    );
+    // On a page they are from the catalogue, and look the same.
+    for (const { id, name, keywords, window } of manifests) {
+      const program = PROGRAMS.find((item) => appIdOf(item.id) === id);
+      expect({ name, keywords }).toEqual({ name: program?.name, keywords: program?.keywords });
+      const { width, height, limits } = program ?? {};
+      expect(window).toEqual({ width, height, ...limits });
     }
   });
 

@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Clock
-Exec=yuzuos-program clock
-Icon=com.kazumigx.yuzuos.clock
-Keywords=time;
-Categories=Utility;Clock;
-StartupWMClass=com.kazumigx.yuzuos.clock
-OnlyShowIn=YuzuOS;

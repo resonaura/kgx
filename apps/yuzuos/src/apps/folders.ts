@@ -19,6 +19,10 @@ export function dataFolders(env: Env): readonly string[] {
 export const stateFile = (env: Env): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/desktop.json');
 
+/** The settings of the programs in bundles. */
+export const programsFile = (env: Env): string =>
+  join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/programs.json');
+
 export const cacheFolder = (env: Env): string =>
   join(env.XDG_CACHE_HOME || join(home(env), '.cache'), 'yuzuos');
 
