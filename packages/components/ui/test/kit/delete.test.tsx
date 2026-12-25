@@ -54,3 +54,41 @@ it('lets choices be deleted by a button and a key, but never the last one', () =
   act(() => root.unmount());
   parent.remove();
 });
+
+it('hides the button of a choice for as long as the lens is dragged', () => {
+  const parent = document.createElement('div');
+  document.body.append(parent);
+  const root = createRoot(parent);
+  act(() =>
+    root.render(
+      <KgxUiProvider>
+        <SegmentedControl
+          value="a"
+          items={['a', 'b'].map((value) => ({ value, label: value }))}
+          onChange={() => undefined}
+          onDelete={() => undefined}
+          deleteLabel="Close"
+        />
+      </KgxUiProvider>,
+    ),
+  );
+  const choice = parent.querySelector<HTMLElement>('[data-kgx-kind="segmented-option"]');
+  const button = parent.querySelector<HTMLElement>('[aria-label="Close"]');
+  if (!choice || !button) throw new Error('The choices are missing.');
+  const send = (type: string, clientX: number) =>
+    act(() => {
+      const event = { bubbles: true, button: 0, pointerId: 1, clientX, clientY: 5 };
+      choice.dispatchEvent(new PointerEvent(type, event));
+    });
+  const shown = () => button.closest<HTMLElement>('[style*="pointer-events"]')?.style.pointerEvents;
+
+  act(() => void choice.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+  expect(shown()).toBe('auto');
+  send('pointerdown', 10);
+  send('pointermove', 40);
+  expect(shown()).toBe('none');
+  send('pointerup', 40);
+  expect(shown()).toBe('auto');
+  act(() => root.unmount());
+  parent.remove();
+});

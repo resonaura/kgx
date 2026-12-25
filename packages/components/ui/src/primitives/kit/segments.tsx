@@ -364,7 +364,7 @@ export function SegmentsEngine<T extends string = string>({
             )}
             {deletable && (
               <DeletePlace
-                shown={hovered === item.value}
+                shown={hovered === item.value && !rail.dragging}
                 label={deleteLabel}
                 height={itemHeight}
                 onDelete={() => onDelete?.(item.value)}
