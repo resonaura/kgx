@@ -261,6 +261,18 @@ mod selection_scroll_tests {
     }
 }
 
+/// The level of effects with this name. `"auto"` leaves it to the window.
+#[cfg(feature = "napi-binding")]
+pub(crate) fn parse_render_quality(quality: &str) -> Result<Option<kgx::RenderQuality>> {
+    match (quality, kgx::RenderQuality::named(quality)) {
+        ("auto", _) => Ok(None),
+        (_, Some(level)) => Ok(Some(level)),
+        _ => Err(Error::from_reason(format!(
+            "Render quality must be auto, full, balanced, light, or basic, not {quality}"
+        ))),
+    }
+}
+
 #[cfg(feature = "napi-binding")]
 pub(crate) fn parse_debug_frame_overlay_mode(mode: &str) -> Result<kgx::DebugFrameOverlayMode> {
     parse_debug_frame_overlay_mode_str(mode).map_err(Error::from_reason)
@@ -414,6 +426,7 @@ pub(crate) enum UiCommand {
         callback: PathPromptCallback,
     },
     SetDebugFrameOverlay(kgx::DebugFrameOverlayMode),
+    SetRenderQuality(Option<kgx::RenderQuality>),
     CycleDebugFrameOverlay {
         response: SyncSender<String>,
     },
@@ -594,6 +607,9 @@ pub(crate) async fn run_ui_commands(
                 window.update(cx, move |_view, window, _cx| {
                     window.set_debug_frame_overlay_mode(mode);
                 })
+            }
+            UiCommand::SetRenderQuality(quality) => {
+                window.update(cx, move |_view, window, _cx| window.set_render_quality(quality))
             }
             UiCommand::CycleDebugFrameOverlay { response } => {
                 window.update(cx, move |_view, window, _cx| {
@@ -1737,6 +1753,27 @@ impl KazumiGXRenderer {
             self.send_ui_command(UiCommand::SetDebugFrameOverlay(mode))?;
             return self.debug_frame_overlay_mode();
         }
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err(Error::from_reason("Unsupported operating system"))
+    }
+
+    /// `"auto"` | `"full"` | `"balanced"` | `"light"` | `"basic"`: how much the window spends on
+    /// blur, glass, shadows and motion. `"auto"` draws everything on a GPU, and on a CPU what the
+    /// machine keeps up with.
+    #[napi]
+    pub fn set_render_quality(&self, quality: String) -> Result<()> {
+        let quality = parse_render_quality(&quality)?;
+        #[cfg(target_os = "macos")]
+        return self.update_window(move |_view, window, _cx| window.set_render_quality(quality));
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        return self.send_ui_command(UiCommand::SetRenderQuality(quality));
 
         #[cfg(not(any(
             target_os = "macos",

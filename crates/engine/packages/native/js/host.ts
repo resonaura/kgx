@@ -929,6 +929,7 @@ export type NativeRenderer = MutationHost &
       | "cycleDebugFrameOverlay"
       | "resetDebugFrameOverlayStats"
       | "getDebugFrameOverlayStats"
+      | "setRenderQuality"
     >
   >
 
@@ -948,6 +949,12 @@ export interface MutationRenderer {
 }
 
 export type DebugFrameOverlayMode = "hidden" | "minimal" | "full"
+
+/**
+ * How much a window spends on blur, glass, shadows and motion. `auto` draws everything on a GPU,
+ * and on a CPU what the machine keeps up with. Text, layout and accessibility never change.
+ */
+export type RenderQuality = "auto" | "full" | "balanced" | "light" | "basic"
 
 /** Method syntax makes the parameter bivariant, so an `onKeyDown` typed with
  *  `KeyEvent` can share the map. Dispatch builds the `KeyEvent` for key types. */
