@@ -199,7 +199,7 @@ fn renders_cosmic_text_glyphs_and_polychrome_sprites_through_software_atlas() {
         image_id: kgx::ImageId(42),
         frame_index: 0,
     });
-    let poly_pixels = vec![0x00u8, 0xff, 0x80, 0xff].repeat(16 * 16);
+    let poly_pixels = [0x00u8, 0xff, 0x80, 0xff].repeat(16 * 16);
     let poly_tile = atlas
         .get_or_insert_with(&poly_key, &mut || {
             Ok(Some((
@@ -233,7 +233,7 @@ fn renders_cosmic_text_glyphs_and_polychrome_sprites_through_software_atlas() {
         subpixel_rendering: true,
         dilation: 0,
     });
-    let sub_pixels = vec![0xffu8, 0x80, 0x40, 0xff].repeat(4 * 4);
+    let sub_pixels = [0xffu8, 0x80, 0x40, 0xff].repeat(4 * 4);
     let sub_tile = atlas
         .get_or_insert_with(&sub_key, &mut || {
             Ok(Some((

@@ -16,6 +16,13 @@ use super::{
     interleaved_noise, mix3, smoothstep,
 };
 
+/// The number of the shader for the GPU, digit for digit, so that both draw the same.
+#[expect(
+    clippy::approx_constant,
+    reason = "the exact root would differ from the shader"
+)]
+const DIAGONAL: f32 = 0.7071;
+
 const ROOK_OFFSETS: [[f32; 2]; 8] = [
     [-0.4375, -0.1875],
     [-0.3125, 0.3125],
@@ -352,8 +359,8 @@ pub(super) fn shade_liquid_glass(
             let rim_light = haus_glass_rim(edge_dist, n_edge[1], aa);
             haus_glass_rim_composite(base, rim_light, prep.is_dark)
         } else {
-            let a_key = ((-n_out[0] * 0.7071 - n_out[1] * 0.7071) + 0.35).clamp(0.0, 1.0);
-            let a_fill = ((n_out[0] * 0.7071 + n_out[1] * 0.7071) + 0.15).clamp(0.0, 1.0) * 0.25;
+            let a_key = ((-n_out[0] * DIAGONAL - n_out[1] * DIAGONAL) + 0.35).clamp(0.0, 1.0);
+            let a_fill = ((n_out[0] * DIAGONAL + n_out[1] * DIAGONAL) + 0.15).clamp(0.0, 1.0) * 0.25;
             let total_hl = if prep.specular_dial > 0.001 && edge_dist < 2.5 {
                 let hairline_d = (edge_dist - 0.45) * (1.0 / 0.35);
                 (-(hairline_d * hairline_d)).exp() * (a_key * 0.42 + a_fill * 0.15) * prep.specular_dial

@@ -127,10 +127,9 @@ pub(crate) fn rasterize_monochrome_sprite(
             let sy = (ty0_i + (y - oy)).clamp(0, ph as i32 - 1) as usize;
             let src_row = &page.pixels[sy * pw..];
             let dst_row = band.row(y);
-            let mut sx = (tx0_i + (gx0 - ox)).max(0) as usize;
-            for x in gx0..gx1 {
+            let first = (tx0_i + (gx0 - ox)).max(0) as usize;
+            for (x, sx) in (gx0..gx1).zip(first..) {
                 let cov = src_row[sx.min(pw - 1)];
-                sx += 1;
                 if cov != 0 {
                     let a = if sa == 255 {
                         cov
@@ -246,10 +245,9 @@ pub(crate) fn rasterize_subpixel_sprite(
         for y in gy0..gy1 {
             let sy = (ty0_i + (y - oy)).clamp(0, ph as i32 - 1) as usize;
             let dst_row = band.row(y);
-            let mut sx = (tx0_i + (gx0 - ox)).max(0) as usize;
-            for x in gx0..gx1 {
+            let first = (tx0_i + (gx0 - ox)).max(0) as usize;
+            for (x, sx) in (gx0..gx1).zip(first..) {
                 let idx = (sy * pw + sx.min(pw - 1)) * 4;
-                sx += 1;
                 let mb = page.pixels[idx];
                 let mg = page.pixels[idx + 1];
                 let mr = page.pixels[idx + 2];
