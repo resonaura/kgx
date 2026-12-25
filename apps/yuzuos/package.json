@@ -20,6 +20,7 @@
     "@kgx/ir": "workspace:*",
     "@kgx/platform-desktop": "workspace:*",
     "@kgx/react": "workspace:*",
+    "@kgx/renderer-canvas": "workspace:*",
     "@kgx/renderer-native": "workspace:*",
     "@kgx/shell": "workspace:*",
     "@kgx/spaces": "workspace:*",

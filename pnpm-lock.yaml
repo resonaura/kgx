@@ -255,6 +255,9 @@ importers:
       '@kgx/react':
         specifier: workspace:*
         version: link:../../crates/engine/packages/react
+      '@kgx/renderer-canvas':
+        specifier: workspace:*
+        version: link:../../packages/renderers/canvas
       '@kgx/renderer-native':
         specifier: workspace:*
         version: link:../../packages/renderers/native
@@ -559,6 +562,9 @@ importers:
       '@kgx/ui':
         specifier: workspace:*
         version: link:../ui
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
     devDependencies:
       '@kgx/renderer-dom':
         specifier: workspace:*
@@ -5505,6 +5511,10 @@ packages:
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
+  pdfjs-dist@6.5.438:
+    resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
+    engines: {node: '>=22.13.0 || >=24'}
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -10241,6 +10251,10 @@ snapshots:
   path-parse@1.0.7: {}
 
   pathe@2.0.3: {}
+
+  pdfjs-dist@6.5.438:
+    optionalDependencies:
+      '@napi-rs/canvas': 1.2.1
 
   picocolors@1.1.1: {}
 

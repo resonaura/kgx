@@ -8,7 +8,7 @@
 import type { SKRSContext2D } from '@napi-rs/canvas';
 import { canvasBackend, type CanvasBackend } from './backend.js';
 import type { ImgInstance } from '@kgx/react';
-import { NativeCanvas2dSurface } from './canvas-2d.js';
+import { NativeCanvas2dSurface, SKIA } from './canvas-2d.js';
 import type { NativeWebGL2Context } from './webgl/context.js';
 import type { ExtractedImageSource } from './webgl/framebuffer.js';
 import type { NativeWebGLContextAttributes } from './webgl/types.js';
@@ -153,6 +153,7 @@ export class KgxCanvasElement {
             this.presentFrame(w, h, rgba, 'rgba');
           },
           this.backend,
+          () => this.imageTarget === null,
         );
       }
       return this.surface2d.context;
@@ -214,6 +215,12 @@ export class KgxCanvasElement {
     this.dispatchEvent({ type: 'blur', target: this });
   }
 
+  /** What Skia draws when this canvas is drawn on another one. */
+  get [SKIA](): unknown {
+    if (!this.surface2d) this.getContext('2d');
+    return this.surface2d?.canvas;
+  }
+
   /** Synchronously uploads the current 2D or WebGL2 framebuffer to KGX's GPU image. */
   flush(): void {
     if (this.disposed) return;
@@ -264,7 +271,8 @@ export class KgxCanvasElement {
   attachImage(target: ImgInstance | null): void {
     this.imageTarget = target;
     if (!target) return;
-    if (this.lastFrame) {
+    if (this.surface2d) this.surface2d.flushNow();
+    else if (this.lastFrame) {
       target.setImagePixels(this.lastFrame.width, this.lastFrame.height, this.lastFrame.pixels, {
         format: this.lastFrame.format,
       });
@@ -338,6 +346,11 @@ export function installKgxCanvasGlobals(): void {
   if (g.HTMLCanvasElement === undefined) g.HTMLCanvasElement = KgxCanvasElement;
   if (g.OffscreenCanvas === undefined) g.OffscreenCanvas = KgxCanvasElement;
   if (g.ImageData === undefined) g.ImageData = backend.ImageData;
+  const { readImage, shapes } = backend;
+  for (const [name, shape] of Object.entries(shapes ?? {})) g[name] ??= shape;
+  if (g.createImageBitmap === undefined && readImage)
+    g.createImageBitmap = async (source: Blob) =>
+      readImage(new Uint8Array(await source.arrayBuffer()));
   if (g.devicePixelRatio === undefined) g.devicePixelRatio = 2;
   if (g.document === undefined) g.document = createMiniDocument(backend);
   if (g.self === undefined) g.self = globalThis;

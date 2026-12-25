@@ -19,7 +19,14 @@ const MUTATING_2D_METHODS = new Set<string | symbol>([
   'strokeText',
   'drawImage',
   'putImageData',
+  'clearRect',
+  'reset',
 ]);
+
+/** One of our canvases among the arguments of `drawImage` or `createPattern`. */
+export const SKIA = Symbol('skia');
+const toSkia = (value: unknown): unknown =>
+  typeof value === 'object' && value !== null && SKIA in value ? value[SKIA] : value;
 
 /**
  * Skia-backed HTML5 2D canvas surface (`@napi-rs/canvas`) that tracks mutating draw calls
@@ -38,6 +45,8 @@ export class NativeCanvas2dSurface {
     height: number,
     private readonly onPresent: Canvas2dPresentCallback,
     private readonly backend: CanvasBackend = canvasBackend(),
+    /** Nobody looks at it now: its pixels are not read until somebody does. */
+    private readonly hidden: () => boolean = () => false,
   ) {
     const w = Math.max(1, width | 0);
     const h = Math.max(1, height | 0);
@@ -56,6 +65,10 @@ export class NativeCanvas2dSurface {
 
   get context(): SKRSContext2D {
     return this.proxyCtx;
+  }
+
+  get canvas(): Canvas {
+    return this.skia;
   }
 
   resize(width: number, height: number): void {
@@ -111,7 +124,7 @@ export class NativeCanvas2dSurface {
   private scheduleFlush(): void {
     if (this.disposed) return;
     this.dirty = true;
-    if (this.flushScheduled) return;
+    if (this.flushScheduled || this.hidden()) return;
     this.flushScheduled = true;
     queueMicrotask(() => {
       this.flushScheduled = false;
@@ -126,7 +139,10 @@ export class NativeCanvas2dSurface {
         if (typeof value !== 'function') return value;
         const mutates = MUTATING_2D_METHODS.has(prop);
         return (...args: unknown[]) => {
-          const result = (value as (...params: unknown[]) => unknown).apply(this.rawCtx, args);
+          const result = (value as (...params: unknown[]) => unknown).apply(
+            this.rawCtx,
+            args.map(toSkia),
+          );
           if (mutates) this.scheduleFlush();
           return result;
         };
