@@ -16,12 +16,13 @@ import { LocalFiles } from '@kgx/yuzu-host/node';
 import { infoOf } from '@kgx/yuzu-registry';
 import { findBundles } from '@kgx/yuzu-registry/node';
 import { entryOf } from '../apps/bundles.js';
-import { commandOf, type DesktopEntry } from '../apps/entry.js';
+import { commandOf, inTerminal, type DesktopEntry } from '../apps/entry.js';
 import { cacheFolder, dataFolders, readApps, stateFile, userPlaces } from '../apps/folders.js';
 import type { Env } from '../apps/folders.js';
 import { openAssociations } from '../apps/mime.js';
 import { Pictures } from '../apps/pictures.js';
 import { IconThemes } from '../apps/theme.js';
+import { TERMINAL } from './names.js';
 import { Service } from '../services/bus.js';
 import { askShell } from '../services/programs.js';
 import { openStore } from '../services/store.js';
@@ -43,6 +44,7 @@ export interface Computer {
   readonly first: string;
   readonly volumes: VolumesPort;
   readonly session: FilesSession;
+  readonly onTerminal: (folder: string) => void;
 }
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
@@ -87,9 +89,7 @@ export async function openComputer(options: ComputerOptions): Promise<Computer> 
     const entry = byId.get(id);
     if (!entry || bundled.has(id)) throw new Error('This program needs the shell of YuzuOS.');
     const words = commandOf(entry, files);
-    const [command, ...rest] = entry.terminal
-      ? [env.TERMINAL ?? 'xdg-terminal-exec', ...words]
-      : words;
+    const [command, ...rest] = entry.terminal ? inTerminal(env, words) : words;
     if (command === undefined) return;
     await new Promise<void>((resolve, reject) => {
       const child = spawn(command, rest, {
@@ -138,6 +138,9 @@ export async function openComputer(options: ComputerOptions): Promise<Computer> 
     first: home,
     volumes,
     session: own,
+    onTerminal: (folder) => {
+      launch(TERMINAL, [folder]).catch((error: unknown) => report(`Terminal: ${String(error)}`));
+    },
     disk: openFiles({
       fs,
       programs: programsOf(entries, (entry, size) => <ProgramIcon entry={entry} size={size} />),

@@ -79,6 +79,16 @@ export const PROGRAMS: readonly Program[] = [
     limits: { minWidth: 232, minHeight: 316, maxWidth: 232, maxHeight: 316 },
   },
   {
+    id: 'terminal',
+    name: 'Terminal',
+    title: 'Terminal',
+    keywords: ['console', 'shell', 'command', 'prompt'],
+    width: 760,
+    height: 480,
+    ownTitle: 42,
+    limits: { minWidth: 360, minHeight: 200 },
+  },
+  {
     id: 'settings',
     name: 'Settings',
     title: 'Settings',

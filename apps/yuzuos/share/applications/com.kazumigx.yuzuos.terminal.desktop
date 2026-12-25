@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Exec=yuzuos-program terminal %F
+Icon=com.kazumigx.yuzuos.terminal
+Keywords=console;shell;command;prompt;
+Categories=System;TerminalEmulator;
+StartupWMClass=com.kazumigx.yuzuos.terminal
+OnlyShowIn=YuzuOS;

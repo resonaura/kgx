@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import * as React from 'react';
 import { Themed } from '@kgx/desktop';
 import {
@@ -11,6 +11,9 @@ import {
   NotesSession,
   openNotes,
   PROGRAMS,
+  TerminalApp,
+  TerminalSession,
+  TerminalWindow,
   type ProgramWindow,
 } from '@kgx/desktop/programs';
 import { DBusConnection } from '@kgx/platform-desktop';
@@ -19,13 +22,14 @@ import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
 import { Box, KgxUiProvider } from '@kgx/ui';
 import { colorToken, insets, SolidMaterial } from '@kgx/ir';
-import { dataFolders } from '../apps/folders.js';
+import { dataFolders, stateFile } from '../apps/folders.js';
 import { activate, answer } from '../services/activation.js';
 import { systemBus } from '../services/bus.js';
 import { openSettings } from '../services/settings.js';
 import { openStore } from '../services/store.js';
+import { openPty } from '../services/terminal.js';
 import { openComputer } from './computer.js';
-import { appIdOf, FILES, NOTES, WAIT } from './names.js';
+import { appIdOf, FILES, NOTES, TERMINAL, WAIT } from './names.js';
 import { createNotesHost, openFile } from './notes.js';
 
 const [name = ''] = process.argv.slice(2);
@@ -45,8 +49,11 @@ const settings = await openSettings(bus, report);
 
 const home = process.env.HOME ?? homedir();
 const [data = join(home, '.local/share')] = dataFolders(process.env);
-const files = process.argv
-  .slice(3)
+// What comes after `--` is a command for the terminal.
+const words = process.argv.slice(3);
+const at = appId === TERMINAL ? words.indexOf('--') : -1;
+const command = at < 0 ? undefined : words.slice(at + 1);
+const files = (at < 0 ? words : words.slice(0, at))
   .filter((word) => !word.startsWith('--'))
   .map((path) => resolve(path));
 const system =
@@ -74,21 +81,45 @@ function useFrame(): ProgramWindow {
   return { height };
 }
 
+/** The clipboard, files and links of the computer. */
+const pages = createNotesHost({
+  window: () => openWindows().at(-1)?.renderer ?? null,
+  folder: join(home, 'Downloads'),
+  report,
+});
+
 /** The notes of this person. Only one process has them open, so none writes over another. */
 const notes =
   appId === NOTES
     ? new NotesSession(
         openNotes(openStore(join(data, 'yuzuos/notes.json'), report), firstNotes),
-        createNotesHost({
-          window: () => openWindows().at(-1)?.renderer ?? null,
-          folder: join(home, 'Downloads'),
-          report,
-        }),
+        pages,
       )
     : null;
 
-function Content({ folder }: { readonly folder: string | undefined }) {
+const terminal =
+  appId === TERMINAL
+    ? new TerminalSession(
+        {
+          open: (options) => openPty(options, { env: process.env, home }),
+          copy: pages.copy,
+          ...(pages.paste ? { paste: pages.paste } : {}),
+          link: pages.openLink,
+          home,
+        },
+        openStore(join(dirname(stateFile(process.env)), 'terminal.json'), report),
+      )
+    : null;
+
+function Content({
+  folder,
+  tabs,
+}: {
+  readonly folder: string | undefined;
+  readonly tabs: TerminalWindow | undefined;
+}) {
   const window = useFrame();
+  if (tabs) return <TerminalApp window={window} tabs={tabs} onNewWindow={() => show()} />;
   if (computer) {
     return <FilesApp window={window} {...computer} {...(folder ? { at: folder } : {})} />;
   }
@@ -96,7 +127,7 @@ function Content({ folder }: { readonly folder: string | undefined }) {
 }
 
 /** The program in the colours that the person has chosen for the whole desktop. */
-function Program({ folder }: { readonly folder?: string }) {
+function Program({ folder, tabs }: { readonly folder?: string; readonly tabs?: TerminalWindow }) {
   const { port } = settings;
   const { wishes } = React.useSyncExternalStore(port.subscribe, port.state, port.state);
   return (
@@ -113,7 +144,7 @@ function Program({ folder }: { readonly folder?: string }) {
             typography: { color: colorToken('textPrimary') },
           }}
         >
-          <Content folder={folder} />
+          <Content folder={folder} tabs={tabs} />
         </Box>
       </Themed>
     </KgxUiProvider>
@@ -127,7 +158,12 @@ const show = (folder?: string): void => {
     return;
   }
   const { title, width, height, limits } = program;
-  const window = openWindow(<Program {...(folder === undefined ? {} : { folder })} />, {
+  const tabs = terminal ? new TerminalWindow(terminal) : undefined;
+  tabs?.add({ folder: folder ?? home, ...(command ? { command } : {}) });
+  const content = (
+    <Program {...(folder === undefined ? {} : { folder })} {...(tabs ? { tabs } : {})} />
+  );
+  const window = openWindow(content, {
     title,
     appId,
     width,
@@ -135,14 +171,16 @@ const show = (folder?: string): void => {
     ...(limits ? { minWidth: limits.minWidth, minHeight: limits.minHeight } : {}),
     resizable: limits?.maxWidth === undefined,
   });
+  if (tabs) tabs.onEmpty = () => window.close();
   window.onClose(() => {
+    tabs?.dispose();
     notes?.end().catch((error: unknown) => report(`The notes are not saved: ${String(error)}`));
   });
 };
 
-/** Folders each get a window of Files, texts become notes. */
+/** Folders each get a window of Files or a shell, texts become notes. */
 const open = (paths: readonly string[]): void => {
-  if (computer && paths.length > 0) {
+  if ((computer || terminal) && paths.length > 0) {
     for (const path of paths) show(path);
     return;
   }
@@ -162,7 +200,8 @@ if (notes) {
 }
 
 // The desktop belongs to Files and the notes to Notes, so there is one process of each.
-const single = appId === FILES || appId === NOTES;
+// The windows of the terminal are in one too, but a command that somebody waits for has its own.
+const single = appId === FILES || appId === NOTES || (appId === TERMINAL && command === undefined);
 const second = single && bus !== null && !(await answer(bus, appId, open));
 if (second) {
   await activate(bus, appId, files);

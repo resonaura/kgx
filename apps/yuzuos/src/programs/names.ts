@@ -13,5 +13,6 @@ export const programOf = (appId: string): string | undefined =>
 export const FILES = appIdOf('files');
 /** Starts a program that waits for the first window until it is asked for one. */
 export const WAIT = '--wait';
+export const TERMINAL = appIdOf('terminal');
 /** The one that has the notes of the person open. */
 export const NOTES = appIdOf('notes');

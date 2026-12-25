@@ -209,6 +209,7 @@ describe('the system around the shell', () => {
       'Notes',
       'Photos',
       'Settings',
+      'Terminal',
     ]);
     expect(system.ports.apps.desktopApp).toBe(appIdOf('files'));
     expect(system.ports.apps.menus?.(CLOCK)).toEqual([]);

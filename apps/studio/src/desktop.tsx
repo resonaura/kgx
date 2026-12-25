@@ -4,7 +4,9 @@ import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   createMockFiles,
+  createPageHost,
   createPageStore,
+  createPageTerminal,
   MockDesktop,
   type ProgramFiles,
   type SettingsPage,
@@ -14,7 +16,13 @@ import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider, Picker, Section } from '@kgx/ui';
 import { APPLICATIONS, createFakeVolumes, openFiles, placesOf } from '@kgx/yuzu-files';
-import { FilesSession, PROGRAMS, textData, type NotesSession } from '@kgx/desktop/programs';
+import {
+  FilesSession,
+  PROGRAMS,
+  TerminalSession,
+  textData,
+  type NotesSession,
+} from '@kgx/desktop/programs';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
 import { openSystem, VOLUMES } from './system.js';
 import { startWasm } from './wasm.js';
@@ -133,6 +141,26 @@ const FILES: ProgramFiles = {
   session,
 };
 
+/** The shell of the page works on the same disk as Files. */
+const page = createPageHost();
+const terminal = new TerminalSession(
+  createPageTerminal(
+    {
+      home: fs.places.home,
+      list: (path) => fs.list(path),
+      stat: (path) => fs.stat(path),
+      read: (path) => fs.readText(path),
+      write: (path, text) => fs.write(path, text),
+      makeFolder: (path) => fs.makeFolder(path),
+      move: (from, to) => fs.move(from, to),
+      copy: (from, to) => fs.copy(from, to),
+      trash: (path) => fs.trash(path),
+    },
+    { copy: page.copy, link: page.openLink },
+  ),
+  createPageStore('kgx.desktop.terminal.v1'),
+);
+
 /** The shell on a whole page, as on a computer of its own. */
 function Page({ host }: { readonly host?: UiContentHost }) {
   const [screens, setScreens] = React.useState(layout);
@@ -150,6 +178,7 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         store={STORE}
         notes={NOTES}
         files={FILES}
+        terminal={terminal}
         onReady={(made, _system, texts) => {
           shell = made;
           notes = texts;

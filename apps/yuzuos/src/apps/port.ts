@@ -9,7 +9,7 @@ import type { Bundle } from '@kgx/yuzu-registry/node';
 import { SOCKET, TOKEN } from '../host/names.js';
 import { FILES, WAIT } from '../programs/names.js';
 import { entryOf } from './bundles.js';
-import { commandOf, type DesktopEntry } from './entry.js';
+import { commandOf, inTerminal, type DesktopEntry } from './entry.js';
 import type { Env } from './folders.js';
 import { barMenus } from './menus.js';
 import { Pictures } from './pictures.js';
@@ -139,9 +139,7 @@ export function createApps(options: AppsOptions): Apps {
     if (!entry || socket === undefined) return;
     const words = [...commandOf(entry, files), ...more];
     const from = Date.now();
-    const [program, ...rest] = entry.terminal
-      ? [env.TERMINAL ?? 'xdg-terminal-exec', ...words]
-      : words;
+    const [program, ...rest] = entry.terminal ? inTerminal(env, words) : words;
     if (program === undefined) return;
     const child = spawn(program, rest, {
       cwd: entry.folder ?? env.HOME,

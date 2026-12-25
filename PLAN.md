@@ -883,6 +883,19 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [ ] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
 - [ ] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.
 - [ ] K11.11 TextEdit, and the ways between all programs.
+- [+] K11.12 Terminal: `@kgx/console` (the state is `@xterm/headless`, drawn with elements of KGX, so it is
+  the same in the DOM, the engine and WASM) and the program in `desktop/src/programs/terminal` with
+  tabs, search, colours and settings. Behind it `apps/yuzuos/src/services/terminal.ts` opens a real
+  pseudoterminal; a page has a shell of its own in `desktop/src/mocks/shell`.
+  Checks: `packages/components/console`, `desktop/test/terminal.test.tsx`, `apps/yuzuos/test/terminal.test.ts`
+  (a real `sh`: Ctrl+C, Ctrl+Z, sizes, SIGHUP), `vim`, `less` and `top` by hand without a window.
+  Limits: tried on the machine it was written on, not on Linux, and the program never had a real window. No pictures in
+  the terminal (sixel), no links by OSC 8, no blinking letters. Signs that the font of the engine in
+  a page does not have are boxes.
+- [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
+      Toshy) ask it which window has the keyboard, and know no program without it.
+- [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that
+      renaming a file can choose the name without its ending.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 

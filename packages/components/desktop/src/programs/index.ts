@@ -20,3 +20,13 @@ export {
 } from './notes/index.js';
 export { SettingsApp } from './settings.js';
 export { Calculator, Clock, NO_SUM, Photos, type Sum } from './small.js';
+export {
+  TerminalApp,
+  terminalMenus,
+  TerminalSession,
+  TerminalWindow,
+  type Pty,
+  type PtyEnd,
+  type PtyOptions,
+  type TerminalPort,
+} from './terminal/index.js';

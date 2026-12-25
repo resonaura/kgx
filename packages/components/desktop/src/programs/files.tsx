@@ -112,6 +112,7 @@ export function FilesApp({
   at,
   volumes,
   session: shared,
+  onTerminal,
 }: {
   readonly window: ProgramWindow;
   readonly disk: FileSystemAdapter;
@@ -123,6 +124,8 @@ export function FilesApp({
   readonly volumes?: VolumesPort;
   /** What the windows of the program share; one of its own where it is left out. */
   readonly session?: FilesSession;
+  /** Opens a shell in a folder. Left out where there is no terminal. */
+  readonly onTerminal?: (folder: string) => void;
 }): React.ReactElement {
   useBackdrop(window, SIDEBAR);
   const [own] = React.useState(() => shared ?? new FilesSession());
@@ -198,9 +201,14 @@ export function FilesApp({
         returnKey={wishes.returnKey ?? (command ? 'rename' : 'open')}
         menu={(item) =>
           item
-            ? []
+            ? item.children !== undefined && onTerminal && item.id.startsWith('/')
+              ? [{ label: 'Open in Terminal', onSelect: () => onTerminal(item.id) }]
+              : []
             : [
                 'separator',
+                ...(onTerminal && location.startsWith('/')
+                  ? [{ label: 'Open in Terminal', onSelect: () => onTerminal(location) }]
+                  : []),
                 ...(volumes
                   ? [
                       {

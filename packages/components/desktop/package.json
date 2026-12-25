@@ -31,6 +31,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@kgx/console": "workspace:*",
     "@kgx/host": "workspace:*",
     "@kgx/icons": "workspace:*",
     "@kgx/ir": "workspace:*",

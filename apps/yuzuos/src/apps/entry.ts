@@ -157,3 +157,10 @@ export function commandOf(entry: DesktopEntry, files: readonly string[] = []): r
     return [text.replace(/%(.)/g, (_, code: string) => codes[code] ?? '')];
   });
 }
+
+/** A program without a window of its own, in the terminal that the person set or in ours. */
+export const inTerminal = (
+  { TERMINAL }: { readonly TERMINAL?: string | undefined },
+  words: readonly string[],
+): readonly string[] =>
+  TERMINAL ? [TERMINAL, '-e', ...words] : ['yuzuos-program', 'terminal', '--', ...words];

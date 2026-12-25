@@ -1,7 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { describe, expect, it } from 'vitest';
-import { commandOf, localeKeys, parseEntry, type DesktopEntry } from '../src/apps/entry.js';
+import {
+  commandOf,
+  localeKeys,
+  parseEntry,
+  type DesktopEntry,
+  inTerminal,
+} from '../src/apps/entry.js';
 
 const FILE = `# a comment
 [Desktop Entry]
@@ -68,4 +74,16 @@ describe('the command of a program', () => {
   it('refuses a quote without an end', () => {
     expect(() => command('edit "a')).toThrow(SyntaxError);
   });
+});
+
+it('runs a program without a window in the terminal of the person, or in ours', () => {
+  expect(inTerminal({}, ['top', '-d', '1'])).toEqual([
+    'yuzuos-program',
+    'terminal',
+    '--',
+    'top',
+    '-d',
+    '1',
+  ]);
+  expect(inTerminal({ TERMINAL: 'foot' }, ['top'])).toEqual(['foot', '-e', 'top']);
 });
