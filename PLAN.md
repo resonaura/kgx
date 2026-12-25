@@ -893,7 +893,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   and the page; by eye in the studio (WASM and DOM). Not run on a real Linux desktop. Alarms that
   were due while the shell itself did not run are not told later.
 - [~] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
-  There: all but tabs and `FileChooser`; disks by UDisks2, servers by `gio`, settings. Tests use a
+  `FileChooser` is a component of the kit, and the dialog of every program: Files answers for
+  `org.freedesktop.impl.portal.FileChooser` (`services/portal.ts`), and `@kgx/platform-desktop` asks the
+  portal first when it saves on Linux. The portal was tried only with a stand-in for the bus.
+  There: all else; disks by UDisks2, servers by `gio`, settings. Tests use a
   fake bus and a fake `gio`; not tried on a real Linux system. Tags are in a book of ours, not in
   the files. Encrypted disks and unknown servers cannot be opened yet: there is no dialog for them.
 - [~] K11.7 `Applications` in Files, preview by Space, opening with another program.
@@ -913,7 +916,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   a picture of the screen as a command, dragging a hit out of the list. Not tried on real Linux.
 - [+] K11.10 Search: creating things, providers of bundles (`search` in `Yuzu.toml`), rates and an assistant
   that are off until they are set up. The assistant is tested with a server of the tests, not a model.
-- [ ] K11.11 TextEdit, and the ways between all programs.
+- [~] K11.11 TextEdit, and the ways between all programs.
+  There: `yuzu:` links, the dialogs for files, dark and accent for other programs by the portal
+  (`org.freedesktop.impl.portal.Settings`), and the screen of the session for services of the bus.
+  Checks: `apps/yuzuos/test/portal.test.ts`, `platform/desktop/test/portal.test.ts`, parity of `FileChooser`.
 - [+] K11.12 Terminal: `@kgx/console` (the state is `@xterm/headless`, drawn with elements of KGX, so it is
   the same in the DOM, the engine and WASM) and the program in `desktop/src/programs/terminal` with
   tabs, search, colours and settings. Behind it `apps/yuzuos/src/services/terminal.ts` opens a real

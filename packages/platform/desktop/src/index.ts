@@ -25,5 +25,6 @@ export * from './dialogs.js';
 export * from './keyring.js';
 export * from './menus.js';
 export * from './owner.js';
+export * from './portal.js';
 export * from './quit.js';
 export * from './types.js';

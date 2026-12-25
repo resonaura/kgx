@@ -6,6 +6,7 @@ import { rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import type { KazumiGXRenderer, PathPromptOptions } from '@kgx/native';
+import { NoPortalError, promptPortalSave } from './portal.js';
 import { appKitBridge, type Pointer } from '@kgx/platform-materials';
 
 export type OpenDialogHost = Pick<KazumiGXRenderer, 'promptForPaths'>;
@@ -28,6 +29,8 @@ export interface DialogRunner {
     args: readonly string[],
     env?: NodeJS.ProcessEnv,
   ): Promise<{ code: number; stdout: string }>;
+  /** The dialog of the desktop itself. It throws `NoPortalError` where there is none. */
+  promptPortalSave?(options: SaveFileOptions): Promise<string | null>;
   promptMacSave?(options: {
     title: string;
     defaultName: string;
@@ -111,7 +114,11 @@ export async function promptOpenPaths(
 export async function promptSaveFilePath(
   options: SaveFileOptions,
   platform: NodeJS.Platform = process.platform,
-  deps: DialogRunner = { runCommand: defaultProcessRunner, promptMacSave: promptMacSavePanel },
+  deps: DialogRunner = {
+    runCommand: defaultProcessRunner,
+    promptPortalSave,
+    promptMacSave: promptMacSavePanel,
+  },
 ): Promise<string | null> {
   const title = options.title.trim() || 'Save file';
   const defaultName = sanitizeFileName(options.defaultName);
@@ -155,6 +162,12 @@ export async function promptSaveFilePath(
   }
 
   if (platform === 'linux') {
+    try {
+      if (deps.promptPortalSave)
+        return await deps.promptPortalSave({ ...options, title, defaultName, defaultDirectory });
+    } catch (error) {
+      if (!(error instanceof NoPortalError)) throw error;
+    }
     const candidates: readonly (readonly [string, readonly string[]])[] = [
       [
         'zenity',

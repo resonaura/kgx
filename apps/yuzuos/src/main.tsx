@@ -79,6 +79,7 @@ try {
   system = await openSystem({
     compositor,
     env: process.env,
+    nested,
     leave,
     copy: (text) => window.renderer.writeToClipboard(text),
     report,

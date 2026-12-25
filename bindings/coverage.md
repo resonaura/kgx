@@ -5,10 +5,10 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 870; usable from other languages: 845.
-- Props, events and slots: 6375 cross; 281 are TypeScript-only.
+- Components: 871; usable from other languages: 845.
+- Props, events and slots: 6387 cross; 284 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
-- Named types: 307.
+- Named types: 309.
 
 ## TypeScript-only components
 
@@ -26,6 +26,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | ChartSurface | @kgx/charts | `spec`: xAxis: formatTimestamp: a function that returns a value |
 | CustomScrollFrame | @kgx/ui | `renderViewport`: a function that returns a value |
 | DataGrid | @kgx/ui | `columns`: accessorKey: toString: a function that returns a value |
+| FileChooser | @kgx/ui | `fileSystem`: tagOf: a method |
 | FileManager | @kgx/ui | `fileSystem`: tagOf: a method |
 | ForEach | @kgx/ui | `children`: a function that returns a value |
 | GeometryReader | @kgx/ui | `children`: a function that returns a value |
@@ -178,6 +179,9 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | FileBrowser | `groundRef` | a React RefObject |
 | FileBrowser | `onFileKeyDown` | a function that returns a value |
 | FileBrowser | `preview` | a function that returns a value |
+| FileChooser | `fileSystem` | tagOf: a method |
+| FileChooser | `filters` | accepts: a function that returns a value |
+| FileChooser | `windowControls` | zoomMenu: a function that returns a value |
 | FileImporter | `onCompletion` | the argument file is file: the platform type File |
 | FileInput | `onFileChange` | the argument file is the platform type File |
 | FileManager | `fileSystem` | tagOf: a method |

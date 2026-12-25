@@ -24,12 +24,15 @@ import { Box, KgxUiProvider } from '@kgx/ui';
 import { colorToken, insets, SolidMaterial } from '@kgx/ir';
 import { dataFolders } from '@kgx/yuzu-registry/node';
 import { stateFile } from '../apps/folders.js';
+import { patternsOf } from '../apps/mime.js';
 import { activate, answer } from '../services/activation.js';
 import { systemBus } from '../services/bus.js';
+import { openChooserPortal, type ChooserRequest, type ChosenPaths } from '../services/portal.js';
 import { openSettings } from '../services/settings.js';
 import { openStore } from '../services/store.js';
 import { openPty } from '../services/terminal.js';
-import { openComputer } from './computer.js';
+import { Chooser, type ChooserProps } from './chooser.js';
+import { openComputer, type Computer } from './computer.js';
 import { appIdOf, FILES, NOTES, TERMINAL, WAIT } from './names.js';
 import { createNotesHost, openFile, openNotesOf } from './notes.js';
 
@@ -122,7 +125,7 @@ function Content({
 }
 
 /** The program in the colours that the person has chosen for the whole desktop. */
-function Program({ folder, tabs }: { readonly folder?: string; readonly tabs?: TerminalWindow }) {
+function Framed({ children }: { readonly children: React.ReactNode }) {
   const { port } = settings;
   const { wishes } = React.useSyncExternalStore(port.subscribe, port.state, port.state);
   return (
@@ -139,12 +142,51 @@ function Program({ folder, tabs }: { readonly folder?: string; readonly tabs?: T
             typography: { color: colorToken('textPrimary') },
           }}
         >
-          <Content folder={folder} tabs={tabs} />
+          {children}
         </Box>
       </Themed>
     </KgxUiProvider>
   );
 }
+
+/** Shows a dialog that another program has asked for. */
+const choose =
+  ({ disk, places }: Computer) =>
+  async (request: ChooserRequest, signal: AbortSignal): Promise<ChosenPaths | null> => {
+    const kinds = request.filters.flatMap(({ rules }) =>
+      rules.flatMap(({ by, value }) => (by === 'type' ? [value] : [])),
+    );
+    const patterns = await patternsOf(process.env, kinds);
+    if (signal.aborted) return null;
+    return new Promise((resolve) => {
+      let chosen: ChosenPaths | null = null;
+      const close = (): void => window.close();
+      const window = openWindow(
+        <Framed>
+          <ChooserContent
+            {...{ request, disk, places, home, patterns }}
+            onDone={(answer) => {
+              chosen = answer;
+              close();
+            }}
+          />
+        </Framed>,
+        { title: request.title || 'Files', appId, width: 760, height: 520 },
+      );
+      signal.addEventListener('abort', close);
+      window.onClose(() => {
+        signal.removeEventListener('abort', close);
+        resolve(chosen);
+      });
+    });
+  };
+function ChooserContent(props: Omit<ChooserProps, 'height'>) {
+  return <Chooser {...props} height={useFrame().height} />;
+}
+if (computer && bus)
+  openChooserPortal({ bus, ask: choose(computer), report }).catch((error: unknown) =>
+    report(`The dialogs for other programs: ${String(error)}`),
+  );
 
 const show = (folder?: string): void => {
   const [shown] = openWindows();
@@ -156,7 +198,9 @@ const show = (folder?: string): void => {
   const tabs = terminal ? new TerminalWindow(terminal) : undefined;
   tabs?.add({ folder: folder ?? home, ...(command ? { command } : {}) });
   const content = (
-    <Program {...(folder === undefined ? {} : { folder })} {...(tabs ? { tabs } : {})} />
+    <Framed>
+      <Content folder={folder} tabs={tabs} />
+    </Framed>
   );
   const window = openWindow(content, {
     title,

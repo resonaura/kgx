@@ -25853,6 +25853,153 @@
       "available": true
     },
     {
+      "name": "FileChooser",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Lets a person choose files or a folder to open, or a place and a name to save under.",
+      "props": [
+        {
+          "name": "purpose",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "open",
+              "folder",
+              "save"
+            ]
+          },
+          "optional": true,
+          "default": "open"
+        },
+        {
+          "name": "multiple",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "More than one may be chosen. A file is always saved under one name.",
+          "default": false
+        },
+        {
+          "name": "defaultLocation",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": ""
+        },
+        {
+          "name": "defaultFilter",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 0
+        },
+        {
+          "name": "action",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "The word on the button."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 460
+        },
+        {
+          "name": "backdrop",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "locations",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "NavigationSidebarSection"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "sidebarWidth",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onDone",
+          "payload": [
+            {
+              "name": "choice",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "null"
+                  },
+                  {
+                    "kind": "ref",
+                    "name": "FileChoice"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": false,
+          "doc": "Null when the person thinks better of it."
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "fileSystem",
+          "reason": "tagOf: a method",
+          "optional": false
+        },
+        {
+          "name": "filters",
+          "reason": "accepts: a function that returns a value",
+          "optional": true
+        },
+        {
+          "name": "windowControls",
+          "reason": "zoomMenu: a function that returns a value",
+          "optional": true
+        }
+      ],
+      "available": false
+    },
+    {
       "name": "FileExporter",
       "package": "@kgx/ui",
       "aliases": [],
@@ -26343,6 +26490,34 @@
                           "kind": "boolean"
                         },
                         "optional": true
+                      },
+                      {
+                        "name": "can",
+                        "type": {
+                          "kind": "list",
+                          "item": {
+                            "kind": "enum",
+                            "values": [
+                              "compress",
+                              "copy",
+                              "createDirectory",
+                              "createFile",
+                              "delete",
+                              "duplicate",
+                              "emptyTrash",
+                              "extract",
+                              "move",
+                              "rename",
+                              "restore",
+                              "setShared",
+                              "setTags",
+                              "trash",
+                              "undo"
+                            ]
+                          }
+                        },
+                        "optional": true,
+                        "doc": "All that can be done with it. Left out where that is whatever the volume can."
                       },
                       {
                         "name": "id",
@@ -83407,6 +83582,34 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "can",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "enum",
+              "values": [
+                "compress",
+                "copy",
+                "createDirectory",
+                "createFile",
+                "delete",
+                "duplicate",
+                "emptyTrash",
+                "extract",
+                "move",
+                "rename",
+                "restore",
+                "setShared",
+                "setTags",
+                "trash",
+                "undo"
+              ]
+            }
+          },
+          "optional": true,
+          "doc": "All that can be done with it. Left out where that is whatever the volume can."
         }
       ]
     },
@@ -83521,6 +83724,1520 @@
         "default",
         "success",
         "warning"
+      ]
+    },
+    "FileChoice": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "directoryId",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false,
+          "doc": "The folder that was shown."
+        },
+        {
+          "name": "entries",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "FileEntry"
+            }
+          },
+          "optional": false,
+          "doc": "What was chosen; the file that is written over when one is saved."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "The name to save under."
+        },
+        {
+          "name": "filter",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Which of the filters was on."
+        }
+      ]
+    },
+    "FileEntry": {
+      "kind": "union",
+      "members": [
+        {
+          "kind": "ref",
+          "name": "DirectoryEntry"
+        },
+        {
+          "kind": "record",
+          "fields": [
+            {
+              "name": "parentId",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "string"
+                  },
+                  {
+                    "kind": "null"
+                  }
+                ]
+              },
+              "optional": false
+            },
+            {
+              "name": "ancestors",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "ref",
+                  "name": "DirectoryEntry"
+                }
+              },
+              "optional": true
+            },
+            {
+              "name": "readOnly",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": true
+            },
+            {
+              "name": "shared",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": true
+            },
+            {
+              "name": "inTrash",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": true
+            },
+            {
+              "name": "can",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "enum",
+                  "values": [
+                    "compress",
+                    "copy",
+                    "createDirectory",
+                    "createFile",
+                    "delete",
+                    "duplicate",
+                    "emptyTrash",
+                    "extract",
+                    "move",
+                    "rename",
+                    "restore",
+                    "setShared",
+                    "setTags",
+                    "trash",
+                    "undo"
+                  ]
+                }
+              },
+              "optional": true,
+              "doc": "All that can be done with it. Left out where that is whatever the volume can."
+            },
+            {
+              "name": "id",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "name",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "kind",
+              "type": {
+                "kind": "string"
+              },
+              "optional": true
+            },
+            {
+              "name": "size",
+              "type": {
+                "kind": "number"
+              },
+              "optional": true
+            },
+            {
+              "name": "modified",
+              "type": {
+                "kind": "number"
+              },
+              "optional": true,
+              "doc": "Milliseconds since the Unix epoch."
+            },
+            {
+              "name": "created",
+              "type": {
+                "kind": "number"
+              },
+              "optional": true
+            },
+            {
+              "name": "opened",
+              "type": {
+                "kind": "number"
+              },
+              "optional": true
+            },
+            {
+              "name": "added",
+              "type": {
+                "kind": "number"
+              },
+              "optional": true
+            },
+            {
+              "name": "tags",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": true
+            },
+            {
+              "name": "tagColors",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "union",
+                  "members": [
+                    {
+                      "kind": "null"
+                    },
+                    {
+                      "kind": "record",
+                      "fields": [
+                        {
+                          "name": "kind",
+                          "type": {
+                            "kind": "literal",
+                            "value": "rgba"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "r",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "g",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "b",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "a",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": false
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "record",
+                      "fields": [
+                        {
+                          "name": "kind",
+                          "type": {
+                            "kind": "literal",
+                            "value": "oklch"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "l",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "c",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "h",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "a",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": false
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "record",
+                      "fields": [
+                        {
+                          "name": "kind",
+                          "type": {
+                            "kind": "literal",
+                            "value": "token"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "name",
+                          "type": {
+                            "kind": "ref",
+                            "name": "SemanticColorToken"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "alpha",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": true
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "record",
+                      "fields": [
+                        {
+                          "name": "kind",
+                          "type": {
+                            "kind": "literal",
+                            "value": "mix"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "base",
+                          "type": {
+                            "kind": "ref",
+                            "name": "ColorValue"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "target",
+                          "type": {
+                            "kind": "ref",
+                            "name": "ColorValue"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "ratio",
+                          "type": {
+                            "kind": "number"
+                          },
+                          "optional": false
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "record",
+                      "fields": [
+                        {
+                          "name": "kind",
+                          "type": {
+                            "kind": "literal",
+                            "value": "transparent"
+                          },
+                          "optional": false
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "record",
+                      "fields": [
+                        {
+                          "name": "kind",
+                          "type": {
+                            "kind": "literal",
+                            "value": "current"
+                          },
+                          "optional": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "optional": true,
+              "doc": "Parallel to tags. A null entry represents an uncolored tag."
+            },
+            {
+              "name": "color",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "record",
+                    "fields": [
+                      {
+                        "name": "kind",
+                        "type": {
+                          "kind": "literal",
+                          "value": "rgba"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "r",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "g",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "b",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "a",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": false
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "record",
+                    "fields": [
+                      {
+                        "name": "kind",
+                        "type": {
+                          "kind": "literal",
+                          "value": "oklch"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "l",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "c",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "h",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "a",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": false
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "record",
+                    "fields": [
+                      {
+                        "name": "kind",
+                        "type": {
+                          "kind": "literal",
+                          "value": "token"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "name",
+                        "type": {
+                          "kind": "ref",
+                          "name": "SemanticColorToken"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "alpha",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": true
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "record",
+                    "fields": [
+                      {
+                        "name": "kind",
+                        "type": {
+                          "kind": "literal",
+                          "value": "mix"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "base",
+                        "type": {
+                          "kind": "ref",
+                          "name": "ColorValue"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "target",
+                        "type": {
+                          "kind": "ref",
+                          "name": "ColorValue"
+                        },
+                        "optional": false
+                      },
+                      {
+                        "name": "ratio",
+                        "type": {
+                          "kind": "number"
+                        },
+                        "optional": false
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "record",
+                    "fields": [
+                      {
+                        "name": "kind",
+                        "type": {
+                          "kind": "literal",
+                          "value": "transparent"
+                        },
+                        "optional": false
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "record",
+                    "fields": [
+                      {
+                        "name": "kind",
+                        "type": {
+                          "kind": "literal",
+                          "value": "current"
+                        },
+                        "optional": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              "optional": true
+            },
+            {
+              "name": "icon",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "literal",
+                    "value": "app-window"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "archive"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "arrow-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "arrow-left"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "arrow-right"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "arrow-up"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "bell"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "bluetooth"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "book-open"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "bot"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "calculator"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "calendar"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chart-column"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "check"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "checklist"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevron-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevron-left"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevron-right"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevron-up"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevrons-up-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "circle"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "clipboard"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "clock"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "close"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "cloud"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "columns"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "command"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "compass"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "compose"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "copy"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "danger"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "download"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "external-link"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "eye"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "eye-off"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "file"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "film"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "filter"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "flame"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "folder"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "folder-plus"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "gallery"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "globe"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "grip-vertical"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "hard-drive"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "highlighter"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "home"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "image"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "info"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "keyboard"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "laptop"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "layers"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "layout-grid"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "link"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "list"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "list-filter"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "loader"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "lock"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "mail"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "menu"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "mic"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "mic-off"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "minus"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "monitor"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "moon"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "more-horizontal"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "music"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "network"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "package"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "paintbrush"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "palette"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "panel-left"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "paperclip"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "pause"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "pencil"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "pin"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "play"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "plus"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "radio"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "refresh"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "search"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "send"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "settings"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "share"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "shield-alert"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "shield-check"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "sliders"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "sparkles"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "star"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "stop"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "success"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "sun"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "table"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "tags"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "terminal"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "thumbs-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "thumbs-up"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "trash"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "trending-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "trending-up"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "unlock"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "upload"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "user"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "users"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "volume-1"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "volume-2"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "volume-x"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "warning"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wifi"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wifi-low"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wifi-medium"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wifi-off"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wrench"
+                  },
+                  {
+                    "kind": "ref",
+                    "name": "IconifyIconData"
+                  }
+                ]
+              },
+              "optional": true
+            },
+            {
+              "name": "badge",
+              "type": {
+                "kind": "union",
+                "members": [
+                  {
+                    "kind": "literal",
+                    "value": "app-window"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "archive"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "arrow-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "arrow-left"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "arrow-right"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "arrow-up"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "bell"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "bluetooth"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "book-open"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "bot"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "calculator"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "calendar"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chart-column"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "check"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "checklist"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevron-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevron-left"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevron-right"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevron-up"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "chevrons-up-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "circle"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "clipboard"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "clock"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "close"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "cloud"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "columns"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "command"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "compass"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "compose"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "copy"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "danger"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "download"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "external-link"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "eye"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "eye-off"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "file"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "film"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "filter"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "flame"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "folder"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "folder-plus"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "gallery"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "globe"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "grip-vertical"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "hard-drive"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "highlighter"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "home"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "image"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "info"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "keyboard"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "laptop"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "layers"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "layout-grid"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "link"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "list"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "list-filter"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "loader"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "lock"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "mail"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "menu"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "mic"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "mic-off"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "minus"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "monitor"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "moon"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "more-horizontal"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "music"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "network"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "package"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "paintbrush"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "palette"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "panel-left"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "paperclip"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "pause"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "pencil"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "pin"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "play"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "plus"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "radio"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "refresh"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "search"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "send"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "settings"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "share"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "shield-alert"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "shield-check"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "sliders"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "sparkles"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "star"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "stop"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "success"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "sun"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "table"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "tags"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "terminal"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "thumbs-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "thumbs-up"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "trash"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "trending-down"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "trending-up"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "unlock"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "upload"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "user"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "users"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "volume-1"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "volume-2"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "volume-x"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "warning"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wifi"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wifi-low"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wifi-medium"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wifi-off"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "wrench"
+                  },
+                  {
+                    "kind": "ref",
+                    "name": "IconifyIconData"
+                  }
+                ]
+              },
+              "optional": true
+            },
+            {
+              "name": "info",
+              "type": {
+                "kind": "map",
+                "value": {
+                  "kind": "string"
+                }
+              },
+              "optional": true
+            },
+            {
+              "name": "type",
+              "type": {
+                "kind": "literal",
+                "value": "file"
+              },
+              "optional": false
+            }
+          ]
+        }
       ]
     },
     "FileItem": {

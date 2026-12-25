@@ -31,18 +31,20 @@ import {
   userPlaces,
 } from './apps/folders.js';
 import { openAssociations } from './apps/mime.js';
-import { ownerOf, createApps } from './apps/port.js';
+import { ownerOf, createApps, programEnv } from './apps/port.js';
 import { openPrograms } from './apps/programs.js';
 import { IconThemes } from './apps/theme.js';
 import { plainOf } from './host/settings.js';
 import { appIdOf } from './programs/names.js';
-import { activate } from './services/activation.js';
+import { activate, tellEnvironment } from './services/activation.js';
 import { openAlarms } from './services/alarms.js';
 import { openBluetooth } from './services/bluetooth.js';
 import { Service, systemBus } from './services/bus.js';
 import { openLink as openPage } from './services/links.js';
+import { lookOf } from './services/look.js';
 import { openWifi } from './services/network.js';
 import { openNotices } from './services/notices.js';
+import { openLookPortal } from './services/portal.js';
 import { openBattery } from './services/power.js';
 import { sharePrograms } from './services/programs.js';
 import { openSearch } from './services/search.js';
@@ -59,6 +61,8 @@ export interface SystemOptions {
   /** Where the bundles of the system are. */
   readonly bundles?: string;
   readonly leave: () => void;
+  /** Inside of another desktop, whose services stay with it. */
+  readonly nested?: boolean;
   /** Puts a text into the clipboard. */
   readonly copy: (text: string) => void;
   readonly report: (message: string) => void;
@@ -282,6 +286,26 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       void attempt('Settings', () => shareSettings(session, port)).then(
         (stop) => stop && stops.push(stop),
       );
+      void attempt('The look for other programs', () =>
+        openLookPortal({
+          bus: session,
+          state: () => lookOf(port.state().wishes),
+          subscribe: port.subscribe,
+        }),
+      ).then((stop) => stop && stops.push(stop));
+      if (options.nested === true) return;
+      // The socket may open after the shell is drawn.
+      const tell = (): void => {
+        const { socket, display } = compositor.state();
+        if (socket === undefined) return;
+        leaveSocket();
+        void attempt('The environment of services', () =>
+          tellEnvironment(session, programEnv({}, socket, display)),
+        );
+      };
+      const leaveSocket = compositor.subscribe(tell);
+      stops.push(leaveSocket);
+      tell();
     },
     stop: () => {
       for (const stop of stops.toReversed()) stop();
