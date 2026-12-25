@@ -126,8 +126,9 @@ pub struct TaffyLayoutEngine {
     /// stretched. Taffy holds the stretched style, which a request whose fingerprint matches
     /// leaves in place, so a window root that keeps its size is not written to twice a frame.
     stretched: FxHashMap<LayoutId, Size<bool>>,
-    /// Kept nodes that lost a child outside their own request, when [`Self::compute_layout`]
-    /// laid that child out as a root, so their children fingerprint no longer holds.
+    /// Kept nodes that lost a child outside their own request, to another parent or when
+    /// [`Self::compute_layout`] laid that child out as a root, so their children fingerprint no
+    /// longer holds.
     uprooted: FxHashSet<LayoutId>,
     /// Nodes under a [`Self::hold`] of this frame, which are kept though no request took them.
     held: FxHashSet<LayoutId>,
@@ -228,7 +229,8 @@ impl TaffyLayoutEngine {
 
     /// Keeps a node and all under it as the last frame left them, though nothing asks for them.
     /// The node can be given to a parent as if it had been asked for. Returns how the nodes
-    /// under it are laid out so far, see [`Self::layout_digest`], or nothing when they are gone.
+    /// under it are laid out so far, see [`Self::layout_digest`], or nothing when they are gone
+    /// or one of them lost a child to another parent.
     pub(crate) fn hold(&mut self, layout: HeldLayout) -> Option<u64> {
         // A node that was not in the last frame is gone.
         if !self.retain_active()
@@ -238,11 +240,15 @@ impl TaffyLayoutEngine {
             return None;
         }
         let mut held = std::mem::take(&mut self.held);
+        let uprooted = std::mem::take(&mut self.uprooted);
+        let mut whole = true;
         let digest = self.walk_layouts(layout.id, |id| {
             held.insert(id);
+            whole &= uprooted.is_empty() || !uprooted.contains(&id);
         });
         self.held = held;
-        Some(digest)
+        self.uprooted = uprooted;
+        whole.then_some(digest)
     }
 
     /// A hash of how everything under a node is laid out in it, and of the size of the node, but
@@ -393,10 +399,9 @@ impl TaffyLayoutEngine {
             }
         };
 
-        // A node's children change only through its own request, a child only leaves a parent
-        // whose next request no longer lists it, and a parent a root was taken from is
-        // compared in full, so a fingerprint that matches the last request's matches the
-        // children Taffy holds.
+        // A node's children change only through its own request, and a parent that a child was
+        // taken from is compared in full, so a fingerprint that matches the last request's
+        // matches the children Taffy holds.
         // Almost always empty, and checked for every node a frame asks for, so the hash is
         // skipped while nothing is in it.
         let uprooted = !self.uprooted.is_empty() && self.uprooted.remove(&id);
@@ -427,6 +432,11 @@ impl TaffyLayoutEngine {
                         taffy.set_style(child.0, style).expect(EXPECT_MESSAGE);
                         writes += 1;
                     }
+                }
+            }
+            for child in children {
+                if let Some(parent) = taffy.parent(child.0).filter(|parent| *parent != id.0) {
+                    self.uprooted.insert(LayoutId(parent));
                 }
             }
             taffy
@@ -1704,6 +1714,48 @@ mod tests {
                 engine.compute_layout(child, space, window, cx);
                 let kept_parent = request(&mut engine, 2, &[child]);
                 engine.compute_layout(kept_parent, space, window, cx);
+                assert_eq!(
+                    engine.taffy.children(parent.0).expect(EXPECT_MESSAGE),
+                    [child.0],
+                    "the parent lists its child again"
+                );
+            })
+            .expect("the window is open");
+    }
+
+    #[crate::test]
+    fn a_parent_gets_back_a_child_that_another_parent_took(cx: &mut crate::TestAppContext) {
+        use crate::{px, size};
+
+        let window = cx.open_window(size(px(100.), px(100.)), |_, _| Shown::default());
+        window
+            .update(cx, |_, window, cx| {
+                let mut engine = TaffyLayoutEngine::new();
+                engine.retain = true;
+                let space = size(px(100.), px(100.)).into();
+                let mut request = |engine: &mut TaffyLayoutEngine, key, children: &[LayoutId]| {
+                    engine.request_layout(Some(key), Style::default(), px(16.), 1., children)
+                };
+
+                let child = request(&mut engine, 1, &[]);
+                let parent = request(&mut engine, 2, &[child]);
+                engine.compute_layout(parent, space, window, cx);
+                let layout = engine.held_layout(parent);
+                engine.clear();
+
+                // The parent is held, and then built again elsewhere with the child it had.
+                assert!(engine.hold(layout).is_some());
+                let taken = request(&mut engine, 1, &[]);
+                assert_eq!(taken, child, "the child is kept");
+                let other = request(&mut engine, 3, &[child]);
+                engine.compute_layout(other, space, window, cx);
+                let layout = engine.held_layout(parent);
+                engine.clear();
+
+                assert!(engine.hold(layout).is_none(), "it is not whole");
+                let kept_child = request(&mut engine, 1, &[]);
+                let kept_parent = request(&mut engine, 2, &[kept_child]);
+                assert_eq!(kept_parent, parent, "the parent is kept");
                 assert_eq!(
                     engine.taffy.children(parent.0).expect(EXPECT_MESSAGE),
                     [child.0],

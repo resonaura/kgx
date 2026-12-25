@@ -9,6 +9,7 @@ use kgx::{
 use rustc_hash::FxHashSet;
 use std::sync::Arc;
 
+use super::nested::PaintCopy;
 use super::subtree::{
     can_translate_geometry, SharedSubtreeCache, SubtreeCacheKey, SubtreeFallbackSpec,
     SubtreeRecord,
@@ -182,6 +183,8 @@ impl CachedSubtreeElement {
         };
         let content_mask = window.content_mask();
         let (raw_origin, raw_device_size) = window.raw_layout_geometry(layout_id);
+        let spacers = self.cache.borrow().spacers.clone();
+        let spacers_before = (spacers.prepainted.get(), spacers.in_view.get());
         let prepaint_start = window.prepaint_checkpoint();
         let (_, prepaint_entities) =
             cx.detect_accessed_entities(|cx| inner.prepaint(window, cx));
@@ -192,7 +195,8 @@ impl CachedSubtreeElement {
         accessed.remove(&self.kazumigx_view_id);
 
         let has_deferred = prepaint_start.has_deferred_draws(&prepaint_end);
-        let replayable = !blocked && !has_deferred;
+        // One in view stands where something should be seen: the next frame builds that.
+        let replayable = !blocked && !has_deferred && spacers.in_view.get() == spacers_before.1;
         let range = prepaint_start..prepaint_end;
         let prepaint_translatable = if replayable && !window.has_active_element_transform() {
             window.prepaint_range_translatable_axes(&range, content_mask.bounds)
@@ -230,6 +234,7 @@ impl CachedSubtreeElement {
                 element_count,
                 replayable,
                 settled,
+                spacers: spacers.prepainted.get() != spacers_before.0,
                 prepaint_translatable,
                 translatable_x: false,
                 translatable_y: false,
@@ -300,6 +305,8 @@ pub(crate) enum SubtreePrepaintState {
     Replayed {
         delta: Point<Pixels>,
         old_mask: ContentMask<Pixels>,
+        /// The layers in it whose records are kept.
+        nested: Vec<u64>,
         /// In a scroll container: the view, the element, and how far its layout moved.
         scrolled: Option<(WeakEntity<KazumiGXView>, u64, Point<Pixels>, ViewportPlace)>,
     },
@@ -385,6 +392,10 @@ impl Element for CachedSubtreeElement {
                     ),
                     Held::Gone | Held::Outdated => {
                         let built = weak_view.update(cx, |view, cx| {
+                            if fallback.in_viewport.is_some() {
+                                // As in `prepaint`: the scroll container will not hear of its place.
+                                view.viewport_forget(fallback.element_id);
+                            }
                             view.build_fallback_subtree(&fallback, None, window, cx)
                         });
                         let (inner, style, blocked, count) = built.unwrap_or_else(|_| {
@@ -460,6 +471,10 @@ impl Element for CachedSubtreeElement {
                             scale_factor,
                             window,
                         )?;
+                        let exact = delta.is_zero() && record.content_mask == content_mask;
+                        if record.spacers && !exact {
+                            return None;
+                        }
                         // What moved, but not because it was scrolled there.
                         let moved = delta - (self.scroll_offset - record.recorded_scroll_offset);
                         // A scroll container inside knows where it was laid out.
@@ -486,6 +501,7 @@ impl Element for CachedSubtreeElement {
                     old_mask,
                 )) = replay_check
                 {
+                    let old_range = prepaint_range.clone();
                     let new_range = window.replay_prepaint_translated(
                         prepaint_range,
                         delta,
@@ -499,6 +515,14 @@ impl Element for CachedSubtreeElement {
                         (false, false)
                     };
                     let mut cache = self.cache.borrow_mut();
+                    // Only a layer that holds a scroll container is replayed and then built in parts.
+                    let exact = delta.is_zero() && old_mask == content_mask;
+                    let frame = cache.records.get(&self.cache_id).map(|r| r.recorded_frame);
+                    let nested = match frame {
+                        Some(frame) if exact && self.key.scroll_hash != 0 => cache
+                            .follow_prepaint(self.cache_id, frame, &old_range, &new_range, window),
+                        _ => Vec::new(),
+                    };
                     if let Some(record) = cache.records.get_mut(&self.cache_id) {
                         record.prepaint_range = new_range;
                         record.recorded_frame = window.drawn_frames();
@@ -508,6 +532,9 @@ impl Element for CachedSubtreeElement {
                         record.recorded_scroll_offset = self.scroll_offset;
                         record.content_mask = content_mask;
                         record.prepaint_translatable = prepaint_ok;
+                        let spacers = u64::from(record.spacers);
+                        let counted = &cache.spacers.prepainted;
+                        counted.set(counted.get() + spacers);
                     }
                     cache.replayed_subtrees_this_frame =
                         cache.replayed_subtrees_this_frame.saturating_add(1);
@@ -521,6 +548,7 @@ impl Element for CachedSubtreeElement {
                     return SubtreePrepaintState::Replayed {
                         delta,
                         old_mask,
+                        nested,
                         scrolled,
                     };
                 }
@@ -588,6 +616,7 @@ impl Element for CachedSubtreeElement {
                         element_count: count,
                         replayable: false,
                         settled: false,
+                        spacers: false,
                         prepaint_translatable: (false, false),
                         translatable_x: false,
                         translatable_y: false,
@@ -633,6 +662,7 @@ impl Element for CachedSubtreeElement {
             SubtreePrepaintState::Replayed {
                 delta,
                 old_mask,
+                nested,
                 scrolled,
             } => {
                 let (delta, old_mask) = (*delta, *old_mask);
@@ -650,14 +680,24 @@ impl Element for CachedSubtreeElement {
                 });
                 if let Some((paint_r, bounds_r, (t_start, t_end), prev_op)) = ranges {
                     let (dx, dy) = (f32::from(delta.x), f32::from(delta.y));
+                    let old = (paint_r.clone(), bounds_r.clone(), (t_start, t_end));
                     let new_paint = window.replay_paint_translated(paint_r, delta, old_mask);
                     let new_bounds =
                         replay_bounds_range_translated(window, bounds_r, f64::from(dx), f64::from(dy));
                     let new_text = replay_text_paint_range_translated(window, &t_start, &t_end, dx, dy);
-                    if (prev_op - opacity).abs() > 1e-5 {
+                    let faded = (prev_op - opacity).abs() > 1e-5;
+                    if faded {
                         window.mark_faded_view(self.kazumigx_view_id);
                     }
                     let moved = !delta.is_zero() || old_mask != current_mask;
+                    if !faded && !nested.is_empty() {
+                        let copy = PaintCopy {
+                            paint: (old.0, new_paint.clone()),
+                            bounds: (old.1, new_bounds.clone()),
+                            text: (old.2, new_text),
+                        };
+                        self.cache.borrow_mut().follow_paint(nested, &copy, window);
+                    }
                     self.cache.borrow_mut().finish_replayed_paint(
                         self.cache_id,
                         new_paint,
@@ -665,6 +705,7 @@ impl Element for CachedSubtreeElement {
                         new_text,
                         bounds,
                         moved,
+                        faded,
                         current_mask,
                         window,
                     );

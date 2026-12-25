@@ -323,8 +323,7 @@ export const hostConfig = {
 
   // React only calls this from the deletion path, never to move a node, so the
   // child is gone for good and has to be freed here. Detaching alone leaked
-  // every removed text node: `detachDeletedInstance` runs for host components
-  // only, so nothing else would ever destroy a `HostText`.
+  // every removed text node.
   removeChild(parent: Instance, child: Instance | TextInstance): void {
     const container = containerFor(parent)
     const destroyed = container.renderer.destroyElement(child.id)
@@ -545,13 +544,10 @@ export const hostConfig = {
     return null
   },
 
-  detachDeletedInstance(instance: Instance): void {
-    const container = containerFor(instance)
-    const destroyed = container.renderer.destroyElement(instance.id)
-    for (const id of destroyed) {
-      unregisterEventHandlers(container.eventHandlers, id)
-    }
-  },
+  // Removing the topmost deleted child has destroyed everything below it, and the engine named
+  // each id for its handlers. This runs after the flush, so another destroy would only wait here
+  // and reach the engine as a batch of the next event, which changed nothing.
+  detachDeletedInstance(_instance: Instance): void {},
 
   getPublicInstance(instance: Instance): PublicInstance {
     attachHostMethods(instance, containerFor(instance))

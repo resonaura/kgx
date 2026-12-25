@@ -4319,6 +4319,7 @@ pub(crate) struct PaintReports {
     /// Scroll offset last seen for `onScrollChange`. Recorded on the first paint
     /// without an event, so only movement is reported.
     scrolls: HashMap<u64, (f32, f32)>,
+    contents: HashMap<u64, (f32, f32)>,
 }
 
 pub(crate) type SharedPaintReports = Rc<RefCell<PaintReports>>;
@@ -4644,6 +4645,8 @@ impl KazumiGXView {
         window_title: String,
         selection: SharedSelection,
     ) -> Self {
+        let viewport = crate::viewport::ViewportCache::default();
+        let spacers = viewport.spacers.clone();
         Self {
             tree,
             event_callback,
@@ -4658,7 +4661,7 @@ impl KazumiGXView {
             focus_id_to_element: Default::default(),
             focus_revision: None,
             host_styles: Default::default(),
-            viewport: Default::default(),
+            viewport,
             pending_focus_element: None,
             focus_subscriptions: HashMap::new(),
             custom_registry: CustomElementRegistry::with_defaults(),
@@ -4680,7 +4683,9 @@ impl KazumiGXView {
             highlights: HashMap::new(),
             paint_reports: SharedPaintReports::default(),
             click_press: SharedClickPress::default(),
-            subtree_cache: Default::default(),
+            subtree_cache: std::rc::Rc::new(RefCell::new(crate::cache::subtree::SubtreeCache::new(
+                spacers,
+            ))),
             scroll_activity_ms: Default::default(),
         }
     }
@@ -4964,6 +4969,7 @@ impl KazumiGXView {
             active_motion_ids: &active_motion_ids,
             has_built_active_motion: false,
             built_elements: 0,
+            replayed_elements: 0,
             subtree_cache: &self.subtree_cache,
             kazumigx_view_id: cx.entity_id(),
             weak_view: cx.weak_entity(),
@@ -5152,6 +5158,8 @@ pub(crate) struct BuildCtx<'a> {
     pub has_built_active_motion: bool,
     /// Number of retained elements visited by `build_element` during this frame.
     pub built_elements: usize,
+    /// Elements in the layers that were replayed instead of built.
+    pub replayed_elements: u64,
     subtree_cache: &'a crate::cache::subtree::SharedSubtreeCache,
     kazumigx_view_id: kgx::EntityId,
     weak_view: kgx::WeakEntity<KazumiGXView>,
@@ -5987,6 +5995,13 @@ impl kgx::Render for KazumiGXView {
                         .is_some_and(|element| element.events().contains("scrollChange"))
                 });
             }
+            if !reports.contents.is_empty() {
+                reports.contents.retain(|id, _| {
+                    tree.elements
+                        .get(id)
+                        .is_some_and(|element| element.events().contains("contentSize"))
+                });
+            }
         }
         // Build the element tree. custom_registry, focus_handles, and scroll_handles
         // are different fields of self, so Rust allows borrowing all simultaneously.
@@ -6047,7 +6062,9 @@ impl kgx::Render for KazumiGXView {
                         && !reports.sizes.contains_key(&id);
                     let needs_scroll = element.events().contains("scrollChange")
                         && !reports.scrolls.contains_key(&id);
-                    if needs_layout || needs_scroll {
+                    let needs_content = element.events().contains("contentSize")
+                        && !reports.contents.contains_key(&id);
+                    if needs_layout || needs_scroll || needs_content {
                         extra_pins.push(id);
                     }
                 }
@@ -6185,7 +6202,7 @@ impl kgx::Render for KazumiGXView {
 
                 let empty_scroll_hashes = rustc_hash::FxHashMap::default();
                 let empty_settling_ancestors = rustc_hash::FxHashSet::default();
-                let bg_built = if let Some((outer_style, raw_device_size, _)) = bg_replay {
+                let bg_built = if let Some((outer_style, raw_device_size, _, _)) = bg_replay {
                     crate::cache::subtree::CachedSubtreeElement::replaying(
                         crate::cache::subtree::BACKGROUND_LAYER_CACHE_ID,
                         bg_key,
@@ -6238,6 +6255,7 @@ impl kgx::Render for KazumiGXView {
                         active_motion_ids: &active_motion_ids,
                         has_built_active_motion: false,
                         built_elements: 0,
+                        replayed_elements: 0,
                         subtree_cache: &self.subtree_cache,
                         kazumigx_view_id,
                         weak_view: weak_view.clone(),
@@ -6272,7 +6290,7 @@ impl kgx::Render for KazumiGXView {
                             base_style,
                             ctx.has_blocked_cache_feature || !culling_allowed,
                             ctx.viewport.unplaced == prev_unplaced,
-                            ctx.built_elements as u64,
+                            ctx.built_elements as u64 + ctx.replayed_elements,
                         )
                         .into_any_element()
                     } else {
@@ -6317,6 +6335,7 @@ impl kgx::Render for KazumiGXView {
                         active_motion_ids: &active_motion_ids,
                         has_built_active_motion: false,
                         built_elements: 0,
+                        replayed_elements: 0,
                         subtree_cache: &self.subtree_cache,
                         kazumigx_view_id,
                         weak_view: weak_view.clone(),
@@ -6762,6 +6781,7 @@ impl KazumiGXView {
             active_motion_ids: &active_motion_ids,
             has_built_active_motion: false,
             built_elements: 0,
+            replayed_elements: 0,
             subtree_cache: &self.subtree_cache,
             kazumigx_view_id,
             weak_view,
@@ -6788,6 +6808,7 @@ impl KazumiGXView {
         );
         let blocked = ctx.has_blocked_cache_feature;
         let count = ctx.built_elements as u64;
+        let replayed = ctx.replayed_elements;
         let need_anim = ctx.has_built_active_motion || ctx.has_animated_shader || mv_active;
         drop(ctx);
         emit_highlight_events(&callback, &highlight_events);
@@ -6796,7 +6817,7 @@ impl KazumiGXView {
         if need_anim {
             window.request_animation_frame();
         }
-        (element, base_style, blocked, count)
+        (element, base_style, blocked, count + replayed)
     }
 }
 
@@ -6877,8 +6898,9 @@ pub(crate) fn build_element(
                 ctx.layout_clean,
                 window,
             );
-            if let Some((outer_style, raw_device_size, settled)) = replay {
+            if let Some((outer_style, raw_device_size, settled, count)) = replay {
                 ctx.viewport.unplaced += u64::from(!settled);
+                ctx.replayed_elements += count;
                 return crate::cache::subtree::CachedSubtreeElement::replaying(
                     id,
                     sub_key,
@@ -6912,11 +6934,13 @@ pub(crate) fn build_element(
 
         let prev_blocked = ctx.has_blocked_cache_feature;
         let prev_built = ctx.built_elements;
+        let prev_replayed = ctx.replayed_elements;
         let prev_unplaced = ctx.viewport.unplaced;
         ctx.has_blocked_cache_feature = false;
         let inner = build_element_uncached(id, ctx, window, cx);
         let sub_blocked = ctx.has_blocked_cache_feature;
-        let sub_count = ctx.built_elements.saturating_sub(prev_built) as u64;
+        let sub_count = (ctx.built_elements - prev_built) as u64
+            + (ctx.replayed_elements - prev_replayed);
         ctx.has_blocked_cache_feature = prev_blocked || sub_blocked;
 
         let base_style = outer_layout_style_for(
@@ -6980,7 +7004,6 @@ fn build_element_uncached(
         .is_some_and(|sh| sh.animated)
         || element.element_type == "virtual-list"
         || element.element_type == "mirror"
-        || element.events().contains("scrollChange")
         || (element.element_type == "markdown" && element.events().contains("linkClick"))
     {
         ctx.has_blocked_cache_feature = true;
@@ -7092,6 +7115,7 @@ fn build_element_uncached(
             let inherited = ctx.inherited.clone();
             let render_ctx = CustomRenderContext {
                 id,
+                now: ctx.now,
                 events: element.events(),
                 event_callback: ctx.event_callback,
                 click_press: ctx.click_press.clone(),
@@ -8827,6 +8851,14 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
     if let Some(ratio) = style.aspect_ratio {
         if ratio > 0.0 && ratio.is_finite() {
             el = el.aspect_ratio(ratio as f32);
+            // The layout turns a least height into a least width through the ratio, even past a
+            // width that was asked for. A browser does so only for a size that is `auto`.
+            if style.min_height.is_some() && style.width.is_some() && style.min_width.is_none() {
+                el = el.min_w(kgx::px(0.0));
+            }
+            if style.min_width.is_some() && style.height.is_some() && style.min_height.is_none() {
+                el = el.min_h(kgx::px(0.0));
+            }
         }
     }
     if let Some(background) = style.resolved_background() {
@@ -9043,6 +9075,8 @@ pub(crate) fn mouse_button_to_u32(button: kgx::MouseButton) -> u32 {
 /// whatever moved it. The wheel is only one cause; a scrollbar drag or
 /// `scrollTo` moves it too, and kgx raises no event for those.
 ///
+/// `onContentSize`: the size of what scrolls in it, as `onLayout` does its own.
+///
 /// Events are queued after the paint that saw the change, never from inside it.
 /// The browser build calls the listener synchronously, and a handler that sets
 /// state would re-enter the frame that is being painted.
@@ -9052,11 +9086,13 @@ fn paint_reporter(
     ctx: &BuildCtx,
 ) -> Option<crate::automation::PaintReporter> {
     let layout = events.contains("layout");
-    let scroll = events
-        .contains("scrollChange")
-        .then(|| ctx.scroll_handles.get(&id).cloned())
-        .flatten();
-    if !layout && scroll.is_none() {
+    let handle = |event| {
+        let handle = ctx.scroll_handles.get(&id).filter(|_| events.contains(event));
+        handle.cloned()
+    };
+    let scroll = handle("scrollChange");
+    let content = handle("contentSize");
+    if !layout && scroll.is_none() && content.is_none() {
         return None;
     }
     let callback = ctx.event_callback.clone()?;
@@ -9067,6 +9103,9 @@ fn paint_reporter(
         }
         if let Some(handle) = &scroll {
             report_scroll(id, handle.offset(), &reports, &callback, cx);
+        }
+        if let Some(handle) = &content {
+            report_content(id, handle, &reports, &callback, cx);
         }
     }))
 }
@@ -9098,6 +9137,31 @@ fn report_layout(
         emit_event_full(&callback, id, "layout", |payload| {
             payload.x = Some(f64::from(f32::from(bounds.origin.x)));
             payload.y = Some(f64::from(f32::from(bounds.origin.y)));
+            payload.width = Some(f64::from(size.0));
+            payload.height = Some(f64::from(size.1));
+        });
+    });
+}
+
+fn report_content(
+    id: u64,
+    handle: &kgx::ScrollHandle,
+    reports: &SharedPaintReports,
+    callback: &EventCallback,
+    cx: &mut kgx::App,
+) {
+    let (view, hidden) = (handle.bounds().size, handle.max_offset());
+    let size = (f32::from(view.width + hidden.x), f32::from(view.height + hidden.y));
+    let last = reports.borrow_mut().contents.insert(id, size);
+    if last.is_some_and(|last| {
+        (last.0 - size.0).abs() < PAINT_REPORT_EPSILON
+            && (last.1 - size.1).abs() < PAINT_REPORT_EPSILON
+    }) {
+        return;
+    }
+    let callback = Some(callback.clone());
+    cx.defer(move |_| {
+        emit_event_full(&callback, id, "contentSize", |payload| {
             payload.width = Some(f64::from(size.0));
             payload.height = Some(f64::from(size.1));
         });

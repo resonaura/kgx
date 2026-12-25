@@ -357,3 +357,35 @@ describeNative("mutation lifecycle", () => {
     }
   })
 })
+
+describeNative("removed elements", () => {
+  it("are gone with one batch, and leave nothing for the next event", async () => {
+    const pressed = vi.fn()
+    const root = createTestRoot({ width: 200, height: 200 })
+    const tree = (rows: number) => (
+      <div>
+        {Array.from({ length: rows }, (_, row) => (
+          <div key={row} testId={`row-${row}`} onClick={pressed} style={{ height: 20 }}>
+            <div onClick={pressed}>
+              <text>{`Row ${row}`}</text>
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+    root.render(tree(4))
+    root.renderer.flush()
+    root.renderer.resetPerfMetrics()
+    root.render(tree(1))
+    expect(root.renderer.getPerfMetrics().applyBatchCount).toBe(1)
+    expect(root.renderer.findByTestId("row-1")).toBeUndefined()
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    root.renderer.resetPerfMetrics()
+    root.renderer.nativeSimulateMouseMove(100, 10)
+    root.renderer.dispatchNativeEvents()
+    root.render(tree(1))
+    expect(root.renderer.getPerfMetrics().applyBatchCount).toBe(0)
+    root.unmount()
+  })
+})

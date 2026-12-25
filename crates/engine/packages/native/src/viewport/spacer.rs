@@ -1,7 +1,7 @@
 //! Lightweight geometry-preserving KGX element and style helpers for native
 //! offscreen viewport virtualization.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -206,6 +206,7 @@ impl ViewportCache {
                 focus_handles: handles,
                 scroll_root_id: cached.scroll_root_id,
                 invalidated: self.invalidated_roots.clone(),
+                counts: self.spacers.clone(),
                 left_out: self.left_out(clip, child.parent, &[child.id], None, cached.content_origin),
             }
             .into_any_element(),
@@ -241,10 +242,20 @@ impl ViewportCache {
             focus_handles: handles,
             scroll_root_id,
             invalidated: self.invalidated_roots.clone(),
+            counts: self.spacers.clone(),
             left_out: self.left_out(clip, Some(parent_id), child_ids, Some(main.0), start),
         }
         .into_any_element()
     }
+}
+
+/// Counts spacers, so that a layer can tell which of them are in it.
+#[derive(Default)]
+pub(crate) struct SpacerCounts {
+    /// Those that were prepainted, by themselves or in a replayed layer.
+    pub prepainted: Cell<u64>,
+    /// Those that stand where something should be seen.
+    pub in_view: Cell<u64>,
 }
 
 pub(crate) struct ViewportSpacerElement {
@@ -253,6 +264,7 @@ pub(crate) struct ViewportSpacerElement {
     pub focus_handles: Vec<FocusHandle>,
     pub scroll_root_id: u64,
     pub invalidated: Rc<RefCell<FxHashSet<u64>>>,
+    pub counts: Rc<SpacerCounts>,
     pub left_out: LeftOut,
 }
 
@@ -296,9 +308,10 @@ impl Element for ViewportSpacerElement {
         window: &mut Window,
         _cx: &mut App,
     ) -> Self::PrepaintState {
+        self.counts.prepainted.set(self.counts.prepainted.get() + 1);
         // Self-healing guard: if an upstream layout change moved this culled
         // placeholder into the viewport on this frame, invalidate the scroll
-        // root's cached geometry and refresh immediately.
+        // root's cached geometry and draw one more frame.
         // An empty content mask means an ancestor clip already hides this
         // entire region; never dilate an empty rect into a non-empty trigger.
         let mask = window.content_mask().bounds;
@@ -308,7 +321,9 @@ impl Element for ViewportSpacerElement {
         let trigger_zone = mask.dilate(px(SELF_HEAL_MARGIN_PX));
         if !bounds.intersect(&trigger_zone).is_empty() {
             self.invalidated.borrow_mut().insert(self.scroll_root_id);
-            window.refresh();
+            self.counts.in_view.set(self.counts.in_view.get() + 1);
+            // A refresh asked for during a frame is lost.
+            window.mark_faded_view(window.current_view());
         }
     }
 

@@ -528,6 +528,18 @@ pub(crate) struct LineLayoutIndex {
     wrapped_lines_by_hash_index: usize,
 }
 
+impl LineLayoutIndex {
+    pub(crate) fn in_copy(&self, old: &Range<Self>, new: &Range<Self>) -> Option<Self> {
+        let part = |of: fn(&Self) -> usize| crate::window::index_in_copy(self, old, new, of);
+        Some(Self {
+            lines_index: part(|at| at.lines_index)?,
+            wrapped_lines_index: part(|at| at.wrapped_lines_index)?,
+            lines_by_hash_index: part(|at| at.lines_by_hash_index)?,
+            wrapped_lines_by_hash_index: part(|at| at.wrapped_lines_by_hash_index)?,
+        })
+    }
+}
+
 impl LineLayoutCache {
     pub fn new(platform_text_system: Arc<dyn PlatformTextSystem>) -> Self {
         Self {

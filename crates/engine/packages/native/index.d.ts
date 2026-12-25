@@ -836,7 +836,8 @@ export interface EventPayload {
   endIndex?: number
   /**
    * Border-box size of the element, in pixels. With `x` and `y`, its position
-   * in window coordinates. Populated for: layout.
+   * in window coordinates. Populated for: layout. For contentSize, the size of what scrolls
+   * in the element.
    */
   width?: number
   height?: number

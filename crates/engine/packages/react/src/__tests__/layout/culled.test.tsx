@@ -162,4 +162,25 @@ describeNative("an element that is too far from the view to be drawn", () => {
     settle(page)
     expect(place("item-29")).toMatchObject({ x: 29 * SIZE - 500, y: 200 })
   })
+
+  it("is drawn when what is above it makes room", () => {
+    root = createTestRoot({ width: WIDTH, height: HEIGHT })
+    root.renderer.setIncrementalRendering(true)
+    const page = (above: number) => (mark: number) => (
+      <div testId="list" style={{ width: WIDTH, height: HEIGHT, overflowY: "scroll" }}>
+        <div style={{ height: above, backgroundColor: mark % 2 ? "#444" : "#666" }} />
+        <div style={{ display: "grid", gridTemplateColumns: 2 }}>
+          {Array.from({ length: 40 }, (_, at) => (
+            <div key={at} testId={`cell-${at}`} style={{ height: 100 }} />
+          ))}
+        </div>
+      </div>
+    )
+    settle(page(2000))
+    expect(painted("cell-0")).toBeNull()
+    root.render(page(40)(0))
+    root.renderer.flush()
+    root.renderer.flush()
+    expect(painted("cell-0")?.y).toBe(40)
+  })
 })
