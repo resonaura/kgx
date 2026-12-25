@@ -1579,6 +1579,22 @@ importers:
       '@kgx/app':
         specifier: workspace:*
         version: link:../../hosts/app
+      '@kgx/runtime':
+        specifier: workspace:*
+        version: link:../../hosts/runtime
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/yuzu/registry:
+    dependencies:
+      '@kgx/yuzu-host':
+        specifier: workspace:*
+        version: link:../host
     devDependencies:
       '@types/node':
         specifier: ^26.6.5

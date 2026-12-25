@@ -16,6 +16,11 @@
       "development": "./src/memory.ts",
       "default": "./dist/memory.js"
     },
+    "./node": {
+      "types": "./src/node.ts",
+      "development": "./src/node.ts",
+      "default": "./dist/node.js"
+    },
     "./web": {
       "types": "./src/web.ts",
       "development": "./src/web.ts",
@@ -36,7 +41,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kgx/app": "workspace:*"
+    "@kgx/app": "workspace:*",
+    "@kgx/runtime": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
@@ -53,6 +59,10 @@
       "./memory": {
         "types": "./dist/memory.d.ts",
         "default": "./dist/memory.js"
+      },
+      "./node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
       },
       "./web": {
         "types": "./dist/web.d.ts",

@@ -11,6 +11,11 @@
       "development": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./frame": {
+      "types": "./src/codec/frame.ts",
+      "development": "./src/codec/frame.ts",
+      "default": "./dist/codec/frame.js"
+    },
     "./node": {
       "types": "./src/node/bundle.ts",
       "development": "./src/node/bundle.ts",
@@ -57,6 +62,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./frame": {
+        "types": "./dist/codec/frame.d.ts",
+        "default": "./dist/codec/frame.js"
       },
       "./node": {
         "types": "./dist/node/bundle.d.ts",
