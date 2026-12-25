@@ -395,8 +395,28 @@ impl Scene {
             return false;
         };
         self.push_span(id, span.bounds);
+        self.replay_operations(&prev_scene.paint_operations[span.operations.clone()], fade);
+        self.pop_span();
+        true
+    }
+
+    /// Paints the span `id` once more, without a name: what this scene has painted in it, or what
+    /// `prev_scene` has when this one is not there yet. Returns whether one of them held it.
+    pub fn repeat_span(&mut self, id: SpanId, prev_scene: &Scene) -> bool {
+        let held = |scene: &Scene| {
+            let span = scene.spans.get(&id)?;
+            Some(scene.paint_operations[span.operations.clone()].to_vec())
+        };
+        let Some(operations) = held(self).or_else(|| held(prev_scene)) else {
+            return false;
+        };
+        self.replay_operations(&operations, 1.);
+        true
+    }
+
+    fn replay_operations(&mut self, operations: &[PaintOperation], fade: f32) {
         let (mut layers, mut filters) = (0usize, 0usize);
-        for operation in &prev_scene.paint_operations[span.operations.clone()] {
+        for operation in operations {
             match operation {
                 PaintOperation::Primitive(primitive) => {
                     self.insert_primitive(primitive.clone().faded(fade))
@@ -441,8 +461,6 @@ impl Scene {
         for _ in 0..layers {
             self.pop_layer();
         }
-        self.pop_span();
-        true
     }
 
     /// The draw order of a batch's first primitive.
@@ -1717,6 +1735,7 @@ pub(crate) enum PrimitiveKind {
     Surface,
 }
 
+#[derive(Clone)]
 pub(crate) enum PaintOperation {
     Primitive(Primitive),
     StartLayer(Bounds<ScaledPixels>),

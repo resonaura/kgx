@@ -6942,6 +6942,7 @@ fn build_element_uncached(
         .and_then(|s| s.shader.as_ref())
         .is_some_and(|sh| sh.animated)
         || element.element_type == "virtual-list"
+        || element.element_type == "mirror"
         || element.events().contains("scrollChange")
         || (element.element_type == "markdown" && element.events().contains("linkClick"))
     {
@@ -7078,7 +7079,12 @@ fn build_element_uncached(
     };
 
     ctx.inherited = parent_inherited;
-    built
+    match element.custom_props().get(crate::custom_elements::mirror::NAME) {
+        Some(serde_json::Value::String(name)) => {
+            crate::custom_elements::mirror::mirrored(name, built)
+        }
+        _ => built,
+    }
 }
 
 fn build_virtual_list(

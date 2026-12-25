@@ -4,7 +4,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopShell } from '../src/index.js';
-import { focusWindow } from '@kgx/spaces';
+import { addSpace, focusWindow } from '@kgx/spaces';
 import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
 import { MockDesktop, type MockSystem } from '../src/mocks/index.js';
 import { screen, type Screen } from './fixtures/screen.js';
@@ -149,6 +149,23 @@ describe('a walk through the desktop', () => {
     expect(shell.state().desktop.current.main).toBe(shell.state().desktop.spaces[1]?.id);
     expect(page.all('[data-kgx-kind="desktop-window"]')).toHaveLength(0);
     expect(page.all('[data-kgx-kind="wallpaper"]')).toHaveLength(1);
+  });
+
+  it('shows the windows of every desktop small, as they are', () => {
+    start('notes');
+    act(() => shell.act((state) => addSpace(state, 'main')));
+    press('ctrl-right');
+    wait(2000);
+    start('calculator');
+    act(() => shell.set({ view: 'overview' }));
+    expect(page.all('[data-kgx-kind="mirror"]')).toHaveLength(0);
+    page.enter(part('space-strip'));
+    const small = page.all('[data-kgx-kind="space-thumb"]').map((thumb) => thumb.textContent);
+    expect(small[0]).toContain('All Notes');
+    expect(small[1]).not.toContain('All Notes');
+    expect(small[1]).toBe(windowOf('calculator').textContent);
+    act(() => shell.set({ view: 'desk' }));
+    expect(page.all('[data-kgx-kind="mirror"], [data-kgx-kind="backstage"]')).toHaveLength(0);
   });
 
   it('finds a window in the overview by typing', () => {

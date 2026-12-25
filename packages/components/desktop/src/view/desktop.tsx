@@ -17,6 +17,7 @@ import type { DesktopPorts } from '../core/ports.js';
 import { DesktopShell } from '../core/shell.js';
 import { WISHES, type Wishes } from '../core/wishes.js';
 import { Above } from './above.js';
+import { Backstage } from './backstage.js';
 import { ShellProvider, useApps, useShell, useShellState } from './context.js';
 import { DOCK_MARGIN } from './dock.js';
 import { Ground, Preview } from './ground.js';
@@ -147,6 +148,9 @@ function Surface({ slides }: { readonly slides: Slides }) {
         selectNone: true,
       }}
     >
+      {view === 'overview' &&
+        overview.open &&
+        screens.map((screen) => <Backstage key={screen.id} screen={screen} />)}
       {screens.map((screen) => (
         <Ground key={screen.id} screen={screen} slides={slides} />
       ))}

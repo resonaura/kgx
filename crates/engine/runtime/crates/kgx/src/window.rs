@@ -5391,6 +5391,38 @@ impl Window {
             .replay_span(id, &self.rendered_frame.scene, fade)
     }
 
+    /// Paints the span named `id` once more, stretched over `bounds`: as this frame painted it, or
+    /// as the last one did when its turn has not come yet. Only the pixels are repeated. Returns
+    /// whether there is such a span.
+    ///
+    /// This method should only be called as part of the paint phase of element drawing.
+    pub fn mirror_span(&mut self, id: SpanId, bounds: Bounds<Pixels>) -> bool {
+        self.invalidator.debug_assert_paint();
+
+        let Some(from) = self
+            .next_frame
+            .scene
+            .span(id)
+            .or_else(|| self.rendered_frame.scene.span(id))
+            .filter(|from| !from.is_empty() && !bounds.is_empty())
+        else {
+            return false;
+        };
+        let filter = LayerFilter {
+            scale_x: Some(bounds.size.width / from.size.width),
+            scale_y: Some(bounds.size.height / from.size.height),
+            scale_origin: Some(point(0., 0.)),
+            translate: Some(bounds.origin - from.origin),
+            ..Default::default()
+        };
+        self.with_filter(from, filter, px(0.), |window| {
+            window
+                .next_frame
+                .scene
+                .repeat_span(id, &window.rendered_frame.scene)
+        })
+    }
+
     /// Paint one or more quads into the scene for the next frame at the current stacking context.
     /// Blur whatever has already been painted behind the given bounds.
     ///

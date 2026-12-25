@@ -674,6 +674,14 @@
           "default": 460
         },
         {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
+        },
+        {
           "name": "id",
           "type": {
             "kind": "string"
@@ -10051,6 +10059,14 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
         }
       ],
       "events": [
@@ -12092,6 +12108,14 @@
             "name": "CardVariant"
           },
           "optional": true
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
         },
         {
           "name": "id",
@@ -29216,13 +29240,6 @@
           "optional": true
         },
         {
-          "name": "className",
-          "type": {
-            "kind": "string"
-          },
-          "optional": true
-        },
-        {
           "name": "variant",
           "type": {
             "kind": "enum",
@@ -29279,6 +29296,21 @@
           "name": "refractionStrength",
           "type": {
             "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
           },
           "optional": true
         },
@@ -30644,6 +30676,14 @@
           },
           "optional": true,
           "default": 0
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
         },
         {
           "name": "id",
@@ -49249,6 +49289,35 @@
       "available": true
     },
     {
+      "name": "Mirror",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Another box once more, live, by its `mirrorName`. A host that cannot shows an empty box.",
+      "props": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false,
+          "doc": "The `mirrorName` of the other box. Nothing is shown while there is none."
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "Modal",
       "package": "@kgx/ui",
       "aliases": [],
@@ -59581,6 +59650,14 @@
           "optional": true
         },
         {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
+        },
+        {
           "name": "id",
           "type": {
             "kind": "string"
@@ -67092,6 +67169,14 @@
             ]
           },
           "optional": true
+        },
+        {
+          "name": "mirrorName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Mirrors find the box by this name, which one box of a window has at a time."
         },
         {
           "name": "id",
@@ -92330,7 +92415,7 @@
             "kind": "boolean"
           },
           "optional": true,
-          "doc": "`false` keeps this focusable element at full opacity while another\ncontrol has keyboard focus. Default dims it. Not inherited."
+          "doc": "`false` keeps this focusable element at full opacity where the root asks\nfor `keyboardFocusDim`. Not inherited."
         },
         {
           "name": "borderTopColor",

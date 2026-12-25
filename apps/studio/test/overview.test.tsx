@@ -16,6 +16,8 @@ import { addSpace, rowOf } from '@kgx/spaces';
 import { KgxUiProvider } from '@kgx/ui';
 
 const SIZE = { width: 1280, height: 800 };
+const FRAMES = 40;
+const TIMEOUT = 240_000;
 const MIDDLE = { x: 40, y: 90, width: 1200, height: 590 };
 const shots = mkdtempSync(join(process.env.KGX_SHOTS ?? tmpdir(), 'desktop-'));
 afterAll(() => {
@@ -40,7 +42,9 @@ async function desktop() {
     </KgxUiProvider>,
   );
   const settle = async (ms = 700): Promise<void> => {
-    for (const end = Date.now() + ms; Date.now() < end;) {
+    // Motion takes short steps in long frames, so that a slow machine needs the frames as well.
+    const end = Date.now() + ms;
+    for (let frame = 0; Date.now() < end || frame < FRAMES; frame += 1) {
       renderer.flush();
       renderer.dispatchNativeEvents();
       await new Promise((resolve) => setTimeout(resolve, 16));
@@ -81,63 +85,105 @@ async function desktop() {
 }
 
 describe.skipIf(!hasNativeTestRenderer)('the desktop on the engine', () => {
-  it('shows its windows in every view and has them again after it', async () => {
-    const { root, renderer, shell, settle, shoot, change, view } = await desktop();
-    const bare = shoot('bare');
-    await view('overview');
-    const empty = shoot('overview-empty');
-    await view('desk');
+  it(
+    'shows its windows in every view and has them again after it',
+    async () => {
+      const { root, renderer, shell, settle, shoot, change, view } = await desktop();
+      const bare = shoot('bare');
+      await view('overview');
+      const empty = shoot('overview-empty');
+      await view('desk');
 
-    shell.open('notes');
-    await settle();
-    shell.open('files');
-    await settle(1000);
-    const desk = shoot('desk');
-    expect(change(bare, desk)).toBeGreaterThan(0.4);
-
-    await view('overview');
-    expect(change(empty, shoot('overview'))).toBeGreaterThan(0.25);
-    renderer.simulateKeystrokes('escape');
-    await settle();
-    expect(shell.state().view).toBe('desk');
-    expect(change(desk, shoot('desk-after-overview'))).toBeLessThan(0.03);
-
-    await view('app-windows');
-    expect(change(bare, shoot('app-windows'))).toBeGreaterThan(0.15);
-    await view('launchpad');
-    shoot('launchpad');
-    await view('desk');
-    expect(change(desk, shoot('desk-after-launchpad'))).toBeLessThan(0.03);
-    root.unmount();
-  }, 60_000);
-
-  it('shows a window that was set to a side, put away or left on another desktop', async () => {
-    const { root, shell, settle, shoot, change } = await desktop();
-    const run = async (name: string): Promise<void> => {
-      shell.command(name);
+      shell.open('notes');
       await settle();
-    };
-    const bare = shoot('bare');
-    shell.open('files');
-    await settle(1000);
-    const desk = shoot('files');
+      shell.open('files');
+      await settle(1000);
+      const desk = shoot('desk');
+      expect(change(bare, desk)).toBeGreaterThan(0.4);
 
-    await run('left');
-    expect(change(bare, shoot('left'))).toBeGreaterThan(0.35);
-    await run('back');
-    expect(change(desk, shoot('back'))).toBeLessThan(0.03);
+      await view('overview');
+      expect(change(empty, shoot('overview'))).toBeGreaterThan(0.25);
+      renderer.simulateKeystrokes('escape');
+      await settle();
+      expect(shell.state().view).toBe('desk');
+      expect(change(desk, shoot('desk-after-overview'))).toBeLessThan(0.03);
 
-    await run('minimize');
-    expect(change(bare, shoot('minimized'))).toBeLessThan(0.03);
-    shell.open('files');
-    await settle();
-    expect(change(desk, shoot('from-the-dock'))).toBeLessThan(0.03);
+      await view('app-windows');
+      expect(change(bare, shoot('app-windows'))).toBeGreaterThan(0.15);
+      await view('launchpad');
+      shoot('launchpad');
+      await view('desk');
+      expect(change(desk, shoot('desk-after-launchpad'))).toBeLessThan(0.03);
+      root.unmount();
+    },
+    TIMEOUT,
+  );
 
-    shell.act((state) => addSpace(state, rowOf(state, 'main')));
-    await run('space-right');
-    expect(change(bare, shoot('other-desktop'))).toBeLessThan(0.03);
-    await run('space-left');
-    expect(change(desk, shoot('first-desktop'))).toBeLessThan(0.03);
-    root.unmount();
-  }, 60_000);
+  it(
+    'shows a window that was set to a side, put away or left on another desktop',
+    async () => {
+      const { root, shell, settle, shoot, change } = await desktop();
+      const run = async (name: string): Promise<void> => {
+        shell.command(name);
+        await settle();
+      };
+      const bare = shoot('bare');
+      shell.open('files');
+      await settle(1000);
+      const desk = shoot('files');
+
+      await run('left');
+      expect(change(bare, shoot('left'))).toBeGreaterThan(0.35);
+      await run('back');
+      expect(change(desk, shoot('back'))).toBeLessThan(0.03);
+
+      await run('minimize');
+      expect(change(bare, shoot('minimized'))).toBeLessThan(0.03);
+      shell.open('files');
+      await settle();
+      expect(change(desk, shoot('from-the-dock'))).toBeLessThan(0.03);
+
+      shell.act((state) => addSpace(state, rowOf(state, 'main')));
+      await run('space-right');
+      expect(change(bare, shoot('other-desktop'))).toBeLessThan(0.03);
+      await run('space-left');
+      expect(change(desk, shoot('first-desktop'))).toBeLessThan(0.03);
+      root.unmount();
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'shows every desktop above, with its windows as they are',
+    async () => {
+      const { root, renderer, shell, settle, shoot, change, view } = await desktop();
+      const strip = async (name: string) => {
+        await view('overview');
+        renderer.nativeSimulateMouseMove(640, 30);
+        await settle();
+        const shot = shoot(name);
+        renderer.nativeSimulateMouseMove(640, 500);
+        await view('desk');
+        return shot;
+      };
+      shell.act((state) => addSpace(state, rowOf(state, 'main')));
+      const empty = await strip('strip-empty');
+      shell.open('notes');
+      await settle(1000);
+      const one = await strip('strip-first');
+      shell.command('space-right');
+      await settle();
+      shell.open('calculator');
+      await settle();
+      // The first desktop is not on the screen now, and its window is not among the large ones.
+      const both = await strip('strip-both');
+      const [left, right] = [484, 649].map((x) => ({ x: x + 4, y: 20, width: 139, height: 84 }));
+      expect(change(empty, one, left)).toBeGreaterThan(0.4);
+      expect(change(empty, one, right)).toBeLessThan(0.02);
+      expect(change(one, both, left)).toBeLessThan(0.1);
+      expect(change(one, both, right)).toBeGreaterThan(0.03);
+      root.unmount();
+    },
+    TIMEOUT,
+  );
 });

@@ -8,6 +8,7 @@ import type {
   ImagePixelsOptions,
   InputProps as NativeInputProps,
   CaretProps as NativeCaretProps,
+  MirrorProps as NativeMirrorProps,
   TextareaProps as NativeTextareaProps,
   ImgProps as NativeImgProps,
   SvgProps as NativeSvgProps,
@@ -42,6 +43,11 @@ export interface TextareaProps extends NativeTextareaProps {
 }
 
 export interface CaretProps extends NativeCaretProps {
+  key?: Key | null
+  ref?: Ref<PublicInstance>
+}
+
+export interface MirrorProps extends NativeMirrorProps {
   key?: Key | null
   ref?: Ref<PublicInstance>
 }

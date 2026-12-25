@@ -54,6 +54,7 @@ import {
 import { DomGlassRim } from './dom-glass-rim.js';
 import { DomCanvas, DomVector, DomVideo } from './dom-media.js';
 import { DomLayoutBox, DomMotionBox } from './dom-motion.js';
+import { renderDomMirror } from './dom-mirror.js';
 import { DomPopover } from './dom-popover.js';
 import { DomScrollView } from './dom-scroll.js';
 import { renderObservedDomBox } from './dom-wheel.js';
@@ -65,6 +66,7 @@ import { DomShaderBox, DomShaderPressable } from './shader/dom-elements.js';
 /** Sole HTML boundary for shared UI components in browsers and Electron. */
 export class DomHostAdapter implements UiHostAdapter {
   readonly target = 'react-dom' as const;
+  readonly renderMirror = renderDomMirror;
   private readonly escapeStack: Array<() => void> = [];
 
   private readonly handleEscapeKeyDown = (event: KeyboardEvent): void => {

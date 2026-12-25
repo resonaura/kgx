@@ -15,6 +15,7 @@ import {
 } from '@kgx/spaces';
 import { Box, useKgxUi } from '@kgx/ui';
 import type { WindowsPort } from '../core/ports.js';
+import { mirrorOf } from './backstage.js';
 import { useClientLook, useLiveWindow, useShell, useShellState } from './context.js';
 import { useWindowControls } from './controls.js';
 import { useWindowMaterial } from './material.js';
@@ -160,6 +161,7 @@ export function DesktopWindow({
               rect={rect}
               mover={mover}
               active={desktop.focused === id}
+              mirrorName={mirrorOf(id)}
               snapped={window.zone === 'fill'}
               resizable={window.resizable}
               bare={client?.wantsFrame === false}

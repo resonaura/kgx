@@ -175,6 +175,7 @@ function renderKgxBox(
   const props = {
     ref: forwardBoxRef,
     testId: id,
+    mirrorName: boxProps.mirrorName,
     tabIndex,
     'aria-label': ariaLabel,
     'aria-level': ariaLevel,
@@ -488,6 +489,9 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       beat={beat}
       theme={nativeThemeFor(context)}
     />
+  ),
+  renderMirror: ({ source, style }, context) => (
+    <mirror source={source} style={styleFor(style, context)} />
   ),
   renderPressable: (props, context) => <KgxPressable props={props} context={context} />,
   renderVector: (props, context) => <KgxVector props={props} context={context} />,

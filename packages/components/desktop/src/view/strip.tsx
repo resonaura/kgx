@@ -16,7 +16,8 @@ import {
   type Screen,
   type Space,
 } from '@kgx/spaces';
-import { Box, Glass, KgxIcon, Pressable, Text, TextInput } from '@kgx/ui';
+import { Box, Glass, KgxIcon, Mirror, Pressable, Text, TextInput } from '@kgx/ui';
+import { mirrorOf } from './backstage.js';
 import { useApps, useShell, useShellState } from './context.js';
 import { usePress } from './press.js';
 import { Wallpaper } from './wallpaper.js';
@@ -46,7 +47,7 @@ export function thumbsOf(spaces: readonly Space[], screen: Screen): readonly Thu
   }));
 }
 
-/** A desktop, small and live, with its windows. */
+/** A desktop, small, with its windows as they are now. */
 function Miniature({
   space,
   screen,
@@ -56,7 +57,6 @@ function Miniature({
   readonly screen: Screen;
   readonly width: number;
 }) {
-  const { ports } = useShell();
   const { desktop } = useShellState();
   const { frame } = screen;
   const scale = width / frame.width;
@@ -67,32 +67,21 @@ function Miniature({
       style={{ layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' } }}
     >
       <Wallpaper space={space} />
-      <Box
-        style={{
-          layout: { position: 'absolute', inset: { left: px(0), top: px(0) } },
-          transform: { scale, originX: 0, originY: 0 },
-        }}
-      >
-        {windowsOn(desktop, screen.id, space.id).map(({ id, rect }) => (
-          <Box
-            key={id}
-            style={{
-              layout: {
-                position: 'absolute',
-                inset: { left: px(rect.x - frame.x), top: px(rect.y - frame.y) },
-                width: px(rect.width),
-                height: px(rect.height),
-                overflow: 'hidden',
-              },
-              corners: corners(18, 'round'),
-              material: new SolidMaterial(colorToken('surface')),
-              pointerEvents: 'none',
-            }}
-          >
-            {ports.windows.content(id)}
-          </Box>
-        ))}
-      </Box>
+      {windowsOn(desktop, screen.id, space.id).map(({ id, rect }) => (
+        <Mirror
+          key={id}
+          source={mirrorOf(id)}
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { left: px((rect.x - frame.x) * scale), top: px((rect.y - frame.y) * scale) },
+              width: px(rect.width * scale),
+              height: px(rect.height * scale),
+            },
+            pointerEvents: 'none',
+          }}
+        />
+      ))}
     </Box>
   );
 }

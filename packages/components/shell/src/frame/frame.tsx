@@ -52,6 +52,8 @@ export interface WindowFrameProps {
    */
   readonly mover?: React.RefObject<HostMotionLayerHandle | null>;
   readonly active: boolean;
+  /** A `Mirror` shows the window by this name. */
+  readonly mirrorName?: string;
   /** Fills a part of the screen. */
   readonly snapped?: boolean;
   readonly resizable?: boolean;
@@ -252,6 +254,7 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
       }}
     >
       <Box
+        mirrorName={props.mirrorName}
         style={{
           layout: {
             width: pct(100),

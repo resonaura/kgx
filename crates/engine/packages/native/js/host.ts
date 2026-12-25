@@ -591,6 +591,8 @@ export type AriaPropValue = string | number | boolean | undefined
 export type KazumiGXEventControlList = boolean | readonly string[]
 
 export interface HostProps {
+  /** `<mirror source>` shows the element with this name once more. Of a name there is one. */
+  mirrorName?: string
   style?: StyleDesc
 
   // ── Mouse events ───────────────────────────────────────────────
@@ -741,6 +743,12 @@ export interface CaretProps {
   beat?: number
   /** The same that `<input>` takes. */
   theme?: KazumiGXTheme
+}
+
+/** The box whose `mirrorName` is `source`, painted once more and stretched over this element. */
+export interface MirrorProps {
+  source: string
+  style?: StyleDesc
 }
 
 export interface TextareaProps extends InputProps {

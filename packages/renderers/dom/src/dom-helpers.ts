@@ -8,6 +8,7 @@
 import * as React from 'react';
 import type { BackdropEffect, ShaderRegistry } from '@kgx/ir';
 import type { UiNodeKind } from '@kgx/ir';
+import { MIRROR_NAME } from './mirror.js';
 import type {
   HostBoxProps,
   HostBoxSemantic,
@@ -180,6 +181,7 @@ export function buildDomBoxProps(
     'aria-valuenow': props.ariaValueNow,
     'data-kgx-kind': props.dataKind ?? 'box',
     'data-kgx-shader': shaderId,
+    [MIRROR_NAME]: props.mirrorName,
     ...dataProps,
     onClick:
       props.onPress || props.onBackdropPress || props.stopPropagation

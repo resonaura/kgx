@@ -21,6 +21,7 @@ pub mod img;
 pub mod img_cache;
 pub mod input;
 pub mod markdown;
+pub mod mirror;
 
 // ── Render context ───────────────────────────────────────────────────
 
@@ -409,6 +410,7 @@ impl CustomElementRegistry {
         registry.register(Box::new(input::InputFactory));
         registry.register(Box::new(input::TextareaFactory));
         registry.register(Box::new(caret::CaretFactory));
+        registry.register(Box::new(mirror::MirrorFactory));
         registry.register(Box::new(anchored::AnchoredFactory));
         registry.register(Box::new(img::ImgFactory::new(registry.img_cache.clone())));
         registry.register(Box::new(img::SvgFactory));

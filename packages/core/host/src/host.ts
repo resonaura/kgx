@@ -15,6 +15,7 @@ import type { HostRangeInputProps } from './host-range.js';
 export type { HostRangeInputProps } from './host-range.js';
 import type { GlassRimStyle, ShaderRegistry, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
 import type { HostDialogFrameProps } from './dialog.js';
+import type { HostMirrors, HostMirrorSource } from './mirror.js';
 import type { HostFocusGroupProps } from './focus-group.js';
 import type { HostPlaceholderProps } from './placeholder.js';
 import type { RenderContext } from './contract.js';
@@ -90,7 +91,7 @@ export interface HostMotionLayerHandle {
   settle?(): void;
 }
 
-export interface HostBoxProps {
+export interface HostBoxProps extends HostMirrorSource {
   readonly onBoundsChange?: (bounds: HostBounds) => void;
   readonly onLayout?: (size: { readonly width: number; readonly height: number }) => void;
   readonly id?: string;
@@ -424,7 +425,7 @@ export interface UiHostExtensions {}
  * keeping components 100% free of direct HTML/DOM tags so the exact same component tree can
  * target React DOM, React Native, or a custom native Rust/C++ GPU renderer from scratch.
  */
-export interface UiHostAdapter extends UiHostExtensions {
+export interface UiHostAdapter extends UiHostExtensions, HostMirrors {
   readonly target: 'react-dom' | 'react-native' | 'native-ir' | 'custom';
   renderBox(props: HostBoxProps, context: RenderContext): React.ReactElement;
   renderText(props: HostTextProps, context: RenderContext): React.ReactElement;
@@ -489,7 +490,7 @@ export type UiContentHost = Pick<
       | 'renderVideo'
     >
   > &
-  Partial<UiHostExtensions> & {
+  Partial<UiHostExtensions & HostMirrors> & {
     readonly nativeInteractiveStates?: boolean;
     /** How this host draws over the whole window, unless the app has a way of its own. */
     readonly portal?: PortalPort;

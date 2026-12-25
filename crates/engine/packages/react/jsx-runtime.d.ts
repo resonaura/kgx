@@ -8,6 +8,7 @@ import type * as React from "react"
 import type {
   AnchoredProps,
   CaretProps,
+  MirrorProps,
   CodeProps,
   DiffProps,
   ImgProps,
@@ -39,6 +40,7 @@ export namespace JSX {
     input: InputProps
     textarea: TextareaProps
     caret: CaretProps
+    mirror: MirrorProps
     anchored: AnchoredProps
     code: CodeProps
     diff: DiffProps
