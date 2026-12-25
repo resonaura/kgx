@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov.
+
+id = "com.kazumigx.yuzuos.terminal"
+name = "Terminal"
+version = "0.1.0"
+host = 1
+icon = "icon.svg"
+keywords = ["console", "shell", "command", "prompt", "терминал", "консоль", "термінал"]
+categories = ["System"]
+permissions = []
+single = true
+many = true
+
+[window]
+width = 760
+height = 480
+minWidth = 360
+minHeight = 200

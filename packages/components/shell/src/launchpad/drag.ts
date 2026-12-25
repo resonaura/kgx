@@ -12,6 +12,7 @@ const MAKE_ROOM_MS = 140;
 /** How long it rests at the side of the screen before the page turns. */
 const TURN_MS = 550;
 const EDGE = 44;
+const HOLD_MS = 600;
 
 interface Press {
   readonly pointerId: number;
@@ -22,6 +23,8 @@ interface Press {
   mode: 'pressed' | 'swipe' | 'carry';
   last: { x: number; at: number };
   speed: number;
+  /** It was held so long that letting go is no press. */
+  held?: boolean;
 }
 
 interface Carry {
@@ -40,18 +43,21 @@ export interface LaunchpadDragOptions {
   readonly page: number;
   /** Search results have no order to change. */
   readonly movable: boolean;
-  readonly folderName: string;
+  /** The name of a folder that two programs make. */
+  readonly folderName: (apps: readonly [string, string]) => string;
   readonly strip: {
     readonly pull: (from: number, moved: number) => void;
     readonly settle: (to: number) => void;
   };
   readonly onPage: (page: number) => void;
   readonly onPages: (pages: LaunchpadPages) => void;
+  /** An icon was held for a while and not carried away. */
+  readonly onHold?: () => void;
 }
 
 /** Icons carried from place to place, onto each other and to other pages, and pages swiped. */
 export function useLaunchpadDrag(options: LaunchpadDragOptions) {
-  const { grid, width, pages, page, movable, folderName, strip, onPage, onPages } = options;
+  const { grid, width, pages, page, movable, folderName, strip, onPage, onPages, onHold } = options;
   const perPage = grid.columns * grid.rows;
   const layer = React.useRef<HostMotionLayerHandle | null>(null);
   const press = React.useRef<Press | null>(null);
@@ -62,7 +68,10 @@ export function useLaunchpadDrag(options: LaunchpadDragOptions) {
     timer: ReturnType<typeof setTimeout>;
     act: () => void;
   } | null>(null);
-  const { swallow, swallowed } = useSwallow();
+  const { swallow, swallowed } = useSwallow(() => {
+    const now = press.current;
+    return now !== null && (now.mode !== 'pressed' || now.held === true);
+  });
   const place = React.useRef({ x: 0, y: 0 });
 
   const change = (next: Carry): void => {
@@ -139,6 +148,7 @@ export function useLaunchpadDrag(options: LaunchpadDragOptions) {
   const end = (dropped: boolean): void => {
     const held = press.current;
     press.current = null;
+    if (held?.held) swallow();
     if (!held || held.mode === 'pressed') return forget();
     swallow();
     if (held.mode === 'swipe') {
@@ -155,7 +165,8 @@ export function useLaunchpadDrag(options: LaunchpadDragOptions) {
     if (dropped && id !== null) {
       if (target !== null) {
         const folderId = `folder:${Date.now().toString(36)}`;
-        onPages(joinCells(preview ?? pages, id, target, { folderId, name: folderName, perPage }));
+        const name = folderName([target, id]);
+        onPages(joinCells(preview ?? pages, id, target, { folderId, name, perPage }));
       } else if (preview) onPages(preview);
     }
     change(NOTHING);
@@ -182,6 +193,11 @@ export function useLaunchpadDrag(options: LaunchpadDragOptions) {
         last,
         speed: 0,
       };
+      if (id !== null && onHold)
+        later('hold', HOLD_MS, () => {
+          press.current = press.current && { ...press.current, held: true };
+          onHold();
+        });
     },
     move: (event: HostSurfacePointerEvent) => {
       const held = press.current;
@@ -189,6 +205,7 @@ export function useLaunchpadDrag(options: LaunchpadDragOptions) {
       const { x, y } = localPoint(event);
       if (held.mode === 'pressed') {
         if (Math.hypot(x - held.x, y - held.y) < SLACK) return;
+        forget();
         held.mode = held.id !== null && movable ? 'carry' : 'swipe';
         event.setPointerCapture();
         if (held.mode === 'carry') change({ id: held.id, pages: null, target: null });

@@ -7,7 +7,7 @@
 
 import type { RenderContext } from '@kgx/host';
 import * as React from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { fitCaret, mergeCaretStyle } from '@kgx/ir';
 import { CaretBar } from './dom-caret-bar.js';
 import { resolveDomCaretAppearance } from './dom-caret-style.js';
@@ -218,9 +218,17 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
       setMotionVersion((version) => version + 1);
     };
 
+    // This listener hears of a letter before React does. To render now would put the old text back
+    // into a field whose owner has something to render, and the letter would be lost.
+    let written = 0;
+    const input = () => {
+      cancelAnimationFrame(written);
+      written = requestAnimationFrame(() => flushSync(activity));
+    };
+
     target.addEventListener('focus', activity);
     target.addEventListener('focus', follow);
-    target.addEventListener('input', activity);
+    target.addEventListener('input', input);
     target.addEventListener('keyup', activity);
     target.addEventListener('mouseup', activity);
     target.addEventListener('blur', update);
@@ -235,9 +243,10 @@ export function DomCaret<T extends HTMLInputElement | HTMLTextAreaElement>({
 
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(written);
       target.removeEventListener('focus', activity);
       target.removeEventListener('focus', follow);
-      target.removeEventListener('input', activity);
+      target.removeEventListener('input', input);
       target.removeEventListener('keyup', activity);
       target.removeEventListener('mouseup', activity);
       target.removeEventListener('blur', update);

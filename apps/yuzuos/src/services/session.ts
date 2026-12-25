@@ -29,7 +29,8 @@ export async function openSession(
     can,
     end: (how) => {
       if (how === 'log-out') leave();
-      if (!can.includes(how) || how === 'log-out' || how === 'lock') return;
+      if (!can.includes(how) || how === 'log-out' || how === 'lock' || how === 'restart-shell')
+        return;
       service
         // `true`: logind may ask the person for a password.
         .call(PATH, `${MANAGER}.${METHODS[how]}`, 'b', [true])
@@ -37,6 +38,18 @@ export async function openSession(
     },
   };
 }
+
+/** The same session, whose shell can also begin anew where something starts it again. */
+export const withRestart = (
+  { can, end }: SessionPort,
+  restart: (() => void) | undefined,
+): SessionPort =>
+  restart
+    ? {
+        can: [...can, 'restart-shell'],
+        end: (how) => (how === 'restart-shell' ? restart() : end(how)),
+      }
+    : { can, end };
 
 const LIGHTS = '/sys/class/backlight';
 

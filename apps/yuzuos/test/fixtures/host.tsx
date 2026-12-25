@@ -3,14 +3,15 @@
 import { appendFileSync } from 'node:fs';
 import { createNativeAppHost } from '@kgx/app/native';
 import { createTestRoot } from '@kgx/react/testing';
-import { missingFs } from '@kgx/yuzu-host';
-import { connectShell } from '@kgx/yuzu-host/node';
+import { connectShell, LocalFiles } from '@kgx/yuzu-host/node';
 import { readBundle } from '@kgx/yuzu-registry/node';
-import { SOCKET, TOKEN } from '../../src/host/names.js';
+import { SOCKET, TOKEN, WAIT } from '../../src/host/names.js';
 import { runBundle } from '../../src/host/run.js';
 
-/** `yuzu-host` with a window that nobody sees. It writes what happens to it into a file. */
-const [folder = '', ...files] = process.argv.slice(2);
+/** `yuzu-host` with windows that nobody sees. It writes what happens to it into a file. */
+const [folder = '', ...words] = process.argv.slice(2);
+const waits = words[0] === WAIT;
+const files = waits ? words.slice(1) : words;
 const { [SOCKET]: path = '', [TOKEN]: token = '', YUZU_LOG = '' } = process.env;
 const log = (event: string, more: object = {}): void =>
   appendFileSync(YUZU_LOG, `${JSON.stringify({ event, pid: process.pid, ...more })}\n`);
@@ -19,49 +20,50 @@ const bundle = await readBundle(folder);
 const { id } = bundle.manifest;
 const report = (message: string): void => log('report', { app: id, message });
 const link = await connectShell({ path, token, report });
-const { width, height } = bundle.manifest.window;
-const { renderer, render, unmount } = createTestRoot({ width, height });
-const at = `${folder}/none`;
-const places = {
-  home: at,
-  desktop: at,
-  documents: at,
-  downloads: at,
-  music: at,
-  pictures: at,
-  videos: at,
-};
-try {
-  await runBundle({
-    bundle,
-    files,
-    link,
-    fs: missingFs(places, 'a test'),
-    openWindow: () => {
-      const listeners = new Set<() => void>();
-      return {
-        render: (node) => {
-          render(node);
-          renderer.captureScreenshot(`${YUZU_LOG}.${process.pid}.png`);
-          log('shown', { app: id, files, rss: process.memoryUsage.rss() });
-        },
-        focus: () => log('focus', { app: id }),
-        close: () => {
-          for (const listener of listeners) listener();
-          listeners.clear();
-        },
-        onClose: (listener) => {
-          listeners.add(listener);
-          return () => listeners.delete(listener);
-        },
-      };
-    },
-    base: () => createNativeAppHost({ renderer, appId: id }),
-    report,
-  });
-  log('closed', { app: id });
-} finally {
-  unmount();
-  link.close();
-}
+log('begun', { app: id, waits });
+const leave = new AbortController();
+process.once('SIGTERM', () => leave.abort());
+let count = 0;
+await runBundle({
+  bundle,
+  files,
+  waits,
+  link,
+  fs: new LocalFiles({ home: process.env.HOME ?? folder, report }),
+  openWindow: ({ width = 800, height = 600, title }) => {
+    const { renderer, render, unmount } = createTestRoot({ width, height });
+    const listeners = new Set<() => void>();
+    count += 1;
+    const number = count;
+    const picture = `${YUZU_LOG}.${process.pid}${number === 1 ? '' : `.${number}`}.png`;
+    let shown = false;
+    return {
+      renderer,
+      render: (node) => {
+        render(node);
+        if (shown) return;
+        shown = true;
+        renderer.captureScreenshot(picture);
+        log('shown', { app: id, title, files, rss: process.memoryUsage.rss() });
+      },
+      focus: () => log('focus', { app: id }),
+      close: () => {
+        // What it came to in the meantime.
+        renderer.captureScreenshot(picture);
+        unmount();
+        for (const listener of listeners) listener();
+        listeners.clear();
+      },
+      onClose: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+  },
+  base: ({ renderer }) => createNativeAppHost({ renderer, appId: id }),
+  leave: leave.signal,
+  report,
+});
+log('closed', { app: id });
+link.close();
 process.exit(0);

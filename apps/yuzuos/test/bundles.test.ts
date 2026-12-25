@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,14 +19,14 @@ import { keysOf } from '../src/apps/menus.js';
 import { createApps } from '../src/apps/port.js';
 import { IconThemes } from '../src/apps/theme.js';
 import { loadProgram } from '../src/host/load.js';
-import { appIdOf } from '../src/programs/names.js';
+import { appIdOf, FILES, TERMINAL } from '../src/programs/names.js';
 import { followSettings } from '../src/services/settings.js';
 import { openTexts } from '../src/services/texts.js';
 import { openSystem } from '../src/system.js';
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 const run = promisify(execFile);
-const [CALCULATOR, CLOCK] = [appIdOf('calculator'), appIdOf('clock')];
+const [CALCULATOR, CLOCK, NOTES] = ['calculator', 'clock', 'notes'].map(appIdOf);
 const WAITING = { timeout: 60_000, interval: 100 };
 
 let folder: string;
@@ -50,8 +50,11 @@ describe('a built bundle', () => {
       'Calculator',
       'Calendar',
       'Clock',
+      'Files',
+      'Notes',
       'Photos',
       'Settings',
+      'Terminal',
     ]);
     for (const { icon, main, path } of bundles) {
       expect(await readFile(icon ?? '', 'utf8')).toMatch(/^<svg/);
@@ -165,7 +168,12 @@ async function session(name: string) {
     runtime: root,
     report,
     may: () => true,
-    desktop: { state: () => ({}), change: vi.fn(), subscribe: () => () => undefined },
+    desktop: {
+      state: () => ({}),
+      change: vi.fn(),
+      keepKey: vi.fn(),
+      subscribe: () => () => undefined,
+    },
   });
   ends.push(link.close);
   const apps = createApps({
@@ -177,6 +185,7 @@ async function session(name: string) {
     env,
     report,
     commands: bin,
+    programs: join(folder, 'My "Programs" 100%'),
   });
   ends.push(apps.stop);
   const lines = async (event: string): Promise<readonly Line[]> =>
@@ -200,6 +209,7 @@ describe('the system around the shell', () => {
       env: { HOME: folder, XDG_RUNTIME_DIR: runtime, XDG_DATA_DIRS: '/nowhere' },
       bundles: join(folder, 'My "Programs" 100%'),
       leave: vi.fn(),
+      copy: vi.fn(),
       report,
     });
     ends.push(system.stop);
@@ -228,11 +238,24 @@ describe('the system around the shell', () => {
         runtime,
         report,
         may: () => false,
-        desktop: { state: () => null, change: vi.fn(), subscribe: () => () => undefined },
+        desktop: {
+          state: () => null,
+          change: vi.fn(),
+          keepKey: vi.fn(),
+          subscribe: () => () => undefined,
+        },
       }),
     ).rejects.toThrow('Another shell');
   }, 30_000);
 });
+
+/** Copies the pictures of the windows to where somebody can look at them. */
+async function shots(name: string, as: string): Promise<void> {
+  const { KGX_SHOTS } = process.env;
+  if (KGX_SHOTS === undefined) return;
+  for (const file of (await readdir(join(folder, name))).filter((one) => one.endsWith('.png')))
+    await copyFile(join(folder, name, file), join(KGX_SHOTS, `${as}-${file}`));
+}
 
 describe.runIf(hasNativeTestRenderer)('a program in a process of its own', () => {
   it('shows itself, runs twice or once as it says, and takes nobody with it', async () => {
@@ -268,5 +291,67 @@ describe.runIf(hasNativeTestRenderer)('a program in a process of its own', () =>
     apps.quit(CALCULATOR);
     await vi.waitFor(() => expect(apps.state().running).toEqual([]), WAITING);
     expect(report).not.toHaveBeenCalled();
+  }, 120_000);
+
+  it('has many windows, waits without one, and is heard while it still starts', async () => {
+    const { apps, hub, lines, shown } = await session('b');
+    // The desktop belongs to Files. It is asked for a folder before it is there.
+    apps.keepDesktop();
+    await vi.waitFor(() => expect(apps.state().running).toEqual([FILES]), WAITING);
+    apps.open(FILES, [join(folder, 'b')]);
+    await shown(1);
+    const [begun] = await lines('begun');
+    expect(begun).toMatchObject({ app: FILES, waits: true });
+    apps.launch(FILES);
+    const two = await shown(2);
+    expect(two.map(({ pid }) => pid)).toEqual([begun?.pid, begun?.pid]);
+    await vi.waitFor(() => {
+      const view = hub.look(FILES).menus.find((menu) => 'label' in menu && menu.label === 'View');
+      expect(JSON.stringify(view)).toContain('"checked":true');
+    }, WAITING);
+
+    // A command is one more window of the same terminal.
+    apps.launch(TERMINAL);
+    await shown(3);
+    apps.open(TERMINAL, ['/', '--', 'sh', '-c', 'echo there > "$HOME/said"; pwd >> "$HOME/said"']);
+    await shown(4);
+    await vi.waitFor(
+      async () => expect(await readFile(join(folder, 'b/said'), 'utf8')).toBe('there\n/\n'),
+      WAITING,
+    );
+    expect(await lines('begun')).toHaveLength(2);
+    apps.quit(TERMINAL);
+    await vi.waitFor(() => expect(apps.state().running).toEqual([FILES]), WAITING);
+    apps.stop();
+    await vi.waitFor(async () => expect(await lines('closed')).toHaveLength(2), WAITING);
+    await shots('b', 'many');
+    expect(await lines('report')).toEqual([]);
+    expect(report).not.toHaveBeenCalled();
+  }, 120_000);
+
+  it('keeps the notes of the person when the session ends', async () => {
+    const { apps, hub, lines, shown } = await session('c');
+    const text = join(folder, 'c/Tea.md');
+    await writeFile(text, '# Tea with Mira\n\nGreen, no sugar.');
+    apps.open(NOTES, [text]);
+    const [first] = await shown(1);
+    await vi.waitFor(
+      () => expect(JSON.stringify(hub.look(NOTES).menus)).toContain('Tea with Mira'),
+      WAITING,
+    );
+    process.kill(first?.pid ?? 0, 'SIGTERM');
+    await vi.waitFor(() => expect(apps.state().running).toEqual([]), WAITING);
+    expect(await lines('closed')).toHaveLength(1);
+    await shots('c', 'notes');
+    // The next process reads what this one wrote.
+    apps.launch(NOTES);
+    await shown(2);
+    await vi.waitFor(
+      () => expect(JSON.stringify(hub.look(NOTES).menus)).toContain('Tea with Mira'),
+      WAITING,
+    );
+    apps.quit(NOTES);
+    await vi.waitFor(() => expect(apps.state().running).toEqual([]), WAITING);
+    expect(await lines('report')).toEqual([]);
   }, 120_000);
 });

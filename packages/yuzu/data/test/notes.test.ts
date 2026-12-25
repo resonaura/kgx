@@ -23,7 +23,7 @@ import {
 } from '@kgx/desktop/programs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fromDocument, openNotesData, toDocument } from '../src/index.js';
-import { wordsOf } from '../src/notes/data.js';
+import { wordsOf } from '../src/sqlite/shared.js';
 
 const NOW = Date.UTC(2026, 11, 24, 12);
 const now = (): number => NOW;

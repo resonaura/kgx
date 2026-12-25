@@ -9,10 +9,13 @@ export const SHARED = [
   'react/jsx-runtime',
   '@kgx/host',
   '@kgx/icons',
+  '@kgx/icons/node',
   '@kgx/ir',
+  '@kgx/platform-desktop',
   '@kgx/shell',
   '@kgx/spaces',
   '@kgx/ui',
+  '@kgx/yuzu-data/client',
   '@kgx/yuzu-host',
   '@kgx/yuzu-host/program',
 ] as const;

@@ -33,7 +33,7 @@ import {
 } from '../port/fs.js';
 import { pack, unpackInto } from './archive.js';
 import { codeOf, told, unlessMissing } from './errors.js';
-import { readMounts } from './mounts.js';
+import { mayWrite, readMounts, spaceLeft } from './mounts.js';
 import { TagBook } from './tags.js';
 import { Trash, type Thrown } from './trash.js';
 import { watchFolder } from './watch.js';
@@ -116,6 +116,11 @@ export class LocalFiles implements FsService {
   async read(path: string): Promise<Uint8Array> {
     const at = norm(path);
     return told(at, async () => new Uint8Array(await readFile(at)));
+  }
+
+  async space(path: string): Promise<number | null> {
+    const at = norm(path);
+    return told(at, () => spaceLeft(at));
   }
 
   async readText(path: string): Promise<string> {
@@ -478,12 +483,6 @@ async function freeIn(folder: string, name: string): Promise<string> {
     freeName(name, (one) => names.has(one)),
   );
 }
-
-const mayWrite = (folder: string): Promise<boolean> =>
-  access(folder, constants.W_OK).then(
-    () => true,
-    () => false,
-  );
 
 const copyTree = (from: string, to: string): Promise<void> =>
   cp(from, to, {

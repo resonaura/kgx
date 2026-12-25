@@ -25,14 +25,20 @@ afterEach(async () => {
 
 const report = vi.fn();
 const launch = vi.fn();
+const remove = vi.fn();
 interface Shell {
   readonly hub: Hub;
   readonly link: Link;
-  readonly desktop: { look: Plain; tell: () => void; change: ReturnType<typeof vi.fn> };
+  readonly desktop: {
+    look: Plain;
+    tell: () => void;
+    change: ReturnType<typeof vi.fn>;
+    keepKey: ReturnType<typeof vi.fn>;
+  };
 }
 
 async function shell(may: (app: string, what: string) => boolean = () => true): Promise<Shell> {
-  const hub = new Hub({ texts: memoryTexts(), apps: APPS, launch });
+  const hub = new Hub({ texts: memoryTexts(), apps: APPS, launch, remove });
   const listeners = new Set<() => void>();
   const desktop = {
     look: { dark: false } as Plain,
@@ -40,6 +46,7 @@ async function shell(may: (app: string, what: string) => boolean = () => true): 
       for (const listener of listeners) listener();
     },
     change: vi.fn(),
+    keepKey: vi.fn(async () => undefined),
   };
   const link = await openLink({
     hub,
@@ -49,6 +56,7 @@ async function shell(may: (app: string, what: string) => boolean = () => true): 
     desktop: {
       state: () => desktop.look,
       change: desktop.change,
+      keepKey: desktop.keepKey,
       subscribe: (listener) => {
         listeners.add(listener);
         return () => void listeners.delete(listener);
@@ -94,6 +102,22 @@ describe('a program on the link', () => {
     expect(hub.look('notes').badge).toBeNull();
   });
 
+  it('is asked for what it finds, while it runs and answers', async () => {
+    const { link } = await shell();
+    const { signal } = new AbortController();
+    expect(await link.search('notes', 'tea', signal)).toBeNull();
+    const notes = await program(link, 'notes');
+    const stop = notes.onSearch(async (query) => [{ key: 'a', title: query }]);
+    expect(await link.search('notes', 'tea', signal)).toEqual([{ key: 'a', title: 'tea' }]);
+    stop();
+    notes.onSearch(() => Promise.reject(new Error('broken')));
+    expect(await link.search('notes', 'tea', signal)).toBeNull();
+    const last = new AbortController();
+    const waiting = link.search('notes', 'tea', last.signal);
+    last.abort();
+    expect(await waiting).toBeNull();
+  });
+
   it('sees the desktop, and hears that it is opened again or has to quit', async () => {
     const { link, desktop } = await shell();
     const notes = await program(link, 'notes');
@@ -104,6 +128,8 @@ describe('a program on the link', () => {
     await vi.waitFor(() => expect(notes.desktop.state()).toEqual({ dark: true }));
     await notes.desktop.change({ dark: false });
     expect(desktop.change).toHaveBeenCalledWith({ dark: false });
+    expect(await notes.desktop.keepKey('secret')).toBeUndefined();
+    expect(desktop.keepKey).toHaveBeenCalledWith('secret');
     const [opened, quit] = [vi.fn(), vi.fn()];
     notes.onOpen(opened);
     notes.onQuit(quit);
@@ -114,10 +140,40 @@ describe('a program on the link', () => {
     expect(opened).toHaveBeenCalledWith(['/home/yuzu/a.txt']);
   });
 
+  it('hears later what the shell said before it listened', async () => {
+    const { link } = await shell();
+    link.onChange(() => link.open('files', ['/early']));
+    const files = await program(link, 'files');
+    await vi.waitFor(() => expect(link.connected()).toEqual(['files']));
+    // The word is there, and nobody has asked for it yet.
+    await files.services.registry.list();
+    link.open('files', ['/second']);
+    await files.services.registry.list();
+    const opened = vi.fn();
+    files.onOpen(opened);
+    expect(opened.mock.calls).toEqual([[['/early']], [['/second']]]);
+  });
+
+  it('starts a bundle by its path, and has the shell ask before one is removed', async () => {
+    const { hub, link } = await shell();
+    hub.setApps(APPS.map((app) => ({ ...app, system: app.id === 'files' })));
+    const { registry } = (await program(link, 'files')).services;
+    await registry.open('/tmp/Tea.app');
+    expect(launch).toHaveBeenLastCalledWith('/tmp/Tea.app', []);
+    await expect(registry.open('tea')).rejects.toThrow('no program tea');
+    await expect(registry.remove('tea')).rejects.toThrow('no program tea');
+    await expect(registry.remove('files')).rejects.toThrow('cannot be removed');
+    expect(remove).not.toHaveBeenCalled();
+    await registry.remove('notes');
+    expect(remove).toHaveBeenCalledWith('notes');
+  });
+
   it('gets only what its manifest asks for', async () => {
     const { link, desktop } = await shell((app) => app === 'files');
     const notes = await program(link, 'notes');
     await expect(notes.desktop.change({ dark: true })).rejects.toThrow('"desktop"');
+    await expect(notes.desktop.keepKey(null)).rejects.toThrow('"desktop"');
+    expect(desktop.keepKey).not.toHaveBeenCalled();
     await expect(notes.services.ipc.send('files', 'a', 1)).rejects.toThrow('"ipc"');
     expect(desktop.change).not.toHaveBeenCalled();
     const files = await program(link, 'files');

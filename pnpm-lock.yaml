@@ -194,6 +194,9 @@ importers:
       '@kgx/yuzu-host':
         specifier: workspace:*
         version: link:../../packages/yuzu/host
+      '@kgx/yuzu-search':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/search
       lucide-react:
         specifier: ^1.90.0
         version: 1.90.0(@types/react@19.3.3)(react@19.3.1)
@@ -279,6 +282,9 @@ importers:
       '@kgx/yuzu-registry':
         specifier: workspace:*
         version: link:../../packages/yuzu/registry
+      '@kgx/yuzu-search':
+        specifier: workspace:*
+        version: link:../../packages/yuzu/search
       '@napi-rs/canvas':
         specifier: ^1.2.1
         version: 1.2.1
@@ -1715,6 +1721,28 @@ importers:
       '@kgx/yuzu-host':
         specifier: workspace:*
         version: link:../host
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/yuzu/search:
+    dependencies:
+      '@kgx/desktop':
+        specifier: workspace:*
+        version: link:../../components/desktop
+      '@kgx/shell':
+        specifier: workspace:*
+        version: link:../../components/shell
+      '@kgx/spaces':
+        specifier: workspace:*
+        version: link:../../core/spaces
+      '@kgx/yuzu-data':
+        specifier: workspace:*
+        version: link:../data
     devDependencies:
       '@types/node':
         specifier: ^26.6.5

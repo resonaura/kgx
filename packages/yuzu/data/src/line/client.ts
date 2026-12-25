@@ -1,20 +1,26 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { Worker } from 'node:worker_threads';
-import type { Library, NotesRepository } from '@kgx/desktop/data';
+import type {
+  CalendarEvent,
+  CalendarLibrary,
+  CalendarRepository,
+  Library,
+  NotesRepository,
+} from '@kgx/desktop/data';
 import type { NotesHit } from '../notes/data.js';
-import { fields, type Ask, type Job } from './words.js';
+import { fields, type Ask, type Place } from './words.js';
 
 const OWN = new URL(import.meta.resolve('@kgx/yuzu-data/worker'));
 
-interface Line {
+export interface Line {
   readonly readOnly?: string;
   readonly ask: (method: string, ...args: readonly unknown[]) => Promise<unknown>;
   readonly close: () => Promise<void>;
 }
 
 /** Opens data in a thread of its own, and fails with its reason where it cannot be opened. */
-async function connect(job: Job, script: URL): Promise<Line> {
+export async function connect(job: object, script: URL): Promise<Line> {
   const worker = new Worker(script, { workerData: job });
   const waiting = new Map<
     number,
@@ -71,17 +77,39 @@ async function connect(job: Job, script: URL): Promise<Line> {
 
 export interface NotesLine extends NotesRepository {
   readonly search: (query: string, most?: number) => Promise<readonly NotesHit[]>;
+  /** What a note says; null of one that is locked or gone. */
+  readonly text: (id: string) => Promise<string | null>;
 }
 
 /** The notes in SQLite, from a program whose window never waits for the disk. */
-export async function connectNotes(job: Omit<Job, 'kind'>, script: URL = OWN): Promise<NotesLine> {
-  const { readOnly, ask, close } = await connect({ ...job, kind: 'notes' }, script);
+export async function connectNotes(
+  place: Place & { readonly before?: string },
+  script: URL = OWN,
+): Promise<NotesLine> {
+  const { readOnly, ask, close } = await connect({ ...place, kind: 'notes' }, script);
   return {
     ...(readOnly === undefined ? {} : { readOnly }),
     // The other end is this package itself, and has read and checked what it sends.
     load: async () => (await ask('load')) as Library | null,
     save: async (change) => void (await ask('save', change)),
     search: async (query, most) => (await ask('search', query, most)) as readonly NotesHit[],
+    text: async (id) => (await ask('text', id)) as string | null,
+    close,
+  };
+}
+
+export interface CalendarLine extends CalendarRepository {
+  readonly search: (query: string, most?: number) => Promise<readonly CalendarEvent[]>;
+}
+
+/** The events in SQLite, in the same way. */
+export async function connectCalendar(place: Place, script: URL = OWN): Promise<CalendarLine> {
+  const { readOnly, ask, close } = await connect({ ...place, kind: 'calendar' }, script);
+  return {
+    ...(readOnly === undefined ? {} : { readOnly }),
+    load: async () => (await ask('load')) as CalendarLibrary | null,
+    save: async (change) => void (await ask('save', change)),
+    search: async (query, most) => (await ask('search', query, most)) as readonly CalendarEvent[],
     close,
   };
 }

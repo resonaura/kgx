@@ -34,7 +34,7 @@ import { ButtonGroupContext, useControlSize } from './controllable.js';
 import { useInteractivePress } from './press.js';
 import { createSpring } from './spring.js';
 import { groupRoot, groupSurface } from './button/context.js';
-import { buttonInk } from './button/contrast.js';
+import { inkOn } from './button/contrast.js';
 import { resolveButtonVariant, type ButtonVariant } from './button/variants.js';
 import { ForegroundContext } from '../text/foreground.js';
 import { designButton } from '../../design/button.js';
@@ -213,7 +213,7 @@ export function Button(props: ButtonProps): React.ReactElement {
           ? hoverFill
           : fillBase;
   const labelColor = filledLook
-    ? buttonInk(currentFill, ctx.theme)
+    ? inkOn(currentFill, ctx.theme, fillBase)
     : (resolvedTint ?? colorToken('textPrimary'));
 
   const surfaceMaterial = React.useMemo(

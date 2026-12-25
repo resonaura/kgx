@@ -11,8 +11,9 @@ import { resolveCaretCssColor, resolveSelectionCssColor, type RenderContext } fr
 import { Theme, colorToken, createDefaultShaderRegistry, rgba, type ColorValue } from '@kgx/ir';
 import * as React from 'react';
 import { act } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { resolveDomCaretAppearance } from '../src/dom-caret-style.js';
 import { DomTextCaret } from '../src/dom-caret-bar.js';
 import { DomRangeInput, DomTextArea, DomTextInput } from '../src/dom-inputs.js';
@@ -122,6 +123,37 @@ describe('DOM input adaptive caret and selection styles', () => {
       );
     } finally {
       second.unmount();
+    }
+  });
+});
+
+describe('DOM caret overlay while a person writes', () => {
+  it('renders nothing before React has heard of the letter', () => {
+    const rendered = vi.fn();
+    const mounted = mount(
+      <React.Profiler id="field" onRender={rendered}>
+        <DomTextInput props={{ value: '' }} context={context()} />
+      </React.Profiler>,
+    );
+    try {
+      const input = mounted.container.querySelector('input');
+      if (!input) throw new Error('There is no field.');
+      act(() => input.focus());
+      rendered.mockClear();
+      const seen: number[] = [];
+      // A browser runs what was put off between two listeners, and React listens further out.
+      input.addEventListener('input', () => {
+        flushSync(() => undefined);
+        seen.push(rendered.mock.calls.length);
+      });
+      const event = new Event('input', { bubbles: true });
+      // By it React sees that this is urgent.
+      Object.defineProperty(window, 'event', { configurable: true, value: event });
+      input.dispatchEvent(event);
+      expect(seen).toEqual([0]);
+    } finally {
+      Reflect.deleteProperty(window, 'event');
+      mounted.unmount();
     }
   });
 });

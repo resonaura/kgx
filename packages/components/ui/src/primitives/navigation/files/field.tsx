@@ -46,6 +46,8 @@ type Act =
       readonly over: string | null;
     };
 
+/** What is dragged rests on a folder for so long before it opens. */
+const SPRING_MS = 900;
 /** The pointer moves so far before a press becomes a drag. */
 const SLOP = 5;
 
@@ -76,13 +78,37 @@ export function Field({
 }): React.ReactElement {
   const ctx = useKgxUi();
   const command = useKeyStyle() === 'command';
+  /** Where a layer over everything begins: in a page that is the corner of a window that moves. */
+  const [origin, setOrigin] = React.useState<Point>({ x: 0, y: 0 });
   const [act, show] = React.useState<Act | null>(null);
   const now = React.useRef<Act | null>(null);
+  // A press may go on with the listeners it began with, while other folders open under it.
+  const latest = React.useRef({ view, places });
+  latest.current = { view, places };
+  const spring = React.useRef<{
+    readonly over: string;
+    readonly timer: ReturnType<typeof setTimeout>;
+  }>(undefined);
+  /** Starts to wait where the drag comes over another folder. */
+  const rest = (over: string | null): void => {
+    if (spring.current?.over === (over ?? undefined)) return;
+    clearTimeout(spring.current?.timer);
+    spring.current = undefined;
+    const { view } = latest.current;
+    if (over === null || !view.onSpring || over === view.sprung) return;
+    const timer = setTimeout(() => latest.current.view.onSpring?.(over), SPRING_MS);
+    spring.current = { over, timer };
+  };
+  React.useEffect(() => () => clearTimeout(spring.current?.timer), []);
   const set = (next: Act | null): void => {
+    rest(next?.type === 'drag' ? next.over : null);
+    const { current } = now;
+    if (current?.type === 'drag' && next === null)
+      latest.current.view.onDragOut?.(current.ids, null, false);
     const [was, is] = [now.current?.type === 'drag', next?.type === 'drag'];
     now.current = next;
     show(next?.type === 'press' ? null : next);
-    if (was !== is) view.onDragChange?.(is);
+    if (was !== is) latest.current.view.onDragChange?.(is);
   };
   const inField = (event: HostSurfacePointerEvent): Point => ({
     x: event.clientX - event.rect.left,
@@ -92,6 +118,7 @@ export function Field({
     (command ? event.altKey : event.ctrlKey) === true;
 
   const move = (event: HostSurfacePointerEvent): void => {
+    const { view, places } = latest.current;
     const state = now.current;
     if (!state) return;
     // The button may have gone up where nobody told of it.
@@ -106,7 +133,7 @@ export function Field({
         set({ type: 'band', from, to: at, kept: more ? [...view.selected] : [] });
         return;
       }
-      if (!view.onDropItems) return set(null);
+      if (!view.onDropItems && !view.onDragOut) return set(null);
       const ids = view.selected.includes(item.id) ? view.selected : [item.id];
       if (ids.length === 1) view.onSelectedChange(ids, item.id);
       const client = { x: event.clientX, y: event.clientY };
@@ -122,18 +149,28 @@ export function Field({
       set({ ...state, to: at });
       return;
     }
-    const under = places.find((place) => holds(place, at))?.item;
     const client = { x: event.clientX, y: event.clientY };
+    if (view.onDragOut?.(state.ids, client, false))
+      return set({ ...state, at: client, over: null });
+    const under = places.find((place) => holds(place, at))?.item;
     const inside = under?.children && !state.ids.includes(under.id) ? under.id : null;
+    const within =
+      at.x >= 0 &&
+      at.x < view.width &&
+      at.y >= 0 &&
+      at.y < Math.max(event.rect.height, view.height);
     set({
       ...state,
       at: client,
-      over: inside ?? view.dropAt?.(client.x, client.y) ?? null,
+      over: inside ?? view.dropAt?.(client.x, client.y) ?? (within ? (view.sprung ?? null) : null),
     });
   };
 
   const up = (event: HostSurfacePointerEvent): void => {
+    const { view } = latest.current;
     const state = now.current;
+    const client = { x: event.clientX, y: event.clientY };
+    const taken = state?.type === 'drag' && view.onDragOut?.(state.ids, client, true) === true;
     set(null);
     if (!state) return;
     if (state.type === 'press') {
@@ -146,8 +183,9 @@ export function Field({
     setTimeout(() => {
       view.dragged.current = false;
     });
-    if (state.type === 'drag' && state.over !== null)
-      view.onDropItems?.(state.ids, state.over, copies(event));
+    if (state.type !== 'drag') return;
+    if (state.over !== null && !taken) view.onDropItems?.(state.ids, state.over, copies(event));
+    else view.onSpring?.(null);
   };
 
   const band = act?.type === 'band' ? act : null;
@@ -156,17 +194,30 @@ export function Field({
   const ghost = drag && (
     <Box
       ariaHidden
+      onBoundsChange={({ x, y }) => {
+        if (x !== origin.x || y !== origin.y) setOrigin({ x, y });
+      }}
       style={{
         layout: {
           position: 'fixed',
-          inset: { left: px(drag.at.x + 10), top: px(drag.at.y + 6) },
+          inset: { left: px(0), top: px(0) },
+          width: px(1),
+          height: px(1),
           zIndex: 730,
         },
         pointerEvents: 'none',
         opacity: 0.85,
       }}
     >
-      <Row gapPx={6}>
+      <Row
+        gapPx={6}
+        style={{
+          layout: {
+            position: 'absolute',
+            inset: { left: px(drag.at.x - origin.x + 10), top: px(drag.at.y - origin.y + 6) },
+          },
+        }}
+      >
         <FileIcon item={drag.lead} size={32} />
         {drag.ids.length > 1 && (
           <Box
@@ -186,6 +237,7 @@ export function Field({
   );
   return (
     <Box
+      dataKind="file-field"
       onPointerDownEvent={(event) => {
         if (event.button !== 0 || event.pointerType === 'touch') return;
         const from = inField(event);
@@ -198,7 +250,11 @@ export function Field({
       }}
       onPointerMoveEvent={move}
       onPointerUpEvent={up}
-      onPointerCancel={() => set(null)}
+      onPointerCancel={() => {
+        const dragged = now.current?.type === 'drag';
+        set(null);
+        if (dragged) latest.current.view.onSpring?.(null);
+      }}
       style={composeStyles({ layout: { position: 'relative', width: pct(100) } }, style)}
     >
       {children}

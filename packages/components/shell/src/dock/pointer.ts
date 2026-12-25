@@ -58,7 +58,7 @@ export function useDockPointer(options: DockPointerOptions) {
     setDrag(next);
   };
   const press = React.useRef<Press | null>(null);
-  const { swallow, swallowed } = useSwallow();
+  const { swallow, swallowed } = useSwallow(() => press.current?.dragging === true);
 
   const under = (x: number): string | null => {
     const { places } = motion.places();
@@ -139,6 +139,7 @@ export function useDockPointer(options: DockPointerOptions) {
 
   return {
     hovered,
+    under,
     order: drag.order,
     carried: drag.carried,
     /** True for the press that ends a drag. */

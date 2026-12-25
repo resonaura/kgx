@@ -61,3 +61,12 @@ footer and a toolbar callback receiving the compact sidebar toggle. The optional
 `sidebar.backdrop` accepts a host sidebar material from `@kgx/platform-materials`.
 The sidebar updates its width and appearance and disposes the material on unmount.
 Use `true` when the parent already owns the backdrop. Reduced transparency uses a solid fill.
+
+## Choosing files
+
+`FileChooser` shows the same volume as a dialog: files or a folder to open, or a place and a name
+to save under. It asks before a file is written over, and filters take kinds of files. On YuzuOS
+Files answers for the portal of the desktop (`apps/yuzuos/src/services/portal.ts`), so programs of
+other toolkits get this dialog too. `share/xdg-desktop-portal` belongs into the data folder of the
+system: `portals/*.portal` and `yuzuos-portals.conf` tell the portal who answers. The dialog is a
+window of its own; it is not tied to the window of the program that asked.

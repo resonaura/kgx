@@ -2,18 +2,15 @@
 
 import { access, constants } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import { openRegistry, type Env, type Registry } from '@kgx/yuzu-registry/node';
 import { flatpakBackend, hasPackageKit, packageKit } from '../services/packages.js';
 import { cacheFolder, trustedFile } from './folders.js';
 
-const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
-
 export interface ProgramsOptions {
   readonly env: Env;
-  /** Where the bundles of the system are, when not where the build puts them. */
-  readonly bundles?: string;
+  /** Where the bundles of the system are. */
+  readonly bundles: string;
   readonly system: DBusConnection | null;
   readonly trash: (path: string) => Promise<void>;
   readonly report: (message: string) => void;
@@ -39,8 +36,7 @@ export async function openPrograms(options: ProgramsOptions): Promise<Registry> 
   ]);
   return openRegistry({
     env,
-    system: bundles ?? here('../../dist/programs'),
-    share: [here('../../share')],
+    system: bundles,
     cache: join(cacheFolder(env), 'programs'),
     trusted: trustedFile(env),
     trash,

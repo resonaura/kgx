@@ -51,6 +51,8 @@ export type AppMenuEntry =
       readonly enabled?: boolean;
       /** Electron's accelerator syntax: `CmdOrCtrl+Shift+N`. */
       readonly accelerator?: string;
+      /** An item that is on or off. Left out for one that is neither. */
+      readonly checked?: boolean;
     }
   | { readonly type: 'separator' }
   | {
@@ -203,7 +205,7 @@ function parseAppMenuLevel(value: unknown, depth: number): AppMenuEntry[] {
     }
     if (kind === 'separator') return parseMenu([raw], depth)[0] ?? invalidMenu();
     if (kind !== undefined && kind !== 'item') invalidMenu();
-    const entry = fields(raw, ['type', 'id', 'label', 'enabled', 'accelerator']);
+    const entry = fields(raw, ['type', 'id', 'label', 'enabled', 'accelerator', 'checked']);
     const accelerator =
       entry.accelerator === undefined
         ? undefined
@@ -215,6 +217,7 @@ function parseAppMenuLevel(value: unknown, depth: number): AppMenuEntry[] {
       label: text(entry.label),
       enabled: flag(entry.enabled),
       accelerator,
+      ...(entry.checked === undefined ? {} : { checked: flag(entry.checked) }),
     };
   });
 }

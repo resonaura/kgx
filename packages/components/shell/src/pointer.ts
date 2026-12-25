@@ -41,9 +41,19 @@ export const localPoint = ({
   readonly y: number;
 } => ({ x: clientX - rect.left, y: clientY - rect.top });
 
-/** True for the press that a browser reports after a drag has ended. */
-export function useSwallow(): { readonly swallow: () => void; readonly swallowed: () => boolean } {
+/**
+ * True for the press that comes with the end of a drag. A browser reports it after the pointer is up,
+ * and the engine before that, while the drag is `busy`.
+ */
+export function useSwallow(busy: () => boolean): {
+  readonly swallow: () => void;
+  readonly swallowed: () => boolean;
+} {
   const ended = React.useRef(false);
+  const live = React.useRef(busy);
+  React.useLayoutEffect(() => {
+    live.current = busy;
+  });
   return React.useMemo(
     () => ({
       swallow: () => {
@@ -52,7 +62,7 @@ export function useSwallow(): { readonly swallow: () => void; readonly swallowed
           ended.current = false;
         }, 50);
       },
-      swallowed: () => ended.current,
+      swallowed: () => ended.current || live.current(),
     }),
     [],
   );

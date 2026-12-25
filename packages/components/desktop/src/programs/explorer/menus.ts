@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { BarMenu } from '@kgx/shell';
+import { groupLabels, type FileGroupKey } from '@kgx/ui';
 import type { FileManagerHandle, FileSidebarSection, FileViewMode, MenuEntry } from '@kgx/ui';
 import type { FilesSession, TabAct } from './session.js';
 
@@ -10,6 +11,8 @@ const VIEWS: readonly (readonly [FileViewMode, string])[] = [
   ['columns', 'as Columns'],
   ['gallery', 'as Gallery'],
 ];
+
+const GROUPS: readonly FileGroupKey[] = ['kind', 'modified', 'size', 'tags'];
 
 /** The menus of the file manager in the bar. They speak to the window that was used last. */
 export function filesMenus(
@@ -88,6 +91,27 @@ export function filesMenus(
           checked: wishes.mode === mode,
           onSelect: () => session.change({ mode }),
         })),
+        'separator',
+        {
+          label: 'Group By',
+          submenu: [undefined, ...GROUPS].map((groupBy) => ({
+            label: groupBy === undefined ? 'None' : groupLabels[groupBy],
+            checked: wishes.groupBy === groupBy,
+            onSelect: () => session.change({ groupBy }),
+          })),
+        },
+        {
+          label: 'Larger Icons',
+          shortcut: '⌘+',
+          disabled: wishes.mode !== 'icons',
+          onSelect: () => session.scale(1),
+        },
+        {
+          label: 'Smaller Icons',
+          shortcut: '⌘-',
+          disabled: wishes.mode !== 'icons',
+          onSelect: () => session.scale(-1),
+        },
         'separator',
         {
           label: 'Show Path Bar',

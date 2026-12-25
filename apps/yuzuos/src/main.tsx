@@ -64,6 +64,16 @@ const leave = (): void => {
   window.close();
 };
 
+/** `bin/yuzuos` starts the shell again when it ends with this. */
+const AGAIN = 75;
+const again = process.env.YUZU_RESTARTS === '1';
+// It says nothing to the programs of this shell.
+delete process.env.YUZU_RESTARTS;
+const restart = (): void => {
+  process.exitCode = AGAIN;
+  leave();
+};
+
 const failed = compositor.subscribe(() => {
   const { error } = compositor.state();
   if (error === undefined) return;
@@ -76,7 +86,15 @@ const failed = compositor.subscribe(() => {
 try {
   // For the menus of the shell, and of the programs that it starts.
   process.env.KGX_KEY_STYLE ||= await keyboardOf(process.env);
-  system = await openSystem({ compositor, env: process.env, leave, report });
+  system = await openSystem({
+    compositor,
+    env: process.env,
+    nested,
+    leave,
+    restart: again ? restart : undefined,
+    copy: (text) => window.renderer.writeToClipboard(text),
+    report,
+  });
   const { begin } = system;
   const onShell = (made: DesktopShell): void => {
     if (shell === made) return;

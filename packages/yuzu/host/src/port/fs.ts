@@ -108,6 +108,8 @@ export interface FsService {
   emptyTrash(): Promise<void>;
   /** Takes back the last change that can be, and says what it was; null when there is none. */
   undo(): Promise<string | null>;
+  /** How many bytes can still be written where the folder is; null where nobody can say. */
+  space(path: string): Promise<number | null>;
   /** Calls `listener` after something in the folder or below it changed; returns unsubscribe. */
   watch(path: string, listener: () => void): () => void;
 }

@@ -19,10 +19,13 @@ export const CALLS = [
   'ipc.listen',
   'registry.list',
   'registry.open',
+  'registry.remove',
   'associations.typeOf',
   'associations.appsFor',
   'associations.choose',
   'desktop.change',
+  'desktop.key',
+  'search.found',
 ] as const;
 export type CallName = (typeof CALLS)[number];
 
@@ -36,6 +39,8 @@ export const EVENTS = [
   'desktop',
   /** The person opens the program again, perhaps with files. */
   'open',
+  /** Something is sought: a number for the answer, and the query. */
+  'search',
   /** The person quits the program. */
   'quit',
 ] as const;

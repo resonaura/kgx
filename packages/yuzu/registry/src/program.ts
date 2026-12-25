@@ -22,6 +22,8 @@ export interface Program extends DesktopEntry {
   /** In bytes, once it is counted. */
   readonly size?: number;
   readonly removable: boolean;
+  /** It is made for another system: it is shown, and cannot start. */
+  readonly elsewhere?: boolean;
 }
 
 /** Nobody has looked at these but the person, who says so before the first start. */

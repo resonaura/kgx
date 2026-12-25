@@ -4,6 +4,7 @@ import type * as React from 'react';
 import { colorToken, type ColorValue } from '@kgx/ir';
 import type { IconifyIconData, SemanticIconName } from '../../icons/types.js';
 import type { MenuEntry } from '../../kit/menu.js';
+import type { FileGroupKey } from './groups.js';
 
 // Resolve at paint time so theme changes never touch filesystem data.
 export const fileTagColors: Readonly<Record<string, ColorValue>> = {
@@ -86,9 +87,29 @@ export interface FileViewProps {
   /** Entries were dragged to a folder; `copy` when the person holds the key for it. */
   readonly onDropItems?: (ids: readonly string[], target: string, copy: boolean) => void;
   readonly onDragChange?: (dragging: boolean) => void;
+  /**
+   * What is dragged rests on a folder, which opens then. Null when the drag has ended nowhere, and
+   * the person wants to be back.
+   */
+  readonly onSpring?: (id: string | null) => void;
+  /** The folder that has opened under a drag: what is let go beside its entries goes into it. */
+  readonly sprung?: string | null;
+  /**
+   * What is dragged is at this point of the page, or `null` when the drag has ended elsewhere. True
+   * where something beside the files takes it, and with `dropped` has taken it.
+   */
+  readonly onDragOut?: (
+    ids: readonly string[],
+    at: { readonly x: number; readonly y: number } | null,
+    dropped: boolean,
+  ) => boolean;
   /** A place outside of the view under this point of the window. */
   readonly dropAt?: (x: number, y: number) => string | null;
   readonly foldersFirst?: boolean;
+  /** Gathers entries under headings, as icons and in the list. */
+  readonly groupBy?: FileGroupKey;
+  /** The side of an icon in the view of icons. */
+  readonly iconSize?: number;
   /** Endings of names are left out where this is `false`. */
   readonly endings?: boolean;
   readonly onExpand?: (item: FileItem) => void;
@@ -97,6 +118,8 @@ export interface FileViewProps {
   readonly sort?: FileSort;
   readonly onSortChange?: (sort: FileSort) => void;
   readonly menu?: (item: FileItem | null) => readonly MenuEntry[];
+  /** The menu of an entry or of the folder has the keys, or has gone. */
+  readonly onMenuChange?: (open: boolean) => void;
   readonly preview?: (item: FileItem) => React.ReactNode;
   readonly empty?: React.ReactNode;
 }

@@ -88,7 +88,7 @@ export function NotificationCard({
   const [focused, setFocused] = React.useState(false);
   const layer = React.useRef<HostMotionLayerHandle | null>(null);
   const press = React.useRef<{ pointerId: number; x: number; moving: boolean } | null>(null);
-  const { swallow, swallowed } = useSwallow();
+  const { swallow, swallowed } = useSwallow(() => press.current?.moving === true);
   const [spring] = React.useState(() =>
     createSpring(
       0,

@@ -26,34 +26,61 @@ export function plainBody(body: string): string {
     .replace(/&(amp|lt|gt|quot|apos);/g, (whole, name: string) => letters[name] ?? whole);
 }
 
+export interface OwnNotice {
+  readonly appId: string;
+  readonly appName: string;
+  readonly title: string;
+  readonly body: string;
+  /** The person pressed on it. */
+  readonly open: () => void;
+}
+
+export interface Notices {
+  readonly port: NotificationsPort;
+  /** A notice of the shell itself. */
+  readonly tell: (notice: OwnNotice) => void;
+  readonly stop: () => void;
+}
+
 /** This shell as the notification service of the session. */
 export async function openNotices(
   bus: DBusConnection,
   ownerOf: (program: string) => string,
   clock: () => string,
-): Promise<{ readonly port: NotificationsPort; readonly stop: () => void }> {
+): Promise<Notices> {
   const state = createValue<readonly ShellNotification[]>([]);
   let last = 0;
+  /** What a press does on those of the shell. */
+  const own = new Map<string, () => void>();
 
   const signal = (member: string, signature: string, body: readonly unknown[]): void =>
     bus.emit({ path: PATH, interface: NAME, member, signature, body });
   const close = (id: string, reason: number): boolean => {
     if (!state.state().some((note) => note.id === id)) return false;
     state.set((notes) => notes.filter((note) => note.id !== id));
-    signal('NotificationClosed', 'uu', [Number(id), reason]);
+    // No program waits to hear of those of the shell.
+    if (!own.delete(id)) signal('NotificationClosed', 'uu', [Number(id), reason]);
     return true;
   };
   const act = (id: string, action: string): void => {
     if (!state.state().some((note) => note.id === id)) return;
-    signal('ActionInvoked', 'us', [Number(id), action]);
+    const open = own.get(id);
+    if (open) open();
+    else signal('ActionInvoked', 'us', [Number(id), action]);
     close(id, CLOSED.byPerson);
   };
 
+  const add = (note: ShellNotification): void => {
+    state.set((notes) => [note, ...notes.filter((other) => other.id !== note.id)].slice(0, MOST));
+    const shown = new Set(state.state().map(({ id }) => id));
+    for (const id of own.keys()) if (!shown.has(id)) own.delete(id);
+  };
   const notify = (args: readonly unknown[]): number => {
     const [program, replaces, , title, body, names, given] = args.map(plain);
     const hints = fields(given);
     const old = number(replaces);
-    const known = old > 0 && state.state().some((note) => note.id === String(old));
+    const known =
+      old > 0 && !own.has(String(old)) && state.state().some((note) => note.id === String(old));
     if (!known) last += 1;
     const id = known ? old : last;
     // Pairs of a name for the program and a word for the person.
@@ -71,8 +98,13 @@ export async function openNotices(
       time: clock(),
       ...(actions.length > 0 ? { actions } : {}),
     };
-    state.set((notes) => [note, ...notes.filter((other) => other.id !== note.id)].slice(0, MOST));
+    add(note);
     return id;
+  };
+  const tell = ({ open, ...notice }: OwnNotice): void => {
+    last += 1;
+    own.set(String(last), open);
+    add({ ...notice, id: String(last), time: clock() });
   };
 
   const unexport = bus.export(PATH, {
@@ -102,6 +134,7 @@ export async function openNotices(
   }
   return {
     stop: unexport,
+    tell,
     port: {
       state: state.state,
       subscribe: state.subscribe,

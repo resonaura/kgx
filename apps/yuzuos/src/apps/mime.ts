@@ -21,18 +21,30 @@ interface Glob {
   readonly test: (name: string) => boolean;
 }
 
+/** A pattern for names as shells have them: `*.[jJ]pg`. */
+export function matcherOf(pattern: string, exact = false): (name: string) => boolean {
+  const source = pattern
+    .replace(/[.+^${}()|\\]/g, '\\$&')
+    .replaceAll('*', '.*')
+    .replaceAll('?', '.')
+    .replaceAll('[!', '[^');
+  try {
+    const matcher = new RegExp(`^${source}$`, exact ? 's' : 'is');
+    return (name) => matcher.test(name);
+  } catch {
+    // Half a bracket is a bracket.
+    return (name) => name === pattern;
+  }
+}
+
 /** Reads `mime/globs2`: `50:image/png:*.png`. */
 export function parseGlobs(text: string): readonly Glob[] {
   return text.split('\n').flatMap((line): readonly Glob[] => {
     if (line.startsWith('#')) return [];
     const [weight, type, pattern, flags = ''] = line.split(':');
     if (!type || !pattern || pattern === '__NOGLOBS__') return [];
-    const source = pattern
-      .replace(/[.+^${}()|\\]/g, '\\$&')
-      .replaceAll('*', '.*')
-      .replaceAll('?', '.');
-    const matcher = new RegExp(`^${source}$`, flags.split(',').includes('cs') ? '' : 'i');
-    return [{ type, weight: Number(weight), pattern, test: (name) => matcher.test(name) }];
+    const test = matcherOf(pattern, flags.split(',').includes('cs'));
+    return [{ type, weight: Number(weight), pattern, test }];
   });
 }
 
@@ -99,6 +111,24 @@ async function lookInto(path: string): Promise<string> {
   } finally {
     await file.close();
   }
+}
+
+/** The patterns of names that each of these kinds has; `image/*` has those of all pictures. */
+export async function patternsOf(
+  env: Env,
+  kinds: readonly string[],
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  if (kinds.length === 0) return new Map();
+  const lists = await Promise.all(
+    dataFolders(env).map((folder) => orNothing(readFile(join(folder, 'mime/globs2'), 'utf8'))),
+  );
+  const globs = parseGlobs(lists.join('\n'));
+  return new Map(
+    kinds.map((kind) => [
+      kind,
+      globs.filter(({ type }) => takes(kind, type)).map(({ pattern }) => pattern),
+    ]),
+  );
 }
 
 export interface OpeningOptions {

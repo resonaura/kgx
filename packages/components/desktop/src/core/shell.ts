@@ -24,6 +24,7 @@ import { WindowBridge } from './bridge.js';
 import { calmState } from './calm.js';
 import { keyMap, type KeyMap } from './keys.js';
 import type { DesktopPorts, SessionEnd } from './ports.js';
+import { DropTiles } from './tiles.js';
 import { readWishes, WISHES, type Wishes } from './wishes.js';
 
 export type View = 'desk' | 'overview' | 'app-windows' | 'launchpad';
@@ -59,6 +60,8 @@ const EDGE_MS = 900;
  * What draws it only shows the state and says what the person did.
  */
 export class DesktopShell {
+  /** Where files that are in the hand may go. */
+  readonly tiles = new DropTiles();
   private current: ShellState;
   private resting: ShellState;
   private keys: KeyMap;
@@ -266,6 +269,16 @@ export class DesktopShell {
       this.after(`start:${app}`, START_MS, () => this.started(app));
     }
     this.ports.apps.launch(app);
+  }
+
+  /** Gives files or links to a program, which comes to the front with them. */
+  openWith(app: string, what: readonly string[]): void {
+    const { open } = this.ports.apps;
+    const has = Object.values(this.current.desktop.windows).some((window) => window.app === app);
+    // Without a window of it to show, the program is started with them.
+    if (has || !open) this.open(app);
+    else this.set({ view: 'desk', search: false, bar: null });
+    open?.(app, what);
   }
 
   drag(id: number, drag: FrameDrag): void {

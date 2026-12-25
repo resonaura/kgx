@@ -11,10 +11,20 @@
       "development": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./client": {
+      "types": "./src/client.ts",
+      "development": "./src/client.ts",
+      "default": "./dist/client.js"
+    },
     "./worker": {
       "types": "./src/worker.ts",
       "development": "./src/worker.ts",
       "default": "./dist/worker.js"
+    },
+    "./serve": {
+      "types": "./src/line/serve.ts",
+      "development": "./src/line/serve.ts",
+      "default": "./dist/line/serve.js"
     }
   },
   "files": [
@@ -41,9 +51,17 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
+      "./client": {
+        "types": "./dist/client.d.ts",
+        "default": "./dist/client.js"
+      },
       "./worker": {
         "types": "./dist/worker.d.ts",
         "default": "./dist/worker.js"
+      },
+      "./serve": {
+        "types": "./dist/line/serve.d.ts",
+        "default": "./dist/line/serve.js"
       }
     }
   }

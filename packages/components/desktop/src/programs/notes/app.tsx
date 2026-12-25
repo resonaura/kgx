@@ -29,6 +29,9 @@ import { Places } from './view/sidebar.js';
 
 const SIDEBAR = 200;
 const LIST = 246;
+/** What the tools over a note need, and what they need with those for its text in the menu. */
+const TOOLS = 390;
+const FEW_TOOLS = 290;
 
 const header = {
   display: 'flex',
@@ -62,12 +65,33 @@ function windowKeys(session: NotesSession, event: HostKeyEvent): boolean {
   return true;
 }
 
-function NoteTools({ session }: { readonly session: NotesSession }) {
+function NoteTools({
+  session,
+  few,
+}: {
+  readonly session: NotesSession;
+  /** There is no room for all: some are in the menu instead. */
+  readonly few: boolean;
+}) {
   const { query, searching, place } = useView(session);
   const note = session.note();
   const usable = session.writer() !== null && note?.deleted === undefined;
   const act = (change: Parameters<NotesSession['act']>[0]) =>
     usable ? () => session.act(change) : undefined;
+  const texts = [
+    {
+      label: 'Checklist',
+      icon: 'checklist',
+      keys: 'Meta+Shift+L',
+      action: act((now) => setKind(now, 'check')),
+    },
+    { label: 'Table', icon: 'table', action: act(insertTable) },
+    {
+      label: 'Attach File',
+      icon: 'paperclip',
+      action: usable ? () => void session.chooseFiles() : undefined,
+    },
+  ] as const;
   return (
     <>
       <Tools>
@@ -81,18 +105,7 @@ function NoteTools({ session }: { readonly session: NotesSession }) {
       {space}
       <Tools>
         <FormatTool session={session} />
-        <Tool
-          label="Checklist"
-          icon="checklist"
-          keys="Meta+Shift+L"
-          action={act((now) => setKind(now, 'check'))}
-        />
-        <Tool label="Table" icon="table" action={act(insertTable)} />
-        <Tool
-          label="Attach File"
-          icon="paperclip"
-          action={usable ? () => void session.chooseFiles() : undefined}
-        />
+        {!few && texts.map((tool) => <Tool key={tool.label} {...tool} />)}
       </Tools>
       {space}
       {note && (
@@ -102,6 +115,16 @@ function NoteTools({ session }: { readonly session: NotesSession }) {
             label="Note Options"
             icon="more-horizontal"
             items={[
+              ...(few
+                ? [
+                    ...texts.map(({ label, action }) => ({
+                      label,
+                      disabled: !action,
+                      onSelect: action,
+                    })),
+                    'separator' as const,
+                  ]
+                : []),
               ...noteMenu(session, note),
               'separator',
               { label: 'Find in Note…', shortcut: '⌘F', onSelect: () => startFind(session) },
@@ -139,7 +162,12 @@ export function NotesApp({
   const { problem } = session.store;
   const trouble = React.useSyncExternalStore(problem.subscribe, problem.state, problem.state);
   const [here, setHere] = React.useState<'places' | 'list' | 'text'>('list');
-  const { sidebar, gallery, counts } = library.preferences;
+  const { gallery, counts } = library.preferences;
+  // Where three columns have no room, the folders take the place of the list for a while.
+  const narrow = window.width < SIDEBAR + LIST + TOOLS;
+  const [aside, setAside] = React.useState(false);
+  React.useEffect(() => setAside(false), [narrow, view.place, view.files]);
+  const sidebar = narrow ? aside : library.preferences.sidebar;
   const { controls } = window;
   useBackdrop(window, sidebar ? SIDEBAR : 0);
   const count = session.listed().length;
@@ -162,7 +190,7 @@ export function NotesApp({
     <Tool
       label={sidebar ? 'Hide Folders' : 'Show Folders'}
       icon="panel-left"
-      action={() => session.prefer({ sidebar: !sidebar })}
+      action={() => (narrow ? setAside(!aside) : session.prefer({ sidebar: !sidebar }))}
     />
   );
   const options = (
@@ -186,7 +214,9 @@ export function NotesApp({
       {title}
     </>
   );
-  const listed = !wide && !gallery;
+  const listed = !wide && !gallery && !(narrow && aside);
+  const list = window.width < LIST + FEW_TOOLS ? 190 : LIST;
+  const room = window.width - (sidebar ? SIDEBAR : 0) - (listed ? list : 0);
 
   return (
     <Box
@@ -247,7 +277,7 @@ export function NotesApp({
           {listed && (
             <Box
               style={{
-                layout: { ...column.layout, width: px(LIST), flexShrink: 0 },
+                layout: { ...column.layout, width: px(list), flexShrink: 0 },
                 material: new SolidMaterial(colorToken('textPrimary', 0.035)),
                 border: {
                   width: 0,
@@ -273,7 +303,7 @@ export function NotesApp({
             >
               {!listed && lead}
               {!listed && options}
-              <NoteTools session={session} />
+              <NoteTools session={session} few={room < TOOLS} />
             </Box>
             {trouble !== null && (
               <Box role="alert" style={{ layout: { padding: insets(4, 28) } }}>

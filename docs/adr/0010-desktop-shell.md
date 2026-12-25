@@ -133,7 +133,7 @@ A program on Wayland cannot see other windows or read their input. KGX keeps it 
   screens as a model are `@kgx/spaces`, so that the shell and its mocks share them.
 - `@kgx/shell` and `@kgx/desktop`: the parts of a shell, and the shell of YuzuOS over ports.
 - `apps/yuzuos`: that shell on the compositor, with the services of Linux. Its own programs are
-  separate processes with desktop entries, like those of anyone else (owner, 2026-12-24).
+  separate processes (owner, 2026-12-24), each from a bundle (ADR 0011).
 - `kgx create --template shell`: a small shell with a panel, a launcher and an overview. It is the
   first consumer; a package without one is not added.
 

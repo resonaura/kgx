@@ -18,7 +18,8 @@ import { asc, eq, inArray } from 'drizzle-orm';
 import { openDatabase } from '../sqlite/database.js';
 import { Files } from '../sqlite/files.js';
 import { fromDocument, toDocument } from './form.js';
-import { files, folders, MIGRATIONS, notes, preferences } from './schema.js';
+import { finder, parsed, preferences, putPreferences, readPreferences } from '../sqlite/shared.js';
+import { files, folders, MIGRATIONS, notes } from './schema.js';
 
 export interface NotesDataOptions {
   readonly file: string;
@@ -42,18 +43,12 @@ export interface NotesData {
   readonly save: (change: NotesChange) => void;
   /** The best first. Deleted notes are not found, and of locked ones only the title is known. */
   readonly search: (query: string, most?: number) => readonly NotesHit[];
+  /** What a note says; null of one that is locked, deleted or gone. */
+  readonly text: (id: string) => string | null;
   readonly close: () => void;
 }
 
 type Row = typeof notes.$inferSelect;
-
-const parsed = (text: string | null): unknown => (text === null ? undefined : JSON.parse(text));
-
-/** Every word of the person as the beginning of one: `"mil"* "gar"*`. */
-export function wordsOf(query: string): string {
-  const words = query.normalize('NFC').match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
-  return words.map((word) => `"${word}"*`).join(' ');
-}
 
 /** The bytes are kept, so an address of them may come back in another spelling. */
 const spelled = (library: Library): Library => ({
@@ -103,13 +98,7 @@ export function openNotesData({ file, before, readOnly = false }: NotesDataOptio
               : [[id, { id, name, mime, size, data: `data:${mime};base64,${data}` }]];
           }),
         ),
-        preferences: Object.fromEntries(
-          query
-            .select()
-            .from(preferences)
-            .all()
-            .map(({ key, value }) => [key, parsed(value)]),
-        ),
+        preferences: readPreferences(database),
       }),
     );
   };
@@ -172,14 +161,7 @@ export function openNotesData({ file, before, readOnly = false }: NotesDataOptio
           .delete(files)
           .where(inArray(files.id, [...change.goneFiles]))
           .run();
-      for (const [key, value] of Object.entries(change.preferences ?? {})) {
-        const text = JSON.stringify(value);
-        query
-          .insert(preferences)
-          .values({ key, value: text })
-          .onConflictDoUpdate({ target: preferences.key, set: { value: text } })
-          .run();
-      }
+      putPreferences(database, change.preferences);
     });
   };
 
@@ -215,26 +197,32 @@ export function openNotesData({ file, before, readOnly = false }: NotesDataOptio
     throw error;
   }
 
-  const found = raw.prepare(`
+  const found = finder(
+    raw,
+    `
     SELECT notes.id, notes.title, notes.edited, notes.sealed IS NOT NULL AS locked,
       coalesce(snippet(letters, 1, '', '', '…', 12), '') AS excerpt
     FROM letters JOIN notes ON notes.number = letters.rowid
     WHERE letters MATCH ? AND notes.deleted IS NULL
-    ORDER BY bm25(letters, 8.0, 1.0), notes.edited DESC LIMIT ?`);
+    ORDER BY bm25(letters, 8.0, 1.0), notes.edited DESC LIMIT ?`,
+  );
   return {
     ...(database.readOnly === undefined ? {} : { readOnly: database.readOnly }),
     load,
     save,
-    search: (text, most = 20) => {
-      const words = wordsOf(text);
-      if (words === '') return [];
-      return found.all(words, most).map((row) => ({
+    search: (text, most = 20) =>
+      found(text, most).map((row) => ({
         id: String(row.id),
         title: String(row.title),
         excerpt: String(row.excerpt),
         edited: Number(row.edited),
         locked: row.locked === 1,
-      }));
+      })),
+    text: (id) => {
+      const row = raw
+        .prepare('SELECT plain FROM notes WHERE id = ? AND deleted IS NULL AND sealed IS NULL')
+        .get(id);
+      return typeof row?.plain === 'string' ? row.plain : null;
     },
     close: database.close,
   };

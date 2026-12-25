@@ -70,6 +70,9 @@ function template(
       label: entry.label,
       enabled: entry.enabled !== false,
       accelerator: 'accelerator' in entry ? entry.accelerator : undefined,
+      ...('checked' in entry && entry.checked !== undefined
+        ? { type: 'checkbox' as const, checked: entry.checked }
+        : {}),
       click: () => choose(entry.id),
     };
   });

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import type { HostKeyEvent } from '@kgx/host';
+import type { HostBounds, HostKeyEvent } from '@kgx/host';
 import { colorToken, corners, insets, px, rgba, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
 import { ActionMenu, Box, Glass, Text, useKgxUi, type MenuEntry } from '@kgx/ui';
 import { useDockGlass } from '../glass.js';
@@ -10,6 +10,11 @@ import { DOCK, rowWidth, type DockSlot } from './geometry.js';
 import { DockMotion } from './motion.js';
 import { nudged, stepTile, useDockPointer } from './pointer.js';
 import { Tile, type DockItem } from './tile.js';
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
 
 export interface DockProps {
   readonly items: readonly DockItem[];
@@ -27,6 +32,13 @@ export interface DockProps {
   /** The menu of a tile. The dock asks for it when it opens. */
   readonly menu?: (id: string) => readonly MenuEntry[];
   readonly onReorder?: (ids: readonly string[]) => void;
+  /** The tile that takes what is dragged over it from elsewhere. */
+  readonly target?: string | null;
+  /**
+   * Gets what tells the tile under a point of the page, and gives back what takes it away. It is
+   * asked while something is dragged, and with `null` when that is over.
+   */
+  readonly tileAt?: (find: (at: Point | null) => string | null) => () => void;
   /** A tile dragged out of the dock. */
   readonly onRemove?: (id: string) => void;
 }
@@ -89,6 +101,8 @@ export function Dock({
   menu,
   onReorder,
   onRemove,
+  target = null,
+  tileAt,
 }: DockProps): React.ReactElement {
   const { viewport } = useKgxUi();
   const still = viewport.reducedMotion;
@@ -138,7 +152,32 @@ export function Dock({
   const stop = current !== null && ids.includes(current) ? current : ids[0];
   const { carried } = pointer;
   const reveal = useReveal(autoHide, focused !== null || opened !== null || carried !== null);
-  const named = opened === null && carried === null ? (pointer.hovered ?? focused) : null;
+  const named =
+    target ?? (opened === null && carried === null ? (pointer.hovered ?? focused) : null);
+  const bounds = React.useRef<HostBounds>(undefined);
+  /** The place of the dock is only measured while somebody asks. */
+  const [asked, setAsked] = React.useState(false);
+  const measure = React.useCallback((next: HostBounds) => {
+    bounds.current = next;
+  }, []);
+  const inside = React.useRef(false);
+  const find = (point: Point | null): string | null => {
+    if (asked !== (point !== null)) setAsked(!asked);
+    const at = bounds.current;
+    const { x, y } = point ?? { x: Number.NaN, y: Number.NaN };
+    const here =
+      at !== undefined && x >= at.x && x < at.x + at.width && y >= at.y && y < at.y + at.height;
+    // The hand holds something, so no pointer comes here to say it.
+    if (here && !inside.current) reveal.come();
+    if (!here && inside.current) reveal.leave();
+    inside.current = here;
+    return here && at && reveal.shown ? pointer.under(x - at.x - paddingX) : null;
+  };
+  const latest = React.useRef(find);
+  React.useLayoutEffect(() => {
+    latest.current = find;
+  });
+  React.useEffect(() => tileAt?.((at) => latest.current(at)), [tileAt]);
 
   const open = (id: string): void => {
     if (!menu || menu(id).length === 0) return;
@@ -177,6 +216,7 @@ export function Dock({
       dataKind="dock"
       onPointerEnter={reveal.come}
       onPointerLeave={reveal.leave}
+      onBoundsChange={asked ? measure : undefined}
       style={{
         layout: {
           position: 'relative',
@@ -259,6 +299,7 @@ export function Dock({
                 top={top}
                 tabIndex={item.id === stop ? 0 : -1}
                 menuOpen={opened === item.id}
+                target={target === item.id}
                 hasMenu={menu !== undefined}
                 still={still}
                 layerRef={motion.layer(item.id)}

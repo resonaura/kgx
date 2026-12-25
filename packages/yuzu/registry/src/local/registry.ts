@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { readdir, realpath, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { isForeign, quoted, type Program } from '../program.js';
 import { findBundles, readBundle, type Bundle, type FoundBundles } from './bundle.js';
 import { findEntries } from './entries.js';
@@ -9,6 +9,7 @@ import { homeOf, orNothing, type Env } from './folders.js';
 import { isImage, readImage } from './image.js';
 import { stage, TakenError } from './install.js';
 import { Keep, printOf, sizeOf } from './keep.js';
+import { readStranger } from './stranger.js';
 import { Watch } from './watch.js';
 
 /** Removes what another program installed, and asks for the rights to do so itself. */
@@ -19,6 +20,8 @@ export interface PackageBackend {
 export interface RegistryState {
   /** By name. Each has another id. */
   readonly programs: readonly Program[];
+  /** Those of the person that are made for another system, by name. */
+  readonly strangers: readonly Program[];
   /** One that cannot be read does not hide the others. */
   readonly broken: FoundBundles['broken'];
 }
@@ -45,7 +48,9 @@ export interface Registry {
   readonly refresh: () => Promise<void>;
   /** The folder of the person's own programs. */
   readonly folder: string;
-  /** A bundle or an image that lies anywhere. */
+  /** A bundle or an image that lies anywhere, also one for another system. */
+  readonly look: (path: string) => Promise<Program>;
+  /** The same, but it fails for what cannot start here. */
   readonly at: (path: string) => Promise<Program>;
   /** Installs a copy. Fails with a `TakenError` when it is there and is not to be replaced. */
   readonly install: (path: string, how?: { readonly replace?: boolean }) => Promise<Program>;
@@ -96,7 +101,7 @@ export async function openRegistry(options: RegistryOptions): Promise<Registry> 
   const listeners = new Set<() => void>();
   const sizes = new Keep(join(cache, 'sizes.json'));
   const trusted = new Keep(options.trusted);
-  let now: RegistryState = { programs: [], broken: [] };
+  let now: RegistryState = { programs: [], strangers: [], broken: [] };
   let closed = false;
   let again = 0;
   const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -140,9 +145,10 @@ export async function openRegistry(options: RegistryOptions): Promise<Registry> 
   const count = (): void => {
     counting = counting
       .then(async () => {
-        for (const { path, modified, manifest, size } of now.programs) {
+        for (const one of [...now.programs, ...now.strangers]) {
+          const { path, modified, manifest, elsewhere, size } = one;
           if (closed) return;
-          if (!manifest || size !== undefined) continue;
+          if ((!manifest && elsewhere !== true) || size !== undefined) continue;
           const known = await sizes.get(path);
           const [time, bytes] = (known ?? '').split(' ');
           let next = Number(bytes);
@@ -150,12 +156,11 @@ export async function openRegistry(options: RegistryOptions): Promise<Registry> 
             next = await sizeOf(path);
             await sizes.set(path, `${modified} ${next}`);
           }
-          set({
-            ...now,
-            programs: now.programs.map((one) =>
-              one.path === path && one.modified === modified ? { ...one, size: next } : one,
-            ),
-          });
+          const sized = (all: readonly Program[]): readonly Program[] =>
+            all.map((other) =>
+              other.path === path && other.modified === modified ? { ...other, size: next } : other,
+            );
+          set({ ...now, programs: sized(now.programs), strangers: sized(now.strangers) });
         }
       })
       .catch(tell);
@@ -178,22 +183,33 @@ export async function openRegistry(options: RegistryOptions): Promise<Registry> 
     // Nothing from elsewhere takes the name of a part of the system.
     const byId = new Map<string, Program>();
     for (const found of all) if (!byId.has(found.id)) byId.set(found.id, whole(found));
-    const sized = new Map(now.programs.map((one) => [`${one.path} ${one.modified}`, one.size]));
-    const programs = [...byId.values()]
-      .map((one) => {
-        const size = one.size ?? sized.get(`${one.path} ${one.modified}`);
-        return size === undefined ? one : { ...one, size };
-      })
-      .toSorted((a, b) => a.name.localeCompare(b.name));
+    const strangers: Program[] = [];
+    const broken: { readonly path: string; readonly reason: string }[] = [];
+    for (const one of own.broken) {
+      const stranger = await readStranger(one.path, cache);
+      if (stranger) strangers.push(whole(stranger));
+      else broken.push(one);
+    }
+    const sized = new Map(
+      [...now.programs, ...now.strangers].map((one) => [`${one.path} ${one.modified}`, one.size]),
+    );
+    const inOrder = (all: Iterable<Program>): readonly Program[] =>
+      [...all]
+        .map((one) => {
+          const size = one.size ?? sized.get(`${one.path} ${one.modified}`);
+          return size === undefined ? one : { ...one, size };
+        })
+        .toSorted((a, b) => a.name.localeCompare(b.name));
+    const [programs, others] = [inOrder(byId.values()), inOrder(strangers)];
     if (closed) return;
     // What came between the look and the watch is seen by one more look.
     if (watcher.set([system, folder, ...entries.folders])) soon();
-    if (own.broken.length === 0) again = 0;
+    if (broken.length === 0) again = 0;
     else if (again < MOST_AGAIN) {
       again += 1;
       after(AGAIN_MS, () => void refresh().catch(tell));
     }
-    set({ programs, broken: [...parts.broken, ...own.broken] });
+    set({ programs, strangers: others, broken: [...parts.broken, ...broken] });
     count();
   };
 
@@ -227,14 +243,19 @@ export async function openRegistry(options: RegistryOptions): Promise<Registry> 
   };
   const watcher = new Watch(soon, report);
 
-  const at = async (path: string): Promise<Program> =>
-    whole(
-      isImage(path)
-        ? await readImage(path, { env, cache, report })
-        : await programOf(await readBundle(path), 'bundle'),
-    );
+  const look = async (path: string): Promise<Program> => {
+    if (isImage(path)) return whole(await readImage(path, { env, cache, report }));
+    const stranger = await readStranger(path, cache);
+    return whole(stranger ?? (await programOf(await readBundle(path), 'bundle')));
+  };
+  const at = async (path: string): Promise<Program> => {
+    const program = await look(path);
+    if (program.elsewhere === true)
+      throw new Error(`“${program.name}” is made for another system and does not start here.`);
+    return program;
+  };
   const find = (id: string): Program => {
-    const program = now.programs.find((one) => one.id === id);
+    const program = [...now.programs, ...now.strangers].find((one) => one.id === id);
     if (!program) throw new Error('This program is not there any more.');
     return program;
   };
@@ -248,13 +269,18 @@ export async function openRegistry(options: RegistryOptions): Promise<Registry> 
       return () => void listeners.delete(listener);
     },
     refresh,
+    look,
     at,
     install: async (from, { replace = false } = {}) => {
       const staged = await stage(from, folder);
       try {
-        const made = await at(staged.path);
+        const made = await look(staged.path);
         await refresh();
-        const old = now.programs.find(({ id }) => id === made.id);
+        const goal = join(folder, basename(staged.path));
+        const old =
+          made.elsewhere === true
+            ? now.strangers.find(({ path }) => path === goal)
+            : now.programs.find(({ id }) => id === made.id);
         if (old?.origin === 'system')
           throw new Error(`“${made.name}” has the name of a part of the system.`);
         if (old && isForeign(old)) {
@@ -263,7 +289,9 @@ export async function openRegistry(options: RegistryOptions): Promise<Registry> 
         }
         const path = await staged.settle();
         await refresh();
-        return now.programs.find((one) => one.path === path) ?? (await at(path));
+        return (
+          [...now.programs, ...now.strangers].find((one) => one.path === path) ?? (await look(path))
+        );
       } finally {
         await staged.drop();
       }

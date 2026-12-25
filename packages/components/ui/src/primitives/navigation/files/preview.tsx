@@ -17,7 +17,7 @@ import { readToken } from '@kgx/theme';
 import { FolderIcon } from './folder.js';
 import { useKgxUi } from '../../context.js';
 import { resolveWindowColors } from '../../../tokens/window.js';
-import { buttonInk } from '../../kit/button/contrast.js';
+import { buttonInk, inkOn } from '../../kit/button/contrast.js';
 import {
   folderTint,
   tagColorsFor,
@@ -147,7 +147,7 @@ export function FileIcon({
   const desktop = design && readToken(design.resolved.tokens, 'desktop.folder');
   const colors = resolveWindowColors(theme);
   const tint = folderTint(item) ?? (selected ? colors.selectedIcon : colors.folder);
-  const ink = selected ? buttonInk(colors.selection, theme) : colorToken('textSecondary');
+  const ink = selected ? inkOn(colors.selection, theme) : colorToken('textSecondary');
   if (item.icon !== undefined) {
     if (typeof item.icon === 'function') return <>{item.icon(size)}</>;
     return (
@@ -296,8 +296,11 @@ export function FilePathBar({
   items,
   onOpen,
   status,
+  children,
 }: {
   readonly items: readonly FileItem[];
+  /** Stands after everything, such as a slider. */
+  readonly children?: React.ReactNode;
   readonly onOpen?: (item: FileItem) => void;
   /** Stands at the end: how many entries there are. */
   readonly status?: string;
@@ -364,6 +367,7 @@ export function FilePathBar({
           {status}
         </Text>
       )}
+      {children}
     </Row>
   );
 }

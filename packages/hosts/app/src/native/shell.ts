@@ -42,7 +42,10 @@ function applicationMenu(
   return {
     support: { supported: true },
     async set(menus) {
-      const json = JSON.stringify(parseAppMenu(menus));
+      // The engine draws no marks in menus yet, and refuses what it does not know.
+      const json = JSON.stringify(parseAppMenu(menus), (key, value: unknown) =>
+        key === 'checked' ? undefined : value,
+      );
       if (!listening) {
         onApplicationMenu.call(renderer, (id) => {
           for (const listener of listeners) listener(id);

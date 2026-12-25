@@ -16,6 +16,11 @@ export function fileChecks(options: YuzuConformanceOptions): readonly Conformanc
       for (const place of Object.values(others))
         if (!place.startsWith(`${home}/`)) fail(`${place} is not in the home folder`);
     }),
+    check('says how much can still be written, or that it does not know', async ({ fs }) => {
+      const left = await fs.space(fs.places.home);
+      if (left !== null && !(Number.isFinite(left) && left >= 0)) fail(`${left} is no size`);
+      await refuses('missing', () => fs.space(`${fs.places.home}/none`));
+    }),
     check('reads back what it wrote, as text and as bytes', async (host) => {
       await inFolder(host, async (folder) => {
         const { fs } = host;

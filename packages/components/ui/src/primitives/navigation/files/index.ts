@@ -10,11 +10,13 @@ export { FileToolbar, type FileToolbarProps } from './toolbar.js';
 export { FileIcon, FilePathBar, FilePreview } from './preview.js';
 export { FileView } from './view.js';
 export type { FileItem, FileSort, FileSortKey, FileViewMode, FileViewProps } from './model.js';
+export { groupLabels, type FileGroupKey } from './groups.js';
 export { FolderIcon, type FolderIconProps } from './folder.js';
 export { WindowControls, type WindowControlsProps } from './lights.js';
 
 export { fileTagColors, type FileItemIcon } from './model.js';
 export * from './filesystem.js';
 export * from './manager.js';
+export { FileChooser, type FileChoice, type FileChooserProps, type FileFilter } from './chooser.js';
 export type { FileCommands } from './commands.js';
 export * from './memory.js';

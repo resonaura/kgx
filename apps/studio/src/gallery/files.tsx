@@ -4,6 +4,7 @@ import { colorToken, corners, px, SolidMaterial } from '@kgx/ir';
 import {
   Box,
   Button,
+  FileChooser,
   FileManager,
   fileTagColors as colors,
   SidebarLayout,
@@ -193,32 +194,33 @@ const entries = places.slice(0, 3).flatMap((group) =>
               : [folder(id + ' Archive', i), textFile('Notes.txt', id + '-notes')],
     })),
 );
+const createDisk = () =>
+  createMemoryFileSystem(
+    { id: 'volume', name: 'Local Storage', icon: 'hard-drive', children: entries },
+    {
+      pinned: entries.map((entry) => entry.id),
+      trashId: 'Trash',
+      tags,
+      collections: {
+        Shared: { name: 'Shared', filter: (item) => !!item.shared },
+        Recents: {
+          name: 'Recents',
+          filter: (item) =>
+            !!item.opened || (!!item.modified && item.modified > modified - 7 * 86400000),
+        },
+        ...Object.fromEntries(
+          tags.map(({ name }) => [
+            name,
+            { name, filter: (item: FileItem) => item.tags?.includes(name) ?? false },
+          ]),
+        ),
+      },
+    },
+  );
+
 function FilesDemo() {
   const [state, changeState] = useState<'open' | 'closed' | 'minimized' | 'zoom'>('open');
-  const [source] = useState(() =>
-    createMemoryFileSystem(
-      { id: 'volume', name: 'Local Storage', icon: 'hard-drive', children: entries },
-      {
-        pinned: entries.map((entry) => entry.id),
-        trashId: 'Trash',
-        tags,
-        collections: {
-          Shared: { name: 'Shared', filter: (item) => !!item.shared },
-          Recents: {
-            name: 'Recents',
-            filter: (item) =>
-              !!item.opened || (!!item.modified && item.modified > modified - 7 * 86400000),
-          },
-          ...Object.fromEntries(
-            tags.map(({ name }) => [
-              name,
-              { name, filter: (item: FileItem) => item.tags?.includes(name) ?? false },
-            ]),
-          ),
-        },
-      },
-    ),
-  );
+  const [source] = useState(createDisk);
   if (state === 'closed' || state === 'minimized')
     return (
       <Button onPress={() => changeState('open')}>
@@ -238,6 +240,45 @@ function FilesDemo() {
         zoomed: state === 'zoom',
       }}
     />
+  );
+}
+
+function ChooserDemo() {
+  const [purpose, setPurpose] = useState<'open' | 'save'>('open');
+  const [source] = useState(createDisk);
+  const [answer, setAnswer] = useState('Nothing is chosen yet');
+  return (
+    <Stack gapPx={10}>
+      <Row gapPx={8} align="center">
+        <Button size="sm" onPress={() => setPurpose(purpose === 'open' ? 'save' : 'open')}>
+          {purpose === 'open' ? 'Save instead' : 'Open instead'}
+        </Button>
+        <Text size={12} tone="secondary">
+          {answer}
+        </Text>
+      </Row>
+      <FileChooser
+        key={purpose}
+        fileSystem={source}
+        locations={places}
+        defaultLocation="Applications"
+        purpose={purpose}
+        multiple
+        defaultName="Report.pdf"
+        filters={[
+          { name: 'All files', accepts: () => true },
+          { name: 'Pictures', accepts: ({ name }) => /\.(png|jpe?g)$/i.test(name) },
+        ]}
+        height={440}
+        onDone={(choice) =>
+          setAnswer(
+            choice
+              ? (choice.name ?? choice.entries.map(({ name }) => name).join(', '))
+              : 'Cancelled',
+          )
+        }
+      />
+    </Stack>
   );
 }
 
@@ -389,6 +430,7 @@ export const fileSpecimens: Specimen[] = [
   { name: 'SidebarLayout', wide: true, render: () => <LayoutDemo /> },
   { name: 'FileManager', wide: true, render: () => <FilesDemo /> },
   { name: 'FileBrowser', wide: true, render: () => <FilesDemo /> },
+  { name: 'FileChooser', wide: true, render: () => <ChooserDemo /> },
   {
     name: 'FolderIcon',
     render: () => (

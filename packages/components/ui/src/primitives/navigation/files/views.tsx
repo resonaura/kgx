@@ -1,23 +1,32 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { colorToken, corners, px, insets, pct, SolidMaterial, transparentColor } from '@kgx/ir';
-import { Box, Row, ScrollView, Stack } from '../../elements.js';
+import { Box, Row, ScrollView, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Entry, EntryName, fill, flexible, selection, type View } from './entry.js';
 import { Field } from './field.js';
+import { gridOf, ICON_SIZES } from './groups.js';
 import { filePath, sortFiles } from './model.js';
 import { FileIcon, FilePreview, FileTagDots } from './preview.js';
 
+const HEADING = 30;
+
 export function Grid({ view }: { view: View }) {
-  const count = Math.max(1, Math.floor((view.width - 10) / 114));
-  const width = Math.floor((view.width - 10) / count);
-  const places = view.items.map((item, index) => ({
-    item,
-    x: 4 + (index % count) * width,
-    y: 12 + Math.floor(index / count) * 116,
-    width,
-    height: 116,
-  }));
+  const icon = view.iconSize ?? ICON_SIZES.usual;
+  const { count, width, height } = gridOf(view.width, icon);
+  let top = 12;
+  const places = view.groups.flatMap(({ label, items }) => {
+    if (label !== undefined) top += HEADING;
+    const start = top;
+    top += Math.ceil(items.length / count) * height;
+    return items.map((item, index) => ({
+      item,
+      x: 4 + (index % count) * width,
+      y: start + Math.floor(index / count) * height,
+      width,
+      height,
+    }));
+  });
   return (
     <ScrollView style={fill} shadowSizePx={0}>
       <Field view={view} places={places} style={{ layout: { minHeight: px(view.height) } }}>
@@ -27,75 +36,92 @@ export function Grid({ view }: { view: View }) {
           gapPx={0}
           style={{ layout: { padding: insets(12, 4), width: pct(100) } }}
         >
-          {view.items.map((item) => {
-            const active = view.selected.includes(item.id);
-            return (
-              <Entry
-                key={item.id}
-                view={view}
-                item={item}
-                style={{
-                  layout: {
-                    display: 'flex',
-                    direction: 'column',
-                    gap: px(2),
-                    width: px(width),
-                    height: px(116),
-                    alignItems: 'center',
-                    padding: insets(0, 6),
-                  },
-                  material: selection(false),
-                }}
-              >
-                <Row
-                  justify="center"
-                  style={{
-                    layout: { width: px(74), height: px(74), flexShrink: 0 },
-                    corners: corners(view.radius(9)),
-                    ...(view.retro
-                      ? view.retro.selectionStyle(active)
-                      : {
-                          material: new SolidMaterial(
-                            active ? colorToken('selectionHighlight') : transparentColor,
-                          ),
-                        }),
-                  }}
-                >
-                  <FileIcon item={item} size={60} />
-                </Row>
-                <Box
+          {view.groups.flatMap(({ label, items }) => [
+            ...(label === undefined
+              ? []
+              : [
+                  <Row
+                    key={'group' + label}
+                    align="center"
+                    style={{
+                      layout: { width: pct(100), height: px(HEADING), padding: insets(0, 10) },
+                    }}
+                  >
+                    <Text size={12} weight={600} tone="secondary">
+                      {label}
+                    </Text>
+                  </Row>,
+                ]),
+            ...items.map((item) => {
+              const active = view.selected.includes(item.id);
+              return (
+                <Entry
+                  key={item.id}
+                  view={view}
+                  item={item}
                   style={{
                     layout: {
-                      maxWidth: pct(100),
-                      maxHeight: px(35),
-                      padding: insets(1, 4),
-                      overflow: 'hidden',
+                      display: 'flex',
+                      direction: 'column',
+                      gap: px(2),
+                      width: px(width),
+                      height: px(height),
+                      alignItems: 'center',
+                      padding: insets(0, 6),
                     },
-                    ...(view.retro
-                      ? view.retro.selectionStyle(active)
-                      : {
-                          corners: corners(view.radius(5)),
-                          material: new SolidMaterial(active ? view.highlight : transparentColor),
-                        }),
+                    material: selection(false),
                   }}
                 >
-                  <Row gapPx={5} justify="center">
-                    <FileTagDots item={item} active={active} />
-                    <EntryName
-                      item={item}
-                      view={view}
-                      size={12}
-                      weight={500}
-                      align="center"
-                      style={{
-                        typography: { align: 'center', color: view.ink(active), lineHeight: 1.3 },
-                      }}
-                    />
+                  <Row
+                    justify="center"
+                    style={{
+                      layout: { width: px(icon + 14), height: px(icon + 14), flexShrink: 0 },
+                      corners: corners(view.radius(9)),
+                      ...(view.retro
+                        ? view.retro.selectionStyle(active)
+                        : {
+                            material: new SolidMaterial(
+                              active ? colorToken('selectionHighlight') : transparentColor,
+                            ),
+                          }),
+                    }}
+                  >
+                    <FileIcon item={item} size={icon} />
                   </Row>
-                </Box>
-              </Entry>
-            );
-          })}
+                  <Box
+                    style={{
+                      layout: {
+                        maxWidth: pct(100),
+                        maxHeight: px(35),
+                        padding: insets(1, 4),
+                        overflow: 'hidden',
+                      },
+                      ...(view.retro
+                        ? view.retro.selectionStyle(active)
+                        : {
+                            corners: corners(view.radius(5)),
+                            material: new SolidMaterial(active ? view.highlight : transparentColor),
+                          }),
+                    }}
+                  >
+                    <Row gapPx={5} justify="center">
+                      <FileTagDots item={item} active={active} />
+                      <EntryName
+                        item={item}
+                        view={view}
+                        size={12}
+                        weight={500}
+                        align="center"
+                        style={{
+                          typography: { align: 'center', color: view.ink(active), lineHeight: 1.3 },
+                        }}
+                      />
+                    </Row>
+                  </Box>
+                </Entry>
+              );
+            }),
+          ])}
         </Row>
       </Field>
     </ScrollView>

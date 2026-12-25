@@ -7,8 +7,8 @@ import type { ClientWindowState, Compositor } from '@kgx/spaces';
 import type { Hub, Link } from '@kgx/yuzu-host/node';
 import { appInfoOf, commandOf, inTerminal, isForeign, type Program } from '@kgx/yuzu-registry';
 import type { Env, Registry } from '@kgx/yuzu-registry/node';
-import { SOCKET, TOKEN } from '../host/names.js';
-import { FILES, WAIT } from '../programs/names.js';
+import { PROGRAMS, SOCKET, TOKEN, WAIT } from '../host/names.js';
+import { FILES, TERMINAL } from '../programs/names.js';
 import { barMenus } from './menus.js';
 import { Pictures } from './pictures.js';
 import { Questions } from './questions.js';
@@ -18,7 +18,7 @@ export interface AppsOptions {
   readonly registry: Pick<Registry, 'state' | 'subscribe' | 'at' | 'trusts' | 'trust' | 'remove'>;
   /** How the programs in bundles reach the shell. They do not start without it. */
   readonly bundled?: {
-    readonly link: Pick<Link, 'path' | 'token' | 'open' | 'quit'>;
+    readonly link: Pick<Link, 'path' | 'token' | 'open' | 'quit' | 'onChange'>;
     readonly hub: Pick<Hub, 'look' | 'onLook' | 'select' | 'setApps'>;
   };
   readonly compositor: Pick<Compositor, 'state' | 'subscribe' | 'close'>;
@@ -28,8 +28,8 @@ export interface AppsOptions {
   readonly report: (message: string) => void;
   /** Where the commands of this shell's own programs are. */
   readonly commands?: string;
-  /** Asks a program that runs for a window. False when it does not run or cannot be asked. */
-  readonly activate?: (id: string, files: readonly string[]) => Promise<boolean>;
+  /** Where the bundles of the system are. */
+  readonly programs?: string;
 }
 
 export interface Apps extends AppsPort {
@@ -88,7 +88,7 @@ export function ownerOf(entries: readonly Program[], window: ClientWindowState):
 }
 
 export function createApps(options: AppsOptions): Apps {
-  const { registry, bundled, compositor, icons, themes, env, report, commands, activate } = options;
+  const { registry, bundled, compositor, icons, themes, env, report, commands, programs } = options;
   /** Those that were started from where they lie. */
   const loose = new Map<string, Program>();
   const installed = (): readonly Program[] => registry.state().programs;
@@ -97,6 +97,8 @@ export function createApps(options: AppsOptions): Apps {
   let keeping = false;
   let awake = false;
   const children = new Map<string, Set<ChildProcess>>();
+  /** What was asked of a program that runs once for all and has only begun to start. */
+  const asked = new Map<string, (readonly string[])[]>();
   const listed = (): AppsState['installed'] =>
     installed().map(({ id, name, keywords, categories, removable }) => ({
       id,
@@ -138,7 +140,7 @@ export function createApps(options: AppsOptions): Apps {
   const wake = (): void => {
     if (!keeping || awake || compositor.state().socket === undefined) return;
     awake = true;
-    start(FILES, [WAIT]);
+    start(FILES, [], true);
   };
   const unsubscribe = compositor.subscribe(() => {
     count();
@@ -151,9 +153,15 @@ export function createApps(options: AppsOptions): Apps {
   };
   const unfollow = registry.subscribe(follow);
   follow();
+  const unlink = bundled?.link.onChange(() => {
+    for (const [id, all] of asked) {
+      while (all[0] && bundled.link.open(id, all[0])) all.shift();
+      if (all.length === 0) asked.delete(id);
+    }
+  });
   const unlook = bundled?.hub.onLook(() => state.set((before) => ({ ...before })));
 
-  function start(id: string, more: readonly string[] = [], files: readonly string[] = []): void {
+  function start(id: string, files: readonly string[] = [], waits = false): void {
     const entry = find(id);
     const { socket, display } = compositor.state();
     if (!entry || socket === undefined) return;
@@ -161,16 +169,25 @@ export function createApps(options: AppsOptions): Apps {
       report(`${entry.name} does not start: the shell has no socket for programs.`);
       return;
     }
-    const words = [...commandOf(entry, files), ...more];
+    const words = commandOf(entry, waits ? [WAIT, ...files] : files);
+    const foreign = entry.terminal ? inTerminal(env, words) : words;
+    if (foreign === null) {
+      open(TERMINAL, [entry.folder ?? env.HOME ?? '/', '--', ...words]);
+      return;
+    }
     const from = Date.now();
-    const [program, ...rest] = entry.terminal ? inTerminal(env, words) : words;
+    const [program, ...rest] = foreign;
     if (program === undefined) return;
     const child = spawn(program, rest, {
       cwd: entry.folder ?? env.HOME,
       env: {
         ...programEnv(withCommands(env, commands), socket, display),
         ...(bundled && entry.manifest
-          ? { [SOCKET]: bundled.link.path, [TOKEN]: bundled.link.token(id) }
+          ? {
+              [SOCKET]: bundled.link.path,
+              [TOKEN]: bundled.link.token(id),
+              ...(programs === undefined ? {} : { [PROGRAMS]: programs }),
+            }
           : {}),
       },
       stdio: 'ignore',
@@ -179,10 +196,13 @@ export function createApps(options: AppsOptions): Apps {
     children.set(id, mine.add(child));
     const gone = (): void => {
       mine.delete(child);
-      if (mine.size === 0) children.delete(id);
+      if (mine.size === 0) {
+        children.delete(id);
+        asked.delete(id);
+      }
       count();
       if (!keeping || id !== FILES || mine.size > 0) return;
-      if (Date.now() - from >= SOON_MS) start(id, [WAIT]);
+      if (Date.now() - from >= SOON_MS) start(id, [], true);
       else report(`${entry.name} ends as soon as it starts, so it is not started again.`);
     };
     child.once('error', (error) => {
@@ -221,25 +241,21 @@ export function createApps(options: AppsOptions): Apps {
     }
     const program = find(id);
     if (!program) return;
-    if (program.manifest?.single === true && bundled?.link.open(id, files) === true) return;
+    if (program.manifest?.single === true) {
+      if (bundled?.link.open(id, files) === true) return;
+      if (children.has(id)) {
+        asked.set(id, [...(asked.get(id) ?? []), files]);
+        return;
+      }
+    }
     if (isForeign(program)) {
       allowed(program).then(
-        (yes) => (yes ? start(id, [], files) : undefined),
+        (yes) => (yes ? start(id, files) : undefined),
         (error: unknown) => tell(`“${program.name}” does not start.`, error),
       );
       return;
     }
-    if (id !== FILES || !activate) {
-      start(id, [], files);
-      return;
-    }
-    activate(id, files).then(
-      (done) => (done ? undefined : start(id, [], files)),
-      (error: unknown) => {
-        report(`${id}: ${String(error)}`);
-        start(id, [], files);
-      },
-    );
+    start(id, files);
   };
 
   const quit = (id: string): void => {
@@ -299,6 +315,7 @@ export function createApps(options: AppsOptions): Apps {
       keeping = false;
       unsubscribe();
       unlook?.();
+      unlink?.();
       unfollow();
       for (const child of children.get(FILES) ?? []) child.kill('SIGTERM');
     },

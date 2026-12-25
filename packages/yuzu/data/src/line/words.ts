@@ -14,4 +14,9 @@ type Fields = Readonly<Record<string, unknown>>;
 export const fields = (value: unknown): Fields =>
   typeof value === 'object' && value !== null ? Object.fromEntries(Object.entries(value)) : {};
 
-export type Job = { readonly kind: 'notes'; readonly file: string; readonly before?: string };
+/** What a thread opens. */
+export interface Place {
+  readonly file: string;
+  /** For programs that only look. */
+  readonly readOnly?: boolean;
+}

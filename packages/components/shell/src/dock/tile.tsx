@@ -32,6 +32,8 @@ export interface TileProps {
   readonly top: number;
   readonly tabIndex: number;
   readonly menuOpen: boolean;
+  /** It takes what is dragged over it. */
+  readonly target: boolean;
   readonly hasMenu: boolean;
   readonly still: boolean;
   readonly layerRef: (handle: HostMotionLayerHandle | null) => void;
@@ -126,6 +128,7 @@ export function Tile({
   top,
   tabIndex,
   menuOpen,
+  target,
   hasMenu,
   still,
   layerRef,
@@ -193,6 +196,7 @@ export function Tile({
             corners: corners(12 * max, 'superellipse', 1.5),
             cursor: 'default',
             selectNone: true,
+            ...(target ? { opacity: 0.6 } : {}),
             states: {
               focus: {
                 shadows: [

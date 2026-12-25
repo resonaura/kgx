@@ -192,6 +192,28 @@ describe('a walk through the desktop', () => {
     page.named(/^Dark Mode/);
   });
 
+  it('asks before a program from elsewhere starts or goes, and keeps the order without it', () => {
+    act(() => shell.wish({ launchpad: [['dice', 'notes', 'counter']] }));
+    act(() => shell.open('dice'));
+    expect(document.body.textContent).toContain('Open “Dice”?');
+    page.click(page.named('Cancel', 'button'));
+    wait(9000);
+    expect(shell.state().desktop.windows).toEqual({});
+    act(() => shell.open('dice'));
+    page.click(page.named('Open', 'button'));
+    wait(400);
+    windowOf('dice');
+    act(() => shell.set({ view: 'launchpad' }));
+    const names = () =>
+      page.all('[data-kgx-kind="launchpad-cell"]').map((el) => el.getAttribute('aria-label'));
+    expect(names().slice(0, 3)).toEqual(['Dice', 'Notes', 'Row Counter']);
+    act(() => system.ports.apps.remove?.('dice'));
+    page.click(page.named('Remove', 'button'));
+    wait(400);
+    expect(names().slice(0, 2)).toEqual(['Notes', 'Row Counter']);
+    expect(shell.state().desktop.windows).toEqual({});
+  });
+
   it('gives a program without a frame the buttons of its window', async () => {
     start('files');
     // The disk of the file manager answers later.

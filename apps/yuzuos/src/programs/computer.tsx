@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as React from 'react';
@@ -10,25 +9,30 @@ import { createAppIcons } from '@kgx/icons/node';
 import type { DBusConnection } from '@kgx/platform-desktop';
 import { AppIcon } from '@kgx/shell';
 import type { FileEntry, FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
-import { APPLICATIONS, openFiles, placesOf } from '@kgx/yuzu-files';
-import { LocalFiles } from '@kgx/yuzu-host/node';
-import { appInfoOf, commandOf, inTerminal, isForeign, type Program } from '@kgx/yuzu-registry';
+import { Barred } from './barred.js';
+import { APPLICATIONS, openFiles, placesOf, remembered } from '@kgx/yuzu-files';
+import type { FsService, RegistryService } from '@kgx/yuzu-host';
+import { appInfoOf, type Origin, type Program } from '@kgx/yuzu-registry';
 import { dataFolders, TakenError, type Env, type Registry } from '@kgx/yuzu-registry/node';
-import { cacheFolder, stateFile, userPlaces } from '../apps/folders.js';
+import { cacheFolder, stateFile } from '../apps/folders.js';
 import { openAssociations } from '../apps/mime.js';
 import { Pictures } from '../apps/pictures.js';
 import { openPrograms } from '../apps/programs.js';
+import { openRecents } from '../apps/recents.js';
 import { IconThemes } from '../apps/theme.js';
 import { TERMINAL } from './names.js';
 import { Service } from '../services/bus.js';
-import { askRemoval, askShell } from '../services/programs.js';
 import { openStore } from '../services/store.js';
 import { openVolumes } from '../services/volumes.js';
 
 export interface ComputerOptions {
   readonly env: Env;
   readonly home: string;
-  readonly session: DBusConnection | null;
+  /** Where the bundles of the system are. */
+  readonly bundles: string;
+  readonly fs: FsService;
+  /** The programs, as the shell starts and removes them. */
+  readonly shell: Pick<RegistryService, 'open' | 'remove'>;
   readonly system: DBusConnection | null;
   readonly settings: SettingsPort;
   readonly report: (message: string) => void;
@@ -48,6 +52,43 @@ export interface OpenComputer extends Computer {
   readonly close: () => Promise<void>;
 }
 
+const SOURCES: Readonly<Record<Origin, string>> = {
+  system: 'A part of the system',
+  bundle: 'A program of your own',
+  image: 'An AppImage of your own',
+  flatpak: 'Flatpak',
+  package: 'A package of the system',
+  entry: 'An entry of your own',
+};
+
+const listed = (registry: Registry): readonly Program[] => {
+  const { programs, strangers } = registry.state();
+  return [...programs, ...strangers];
+};
+
+const infoOf = ({ version, origin, path, elsewhere }: Program): Record<string, string> => ({
+  ...(version === undefined ? {} : { Version: version }),
+  Source: SOURCES[origin],
+  Path: path,
+  ...(elsewhere === true ? { System: 'Made for another system' } : {}),
+});
+
+/** Where the parts of a program are. A package has them all over the disk. */
+export function partsOf({
+  path,
+  origin,
+  flatpak,
+  manifest,
+  elsewhere,
+}: Program): string | undefined {
+  if (manifest || elsewhere === true) return path;
+  if (origin !== 'flatpak' || flatpak === undefined) return undefined;
+  const root = path.split('/exports/share/')[0];
+  return root === undefined || root === path
+    ? undefined
+    : `${root}/app/${flatpak}/current/active/files`;
+}
+
 /** The list of programs as a folder. */
 function folderOf(
   registry: Registry,
@@ -61,7 +102,7 @@ function folderOf(
     kind: 'Application',
     modified: program.modified,
     ...(program.size === undefined ? {} : { size: program.size }),
-    ...(program.version === undefined ? {} : { info: { Version: program.version } }),
+    info: infoOf(program),
     icon: (size: number) => icon(program, size),
     readOnly: !program.removable,
   });
@@ -70,48 +111,23 @@ function folderOf(
     subscribe: registry.subscribe,
     list: async (id, { query = '' }) => ({
       path: [{ type: 'directory', id, name: 'Applications', parentId: null, readOnly: true }],
-      entries: registry
-        .state()
-        .programs.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()))
+      entries: listed(registry)
+        .filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()))
         .map(entryOf),
     }),
   };
 }
 
 export async function openComputer(options: ComputerOptions): Promise<OpenComputer> {
-  const { env, home, session, system, settings, report } = options;
+  const { env, home, bundles, fs, shell, system, settings, report } = options;
   const [data = join(home, '.local/share')] = dataFolders(env);
-  const fs = new LocalFiles({ home, data, places: await userPlaces(env, home), report });
   const registry = await openPrograms({
     env,
+    bundles,
     system,
     trash: async (path) => void (await fs.trash(path)),
     report,
   });
-  const find = (id: string): Program | undefined =>
-    registry.state().programs.find((program) => program.id === id);
-
-  const launch = async (id: string, files: readonly string[]): Promise<void> => {
-    if (session && (await askShell(session, id, files))) return;
-    const entry = find(id);
-    // The shell starts bundles, and asks before those from elsewhere.
-    if (!entry || entry.manifest || isForeign(entry))
-      throw new Error('This program needs the shell of YuzuOS.');
-    const words = commandOf(entry, files);
-    const [command, ...rest] = entry.terminal ? inTerminal(env, words) : words;
-    if (command === undefined) return;
-    await new Promise<void>((resolve, reject) => {
-      const child = spawn(command, rest, {
-        cwd: entry.folder ?? home,
-        stdio: 'ignore',
-        detached: true,
-      });
-      child.once('error', reject);
-      child.once('spawn', resolve);
-      child.unref();
-    });
-  };
-
   const drawn = createValue(0);
   const pictures = new Pictures({
     icons: createAppIcons({ cacheRoot: `${cacheFolder(env)}/icons` }),
@@ -127,7 +143,8 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
       settings.state,
     );
     const icon = pictures.get(entry.id, entry.icon, iconLook(wishes));
-    return <AppIcon icon={icon} name={entry.name} size={size} />;
+    const shown = <AppIcon icon={icon} name={entry.name} size={size} />;
+    return entry.elsewhere === true ? <Barred size={size}>{shown}</Barred> : shown;
   }
 
   const icon = (entry: Program, size: number): React.ReactNode => (
@@ -143,6 +160,7 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
     shares: join(env.XDG_RUNTIME_DIR || tmpdir(), 'gvfs'),
     report,
   });
+  const recents = await openRecents(data, report);
   const own = new FilesSession(openStore(join(dirname(stateFile(env)), 'files.json'), report));
   return {
     places: placesOf(fs.places),
@@ -151,10 +169,13 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
     session: own,
     close: async () => {
       stop();
+      recents.close();
       await registry.close();
     },
     onTerminal: (folder) => {
-      launch(TERMINAL, [folder]).catch((error: unknown) => report(`Terminal: ${String(error)}`));
+      shell
+        .open(TERMINAL, [folder])
+        .catch((error: unknown) => report(`Terminal: ${String(error)}`));
     },
     disk: openFiles({
       fs,
@@ -162,13 +183,16 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
       installer: {
         look: async (path) => {
           // A folder may be called like a bundle and be none.
-          const program = await registry.at(path).catch(() => null);
-          return program && { name: program.name, icon: (size: number) => icon(program, size) };
+          const program = await registry.look(path).catch(() => null);
+          return (
+            program && {
+              name: program.name,
+              icon: (size: number) => icon(program, size),
+              ...(program.elsewhere === true ? { elsewhere: true } : {}),
+            }
+          );
         },
-        run: async (path) => {
-          if (!session || !(await askShell(session, path, [])))
-            throw new Error('This program needs the shell of YuzuOS.');
-        },
+        run: (path) => shell.open(path),
         install: async (path, replace) => {
           try {
             await registry.install(path, { replace });
@@ -178,19 +202,32 @@ export async function openComputer(options: ComputerOptions): Promise<OpenComput
             throw error;
           }
         },
-        remove: async (id) => {
-          if (!session || !(await askRemoval(session, id))) await registry.remove(id);
+        folderOf: (id) => {
+          const program = listed(registry).find((one) => one.id === id);
+          return program && partsOf(program);
         },
+        // The shell knows nothing of those that cannot start.
+        remove: (id) =>
+          registry.state().strangers.some((one) => one.id === id)
+            ? registry.remove(id)
+            : shell.remove(id),
       },
-      opening: openAssociations({
-        env,
-        apps: () => registry.state().programs.map(appInfoOf),
-        launch,
-      }),
+      opening: remembered(
+        openAssociations({
+          env,
+          apps: () => registry.state().programs.map(appInfoOf),
+          launch: (id, files) => shell.open(id, files),
+        }),
+        recents,
+        report,
+      ),
+      recents,
       volumes,
       wishes: own.wishes,
       launch: (id) => {
-        launch(id, []).catch((error: unknown) => report(String(error)));
+        // One for another system is asked for by its path, and the shell says why it does not start.
+        const stranger = registry.state().strangers.find((one) => one.id === id);
+        shell.open(stranger?.path ?? id).catch((error: unknown) => report(String(error)));
       },
     }),
   };

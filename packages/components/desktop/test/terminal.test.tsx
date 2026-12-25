@@ -163,7 +163,7 @@ describe('the program', () => {
       root.render(
         <KgxUiProvider design={mizu} mode="dark">
           <KeyStyleScope style="control">
-            <TerminalApp window={{ height: 400 }} tabs={window} />
+            <TerminalApp window={{ width: 640, height: 400 }} tabs={window} />
           </KeyStyleScope>
         </KgxUiProvider>,
       );

@@ -20,7 +20,7 @@ import { FileIcon, FileTagDots } from './preview.js';
 
 export function FileTable({ view }: { view: View }) {
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
-  const rows: { item: FileItem; depth: number }[] = [];
+  const rows: ({ item: FileItem; depth: number } | { label: string })[] = [];
   function append(items: readonly FileItem[], depth: number) {
     for (const item of items) {
       rows.push({ item, depth });
@@ -28,7 +28,10 @@ export function FileTable({ view }: { view: View }) {
         append(sortFiles(item.children, view.sort, view.foldersFirst), depth + 1);
     }
   }
-  append(view.items, 0);
+  for (const { label, items } of view.groups) {
+    if (label !== undefined) rows.push({ label });
+    append(items, 0);
+  }
   const toggle = (item: FileItem) => {
     const { id } = item;
     if (!expanded.has(id)) view.onExpand?.(item);
@@ -134,13 +137,19 @@ export function FileTable({ view }: { view: View }) {
       <ScrollView style={fill} shadowSizePx={0}>
         <Field
           view={view}
-          places={rows.map(({ item }, index) => ({
-            item,
-            x: pad,
-            y: (retro ? 0 : 4) + index * rowHeight,
-            width: view.width - pad * 2,
-            height: rowHeight,
-          }))}
+          places={rows.flatMap((row, index) =>
+            'label' in row
+              ? []
+              : [
+                  {
+                    item: row.item,
+                    x: pad,
+                    y: (retro ? 0 : 4) + index * rowHeight,
+                    width: view.width - pad * 2,
+                    height: rowHeight,
+                  },
+                ],
+          )}
           style={{
             layout: {
               padding: insets(retro ? 0 : 4, pad, 0, pad),
@@ -152,6 +161,17 @@ export function FileTable({ view }: { view: View }) {
             { length: Math.max(rows.length, Math.floor((view.height - 32) / rowHeight)) },
             (_, index) => {
               const row = rows[index];
+              if (row && 'label' in row)
+                return (
+                  <Row
+                    key={'group' + row.label}
+                    style={{ layout: { height: px(rowHeight), padding: insets(0, 6) } }}
+                  >
+                    <Text size={11} weight={600} tone="secondary">
+                      {row.label}
+                    </Text>
+                  </Row>
+                );
               const item = row?.item;
               const active = !!item && view.selected.includes(item.id);
               const style: UiStyleSpec = retro

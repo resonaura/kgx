@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { StorePort } from '../core/ports.js';
-import { dataBytes, type NotesHost, type OpenedFile } from '../programs/notes/index.js';
+import type { CalendarHost } from '../programs/calendar/index.js';
+import { dataBytes, textData, type NotesHost, type OpenedFile } from '../programs/notes/index.js';
 
 const read = (file: File): Promise<OpenedFile> =>
   new Promise((resolve, reject) => {
@@ -15,19 +16,21 @@ const read = (file: File): Promise<OpenedFile> =>
     reader.readAsDataURL(file);
   });
 
-function choose(what: 'text' | 'any'): Promise<readonly OpenedFile[]> {
-  return new Promise((resolve, reject) => {
+function pick(accept: string): Promise<readonly File[]> {
+  return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    if (what === 'text') input.accept = '.md,.markdown,.txt,text/markdown,text/plain';
+    input.accept = accept;
     input.addEventListener('cancel', () => resolve([]));
-    input.addEventListener('change', () => {
-      Promise.all([...(input.files ?? [])].map(read)).then(resolve, reject);
-    });
+    input.addEventListener('change', () => resolve([...(input.files ?? [])]));
     input.click();
   });
 }
+const choose = async (what: 'text' | 'any'): Promise<readonly OpenedFile[]> =>
+  Promise.all(
+    (await pick(what === 'text' ? '.md,.markdown,.txt,text/markdown,text/plain' : '')).map(read),
+  );
 
 function save(name: string, data: string): Promise<void> {
   const mime = /^data:([^;,]+)/.exec(data)?.[1] ?? 'application/octet-stream';
@@ -56,6 +59,8 @@ function print(html: string): void {
   document.body.append(frame);
 }
 
+const openLink = (url: string): void => void window.open(url, '_blank', 'noopener,noreferrer');
+
 /** Files, the clipboard and links through the browser that the page is in. */
 export const createPageHost = (): NotesHost => ({
   open: choose,
@@ -65,8 +70,21 @@ export const createPageHost = (): NotesHost => ({
       console.warn('The browser did not take the copied text.', error);
     });
   },
-  openLink: (url) => void window.open(url, '_blank', 'noopener,noreferrer'),
+  openLink,
   print,
+});
+
+/** Calendar files and links in the same way. */
+export const createPageCalendar = (): CalendarHost => ({
+  open: async () =>
+    Promise.all(
+      (await pick('.ics,text/calendar')).map(async (file) => ({
+        name: file.name,
+        text: await file.text(),
+      })),
+    ),
+  save: (name, text) => save(name, textData(text, 'text/calendar')),
+  openLink,
 });
 
 /** A text in the storage of the page. */

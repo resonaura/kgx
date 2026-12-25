@@ -50,6 +50,7 @@ describe('menu and tray validation', () => {
           label: 'File',
           items: [
             { id: 'n', label: 'New', accelerator: 'CmdOrCtrl+Shift+N' },
+            { id: 'b', label: 'Bar', checked: false },
             { type: 'role', role: 'quit' },
           ],
         },
@@ -67,6 +68,14 @@ describe('menu and tray validation', () => {
             label: 'New',
             enabled: undefined,
             accelerator: 'CmdOrCtrl+Shift+N',
+          },
+          {
+            type: 'item',
+            id: 'b',
+            label: 'Bar',
+            enabled: undefined,
+            accelerator: undefined,
+            checked: false,
           },
           { type: 'role', role: 'quit', label: undefined },
         ],

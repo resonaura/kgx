@@ -16,7 +16,7 @@ import {
   type FileCommands,
 } from './commands.js';
 import { ConflictDialog, DeleteDialog, InfoDialog } from './dialogs.js';
-import { useChosen, useOpeners, useWork } from './work.js';
+import { useChosen, useOpeners, useSpace, useWork } from './work.js';
 import { fileKey } from './keys.js';
 import type { FileEntry, FileOperation, FileSystemAdapter } from './filesystem.js';
 
@@ -26,6 +26,7 @@ export interface FileManagerHandle {
   /** Opens what is chosen. */
   readonly open: () => void;
   readonly chooseAll: () => void;
+  readonly chosen: () => readonly FileEntry[];
   /** Takes the keys, as after a dialog. */
   readonly focus: () => void;
 }
@@ -55,6 +56,10 @@ export interface FileManagerProps extends Pick<
   | 'foldersFirst'
   | 'endings'
   | 'pathBar'
+  | 'groupBy'
+  | 'onGroupByChange'
+  | 'iconSize'
+  | 'onIconSizeChange'
 > {
   readonly fileSystem: FileSystemAdapter;
   /** For menus that are drawn outside of the manager. */
@@ -65,13 +70,23 @@ export interface FileManagerProps extends Pick<
   readonly returnKey?: 'open' | 'rename';
   readonly onError?: (error: unknown) => void;
   readonly onOperation?: (operation: FileOperation, result: FileEntry | null) => void;
+  /** As `onDragOut` of a view, with the entries themselves. */
+  readonly onDragOut?: (
+    entries: readonly FileEntry[],
+    ...rest: Tail<Parameters<NonNullable<FileBrowserProps['onDragOut']>>>
+  ) => boolean;
 }
+
+type Tail<List extends readonly unknown[]> = List extends readonly [unknown, ...infer Rest]
+  ? Rest
+  : never;
 
 /** Commands always address stable ids. The host owns permissions, file content and external launches. */
 export function FileManager({
   fileSystem: source,
   onOperation,
   onError,
+  onDragOut,
   handle,
   confirmEmpty = true,
   returnKey = 'open',
@@ -93,6 +108,7 @@ export function FileManager({
   const [query, search] = React.useState('');
   const { index, path, directory, current, loading, reading, refresh, error, expand } =
     useDirectory(source, location, query);
+  const note = useSpace(source, location, directory.children?.length, onError);
   const [editor, edit] = React.useState<Editor>();
   const [renaming, setRenaming] = React.useState<string | null>(null);
   const [unnamed, setUnnamed] = React.useState(false);
@@ -137,8 +153,10 @@ export function FileManager({
     edit(undefined);
     fail(undefined);
   };
+  /** What is dragged, also when another folder has opened under it. */
+  const carried = React.useRef<ReadonlyMap<string, FileEntry>>(new Map());
   // What was copied elsewhere is asked about by its name as well.
-  const known = new Map(index);
+  const known = new Map([...carried.current, ...index]);
   for (const entry of clipboard?.entries ?? []) known.set(entry.id, entry);
   const perform = (operations: readonly FileOperation[], after?: (made: string[]) => void) =>
     void work.perform(operations, known, (made) => {
@@ -189,10 +207,11 @@ export function FileManager({
       refresh();
     });
   };
+  const entryOf = (id: string) => index.get(id) ?? carried.current.get(id);
   const carry = (type: 'move' | 'copy', ids: readonly string[], parentId: string) =>
     perform(
       ids.flatMap((id): FileOperation[] => {
-        const beside = index.get(id)?.parentId === parentId;
+        const beside = entryOf(id)?.parentId === parentId;
         if (beside) return type === 'move' ? [] : [{ type: 'duplicate', id }];
         return [{ type, id, parentId }];
       }),
@@ -216,7 +235,7 @@ export function FileManager({
     );
   };
   const drop = (ids: readonly string[], to: string, copy: boolean) => {
-    const list = ids.flatMap((id) => index.get(id) ?? []);
+    const list = ids.flatMap((id) => entryOf(id) ?? []);
     const tag = source.tagOf?.(to);
     if (tag !== undefined) {
       const without = list.filter(({ tags }) => !tags?.includes(tag));
@@ -276,8 +295,10 @@ export function FileManager({
     if (typeof node !== 'object' || node === null) return;
     if ('focus' in node && typeof node.focus === 'function') node.focus();
   };
-  // A field or a dialog that goes away would leave the keys to nobody.
-  const asks = renaming !== null || deleting !== null || info !== null || work.conflict !== null;
+  const [listed, setListed] = React.useState(false);
+  // A field, a menu or a dialog that goes away would leave the keys to nobody.
+  const asks =
+    listed || renaming !== null || deleting !== null || info !== null || work.conflict !== null;
   const asked = React.useRef(false);
   React.useEffect(() => {
     if (asked.current && !asks) focus();
@@ -291,6 +312,7 @@ export function FileManager({
       if (lead?.type === 'directory') navigate(lead.id);
       else if (lead) open({ ...lead, ancestors: undefined });
     },
+    chosen: () => entries,
     chooseAll: () => choose((directory.children ?? []).map(({ id }) => id)),
   }));
   const key = (event: HostKeyEvent): boolean => {
@@ -310,6 +332,7 @@ export function FileManager({
     <>
       <FileBrowser
         {...props}
+        note={note}
         root={directory}
         directoryPath={path}
         location={location}
@@ -325,6 +348,7 @@ export function FileManager({
           dismiss();
         }}
         groundRef={ground}
+        onMenuChange={setListed}
         renaming={renaming}
         unnamed={unnamed}
         onRename={(item, name) => {
@@ -332,6 +356,18 @@ export function FileManager({
           if (name !== null && name !== item.name) perform([{ type: 'rename', id: item.id, name }]);
         }}
         onDropItems={can('move') ? drop : undefined}
+        onDragOut={
+          onDragOut &&
+          ((ids, at, dropped) =>
+            onDragOut(
+              ids.flatMap((id) => entryOf(id) ?? []),
+              at,
+              dropped,
+            ))
+        }
+        onDragChange={(active) => {
+          if (active) carried.current = index;
+        }}
         mode={mode}
         onModeChange={setMode}
         search={query}

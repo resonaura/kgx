@@ -11,6 +11,7 @@ import {
   type FileOperation,
   type FileSystemAdapter,
 } from './filesystem.js';
+import { formatSize } from './model.js';
 
 export type ConflictChoice = 'replace' | 'keepBoth' | 'skip' | 'stop';
 
@@ -162,6 +163,35 @@ export function useOpeners(
     };
   }, [source, id, revision]);
   return { openers: found && found.id === id ? found.openers : NONE, again };
+}
+
+/** “34 GB available”, asked again when the folder has more or fewer entries. */
+export function useSpace(
+  source: FileSystemAdapter,
+  id: string,
+  count: number | undefined,
+  onError?: (error: unknown) => void,
+): string | undefined {
+  const [left, setLeft] = React.useState<number | null>(null);
+  const report = React.useRef(onError);
+  report.current = onError;
+  React.useEffect(() => {
+    let gone = false;
+    source.space?.(id).then(
+      (bytes) => {
+        if (!gone) setLeft(bytes);
+      },
+      (error: unknown) => {
+        if (gone) return;
+        setLeft(null);
+        report.current?.(error);
+      },
+    );
+    return () => {
+      gone = true;
+    };
+  }, [source, id, count]);
+  return left === null || !source.space ? undefined : `${formatSize(left)} available`;
 }
 
 /** The entry that leads, and all that are chosen with it. */

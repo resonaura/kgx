@@ -15,7 +15,14 @@ import type { DesktopShell, ScreenLayout } from '@kgx/desktop';
 import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider, Picker, Section } from '@kgx/ui';
-import { APPLICATIONS, createFakeVolumes, openFiles, placesOf } from '@kgx/yuzu-files';
+import {
+  APPLICATIONS,
+  createFakeRecents,
+  createFakeVolumes,
+  openFiles,
+  placesOf,
+  remembered,
+} from '@kgx/yuzu-files';
 import {
   FilesSession,
   PROGRAMS,
@@ -24,6 +31,7 @@ import {
   type NotesSession,
 } from '@kgx/desktop/programs';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
+import { pageSearch } from './search.js';
 import { openSystem, VOLUMES } from './system.js';
 import { startWasm } from './wasm.js';
 
@@ -97,6 +105,7 @@ function layout(): readonly ScreenLayout[] {
 /** Settings, open windows and notes stay in this browser from one visit to the next. */
 const STORE = createPageStore('kgx.desktop.shell.v1');
 const NOTES = createPageStore('kgx.desktop.notes.v1');
+const CALENDAR = createPageStore('kgx.desktop.calendar.v1');
 
 let shell: DesktopShell | undefined;
 let notes: NotesSession | undefined;
@@ -122,15 +131,22 @@ const { fs, associations, registry } = openSystem(
 ).host('files');
 const session = new FilesSession(createPageStore('kgx.desktop.files.v1'));
 const volumes = createFakeVolumes(fs, VOLUMES);
+const recents = createFakeRecents();
+const opening = remembered(
+  {
+    ...associations,
+    list: () => registry.list(),
+    open: (id, files) => registry.open(id, files),
+  },
+  recents,
+  (message) => console.error(message),
+);
 const FILES: ProgramFiles = {
   disk: openFiles({
     fs,
     programs: createMockFiles(),
-    opening: {
-      ...associations,
-      list: () => registry.list(),
-      open: (id, files) => registry.open(id, files),
-    },
+    opening,
+    recents,
     volumes,
     wishes: session.wishes,
     launch: (app) => shell?.open(app),
@@ -139,6 +155,24 @@ const FILES: ProgramFiles = {
   first: APPLICATIONS,
   volumes,
   session,
+  onCopy: (text) => page.copy(text),
+  takers: async (paths) => {
+    const each = await Promise.all(
+      paths.map(async (path) => {
+        // A folder opens in Files already; the terminal begins in it.
+        if ((await fs.stat(path))?.kind === 'folder') return ['terminal'];
+        const able = await associations.appsFor(await associations.typeOf(path));
+        return able.map(({ id }) => id);
+      }),
+    );
+    return (each[0] ?? []).filter((id) => each.every((some) => some.includes(id)));
+  },
+  openWith: (app, paths) => {
+    if (app === 'terminal') {
+      terminal.folder = paths[0];
+      shell?.launch(app);
+    } else void opening.open(app, paths);
+  },
 };
 
 /** The shell of the page works on the same disk as Files. */
@@ -161,6 +195,47 @@ const terminal = new TerminalSession(
   createPageStore('kgx.desktop.terminal.v1'),
 );
 
+/** A page has no safe place for a key, so it is gone with the page. */
+let key: string | null = null;
+const secret = {
+  get: () => Promise.resolve(key),
+  set: (text: string | null) => {
+    key = text;
+    return Promise.resolve();
+  },
+};
+
+/** What the engine draws is one canvas, so a picture of it is a picture of the screen. */
+async function screenshot(): Promise<void> {
+  const canvas = document.querySelector('canvas');
+  if (!canvas) throw new Error('There is nothing to take a picture of.');
+  // The search has to be gone from the screen, and the picture is only there within a frame.
+  await new Promise((done) => setTimeout(done, 400));
+  const blob = await new Promise<Blob | null>((done) =>
+    requestAnimationFrame(() => canvas.toBlob(done)),
+  );
+  if (!blob) throw new Error('The browser gives no picture of the screen.');
+  const name = `Screenshot ${new Date().toISOString().slice(0, 19).replaceAll(':', '.')}.png`;
+  await fs.write(`${fs.places.pictures}/${name}`, new Uint8Array(await blob.arrayBuffer()));
+}
+
+const search = pageSearch({
+  ...(renderer === 'wasm' ? { screenshot } : {}),
+  fs,
+  files: session,
+  copy: page.copy,
+  openLink: page.openLink,
+  openFile: async (path) => {
+    const [app] = await associations.appsFor(await associations.typeOf(path));
+    if (!app) throw new Error('No program opens this file.');
+    await opening.open(app.id, [path]);
+  },
+  habits: createPageStore('kgx.desktop.habits.v1'),
+  timers: createPageStore('kgx.desktop.timers.v1'),
+  rates: createPageStore('kgx.desktop.rates.v1'),
+  secret,
+});
+
 /** The shell on a whole page, as on a computer of its own. */
 function Page({ host }: { readonly host?: UiContentHost }) {
   const [screens, setScreens] = React.useState(layout);
@@ -177,8 +252,14 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         pages={PAGES}
         store={STORE}
         notes={NOTES}
+        calendar={CALENDAR}
         files={FILES}
         terminal={terminal}
+        search={search}
+        secret={secret}
+        onEnd={(how) => {
+          if (how === 'restart' || how === 'restart-shell') location.reload();
+        }}
         onReady={(made, _system, texts) => {
           shell = made;
           notes = texts;
@@ -211,7 +292,11 @@ if (renderer === 'dom') {
   );
 } else {
   startWasm(root).then(
-    ({ host, render }) => render(<Page host={host} />),
+    ({ host, render }) => {
+      render(<Page host={host} />);
+      // The engine hears keys through a field of its own, which else waits for the first press.
+      document.querySelector('textarea')?.focus();
+    },
     (error: unknown) => failed(root, error),
   );
 }

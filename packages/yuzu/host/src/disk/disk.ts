@@ -40,6 +40,8 @@ export interface VirtualDiskOptions {
   readonly home: string;
   readonly now?: () => number;
   readonly newId?: () => string;
+  /** What is left in the storage, where the host says so. */
+  readonly space?: () => Promise<number | null>;
 }
 
 interface Undoable {
@@ -253,6 +255,11 @@ export class VirtualDisk implements FsService {
       for (const { id } of draft.children(TRASH)) draft.delete(id);
       return undefined;
     });
+  }
+
+  async space(path: string): Promise<number | null> {
+    folderAt(await this.look(), path);
+    return (await this.options.space?.()) ?? null;
   }
 
   async undo(): Promise<string | null> {

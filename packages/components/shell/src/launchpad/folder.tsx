@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
 import { colorToken, corners, insets, px, rgba, SolidMaterial, transparentColor } from '@kgx/ir';
-import { Box, Glass, TextInput, useKgxUi } from '@kgx/ui';
+import { Box, Glass, TextInput, useKgxUi, type MenuEntry } from '@kgx/ui';
 import { movedTo } from '../dock/geometry.js';
 import { AppIcon } from '../parts.js';
 import { localPoint, usePointerHandlers, useSwallow } from '../pointer.js';
@@ -32,6 +32,9 @@ export interface FolderViewProps {
   /** A program dragged out of the folder. */
   readonly onLeave: (id: string) => void;
   readonly onClose: () => void;
+  readonly editing: boolean;
+  readonly onRemove?: ((id: string) => void) | undefined;
+  readonly menuOf?: ((id: string) => readonly MenuEntry[]) | undefined;
 }
 
 /** An open folder: its name, which can be changed in place, and its programs. */
@@ -49,7 +52,7 @@ export function FolderView(props: FolderViewProps): React.ReactElement {
   } | null>(null);
   const layer = React.useRef<HostMotionLayerHandle | null>(null);
   const place = React.useRef({ x: 0, y: 0 });
-  const { swallow, swallowed } = useSwallow();
+  const { swallow, swallowed } = useSwallow(() => press.current?.moving === true);
 
   const columns = folderColumns(apps.length, grid.columns);
   const rows = Math.ceil(apps.length / columns);
@@ -210,6 +213,11 @@ export function FolderView(props: FolderViewProps): React.ReactElement {
                 selected={index === selected}
                 absent={held === app.id}
                 still={still}
+                editing={props.editing}
+                menu={props.menuOf?.(app.id)}
+                onRemove={
+                  app.removable && props.onRemove ? () => props.onRemove?.(app.id) : undefined
+                }
                 onActivate={() => {
                   if (!swallowed()) props.onLaunch(app.id);
                 }}

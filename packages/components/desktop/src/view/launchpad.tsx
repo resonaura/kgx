@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import type * as React from 'react';
+import { Launchpad } from '@kgx/shell';
+import type { MenuEntry } from '@kgx/ui';
+import { folderName } from '../core/categories.js';
+import { useApps, useShell, useShellState } from './context.js';
+
+/** All programs of the computer, in the order that the person gave them. */
+export function ScreenLaunchpad(size: {
+  readonly open: boolean;
+  readonly width: number;
+  readonly height: number;
+  readonly bottom: number;
+}): React.ReactElement {
+  const shell = useShell();
+  const { apps: port } = shell.ports;
+  const { wishes } = useShellState();
+  const apps = useApps();
+  const { dock } = wishes;
+
+  const menuOf = (id: string): readonly MenuEntry[] => {
+    const app = apps.of(id);
+    const kept = id === port.desktopApp || dock.apps.includes(id);
+    const list = kept ? dock.apps.filter((other) => other !== id) : [...dock.apps, id];
+    return [
+      { label: 'Open', onSelect: () => shell.open(id) },
+      {
+        label: 'Keep in Dock',
+        checked: kept,
+        disabled: id === port.desktopApp,
+        onSelect: () => shell.wish({ dock: { ...dock, apps: list } }),
+      },
+      ...(port.remove && app.removable
+        ? [
+            'separator' as const,
+            { label: 'Remove…', destructive: true, onSelect: () => port.remove?.(id) },
+          ]
+        : []),
+    ];
+  };
+  return (
+    <Launchpad
+      {...size}
+      apps={apps.all}
+      pages={wishes.launchpad}
+      folderName={(ids) => folderName(ids.map((id) => apps.of(id).categories ?? []))}
+      menuOf={menuOf}
+      {...(port.remove ? { onRemove: port.remove } : {})}
+      onPagesChange={(launchpad) => shell.wish({ launchpad })}
+      onLaunch={(id) => shell.open(id)}
+      onClose={() => shell.set({ view: 'desk' })}
+    />
+  );
+}

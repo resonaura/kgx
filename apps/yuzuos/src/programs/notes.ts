@@ -1,26 +1,20 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { spawn } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
-import { EMPTY, openKeptNotes, type NotesStore } from '@kgx/desktop/data';
+import type { AppHost } from '@kgx/app';
+import { EMPTY, lost, openKeptNotes, type NotesStore } from '@kgx/desktop/data';
 import { dataBytes, firstNotes, type NotesHost, type OpenedFile } from '@kgx/desktop/programs';
-import { connectNotes } from '@kgx/yuzu-data';
-
-/** What of a window the program needs beside its elements. */
-export interface NotesWindow {
-  readonly promptForPaths: (options: {
-    files: boolean;
-    multiple: boolean;
-    prompt: string;
-  }) => Promise<readonly string[] | null>;
-  readonly writeToClipboard: (text: string) => void;
-  readonly readFromClipboard: () => string | null;
-}
+import { connectNotes } from '@kgx/yuzu-data/client';
+import { openLink } from '../services/links.js';
 
 export interface NotesHostOptions {
-  readonly window: () => NotesWindow | null;
+  /** The dialogs and the clipboard of the window. */
+  readonly host: {
+    readonly dialogs: Pick<AppHost['dialogs'], 'openPaths'>;
+    readonly clipboard: Pick<AppHost['clipboard'], 'readText' | 'writeText'>;
+  };
   /** Where files go that a person takes out of a note. */
   readonly folder: string;
   readonly report: (message: string) => void;
@@ -39,7 +33,6 @@ const MIMES: Readonly<Record<string, string>> = {
   '.webp': 'image/webp',
 };
 const TEXTS = new Set(['.md', '.markdown', '.txt']);
-const LINKS = new Set(['http:', 'https:', 'mailto:']);
 
 export async function openFile(path: string): Promise<OpenedFile> {
   const bytes = await readFile(path);
@@ -70,10 +63,10 @@ export async function freePath(folder: string, name: string): Promise<string> {
 }
 
 /** Files, the clipboard and links of the computer for Notes. */
-export function createNotesHost({ window, folder, report }: NotesHostOptions): NotesHost {
+export function createNotesHost({ host, folder, report }: NotesHostOptions): NotesHost {
   return {
     open: async (what) => {
-      const paths = await window()?.promptForPaths({ files: true, multiple: true, prompt: 'Add' });
+      const paths = await host.dialogs.openPaths({ files: true, multiple: true, prompt: 'Add' });
       const wanted = (paths ?? []).filter(
         (path) => what === 'any' || TEXTS.has(extname(path).toLowerCase()),
       );
@@ -84,18 +77,13 @@ export function createNotesHost({ window, folder, report }: NotesHostOptions): N
       // `wx`: a file that came in the meantime stays as it is.
       await writeFile(await freePath(folder, name), dataBytes(data), { flag: 'wx' });
     },
-    copy: (text) => window()?.writeToClipboard(text),
-    paste: () => window()?.readFromClipboard() ?? null,
-    openLink: (url) => {
-      // A note may come from anyone, and other schemes start programs.
-      if (!URL.canParse(url) || !LINKS.has(new URL(url).protocol)) {
-        report(`This is not a link to a page: ${url}`);
-        return;
-      }
-      const child = spawn('xdg-open', [url], { stdio: 'ignore', detached: true });
-      child.once('error', (error) => report(`The link does not open: ${String(error)}`));
-      child.unref();
+    copy: (text) => {
+      host.clipboard
+        .writeText(text)
+        .catch((error: unknown) => report(`The clipboard: ${String(error)}`));
     },
+    paste: () => host.clipboard.readText(),
+    openLink: (url) => openLink(url, report),
   };
 }
 
@@ -113,11 +101,6 @@ export async function openNotesOf(
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     report(`The notes do not open: ${reason}`);
-    return openKeptNotes({
-      load: async () => EMPTY,
-      save: async () => undefined,
-      readOnly: `${reason} New notes are not kept.`,
-      close: async () => undefined,
-    });
+    return openKeptNotes(lost(EMPTY, `${reason} New notes are not kept.`));
   }
 }

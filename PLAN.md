@@ -866,10 +866,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   the last one to write wins.
 - [~] K11.2 Bundles and their build, the runner `yuzu-host`, IPC with the shell, a process per program.
   Done: `packages/yuzu/registry` (manifests, bundles), `packages/yuzu/host/src/link` (the socket),
-  `apps/yuzuos/{build,programs,src/host}`; Calculator, Calendar, Clock, Photos and Settings are bundles.
-  Tests start real processes with windows that are not on a screen. Open: Files and Notes as bundles
-  (they need the files of the computer from `YuzuHost`), the self-contained build, a launcher for other
-  systems, the programs in packages of their own, a run on a real Linux desktop.
+  `apps/yuzuos/{build,programs,src/host}`; all eight programs are bundles, Files and Terminal with many
+  windows in one process, and the old command with its desktop entries is gone. Tests start real processes
+  with windows that are not on a screen (`apps/yuzuos/test/bundles.test.ts`). Open: the self-contained
+  build, a launcher for other systems, the programs in packages of their own, a run on a real Linux desktop.
 - [+] K11.3 The registry of applications: four sources, watching, installing and removing.
   `packages/yuzu/registry/src/local`: bundles of the system, `~/Applications` with bundles and AppImages, desktop
   entries, Flatpak. The shell and Files each follow the disk. Installing goes by a copy on `Applications` or from an
@@ -886,21 +886,48 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   words of a locked note are nowhere in the closed database).
   Limits: until the database is closed its journal can still hold the words of a note that was locked just now;
   Notes itself was not started with a window on this machine.
-- [ ] K11.5 Calendar on data, with `RRULE` and `.ics`.
+- [+] K11.5 Calendar on data, with `RRULE` and `.ics`. Rules, zones, single times that are another,
+  files in and out, search, undo; `programs/calendar`, `@kgx/yuzu-data` (`src/calendar`), the bundle
+  `apps/yuzuos/programs/calendar`. The shell rings the alarms from the database
+  (`apps/yuzuos/src/services/alarms.ts`), so they ring while the program is closed. Tests over SQLite
+  and the page; by eye in the studio (WASM and DOM). Not run on a real Linux desktop. Alarms that
+  were due while the shell itself did not run are not told later.
 - [~] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
-  There: all but tabs and `FileChooser`; disks by UDisks2, servers by `gio`, settings. Tests use a
+  `FileChooser` is a component of the kit, and the dialog of every program: Files answers for
+  `org.freedesktop.impl.portal.FileChooser` (`services/portal.ts`), and `@kgx/platform-desktop` asks the
+  portal first when it saves on Linux. The portal was tried only with a stand-in for the bus.
+  There: all else; disks by UDisks2, servers by `gio`, settings. Tests use a
   fake bus and a fake `gio`; not tried on a real Linux system. Tags are in a book of ours, not in
-  the files. Encrypted disks and unknown servers cannot be opened yet: there is no dialog for them.
+  the files (`user.xdg.tags`): the runtime has no call for that. Also groups, the size of icons, the space
+  that is left, and folders of the person at the side.
 - [~] K11.7 `Applications` in Files, preview by Space, opening with another program.
   There: all but the preview; choices are in `mimeapps.list`, as all desktops have them.
   Also tabs, archives (zip and tar, both without a program of the system; hard links are refused), disks
   with a password through UDisks2, a question before a server that nobody knows, and counts below.
+  Programs for another system are shown pale and apart, and the shell says why they do not start
+  (`registry/src/local/stranger.ts`); the contents of a bundle can be shown, and its path copied.
   Checks: `packages/yuzu/host/test/archive.test.ts`, `packages/yuzu/files`, `desktop/test/files.test.tsx`,
   `apps/yuzuos/test/computer.test.ts` (UDisks2 and `gio` are stand-ins there, not the real ones).
-- [ ] K11.8 Launchpad on the registry, with a saved arrangement and removal.
-- [ ] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
-- [ ] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.
-- [ ] K11.11 TextEdit, and the ways between all programs.
+- [+] K11.8 Launchpad on the registry, with a saved arrangement and removal: icons shake after one is held
+  and show a sign on what may go, a menu on every program (open, keep in the dock, remove), Delete for
+  the chosen one, and folders named after the categories of what is in them. The order is a wish of the
+  person, so it is kept with the others; what is gone leaves it, and what is new comes last.
+  Checks: `packages/components/shell/test/launchpad.test.tsx`, `desktop/test/walk.test.tsx`, pictures in the
+  DOM and in WASM. Limits: removal of a real bundle by eye on Linux is not tried.
+- [+] K11.9 Search: index, ranking by habit, instant answers, actions and preview
+  (`packages/yuzu/search`, `apps/yuzuos/src/services/search.ts`, `docs/architecture/search.md`). Not there:
+  dragging a hit out of the list. A picture of the screen is a command only in the page of the engine:
+  on Linux the engine cannot read its picture back yet (`render_to_image`). `bin/yuzuos` starts the shell
+  again after `Restart Shell`. Not tried on real Linux.
+- [+] K11.10 Search: creating things, providers of bundles (`search` in `Yuzu.toml`), rates and an assistant
+  that are off until they are set up. The assistant is tested with a server of the tests, not a model.
+- [~] K11.11 TextEdit, and the ways between all programs.
+  There: `yuzu:` links, the dialogs for files, dark and accent for other programs by the portal
+  (`org.freedesktop.impl.portal.Settings`), the screen of the session for services of the bus, recent
+  files in the `recently-used.xbel` of the desktop, folders that open under a drag, and files let go on
+  the icon of a program in the dock. The last works where Files and the shell are one page: the compositor
+  does not tell the shell yet what is dragged between processes.
+  Checks: `apps/yuzuos/test/portal.test.ts`, `platform/desktop/test/portal.test.ts`, parity of `FileChooser`.
 - [+] K11.12 Terminal: `@kgx/console` (the state is `@xterm/headless`, drawn with elements of KGX, so it is
   the same in the DOM, the engine and WASM) and the program in `desktop/src/programs/terminal` with
   tabs, search, colours and settings. Behind it `apps/yuzuos/src/services/terminal.ts` opens a real

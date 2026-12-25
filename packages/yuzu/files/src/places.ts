@@ -6,6 +6,8 @@ import type { FsPlaces } from '@kgx/yuzu-host';
 /** The programs, which are no files on the disk. */
 export const APPLICATIONS = 'Applications';
 export const TRASH = 'Trash';
+/** The files that were opened lately, wherever they are. */
+export const RECENTS = 'Recents';
 /** The disks that are reached over a network. */
 export const NETWORK = 'Network';
 /** `tag:Red` is the place of all that is red. */
@@ -23,6 +25,7 @@ export const placesOf = (places: FsPlaces): readonly FileSidebarSection[] => [
   {
     title: 'Favourites',
     items: [
+      { id: RECENTS, label: 'Recents', icon: 'clock' },
       { id: APPLICATIONS, label: 'Applications', icon: 'app-window' },
       { id: places.home, label: 'Home', icon: 'home' },
       { id: places.desktop, label: 'Desktop', icon: 'monitor' },

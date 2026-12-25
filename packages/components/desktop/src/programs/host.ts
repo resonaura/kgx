@@ -9,6 +9,7 @@ import type { SettingsPort } from '../core/settings.js';
  * computer each program is a process of its own and this is its real window.
  */
 export interface ProgramWindow {
+  readonly width: number;
   readonly height: number;
   /** Left out where the shell draws a title bar with the buttons around the program. */
   readonly controls?: WindowControlsProps;
@@ -16,9 +17,18 @@ export interface ProgramWindow {
   readonly backdrop?: (parts: readonly Rect[]) => void;
 }
 
+/** One secret in the place that the system has for them. The settings only write it. */
+export interface Secret {
+  readonly get: () => Promise<string | null>;
+  /** Null forgets it. */
+  readonly set: (text: string | null) => Promise<void>;
+}
+
 /** What the settings program needs of the shell. */
 export interface SettingsHost {
   readonly settings: SettingsPort;
   /** Sends a notification, to try one. */
   readonly notify: () => void;
+  /** Keeps the key of the assistant, null forgets it. */
+  readonly keepKey?: Secret['set'] | undefined;
 }

@@ -5,13 +5,14 @@ name = "Calendar"
 version = "0.1.0"
 host = 1
 icon = "icon.svg"
-keywords = ["date", "day", "agenda", "events"]
+keywords = ["date", "day", "agenda", "events", "календарь", "события", "календар", "події"]
 categories = ["Office"]
+opens = ["text/calendar"]
 permissions = []
 single = true
 
 [window]
 width = 860
-height = 560
-minWidth = 380
-minHeight = 320
+height = 600
+minWidth = 560
+minHeight = 380

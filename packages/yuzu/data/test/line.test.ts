@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 // The programs run with this runtime, and it reads the sources of a thread as they are.
-describe.skipIf(!hasBun)('the thread that has the notes', () => {
+describe.skipIf(!hasBun)('the thread that has the data', () => {
   it('answers, says its faults, and ends with all that was saved', () => {
     const out = execFileSync('bun', ['--conditions=development', SCRIPT, folder], {
       encoding: 'utf8',
@@ -27,6 +27,7 @@ describe.skipIf(!hasBun)('the thread that has the notes', () => {
       found: ['Sencha'],
       closed: 'The data is closed.',
       again: 1,
+      days: [4, 1],
       broken: expect.stringContaining('left alone'),
     });
   }, 40_000);

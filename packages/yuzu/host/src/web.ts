@@ -42,6 +42,10 @@ export interface PageSystemOptions {
 /** The system of a page: a virtual disk in its database, and settings in its storage. */
 export function createPageSystem(options: PageSystemOptions): LocalSystem {
   const { name, image, home, apps, base, launch } = options;
-  const fs = new VirtualDisk({ storage: new PageDiskStorage(name), image, home });
+  const space = async (): Promise<number | null> => {
+    const { quota, usage = 0 } = await navigator.storage.estimate();
+    return quota === undefined ? null : Math.max(0, quota - usage);
+  };
+  const fs = new VirtualDisk({ storage: new PageDiskStorage(name), image, home, space });
   return new LocalSystem({ fs, texts: pageTexts(`${name}:`), apps, base, launch });
 }

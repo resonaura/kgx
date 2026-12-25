@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostKeyEvent, HostSurfaceWheelEvent } from '@kgx/host';
 import { colorToken, insets, px, rgba, SolidMaterial, BackdropMaterial } from '@kgx/ir';
-import { Box, Glass, KgxIcon, Text, TextInput, useKgxUi } from '@kgx/ui';
+import { Box, Glass, KgxIcon, Text, TextInput, useKgxUi, type MenuEntry } from '@kgx/ui';
 import { AppIcon, focusNode } from '../parts.js';
 import { useLaunchpadDrag } from './drag.js';
 import { FolderView, folderColumns } from './folder.js';
@@ -39,8 +39,12 @@ export interface LaunchpadProps {
   readonly rows?: number;
   /** What a dock takes at the bottom of the screen. */
   readonly bottom?: number;
-  /** The name of a new folder. */
-  readonly folderName?: string;
+  /** The name of a new folder, for the programs in it. */
+  readonly folderName?: string | ((apps: readonly string[]) => string);
+  /** Asks to remove a program. Only those that are `removable` have a sign for it. */
+  readonly onRemove?: (id: string) => void;
+  /** What a second button on a program shows. */
+  readonly menuOf?: (id: string) => readonly MenuEntry[];
   readonly 'aria-label'?: string;
 }
 
@@ -79,6 +83,8 @@ function LaunchpadScreen({
   rows,
   bottom = 0,
   folderName = 'Folder',
+  onRemove,
+  menuOf,
   'aria-label': ariaLabel = 'Launchpad',
 }: LaunchpadProps): React.ReactElement {
   const { viewport } = useKgxUi();
@@ -107,14 +113,22 @@ function LaunchpadScreen({
       );
   const page = Math.max(0, Math.min(wanted, base.length - 1));
   const strip = usePageStrip(page, width);
+  /** The icons shake and can be removed, after one was held for a while. */
+  const [editing, setEditing] = React.useState(false);
+  const [alt, setAlt] = React.useState(false);
+  if (!open && (editing || alt)) {
+    setEditing(false);
+    setAlt(false);
+  }
   const drag = useLaunchpadDrag({
     grid,
     width,
     pages: base,
     page: wanted,
     movable: !sought,
-    folderName,
+    folderName: (made) => (typeof folderName === 'string' ? folderName : folderName(made)),
     strip,
+    onHold: () => setEditing(true),
     onPage: setPage,
     onPages: onPagesChange,
   });
@@ -146,6 +160,11 @@ function LaunchpadScreen({
     setChosen(null);
   };
 
+  const canRemove = (id: string | null): id is string =>
+    id !== null && onRemove !== undefined && byId.get(id)?.removable === true;
+  const remover = (id: string): (() => void) | undefined =>
+    canRemove(id) ? () => onRemove?.(id) : undefined;
+
   const keysInFolder = (event: HostKeyEvent): void => {
     if (!folder) return;
     const at = inside.findIndex(({ id }) => id === chosen);
@@ -164,6 +183,20 @@ function LaunchpadScreen({
   };
 
   const keys = (event: HostKeyEvent): void => {
+    if (event.key === 'Alt') return setAlt(true);
+    if (alt && !event.altKey) setAlt(false);
+    if (event.key === 'Escape' && editing) {
+      event.preventDefault();
+      return setEditing(false);
+    }
+    if (event.key === 'Delete' || (event.key === 'Backspace' && event.metaKey)) {
+      const id = folder ? chosen : selected;
+      if ((query === '' || event.metaKey) && canRemove(id)) {
+        event.preventDefault();
+        onRemove?.(id);
+      }
+      return;
+    }
     if (folder) return keysInFolder(event);
     const at = selected === null ? null : findCell(pages, selected);
     if (event.key === 'Escape') {
@@ -203,9 +236,16 @@ function LaunchpadScreen({
       inert={!open}
       onWheelEvent={wheel}
       onPress={() => {
-        if (!drag.swallowed()) onClose();
+        if (drag.swallowed()) return;
+        if (editing) setEditing(false);
+        else onClose();
       }}
       {...drag.handlers}
+      onPointerMoveEvent={(event) => {
+        // No element hears that the key is up again, but every move of the pointer says so.
+        if (alt && !event.altKey) setAlt(false);
+        drag.handlers.onPointerMoveEvent(event);
+      }}
       motion={{
         initial: still ? { opacity: 0 } : { opacity: 0, scale: 1.08 },
         animate: { opacity: open ? 1 : 0, scale: open || still ? 1 : 1.08 },
@@ -320,8 +360,13 @@ function LaunchpadScreen({
                   absent={id === drag.id || id === opened}
                   folder={isFolder(cell)}
                   still={still}
+                  editing={editing || alt}
+                  menu={isFolder(cell) ? undefined : menuOf?.(id)}
+                  onRemove={remover(id)}
                   onActivate={() => {
-                    if (!drag.swallowed()) activate(id);
+                    if (drag.swallowed()) return;
+                    // Among icons that shake a press opens folders and starts nothing.
+                    if (!editing || isFolder(cell)) activate(id);
                   }}
                 >
                   {isFolder(cell) ? (
@@ -387,8 +432,13 @@ function LaunchpadScreen({
           height={height - bottom}
           selected={inside.findIndex(({ id }) => id === chosen)}
           cellId={domId}
-          onLaunch={onLaunch}
+          onLaunch={(id) => {
+            if (!editing) onLaunch(id);
+          }}
           onClose={closeFolder}
+          editing={editing || alt}
+          onRemove={onRemove}
+          menuOf={menuOf}
           onRename={(name) => onPagesChange(renameFolder(base, folder.id, name))}
           onOrder={(ids) =>
             onPagesChange(

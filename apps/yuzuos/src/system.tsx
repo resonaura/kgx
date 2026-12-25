@@ -12,27 +12,46 @@ import {
   type DesktopShell,
   type SettingsPort,
 } from '@kgx/desktop';
+import type { Ring } from '@kgx/desktop/data';
 import { createAppIcons } from '@kgx/icons/node';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { FRAME } from '@kgx/shell';
 import type { Compositor } from '@kgx/spaces';
+import { remembered } from '@kgx/yuzu-files';
 import { Hub, LocalFiles, openLink } from '@kgx/yuzu-host/node';
 import { appInfoOf } from '@kgx/yuzu-registry';
 import { dataFolders, type Env } from '@kgx/yuzu-registry/node';
-import { cacheFolder, programsFile, stateFile } from './apps/folders.js';
-import { ownerOf, createApps } from './apps/port.js';
+import { bundles as searchBundles } from '@kgx/yuzu-search';
+import {
+  cacheFolder,
+  calendarFile,
+  notesFile,
+  programsFile,
+  searchFile,
+  stateFile,
+  userPlaces,
+} from './apps/folders.js';
+import { openAssociations } from './apps/mime.js';
+import { ownerOf, createApps, programEnv } from './apps/port.js';
 import { openPrograms } from './apps/programs.js';
+import { openRecents } from './apps/recents.js';
 import { IconThemes } from './apps/theme.js';
 import { plainOf } from './host/settings.js';
-import { activate } from './services/activation.js';
+import { appIdOf } from './programs/names.js';
+import { tellEnvironment } from './services/environment.js';
+import { openAlarms } from './services/alarms.js';
 import { openBluetooth } from './services/bluetooth.js';
 import { Service, systemBus } from './services/bus.js';
+import { openLink as openPage } from './services/links.js';
+import { lookOf } from './services/look.js';
 import { openWifi } from './services/network.js';
 import { openNotices } from './services/notices.js';
+import { openLookPortal } from './services/portal.js';
 import { openBattery } from './services/power.js';
-import { sharePrograms } from './services/programs.js';
-import { openDisplay, openSession } from './services/session.js';
-import { followSettings, isChange, shareSettings } from './services/settings.js';
+import { openSearch } from './services/search.js';
+import { openSecret } from './services/secret.js';
+import { openDisplay, openSession, withRestart } from './services/session.js';
+import { followSettings, isChange } from './services/settings.js';
 import { openSound } from './services/sound.js';
 import { openStore } from './services/store.js';
 import { openTexts } from './services/texts.js';
@@ -40,15 +59,21 @@ import { openTexts } from './services/texts.js';
 export interface SystemOptions {
   readonly compositor: Compositor;
   readonly env: Env;
-  /** Where the bundles of the system are. */
+  /** Where the bundles of the system are, when not where the build puts them. */
   readonly bundles?: string;
   readonly leave: () => void;
+  /** Left out where nothing would start the shell again. */
+  readonly restart?: (() => void) | undefined;
+  /** Inside of another desktop, whose services stay with it. */
+  readonly nested?: boolean;
+  /** Puts a text into the clipboard. */
+  readonly copy: (text: string) => void;
   readonly report: (message: string) => void;
 }
 
 export interface System {
   readonly ports: DesktopPorts;
-  /** Once there is a shell: its settings for other processes, and the program of the desktop. */
+  /** Once there is a shell: its settings for its programs, and the program of the desktop. */
   readonly begin: (shell: DesktopShell) => void;
   readonly stop: () => void;
 }
@@ -64,7 +89,7 @@ const absent = <State,>(state: State) => {
 
 /** The ports of a Linux system. A service that is missing leaves the others alone. */
 export async function openSystem(options: SystemOptions): Promise<System> {
-  const { compositor, env, leave, report } = options;
+  const { compositor, env, leave, report, bundles = here('../dist/programs') } = options;
   const stops: (() => void)[] = [];
   const attempt = async <Value,>(
     name: string,
@@ -95,11 +120,12 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const files = new LocalFiles({
     home: env.HOME ?? homedir(),
     ...(data === undefined ? {} : { data }),
+    places: await userPlaces(env, env.HOME ?? homedir()),
     report,
   });
   const registry = await openPrograms({
     env,
-    ...(options.bundles === undefined ? {} : { bundles: options.bundles }),
+    bundles,
     system,
     trash: async (path) => void (await files.trash(path)),
     report,
@@ -112,12 +138,14 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     texts: openTexts(openStore(programsFile(env), report), report),
     apps: registry.state().programs.map(appInfoOf),
     launch: (id, files) => apps.open(id, files),
+    remove: (id) => apps.remove?.(id),
   });
   stops.push(() => hub.dispose());
   // Before there is a shell there is nothing to tell, and its programs do not run yet.
   const settings = createValue<SettingsPort | null>(null);
   const asks = (app: string): readonly string[] =>
     registry.state().programs.find(({ id }) => id === app)?.manifest?.permissions ?? [];
+  const secret = openSecret();
   const link = await attempt('The socket of the programs', () =>
     openLink({
       hub,
@@ -130,6 +158,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         change: (change) => {
           if (isChange(change)) settings.state()?.change(change);
         },
+        keepKey: secret.set,
         subscribe: (listener) => followSettings(settings, listener),
       },
     }),
@@ -144,9 +173,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     env,
     report,
     commands: here('../bin'),
-    ...(session
-      ? { activate: (id: string, files: readonly string[]) => activate(session, id, files) }
-      : {}),
+    programs: bundles,
   });
   if (system) stops.push(() => system.close());
   if (session) stops.push(() => session.close());
@@ -191,25 +218,103 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       fullscreen: false,
       wantsFrame: false,
     });
-  const notifications =
-    session && (await start('Notifications', () => openNotices(session, owner, clock)));
+  const notices =
+    session && (await attempt('Notifications', () => openNotices(session, owner, clock)));
+  if (notices) stops.push(notices.stop);
+  const notifications = notices?.port;
+
+  const kept = (name: string) => openStore(searchFile(env, name), report);
+  const opening = openAssociations({
+    env,
+    apps: () => registry.state().programs.map(appInfoOf),
+    launch: async (id, opened) => apps.open(id, opened),
+  });
+  const recents =
+    data === undefined ? null : await attempt('Recents', () => openRecents(data, report));
+  if (recents) stops.push(recents.close);
+  const search = openSearch({
+    fs: files,
+    opening: recents ? remembered(opening, recents, report) : opening,
+    open: apps.open,
+    appOf: appIdOf,
+    pathOf: (id) => registry.state().programs.find((program) => program.id === id)?.path,
+    copy: options.copy,
+    openLink: (url) => openPage(url, report),
+    ring: ({ title }) =>
+      notices?.tell({
+        appId: appIdOf('clock'),
+        appName: 'Clock',
+        title,
+        body: 'The time is up.',
+        open: () => apps.launch(appIdOf('clock')),
+      }),
+    secret,
+    files: {
+      notes: notesFile(env),
+      calendar: calendarFile(env),
+      index: `${cacheFolder(env)}/files.db`,
+    },
+    stores: {
+      habits: kept('habits.json'),
+      timers: kept('timers.json'),
+      rates: kept('rates.json'),
+    },
+    more: [
+      searchBundles({
+        programs: () =>
+          registry
+            .state()
+            .programs.flatMap(({ id, name, manifest }) =>
+              manifest && manifest.search.length > 0 ? [{ id, name, words: manifest.search }] : [],
+            ),
+        ask: async (app, query, signal) => (await link?.search(app, query, signal)) ?? null,
+        open: apps.open,
+      }),
+    ],
+    report,
+  });
+  stops.push(() => void search.stop().catch((error: unknown) => report(String(error))));
 
   return {
     begin: (shell) => {
+      search.begin(shell);
       const port = settingsOf(shell);
       settings.set(() => port);
       apps.keepDesktop();
+      if (notices) {
+        const appId = appIdOf('calendar');
+        const ring = ({ title, body }: Ring): void =>
+          notices.tell({ appId, appName: 'Calendar', title, body, open: () => apps.launch(appId) });
+        stops.push(openAlarms({ file: calendarFile(env), ring, report }));
+      }
       if (!session) return;
-      stops.push(sharePrograms(session, { open: apps.open, remove: (id) => apps.remove?.(id) }));
-      void attempt('Settings', () => shareSettings(session, port)).then(
-        (stop) => stop && stops.push(stop),
-      );
+      void attempt('The look for other programs', () =>
+        openLookPortal({
+          bus: session,
+          state: () => lookOf(port.state().wishes),
+          subscribe: port.subscribe,
+        }),
+      ).then((stop) => stop && stops.push(stop));
+      if (options.nested === true) return;
+      // The socket may open after the shell is drawn.
+      const tell = (): void => {
+        const { socket, display } = compositor.state();
+        if (socket === undefined) return;
+        leaveSocket();
+        void attempt('The environment of services', () =>
+          tellEnvironment(session, programEnv({}, socket, display)),
+        );
+      };
+      const leaveSocket = compositor.subscribe(tell);
+      stops.push(leaveSocket);
+      tell();
     },
     stop: () => {
       for (const stop of stops.toReversed()) stop();
     },
     ports: {
       apps,
+      search: search.port,
       windows: {
         ...compositor,
         content: (window) => {
@@ -251,10 +356,13 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         dismiss: nothing,
         act: nothing,
       },
-      session: ending ?? {
-        can: ['log-out'],
-        end: (how) => (how === 'log-out' ? leave() : undefined),
-      },
+      session: withRestart(
+        ending ?? {
+          can: ['log-out'],
+          end: (how) => (how === 'log-out' ? leave() : undefined),
+        },
+        options.restart,
+      ),
       store: openStore(stateFile(env), report),
     },
   };

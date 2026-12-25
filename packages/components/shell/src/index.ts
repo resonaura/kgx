@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 export { DOCK_STRENGTH, dockGlass, useDockGlass } from './glass.js';
+export { matchName, otherLayouts, plainText } from './match.js';
 export { AppIcon, focusNode, type IconPicture, type ShellIcon } from './parts.js';
 export {
   ClockHands,

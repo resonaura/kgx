@@ -1,0 +1,61 @@
+{
+  "name": "@kgx/yuzu-search",
+  "version": "0.1.0-alpha.0",
+  "license": "Apache-2.0",
+  "description": "The search of YuzuOS: providers that answer in parallel, their order, and answers that need no program.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./src/node.ts",
+      "development": "./src/node.ts",
+      "default": "./dist/node.js"
+    },
+    "./worker": {
+      "types": "./src/index/worker.ts",
+      "development": "./src/index/worker.ts",
+      "default": "./dist/index/worker.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kgx/desktop": "workspace:*",
+    "@kgx/shell": "workspace:*",
+    "@kgx/spaces": "workspace:*",
+    "@kgx/yuzu-data": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.rsnra.com/",
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "./worker": {
+        "types": "./dist/index/worker.d.ts",
+        "default": "./dist/index/worker.js"
+      }
+    }
+  }
+}

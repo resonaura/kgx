@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { Repository } from '../../keep/kept.js';
 import type { Block } from '../text/types.js';
 
 export const SORTS = ['edited', 'created', 'title'] as const;
@@ -79,15 +80,7 @@ export interface NotesChange {
 }
 
 /** Where the notes of a person are kept. */
-export interface NotesRepository {
-  /** Null where nothing was kept yet. */
-  readonly load: () => Promise<Library | null>;
-  /** Saves all of the change or nothing of it. */
-  readonly save: (change: NotesChange) => Promise<void>;
-  /** Why nothing can be saved here, such as notes of a newer version. */
-  readonly readOnly?: string;
-  readonly close: () => Promise<void>;
-}
+export type NotesRepository = Repository<Library, NotesChange>;
 
 export const FIRST_FOLDER = 'notes';
 /** Places in the sidebar that are no folders. */

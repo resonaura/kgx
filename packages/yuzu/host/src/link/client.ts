@@ -23,10 +23,13 @@ export interface ShellLink {
     readonly state: () => Plain;
     readonly subscribe: (listener: () => void) => () => void;
     readonly change: (change: Plain) => Promise<void>;
+    readonly keepKey: (key: string | null) => Promise<void>;
   };
   /** The person opens the program again, perhaps with files. */
   readonly onOpen: (listener: (files: readonly string[]) => void) => () => void;
   readonly onQuit: (listener: () => void) => () => void;
+  /** Answers the search of the shell. */
+  readonly onSearch: (answer: (query: string) => Promise<Plain>) => () => void;
   readonly close: () => void;
 }
 
@@ -66,19 +69,37 @@ const isMessage = (value: Plain): value is Plain & IpcMessage =>
   value.data !== undefined;
 
 class Listeners<Item extends readonly unknown[]> {
-  private readonly all = new Set<(...item: Item) => void>();
+  protected readonly all = new Set<(...item: Item) => void>();
 
   get size(): number {
     return this.all.size;
   }
 
-  readonly on = (listener: (...item: Item) => void): (() => void) => {
+  readonly on: (listener: (...item: Item) => void) => () => void = (
+    listener: (...item: Item) => void,
+  ): (() => void) => {
     this.all.add(listener);
     return () => void this.all.delete(listener);
   };
 
   tell(...item: Item): void {
     for (const listener of this.all) listener(...item);
+  }
+}
+
+/** Keeps what comes before anybody listens: the shell does not wait for a program to begin. */
+class Patient<Item extends readonly unknown[]> extends Listeners<Item> {
+  private readonly early: Item[] = [];
+
+  override readonly on = (listener: (...item: Item) => void): (() => void) => {
+    this.all.add(listener);
+    for (const item of this.early.splice(0)) listener(...item);
+    return () => void this.all.delete(listener);
+  };
+
+  override tell(...item: Item): void {
+    if (this.size === 0) this.early.push(item);
+    else super.tell(...item);
   }
 }
 
@@ -101,8 +122,9 @@ class Program {
   readonly menu = new Listeners<[string]>();
   readonly registry = new Listeners<[]>();
   readonly desktop = new Listeners<[]>();
-  readonly open = new Listeners<[readonly string[]]>();
-  readonly quit = new Listeners<[]>();
+  readonly open = new Patient<[readonly string[]]>();
+  readonly quit = new Patient<[]>();
+  readonly search = new Listeners<[number, string]>();
 
   constructor(private readonly options: ShellLinkOptions) {
     this.connect();
@@ -262,6 +284,12 @@ class Program {
       case 'open':
         this.open.tell(Array.isArray(data) ? data.filter((file) => typeof file === 'string') : []);
         return;
+      case 'search': {
+        const [number, query] = Array.isArray(data) ? data : [];
+        if (typeof number === 'number' && typeof query === 'string')
+          this.search.tell(number, query);
+        return;
+      }
       case 'quit':
         this.quit.tell();
     }
@@ -300,6 +328,7 @@ function servicesOf(program: Program): ShellServices {
       ...HERE,
       list: async () => infos(await program.call('registry.list')),
       open: (id, files = []) => nothing(program.call('registry.open', id, files)),
+      remove: (id) => nothing(program.call('registry.remove', id)),
       onChange: program.registry.on,
     },
     associations: {
@@ -345,9 +374,20 @@ export async function connectShell(options: ShellLinkOptions): Promise<ShellLink
       state: () => program.state(),
       subscribe: program.desktop.on,
       change: async (change) => void (await program.call('desktop.change', change)),
+      keepKey: async (key) => void (await program.call('desktop.key', key)),
     },
     onOpen: program.open.on,
     onQuit: program.quit.on,
+    onSearch: (answer) =>
+      program.search.on((number, query) => {
+        answer(query)
+          .then((found) => program.call('search.found', number, found))
+          .catch((error: unknown) => {
+            options.report(`the search: ${String(error)}`);
+            // The shell does not have to wait for what will not come.
+            program.call('search.found', number, null).catch(() => undefined);
+          });
+      }),
     close: () => program.end(),
   };
 }

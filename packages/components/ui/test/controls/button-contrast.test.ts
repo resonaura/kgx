@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest';
 import { createKgxUiTheme } from '../support/index.js';
 import { colorToken, mixColor, rgba } from '@kgx/ir';
-import { buttonInk } from '../../src/primitives/kit/button/contrast.js';
+import { buttonInk, inkOn } from '../../src/primitives/kit/button/contrast.js';
 import { resolveColorToSrgb } from '@kgx/host';
 
 function luminance(channels: readonly number[]) {
@@ -39,4 +39,23 @@ it('chooses readable ink across the sRGB gamut, themes, tokens and translucent m
       expect(ratio).toBeGreaterThanOrEqual(4.5);
     }
   }
+});
+
+it('takes the ink that was chosen for the accent, on the accent only', () => {
+  const chosen = rgba(255, 255, 255, 1);
+  const blue = rgba(0, 136, 255, 1);
+  const base = createKgxUiTheme('light');
+  const theme = {
+    ...base,
+    color: (name: Parameters<typeof base.color>[0]) =>
+      name === 'accent' || name === 'controlAccent'
+        ? blue
+        : name === 'accentForeground'
+          ? chosen
+          : base.color(name),
+  };
+  expect(inkOn(colorToken('controlAccent'), theme)).toEqual(chosen);
+  expect(inkOn(rgba(20, 150, 255, 1), theme, colorToken('controlAccent'))).toEqual(chosen);
+  const other = rgba(0, 200, 90, 1);
+  expect(inkOn(other, theme)).toEqual(buttonInk(other, theme));
 });
