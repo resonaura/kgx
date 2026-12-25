@@ -20,7 +20,8 @@ mod frame;
 pub use frame::*;
 
 enum ClockMode {
-    Live,
+    /// Runs with the time of the system, which was `real` when the clock showed `shown`.
+    Live { shown: Instant, real: Instant },
     Frozen { now: Instant },
 }
 
@@ -42,20 +43,20 @@ impl Default for AutomationClock {
 
 impl AutomationClock {
     pub fn new() -> Self {
+        let now = Instant::now();
         Self {
             inner: Arc::new(Mutex::new(ClockInner {
-                origin: Instant::now(),
-                mode: ClockMode::Live,
+                origin: now,
+                mode: ClockMode::Live {
+                    shown: now,
+                    real: now,
+                },
             })),
         }
     }
 
     pub fn now(&self) -> Instant {
-        let inner = self.inner.lock().unwrap();
-        match inner.mode {
-            ClockMode::Live => Instant::now(),
-            ClockMode::Frozen { now } => now,
-        }
+        current_instant(&self.inner.lock().unwrap())
     }
 
     #[allow(dead_code)]
@@ -88,18 +89,22 @@ impl AutomationClock {
         now.saturating_duration_since(inner.origin).as_secs_f64() * 1000.0
     }
 
+    /// Runs on from the time that the clock stopped at. It never goes back: motion that was over
+    /// would be drawn half done, and stay so.
     pub fn resume(&self) -> f64 {
         let mut inner = self.inner.lock().unwrap();
-        let elapsed = current_instant(&inner).saturating_duration_since(inner.origin);
-        inner.origin = Instant::now() - elapsed;
-        inner.mode = ClockMode::Live;
-        elapsed.as_secs_f64() * 1000.0
+        let shown = current_instant(&inner);
+        inner.mode = ClockMode::Live {
+            shown,
+            real: Instant::now(),
+        };
+        shown.saturating_duration_since(inner.origin).as_secs_f64() * 1000.0
     }
 }
 
 fn current_instant(inner: &ClockInner) -> Instant {
     match inner.mode {
-        ClockMode::Live => Instant::now(),
+        ClockMode::Live { shown, real } => shown + real.elapsed(),
         ClockMode::Frozen { now } => now,
     }
 }
@@ -350,5 +355,23 @@ mod tests {
             clock.now().saturating_duration_since(later),
             Duration::from_millis(150)
         );
+    }
+
+    #[test]
+    fn a_resumed_clock_runs_on_from_where_it_stopped() {
+        let clock = AutomationClock::new();
+        let before = clock.now_ms();
+        clock.fast_forward_ms(60_000.0);
+        let stopped = clock.now();
+        clock.resume();
+        assert!(clock.now() >= stopped);
+        assert!(clock.now().saturating_duration_since(stopped) < Duration::from_secs(30));
+        assert!(clock.now_ms() >= before + 60_000.0);
+
+        clock.pause();
+        let paused = clock.now();
+        std::thread::sleep(Duration::from_millis(40));
+        clock.resume();
+        assert!(clock.now().saturating_duration_since(paused) < Duration::from_millis(40));
     }
 }

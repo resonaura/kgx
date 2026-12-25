@@ -13,7 +13,8 @@ import {
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
-it('scrolls only when the choices do not fit, and brings the chosen one into view', () => {
+it('scrolls only when the choices still do not fit, and brings the chosen one into view', () => {
+  vi.useFakeTimers();
   const root = createRoot(document.createElement('div'));
   let rail: RailScroll | undefined;
   const bar = document.createElement('div');
@@ -38,10 +39,19 @@ it('scrolls only when the choices do not fit, and brings the chosen one into vie
   }
   act(() => root.render(<Probe available={500} />));
   expect(rail?.active).toBe(false);
+  // A bar as wide as its words hears of a wider word a moment before its own new width.
   act(() => root.render(<Probe available={200} />));
+  act(() => void vi.advanceTimersByTime(20));
+  act(() => root.render(<Probe available={500} />));
+  act(() => void vi.advanceTimersByTime(200));
+  expect(rail?.active).toBe(false);
+  act(() => root.render(<Probe available={200} />));
+  expect(rail?.active).toBe(false);
+  act(() => void vi.advanceTimersByTime(200));
   expect(rail?.active).toBe(true);
   expect(scrollTo.mock.calls.length + bar.scrollLeft).toBeGreaterThan(0);
   act(() => root.unmount());
+  vi.useRealTimers();
 });
 
 it('shares a bar equally until places get too narrow, then shows half of the next one', () => {

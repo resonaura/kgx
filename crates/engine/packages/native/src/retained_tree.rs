@@ -292,7 +292,7 @@ pub struct RetainedTree {
     pub motion_bind_ids: HashSet<u64>,
     /// Elements with `position: sticky` whose ancestor chain must never bypass `StickyElement::prepaint`.
     pub sticky_ids: HashSet<u64>,
-    /// Elements subscribed to `layout` or `scrollChange` paint reports.
+    /// Elements subscribed to `layout`, `scrollChange` or `contentSize` paint reports.
     pub layout_observer_ids: HashSet<u64>,
     /// Deferred `<anchored>` portal element IDs (`fill="window"` or explicit `position`), in ID order.
     pub portal_ids: std::collections::BTreeSet<u64>,
@@ -450,7 +450,7 @@ impl RetainedTree {
     fn track_layout_observer(&mut self, id: u64) {
         if self.elements.get(&id).is_some_and(|element| {
             let events = element.events();
-            events.contains("layout") || events.contains("scrollChange")
+            ["layout", "scrollChange", "contentSize"].iter().any(|event| events.contains(*event))
         }) {
             self.layout_observer_ids.insert(id);
         } else {

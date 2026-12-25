@@ -33,6 +33,8 @@ export interface KgxScrollHandle {
   readonly scrollWidth: number;
   readonly scrollHeight: number;
   scrollElementIntoView?(target: unknown, options?: KgxScrollIntoViewOptions): boolean;
+  /** Calls back each time the content has another size, where no `ResizeObserver` tells of it. */
+  observeContent?(listener: () => void): () => void;
 }
 
 interface DomRectLike {

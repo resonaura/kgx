@@ -236,6 +236,30 @@ fn glass_rim_progressive_blur_and_oklab_gradient_vm_outputs_are_accurate() {
         vm2.inputs[0] = [0.5, 0.95, 0.0, 0.0];
         vm2.execute(&ps);
         assert!(vm2.color_out[3] > 0.95, "in plateau must be opaque");
+
+        // Transparent OS-backdrop pixels must stay transparent rather than painting opaque black.
+        let transparent = |_, _| [0.0; 4];
+        let mut vm_clear = VmState::new(&transparent);
+        vm_clear.consts = vm2.consts;
+        vm_clear.inputs = vm2.inputs;
+        vm_clear.execute(&ps);
+        assert!(
+            vm_clear.color_out[3] < 0.01,
+            "{profile:?}: transparent backdrop must stay clear: {:?}",
+            vm_clear.color_out
+        );
+
+        // Premultiplied half-alpha white backdrop unpremultiplies cleanly with scaled alpha.
+        let half_white = |_, _| [0.5, 0.5, 0.5, 0.5];
+        let mut vm_half = VmState::new(&half_white);
+        vm_half.consts = vm2.consts;
+        vm_half.inputs = vm2.inputs;
+        vm_half.execute(&ps);
+        assert!(
+            vm_half.color_out[0] > 0.95 && (vm_half.color_out[3] - 0.5).abs() < 0.02,
+            "{profile:?}: premultiplied backdrop should unpremultiply cleanly: {:?}",
+            vm_half.color_out
+        );
     }
 
     for (label, ps) in [

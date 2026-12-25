@@ -18,6 +18,7 @@ use kgx::{px, Bounds, FocusHandle, Point, ScrollHandle, Size, Window};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::retained_tree::{RetainedElement, RetainedTree};
+use spacer::SpacerCounts;
 
 pub(crate) use self::place::ViewportPlace;
 pub(crate) use self::record::{
@@ -70,6 +71,7 @@ pub(crate) struct ViewportCache {
     last_tree_len: usize,
     /// Counts the elements that were built because nobody knows yet whether they are in view.
     pub(crate) unplaced: u64,
+    pub(crate) spacers: Rc<SpacerCounts>,
 }
 
 impl Default for ViewportCache {
@@ -84,6 +86,7 @@ impl Default for ViewportCache {
             focusable_cache: FxHashMap::default(),
             last_tree_len: 0,
             unplaced: 0,
+            spacers: Rc::default(),
         }
     }
 }

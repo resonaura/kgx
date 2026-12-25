@@ -292,7 +292,7 @@ export function NavigationSidebar({
       )}
     >
       <ScrollShadow
-        variant="blur"
+        variant={system ? 'fade' : 'blur'}
         visibility="top"
         size={header == null ? 24 : 36}
         fade

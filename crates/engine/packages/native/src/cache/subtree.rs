@@ -18,6 +18,7 @@ use crate::renderer::Inherited;
 use crate::retained_tree::RetainedTree;
 use crate::style::StyleDesc;
 use crate::text::paint::TextPaintCheckpoint;
+use crate::viewport::spacer::SpacerCounts;
 use crate::viewport::ViewportPlace;
 
 /// Minimum retained element count for an interior container to maintain a replay boundary.
@@ -77,6 +78,9 @@ pub(crate) struct SubtreeRecord {
     /// Whether every scroll container in it knew what is in view. Otherwise it also holds what is
     /// not, and is built once more as soon as a layout changes, rather than drawn so for good.
     pub settled: bool,
+    /// Whether spacers stand in it for what is not in view. A spacer sees that it came into view
+    /// only when it is prepainted, so a layer with one is not replayed at another place.
+    pub spacers: bool,
     pub prepaint_translatable: (bool, bool),
     pub translatable_x: bool,
     pub translatable_y: bool,
@@ -89,9 +93,17 @@ pub(crate) struct SubtreeCache {
     pub last_viewport_bits: Option<(u32, u32, u32, u32)>,
     pub replayed_subtrees_this_frame: u64,
     pub replayed_elements_this_frame: u64,
+    pub spacers: Rc<SpacerCounts>,
 }
 
 impl SubtreeCache {
+    pub fn new(spacers: Rc<SpacerCounts>) -> Self {
+        Self {
+            spacers,
+            ..Self::default()
+        }
+    }
+
     pub fn begin_frame(&mut self) {
         self.replayed_subtrees_this_frame = 0;
         self.replayed_elements_this_frame = 0;
@@ -142,6 +154,7 @@ impl SubtreeCache {
         new_text: (TextPaintCheckpoint, TextPaintCheckpoint),
         bounds: Bounds<Pixels>,
         moved: bool,
+        faded: bool,
         mask: ContentMask<Pixels>,
         window: &Window,
     ) {
@@ -150,7 +163,8 @@ impl SubtreeCache {
             r.paint_range = new_paint;
             r.bounds_log_range = new_bounds;
             r.text_paint_range = new_text;
-            r.replayable &= !hidden(r.content_mask, mask);
+            // It was painted with the alpha it had before, so the frame drawn for it builds it.
+            r.replayable &= !faded && !hidden(r.content_mask, mask);
             r.painted_frame = Some(window.drawn_frames());
             if let Some((px, py)) = axes {
                 r.translatable_x = r.replayable && r.prepaint_translatable.0 && px;
@@ -159,7 +173,7 @@ impl SubtreeCache {
         }
     }
 
-    /// Returns `(outer_style, raw_device_size, settled)` when `cache_id` can replay.
+    /// Returns `(outer_style, raw_device_size, settled, element_count)` when `cache_id` can replay.
     pub fn can_replay(
         &self,
         cache_id: u64,
@@ -168,7 +182,7 @@ impl SubtreeCache {
         current_scroll_offset: Point<Pixels>,
         layout_clean: bool,
         window: &Window,
-    ) -> Option<(Style, Size<f32>, bool)> {
+    ) -> Option<(Style, Size<f32>, bool, u64)> {
         let record = self.records.get(&cache_id)?;
         if !record.replayable
             || !(record.settled || layout_clean)
@@ -187,7 +201,8 @@ impl SubtreeCache {
             let scale = window.scale_factor();
             let dx_dp = f32::from(scroll_delta.x) * scale;
             let dy_dp = f32::from(scroll_delta.y) * scale;
-            if (dx_dp != 0.0 && !record.translatable_x)
+            if record.spacers
+                || (dx_dp != 0.0 && !record.translatable_x)
                 || (dy_dp != 0.0 && !record.translatable_y)
             {
                 return None;
@@ -200,6 +215,7 @@ impl SubtreeCache {
             record.outer_style.clone(),
             record.raw_device_size,
             record.settled,
+            record.element_count,
         ))
     }
 }

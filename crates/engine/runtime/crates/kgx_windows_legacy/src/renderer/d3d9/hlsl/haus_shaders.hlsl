@@ -31,8 +31,9 @@ float4 ps_progressive_blur(PsIn i) : COLOR0 {
     float u = saturate((coord - u_p0.x) * u_p0.w);
     float strength = u * u * (3.0 - 2.0 * u);
     float2 buv = u_backdrop_rect.xy + saturate(i.uv_px.xy) * u_backdrop_rect.zw;
-    float3 blurred = tex2D(s_backdrop, buv).rgb;
-    return float4(blurred, saturate(strength * u_metrics.w));
+    float4 blurred = tex2D(s_backdrop, buv);
+    float3 rgb = blurred.a > 0.001 ? saturate(blurred.rgb / blurred.a) : float3(0.0, 0.0, 0.0);
+    return float4(rgb, saturate(strength * u_metrics.w * blurred.a));
 }
 
 float4 ps_liquid_glass_sm20(PsIn i) : COLOR0 {

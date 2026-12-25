@@ -11,6 +11,7 @@ import type { ScrollbarStyleSpec, ScrollbarVisibility, UiStyleSpec } from '@kgx/
 import { useKgxUi, type KgxUiContextValue } from '../context.js';
 import { renderBoxWithRim } from '../rim.js';
 import { KgxScrollbar } from './scrollbar.js';
+import { ScrollFrameStore } from './store.js';
 import {
   EMPTY_SCROLL_METRICS,
   assignUnknownRef,
@@ -20,81 +21,6 @@ import {
   type ScrollMetrics,
   type ScrollViewportHandle,
 } from './style-split.js';
-
-interface ScrollOverlaySnapshot {
-  readonly metrics: ScrollMetrics;
-  readonly containerHovered: boolean;
-  readonly scrollPulse: number;
-}
-
-class ScrollFrameStore {
-  private snapshot: ScrollOverlaySnapshot = {
-    metrics: EMPTY_SCROLL_METRICS,
-    containerHovered: false,
-    scrollPulse: 0,
-  };
-  private readonly listeners = new Set<() => void>();
-  private rafId: number | null = null;
-  private disposed = false;
-
-  getSnapshot = (): ScrollOverlaySnapshot => this.snapshot;
-
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private emitNow(): void {
-    if (this.disposed) return;
-    for (const listener of this.listeners) listener();
-  }
-
-  private scheduleEmit(): void {
-    if (this.disposed) return;
-    if (typeof requestAnimationFrame === 'undefined') {
-      this.emitNow();
-      return;
-    }
-    if (this.rafId !== null) return;
-    this.rafId = requestAnimationFrame(() => {
-      this.rafId = null;
-      this.emitNow();
-    });
-  }
-
-  updateMetrics(next: ScrollMetrics, immediate: boolean, bumpPulse = false): void {
-    const prev = this.snapshot;
-    const same = metricsEqual(prev.metrics, next);
-    if (same && !bumpPulse) return;
-    this.snapshot = {
-      metrics: same ? prev.metrics : next,
-      containerHovered: prev.containerHovered,
-      scrollPulse: bumpPulse ? prev.scrollPulse + 1 : prev.scrollPulse,
-    };
-    if (immediate) this.emitNow();
-    else this.scheduleEmit();
-  }
-
-  setHovered(hovered: boolean): void {
-    if (this.snapshot.containerHovered === hovered) return;
-    this.snapshot = { ...this.snapshot, containerHovered: hovered };
-    this.emitNow();
-  }
-
-  activate(): void {
-    this.disposed = false;
-  }
-
-  dispose(): void {
-    this.disposed = true;
-    if (this.rafId !== null && typeof cancelAnimationFrame !== 'undefined') {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
-  }
-}
 
 const SCROLLBAR_STYLE_ATTR = 'data-kgx-scrollbar-css';
 const NATIVE_SCROLLBAR_HIDE_CSS = `:where([data-kgx-scroll-viewport='true'], [data-kgx-kind='scroll']) {
@@ -144,23 +70,13 @@ function readViewportMetrics(node: ScrollViewportHandle | null): ScrollMetrics {
   };
 }
 
-function metricsEqual(a: ScrollMetrics, b: ScrollMetrics): boolean {
-  return (
-    Math.abs(a.vertical.offset - b.vertical.offset) < 0.5 &&
-    Math.abs(a.vertical.viewportSize - b.vertical.viewportSize) < 0.5 &&
-    Math.abs(a.vertical.contentSize - b.vertical.contentSize) < 0.5 &&
-    Math.abs(a.horizontal.offset - b.horizontal.offset) < 0.5 &&
-    Math.abs(a.horizontal.viewportSize - b.horizontal.viewportSize) < 0.5 &&
-    Math.abs(a.horizontal.contentSize - b.horizontal.contentSize) < 0.5
-  );
-}
-
-/** Isolated overlay subscriber so scroll events never re-render the scrolling viewport subtree. */
+/** Isolated overlay subscriber: scrolling moves the thumbs and renders nothing again. */
 function ScrollbarsOverlay({
   store,
   axes,
   visibility,
   spec,
+  scrollId,
   onScrollVertical,
   onScrollHorizontal,
 }: {
@@ -168,17 +84,14 @@ function ScrollbarsOverlay({
   readonly axes: { readonly vertical: boolean; readonly horizontal: boolean };
   readonly visibility: ScrollbarVisibility;
   readonly spec: ScrollbarStyleSpec;
+  readonly scrollId: string;
   readonly onScrollVertical: (offsetPx: number) => void;
   readonly onScrollHorizontal: (offsetPx: number) => void;
 }): React.ReactElement | null {
-  const snapshot = React.useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    store.getSnapshot,
-  );
+  const shape = React.useSyncExternalStore(store.subscribe, store.getShape, store.getShape);
   if (visibility === 'hidden') return null;
 
-  const { metrics, containerHovered, scrollPulse } = snapshot;
+  const { metrics, containerHovered } = shape;
   const bothAxesOverflow =
     axes.vertical &&
     axes.horizontal &&
@@ -194,7 +107,8 @@ function ScrollbarsOverlay({
           visibility={visibility}
           spec={spec}
           containerHovered={containerHovered}
-          scrollPulse={scrollPulse}
+          live={store}
+          scrollId={scrollId}
           bothAxesScrollable={bothAxesOverflow}
           onScrollTo={onScrollVertical}
         />
@@ -206,7 +120,8 @@ function ScrollbarsOverlay({
           visibility={visibility}
           spec={spec}
           containerHovered={containerHovered}
-          scrollPulse={scrollPulse}
+          live={store}
+          scrollId={scrollId}
           bothAxesScrollable={bothAxesOverflow}
           onScrollTo={onScrollHorizontal}
         />
@@ -239,11 +154,14 @@ export interface CustomScrollFrameProps {
   readonly hideScrollBar?: boolean;
   readonly hidden?: boolean;
   readonly externalRef?: React.Ref<unknown>;
+  /** A name of its own for the viewport; it gets one anyway. */
+  readonly scrollId?: string;
   readonly onScroll?: () => void;
   readonly renderViewport: (
     viewportRef: React.Ref<unknown>,
     viewportStyle: UiStyleSpec,
     notifyScroll: () => void,
+    scrollId: string,
   ) => React.ReactElement;
 }
 
@@ -259,11 +177,14 @@ export function CustomScrollFrame({
   hideScrollBar,
   hidden,
   externalRef,
+  scrollId: ownId,
   renderOverlay,
   onScroll,
   renderViewport,
 }: CustomScrollFrameProps): React.ReactElement {
   const ctx = useKgxUi();
+  const newId = React.useId();
+  const scrollId = ownId ?? newId;
   const viewportNodeRef = React.useRef<ScrollViewportHandle | null>(null);
   const lastFrameSizeRef = React.useRef<{ readonly width: number; readonly height: number } | null>(
     null,
@@ -309,7 +230,10 @@ export function CustomScrollFrame({
       observerCleanupRef.current = null;
       if (!node) return;
       syncMetrics(true);
-      if (typeof Element === 'undefined' || !(node instanceof Element)) return;
+      if (typeof Element === 'undefined' || !(node instanceof Element)) {
+        observerCleanupRef.current = node.observeContent?.(() => syncMetrics(false)) ?? null;
+        return;
+      }
       ensureNativeScrollbarHiddenCss(node.ownerDocument);
 
       const observedChildren = new Set<Element>();
@@ -420,7 +344,7 @@ export function CustomScrollFrame({
         ? { ...frameStyle, layout: { ...frameStyle.layout, display: 'none' } }
         : frameStyle,
       onPointerEnter: () => {
-        store.setHovered(true);
+        if (visibility === 'hover') store.setHovered(true);
         syncMetrics(true);
       },
       onPointerLeave: () => store.setHovered(false),
@@ -438,13 +362,14 @@ export function CustomScrollFrame({
       },
       children: (
         <>
-          {renderViewport(setViewportRef, viewportStyle, notifyScroll)}
+          {renderViewport(setViewportRef, viewportStyle, notifyScroll, scrollId)}
           {renderOverlay && <EdgeOverlay store={store} render={renderOverlay} />}
           <ScrollbarsOverlay
             store={store}
             axes={axes}
             visibility={visibility}
             spec={spec}
+            scrollId={scrollId}
             onScrollVertical={scrollVerticalTo}
             onScrollHorizontal={scrollHorizontalTo}
           />
@@ -475,12 +400,14 @@ export function renderScrollableBox(
       style={props.style}
       axes={axes}
       externalRef={props.boxRef}
-      renderViewport={(viewportRef, viewportStyle, notifyScroll) =>
+      scrollId={props.scrollId}
+      renderViewport={(viewportRef, viewportStyle, notifyScroll, scrollId) =>
         renderBoxWithRim(
           {
             ...props,
             style: viewportStyle,
             boxRef: viewportRef,
+            scrollId,
             dataAttrs: { ...props.dataAttrs, 'kgx-scroll-viewport': 'true' },
             onScroll: (event) => {
               notifyScroll();

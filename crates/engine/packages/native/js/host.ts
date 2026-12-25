@@ -642,6 +642,12 @@ export interface HostProps {
    */
   onScrollChange?: (event: EventPayload) => void
 
+  /**
+   * The size of what scrolls in a `overflow: "scroll"` element, `width` and `height`, reported
+   * after the first paint and each time it changes. Not for `<virtual-list>`.
+   */
+  onContentSize?: (event: EventPayload) => void
+
   // ── Layout events ──────────────────────────────────────────────
   /**
    * The element's border box, reported after the first paint and each time its

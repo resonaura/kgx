@@ -11,7 +11,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { scrollbarContract } from '@kgx/contracts';
-import { colorToken, px } from '@kgx/ir';
+import { colorToken, pct, px } from '@kgx/ir';
 import { KGX_DOM_SCROLLBAR_CSS } from '@kgx/renderer-dom';
 import { aero } from '@kgx/theme-aero';
 import { base } from '@kgx/theme-base';
@@ -120,6 +120,13 @@ describe('Custom theme-aware overlay scrollbar', () => {
     expect(split.viewportStyle.border).toBeUndefined();
     expect(split.viewportStyle.layout?.maxHeight).toEqual(px(280));
     expect(split.viewportStyle.layout?.overflowY).toBe('auto');
+    // A share of the frame would be a share of the share the frame has already.
+    const share = splitScrollContainerStyles({ layout: { maxHeight: pct(50) } }, 1024, {
+      vertical: true,
+      horizontal: false,
+    });
+    expect(share.frameStyle.layout?.maxHeight).toEqual(pct(50));
+    expect(share.viewportStyle.layout?.maxHeight).toBeUndefined();
   });
 
   it('hides native scrollbars via injected CSS and works reliably under React StrictMode', () => {
@@ -165,6 +172,38 @@ describe('Custom theme-aware overlay scrollbar', () => {
       vi.advanceTimersByTime(600);
     });
     expect(bar!.getAttribute('data-visible')).toBe('false');
+  });
+
+  it('moves its thumb by the layer alone, also once it is there again', () => {
+    vi.useFakeTimers();
+    const boxRef = React.createRef<HTMLDivElement>();
+    const commits = vi.fn();
+    act(() => {
+      root.render(
+        <React.Profiler id="box" onRender={commits}>
+          <KgxUiProvider mode="dark">
+            <Box boxRef={boxRef} style={{ layout: { height: px(200), overflowY: 'auto' } }} />
+          </KgxUiProvider>
+        </React.Profiler>,
+      );
+    });
+    const viewport = boxRef.current!;
+    const scrollTo = (top: number, scrollHeight = 1000) =>
+      act(() => {
+        mockOverflowElement(viewport, { clientHeight: 200, scrollHeight });
+        viewport.scrollTop = top;
+        viewport.dispatchEvent(new Event('scroll'));
+      });
+    const thumb = () => host.querySelector<HTMLElement>('[data-kgx-kind="scrollbar-thumb"]');
+    scrollTo(1);
+    commits.mockClear();
+    for (const top of [100, 200, 400]) scrollTo(top);
+    expect(commits).not.toHaveBeenCalled();
+    expect(thumb()?.style.transform).toContain('79px'); // Half of a track of 196 less a thumb of 39.
+    scrollTo(0, 200);
+    expect(thumb()).toBeNull();
+    scrollTo(400);
+    expect(thumb()?.style.transform).toContain('79px');
   });
 
   it('upgrades Box with style.layout.overflow="auto" automatically and supports track click jump', () => {

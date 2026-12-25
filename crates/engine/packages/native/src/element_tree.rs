@@ -131,7 +131,8 @@ pub struct EventPayload {
     pub end_index: Option<f64>,
 
     /// Border-box size of the element, in pixels. With `x` and `y`, its position
-    /// in window coordinates. Populated for: layout.
+    /// in window coordinates. Populated for: layout. For contentSize, the size of what scrolls
+    /// in the element.
     pub width: Option<f64>,
     pub height: Option<f64>,
 

@@ -112,6 +112,7 @@ impl ImgElement {
         &mut self,
         key: Option<ImageCacheKey>,
         image: Arc<kgx::RenderImage>,
+        now: Instant,
         cx: &kgx::App,
     ) {
         self.load_failed = false;
@@ -125,7 +126,7 @@ impl ImgElement {
                 }
                 self.previous = Some(CrossfadeImg {
                     active: old,
-                    started_at: Instant::now(),
+                    started_at: now,
                     duration_ms: self.transition_ms,
                 });
             } else {
@@ -138,6 +139,7 @@ impl ImgElement {
 
     fn poll_pending(
         &mut self,
+        now: Instant,
         window: &mut kgx::Window,
         cx: &mut kgx::Context<crate::renderer::KazumiGXView>,
     ) {
@@ -150,7 +152,7 @@ impl ImgElement {
             let cached = self.cache.borrow_mut().acquire(&key);
             if let Some(cached) = cached {
                 self.pending = None;
-                self.apply_loaded_image(Some(key), cached, cx);
+                self.apply_loaded_image(Some(key), cached, now, cx);
                 self.cache.borrow_mut().drain_drops(window);
                 return;
             }
@@ -191,7 +193,7 @@ impl ImgElement {
             match outcome {
                 Ok(decoded) => {
                     let cached = self.cache.borrow_mut().insert_or_acquire(key, decoded);
-                    self.apply_loaded_image(Some(key), cached, cx);
+                    self.apply_loaded_image(Some(key), cached, now, cx);
                     self.cache.borrow_mut().drain_drops(window);
                 }
                 Err(error) => {
@@ -204,7 +206,7 @@ impl ImgElement {
         }
     }
 
-    fn advance_crossfade(&mut self, window: &mut kgx::Window) -> Option<f32> {
+    fn advance_crossfade(&mut self, now: Instant, window: &mut kgx::Window) -> Option<f32> {
         let Some(prev) = &self.previous else {
             return None;
         };
@@ -215,7 +217,9 @@ impl ImgElement {
             }
             return None;
         }
-        let elapsed_ms = prev.started_at.elapsed().as_secs_f32() * 1000.0;
+        let elapsed_ms = now
+            .saturating_duration_since(prev.started_at)
+            .as_secs_f32() * 1000.0;
         if elapsed_ms >= prev.duration_ms as f32 {
             if let Some(done) = self.previous.take() {
                 Self::release_active(&mut self.cache.borrow_mut(), done.active);
@@ -310,8 +314,8 @@ impl CustomElement for ImgElement {
         use kgx::prelude::*;
 
         self.cache.borrow_mut().drain_drops(window);
-        self.poll_pending(window, cx);
-        let fade_alpha = self.advance_crossfade(window);
+        self.poll_pending(ctx.now, window, cx);
+        let fade_alpha = self.advance_crossfade(ctx.now, window);
 
         let Some(current) = &self.displayed else {
             if self.load_failed {

@@ -37,6 +37,20 @@ export function resolveOverscroll(
   return base.maxTravel !== undefined && base.maxTravel <= 0 ? false : base;
 }
 
+export interface HostScrollLinks {
+  /** Names a box that scrolls. */
+  readonly scrollId?: string;
+  /**
+   * Moves with a named scroller, from its start to `travelPx` at its end. A platform that can do so
+   * by itself takes over the box and leaves `motionLayerRef` empty; the others move it by that.
+   */
+  readonly follows?: {
+    readonly scrollId: string;
+    readonly axis: 'vertical' | 'horizontal';
+    readonly travelPx: number;
+  };
+}
+
 export interface HostScrollViewProps {
   readonly id?: string;
   readonly className?: string;

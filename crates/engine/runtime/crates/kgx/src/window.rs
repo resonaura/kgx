@@ -1274,6 +1274,36 @@ impl PrepaintStateIndex {
     pub fn has_deferred_draws(&self, end: &Self) -> bool {
         self.deferred_draws_index != end.deferred_draws_index
     }
+
+    /// The same place in `new`, a replay of `old`. None outside of it, or when it is no exact copy.
+    pub fn in_copy(&self, old: &Range<Self>, new: &Range<Self>) -> Option<Self> {
+        let part = |of: fn(&Self) -> usize| index_in_copy(self, old, new, of);
+        Some(Self {
+            hitboxes_index: part(|at| at.hitboxes_index)?,
+            tooltips_index: part(|at| at.tooltips_index)?,
+            deferred_draws_index: part(|at| at.deferred_draws_index)?,
+            dispatch_tree_index: part(|at| at.dispatch_tree_index)?,
+            accessed_element_states_index: part(|at| at.accessed_element_states_index)?,
+            line_layout_index: self.line_layout_index.in_copy(
+                &(old.start.line_layout_index.clone()..old.end.line_layout_index.clone()),
+                &(new.start.line_layout_index.clone()..new.end.line_layout_index.clone()),
+            )?,
+        })
+    }
+}
+
+pub(crate) fn index_in_copy<T>(
+    at: &T,
+    old: &Range<T>,
+    new: &Range<T>,
+    of: fn(&T) -> usize,
+) -> Option<usize> {
+    let (start, end, moved_start) = (of(&old.start), of(&old.end), of(&new.start));
+    let copied = moved_start + end.checked_sub(start)? == of(&new.end);
+    (copied && of(at) <= end)
+        .then(|| of(at).checked_sub(start))
+        .flatten()
+        .map(|inside| moved_start + inside)
 }
 
 /// Opaque frame-paint index checkpoint used to record and replay cached subtrees.
@@ -1287,6 +1317,26 @@ pub struct PaintIndex {
     accessed_element_states_index: usize,
     tab_handle_index: usize,
     line_layout_index: LineLayoutIndex,
+}
+
+impl PaintIndex {
+    /// The same place in `new`, a replay of `old`. None outside of it, or when it is no exact copy.
+    pub fn in_copy(&self, old: &Range<Self>, new: &Range<Self>) -> Option<Self> {
+        let part = |of: fn(&Self) -> usize| index_in_copy(self, old, new, of);
+        Some(Self {
+            scene_index: part(|at| at.scene_index)?,
+            mouse_listeners_index: part(|at| at.mouse_listeners_index)?,
+            root_key_listeners_index: part(|at| at.root_key_listeners_index)?,
+            input_handlers_index: part(|at| at.input_handlers_index)?,
+            cursor_styles_index: part(|at| at.cursor_styles_index)?,
+            accessed_element_states_index: part(|at| at.accessed_element_states_index)?,
+            tab_handle_index: part(|at| at.tab_handle_index)?,
+            line_layout_index: self.line_layout_index.in_copy(
+                &(old.start.line_layout_index.clone()..old.end.line_layout_index.clone()),
+                &(new.start.line_layout_index.clone()..new.end.line_layout_index.clone()),
+            )?,
+        })
+    }
 }
 
 impl Frame {

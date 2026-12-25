@@ -16,11 +16,13 @@ import {
   type ScrollbarVisibility,
   type UiStyleSpec,
 } from '@kgx/ir';
-import type { HostSurfacePointerEvent } from '@kgx/host';
+import type { HostMotionLayerHandle, HostSurfacePointerEvent } from '@kgx/host';
 import { SkinRim, useSkin } from '../../design/skin.js';
 import { useKgxUi } from '../context.js';
 import { renderBoxWithRim } from '../rim.js';
+import type { ScrollFrameStore } from './store.js';
 import type { ScrollAxisMetrics } from './style-split.js';
+import { computeThumbGeometry } from './thumb.js';
 
 export interface ScrollbarProps {
   readonly orientation: 'vertical' | 'horizontal';
@@ -30,15 +32,11 @@ export interface ScrollbarProps {
   readonly containerHovered?: boolean;
   readonly scrollPulse?: number;
   readonly bothAxesScrollable?: boolean;
+  /** Where the viewport is right now: the thumb follows it without a render for every step. */
+  readonly live?: Pick<ScrollFrameStore, 'getSnapshot' | 'subscribe'>;
+  /** The name of the viewport, for platforms where the thumb can follow it on its own. */
+  readonly scrollId?: string;
   readonly onScrollTo: (offsetPx: number) => void;
-}
-
-interface ThumbGeometry {
-  readonly scrollable: boolean;
-  readonly maxScroll: number;
-  readonly trackLength: number;
-  readonly thumbLength: number;
-  readonly thumbOffset: number;
 }
 
 const DEFAULT_INSET_PX = 2;
@@ -47,35 +45,6 @@ const DEFAULT_HIDE_DELAY_MS = 1200;
 const DEFAULT_LEAVE_GRACE_MS = 180;
 const DEFAULT_MIN_THUMB_PX = 28;
 const THUMB_GRAB_PADDING_PX = 6;
-
-/** Computes proportional thumb size and offset along the available track. */
-export function computeThumbGeometry(
-  metrics: ScrollAxisMetrics,
-  trackLength: number,
-  minThumbLengthPx: number,
-): ThumbGeometry {
-  const maxScroll = Math.max(0, metrics.contentSize - metrics.viewportSize);
-  const effectiveTrack = Math.max(0, trackLength);
-  if (maxScroll <= 0.5 || metrics.viewportSize <= 0 || effectiveTrack <= 0) {
-    return {
-      scrollable: false,
-      maxScroll: 0,
-      trackLength: effectiveTrack,
-      thumbLength: 0,
-      thumbOffset: 0,
-    };
-  }
-  const ratio = Math.min(1, metrics.viewportSize / metrics.contentSize);
-  const clampedMin = Math.min(minThumbLengthPx, effectiveTrack);
-  const thumbLength = Math.max(
-    clampedMin,
-    Math.min(effectiveTrack, Math.round(effectiveTrack * ratio)),
-  );
-  const travel = Math.max(0, effectiveTrack - thumbLength);
-  const progress = Math.max(0, Math.min(1, metrics.offset / maxScroll));
-  const thumbOffset = Math.round(travel * progress);
-  return { scrollable: true, maxScroll, trackLength: effectiveTrack, thumbLength, thumbOffset };
-}
 
 function defaultMizuTrackStyle(cornersSpec: NonNullable<UiStyleSpec['corners']>): UiStyleSpec {
   return {
@@ -110,15 +79,20 @@ function eventAxisCoord(
 /** Theme-aware animated custom overlay scrollbar with thumb drag and track-click jump. */
 export function KgxScrollbar({
   orientation,
-  metrics,
+  metrics: given,
   visibility = 'whenScrolling',
   spec,
   containerHovered = false,
   scrollPulse = 0,
   bothAxesScrollable = false,
+  live,
+  scrollId,
   onScrollTo,
 }: ScrollbarProps): React.ReactElement | null {
   const ctx = useKgxUi();
+  const metrics = live?.getSnapshot().metrics[orientation] ?? given;
+  const thumbLayer = React.useRef<HostMotionLayerHandle | null>(null);
+  const awakeRef = React.useRef(false);
   const [hovered, setHovered] = React.useState(false);
   const [dragging, setDragging] = React.useState(false);
   const [scrollAwake, setScrollAwake] = React.useState(scrollPulse > 0);
@@ -156,9 +130,42 @@ export function KgxScrollbar({
   const hitThickness = Math.max(expandedSize + insetPx * 2, 12);
 
   const trackLength = Math.max(0, metrics.viewportSize - insetPx - endInsetPx);
-  const geo = computeThumbGeometry(metrics, trackLength, minThumbPx);
+  const geometry = (axis: ScrollAxisMetrics) => computeThumbGeometry(axis, trackLength, minThumbPx);
+  const geo = geometry(metrics);
+  const placed = React.useRef(geo.thumbOffset);
+  if (!thumbLayer.current) placed.current = geo.thumbOffset; // A new thumb starts there.
+  const along = (thumbOffset: number) =>
+    orientation === 'vertical' ? { y: thumbOffset } : { x: thumbOffset };
+  const placeThumb = (thumbOffset: number) => {
+    if (placed.current === thumbOffset || !thumbLayer.current) return;
+    placed.current = thumbOffset;
+    thumbLayer.current.set(along(thumbOffset));
+  };
+  awakeRef.current = scrollAwake;
+
+  const followRef = React.useRef<() => void>(() => {});
+  followRef.current = () => {
+    const now = live?.getSnapshot();
+    if (!now) return;
+    const { offset } = now.metrics[orientation];
+    const scrolled = Math.abs(offset - lastOffsetRef.current) > 0.5;
+    if (!scrolled && now.scrollPulse === lastPulseRef.current) return;
+    lastOffsetRef.current = offset;
+    lastPulseRef.current = now.scrollPulse;
+    if (scrolled) placeThumb(geometry(now.metrics[orientation]).thumbOffset);
+    if (visibility !== 'whenScrolling' && visibility !== 'hover') return;
+    if (!awakeRef.current) {
+      awakeRef.current = true;
+      setScrollAwake(true);
+    }
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => setScrollAwake(false), hideDelayMs);
+  };
+  React.useEffect(() => live?.subscribe(() => followRef.current()), [live]);
+  React.useLayoutEffect(() => placeThumb(geo.thumbOffset));
 
   React.useEffect(() => {
+    if (live) return;
     const prevOffset = lastOffsetRef.current;
     const prevPulse = lastPulseRef.current;
     lastOffsetRef.current = metrics.offset;
@@ -169,7 +176,7 @@ export function KgxScrollbar({
       if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
       hideTimerRef.current = setTimeout(() => setScrollAwake(false), hideDelayMs);
     }
-  }, [metrics.offset, scrollPulse, visibility, hideDelayMs]);
+  }, [live, metrics.offset, scrollPulse, visibility, hideDelayMs]);
 
   React.useEffect(() => {
     if (hovered || dragging) {
@@ -283,18 +290,18 @@ export function KgxScrollbar({
     pointerEvents: 'none',
   };
 
-  // Layout-positioned thumb keeps hitbox and paint bounds aligned identically on DOM and WASM.
+  // The track takes the presses, so the thumb may be moved by its layer alone.
   const thumbPositionStyle: UiStyleSpec = {
     layout: {
       position: 'absolute',
       ...(orientation === 'vertical'
         ? {
-            inset: { top: px(geo.thumbOffset), right: px(insetPx) },
+            inset: { top: px(0), right: px(insetPx) },
             width: px(expandedSize),
             height: px(geo.thumbLength),
           }
         : {
-            inset: { left: px(geo.thumbOffset), bottom: px(insetPx) },
+            inset: { left: px(0), bottom: px(insetPx) },
             height: px(expandedSize),
             width: px(geo.thumbLength),
           }),
@@ -363,12 +370,14 @@ export function KgxScrollbar({
   };
 
   const handleTrackPress = (event: HostSurfacePointerEvent) => {
+    const now = live?.getSnapshot().metrics[orientation] ?? metrics;
+    const { thumbOffset } = geometry(now);
     const { local } = eventAxisCoord(event, orientation);
     if (
-      local >= geo.thumbOffset - THUMB_GRAB_PADDING_PX &&
-      local <= geo.thumbOffset + geo.thumbLength + THUMB_GRAB_PADDING_PX
+      local >= thumbOffset - THUMB_GRAB_PADDING_PX &&
+      local <= thumbOffset + geo.thumbLength + THUMB_GRAB_PADDING_PX
     ) {
-      beginDrag(event, metrics.offset);
+      beginDrag(event, now.offset);
       return;
     }
     const travelPx = Math.max(1, geo.trackLength - geo.thumbLength);
@@ -423,6 +432,15 @@ export function KgxScrollbar({
           {renderBoxWithRim(
             {
               dataKind: 'scrollbar-thumb',
+              follows: scrollId
+                ? {
+                    scrollId,
+                    axis: orientation,
+                    travelPx: geo.trackLength - geo.thumbLength,
+                  }
+                : undefined,
+              motionLayer: along(geo.thumbOffset),
+              motionLayerRef: thumbLayer,
               dataAttrs: { orientation, state: intentState },
               style: thumbPositionStyle,
               children: renderBoxWithRim(

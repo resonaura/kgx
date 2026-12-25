@@ -30,6 +30,8 @@ pub mod mirror;
 pub struct CustomRenderContext<'a> {
     /// Numeric element ID (matches React's instance ID).
     pub id: u64,
+    /// The time of this frame, by the clock that all motion follows.
+    pub now: web_time::Instant,
     /// Event types registered by React (e.g. "keyDown", "click").
     pub events: &'a HashSet<String>,
     /// Callback for emitting events back to JS.
