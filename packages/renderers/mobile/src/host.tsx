@@ -95,6 +95,8 @@ const LEAVES = {
     | 'popoverTakesKeyboard'
     | 'renderDialogFrame'
     | 'renderFocusGroup'
+    // React Native cannot show a view twice: a `Mirror` is an empty box here.
+    | 'renderMirror'
     | HostExtension
   >
 >;
