@@ -9,8 +9,8 @@ import type * as React from 'react';
 import type { HapticInput } from '@kgx/haptics';
 import type { HostTextProps, HostHeadingProps } from './typography.js';
 export type { HostTextProps, HostHeadingProps } from './typography.js';
-import type { HostScrollViewProps } from './host-scroll.js';
-export type { HostScrollViewProps } from './host-scroll.js';
+import type { HostScrollLinks, HostScrollViewProps } from './host-scroll.js';
+export type { HostScrollLinks, HostScrollViewProps } from './host-scroll.js';
 import type { HostRangeInputProps } from './host-range.js';
 export type { HostRangeInputProps } from './host-range.js';
 import type { GlassRimStyle, ShaderRegistry, UiMotionSpec, UiStyleSpec } from '@kgx/ir';
@@ -91,7 +91,7 @@ export interface HostMotionLayerHandle {
   settle?(): void;
 }
 
-export interface HostBoxProps extends HostMirrorSource {
+export interface HostBoxProps extends HostMirrorSource, HostScrollLinks {
   readonly onBoundsChange?: (bounds: HostBounds) => void;
   readonly onLayout?: (size: { readonly width: number; readonly height: number }) => void;
   readonly id?: string;

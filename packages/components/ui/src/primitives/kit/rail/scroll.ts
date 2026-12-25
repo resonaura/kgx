@@ -3,6 +3,12 @@
 import * as React from 'react';
 import { keepElementVisibleInScroll } from '@kgx/host';
 
+/**
+ * How long too much width has to last. The choices and their bar report their sizes one after the
+ * other, and a bar as wide as its words looks too narrow in between: a chosen word is bolder.
+ */
+const SETTLE_MS = 48;
+
 /** Room for an icon over a short word, and more than a finger needs. */
 const PLACE_MIN_PX = 60;
 
@@ -39,7 +45,15 @@ export function useRailScroll({
 }): RailScroll {
   const railRef = React.useRef<unknown>(null);
   const selectedRef = React.useRef<unknown>(null);
-  const active = needed > 0 && available > 0 && needed > available + 1;
+  const tight = needed > 0 && available > 0 && needed > available + 1;
+  const [settled, setSettled] = React.useState(false);
+  React.useEffect(() => {
+    if (!tight) return setSettled(false);
+    const timer = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [tight]);
+  // Turning into a rail makes every choice anew, and one that is being pressed would hear nothing.
+  const active = tight && settled;
   React.useEffect(() => {
     if (!active || !railRef.current || !selectedRef.current) return;
     keepElementVisibleInScroll(railRef.current, selectedRef.current, {

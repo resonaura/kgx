@@ -6,7 +6,8 @@
  */
 
 export type { ScrollbarStyleSpec, ScrollbarVisibility } from '@kgx/ir';
-export { KgxScrollbar, Scrollbar, computeThumbGeometry, type ScrollbarProps } from './scrollbar.js';
+export { KgxScrollbar, Scrollbar, type ScrollbarProps } from './scrollbar.js';
+export { computeThumbGeometry } from './thumb.js';
 export {
   CustomScrollFrame,
   renderScrollableBox,

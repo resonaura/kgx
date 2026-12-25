@@ -177,13 +177,15 @@ export function ScrollView({
       renderOverlay={renderOverlay}
       externalRef={props.scrollRef}
       onScroll={props.onScroll}
-      renderViewport={(viewportRef, viewportStyle, notifyScroll) => {
+      scrollId={props.scrollId ?? props.id}
+      renderViewport={(viewportRef, viewportStyle, notifyScroll, scrollId) => {
         const innerProps: HostScrollViewProps = {
           ...props,
           hideScrollBar: true,
           scrollRef: viewportRef,
           style: viewportStyle,
           onScroll: notifyScroll,
+          scrollId,
         };
         return (
           ctx.contentHost.renderScrollView?.(innerProps, ctx) ??

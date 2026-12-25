@@ -28,6 +28,7 @@ import { KgxPopover } from './popover.js';
 import { kgxPortal } from './portal.js';
 import { KgxPressable, kgxKeyHandler } from './pressable.js';
 import { KgxScrollView } from './scroll-view.js';
+import { linkScroll } from './scroll-link.js';
 import { styleFor } from './style.js';
 import { fieldLine, KgxText, textScope } from './text.js';
 import { KgxVector } from './shape.js';
@@ -136,7 +137,7 @@ function renderKgxBox(
     onWheelEvent,
     onLayout,
   } = boxProps;
-  const resolvedStyle = styleFor(style, context);
+  const resolvedStyle = linkScroll(styleFor(style, context), boxProps);
   const children = textScope(style, content, context);
   if (
     boxProps.dataAttrs?.['kgx-scroll-viewport'] === 'true' &&
@@ -317,7 +318,7 @@ function renderKgxBox(
       />
     );
   }
-  if (boxProps.motionLayerRef) {
+  if (boxProps.motionLayerRef && !boxProps.follows) {
     return (
       <KgxImperativeMotionBox
         initial={boxProps.motionLayer}

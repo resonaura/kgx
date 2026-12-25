@@ -57,6 +57,12 @@ export interface SegmentsEngineProps<T extends string = string> {
   readonly onValueChange?: (value: T) => void;
 }
 
+/**
+ * Choices that fill a bar share its width anew with each choice. What is left out here adds up over
+ * all of them, and choices that fit exactly would look too wide.
+ */
+const SAME_WIDTH_PX = 0.05;
+
 export function SegmentsEngine<T extends string = string>({
   id,
   kind,
@@ -300,7 +306,7 @@ export function SegmentsEngine<T extends string = string>({
               },
             }}
             onLayout={(sz) => {
-              if (sz.width > 0 && Math.abs((itemWidths[index] ?? 0) - sz.width) > 0.5) {
+              if (sz.width > 0 && Math.abs((itemWidths[index] ?? 0) - sz.width) > SAME_WIDTH_PX) {
                 setItemWidths((prev) => ({ ...prev, [index]: sz.width }));
               }
             }}
@@ -370,7 +376,8 @@ export function SegmentsEngine<T extends string = string>({
         style,
       )}
       onLayout={(next) => {
-        if (next.width > 0 && Math.abs(next.width - barWidth) > 0.5) setBarWidth(next.width);
+        if (next.width > 0 && Math.abs(next.width - barWidth) > SAME_WIDTH_PX)
+          setBarWidth(next.width);
       }}
       {...(railed ? {} : gestures)}
     >

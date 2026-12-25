@@ -34,6 +34,7 @@ export interface ScrollViewportHandle {
   readonly scrollWidth?: number;
   readonly scrollHeight?: number;
   scrollTo?: (options: { left?: number; top?: number; behavior?: 'auto' | 'smooth' }) => void;
+  observeContent?: (listener: () => void) => () => void;
   addEventListener?: (
     type: string,
     listener: EventListener,
@@ -163,8 +164,11 @@ export function splitScrollContainerStyles(
       ...(layout.height ? { height: pct(100) } : {}),
       minWidth: px(0),
       minHeight: px(0),
-      ...(layout.maxWidth ? { maxWidth: layout.maxWidth } : {}),
-      ...(layout.maxHeight ? { maxHeight: layout.maxHeight } : {}),
+      // The frame has taken its share already; the same share of the frame would be a share of it.
+      ...(layout.maxWidth && layout.maxWidth.unit !== 'pct' ? { maxWidth: layout.maxWidth } : {}),
+      ...(layout.maxHeight && layout.maxHeight.unit !== 'pct'
+        ? { maxHeight: layout.maxHeight }
+        : {}),
       flexGrow: 1,
       flexShrink: 1,
       overflowX,

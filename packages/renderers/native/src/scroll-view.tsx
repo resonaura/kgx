@@ -141,6 +141,7 @@ export function KgxScrollView({
   const { renderer } = useKazumiGX();
   const controller = useScrollController(scrollId ?? id);
   const divRef = useRef<PublicInstance | null>(null);
+  const contentListeners = useRef(new Set<() => void>()).current;
   const lastOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -331,12 +332,16 @@ export function KgxScrollView({
       get scrollHeight() {
         return controller.getState()?.contentHeight ?? 0;
       },
+      observeContent(listener) {
+        contentListeners.add(listener);
+        return () => void contentListeners.delete(listener);
+      },
       scrollElementIntoView(target, opts = {}) {
         cancelRetry();
         return tryScrollElementIntoView(target, opts, true);
       },
     };
-  }, [controller, renderer]);
+  }, [controller, renderer, contentListeners]);
 
   useEffect(() => {
     assignRef(scrollRef, handle);
@@ -358,6 +363,9 @@ export function KgxScrollView({
         }
         emitKgxScroll();
         onScroll?.();
+      }}
+      onContentSize={() => {
+        for (const listener of contentListeners) listener();
       }}
       style={buildKgxScrollViewStyle(props, context, controller.scrollId)}
     >
