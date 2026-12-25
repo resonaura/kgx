@@ -8,6 +8,7 @@ import {
   type FileEntry,
   type FileOpener,
   type FileOperation,
+  type FileRights,
   type FileSystemAdapter,
   type FileWatch,
 } from '@kgx/ui';
@@ -410,6 +411,14 @@ export function openFiles(options: FilesOptions): FileSystemAdapter {
       }
       tell(bytes, items);
     },
+    ...(fs.access
+      ? {
+          access: async ({ id }: FileEntry) =>
+            id.startsWith('/') ? told(Promise.resolve(fs.access?.(id) ?? null)) : null,
+          setAccess: async ({ id }: FileEntry, rights: FileRights, inside: boolean) =>
+            told(Promise.resolve(fs.setAccess?.(id, rights, inside))),
+        }
+      : {}),
     isArchive: ({ type, name }) => type === 'file' && isArchive(name),
     ...(opening
       ? {

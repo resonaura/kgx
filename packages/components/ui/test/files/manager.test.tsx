@@ -11,8 +11,10 @@ import {
   type FileManagerHandle,
   KeyStyleScope,
   KgxUiProvider,
+  type FileEntry,
   type FileItem,
   type FileManagerProps,
+  type FileRights,
   type FileSystemAdapter,
   type FileWatch,
 } from '../../src/index.js';
@@ -430,4 +432,36 @@ it('says how large a folder is, and stops counting when nobody looks', async () 
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(chosen()).toEqual(['Docs']);
   expect(watched?.aborted).toBe(true);
+});
+
+it('shows who may use an entry, and changes that, or says why not', async () => {
+  let rights: FileRights = { owner: 'write', group: 'read', others: 'none', runs: false };
+  const setAccess = vi.fn(async (_entry: FileEntry, next: FileRights) => {
+    if (next.runs) throw new Error('This disk has no programs.');
+    rights = next;
+  });
+  const access = async () => ({ ...rights, user: 'yuzu', team: 'staff', mayChange: true });
+  await mount({ ...disk(), access, setAccess });
+  const text = () => document.body.textContent ?? '';
+  await click('a.txt');
+  await press('i', { metaKey: true });
+  expect(text()).toContain('yuzu');
+  expect(text()).toContain('staff (group)');
+  await act(async () => document.querySelector<HTMLElement>('[role="checkbox"]')?.click());
+  expect(setAccess).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: 'a' }),
+    expect.objectContaining({ owner: 'write', runs: true }),
+    false,
+  );
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe('This disk has no programs.');
+  await command('Done');
+
+  await click('Docs');
+  await press('i', { metaKey: true });
+  await command('Apply to What Is Inside');
+  expect(setAccess).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: 'docs' }),
+    expect.objectContaining({ group: 'read', others: 'none' }),
+    true,
+  );
 });

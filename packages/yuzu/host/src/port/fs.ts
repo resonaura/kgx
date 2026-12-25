@@ -48,6 +48,24 @@ export interface FsEntry {
   readonly protected: boolean;
 }
 
+/** `write` is to read and to write. */
+export type FsRight = 'none' | 'read' | 'write';
+
+export interface FsRights {
+  readonly owner: FsRight;
+  readonly group: FsRight;
+  readonly others: FsRight;
+  /** A file that can be started as a program. */
+  readonly runs: boolean;
+}
+
+export interface FsAccess extends FsRights {
+  /** The names of the owner and of the group. */
+  readonly user: string;
+  readonly team: string;
+  readonly mayChange: boolean;
+}
+
 /** What to do when the name is taken where something goes. */
 export type FsConflict = 'fail' | 'replace' | 'keep-both';
 
@@ -117,6 +135,10 @@ export interface FsService {
   emptyTrash(): Promise<void>;
   /** Takes back the last change that can be, and says what it was; null when there is none. */
   undo(): Promise<string | null>;
+  /** Who may use a file. Left out, with the next one, where files belong to nobody. */
+  access?(path: string): Promise<FsAccess>;
+  /** With `inside` all that lies in the folder gets the rights too. Undo does not take it back. */
+  setAccess?(path: string, rights: FsRights, inside: boolean): Promise<void>;
   /** How many bytes can still be written where the folder is; null where nobody can say. */
   space(path: string): Promise<number | null>;
   /** Calls `listener` after something in the folder or below it changed; returns unsubscribe. */

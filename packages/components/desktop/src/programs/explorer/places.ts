@@ -12,6 +12,9 @@ const EJECT = {
 /** A disk that is not open has no path to go by. */
 export const CLOSED = 'volume:';
 
+/** Folders that are let go here stay at the side. */
+export const KEEP = 'keep';
+
 /** The places at the side as the person wants them, with the disks and the tags there are. */
 export function sectionsOf(
   places: readonly FileSidebarSection[],
@@ -40,6 +43,7 @@ export function sectionsOf(
     .map((id) => ({ id, label: id.split('/').at(-1) || id, icon: 'folder' as const }));
   const shown = places.map((section, index) => ({
     ...section,
+    ...(index === 0 ? { drop: { id: KEEP, label: 'Drop to Add to Sidebar' } } : {}),
     items: [
       ...section.items.filter(({ id }) => id === '/' && !without.includes(id)),
       ...(index === places.length - 1 ? disks : []),

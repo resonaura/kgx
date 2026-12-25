@@ -91249,6 +91249,30 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "drop",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": false
+              },
+              {
+                "name": "label",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": false
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "While something is dragged, the title is a place too, and says what happens there."
         }
       ]
     },

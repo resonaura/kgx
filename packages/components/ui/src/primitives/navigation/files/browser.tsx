@@ -283,6 +283,8 @@ export function FileBrowser(props: FileBrowserProps) {
         mode === 'icons' || mode === 'list'
           ? (id) => {
               const to = id ?? left.current;
+              // A place that only takes things does not open.
+              if (locations?.some(({ drop }) => drop?.id === to)) return;
               if (to !== null && to !== current.id) navigate(to);
             }
           : undefined

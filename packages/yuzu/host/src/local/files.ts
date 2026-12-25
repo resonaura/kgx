@@ -27,10 +27,12 @@ import {
   type FsConflict,
   type FsEntry,
   type FsPlaces,
+  type FsRights,
   type FsService,
   type FsTrashed,
   type FsWatch,
 } from '../port/fs.js';
+import { changeAccess, readAccess } from './access.js';
 import { pack, unpackInto } from './archive.js';
 import { copyTree } from './copy.js';
 import { codeOf, told, unlessMissing } from './errors.js';
@@ -92,6 +94,9 @@ export class LocalFiles implements FsService {
     });
   }
 
+  readonly access = readAccess;
+  readonly setAccess = (path: string, rights: FsRights, inside: boolean): Promise<void> =>
+    changeAccess(path, rights, inside, this.fixed).finally(() => this.tell(norm(path)));
   async stat(path: string): Promise<FsEntry | null> {
     const at = norm(path);
     return told(at, async () => {

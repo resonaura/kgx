@@ -73,6 +73,8 @@ export interface NavigationSidebarSection {
   readonly title?: string;
   readonly items: readonly NavigationLocation[];
   readonly muted?: boolean;
+  /** While something is dragged, the title is a place too, and says what happens there. */
+  readonly drop?: { readonly id: string; readonly label: string };
 }
 export interface NavigationSidebarProps {
   readonly ariaLabel?: string;
@@ -107,17 +109,17 @@ const Places = React.memo(function Places({
   const colors = resolveWindowColors(theme);
   return (
     <>
-      {sections.map(({ title, items, muted }, i) => (
+      {sections.map(({ title, items, muted, drop }, i) => (
         <SidebarMenu key={title ?? i} style={{ layout: { gap: px(0), flexShrink: 0 } }}>
           {title && (
-            <Text
-              size={11}
-              weight={600}
-              tone="muted"
+            <Box
+              {...(drop && onMeasure ? { onBoundsChange: (at) => onMeasure(drop.id, at) } : {})}
               style={{ layout: { margin: insets(i ? 16 : 4, 6, 2, 6) } }}
             >
-              {title}
-            </Text>
+              <Text size={11} weight={600} tone={drop && onMeasure ? 'accent' : 'muted'}>
+                {drop && onMeasure ? drop.label : title}
+              </Text>
+            </Box>
           )}
           {items.map(({ id, label, icon, color, trailing, disabled, action }) => {
             const active = id === selection;

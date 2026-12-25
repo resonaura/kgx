@@ -113,8 +113,30 @@ export interface FileSystemAdapter {
     signal: AbortSignal,
     tell: (bytes: number, items: number) => void,
   ): Promise<void>;
+  /** Who may use the entry; null where that cannot be told. */
+  access?(entry: FileEntry): Promise<FileAccess | null>;
+  /** With `inside` all that lies in the folder gets the rights too. */
+  setAccess?(entry: FileEntry, rights: FileRights, inside: boolean): Promise<void>;
+  /** Takes entries that were let go on a place at the side; false where that place is a folder. */
+  dropped?(entries: readonly FileEntry[], place: string): boolean;
   /** Notify the view when another client changes the volume. */
   subscribe?(invalidate: () => void): () => void;
+}
+
+/** `write` is to read and to write. */
+export type FileRight = 'none' | 'read' | 'write';
+export interface FileRights {
+  readonly owner: FileRight;
+  readonly group: FileRight;
+  readonly others: FileRight;
+  /** A file that can be started as a program. */
+  readonly runs: boolean;
+}
+export interface FileAccess extends FileRights {
+  /** The names of the owner and of the group. */
+  readonly user: string;
+  readonly team: string;
+  readonly mayChange: boolean;
 }
 
 export interface FileOpener {

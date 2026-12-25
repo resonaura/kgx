@@ -894,7 +894,7 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   (`apps/yuzuos/src/services/alarms.ts`), so they ring while the program is closed. Tests over SQLite
   and the page; by eye in the studio (WASM and DOM). Not run on a real Linux desktop. Alarms that
   were due while the shell itself did not run are not told later.
-- [~] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
+- [+] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
   `FileChooser` is a component of the kit, and the dialog of every program: Files answers for
   `org.freedesktop.impl.portal.FileChooser` (`services/portal.ts`), and `@kgx/platform-desktop` asks the
   portal first when it saves on Linux. The portal was tried only with a stand-in for the bus.
@@ -902,8 +902,10 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   fake bus and a fake `gio`; not tried on a real Linux system. Tags are in a book of ours, not in
   the files (`user.xdg.tags`): the runtime has no call for that. Also groups, the size of icons, the space
   that is left, and folders of the person at the side. A copy that takes long shows how far it is, can be
-  stopped so that nothing is changed (`host/src/local/copy.ts`), and goes on when its window is closed. Not
-  there: changing who may read and write a file.
+  stopped so that nothing is changed (`host/src/local/copy.ts`), and goes on when its window is closed. The info
+  of an entry shows who may use it, and its owner can change that, for a folder with all inside
+  (`host/src/local/access.ts`; other owners and access lists are not there). A folder that is let go on the
+  title at the side stays there.
 - [+] K11.7 `Applications` in Files, preview by Space, opening with another program.
   The preview (`desktop/src/media`) shows pictures, video, sound, PDFs, documents and code. Choices are in `mimeapps.list`, as all desktops have them.
   Also tabs, archives (zip and tar, both without a program of the system; hard links are refused), disks

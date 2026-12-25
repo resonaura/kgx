@@ -241,6 +241,7 @@ export function FileManager({
   };
   const drop = (ids: readonly string[], to: string, copy: boolean) => {
     const list = ids.flatMap((id) => entryOf(id) ?? []);
+    if (source.dropped?.(list, to)) return;
     const tag = source.tagOf?.(to);
     if (tag !== undefined) {
       const without = list.filter(({ tags }) => !tags?.includes(tag));
@@ -482,6 +483,7 @@ export function FileManager({
           }
           openers={openers}
           onOpener={source.setOpener ? always(info) : undefined}
+          onChange={again}
           onClose={() => inspect(null)}
         />
       )}

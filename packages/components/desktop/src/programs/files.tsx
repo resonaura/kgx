@@ -18,7 +18,7 @@ import {
 import { corners, insets, pct, rgba, type UiStyleSpec } from '@kgx/ir';
 import type { Volume, VolumesPort } from '../core/ports.js';
 import { FilesSettings, useFilesWishes } from './explorer/dialogs.js';
-import { CLOSED, sectionsOf } from './explorer/places.js';
+import { CLOSED, KEEP, sectionsOf } from './explorer/places.js';
 import { ConnectDialog, UnlockDialog } from './explorer/servers.js';
 import {
   FilesSession,
@@ -133,9 +133,20 @@ export function FilesApp({
   readonly onNewWindow?: () => void;
 }): React.ReactElement {
   useBackdrop(window, SIDEBAR);
-  const disk = React.useMemo(() => withThumbnails(whole, media), [whole, media]);
   const [own] = React.useState(() => shared ?? new FilesSession());
   const session = shared ?? own;
+  const disk = React.useMemo<FileSystemAdapter>(
+    () => ({
+      ...withThumbnails(whole, media),
+      dropped: (entries, place) => {
+        if (place !== KEEP) return false;
+        for (const { id, type } of entries)
+          if (type === 'directory' && id.startsWith('/')) session.keep(id, true);
+        return true;
+      },
+    }),
+    [whole, media, session],
+  );
   const wishes = useFilesWishes(session);
   const command = useKeyStyle() === 'command';
   const disks = React.useSyncExternalStore(
