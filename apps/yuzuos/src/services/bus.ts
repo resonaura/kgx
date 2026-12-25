@@ -1,6 +1,18 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { type DBusConnection, Variant } from '@kgx/platform-desktop';
+import { connect } from 'node:net';
+import { DBusConnection, Variant } from '@kgx/platform-desktop';
+
+const SYSTEM_BUS = '/run/dbus/system_bus_socket';
+
+export async function systemBus(): Promise<DBusConnection> {
+  const socket = connect({ path: SYSTEM_BUS });
+  await new Promise<void>((resolve, reject) => {
+    socket.once('connect', resolve);
+    socket.once('error', reject);
+  });
+  return DBusConnection.connect(socket, process.getuid?.() ?? 0);
+}
 
 export type Properties = Readonly<Record<string, unknown>>;
 

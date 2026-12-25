@@ -10,6 +10,7 @@ Name=Text Editor
 Name[uk]=Редактор
 GenericName=Editor
 Keywords=write;plain\\;text;
+MimeType=text/plain;text/markdown;
 Exec=editor --new "%k" %U
 Icon=org.example.Editor
 StartupWMClass=Editor
@@ -27,6 +28,7 @@ describe('a .desktop file', () => {
       id: 'editor',
       name: 'Text Editor',
       keywords: ['Editor', 'write', 'plain;text'],
+      types: ['text/plain', 'text/markdown'],
       exec: 'editor --new "%k" %U',
       icon: 'org.example.Editor',
       windowClass: 'Editor',

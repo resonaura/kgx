@@ -12,6 +12,7 @@ export const entryOf = ({ path, icon, manifest }: Bundle): DesktopEntry => ({
   id: manifest.id,
   name: manifest.name,
   keywords: manifest.keywords,
+  types: manifest.opens,
   exec: `yuzu-host ${quoted(path)} %F`,
   ...(icon === undefined ? {} : { icon }),
   terminal: false,

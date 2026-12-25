@@ -39,7 +39,7 @@ const MIMES: Readonly<Record<string, string>> = {
 const TEXTS = new Set(['.md', '.markdown', '.txt']);
 const LINKS = new Set(['http:', 'https:', 'mailto:']);
 
-async function openFile(path: string): Promise<OpenedFile> {
+export async function openFile(path: string): Promise<OpenedFile> {
   const bytes = await readFile(path);
   const mime = MIMES[extname(path).toLowerCase()] ?? 'application/octet-stream';
   return {

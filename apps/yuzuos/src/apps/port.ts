@@ -1,18 +1,18 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { LayeredIcons } from '@kgx/desktop/programs';
-import { createValue, type AppsPort, type AppsState, type IconLook } from '@kgx/desktop';
+import { createValue, type AppsPort, type AppsState } from '@kgx/desktop';
 import type { AppIcons } from '@kgx/icons/node';
 import type { ClientWindowState, Compositor } from '@kgx/spaces';
 import type { Hub, Link } from '@kgx/yuzu-host/node';
 import type { Bundle } from '@kgx/yuzu-registry/node';
 import { SOCKET, TOKEN } from '../host/names.js';
-import { FILES, programOf, WAIT } from '../programs/names.js';
+import { FILES, WAIT } from '../programs/names.js';
 import { entryOf } from './bundles.js';
 import { commandOf, type DesktopEntry } from './entry.js';
 import type { Env } from './folders.js';
 import { barMenus } from './menus.js';
+import { Pictures } from './pictures.js';
 import type { IconThemes } from './theme.js';
 
 export interface AppsOptions {
@@ -31,7 +31,7 @@ export interface AppsOptions {
   /** Where the commands of this shell's own programs are. */
   readonly commands?: string;
   /** Asks a program that runs for a window. False when it does not run or cannot be asked. */
-  readonly activate?: (id: string) => Promise<boolean>;
+  readonly activate?: (id: string, files: readonly string[]) => Promise<boolean>;
 }
 
 export interface Apps extends AppsPort {
@@ -41,9 +41,6 @@ export interface Apps extends AppsPort {
   readonly keepDesktop: () => void;
   readonly stop: () => void;
 }
-
-/** What the shell calls its Launchpad where it asks for an icon. */
-const LAUNCHPAD = 'launchpad';
 
 const withCommands = (env: Env, commands: string | undefined): Env =>
   commands === undefined ? env : { ...env, PATH: [commands, env.PATH].filter(Boolean).join(':') };
@@ -99,15 +96,19 @@ export function createApps(options: AppsOptions): Apps {
     ...(bundled?.bundles.map(entryOf) ?? []),
     ...options.entries.filter(({ id }) => !manifests.has(id)),
   ].toSorted((a, b) => a.name.localeCompare(b.name));
-  const own = new LayeredIcons();
   let keeping = false;
   let awake = false;
   const children = new Map<string, Set<ChildProcess>>();
-  const pictures = new Map<string, string | null>();
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const state = createValue<AppsState>({
     installed: entries.map(({ id, name, keywords }) => ({ id, name, keywords })),
     running: [],
+  });
+  const pictures = new Pictures({
+    icons,
+    themes,
+    onChange: () => state.set((before) => ({ ...before })),
+    report,
   });
   const owner = (window: ClientWindowState): string => ownerOf(entries, window);
 
@@ -131,15 +132,6 @@ export function createApps(options: AppsOptions): Apps {
   });
 
   const unlook = bundled?.hub.onLook(() => state.set((before) => ({ ...before })));
-
-  async function draw(key: string, icon: string, look: IconLook): Promise<void> {
-    const source = await themes.find(icon);
-    const style = { appearance: look.appearance, tint: look.tint };
-    const made = source ? await icons.icon(source, { style, dark: look.dark }) : null;
-    if (!made) return;
-    pictures.set(key, `data:image/png;base64,${Buffer.from(made.png).toString('base64')}`);
-    state.set((before) => ({ ...before }));
-  }
 
   function start(id: string, more: readonly string[] = [], files: readonly string[] = []): void {
     const entry = byId.get(id);
@@ -185,11 +177,11 @@ export function createApps(options: AppsOptions): Apps {
       start(id, [], files);
       return;
     }
-    activate(id).then(
-      (done) => (done ? undefined : start(id)),
+    activate(id, files).then(
+      (done) => (done ? undefined : start(id, [], files)),
       (error: unknown) => {
         report(`${id}: ${String(error)}`);
-        start(id);
+        start(id, [], files);
       },
     );
   };
@@ -222,26 +214,7 @@ export function createApps(options: AppsOptions): Apps {
       if (mine.length > 0 || bundled?.link.quit(id) === true) return;
       for (const child of children.get(id) ?? []) child.kill('SIGTERM');
     },
-    icon: (id, look) => {
-      // Our own programs come in layers, which show the time and the day as well.
-      const program = programOf(id);
-      const drawn = program === undefined ? undefined : own.get(program, look);
-      if (drawn) return drawn;
-      if (id === LAUNCHPAD) return own.get(id, look);
-      const icon = byId.get(id)?.icon;
-      if (icon === undefined) return undefined;
-      const key = [id, look.appearance, look.tint, look.dark].join('/');
-      if (!pictures.has(key)) {
-        pictures.set(key, null);
-        draw(key, icon, look).catch((error: unknown) =>
-          report(`the icon of ${id}: ${String(error)}`),
-        );
-      }
-      const src = pictures.get(key);
-      if (!src) return undefined;
-      // The engine leaves the plate of a clear icon open, so real glass lies below it as well.
-      return look.appearance === 'clear' ? { src, glass: true } : src;
-    },
+    icon: (id, look) => pictures.get(id, byId.get(id)?.icon, look),
     stop: () => {
       keeping = false;
       unsubscribe();

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import * as React from 'react';
 import { Themed } from '@kgx/desktop';
 import {
@@ -21,11 +21,12 @@ import { Box, KgxUiProvider } from '@kgx/ui';
 import { colorToken, insets, SolidMaterial } from '@kgx/ir';
 import { dataFolders } from '../apps/folders.js';
 import { activate, answer } from '../services/activation.js';
+import { systemBus } from '../services/bus.js';
 import { openSettings } from '../services/settings.js';
 import { openStore } from '../services/store.js';
-import { openDisk } from './disk.js';
+import { openComputer } from './computer.js';
 import { appIdOf, FILES, NOTES, WAIT } from './names.js';
-import { createNotesHost } from './notes.js';
+import { createNotesHost, openFile } from './notes.js';
 
 const [name = ''] = process.argv.slice(2);
 const report = (message: string): void => console.error(`yuzuos ${name}: ${message}`);
@@ -44,27 +45,28 @@ const settings = await openSettings(bus, report);
 
 const home = process.env.HOME ?? homedir();
 const [data = join(home, '.local/share')] = dataFolders(process.env);
-const PLACES = [
-  {
-    title: 'Favourites',
-    items: [
-      { id: home, label: 'Home', icon: 'home' },
-      { id: join(home, 'Desktop'), label: 'Desktop', icon: 'monitor' },
-      { id: join(home, 'Documents'), label: 'Documents', icon: 'file' },
-      { id: join(home, 'Downloads'), label: 'Downloads', icon: 'download' },
-      { id: join(home, 'Music'), label: 'Music', icon: 'music' },
-      { id: join(home, 'Pictures'), label: 'Pictures', icon: 'image' },
-    ],
-  },
-  {
-    title: 'Locations',
-    muted: true,
-    items: [
-      { id: '/', label: 'Computer', icon: 'hard-drive' },
-      { id: join(data, 'Trash/files'), label: 'Trash', icon: 'trash' },
-    ],
-  },
-];
+const files = process.argv
+  .slice(3)
+  .filter((word) => !word.startsWith('--'))
+  .map((path) => resolve(path));
+const system =
+  appId === FILES
+    ? await systemBus().catch((error: unknown) => {
+        report(`System bus: ${String(error)}`);
+        return null;
+      })
+    : null;
+const computer =
+  appId === FILES
+    ? await openComputer({
+        env: process.env,
+        home,
+        session: bus,
+        system,
+        settings: settings.port,
+        report,
+      })
+    : null;
 
 /** The shell draws the title and the buttons around the window of a program. */
 function useFrame(): ProgramWindow {
@@ -85,19 +87,16 @@ const notes =
       )
     : null;
 
-function Content() {
+function Content({ folder }: { readonly folder: string | undefined }) {
   const window = useFrame();
-  const [disk] = React.useState(() => openDisk({ trash: join(data, 'Trash') }));
-  switch (name) {
-    case 'files':
-      return <FilesApp window={window} disk={disk} places={PLACES} first={home} />;
-    default:
-      return notes && <NotesApp window={window} session={notes} />;
+  if (computer) {
+    return <FilesApp window={window} {...computer} {...(folder ? { at: folder } : {})} />;
   }
+  return notes && <NotesApp window={window} session={notes} />;
 }
 
 /** The program in the colours that the person has chosen for the whole desktop. */
-function Program() {
+function Program({ folder }: { readonly folder?: string }) {
   const { port } = settings;
   const { wishes } = React.useSyncExternalStore(port.subscribe, port.state, port.state);
   return (
@@ -114,21 +113,21 @@ function Program() {
             typography: { color: colorToken('textPrimary') },
           }}
         >
-          <Content />
+          <Content folder={folder} />
         </Box>
       </Themed>
     </KgxUiProvider>
   );
 }
 
-const open = (): void => {
+const show = (folder?: string): void => {
   const [shown] = openWindows();
   if (notes && shown) {
     shown.focus();
     return;
   }
   const { title, width, height, limits } = program;
-  const window = openWindow(<Program />, {
+  const window = openWindow(<Program {...(folder === undefined ? {} : { folder })} />, {
     title,
     appId,
     width,
@@ -139,6 +138,20 @@ const open = (): void => {
   window.onClose(() => {
     notes?.end().catch((error: unknown) => report(`The notes are not saved: ${String(error)}`));
   });
+};
+
+/** Folders each get a window of Files, texts become notes. */
+const open = (paths: readonly string[]): void => {
+  if (computer && paths.length > 0) {
+    for (const path of paths) show(path);
+    return;
+  }
+  show();
+  if (!notes || paths.length === 0) return;
+  Promise.all(paths.map(openFile)).then(
+    (texts) => notes.takeTexts(texts),
+    (error: unknown) => report(`The file is not opened: ${String(error)}`),
+  );
 };
 
 if (notes) {
@@ -152,7 +165,7 @@ if (notes) {
 const single = appId === FILES || appId === NOTES;
 const second = single && bus !== null && !(await answer(bus, appId, open));
 if (second) {
-  await activate(bus, appId);
+  await activate(bus, appId, files);
   process.exit(0);
 }
-if (!process.argv.includes(WAIT)) open();
+if (!process.argv.includes(WAIT)) open(files);

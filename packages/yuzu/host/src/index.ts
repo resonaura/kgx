@@ -3,3 +3,4 @@
 export * from './port/fs.js';
 export { missingFs } from './port/missing.js';
 export * from './port/services.js';
+export { kindOf, takes } from './system/types.js';

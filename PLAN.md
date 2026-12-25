@@ -873,8 +873,12 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
 - [ ] K11.3 The registry of applications: four sources, watching, installing and removing.
 - [ ] K11.4 `@kgx/yuzu-data`: SQLite with migrations; Notes on it, with today's file moved over.
 - [ ] K11.5 Calendar on data, with `RRULE` and `.ics`.
-- [ ] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
-- [ ] K11.7 `Applications` in Files, preview by Space, opening with another program.
+- [~] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
+  There: all but tabs and `FileChooser`; disks by UDisks2, servers by `gio`, settings. Tests use a
+  fake bus and a fake `gio`; not tried on a real Linux system. Tags are in a book of ours, not in
+  the files. Encrypted disks and unknown servers cannot be opened yet: there is no dialog for them.
+- [~] K11.7 `Applications` in Files, preview by Space, opening with another program.
+  There: all but the preview; choices are in `mimeapps.list`, as all desktops have them.
 - [ ] K11.8 Launchpad on the registry, with a saved arrangement and removal.
 - [ ] K11.9 Search: index, ranking by habit, instant answers, actions and preview.
 - [ ] K11.10 Search: creating things, providers of bundles, and AI that is off until it is set up.

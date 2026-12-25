@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
@@ -26,10 +25,11 @@ import { IconThemes } from './apps/theme.js';
 import { plainOf } from './host/settings.js';
 import { activate } from './services/activation.js';
 import { openBluetooth } from './services/bluetooth.js';
-import { Service } from './services/bus.js';
+import { Service, systemBus } from './services/bus.js';
 import { openWifi } from './services/network.js';
 import { openNotices } from './services/notices.js';
 import { openBattery } from './services/power.js';
+import { sharePrograms } from './services/programs.js';
 import { openDisplay, openSession } from './services/session.js';
 import { followSettings, isChange, shareSettings } from './services/settings.js';
 import { openSound } from './services/sound.js';
@@ -50,17 +50,6 @@ export interface System {
   /** Once there is a shell: its settings for other processes, and the program of the desktop. */
   readonly begin: (shell: DesktopShell) => void;
   readonly stop: () => void;
-}
-
-const SYSTEM_BUS = '/run/dbus/system_bus_socket';
-
-async function systemBus(): Promise<DBusConnection> {
-  const socket = connect({ path: SYSTEM_BUS });
-  await new Promise<void>((resolve, reject) => {
-    socket.once('connect', resolve);
-    socket.once('error', reject);
-  });
-  return DBusConnection.connect(socket, process.getuid?.() ?? 0);
 }
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
@@ -109,7 +98,13 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     texts: openTexts(openStore(programsFile(env), report), report),
     apps: [
       ...bundles.map(({ manifest }) => infoOf(manifest, true)),
-      ...entries.map(({ id, name }) => ({ id, name, categories: [], opens: [], system: false })),
+      ...entries.map(({ id, name, types }) => ({
+        id,
+        name,
+        categories: [],
+        opens: types,
+        system: false,
+      })),
     ],
     launch: (id, files) => apps.open(id, files),
   });
@@ -143,7 +138,9 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     env,
     report,
     commands: here('../bin'),
-    ...(session ? { activate: (id: string) => activate(session, id) } : {}),
+    ...(session
+      ? { activate: (id: string, files: readonly string[]) => activate(session, id, files) }
+      : {}),
   });
   if (system) stops.push(() => system.close());
   if (session) stops.push(() => session.close());
@@ -197,6 +194,7 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       settings.set(() => port);
       apps.keepDesktop();
       if (!session) return;
+      stops.push(sharePrograms(session, (id, files) => apps.open(id, files)));
       void attempt('Settings', () => shareSettings(session, port)).then(
         (stop) => stop && stops.push(stop),
       );

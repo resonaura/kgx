@@ -109,6 +109,7 @@ export function FilesApp({
   disk,
   places = PLACES,
   first = 'Applications',
+  at,
   volumes,
   session: shared,
 }: {
@@ -117,6 +118,8 @@ export function FilesApp({
   readonly places?: readonly FileSidebarSection[];
   /** The place it opens at. */
   readonly first?: string;
+  /** The folder that this window was asked for. */
+  readonly at?: string;
   readonly volumes?: VolumesPort;
   /** What the windows of the program share; one of its own where it is left out. */
   readonly session?: FilesSession;
@@ -131,7 +134,7 @@ export function FilesApp({
     volumes?.state ?? none,
     volumes?.state ?? none,
   );
-  const [location, go] = React.useState(wishes.first ?? first);
+  const [location, go] = React.useState(at ?? wishes.first ?? first);
   const [dialog, show] = React.useState<FilesDialog | null>(null);
   const [failure, fail] = React.useState<string>();
   const manager = React.useRef<FileManagerHandle>(null);

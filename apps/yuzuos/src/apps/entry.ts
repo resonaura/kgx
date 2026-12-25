@@ -5,6 +5,8 @@ export interface DesktopEntry {
   readonly id: string;
   readonly name: string;
   readonly keywords: readonly string[];
+  /** The kinds of files it opens. */
+  readonly types: readonly string[];
   readonly exec: string;
   readonly icon?: string;
   readonly folder?: string;
@@ -93,6 +95,7 @@ export function parseEntry(
     id,
     name: unescape(name),
     keywords: [...(generic ? [unescape(generic)] : []), ...listOf(local('Keywords'))],
+    types: listOf(group.get('MimeType')),
     exec: unescape(exec),
     ...(icon ? { icon: unescape(icon) } : {}),
     ...(folder ? { folder: unescape(folder) } : {}),

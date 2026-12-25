@@ -28,6 +28,31 @@ export const cacheFolder = (env: Env): string =>
 
 export const localeOf = (env: Env): string => env.LC_ALL || env.LC_MESSAGES || env.LANG || '';
 
+/** The folders of the person by the names they have here: `XDG_MUSIC_DIR="$HOME/Musik"`. */
+export async function userPlaces(
+  env: Env,
+  home: string,
+): Promise<Readonly<Record<string, string>>> {
+  const file = join(env.XDG_CONFIG_HOME || join(home, '.config'), 'user-dirs.dirs');
+  const text = (await orNothing(readFile(file, 'utf8'))) ?? '';
+  const names: Readonly<Record<string, string>> = {
+    DESKTOP: 'desktop',
+    DOCUMENTS: 'documents',
+    DOWNLOAD: 'downloads',
+    MUSIC: 'music',
+    PICTURES: 'pictures',
+    VIDEOS: 'videos',
+  };
+  const places: Record<string, string> = {};
+  for (const [, key = '', value = ''] of text.matchAll(/^XDG_(\w+)_DIR="(.*)"\s*$/gm)) {
+    const path = value.replace(/^\$HOME(?=\/|$)/, home).replace(/(?<=.)\/+$/, '');
+    // `$HOME/` alone says that there is no such folder.
+    if (names[key] !== undefined && path.startsWith('/') && path !== home)
+      places[names[key]] = path;
+  }
+  return places;
+}
+
 /** A folder or a file that is not there is no error: most of these are not. */
 export async function orNothing<Value>(value: Promise<Value>): Promise<Value | undefined> {
   try {
