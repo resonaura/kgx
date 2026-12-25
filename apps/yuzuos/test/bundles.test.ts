@@ -26,7 +26,7 @@ import { openSystem } from '../src/system.js';
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 const run = promisify(execFile);
-const [CALCULATOR, CLOCK] = [appIdOf('calculator'), appIdOf('clock')];
+const [CALCULATOR, CLOCK, NOTES] = ['calculator', 'clock', 'notes'].map(appIdOf);
 const WAITING = { timeout: 60_000, interval: 100 };
 
 let folder: string;
@@ -249,6 +249,14 @@ describe('the system around the shell', () => {
   }, 30_000);
 });
 
+/** Copies the pictures of the windows to where somebody can look at them. */
+async function shots(name: string, as: string): Promise<void> {
+  const { KGX_SHOTS } = process.env;
+  if (KGX_SHOTS === undefined) return;
+  for (const file of (await readdir(join(folder, name))).filter((one) => one.endsWith('.png')))
+    await copyFile(join(folder, name, file), join(KGX_SHOTS, `${as}-${file}`));
+}
+
 describe.runIf(hasNativeTestRenderer)('a program in a process of its own', () => {
   it('shows itself, runs twice or once as it says, and takes nobody with it', async () => {
     const { apps, link, log, lines, shown } = await session('a');
@@ -316,11 +324,34 @@ describe.runIf(hasNativeTestRenderer)('a program in a process of its own', () =>
     await vi.waitFor(() => expect(apps.state().running).toEqual([FILES]), WAITING);
     apps.stop();
     await vi.waitFor(async () => expect(await lines('closed')).toHaveLength(2), WAITING);
-    if (process.env.KGX_SHOTS !== undefined) {
-      for (const name of (await readdir(join(folder, 'b'))).filter((one) => one.endsWith('.png')))
-        await copyFile(join(folder, 'b', name), join(process.env.KGX_SHOTS, `many-${name}`));
-    }
+    await shots('b', 'many');
     expect(await lines('report')).toEqual([]);
     expect(report).not.toHaveBeenCalled();
+  }, 120_000);
+
+  it('keeps the notes of the person when the session ends', async () => {
+    const { apps, hub, lines, shown } = await session('c');
+    const text = join(folder, 'c/Tea.md');
+    await writeFile(text, '# Tea with Mira\n\nGreen, no sugar.');
+    apps.open(NOTES, [text]);
+    const [first] = await shown(1);
+    await vi.waitFor(
+      () => expect(JSON.stringify(hub.look(NOTES).menus)).toContain('Tea with Mira'),
+      WAITING,
+    );
+    process.kill(first?.pid ?? 0, 'SIGTERM');
+    await vi.waitFor(() => expect(apps.state().running).toEqual([]), WAITING);
+    expect(await lines('closed')).toHaveLength(1);
+    await shots('c', 'notes');
+    // The next process reads what this one wrote.
+    apps.launch(NOTES);
+    await shown(2);
+    await vi.waitFor(
+      () => expect(JSON.stringify(hub.look(NOTES).menus)).toContain('Tea with Mira'),
+      WAITING,
+    );
+    apps.quit(NOTES);
+    await vi.waitFor(() => expect(apps.state().running).toEqual([]), WAITING);
+    expect(await lines('report')).toEqual([]);
   }, 120_000);
 });

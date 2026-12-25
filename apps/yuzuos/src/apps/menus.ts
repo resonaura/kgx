@@ -29,6 +29,7 @@ export const KEYS: Readonly<Record<string, string>> = {
   Left: '←',
   Right: '→',
   Plus: '+',
+  '-': '−',
 };
 
 /** `CmdOrCtrl+Shift+N` as the menus of the shell show it. */

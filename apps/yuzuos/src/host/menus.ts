@@ -54,7 +54,9 @@ export function shareMenus(
       const enabled = disabled !== true;
       if (submenu) return { type: 'submenu', label, enabled, items: plain(submenu, id, found) };
       if (onSelect) found.set(id, onSelect);
-      const accelerator = shortcut === undefined ? {} : { accelerator: acceleratorOf(shortcut) };
+      const keys = shortcut === undefined ? '' : acceleratorOf(shortcut);
+      // A key without a name in the contract is not shown. The menu does not go for it.
+      const accelerator = /^[\x21-\x7e]+$/.test(keys) ? { accelerator: keys } : {};
       return { id, label, enabled, ...accelerator, ...(checked === undefined ? {} : { checked }) };
     });
   const tell = (): void => {

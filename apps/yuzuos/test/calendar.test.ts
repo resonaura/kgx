@@ -4,11 +4,26 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { AppHost } from '@kgx/app';
+import { parseAppMenu, type AppHost } from '@kgx/app';
 import { createValue } from '@kgx/desktop';
 import { firstCalendar, type Ring } from '@kgx/desktop/data';
+import {
+  calendarMenus,
+  CalendarSession,
+  filesMenus,
+  FilesSession,
+  firstNotes,
+  notesMenus,
+  NotesSession,
+  openCalendar,
+  openNotes,
+  terminalMenus,
+  TerminalSession,
+  type NotesHost,
+} from '@kgx/desktop/programs';
+import type { MenuEntry } from '@kgx/ui';
 import { acceleratorOf, shareMenus } from '../src/host/menus.js';
-import { keysOf } from '../src/apps/menus.js';
+import { barMenus, keysOf } from '../src/apps/menus.js';
 import { openAlarms } from '../src/services/alarms.js';
 
 const MINUTE = 60_000;
@@ -64,6 +79,44 @@ it('rings once for an event, whatever happens to the calendar meanwhile', async 
   expect(rings).toHaveLength(1);
   expect(close).toHaveBeenCalledTimes(3);
   stop();
+});
+
+it('tells the menus of every program whole, with the keys that they show', async () => {
+  const none = { load: () => null, save: () => undefined };
+  const host: NotesHost = {
+    open: async () => [],
+    save: async () => undefined,
+    copy: vi.fn(),
+    openLink: vi.fn(),
+  };
+  const page = { save: async () => undefined, open: async () => [], openLink: vi.fn() };
+  const menus = [
+    notesMenus(new NotesSession(openNotes(none, firstNotes), host)),
+    calendarMenus(new CalendarSession(openCalendar(none, firstCalendar), page)),
+    filesMenus(new FilesSession(), []),
+    terminalMenus(
+      new TerminalSession({ open: vi.fn(), copy: vi.fn(), link: vi.fn() }),
+      { newWindow: vi.fn() },
+      'command',
+    ),
+  ];
+  const keys = (entries: readonly MenuEntry[]): readonly unknown[] =>
+    entries.flatMap((entry) => {
+      if (entry === 'separator' || !('label' in entry)) return [];
+      if ('submenu' in entry && entry.submenu) return keys(entry.submenu);
+      return 'shortcut' in entry && entry.shortcut !== undefined ? [entry.shortcut] : [];
+    });
+  for (const own of menus) {
+    const set = vi.fn<AppHost['applicationMenu']['set']>(async () => undefined);
+    const service = { support: { supported: true as const }, set, onSelect: () => () => undefined };
+    shareMenus(service, () => own, [], vi.fn())();
+    // The shell reads them as those of a stranger.
+    const read = barMenus(parseAppMenu(set.mock.lastCall?.[0]), vi.fn());
+    const sameSign = (key: unknown) => String(key).replace(/-$/, '−');
+    expect(read.flatMap(({ items }) => keys(items))).toEqual(
+      own.flatMap(({ items }) => keys(items)).map(sameSign),
+    );
+  }
 });
 
 it('tells the menus of a program again when they are others', async () => {
