@@ -13,7 +13,7 @@ use crate::blur::BlurredBackdrop;
 
 use super::{
     apply_saturation, haus_glass_rim, haus_glass_rim_composite, haus_glass_shape, hypot2,
-    interleaved_noise, mix3, smoothstep,
+    interleaved_noise, smoothstep,
 };
 
 /// The number of the shader for the GPU, digit for digit, so that both draw the same.
@@ -151,6 +151,48 @@ fn sample_backdrop_elem_uv(
     bg.sample_screen_rgba(sx, sy)
 }
 
+#[inline(always)]
+fn unpremultiply_rgb(r: f32, g: f32, b: f32, a: f32) -> [f32; 3] {
+    if a > 0.001 {
+        [(r / a).min(1.0), (g / a).min(1.0), (b / a).min(1.0)]
+    } else {
+        [0.0; 3]
+    }
+}
+
+#[inline(always)]
+fn composite_glass_tint(frosted: [f32; 3], bg_a: f32, prep: &LiquidGlassPrep) -> ([f32; 3], f32) {
+    let sat_bg = apply_saturation(frosted, prep.saturation);
+    let glass_a = (prep.tint_opacity + bg_a * (1.0 - prep.tint_opacity)).clamp(0.0, 1.0);
+    let col = if glass_a > 0.001 {
+        let bg_w = bg_a * (1.0 - prep.tint_opacity);
+        [
+            (prep.tint[0] * prep.tint_opacity + sat_bg[0] * bg_w) / glass_a,
+            (prep.tint[1] * prep.tint_opacity + sat_bg[1] * bg_w) / glass_a,
+            (prep.tint[2] * prep.tint_opacity + sat_bg[2] * bg_w) / glass_a,
+        ]
+    } else {
+        [0.0; 3]
+    };
+    (col, glass_a)
+}
+
+#[inline(always)]
+fn composite_rim_over(body_rgb: [f32; 3], glass_a: f32, rim_a: f32) -> ([f32; 3], f32) {
+    let oa = glass_a + rim_a * (1.0 - glass_a);
+    let rgb = if oa > 0.001 {
+        let rw = rim_a * (1.0 - glass_a);
+        [
+            (body_rgb[0] * glass_a + rw) / oa,
+            (body_rgb[1] * glass_a + rw) / oa,
+            (body_rgb[2] * glass_a + rw) / oa,
+        ]
+    } else {
+        [0.0; 3]
+    };
+    (rgb, oa)
+}
+
 /// Exact flat-interior fast path when guaranteed `inside >= max(z_r + 1, 10)` and `magnification == 1`:
 /// skips `haus_glass_shape` and rim/bevel logic completely with bit-identical output.
 #[inline]
@@ -164,14 +206,18 @@ pub(super) fn shade_liquid_glass_interior(
     frag_y: f32,
 ) -> [f32; 4] {
     let s = sample_backdrop_elem_uv(quad, backdrop, uv_x, uv_y);
-    let mut col = apply_saturation([s[0], s[1], s[2]], prep.saturation);
-    col = mix3(col, prep.tint, prep.tint_opacity);
+    let bg_a = s[3].clamp(0.0, 1.0);
+    let frosted = unpremultiply_rgb(s[0], s[1], s[2], bg_a);
+    let (col, glass_a) = composite_glass_tint(frosted, bg_a, prep);
+    if glass_a <= 0.001 {
+        return [0.0; 4];
+    }
     let noise = (interleaved_noise(frag_x, frag_y) - 0.5) / 255.0;
     [
         (col[0] + noise).clamp(0.0, 1.0),
         (col[1] + noise).clamp(0.0, 1.0),
         (col[2] + noise).clamp(0.0, 1.0),
-        1.0,
+        glass_a,
     ]
 }
 
@@ -263,8 +309,8 @@ pub(super) fn shade_liquid_glass(
     let inv_sz_x = 1.0 / sz_x;
     let inv_sz_y = 1.0 / sz_y;
 
-    let frosted = if in_bevel && prep.refraction_dial.abs() > 0.001 {
-        let mut acc = [0.0f32; 3];
+    let (frosted, bg_a) = if in_bevel && prep.refraction_dial.abs() > 0.001 {
+        let mut acc = [0.0f32; 4];
         let no_disp = dispersion.abs() <= 1e-4;
         for sub in ROOK_OFFSETS {
             let psx = px + sub[0];
@@ -280,6 +326,7 @@ pub(super) fn shade_liquid_glass(
                 acc[0] += s[0];
                 acc[1] += s[1];
                 acc[2] += s[2];
+                acc[3] += s[3];
             } else {
                 let chroma_x = -n_out[0] * (refr_sign * disp_sub * 3.8 * dispersion)
                     - psx * (zoom_factor * 0.08 * dispersion);
@@ -291,7 +338,7 @@ pub(super) fn shade_liquid_glass(
                     (base_x + chroma_x) * inv_sz_x,
                     (base_y + chroma_y) * inv_sz_y,
                 )[0];
-                let g = sample_backdrop_elem_uv(quad, backdrop, base_x * inv_sz_x, base_y * inv_sz_y)[1];
+                let sg = sample_backdrop_elem_uv(quad, backdrop, base_x * inv_sz_x, base_y * inv_sz_y);
                 let b = sample_backdrop_elem_uv(
                     quad,
                     backdrop,
@@ -299,14 +346,17 @@ pub(super) fn shade_liquid_glass(
                     (base_y - chroma_y) * inv_sz_y,
                 )[2];
                 acc[0] += r;
-                acc[1] += g;
+                acc[1] += sg[1];
                 acc[2] += b;
+                acc[3] += sg[3];
             }
         }
-        [acc[0] * 0.125, acc[1] * 0.125, acc[2] * 0.125]
+        let a = (acc[3] * 0.125).clamp(0.0, 1.0);
+        (unpremultiply_rgb(acc[0], acc[1], acc[2], acc[3]), a)
     } else if !in_bevel && zoom_factor.abs() <= 1e-4 {
         let s = sample_backdrop_elem_uv(quad, backdrop, uv_x, uv_y);
-        [s[0], s[1], s[2]]
+        let a = s[3].clamp(0.0, 1.0);
+        (unpremultiply_rgb(s[0], s[1], s[2], a), a)
     } else {
         let disp_edge = if in_bevel {
             prep.bevel_disp(inside)
@@ -319,7 +369,8 @@ pub(super) fn shade_liquid_glass(
         let base_y = py + hh + refr_y;
         if dispersion.abs() <= 1e-4 {
             let s = sample_backdrop_elem_uv(quad, backdrop, base_x * inv_sz_x, base_y * inv_sz_y);
-            [s[0], s[1], s[2]]
+            let a = s[3].clamp(0.0, 1.0);
+            (unpremultiply_rgb(s[0], s[1], s[2], a), a)
         } else {
             let chroma_x = -n_out[0] * (refr_sign * disp_edge * 3.8 * dispersion)
                 - px * (zoom_factor * 0.08 * dispersion);
@@ -331,22 +382,22 @@ pub(super) fn shade_liquid_glass(
                 (base_x + chroma_x) * inv_sz_x,
                 (base_y + chroma_y) * inv_sz_y,
             )[0];
-            let g = sample_backdrop_elem_uv(quad, backdrop, base_x * inv_sz_x, base_y * inv_sz_y)[1];
+            let sg = sample_backdrop_elem_uv(quad, backdrop, base_x * inv_sz_x, base_y * inv_sz_y);
             let b = sample_backdrop_elem_uv(
                 quad,
                 backdrop,
                 (base_x - chroma_x) * inv_sz_x,
                 (base_y - chroma_y) * inv_sz_y,
             )[2];
-            [r, g, b]
+            let a = sg[3].clamp(0.0, 1.0);
+            (unpremultiply_rgb(r, sg[1], b, a), a)
         }
     };
 
-    let mut col = apply_saturation(frosted, prep.saturation);
-    col = mix3(col, prep.tint, prep.tint_opacity);
+    let (col, glass_a) = composite_glass_tint(frosted, bg_a, prep);
 
     let edge_dist = inside.max(0.0);
-    let mut fin = if edge_dist < 10.0 {
+    let (mut fin, out_a) = if edge_dist < 10.0 {
         let base = if prep.darkened_edge > 0.001 {
             let dark_d = (edge_dist - 0.85) * (1.0 / 1.4);
             let dark_rim = (-(dark_d * dark_d)).exp() * prep.darkened_edge;
@@ -357,7 +408,9 @@ pub(super) fn shade_liquid_glass(
         };
         if prep.native_rim {
             let rim_light = haus_glass_rim(edge_dist, n_edge[1], aa);
-            haus_glass_rim_composite(base, rim_light, prep.is_dark)
+            let body_rgb = haus_glass_rim_composite(base, rim_light, prep.is_dark);
+            let rim_a = (rim_light * (0.20 + 0.05 * prep.is_dark)).clamp(0.0, 1.0);
+            composite_rim_over(body_rgb, glass_a, rim_a)
         } else {
             let a_key = ((-n_out[0] * DIAGONAL - n_out[1] * DIAGONAL) + 0.35).clamp(0.0, 1.0);
             let a_fill = ((n_out[0] * DIAGONAL + n_out[1] * DIAGONAL) + 0.15).clamp(0.0, 1.0) * 0.25;
@@ -374,21 +427,26 @@ pub(super) fn shade_liquid_glass(
                 0.0
             };
             let hl = (total_hl + edge_rim).min(0.95);
-            [
+            let body_rgb = [
                 base[0] + (1.0 - col[0]) * hl,
                 base[1] + (1.0 - col[1]) * hl,
                 base[2] + (1.0 - col[2]) * hl,
-            ]
+            ];
+            composite_rim_over(body_rgb, glass_a, hl)
         }
     } else {
-        col
+        (col, glass_a)
     };
 
+    let final_a = aa_mask * out_a;
+    if final_a <= 0.001 {
+        return [0.0; 4];
+    }
     let noise = (interleaved_noise(frag_x, frag_y) - 0.5) / 255.0;
     fin[0] = (fin[0] + noise).clamp(0.0, 1.0);
     fin[1] = (fin[1] + noise).clamp(0.0, 1.0);
     fin[2] = (fin[2] + noise).clamp(0.0, 1.0);
-    [fin[0], fin[1], fin[2], aa_mask]
+    [fin[0], fin[1], fin[2], final_a]
 }
 
 pub(super) fn shade_progressive_blur(

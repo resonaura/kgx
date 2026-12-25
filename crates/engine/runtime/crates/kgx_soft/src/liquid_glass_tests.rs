@@ -436,60 +436,46 @@ fn backdrop_primitive_and_layer_effect_corner_clip_work() {
     );
 }
 
-#[test]
-fn progressive_blur_preserves_transparent_backdrop() {
-    let prog_blur = Shader::new(
-        ShaderSource::new("haus.progressive-blur.v1", PROGRESSIVE_BLUR_WGSL).samples_backdrop(true),
-    )
-    .expect("register haus.progressive-blur.v1");
+fn transparent_shader_quad(order: u32, shader: kgx::ShaderId, x: f32, y: f32, w: f32, h: f32, r: f32, flags: u32, params: [f32; kgx::SHADER_PARAM_COUNT]) -> ShaderQuad {
+    ShaderQuad {
+        order, shader, opacity: 1.0, time: 0.0,
+        bounds: Bounds { origin: point(ScaledPixels(x), ScaledPixels(y)), size: size(ScaledPixels(w), ScaledPixels(h)) },
+        content_mask: full_mask(120.0, 120.0), corner_radii: Corners::all(ScaledPixels(r)),
+        scale_factor: 1.0, corner_smoothing: 0.0, flags, backdrop_blur_radius: 6.0, params,
+        colors: [[0.0; 4]; kgx::SHADER_COLOR_COUNT],
+    }
+}
 
+#[test]
+fn progressive_blur_and_liquid_glass_preserve_transparent_backdrop() {
+    let prog_blur = Shader::new(ShaderSource::new("haus.progressive-blur.v1", PROGRESSIVE_BLUR_WGSL).samples_backdrop(true)).unwrap();
+    let glass = Shader::new(ShaderSource::new("haus.liquid-glass.v1", LIQUID_GLASS_WGSL).samples_backdrop(true).custom_shape_alpha(true)).unwrap();
     let mut renderer = SoftwareRenderer::new();
     renderer.set_clear_color_bgra([0, 0, 0, 0]);
     renderer.resize(size(DevicePixels(120), DevicePixels(120)));
-
     let mut scene = Scene::default();
     scene.quads.push(Quad {
         order: 0,
-        bounds: Bounds {
-            origin: point(ScaledPixels(40.0), ScaledPixels(40.0)),
-            size: size(ScaledPixels(80.0), ScaledPixels(80.0)),
-        },
+        bounds: Bounds { origin: point(ScaledPixels(40.0), ScaledPixels(40.0)), size: size(ScaledPixels(80.0), ScaledPixels(80.0)) },
         content_mask: full_mask(120.0, 120.0),
         background: rgba(0xffffffff).into(),
         ..Default::default()
     });
     let mut params = [0.0f32; kgx::SHADER_PARAM_COUNT];
-    params[0] = 0.0; // start
-    params[1] = 1.0; // top edge
-    params[2] = 0.9; // plateau
-    scene.shaders.push(ShaderQuad {
-        order: 1,
-        shader: prog_blur.id(),
-        opacity: 1.0,
-        time: 0.0,
-        bounds: Bounds {
-            origin: point(ScaledPixels(0.0), ScaledPixels(0.0)),
-            size: size(ScaledPixels(120.0), ScaledPixels(80.0)),
-        },
-        content_mask: full_mask(120.0, 120.0),
-        corner_radii: Corners::all(ScaledPixels(0.0)),
-        scale_factor: 1.0,
-        corner_smoothing: 0.0,
-        flags: SHADER_FLAG_SAMPLES_BACKDROP,
-        backdrop_blur_radius: 6.0,
-        params,
-        colors: [[0.0; 4]; kgx::SHADER_COLOR_COUNT],
-    });
-
+    params[1] = 1.0; params[2] = 0.9;
+    scene.shaders.push(transparent_shader_quad(1, prog_blur.id(), 0.0, 0.0, 120.0, 80.0, 0.0, SHADER_FLAG_SAMPLES_BACKDROP, params));
     renderer.draw_scene(&scene);
     let buf = renderer.to_rgba_bytes();
-
-    // Empty transparent OS-backdrop region in full plateau must stay transparent, never black.
     assert_eq!(pixel_at(&buf, 120, 10, 5), [0, 0, 0, 0]);
-    // Blurred fringe just above the white quad stays bright (unpremultiplied cleanly).
     let fringe = pixel_at(&buf, 120, 80, 38);
-    assert!(
-        fringe[3] > 10 && fringe[3] < 245 && fringe[0] >= fringe[3].saturating_sub(4),
-        "expected bright premultiplied white fringe over transparent backdrop, got {fringe:?}"
-    );
+    assert!(fringe[3] > 10 && fringe[3] < 245 && fringe[0] >= fringe[3].saturating_sub(4), "{fringe:?}");
+    let mut g_scene = Scene::default();
+    let mut gp = [0.0f32; kgx::SHADER_PARAM_COUNT];
+    gp[0] = 16.0; gp[1] = 10.0; gp[2] = 1.5; gp[3] = 0.8; gp[5] = 1.2; gp[9] = 1.0; gp[11] = 1.0;
+    g_scene.shaders.push(transparent_shader_quad(0, glass.id(), 20.0, 20.0, 60.0, 60.0, 16.0, SHADER_FLAG_SAMPLES_BACKDROP | SHADER_FLAG_CUSTOM_SHAPE_ALPHA, gp));
+    renderer.draw_scene(&g_scene);
+    let g_buf = renderer.to_rgba_bytes();
+    assert_eq!(pixel_at(&g_buf, 120, 50, 50), [0, 0, 0, 0]);
+    let g_rim = pixel_at(&g_buf, 120, 50, 20);
+    assert!(g_rim[3] > 10 && g_rim[0] >= g_rim[3].saturating_sub(4), "expected bright rim: {g_rim:?}");
 }
