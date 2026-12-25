@@ -2,8 +2,8 @@
 
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EMPTY, textBlock, type Note } from '@kgx/desktop/data';
-import { connectNotes } from '../../src/index.js';
+import { EMPTY, firstCalendar, textBlock, type Note } from '@kgx/desktop/data';
+import { connectCalendar, connectNotes } from '../../src/index.js';
 
 const folder = process.argv.at(-1) ?? '';
 const file = join(folder, 'notes.db');
@@ -32,5 +32,13 @@ const broken = await connectNotes({ file: join(folder, 'other.db'), before }).th
   () => 'open',
   reason,
 );
-console.log(JSON.stringify({ empty, found, closed, again, broken }));
+const events = join(folder, 'calendar.db');
+const calendar = await connectCalendar({ file: events });
+await calendar.save(firstCalendar(Date.UTC(2026, 11, 24)));
+// The shell looks while the program is open.
+const reader = await connectCalendar({ file: events, readOnly: true });
+const days = [(await reader.load())?.events.length, (await calendar.search('gard')).length];
+await reader.close();
+await calendar.close();
+console.log(JSON.stringify({ empty, found, closed, again, broken, days }));
 process.exit(0);

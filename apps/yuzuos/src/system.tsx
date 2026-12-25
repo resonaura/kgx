@@ -12,6 +12,7 @@ import {
   type DesktopShell,
   type SettingsPort,
 } from '@kgx/desktop';
+import type { Ring } from '@kgx/desktop/data';
 import { createAppIcons } from '@kgx/icons/node';
 import { DBusConnection } from '@kgx/platform-desktop';
 import { FRAME } from '@kgx/shell';
@@ -19,12 +20,14 @@ import type { Compositor } from '@kgx/spaces';
 import { Hub, LocalFiles, openLink } from '@kgx/yuzu-host/node';
 import { appInfoOf } from '@kgx/yuzu-registry';
 import { dataFolders, type Env } from '@kgx/yuzu-registry/node';
-import { cacheFolder, programsFile, stateFile } from './apps/folders.js';
+import { cacheFolder, calendarFile, programsFile, stateFile } from './apps/folders.js';
 import { ownerOf, createApps } from './apps/port.js';
 import { openPrograms } from './apps/programs.js';
 import { IconThemes } from './apps/theme.js';
 import { plainOf } from './host/settings.js';
+import { appIdOf } from './programs/names.js';
 import { activate } from './services/activation.js';
+import { openAlarms } from './services/alarms.js';
 import { openBluetooth } from './services/bluetooth.js';
 import { Service, systemBus } from './services/bus.js';
 import { openWifi } from './services/network.js';
@@ -191,14 +194,22 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       fullscreen: false,
       wantsFrame: false,
     });
-  const notifications =
-    session && (await start('Notifications', () => openNotices(session, owner, clock)));
+  const notices =
+    session && (await attempt('Notifications', () => openNotices(session, owner, clock)));
+  if (notices) stops.push(notices.stop);
+  const notifications = notices?.port;
 
   return {
     begin: (shell) => {
       const port = settingsOf(shell);
       settings.set(() => port);
       apps.keepDesktop();
+      if (notices) {
+        const appId = appIdOf('calendar');
+        const ring = ({ title, body }: Ring): void =>
+          notices.tell({ appId, appName: 'Calendar', title, body, open: () => apps.launch(appId) });
+        stops.push(openAlarms({ file: calendarFile(env), ring, report }));
+      }
       if (!session) return;
       stops.push(sharePrograms(session, { open: apps.open, remove: (id) => apps.remove?.(id) }));
       void attempt('Settings', () => shareSettings(session, port)).then(

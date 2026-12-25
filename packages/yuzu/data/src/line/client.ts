@@ -1,9 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { Worker } from 'node:worker_threads';
-import type { Library, NotesRepository } from '@kgx/desktop/data';
+import type {
+  CalendarEvent,
+  CalendarLibrary,
+  CalendarRepository,
+  Library,
+  NotesRepository,
+} from '@kgx/desktop/data';
 import type { NotesHit } from '../notes/data.js';
-import { fields, type Ask, type Job } from './words.js';
+import { fields, type Ask, type Job, type Place } from './words.js';
 
 const OWN = new URL(import.meta.resolve('@kgx/yuzu-data/worker'));
 
@@ -74,14 +80,33 @@ export interface NotesLine extends NotesRepository {
 }
 
 /** The notes in SQLite, from a program whose window never waits for the disk. */
-export async function connectNotes(job: Omit<Job, 'kind'>, script: URL = OWN): Promise<NotesLine> {
-  const { readOnly, ask, close } = await connect({ ...job, kind: 'notes' }, script);
+export async function connectNotes(
+  place: Place & { readonly before?: string },
+  script: URL = OWN,
+): Promise<NotesLine> {
+  const { readOnly, ask, close } = await connect({ ...place, kind: 'notes' }, script);
   return {
     ...(readOnly === undefined ? {} : { readOnly }),
     // The other end is this package itself, and has read and checked what it sends.
     load: async () => (await ask('load')) as Library | null,
     save: async (change) => void (await ask('save', change)),
     search: async (query, most) => (await ask('search', query, most)) as readonly NotesHit[],
+    close,
+  };
+}
+
+export interface CalendarLine extends CalendarRepository {
+  readonly search: (query: string, most?: number) => Promise<readonly CalendarEvent[]>;
+}
+
+/** The events in SQLite, in the same way. */
+export async function connectCalendar(place: Place, script: URL = OWN): Promise<CalendarLine> {
+  const { readOnly, ask, close } = await connect({ ...place, kind: 'calendar' }, script);
+  return {
+    ...(readOnly === undefined ? {} : { readOnly }),
+    load: async () => (await ask('load')) as CalendarLibrary | null,
+    save: async (change) => void (await ask('save', change)),
+    search: async (query, most) => (await ask('search', query, most)) as readonly CalendarEvent[],
     close,
   };
 }

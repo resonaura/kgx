@@ -1,7 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 export { APP_ART } from './art.js';
-export { Calendar, firstEvents } from './calendar.js';
+export {
+  CalendarApp,
+  calendarMenus,
+  CalendarSession,
+  firstCalendar,
+  openCalendar,
+  type CalendarHost,
+  type CalendarStore,
+} from './calendar/index.js';
 export { PROGRAMS, type Program } from './catalogue.js';
 export { FilesApp } from './files.js';
 export { filesMenus, FilesSession, type FilesWishes } from './explorer/index.js';

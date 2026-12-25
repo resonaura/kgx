@@ -16,6 +16,7 @@ import {
   Text,
   Toggle,
 } from '@kgx/ui';
+import { Ask } from '../../ask.js';
 import { isLink } from '../library/read.js';
 import { RULES, SORTS, type Rule } from '../library/types.js';
 import { allTags, placeName, titleOf } from '../library/view.js';
@@ -26,48 +27,6 @@ import { chosenMarks, restyle } from '../text/style.js';
 import { isCaret } from '../text/choice.js';
 import { insertText } from '../text/edit.js';
 import { useLibrary, useView } from './parts.js';
-
-interface AskProps {
-  readonly title: string;
-  readonly description?: string;
-  readonly confirm: string;
-  readonly destructive?: boolean;
-  readonly disabled?: boolean;
-  readonly onConfirm: () => void;
-  readonly onClose: () => void;
-  readonly children?: React.ReactNode;
-}
-
-function Ask(props: AskProps) {
-  const { title, description, confirm, destructive, disabled, onConfirm, onClose, children } =
-    props;
-  return (
-    <AlertDialog
-      open
-      dismissible
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={title}
-      description={description}
-      actions={
-        <Row justify="end">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button
-            variant="primary"
-            destructive={destructive}
-            disabled={disabled}
-            onClick={onConfirm}
-          >
-            {confirm}
-          </Button>
-        </Row>
-      }
-    >
-      {children}
-    </AlertDialog>
-  );
-}
 
 interface PartProps<Kind extends Dialog['kind']> {
   readonly session: NotesSession;

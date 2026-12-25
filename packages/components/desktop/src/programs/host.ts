@@ -9,6 +9,7 @@ import type { SettingsPort } from '../core/settings.js';
  * computer each program is a process of its own and this is its real window.
  */
 export interface ProgramWindow {
+  readonly width: number;
   readonly height: number;
   /** Left out where the shell draws a title bar with the buttons around the program. */
   readonly controls?: WindowControlsProps;

@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { orNothing, type Env } from '@kgx/yuzu-registry/node';
+import { dataFolders, orNothing, type Env } from '@kgx/yuzu-registry/node';
 
 const home = (env: Env): string => env.HOME ?? homedir();
 
@@ -13,6 +13,12 @@ export const stateFile = (env: Env): string =>
 /** The settings of the programs in bundles. */
 export const programsFile = (env: Env): string =>
   join(env.XDG_STATE_HOME || join(home(env), '.local/state'), 'yuzuos/programs.json');
+
+/** The events of the person: the calendar writes them, and the shell reads them for its alarms. */
+export const calendarFile = (env: Env): string => {
+  const [data = join(home(env), '.local/share')] = dataFolders(env);
+  return join(data, 'yuzuos/calendar/calendar.db');
+};
 
 export const cacheFolder = (env: Env): string =>
   join(env.XDG_CACHE_HOME || join(home(env), '.cache'), 'yuzuos');

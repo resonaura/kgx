@@ -97,6 +97,7 @@ function layout(): readonly ScreenLayout[] {
 /** Settings, open windows and notes stay in this browser from one visit to the next. */
 const STORE = createPageStore('kgx.desktop.shell.v1');
 const NOTES = createPageStore('kgx.desktop.notes.v1');
+const CALENDAR = createPageStore('kgx.desktop.calendar.v1');
 
 let shell: DesktopShell | undefined;
 let notes: NotesSession | undefined;
@@ -177,6 +178,7 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         pages={PAGES}
         store={STORE}
         notes={NOTES}
+        calendar={CALENDAR}
         files={FILES}
         terminal={terminal}
         onReady={(made, _system, texts) => {

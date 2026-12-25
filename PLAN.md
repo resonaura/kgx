@@ -886,7 +886,12 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   words of a locked note are nowhere in the closed database).
   Limits: until the database is closed its journal can still hold the words of a note that was locked just now;
   Notes itself was not started with a window on this machine.
-- [ ] K11.5 Calendar on data, with `RRULE` and `.ics`.
+- [+] K11.5 Calendar on data, with `RRULE` and `.ics`. Rules, zones, single times that are another,
+  files in and out, search, undo; `programs/calendar`, `@kgx/yuzu-data` (`src/calendar`), the bundle
+  `apps/yuzuos/programs/calendar`. The shell rings the alarms from the database
+  (`apps/yuzuos/src/services/alarms.ts`), so they ring while the program is closed. Tests over SQLite
+  and the page; by eye in the studio (WASM and DOM). Not run on a real Linux desktop. Alarms that
+  were due while the shell itself did not run are not told later.
 - [~] K11.6 Files: operations with conflicts, trash with return, tags, tabs, info, `FileChooser`.
   There: all but tabs and `FileChooser`; disks by UDisks2, servers by `gio`, settings. Tests use a
   fake bus and a fake `gio`; not tried on a real Linux system. Tags are in a book of ours, not in

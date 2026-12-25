@@ -45,7 +45,7 @@ async function mount(session: FilesSession, volumes?: VolumesPort): Promise<void
     root.render(
       <KgxUiProvider design={mizu} mode="dark" viewport={{ reducedMotion: true }}>
         <FilesApp
-          window={{ height: 480 }}
+          window={{ width: 860, height: 480 }}
           disk={disk()}
           places={PLACES}
           first="root"

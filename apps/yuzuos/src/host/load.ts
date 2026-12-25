@@ -9,6 +9,7 @@ import * as ir from '@kgx/ir';
 import * as shell from '@kgx/shell';
 import * as spaces from '@kgx/spaces';
 import * as ui from '@kgx/ui';
+import * as data from '@kgx/yuzu-data/client';
 import * as yuzuHost from '@kgx/yuzu-host';
 import * as program from '@kgx/yuzu-host/program';
 import type { Program } from '@kgx/yuzu-host/program';
@@ -25,6 +26,7 @@ const MODULES: Readonly<Record<SharedName, unknown>> = {
   '@kgx/shell': shell,
   '@kgx/spaces': spaces,
   '@kgx/ui': ui,
+  '@kgx/yuzu-data/client': data,
   '@kgx/yuzu-host': yuzuHost,
   '@kgx/yuzu-host/program': program,
 };

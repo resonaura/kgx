@@ -3,15 +3,23 @@
 // The thread of a program that waits for the disk in the place of its window.
 
 import { parentPort, workerData } from 'node:worker_threads';
+import { openCalendarData } from './calendar/data.js';
 import { openNotesData } from './notes/data.js';
 import { fields, type Answer } from './line/words.js';
 
 const port = parentPort;
 if (!port) throw new Error('This file runs in a thread of its own.');
 
-const { kind, file, before } = fields(workerData);
-if (kind !== 'notes' || typeof file !== 'string') throw new Error('There is no such data.');
-const data = openNotesData({ file, ...(typeof before === 'string' ? { before } : {}) });
+const { kind, file, before, readOnly } = fields(workerData);
+if (typeof file !== 'string') throw new Error('There is no such data.');
+const place = { file, readOnly: readOnly === true };
+const open = () => {
+  if (kind === 'calendar') return openCalendarData(place);
+  if (kind === 'notes')
+    return openNotesData({ ...place, ...(typeof before === 'string' ? { before } : {}) });
+  throw new Error('There is no such data.');
+};
+const data = open();
 // What comes over the line has the types of the client, which is of the same version.
 const methods: Readonly<Record<string, (...args: never[]) => unknown>> = {
   load: data.load,

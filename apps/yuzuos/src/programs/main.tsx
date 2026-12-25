@@ -76,8 +76,8 @@ const computer =
 
 /** The shell draws the title and the buttons around the window of a program. */
 function useFrame(): ProgramWindow {
-  const { height } = useWindowSize();
-  return { height };
+  const { width, height } = useWindowSize();
+  return { width, height };
 }
 
 /** The clipboard, files and links of the computer. */

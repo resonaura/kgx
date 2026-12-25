@@ -13,6 +13,7 @@ export const SHARED = [
   '@kgx/shell',
   '@kgx/spaces',
   '@kgx/ui',
+  '@kgx/yuzu-data/client',
   '@kgx/yuzu-host',
   '@kgx/yuzu-host/program',
 ] as const;

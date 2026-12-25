@@ -36,11 +36,6 @@ export const files = sqliteTable('files', {
   sha256: text().notNull(),
 });
 
-export const preferences = sqliteTable('preferences', {
-  key: text().primaryKey(),
-  value: text().notNull(),
-});
-
 export const MIGRATIONS: readonly string[] = [
   `
   CREATE TABLE folders (id TEXT PRIMARY KEY, name TEXT NOT NULL, rule TEXT, place INTEGER NOT NULL) STRICT;

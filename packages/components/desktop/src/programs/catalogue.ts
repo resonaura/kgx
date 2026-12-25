@@ -64,9 +64,11 @@ export const PROGRAMS: readonly Program[] = [
     name: 'Calendar',
     title: 'Calendar',
     keywords: ['date', 'day', 'agenda', 'events'],
+    opens: ['text/calendar'],
     width: 860,
-    height: 560,
-    limits: { minWidth: 380, minHeight: 320 },
+    height: 600,
+    ownTitle: 52,
+    limits: { minWidth: 560, minHeight: 380 },
   },
   {
     id: 'calculator',

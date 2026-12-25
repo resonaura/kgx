@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { Repository } from '../../keep/kept.js';
 import type { Rule } from '../time/rule.js';
 
 export const COLORS = [
@@ -9,7 +10,8 @@ export const COLORS = [
   'hueRed',
   'hueViolet',
   'hueYellow',
-  'hueGray',
+  'hueTeal',
+  'hueRose',
 ] as const;
 export type Color = (typeof COLORS)[number];
 
@@ -62,7 +64,7 @@ export interface CalendarEvent extends Happening {
   readonly rest: readonly string[];
 }
 
-export const VIEWS = ['day', 'week', 'month'] as const;
+export const VIEWS = ['day', '3day', 'week', 'month'] as const;
 export type CalendarView = (typeof VIEWS)[number];
 
 export interface CalendarPreferences {
@@ -85,6 +87,9 @@ export interface CalendarChange {
   readonly goneEvents?: readonly string[];
   readonly preferences?: CalendarPreferences;
 }
+
+/** Where the events of a person are kept. */
+export type CalendarRepository = Repository<CalendarLibrary, CalendarChange>;
 
 export const FIRST_LIST = 'home';
 export const EMPTY_CALENDAR: CalendarLibrary = {

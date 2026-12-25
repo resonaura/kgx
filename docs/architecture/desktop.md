@@ -64,6 +64,12 @@ makes `Name.app` of it:
 - With `single` a second start brings the running process to the front.
 - A process of a small program takes 110 to 120 MB (macOS, a window that is not on a screen).
 
+The events of the calendar are in `<data>/yuzuos/calendar/calendar.db` (`@kgx/yuzu-data`), as the
+notes are in theirs. Its program writes them; the shell opens the same file only for reading and rings
+the alarms, so they do not wait for the program. A repeated event is one row with its rule in the words
+of calendar files (RFC 5545); its single times are counted when they are shown
+(`programs/calendar/time`), on the wall of the zone of the event.
+
 Files and Notes are not bundles yet: a desktop entry in `apps/yuzuos/share/applications` and the
 command `yuzuos-program <name>` start them, and they hear the settings over the session bus, from
 `com.kazumigx.YuzuOS.Settings`. `settingsOf` checks every field of a change, from either side. The shell draws the title bars of these

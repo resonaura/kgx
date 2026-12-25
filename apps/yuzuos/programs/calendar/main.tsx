@@ -1,12 +1,85 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { createValue } from '@kgx/desktop';
-import { Calendar, firstEvents } from '@kgx/desktop/programs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { basename, extname, join } from 'node:path';
+import { EMPTY_CALENDAR, lost, openKeptCalendar, type CalendarStore } from '@kgx/desktop/data';
+import {
+  CalendarApp,
+  calendarMenus,
+  CalendarSession,
+  firstCalendar,
+  type CalendarHost,
+} from '@kgx/desktop/programs';
+import { connectCalendar } from '@kgx/yuzu-data/client';
+import type { YuzuHost } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
+import { shareMenus } from '../../src/host/menus.js';
+import { calendarFile } from '../../src/apps/folders.js';
+import { openLink } from '../../src/services/links.js';
+
+const report = (error: unknown): void => console.error(`Calendar: ${String(error)}`);
+const reasonOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const readFiles = (paths: readonly string[]) =>
+  Promise.all(
+    paths
+      .filter((path) => extname(path).toLowerCase() === '.ics')
+      .map(async (path) => ({ name: basename(path), text: await readFile(path, 'utf8') })),
+  );
+
+/** The events in the folder of data. Where they do not open, the program says why. */
+async function openStore(): Promise<CalendarStore> {
+  try {
+    const repository = await connectCalendar({ file: calendarFile(process.env) });
+    return await openKeptCalendar(repository, firstCalendar);
+  } catch (error) {
+    report(error);
+    return openKeptCalendar(lost(EMPTY_CALENDAR, `${reasonOf(error)} New events are not kept.`));
+  }
+}
+
+const hostOf = ({ dialogs }: YuzuHost): CalendarHost => ({
+  open: async () => readFiles((await dialogs.openPaths({ multiple: true, prompt: 'Add' })) ?? []),
+  save: async (name, text) => {
+    const folder = join(process.env.HOME ?? homedir(), 'Downloads');
+    await mkdir(folder, { recursive: true });
+    const path = await dialogs.savePath({
+      title: 'Export',
+      defaultName: name,
+      defaultDirectory: folder,
+    });
+    if (path !== null) await writeFile(path, text);
+  },
+  openLink: (url) => openLink(url, report),
+});
 
 export default defineProgram({
-  start: () => {
-    const events = createValue(firstEvents());
-    return { render: () => <Calendar value={events} /> };
+  start: async ({ host, files }) => {
+    const store = await openStore();
+    const session = new CalendarSession(store, hostOf(host));
+    const take = (paths: readonly string[]): void => {
+      if (paths.length === 0) return;
+      readFiles(paths).then(
+        (read) => session.take(read),
+        (error: unknown) => session.set({ notice: reasonOf(error) }),
+      );
+    };
+    take(files);
+    const stop = shareMenus(
+      host.applicationMenu,
+      () => calendarMenus(session),
+      [store.subscribe, session.view.subscribe],
+      report,
+    );
+    return {
+      render: (window) => <CalendarApp window={window} session={session} />,
+      open: take,
+      end: async () => {
+        stop();
+        await store.close?.();
+      },
+    };
   },
 });

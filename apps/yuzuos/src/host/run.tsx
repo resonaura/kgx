@@ -38,7 +38,7 @@ function Frame({
   readonly settings: SettingsPort;
 }) {
   const { wishes } = React.useSyncExternalStore(settings.subscribe, settings.state, settings.state);
-  const { height } = useWindowSize();
+  const { width, height } = useWindowSize();
   return (
     <KgxUiProvider
       contentHost={KGX_CONTENT_HOST}
@@ -53,7 +53,7 @@ function Frame({
             typography: { color: colorToken('textPrimary') },
           }}
         >
-          {program.render({ height })}
+          {program.render({ width, height })}
         </Box>
       </Themed>
     </KgxUiProvider>

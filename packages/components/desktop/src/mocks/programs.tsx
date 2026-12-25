@@ -6,7 +6,7 @@ import type { FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
 import type { VolumesPort } from '../core/ports.js';
 import { settingsOf } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
-import { Calendar, firstEvents } from '../programs/calendar.js';
+import { CalendarApp, CalendarSession } from '../programs/calendar/index.js';
 import { FilesSession } from '../programs/explorer/index.js';
 import { FilesApp } from '../programs/files.js';
 import type { ProgramWindow } from '../programs/host.js';
@@ -28,12 +28,13 @@ interface Props {
 /** The window of a program that runs in the page of the shell. */
 function useProgramWindow({ id, system: { compositor } }: Props): ProgramWindow {
   const controls = useWindowControls(id);
+  const width = useLiveWindow(id, (window) => window?.rect.width ?? 0);
   const height = useLiveWindow(id, (window) => window?.rect.height ?? 0);
   const backdrop = React.useCallback(
     (parts: readonly Rect[]) => compositor.change(id, { backdrop: parts }),
     [compositor, id],
   );
-  return { height, controls, backdrop };
+  return { width, height, controls, backdrop };
 }
 
 function Files({
@@ -56,6 +57,10 @@ function Files({
 
 function Notes({ session, ...props }: Props & { readonly session: NotesSession }) {
   return <NotesApp window={useProgramWindow(props)} session={session} />;
+}
+
+function Calendar({ session, ...props }: Props & { readonly session: CalendarSession }) {
+  return <CalendarApp window={useProgramWindow(props)} session={session} />;
 }
 
 function Settings({ more, ...props }: Props & { readonly more?: readonly SettingsPage[] }) {
@@ -100,13 +105,12 @@ export interface ProgramFiles {
 
 /** The mock programs. What the person does in a window stays with the system it belongs to. */
 export function createPrograms(
-  notes: NotesSession,
+  { notes, calendar }: { readonly notes: NotesSession; readonly calendar: CalendarSession },
   more?: readonly SettingsPage[],
   files: ProgramFiles = { disk: createMockFiles(), session: new FilesSession() },
   terminal: TerminalSession = new TerminalSession(createPageTerminal()),
 ): (id: number, app: string, system: MockSystem) => React.ReactNode {
   const sums = new Map<number, Value<Sum>>();
-  const events = createValue(firstEvents());
   const terminals = new Map<number, TerminalWindow>();
   /** The shells of a window end with it, and not when it is only not shown for a while. */
   const tabsOf = (id: number, { compositor }: MockSystem): TerminalWindow => {
@@ -135,7 +139,7 @@ export function createPrograms(
       case 'clock':
         return <Clock />;
       case 'calendar':
-        return <Calendar value={events} />;
+        return <Calendar id={id} system={system} session={calendar} />;
       case 'calculator': {
         const value = sums.get(id) ?? createValue(NO_SUM);
         sums.set(id, value);

@@ -22,7 +22,7 @@ export interface ProgramContext {
 /** A program that runs. */
 export interface RunningProgram {
   /** What is in its window. */
-  readonly render: (window: { readonly height: number }) => ReactNode;
+  readonly render: (window: { readonly width: number; readonly height: number }) => ReactNode;
   /** The person opens it again while it runs, perhaps with files. */
   readonly open?: (files: readonly string[]) => void;
   /** Saves what is not saved yet. The process ends once this is done. */
