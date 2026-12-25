@@ -126,6 +126,7 @@ impl SubtreeCache {
             r.bounds_log_range = bounds_range;
             r.text_paint_range = text_range;
             r.opacity = opacity;
+            r.replayable &= !hidden(r.content_mask, mask);
             r.painted_frame = Some(window.drawn_frames());
             r.translatable_x = r.replayable && r.prepaint_translatable.0 && px;
             r.translatable_y = r.replayable && r.prepaint_translatable.1 && py;
@@ -149,6 +150,7 @@ impl SubtreeCache {
             r.paint_range = new_paint;
             r.bounds_log_range = new_bounds;
             r.text_paint_range = new_text;
+            r.replayable &= !hidden(r.content_mask, mask);
             r.painted_frame = Some(window.drawn_frames());
             if let Some((px, py)) = axes {
                 r.translatable_x = r.replayable && r.prepaint_translatable.0 && px;
@@ -200,6 +202,12 @@ impl SubtreeCache {
             record.settled,
         ))
     }
+}
+
+/// Whether a subtree that has a place in the frame was painted into a layer that shows nothing.
+/// What was recorded then is empty, and must not be shown once the layer is.
+fn hidden(prepainted: ContentMask<Pixels>, painted: ContentMask<Pixels>) -> bool {
+    painted.bounds.is_empty() && !prepainted.bounds.is_empty()
 }
 
 fn same_style(a: Option<&Arc<StyleDesc>>, b: Option<&Arc<StyleDesc>>) -> bool {

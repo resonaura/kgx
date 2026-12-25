@@ -1,6 +1,7 @@
 // todo("windows"): remove
 #![cfg_attr(windows, allow(dead_code))]
 
+mod grow;
 mod view;
 pub use view::LayerView;
 
@@ -77,6 +78,8 @@ pub struct Scene {
     pub effects: Vec<LayerEffect>,
     effect_stack: Vec<usize>,
     effect_corner_hits: Vec<bool>,
+    /// Where each layer opens in the recorded operations.
+    effect_operations: Vec<usize>,
     effect_snapshots: Vec<PrimitiveSnapshot>,
     pub quads: Vec<Quad>,
     pub shaders: Vec<ShaderQuad>,
@@ -102,6 +105,7 @@ impl Scene {
         self.effects.clear();
         self.effect_stack.clear();
         self.effect_corner_hits.clear();
+        self.effect_operations.clear();
         self.effect_snapshots.clear();
         self.quads.clear();
         self.shaders.clear();
@@ -329,6 +333,7 @@ impl Scene {
             parent: self.effect_stack.last().copied(),
         });
         self.effect_corner_hits.push(!lazy_corner_clip);
+        self.effect_operations.push(self.paint_operations.len());
         self.effect_snapshots.push(snapshot);
         self.effect_stack.push(self.effects.len() - 1);
         self.paint_operations.push(PaintOperation::StartFilter(
@@ -348,6 +353,7 @@ impl Scene {
                 if index + 1 == self.effects.len() {
                     self.effects.pop();
                     self.effect_corner_hits.pop();
+                    self.effect_operations.pop();
                     self.effect_snapshots.pop();
                 } else {
                     self.effects[index].end = self.effects[index].start;
@@ -494,6 +500,7 @@ impl Scene {
         }
 
         if !self.effect_stack.is_empty() {
+            self.grow_effects(&primitive);
             let stack_len = self.effect_stack.len();
             for stack_pos in 0..stack_len {
                 let effect_idx = self.effect_stack[stack_pos];

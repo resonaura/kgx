@@ -32,7 +32,7 @@ use crate::{
 };
 
 /// A gaussian is cut off after three standard deviations.
-const BLUR_REACH: f32 = 3.;
+pub(crate) const BLUR_REACH: f32 = 3.;
 
 use crate::quality::QualityGovernor;
 use anyhow::{Context as _, Result, anyhow};
@@ -5306,12 +5306,13 @@ impl Window {
         };
         let source_bounds = element_bounds.dilate(ScaledPixels(filter.blur * BLUR_REACH + reach));
         let content_mask = self.snapped_content_mask().bounds;
-        if self.element_opacity() <= 0.0
-            || filter
+        // An element without a size shows only what sticks out of it, which is not known yet.
+        let hidden = !element_bounds.is_empty()
+            && filter
                 .transform_bounds(source_bounds, transform_origin)
                 .intersect(&content_mask)
-                .is_empty()
-        {
+                .is_empty();
+        if self.element_opacity() <= 0.0 || hidden {
             // Keep input, focus and paint observers live. The entire filtered
             // output is invisible or clipped, so its source need not enter the scene.
             return self.with_content_mask(

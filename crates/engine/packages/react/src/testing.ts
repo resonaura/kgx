@@ -4,6 +4,9 @@ import { TestRenderer, hasNativeTestRenderer, type TestWindowOptions } from "@kg
 import { createRoot, flushSync, type Root } from "./reconciler/reconciler.js"
 import { handleKazumiGXEvent } from "./reconciler/event-registry.js"
 
+/** What a screenshot of a test shows, pixel by pixel. */
+export { decodePixels, type Pixels } from "./testing/pixels.js"
+
 export * from "@kgx/native/testing"
 
 export interface TestRoot {

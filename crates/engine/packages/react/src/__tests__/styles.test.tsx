@@ -1805,8 +1805,7 @@ describeNative("focus styles", () => {
   }
 
   it("dims every other focusable element only where the root asks for it", () => {
-    const dim = { keyboardFocusDim: true }
-    const idle = run("idle", "none", dim)
+    const dim = { keyboardFocusDim: true }, idle = run("idle", "none", dim)
     const keyboard = run("keyboard", "tab", dim)
     const mouse = run("mouse", "click", dim)
     // `keyboardFocusDim: false` on an element opts it out of the dim.

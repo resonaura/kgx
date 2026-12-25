@@ -14,9 +14,11 @@ export function attachHostMethods(instance: Instance, container: Container): voi
     height: 0,
     ...container.nativeRenderer.getElementBounds?.(instance.id),
   })
-  // Boxes take the focus by themselves where a person can go to them.
-  if (instance.type === "input" || instance.type === "textarea") {
-    instance.focus = () => {
+  // As on a page: a field takes the focus, and so does a box that has a place in the order of Tab
+  // or a negative one. Of another box the engine would wait for ever to become such.
+  instance.focus = () => {
+    const field = instance.type === "input" || instance.type === "textarea"
+    if (field || instance.props.tabIndex !== undefined) {
       container.nativeRenderer.focusElement?.(instance.id)
     }
   }
