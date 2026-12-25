@@ -138,6 +138,7 @@ Super is the main modifier and Ctrl-Super the one for windows; all keys can be c
 | Cmd-`                                   | next window of the program                           | the same                                     | `windows.test`                   |
 | Files                                   | always runs, no Quit, owns the desktop               | the same                                     | `settings.test`, `programs.test` |
 | Press the wallpaper                     | windows go aside, Files is in front                  | the same                                     | `settings.test`                  |
+| Go to a desktop without windows         | unconfirmed                                          | Files is in front, as it owns the desktop    | `settings.test`                  |
 | Minimise                                | into the dock, out of Cmd-Tab                        | the same                                     | `windows.test`, `walk.test`      |
 | Green button                            | full screen; its menu has the layouts                | the same                                     | `overlay.test` of `@kgx/shell`   |
 | Drag to an edge, a corner, the top      | half, quarter, fill, with a preview                  | the same; how near is unconfirmed            | `windows.test`, `walk.test`      |

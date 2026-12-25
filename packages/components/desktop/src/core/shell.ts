@@ -154,8 +154,17 @@ export class DesktopShell {
 
   /** Changes the windows and desktops with a function of `@kgx/spaces`. */
   act(change: (desktop: DesktopState) => DesktopState): void {
-    const desktop = change(this.current.desktop);
-    if (desktop !== this.current.desktop) this.set({ desktop });
+    const before = this.current.desktop;
+    const desktop = this.owned(before, change(before));
+    if (desktop !== before) this.set({ desktop });
+  }
+
+  /** On a desktop without a window to go to, the program that owns the desktop is in front. */
+  private owned(before: DesktopState, after: DesktopState): DesktopState {
+    const { desktopApp } = this.ports.apps;
+    if (after.current === before.current || after.focused !== null) return after;
+    if (desktopApp === undefined || !after.apps.includes(desktopApp)) return after;
+    return startApp(after, desktopApp);
   }
 
   wish(change: Partial<Wishes>): void {
