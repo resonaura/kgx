@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright © 2026 Andrii Vynohradov. All rights reserved.
+// Haus Liquid Glass optical refraction, prism dispersion, magnification, and rim lighting WGSL shader.
+// Canonical single source shared across KazumiGX (Metal/wgpu) and Web/Electron (WebGL2 -> SVG backdrop filter).
 
 fn haus_glass_shape(point: vec2<f32>, half_size: vec2<f32>, radius: f32) -> vec3<f32> {
     let r = max(min(abs(radius), min(half_size.x, half_size.y)), 0.001);
@@ -150,6 +154,7 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     let refr_sign = select(-1.0, 1.0, refraction_dial >= 0.0);
 
     var frosted = vec3<f32>(0.0);
+    var bg_a = 1.0;
     if inside < z_r + 1.0 && abs(refraction_dial) > 0.001 {
         // 8-Rooks stratified subpixel ray-bundle supersampling strictly within the 1x1 pixel
         // aperture: eliminates 1px line stair-stepping under bevel compression with zero blur.
@@ -163,7 +168,7 @@ fn shade(input: ShaderInput) -> vec4<f32> {
             vec2<f32>( 0.3125, -0.0625),
             vec2<f32>( 0.4375,  0.1875),
         );
-        var acc = vec3<f32>(0.0);
+        var acc = vec4<f32>(0.0);
         for (var i: i32 = 0; i < 8; i = i + 1) {
             let sub_delta = rook_offsets[i];
             let p_sub = p + sub_delta;
@@ -176,13 +181,17 @@ fn shade(input: ShaderInput) -> vec4<f32> {
             let uv_r = clamp((base_sub + chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));
             let uv_g = clamp(base_sub / sz, vec2<f32>(0.0), vec2<f32>(1.0));
             let uv_b = clamp((base_sub - chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));
-            acc += vec3<f32>(
-                sample_backdrop(uv_r).r,
-                sample_backdrop(uv_g).g,
-                sample_backdrop(uv_b).b,
-            );
+            let sr = sample_backdrop(uv_r);
+            let sg = sample_backdrop(uv_g);
+            let sb = sample_backdrop(uv_b);
+            acc += vec4<f32>(sr.r, sg.g, sb.b, sg.a);
         }
-        frosted = acc * 0.125;
+        bg_a = clamp(acc.a * 0.125, 0.0, 1.0);
+        frosted = select(
+            vec3<f32>(0.0),
+            min(acc.rgb / max(acc.a, 0.001), vec3<f32>(1.0)),
+            acc.a > 0.001,
+        );
     } else {
         let disp_edge = haus_bevel_disp(inside, z_r, ior);
         let zoom_disp = -p * zoom_factor;
@@ -191,15 +200,24 @@ fn shade(input: ShaderInput) -> vec4<f32> {
         let uv_r = clamp((p + half_size + refr + chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));
         let uv_g = clamp((p + half_size + refr) / sz, vec2<f32>(0.0), vec2<f32>(1.0));
         let uv_b = clamp((p + half_size + refr - chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));
-        frosted = vec3<f32>(
-            sample_backdrop(uv_r).r,
-            sample_backdrop(uv_g).g,
-            sample_backdrop(uv_b).b,
+        let sr = sample_backdrop(uv_r);
+        let sg = sample_backdrop(uv_g);
+        let sb = sample_backdrop(uv_b);
+        bg_a = clamp(sg.a, 0.0, 1.0);
+        frosted = select(
+            vec3<f32>(0.0),
+            min(vec3<f32>(sr.r, sg.g, sb.b) / max(bg_a, 0.001), vec3<f32>(1.0)),
+            bg_a > 0.001,
         );
     }
 
-    var col = haus_apply_saturation(frosted, saturation);
-    col = mix(col, input.colors[0].rgb, tint_opacity);
+    let sat_bg = haus_apply_saturation(frosted, saturation);
+    let glass_a = clamp(tint_opacity + bg_a * (1.0 - tint_opacity), 0.0, 1.0);
+    let col = select(
+        vec3<f32>(0.0),
+        (input.colors[0].rgb * tint_opacity + sat_bg * (bg_a * (1.0 - tint_opacity))) / max(glass_a, 0.001),
+        glass_a > 0.001,
+    );
 
     // KGX screen space is y-down, so top-left key light points along (+0.7071, +0.7071).
     let l_key = vec2<f32>(0.7071, 0.7071);
@@ -215,14 +233,34 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     let dark_diff = (edge_dist - 0.85) / 1.4;
     let dark_rim = exp(-(dark_diff * dark_diff)) * darkened_edge;
 
-    var fin = col * (1.0 - dark_rim);
+    let base_col = col * (1.0 - dark_rim);
+    var fin = base_col;
+    var out_a = glass_a;
     if native_rim > 0.5 {
         let rim_light = haus_glass_rim(edge_dist, n_edge, aa);
-        fin = haus_glass_rim_composite(fin, rim_light, is_dark);
+        let body_rgb = haus_glass_rim_composite(base_col, rim_light, is_dark);
+        let rim_a = clamp(rim_light * mix(0.20, 0.25, is_dark), 0.0, 1.0);
+        out_a = glass_a + rim_a * (1.0 - glass_a);
+        fin = select(
+            vec3<f32>(0.0),
+            (body_rgb * glass_a + vec3<f32>(1.0) * (rim_a * (1.0 - glass_a))) / max(out_a, 0.001),
+            out_a > 0.001,
+        );
     } else {
-        fin += (vec3<f32>(1.0) - col) * min(total_hl + edge_rim, 0.95);
+        let hl = min(total_hl + edge_rim, 0.95);
+        let body_rgb = base_col + (vec3<f32>(1.0) - col) * hl;
+        out_a = glass_a + hl * (1.0 - glass_a);
+        fin = select(
+            vec3<f32>(0.0),
+            (body_rgb * glass_a + vec3<f32>(1.0) * (hl * (1.0 - glass_a))) / max(out_a, 0.001),
+            out_a > 0.001,
+        );
     }
 
+    let final_a = aa_mask * out_a;
+    if final_a <= 0.001 {
+        return vec4<f32>(0.0);
+    }
     fin += vec3<f32>((interleaved_noise(input.frag_coord) - 0.5) / 255.0);
-    return vec4<f32>(clamp(fin, vec3<f32>(0.0), vec3<f32>(1.0)), aa_mask);
+    return vec4<f32>(clamp(fin, vec3<f32>(0.0), vec3<f32>(1.0)), final_a);
 }

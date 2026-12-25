@@ -90,6 +90,26 @@ it('gives new and legacy cards the neutral server surface with the rim as their 
   ).toBe(2);
   expect(host.rims[0]?.opacity).toBe(0.2);
 });
+it('uses pointer cursor on interactive or pressable cards and leaves static cards default', () => {
+  const html = renderToStaticMarkup(
+    <KgxUiProvider>
+      <Card id="static-card">Static</Card>
+      <Card id="interactive-card" interactive>
+        Interactive
+      </Card>
+      <Card id="pressable-card" onPress={() => undefined}>
+        Pressable
+      </Card>
+    </KgxUiProvider>,
+  );
+  const extract = (id: string) => {
+    const match = html.match(new RegExp(`<[^>]+id="${id}"[^>]*>`));
+    return match?.[0] ?? '';
+  };
+  expect(extract('static-card')).not.toContain('cursor:pointer');
+  expect(extract('interactive-card')).toContain('cursor:pointer');
+  expect(extract('pressable-card')).toContain('cursor:pointer');
+});
 it('routes old Select callers to the kit picker and retains native form value, required and disabled semantics', () => {
   const html = renderToStaticMarkup(
     <KgxUiProvider>

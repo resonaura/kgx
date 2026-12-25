@@ -52,6 +52,7 @@ export function Card({
         },
       })
     : undefined;
+  const clickable = interactive || Boolean(rest.onPress);
   return (
     <Box
       {...rest}
@@ -69,6 +70,7 @@ export function Card({
         designed
           ? {
               ...designed.style,
+              ...(clickable ? { cursor: 'pointer' } : {}),
               ...(designed.decoration.rim ? { glassRim: designed.decoration.rim } : {}),
             }
           : {
@@ -91,6 +93,7 @@ export function Card({
               border: { width: 1, color: colorToken('border') },
               corners: corners(radiusPx),
               shadows: [],
+              ...(clickable ? { cursor: 'pointer' } : {}),
               glassRim: {
                 preset: 'card',
                 radiusPx: Math.max(0, (style?.corners?.topLeft ?? radiusPx) - 1),
