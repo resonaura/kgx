@@ -417,6 +417,13 @@ it('says how large a folder is, and stops counting when nobody looks', async () 
   expect(document.body.textContent).toMatch(/3 items…/);
   await act(async () => end());
   expect(document.body.textContent).toMatch(/3 items(?!…)/);
-  await command('Done');
+  // The keys are those of the dialog, not of the files behind it.
+  const dialog = document.querySelector('[role="dialog"]');
+  expect(document.activeElement).toBe(dialog);
+  await act(async () => {
+    dialog?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(chosen()).toEqual(['Docs']);
   expect(watched?.aborted).toBe(true);
 });

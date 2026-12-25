@@ -25,6 +25,7 @@ export {
 } from './context-menu.js';
 export {
   GlassWithinContext,
+  WindowRadiusContext,
   ModalControlSizeContext,
   useControlSize,
   useControllable,

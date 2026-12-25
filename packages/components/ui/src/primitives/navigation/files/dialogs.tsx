@@ -21,6 +21,7 @@ export function ConflictDialog({ conflict }: { readonly conflict: Conflict }): R
   return (
     <AlertDialog
       open
+      autoFocus
       dismissible={false}
       style={WIDE}
       title={`“${name}” is already there`}
@@ -60,6 +61,7 @@ export function DeleteDialog({
   return (
     <AlertDialog
       open
+      autoFocus
       title={title}
       description="You can’t undo this."
       onOpenChange={(open) => {
@@ -130,6 +132,7 @@ export function InfoDialog({
   return (
     <AlertDialog
       open
+      autoFocus
       style={WIDE}
       title={`${entry.name} Info`}
       onOpenChange={(open) => {

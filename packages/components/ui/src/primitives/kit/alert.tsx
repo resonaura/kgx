@@ -11,13 +11,14 @@ import { dialogContract, windowContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
 import { colorToken, corners, insets, pct, px } from '@kgx/ir';
 import { SolidMaterial } from '@kgx/ir';
+import type { HostKeyEvent } from '@kgx/host';
 import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
 import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
 import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Heading, Row, Text } from '../elements.js';
-import { GlassWithinContext, useControllable } from './controllable.js';
+import { GlassWithinContext, useControllable, WindowRadiusContext } from './controllable.js';
 import { themedEntranceTransform, useThemedPresence } from './popup/motion.js';
 
 export function useModalSpringPresence(open: boolean, reducedMotion: boolean) {
@@ -38,6 +39,8 @@ export interface AlertDialogProps {
   readonly description?: React.ReactNode;
   readonly actions?: React.ReactNode;
   readonly dismissible?: boolean;
+  /** Takes the keys while it is open. Leave it out where a field inside does so. */
+  readonly autoFocus?: boolean;
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly onOpenChange?: (open: boolean) => void;
@@ -56,6 +59,7 @@ export function AlertDialog({
   description,
   actions,
   dismissible = true,
+  autoFocus = false,
   className,
   style,
   onOpenChange,
@@ -76,6 +80,15 @@ export function AlertDialog({
     return ctx.host.subscribeEscape?.(() => setOpen(false));
   }, [ctx.host, dismissible, open, setOpen, shown]);
 
+  const radius = React.useContext(WindowRadiusContext);
+  const surface = React.useRef<unknown>(null);
+  const waits = autoFocus && shown && open;
+  React.useEffect(() => {
+    const { current: node } = surface;
+    if (!waits || typeof node !== 'object' || node === null) return;
+    if ('focus' in node && typeof node.focus === 'function') node.focus();
+  }, [waits]);
+
   if (!shown) return null;
 
   const dialog = (
@@ -83,7 +96,7 @@ export function AlertDialog({
       style={skin.backdrop(
         {
           layout: {
-            position: 'fixed',
+            position: radius === null ? 'fixed' : 'absolute',
             inset: insets(0),
             zIndex: 80,
             display: 'flex',
@@ -92,6 +105,7 @@ export function AlertDialog({
             padding: insets(20),
           },
           material: new SolidMaterial(colorToken('backdrop', Number((0.45 * progress).toFixed(3)))),
+          ...(radius ? { corners: corners(radius, 'superellipse', 1.4) } : {}),
         },
         progress,
       )}
@@ -105,6 +119,18 @@ export function AlertDialog({
           id={baseId}
           role={dismissible ? 'dialog' : 'alertdialog'}
           ariaModal
+          {...(autoFocus
+            ? {
+                boxRef: surface,
+                tabIndex: -1,
+                onKeyDown: (event: HostKeyEvent) => {
+                  if (event.key !== 'Escape' || !dismissible) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setOpen(false);
+                },
+              }
+            : {})}
           ariaLabelledBy={title != null ? `${baseId}-title` : undefined}
           ariaDescribedBy={description != null ? `${baseId}-desc` : undefined}
           className={className}
@@ -180,7 +206,8 @@ export function AlertDialog({
     </Box>
   );
 
-  return <>{ctx.portal ? ctx.portal(dialog) : dialog}</>;
+  // In a window of a shell it stays there, and the rest of the screen stays as it is.
+  return <>{ctx.portal && radius === null ? ctx.portal(dialog) : dialog}</>;
 }
 
 export const KgxAlertDialog = AlertDialog;

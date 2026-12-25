@@ -6916,6 +6916,14 @@
           "optional": true
         },
         {
+          "name": "autoFocus",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Takes the keys while it is open. Leave it out where a field inside does so."
+        },
+        {
           "name": "className",
           "type": {
             "kind": "string"
@@ -35687,6 +35695,14 @@
             "kind": "boolean"
           },
           "optional": true
+        },
+        {
+          "name": "autoFocus",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Takes the keys while it is open. Leave it out where a field inside does so."
         },
         {
           "name": "className",
@@ -77172,6 +77188,31 @@
           "name": "action",
           "optional": true
         },
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "WindowRadiusContext",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "The rounding of the window that dialogs belong to, in points; null where that is the page.",
+      "props": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "json"
+          },
+          "optional": false
+        }
+      ],
+      "events": [],
+      "slots": [
         {
           "name": "children",
           "optional": true

@@ -466,7 +466,7 @@ export function FileManager({
             path
               .filter(({ id }) => id !== info.id)
               .map(({ name }) => name)
-              .join(' ▸ ') || info.name
+              .join(' › ') || info.name
           }
           openers={openers}
           onOpener={source.setOpener ? always(info) : undefined}
