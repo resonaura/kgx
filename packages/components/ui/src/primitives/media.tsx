@@ -96,8 +96,12 @@ export function TextArea(props: HostTextAreaProps): React.ReactElement {
 }
 
 /** The caret of the app, for an editor that draws its own text. The host paints it. */
-export function TextCaret(props: HostCaretProps): React.ReactElement {
-  const ctx = useKgxUi();
+export function TextCaret({
+  caret,
+  ...props
+}: HostCaretProps & { readonly caret?: CaretStyleSpec }): React.ReactElement {
+  const parent = useKgxUi();
+  const ctx = caret ? { ...parent, caret: mergeCaretStyle(parent.caret, caret) } : parent;
   return ctx.contentHost.renderCaret?.(props, ctx) ?? ctx.host.renderCaret(props, ctx);
 }
 

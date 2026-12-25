@@ -25,6 +25,7 @@ import { Box, KgxLink, Pressable, ScrollView } from '../elements.js';
 import { useControlSize, useControllable } from './controllable.js';
 import { LensOverlay } from './lens-overlay.js';
 import { useSlidingLensRail, type LensRailSlot } from './lens-rail.js';
+import { DeletePlace } from './rail/delete.js';
 import { SegmentFace } from './rail/face.js';
 import { sharedPlaceWidth, useRailScroll } from './rail/scroll.js';
 import { SegmentsTrack } from './rail/track.js';
@@ -36,6 +37,7 @@ export interface SegmentChoiceItem<T extends string = string> {
   readonly href?: string;
   readonly testId?: string;
   readonly disabled?: boolean;
+  readonly deleteDisabled?: boolean;
 }
 
 export interface SegmentsEngineProps<T extends string = string> {
@@ -52,6 +54,10 @@ export interface SegmentsEngineProps<T extends string = string> {
   readonly 'aria-label'?: string;
   /** `floating` is a bar over a page: denser glass, a dock rim, and places of equal width. */
   readonly variant?: 'inline' | 'floating';
+  readonly even?: boolean;
+  readonly purpose?: 'choice' | 'tabs';
+  readonly onDelete?: (value: T) => void;
+  readonly deleteLabel?: string;
   readonly className?: string;
   readonly style?: UiStyleSpec;
   readonly onValueChange?: (value: T) => void;
@@ -68,6 +74,10 @@ export function SegmentsEngine<T extends string = string>({
   liquidGlass,
   'aria-label': ariaLabel,
   variant = 'inline',
+  even: evenPlaces = false,
+  purpose = 'choice',
+  onDelete,
+  deleteLabel = 'Delete',
   className,
   style,
   onValueChange,
@@ -75,6 +85,8 @@ export function SegmentsEngine<T extends string = string>({
   const ctx = useKgxUi();
   const segmented = kind === 'segmented';
   const floating = !segmented && variant === 'floating';
+  const even = floating || evenPlaces;
+  const choice = segmented && purpose === 'choice';
   const skin = useSkin(segmented ? segmentedContract.name : tabsContract.name);
   const size = useControlSize(explicitSize, 'md');
   const controlDim = CONTROL_SIZES[size];
@@ -96,6 +108,7 @@ export function SegmentsEngine<T extends string = string>({
   );
   const selectedIndex = items.findIndex((item) => item.value === selectedValue);
 
+  const [hovered, setHovered] = React.useState<T | null>(null);
   const [barWidth, setBarWidth] = React.useState(0);
   const [itemWidths, setItemWidths] = React.useState<Readonly<Record<number, number>>>({});
   const allMeasured = items.length > 0 && items.every((_, idx) => (itemWidths[idx] ?? 0) > 0);
@@ -117,7 +130,7 @@ export function SegmentsEngine<T extends string = string>({
   }, [allMeasured, barWidth, defaultSlotWidth, itemWidths, items, tabInset]);
 
   const placeWidth =
-    floating && barWidth > 0 ? sharedPlaceWidth(barWidth - tabInset * 2, items.length) : undefined;
+    even && barWidth > 0 ? sharedPlaceWidth(barWidth - tabInset * 2, items.length) : undefined;
   const naturalWidth = slots.reduce((sum, slot) => sum + slot.width, tabInset * 2);
   const scroll = useRailScroll({
     needed: allMeasured ? naturalWidth : 0,
@@ -137,7 +150,7 @@ export function SegmentsEngine<T extends string = string>({
   );
 
   // With a rail the choices scroll inside the bar, and the lens stays outside to grow past its edge.
-  const railed = floating || scroll.active;
+  const railed = even || scroll.active;
   const baseOffset = tabInset + thumbInset;
   const rail = useSlidingLensRail({
     slots,
@@ -241,6 +254,7 @@ export function SegmentsEngine<T extends string = string>({
 
       {items.map((item, index) => {
         const selected = index === selectedIndex;
+        const deletable = onDelete !== undefined && items.length > 1 && !item.deleteDisabled;
         const itemId = item.testId ?? (id ? `${id}-${item.value}` : undefined);
         const textColor = segmented
           ? colorToken('segmentLabel')
@@ -272,7 +286,7 @@ export function SegmentsEngine<T extends string = string>({
             justifyContent: 'center',
             // It fills its place by growing. A share of a place that is as wide as its words would be
             // a share of the whole bar on a phone, and every choice would push out the next.
-            minWidth: px(floating ? 0 : segmented ? 64 : hasIcons ? 72 : 76),
+            minWidth: px(even ? 0 : segmented ? 64 : hasIcons ? 72 : 76),
             height: px(itemHeight),
             padding: insets(0, segmented ? controlDim.padX : floating ? 3 : 16),
             flexGrow: 1,
@@ -290,11 +304,18 @@ export function SegmentsEngine<T extends string = string>({
           <Box
             key={item.value}
             boxRef={selected ? scroll.selectedRef : undefined}
+            {...(!deletable
+              ? {}
+              : {
+                  onPointerEnter: () => setHovered(item.value),
+                  onPointerLeave: () => setHovered((now) => (now === item.value ? null : now)),
+                })}
             style={{
               layout: {
                 display: 'inline-flex',
                 flexGrow: 1,
                 flexShrink: 0,
+                position: 'relative',
                 zIndex: 1,
                 ...(placeWidth === undefined ? {} : { width: px(placeWidth) }),
               },
@@ -319,22 +340,35 @@ export function SegmentsEngine<T extends string = string>({
             ) : (
               <Pressable
                 id={itemId}
-                role={segmented ? 'radio' : 'tab'}
-                ariaChecked={segmented ? selected : undefined}
-                ariaSelected={segmented ? undefined : selected}
-                ariaPressed={segmented ? selected : undefined}
+                role={choice ? 'radio' : 'tab'}
+                ariaChecked={choice ? selected : undefined}
+                ariaSelected={choice ? undefined : selected}
+                ariaPressed={choice ? selected : undefined}
                 selected={selected}
                 disabled={item.disabled}
                 tabIndex={selected || (selectedIndex < 0 && index === 0) ? 0 : -1}
                 dataKind={segmented ? 'segmented-option' : 'tab'}
                 style={itemStyle}
-                onKeyDown={(ev) => rail.handleKeyDown(index, ev)}
+                onKeyDown={(ev) => {
+                  if (deletable && (ev.key === 'Delete' || ev.key === 'Backspace')) {
+                    ev.preventDefault();
+                    onDelete?.(item.value);
+                  } else rail.handleKeyDown(index, ev);
+                }}
                 onActivate={() => {
                   if (!item.disabled) rail.activateSlot(index);
                 }}
               >
                 {faceContent}
               </Pressable>
+            )}
+            {deletable && (
+              <DeletePlace
+                shown={hovered === item.value}
+                label={deleteLabel}
+                height={itemHeight}
+                onDelete={() => onDelete?.(item.value)}
+              />
             )}
           </Box>
         );
@@ -346,7 +380,7 @@ export function SegmentsEngine<T extends string = string>({
     <Box
       id={id}
       semantic={isNavigation ? 'nav' : 'box'}
-      role={segmented ? 'radiogroup' : isNavigation ? undefined : 'tablist'}
+      role={choice ? 'radiogroup' : isNavigation ? undefined : 'tablist'}
       ariaLabel={ariaLabel}
       className={className}
       dataKind={segmented ? 'segmented' : 'tab-bar'}
