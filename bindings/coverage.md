@@ -8,7 +8,7 @@ their full required fields and callback payloads in the catalogue.
 - Components: 872; usable from other languages: 846.
 - Props, events and slots: 6422 cross; 288 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
-- Named types: 287.
+- Named types: 312.
 
 ## TypeScript-only components
 
