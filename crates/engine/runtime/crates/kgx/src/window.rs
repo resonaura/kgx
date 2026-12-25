@@ -3308,8 +3308,10 @@ impl Window {
 
     /// Updates the window's title at the platform level.
     pub fn set_window_title(&mut self, title: &str) {
-        self.platform_window.set_title(title);
-        self.a11y.set_window_title(title.to_string());
+        // Views set the title as they render, and AppKit takes most of a small frame to set one.
+        if self.a11y.replace_window_title(title) {
+            self.platform_window.set_title(title);
+        }
     }
 
     /// Sets the position of the macOS traffic light buttons.

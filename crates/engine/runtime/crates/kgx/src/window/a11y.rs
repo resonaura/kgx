@@ -201,8 +201,13 @@ impl A11y {
         }
     }
 
-    pub(crate) fn set_window_title(&mut self, title: impl Into<SharedString>) {
-        self.window_title = Some(title.into());
+    /// Keeps the title of the window, and says whether it is another one.
+    pub(crate) fn replace_window_title(&mut self, title: &str) -> bool {
+        if self.window_title.as_deref() == Some(title) {
+            return false;
+        }
+        self.window_title = Some(title.to_owned().into());
+        true
     }
 
     /// Ensures that [`Self::is_active`] returns up to date information.
@@ -893,5 +898,13 @@ mod tests {
 
         let update = a11y.end_frame(Default::default());
         assert_eq!(update.focus, a);
+    }
+
+    #[test]
+    fn a_window_title_is_new_only_when_it_differs() {
+        let mut a11y = new_a11y();
+        assert!(a11y.replace_window_title("one"));
+        assert!(!a11y.replace_window_title("one"));
+        assert!(a11y.replace_window_title("two"));
     }
 }
