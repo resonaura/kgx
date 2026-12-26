@@ -88,3 +88,47 @@ it.skipIf(!hasNativeTestRenderer)("a layer fades out together with what is aroun
   }
   root.unmount()
 })
+
+it.skipIf(!hasNativeTestRenderer)("the edge of a scroller fades by the clock of the engine", async () => {
+  mkdirSync(SHOTS_DIR, { recursive: true })
+  const root = createTestRoot({ width: 40, height: 80 })
+  const { renderer } = root
+  root.render(
+    <div style={{ width: 40, height: 80, backgroundColor: "#000000" }}>
+      <div
+        testId="list"
+        style={{ height: 80, overflowY: "scroll", scrollShadow: { size: 40, transitionMs: 180 } }}
+      >
+        <div style={{ height: 400, flexShrink: 0, backgroundColor: "#ff0000" }} />
+      </div>
+    </div>
+  )
+  renderer.flush()
+  const top = async () => {
+    const file = path.join(SHOTS_DIR, "fade-edge.png")
+    renderer.captureScreenshot(file)
+    const { data, width } = decodePixels(await readFile(file))
+    return data[(Math.floor((width / 40) * 6) * width + Math.floor(width / 2)) * 4]
+  }
+  expect(await top()).toBeGreaterThan(240)
+  renderer.clockPause()
+  const list = renderer.findByTestId("list")
+  if (!list) throw new Error("no list")
+  renderer.scrollTo(list.id, 0, -200)
+  renderer.flush()
+  const start = await top()
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  renderer.flush()
+  expect(await top()).toBe(start)
+  renderer.clockFastForward(45)
+  renderer.flush()
+  const middle = await top()
+  for (let step = 0; step < 8; step += 1) {
+    renderer.clockFastForward(40)
+    renderer.flush()
+  }
+  const end = await top()
+  expect(middle).toBeLessThan(start)
+  expect(end).toBeLessThan(middle)
+  root.unmount()
+})

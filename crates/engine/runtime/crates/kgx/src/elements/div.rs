@@ -4155,7 +4155,7 @@ fn step_scroll_fade_anim(
     let Some(element_state) = element_state else {
         return target;
     };
-    let now = Instant::now();
+    let now = window.frame_time();
     let cell = element_state
         .scroll_fade_state
         .get_or_insert_with(|| {

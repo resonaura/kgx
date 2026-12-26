@@ -55,8 +55,9 @@ it('starts by its own host where there is one, and else by that of the system', 
   const icon = await readFile(join(whole, 'Contents/Resources/AppIcon.icns'));
   expect(icon.toString('latin1', 0, 4)).toBe('icns');
   expect(icon.readUInt32BE(4)).toBe(icon.length);
-  // The launcher is for Linux; `uname` stands in for it here.
-  await writeFile(join(bin, 'uname'), '#!/bin/sh\n[ "$1" = -s ] && echo Linux || echo x86_64\n', {
+  // The launcher is for Linux; `uname` stands in for it here. The bundle has the host of the
+  // machine that built it, so the machine that starts it is one of another kind.
+  await writeFile(join(bin, 'uname'), '#!/bin/sh\n[ "$1" = -s ] && echo Linux || echo riscv64\n', {
     mode: 0o755,
   });
   const start = async (bundle: string) => {
@@ -68,7 +69,7 @@ it('starts by its own host where there is one, and else by that of the system', 
     return said();
   };
   expect(await start(whole)).toBe(`system ${whole} a b\n`);
-  const own = join(whole, hostPlace('Linux', 'x86_64'));
+  const own = join(whole, hostPlace('Linux', 'riscv64'));
   await mkdir(join(own, '..'), { recursive: true });
   await writeFile(own, await readFile(host), { mode: 0o755 });
   expect(await start(whole)).toBe('own a b\n');

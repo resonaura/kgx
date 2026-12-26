@@ -97,6 +97,10 @@ impl<C> LayoutTree<C> {
         self.nodes.clear();
     }
 
+    pub(super) fn contains(&self, id: NodeId) -> bool {
+        self.nodes.contains_key(id.into())
+    }
+
     pub(super) fn new_leaf(&mut self, style: Style) -> TaffyResult<NodeId> {
         let node = Node {
             style,

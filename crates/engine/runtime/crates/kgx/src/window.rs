@@ -1603,6 +1603,7 @@ pub struct Window {
     /// How many frames this window has finished drawing. What a frame records is read back
     /// only on the frame right after it, so a cached view stamps its recorded ranges with it.
     pub(crate) drawn_frames: u64,
+    frame_time: Option<Instant>,
     /// Cached views this frame replayed under another opacity than they painted with. They
     /// render on the next frame, which is drawn for them.
     pub(crate) faded_views: Vec<EntityId>,
@@ -2379,6 +2380,7 @@ impl Window {
             keyboard_modality_mouse_origin: mouse_position,
             refreshing: false,
             drawn_frames: 0,
+            frame_time: None,
             faded_views: Vec::new(),
             activation_observers: SubscriberSet::new(),
             focus: None,
@@ -2529,6 +2531,16 @@ impl Window {
             self.refreshing = true;
             self.invalidator.set_dirty(true);
         }
+    }
+
+    /// The time that motion in this frame goes by: that of the view's own clock, if it has set one.
+    pub fn frame_time(&self) -> Instant {
+        self.frame_time.unwrap_or_else(Instant::now)
+    }
+
+    /// Lets a view with a clock of its own, one that can stop, say what time this frame has.
+    pub fn set_frame_time(&mut self, now: Instant) {
+        self.frame_time = Some(now);
     }
 
     /// Number of completed frames drawn by this window so far.
@@ -3677,6 +3689,7 @@ impl Window {
         debug_assert!(self.rendered_entity_stack.is_empty());
         self.invalidator.set_dirty(false);
         self.requested_autoscroll = None;
+        self.frame_time = None;
 
         // Restore the previously-used input handler.
         // Place it back into a None slot (left by a previous .take()) so that

@@ -5,5 +5,8 @@
     "NativeSelectOption",
     "NativeSelectTrigger",
     "Route"
+  ],
+  "A context that only @kgx/shell gives, for dialogs in its windows; it draws nothing itself": [
+    "WindowRadiusContext"
   ]
 }
