@@ -8,6 +8,7 @@ import {
   Box,
   Button,
   KgxIcon,
+  KgxUiThemeScope,
   ProgressiveBlur,
   Row,
   ScrollView,
@@ -194,200 +195,203 @@ export function WeatherApp({
             />
           )}
 
-          <Box
-            onBoundsChange={handleViewportBounds}
-            onLayout={(m) => {
-              if (m.width > 0) setContentWidth(Math.round(m.width));
-            }}
-            style={{
-              layout: {
-                position: 'relative',
-                flexGrow: 1,
-                minWidth: px(0),
-                height: pct(100),
-                display: 'flex',
-                direction: 'column',
-                overflow: 'hidden',
-                zIndex: 4,
-              },
-            }}
-          >
-            <WeatherSkyBackdrop
-              scene={scene}
-              windSpeed={snapshot.current.windSpeed}
-              locationId={snapshot.location.id}
-              skyRef={skyRef as React.RefObject<SkyRenderer>}
-            />
-
-            <WeatherSkyDetailOverlay
-              scene={scene}
-              skyRef={skyRef as React.RefObject<SkyRenderer>}
-            />
-            {/* Floating translucent top bar over sky with native glass buttons */}
+          {/* The sky is dark in every scene, and so is all that lies over it. */}
+          <KgxUiThemeScope mode="dark">
             <Box
+              onBoundsChange={handleViewportBounds}
+              onLayout={(m) => {
+                if (m.width > 0) setContentWidth(Math.round(m.width));
+              }}
               style={{
                 layout: {
                   position: 'relative',
-                  width: pct(100),
-                  height: px(52),
-                  flexShrink: 0,
+                  flexGrow: 1,
+                  minWidth: px(0),
+                  height: pct(100),
                   display: 'flex',
-                  direction: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'between',
-                  padding: insets(0, 14, 0, state.sidebarOpen ? 14 : WINDOW_LIGHTS_INSET),
-                  zIndex: 25,
+                  direction: 'column',
+                  overflow: 'hidden',
+                  zIndex: 4,
                 },
-                material: new SolidMaterial(scrolled ? rgba(10, 18, 30, 0.34) : transparentColor),
               }}
             >
-              {scrolled && (
-                <ProgressiveBlur
-                  edge="top"
-                  maxRadius={16}
-                  start={0}
-                  style={{
-                    layout: { position: 'absolute', inset: insets(0), zIndex: -1 },
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
+              <WeatherSkyBackdrop
+                scene={scene}
+                windSpeed={snapshot.current.windSpeed}
+                locationId={snapshot.location.id}
+                skyRef={skyRef as React.RefObject<SkyRenderer>}
+              />
 
-              <Row align="center" gapPx={8}>
-                {!state.sidebarOpen && window.controls && <WindowControls {...window.controls} />}
-                {!state.sidebarOpen && (
-                  <Button
-                    variant="glass"
-                    size="sm"
-                    icon={<KgxIcon name="panel-left" size={14} />}
-                    aria-label="Show locations sidebar"
-                    title="Show locations"
-                    onPress={() => session.setSidebarOpen(true)}
+              <WeatherSkyDetailOverlay
+                scene={scene}
+                skyRef={skyRef as React.RefObject<SkyRenderer>}
+              />
+              {/* Floating translucent top bar over sky with native glass buttons */}
+              <Box
+                style={{
+                  layout: {
+                    position: 'relative',
+                    width: pct(100),
+                    height: px(52),
+                    flexShrink: 0,
+                    display: 'flex',
+                    direction: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'between',
+                    padding: insets(0, 14, 0, state.sidebarOpen ? 14 : WINDOW_LIGHTS_INSET),
+                    zIndex: 25,
+                  },
+                  material: new SolidMaterial(scrolled ? rgba(10, 18, 30, 0.34) : transparentColor),
+                }}
+              >
+                {scrolled && (
+                  <ProgressiveBlur
+                    edge="top"
+                    maxRadius={16}
+                    start={0}
+                    style={{
+                      layout: { position: 'absolute', inset: insets(0), zIndex: -1 },
+                      pointerEvents: 'none',
+                    }}
                   />
                 )}
-                {state.statusMessage && (
-                  <Box
-                    style={{
-                      layout: { padding: insets(3, 8) },
-                      corners: corners(999, 'round'),
-                      material: new SolidMaterial(rgba(12, 20, 32, 0.45)),
-                    }}
-                  >
-                    <Text size={10.5} style={{ typography: { color: INK_MUTED } }}>
-                      {state.statusMessage}
-                    </Text>
-                  </Box>
-                )}
-              </Row>
 
-              {scrolled && (
-                <Row
-                  align="center"
-                  justify="center"
-                  gapPx={8}
-                  style={{
-                    layout: {
-                      position: 'absolute',
-                      inset: { left: px(0), right: px(0) },
-                      display: 'flex',
-                      justifyContent: 'center',
-                    },
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <Text
-                    size={14}
-                    weight={700}
-                    style={{ typography: { color: INK_PRIMARY, shadows: HERO_TEXT_SHADOW } }}
-                  >
-                    {snapshot.location.name}
-                  </Text>
-                  <Text
-                    size={13.5}
-                    weight={500}
-                    style={{ typography: { color: INK_SECONDARY, tabularNums: true } }}
-                  >
-                    {`${formatTemp(snapshot.current.temperature, state.unit)} · ${wmo.short}`}
-                  </Text>
-                </Row>
-              )}
-
-              <Row align="center" gapPx={6}>
-                <Button
-                  variant="glass"
-                  size="sm"
-                  aria-label="Switch temperature unit"
-                  title="Switch temperature unit"
-                  onPress={() => session.setUnit(state.unit === 'c' ? 'f' : 'c')}
-                >
-                  {state.unit === 'c' ? '°C' : '°F'}
-                </Button>
-
-                <ActionMenu
-                  open={atmoMenuOpen}
-                  onOpenChange={setAtmoMenuOpen}
-                  items={atmosphereItems}
-                  aria-label="Atmosphere scene"
-                  trigger={
+                <Row align="center" gapPx={8}>
+                  {!state.sidebarOpen && window.controls && <WindowControls {...window.controls} />}
+                  {!state.sidebarOpen && (
                     <Button
                       variant="glass"
                       size="sm"
-                      icon={<KgxIcon name="sparkles" size={13} />}
-                      aria-label="Atmosphere scene"
-                      aria-pressed={state.atmosphere !== 'live'}
-                      onPress={() => setAtmoMenuOpen((open) => !open)}
+                      icon={<KgxIcon name="panel-left" size={14} />}
+                      aria-label="Show locations sidebar"
+                      title="Show locations"
+                      onPress={() => session.setSidebarOpen(true)}
+                    />
+                  )}
+                  {state.statusMessage && (
+                    <Box
+                      style={{
+                        layout: { padding: insets(3, 8) },
+                        corners: corners(999, 'round'),
+                        material: new SolidMaterial(rgba(12, 20, 32, 0.45)),
+                      }}
                     >
-                      {state.atmosphere === 'live' ? 'Live Sky' : 'Preview'}
-                    </Button>
-                  }
-                />
+                      <Text size={10.5} style={{ typography: { color: INK_MUTED } }}>
+                        {state.statusMessage}
+                      </Text>
+                    </Box>
+                  )}
+                </Row>
 
-                <Button
-                  variant="glass"
-                  size="sm"
-                  loading={isLoading}
-                  icon={<KgxIcon name="refresh" size={13} />}
-                  aria-label="Refresh forecast"
-                  title="Refresh forecast"
-                  onPress={() => void session.refresh(snapshot.location.id, true)}
-                />
-              </Row>
-            </Box>
+                {scrolled && (
+                  <Row
+                    align="center"
+                    justify="center"
+                    gapPx={8}
+                    style={{
+                      layout: {
+                        position: 'absolute',
+                        inset: { left: px(0), right: px(0) },
+                        display: 'flex',
+                        justifyContent: 'center',
+                      },
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <Text
+                      size={14}
+                      weight={700}
+                      style={{ typography: { color: INK_PRIMARY, shadows: HERO_TEXT_SHADOW } }}
+                    >
+                      {snapshot.location.name}
+                    </Text>
+                    <Text
+                      size={13.5}
+                      weight={500}
+                      style={{ typography: { color: INK_SECONDARY, tabularNums: true } }}
+                    >
+                      {`${formatTemp(snapshot.current.temperature, state.unit)} · ${wmo.short}`}
+                    </Text>
+                  </Row>
+                )}
 
-            <ScrollView
-              scrollRef={scrollRef}
-              onScroll={handleScroll}
-              style={{
-                layout: {
-                  position: 'relative',
-                  zIndex: 4,
-                  flexGrow: 1,
-                  minHeight: px(0),
-                  width: pct(100),
-                },
-              }}
-            >
-              <WeatherBento
-                snapshot={snapshot}
-                localClock={localClock}
-                unit={state.unit}
-                mode={state.mode}
-                mapLayer={state.mapLayer}
-                day={state.day}
-                onDayChange={handleDayChange}
-                contentWidth={contentWidth}
-                onModeChange={handleModeChange}
-                onMapLayerChange={handleMapLayerChange}
+                <Row align="center" gapPx={6}>
+                  <Button
+                    variant="glass"
+                    size="sm"
+                    aria-label="Switch temperature unit"
+                    title="Switch temperature unit"
+                    onPress={() => session.setUnit(state.unit === 'c' ? 'f' : 'c')}
+                  >
+                    {state.unit === 'c' ? '°C' : '°F'}
+                  </Button>
+
+                  <ActionMenu
+                    open={atmoMenuOpen}
+                    onOpenChange={setAtmoMenuOpen}
+                    items={atmosphereItems}
+                    aria-label="Atmosphere scene"
+                    trigger={
+                      <Button
+                        variant="glass"
+                        size="sm"
+                        icon={<KgxIcon name="sparkles" size={13} />}
+                        aria-label="Atmosphere scene"
+                        aria-pressed={state.atmosphere !== 'live'}
+                        onPress={() => setAtmoMenuOpen((open) => !open)}
+                      >
+                        {state.atmosphere === 'live' ? 'Live Sky' : 'Preview'}
+                      </Button>
+                    }
+                  />
+
+                  <Button
+                    variant="glass"
+                    size="sm"
+                    loading={isLoading}
+                    icon={<KgxIcon name="refresh" size={13} />}
+                    aria-label="Refresh forecast"
+                    title="Refresh forecast"
+                    onPress={() => void session.refresh(snapshot.location.id, true)}
+                  />
+                </Row>
+              </Box>
+
+              <ScrollView
+                scrollRef={scrollRef}
+                onScroll={handleScroll}
+                style={{
+                  layout: {
+                    position: 'relative',
+                    zIndex: 4,
+                    flexGrow: 1,
+                    minHeight: px(0),
+                    width: pct(100),
+                  },
+                }}
+              >
+                <WeatherBento
+                  snapshot={snapshot}
+                  localClock={localClock}
+                  unit={state.unit}
+                  mode={state.mode}
+                  mapLayer={state.mapLayer}
+                  day={state.day}
+                  onDayChange={handleDayChange}
+                  contentWidth={contentWidth}
+                  onModeChange={handleModeChange}
+                  onMapLayerChange={handleMapLayerChange}
+                />
+              </ScrollView>
+
+              <WeatherPrecipitationOverlay
+                scene={scene}
+                windSpeed={snapshot.current.windSpeed}
+                registry={registryRef}
+                skyRef={skyRef as React.RefObject<SkyRenderer>}
               />
-            </ScrollView>
-
-            <WeatherPrecipitationOverlay
-              scene={scene}
-              windSpeed={snapshot.current.windSpeed}
-              registry={registryRef}
-              skyRef={skyRef as React.RefObject<SkyRenderer>}
-            />
-          </Box>
+            </Box>
+          </KgxUiThemeScope>
         </Box>
       </WeatherSurfaceContext.Provider>
     </LivelyContext.Provider>

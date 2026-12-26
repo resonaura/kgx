@@ -378,6 +378,29 @@ describe('WeatherSession persistence and WeatherApp UI', () => {
     session.dispose();
   });
 
+  it('draws what lies over the sky alike on a light and a dark desktop', () => {
+    const looks = (['light', 'dark'] as const).map((mode) => {
+      const session = openWeather(createMemoryStore(), {
+        fetchForecast: () => new Promise(() => undefined),
+        searchLocations: async () => [],
+      });
+      const shown = screen(
+        <WeatherApp window={{ width: 1060, height: 700 }} session={session} />,
+        mode,
+      );
+      const styles = [
+        shown.named('Switch temperature unit'),
+        shown.named('Forecast layer mode', 'radiogroup'),
+      ].flatMap((part) =>
+        [part, ...part.querySelectorAll('*')].map((el) => el.getAttribute('style')),
+      );
+      shown.close();
+      session.dispose();
+      return styles;
+    });
+    expect(looks[0]).toEqual(looks[1]);
+  });
+
   it('opens Weather cleanly from the YuzuOS desktop dock', () => {
     vi.useFakeTimers();
     const fetchSpy = vi
