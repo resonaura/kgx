@@ -7,6 +7,7 @@
 
 import * as React from 'react';
 import {
+  assignRef,
   resolveCaretCssColor,
   resolveColorToCss,
   resolveSelectionCssColor,
@@ -80,11 +81,7 @@ export function DomTextInput({
   const assignInputRef = React.useCallback(
     (node: HTMLInputElement | null) => {
       inputRef.current = node;
-      const external = props.inputRef;
-      if (typeof external === 'function') external(node);
-      else if (external && typeof external === 'object' && 'current' in external) {
-        (external as React.MutableRefObject<unknown>).current = node;
-      }
+      assignRef(props.inputRef, node);
     },
     [props.inputRef],
   );
@@ -184,14 +181,13 @@ export function DomTextArea({
   React.useEffect(() => {
     internalRef.current?.setCustomValidity(props.customValidity ?? '');
   }, [props.customValidity]);
-  const assignRef = (node: HTMLTextAreaElement | null) => {
-    internalRef.current = node;
-    const external = props.textAreaRef;
-    if (typeof external === 'function') external(node);
-    else if (external && typeof external === 'object' && 'current' in external) {
-      (external as React.MutableRefObject<unknown>).current = node;
-    }
-  };
+  const assignTextAreaRef = React.useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      internalRef.current = node;
+      assignRef(props.textAreaRef, node);
+    },
+    [props.textAreaRef],
+  );
   const { style } = compileStyleToReactCss(props.style ?? {}, context);
   const placeholder = placeholderOf(
     props.placeholderColor,
@@ -202,7 +198,7 @@ export function DomTextArea({
     <>
       <textarea
         {...placeholder.attrs}
-        ref={assignRef}
+        ref={assignTextAreaRef}
         id={props.id}
         name={props.name}
         className={props.className}

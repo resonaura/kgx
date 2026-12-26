@@ -77,21 +77,27 @@ function resolveTransformString(
     readonly rotate?: number;
   },
   baseTransform?: string,
+  omitIdentity = false,
 ): string | undefined {
   const parts: string[] = [];
-  if (values.x !== undefined || values.y !== undefined) {
-    parts.push(`translate3d(${values.x ?? 0}px, ${values.y ?? 0}px, 0)`);
+  const x = values.x ?? 0;
+  const y = values.y ?? 0;
+  if (
+    (values.x !== undefined || values.y !== undefined) &&
+    (!omitIdentity || Math.abs(x) > 1e-4 || Math.abs(y) > 1e-4)
+  ) {
+    parts.push(`translate3d(${x}px, ${y}px, 0)`);
   }
-  if (values.scale !== undefined) {
+  if (values.scale !== undefined && (!omitIdentity || Math.abs(values.scale - 1) > 1e-4)) {
     parts.push(`scale(${values.scale})`);
   }
-  if (values.scaleX !== undefined) {
+  if (values.scaleX !== undefined && (!omitIdentity || Math.abs(values.scaleX - 1) > 1e-4)) {
     parts.push(`scaleX(${values.scaleX})`);
   }
-  if (values.scaleY !== undefined) {
+  if (values.scaleY !== undefined && (!omitIdentity || Math.abs(values.scaleY - 1) > 1e-4)) {
     parts.push(`scaleY(${values.scaleY})`);
   }
-  if (values.rotate !== undefined) {
+  if (values.rotate !== undefined && (!omitIdentity || Math.abs(values.rotate) > 1e-4)) {
     parts.push(`rotate(${values.rotate}deg)`);
   }
   if (!parts.length) return baseTransform;
@@ -201,7 +207,8 @@ function applyScalarTransitionCss(
 ): React.CSSProperties {
   const scalars = scalarSnapshot(motion.animate);
   const baseTransform = typeof target.transform === 'string' ? target.transform : undefined;
-  const transform = resolveTransformString(scalars, baseTransform);
+  const omitIdentity = !hasKeyframeArray(motion.animate) && motion.repeat === undefined;
+  const transform = resolveTransformString(scalars, baseTransform, omitIdentity);
   const next: React.CSSProperties = { ...target };
   if (scalars.opacity !== undefined) next.opacity = scalars.opacity;
   if (scalars.left !== undefined) next.left = `${scalars.left}px`;
@@ -330,12 +337,17 @@ export function DomMotionBox({
     };
   }, [keyframeSignature, isKeyframeOrRepeat, reducedMotion, baseTransform]);
 
+  const setElementRef = React.useCallback(
+    (node: HTMLElement | null) => {
+      elementRef.current = node;
+      assignRef(props.boxRef, node);
+    },
+    [props.boxRef],
+  );
+
   const tag = BOX_SEMANTIC_TAG[props.semantic ?? 'box'];
   const domProps = buildDomBoxProps(props, styled, shaderId);
-  domProps.ref = (node: HTMLElement | null) => {
-    elementRef.current = node;
-    assignRef(props.boxRef, node);
-  };
+  domProps.ref = setElementRef;
   return tag === 'col'
     ? React.createElement(tag, domProps)
     : React.createElement(tag, domProps, props.children);
@@ -396,12 +408,17 @@ export function DomLayoutBox({
     [],
   );
 
+  const setElementRef = React.useCallback(
+    (node: HTMLElement | null) => {
+      elementRef.current = node;
+      assignRef(props.boxRef, node);
+    },
+    [props.boxRef],
+  );
+
   const tag = BOX_SEMANTIC_TAG[props.semantic ?? 'box'];
   const domProps = buildDomBoxProps(props, mergedStyle, shaderId);
-  domProps.ref = (node: HTMLElement | null) => {
-    elementRef.current = node;
-    assignRef(props.boxRef, node);
-  };
+  domProps.ref = setElementRef;
   return tag === 'col'
     ? React.createElement(tag, domProps)
     : React.createElement(tag, domProps, props.children);

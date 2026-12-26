@@ -25,9 +25,11 @@ export function DomMeasuredBox({
     },
     [props.boxRef],
   );
+  const hasLayout = Boolean(props.onLayout);
+  const hasBounds = Boolean(props.onBoundsChange);
   useLayoutEffect(() => {
     const element = node.current;
-    if (!element) return;
+    if (!element || !hasLayout) return;
     let previousWidth = -1,
       previousHeight = -1;
     const publish = (width: number, height: number) => {
@@ -50,9 +52,9 @@ export function DomMeasuredBox({
     }
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, []);
+  }, [hasLayout]);
   useLayoutEffect(() => {
-    if (!props.onBoundsChange) return;
+    if (!hasBounds) return;
     let previous = '';
     const measure = () => {
       const rect = node.current?.getBoundingClientRect();
@@ -65,6 +67,6 @@ export function DomMeasuredBox({
     measure();
     const timer = setInterval(measure, 125);
     return () => clearInterval(timer);
-  }, [props.onBoundsChange]);
+  }, [hasBounds]);
   return render({ ...props, boxRef: ref, onLayout: undefined, onBoundsChange: undefined });
 }

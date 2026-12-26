@@ -39,11 +39,12 @@ function applyLayerToDom(
   el: HTMLElement,
   state: ImperativeLayerValues,
   cache: AppliedDomCache,
+  verifyDom = false,
 ): void {
   let shaderLayoutChanged = false;
   if (state.width !== undefined) {
     const w = `${state.width}px`;
-    if (cache.width !== w) {
+    if (cache.width !== w || (verifyDom && el.style.width !== w)) {
       cache.width = w;
       el.style.width = w;
       shaderLayoutChanged = true;
@@ -51,7 +52,7 @@ function applyLayerToDom(
   }
   if (state.height !== undefined) {
     const h = `${state.height}px`;
-    if (cache.height !== h) {
+    if (cache.height !== h || (verifyDom && el.style.height !== h)) {
       cache.height = h;
       el.style.height = h;
       shaderLayoutChanged = true;
@@ -59,12 +60,12 @@ function applyLayerToDom(
   }
   if (state.opacity !== undefined) {
     const op = String(state.opacity);
-    if (cache.opacity !== op) {
+    if (cache.opacity !== op || (verifyDom && el.style.opacity !== op)) {
       cache.opacity = op;
       el.style.opacity = op;
     }
     const vis = state.opacity <= 0.004 ? 'hidden' : '';
-    if (cache.visibility !== vis) {
+    if (cache.visibility !== vis || (verifyDom && el.style.visibility !== vis)) {
       cache.visibility = vis;
       el.style.visibility = vis;
       if (vis === '') shaderLayoutChanged = true;
@@ -80,7 +81,7 @@ function applyLayerToDom(
     state.scaleY !== undefined
   ) {
     const tf = formatTransform(state);
-    if (cache.transform !== tf) {
+    if (cache.transform !== tf || (verifyDom && el.style.transform !== tf)) {
       cache.transform = tf;
       el.style.transform = tf;
     }
@@ -123,7 +124,7 @@ export function DomImperativeMotionBox({
   }, [handle, props.motionLayerRef]);
 
   React.useLayoutEffect(() => {
-    if (nodeRef.current) applyLayerToDom(nodeRef.current, stateRef.current, cacheRef.current);
+    if (nodeRef.current) applyLayerToDom(nodeRef.current, stateRef.current, cacheRef.current, true);
   });
 
   const setDomRef = React.useCallback(

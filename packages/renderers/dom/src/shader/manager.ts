@@ -10,7 +10,9 @@ import { WebGlShaderBackdropCompiler } from './compiler.js';
 import {
   coarseFilterSize,
   populateSvgFilterElement,
+  preloadSvgFilterImages,
   stretchSvgFilterElement,
+  type CompiledSvgBackdropFilter,
 } from './svg-filter.js';
 import type { ResolvedShaderBackdrop } from './uniforms.js';
 
@@ -50,14 +52,24 @@ interface ActiveFilterRecord {
 
 /** An element whose size has not changed for so long gets the filter of its true size. */
 const SETTLE_MS = 140;
+/** Stretch an active dedicated filter in place up to this size ratio before recompiling. */
+const STRETCH_RATIO_LIMIT = 1.35;
 
 interface ElementBinding {
   readonly seq: number;
+  generation: number;
   settle: ReturnType<typeof setTimeout> | null;
   resolved: ResolvedShaderBackdrop;
+  appliedSignature: string | null;
   filterKey: string | null;
   filterId: string | null;
   appliedFilterCss: string | null;
+  compiledWidth: number;
+  compiledHeight: number;
+  lastWidth: number;
+  lastHeight: number;
+  stretched: boolean;
+  pendingDecode: boolean;
 }
 
 export class DomShaderBackdropManager {
@@ -94,11 +106,19 @@ export class DomShaderBackdropManager {
 
     const binding: ElementBinding = {
       seq: this.nextBindingSeq++,
+      generation: 0,
       settle: null,
       resolved,
+      appliedSignature: null,
       filterKey: null,
       filterId: null,
       appliedFilterCss: null,
+      compiledWidth: 0,
+      compiledHeight: 0,
+      lastWidth: 0,
+      lastHeight: 0,
+      stretched: false,
+      pendingDecode: false,
     };
     this.bindings.set(el, binding);
     this.ensureResizeObserver()?.observe(el);
@@ -108,6 +128,8 @@ export class DomShaderBackdropManager {
   detach(el: HTMLElement, restoreFallback = false): void {
     const binding = this.bindings.get(el);
     if (!binding) return;
+    binding.generation += 1;
+    binding.pendingDecode = false;
     this.bindings.delete(el);
     this.stopSettling(binding);
     this.resizeObserver?.unobserve(el);
@@ -147,7 +169,7 @@ export class DomShaderBackdropManager {
       if (el.style.backgroundColor !== 'transparent') {
         el.style.backgroundColor = 'transparent';
       }
-    } else {
+    } else if (!binding.pendingDecode) {
       this.updateElement(el, binding);
     }
   }
@@ -215,11 +237,15 @@ export class DomShaderBackdropManager {
   }
 
   private applyFallbackStyles(el: HTMLElement, binding: ElementBinding): void {
+    binding.generation += 1;
+    binding.pendingDecode = false;
     if (binding.filterKey) {
       this.releaseFilter(binding.filterKey);
       binding.filterKey = null;
       binding.filterId = null;
       binding.appliedFilterCss = null;
+      binding.appliedSignature = null;
+      binding.stretched = false;
     }
     el.removeAttribute('data-kgx-shader-filter');
     const fb = binding.resolved.fallbackBackdropFilter;
@@ -232,16 +258,122 @@ export class DomShaderBackdropManager {
     }
   }
 
+  private scheduleSettle(el: HTMLElement, binding: ElementBinding): void {
+    this.stopSettling(binding);
+    binding.settle = setTimeout(() => {
+      binding.settle = null;
+      if (this.bindings.get(el) === binding) this.updateElement(el, binding, false);
+    }, SETTLE_MS);
+  }
+
+  private applyFilterRecord(
+    el: HTMLElement,
+    binding: ElementBinding,
+    key: string,
+    compiled: CompiledSvgBackdropFilter,
+    width: number,
+    height: number,
+    stretched: boolean,
+  ): void {
+    const prevKey = binding.filterKey;
+    let filterId = binding.filterId;
+    if (prevKey !== key) {
+      const isNew = !this.filters.has(key);
+      const record = this.acquireFilter(key);
+      if (!record) {
+        this.applyFallbackStyles(el, binding);
+        return;
+      }
+      if (isNew) {
+        populateSvgFilterElement(this.doc, record.element, record.id, compiled);
+      }
+      if (stretched) stretchSvgFilterElement(record.element, width, height);
+      filterId = record.id;
+      const blurRadius = binding.resolved.blurRadius;
+      const blurPrefix = blurRadius > 0 ? `blur(${Number(blurRadius.toFixed(2))}px) ` : '';
+      const filterCss = `${blurPrefix}url(#${filterId})`;
+      binding.filterKey = key;
+      binding.filterId = filterId;
+      binding.appliedFilterCss = filterCss;
+      binding.appliedSignature = binding.resolved.signature;
+      binding.compiledWidth = compiled.width;
+      binding.compiledHeight = compiled.height;
+      binding.lastWidth = width;
+      binding.lastHeight = height;
+      binding.stretched = stretched;
+
+      if (el.style.backdropFilter !== filterCss) {
+        el.style.backdropFilter = filterCss;
+        el.style.setProperty('-webkit-backdrop-filter', filterCss);
+      }
+      if (el.style.backgroundColor !== 'transparent') {
+        el.style.backgroundColor = 'transparent';
+      }
+      if (el.getAttribute('data-kgx-shader-filter') !== filterId) {
+        el.setAttribute('data-kgx-shader-filter', filterId);
+      }
+      if (prevKey) this.releaseFilter(prevKey);
+    } else if (filterId) {
+      if (stretched && (binding.lastWidth !== width || binding.lastHeight !== height)) {
+        const record = this.filters.get(key);
+        if (record) stretchSvgFilterElement(record.element, width, height);
+      }
+      binding.lastWidth = width;
+      binding.lastHeight = height;
+      binding.stretched = stretched;
+    }
+    if (stretched) this.scheduleSettle(el, binding);
+  }
+
   private updateElement(el: HTMLElement, binding: ElementBinding, moving = false): void {
     if (el.style.visibility === 'hidden') return;
     const width = el.offsetWidth;
     const height = el.offsetHeight;
     if (width < 2 || height < 2) return;
 
+    const sameSignature = binding.appliedSignature === binding.resolved.signature;
+    if (
+      sameSignature &&
+      binding.filterId !== null &&
+      binding.lastWidth === width &&
+      binding.lastHeight === height &&
+      (!moving || binding.stretched) &&
+      (moving || !binding.stretched)
+    ) {
+      return;
+    }
+
+    // While resizing smoothly (e.g. dock magnification), stretch the active dedicated filter in
+    // place instead of reallocating SVG filters and triggering async <feImage> decodes per step.
+    if (moving && sameSignature && binding.stretched && binding.filterKey && binding.filterId) {
+      const ratioW = Math.max(width / binding.compiledWidth, binding.compiledWidth / width);
+      const ratioH = Math.max(height / binding.compiledHeight, binding.compiledHeight / height);
+      if (ratioW <= STRETCH_RATIO_LIMIT && ratioH <= STRETCH_RATIO_LIMIT) {
+        const record = this.filters.get(binding.filterKey);
+        if (record) {
+          if (binding.lastWidth !== width || binding.lastHeight !== height) {
+            stretchSvgFilterElement(record.element, width, height);
+            binding.lastWidth = width;
+            binding.lastHeight = height;
+          }
+          this.scheduleSettle(el, binding);
+          return;
+        }
+      }
+    }
+
     const dpr = this.doc.defaultView?.devicePixelRatio || 2;
     // To compile a filter takes milliseconds, which an element that grows has not in each frame.
     const [near, high] = moving
-      ? [coarseFilterSize(width), coarseFilterSize(height)]
+      ? binding.compiledWidth > 0 &&
+        binding.compiledHeight > 0 &&
+        sameSignature &&
+        Math.max(width / binding.compiledWidth, binding.compiledWidth / width) <=
+          STRETCH_RATIO_LIMIT &&
+        Math.max(height / binding.compiledHeight, binding.compiledHeight / height) <=
+          STRETCH_RATIO_LIMIT
+        ? [binding.compiledWidth, binding.compiledHeight]
+        : [coarseFilterSize(width), coarseFilterSize(height)]
       : [width, height];
     const stretched = moving && (near !== width || high !== height || binding.settle !== null);
     this.stopSettling(binding);
@@ -253,48 +385,19 @@ export class DomShaderBackdropManager {
 
     // A stretched filter is of this element alone, one of the true size is shared.
     const key = stretched ? `${compiled.key}~${binding.seq}` : compiled.key;
-    let filterId = binding.filterId;
-    if (binding.filterKey !== key) {
-      const prevKey = binding.filterKey;
-      const isNew = !this.filters.has(key);
-      const record = this.acquireFilter(key);
-      if (!record) {
-        this.applyFallbackStyles(el, binding);
-        return;
-      }
-      if (isNew) {
-        populateSvgFilterElement(this.doc, record.element, record.id, compiled);
-      }
-      if (prevKey) this.releaseFilter(prevKey);
-      binding.filterKey = key;
-      binding.filterId = record.id;
-      filterId = record.id;
+    if (binding.filterKey === key) {
+      this.applyFilterRecord(el, binding, key, compiled, width, height, stretched);
+      return;
     }
 
-    if (!filterId) return;
-    if (stretched) {
-      const record = this.filters.get(key);
-      if (record) stretchSvgFilterElement(record.element, width, height);
-      binding.settle = setTimeout(() => {
-        binding.settle = null;
-        this.updateElement(el, binding);
-      }, SETTLE_MS);
-    }
-    const blurRadius = binding.resolved.blurRadius;
-    const blurPrefix = blurRadius > 0 ? `blur(${Number(blurRadius.toFixed(2))}px) ` : '';
-    const filterCss = `${blurPrefix}url(#${filterId})`;
-    binding.appliedFilterCss = filterCss;
-
-    if (el.style.backdropFilter !== filterCss) {
-      el.style.backdropFilter = filterCss;
-      el.style.setProperty('-webkit-backdrop-filter', filterCss);
-    }
-    if (el.style.backgroundColor !== 'transparent') {
-      el.style.backgroundColor = 'transparent';
-    }
-    if (el.getAttribute('data-kgx-shader-filter') !== filterId) {
-      el.setAttribute('data-kgx-shader-filter', filterId);
-    }
+    const gen = ++binding.generation;
+    binding.pendingDecode = true;
+    preloadSvgFilterImages(compiled, () => {
+      if (this.bindings.get(el) !== binding || binding.generation !== gen) return;
+      binding.pendingDecode = false;
+      if (el.style.visibility === 'hidden') return;
+      this.applyFilterRecord(el, binding, key, compiled, width, height, stretched);
+    });
   }
 }
 

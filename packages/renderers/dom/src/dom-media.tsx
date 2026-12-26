@@ -6,14 +6,18 @@
  */
 
 import * as React from 'react';
-import type { RenderContext } from '@kgx/host';
+import {
+  assignRef,
+  type HostCanvasProps,
+  type HostVectorProps,
+  type RenderContext,
+} from '@kgx/host';
 import {
   collectDataAttrs,
   mergeSurfaceStyle,
   wrapSurfacePointerEvent,
   type RawPointerEventLike,
 } from './dom-helpers.js';
-import type { HostCanvasProps, HostVectorProps } from '@kgx/host';
 import { compileStyleToReactCss } from './react-dom.js';
 export { DomVideo } from './video.js';
 export { wrapSurfacePointerEvent, type RawPointerEventLike };
@@ -384,24 +388,26 @@ export function DomCanvas({
     (node: HTMLCanvasElement | null) => {
       const prev = internalRef.current;
       internalRef.current = node;
-      const ext = props.canvasRef;
-      if (ext) {
-        if (typeof ext === 'function') ext(node);
-        else if ('current' in ext) (ext as { current: unknown }).current = node;
-      }
-      if (prev !== node) {
-        onCanvasReadyRef.current?.(node);
-      }
+      assignRef(props.canvasRef, node);
+      if (prev !== node) onCanvasReadyRef.current?.(node);
     },
     [props.canvasRef],
   );
 
+  const hasLayout = Boolean(props.onLayout);
+  const hasWheel = Boolean(props.onWheelEvent);
+  const preventWheel = Boolean(props.preventWheelScroll);
+
   React.useEffect(() => {
     const node = internalRef.current;
-    if (!node || !onLayoutRef.current) return;
+    if (!node || !hasLayout) return;
+    let prevW = -1;
+    let prevH = -1;
     const report = () => {
       const rect = node.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
+      if (rect.width > 0 && rect.height > 0 && (rect.width !== prevW || rect.height !== prevH)) {
+        prevW = rect.width;
+        prevH = rect.height;
         onLayoutRef.current?.({ width: rect.width, height: rect.height });
       }
     };
@@ -410,13 +416,13 @@ export function DomCanvas({
     const observer = new ResizeObserver(() => report());
     observer.observe(node);
     return () => observer.disconnect();
-  }, [props.onLayout]);
+  }, [hasLayout]);
 
   // Attach a non-passive native wheel listener so `preventDefault()` actually blocks
   // enclosing page/scroll-container scrolling in Chromium, Safari, and Electron.
   React.useEffect(() => {
     const node = internalRef.current;
-    if (!node || (!props.onWheelEvent && !props.preventWheelScroll)) return;
+    if (!node || (!hasWheel && !preventWheel)) return;
     const onNativeWheel = (event: WheelEvent) => {
       if (preventWheelScrollRef.current) {
         event.preventDefault();
@@ -435,7 +441,10 @@ export function DomCanvas({
     };
     node.addEventListener('wheel', onNativeWheel, { passive: false });
     return () => node.removeEventListener('wheel', onNativeWheel);
-  }, [Boolean(props.onWheelEvent), Boolean(props.preventWheelScroll)]);
+  }, [hasWheel, preventWheel]);
+
+  const wrapPointer = (cb: HostCanvasProps['onPointerDownEvent']) =>
+    cb ? (event: RawPointerEventLike) => cb(wrapSurfacePointerEvent(event)) : undefined;
 
   return (
     <canvas
@@ -457,21 +466,9 @@ export function DomCanvas({
       {...dataProps}
       onPointerEnter={props.onPointerEnter}
       onPointerLeave={props.onPointerLeave}
-      onPointerDown={
-        props.onPointerDownEvent
-          ? (event) => props.onPointerDownEvent?.(wrapSurfacePointerEvent(event))
-          : undefined
-      }
-      onPointerMove={
-        props.onPointerMoveEvent
-          ? (event) => props.onPointerMoveEvent?.(wrapSurfacePointerEvent(event))
-          : undefined
-      }
-      onPointerUp={
-        props.onPointerUpEvent
-          ? (event) => props.onPointerUpEvent?.(wrapSurfacePointerEvent(event))
-          : undefined
-      }
+      onPointerDown={wrapPointer(props.onPointerDownEvent)}
+      onPointerMove={wrapPointer(props.onPointerMoveEvent)}
+      onPointerUp={wrapPointer(props.onPointerUpEvent)}
       onPointerCancel={props.onPointerCancel}
       onClick={
         props.onClickRatio

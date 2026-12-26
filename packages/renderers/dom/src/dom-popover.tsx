@@ -63,6 +63,9 @@ export function DomPopover({
   resolvedPlacementRef.current = props.onResolvedPlacementChange;
   const lastReportedPlacementRef = React.useRef<'top' | 'bottom' | 'left' | 'right' | null>(null);
 
+  const anchorX = anchorPoint?.x;
+  const anchorY = anchorPoint?.y;
+
   React.useLayoutEffect(() => {
     if (!open) {
       setCoords(null);
@@ -75,17 +78,18 @@ export function DomPopover({
       if (!anchorEl || !surfaceEl || typeof window === 'undefined') return;
       const surfaceRect = surfaceEl.getBoundingClientRect();
       const next = computePopoverPosition({
-        anchor: anchorPoint
-          ? {
-              left: anchorPoint.x,
-              right: anchorPoint.x,
-              top: anchorPoint.y,
-              bottom: anchorPoint.y,
-              width: 0,
-              height: 0,
-            }
-          : anchorEl.getBoundingClientRect(),
-        gap: anchorPoint ? 0 : undefined,
+        anchor:
+          anchorX !== undefined && anchorY !== undefined
+            ? {
+                left: anchorX,
+                right: anchorX,
+                top: anchorY,
+                bottom: anchorY,
+                width: 0,
+                height: 0,
+              }
+            : anchorEl.getBoundingClientRect(),
+        gap: anchorX !== undefined && anchorY !== undefined ? 0 : undefined,
         surface: {
           width: surfaceEl.offsetWidth || surfaceRect.width,
           height: surfaceEl.offsetHeight || surfaceRect.height,
@@ -127,7 +131,7 @@ export function DomPopover({
       window.visualViewport?.removeEventListener('resize', updatePosition);
       ro?.disconnect();
     };
-  }, [open, placement, placementStrategy, align, anchorPoint, bodyLayer]);
+  }, [open, placement, placementStrategy, align, anchorX, anchorY, bodyLayer]);
 
   React.useEffect(() => {
     if (!open || closing || typeof document === 'undefined') return undefined;

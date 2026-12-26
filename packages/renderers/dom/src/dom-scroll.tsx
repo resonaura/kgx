@@ -250,7 +250,7 @@ export function DomScrollView({
       ro?.disconnect();
       mo?.disconnect();
     };
-  }, [syncMask, props.children]);
+  }, [syncMask]);
 
   const { style: baseCss } = compileStyleToReactCss(props.style ?? {}, context);
   const classes = ['scroll-shadow', props.className].filter(Boolean).join(' ');

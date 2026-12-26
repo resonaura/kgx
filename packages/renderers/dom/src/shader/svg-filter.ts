@@ -266,3 +266,52 @@ export function populateSvgFilterElement(
     filterEl.appendChild(el);
   }
 }
+
+const MAX_DECODED_IMAGE_URLS = 512;
+const decodedImageUrls = new Set<string>();
+
+/** Pre-decodes `<feImage>` data URLs so swapping `backdrop-filter: url(#...)` never flashes blank. */
+export function preloadSvgFilterImages(spec: CompiledSvgBackdropFilter, onReady: () => void): void {
+  const urls = [
+    spec.dispGUrl,
+    spec.dispRUrl,
+    spec.dispBUrl,
+    spec.overlayUrl,
+    spec.additiveUrl,
+  ].filter(
+    (url): url is string => url !== undefined && url.length > 0 && !decodedImageUrls.has(url),
+  );
+  if (urls.length === 0 || typeof Image === 'undefined') {
+    onReady();
+    return;
+  }
+  let remaining = urls.length;
+  let settled = false;
+  const finish = (url: string): void => {
+    if (decodedImageUrls.size >= MAX_DECODED_IMAGE_URLS) {
+      const oldest = decodedImageUrls.values().next().value;
+      if (oldest !== undefined) decodedImageUrls.delete(oldest);
+    }
+    decodedImageUrls.add(url);
+    remaining -= 1;
+    if (remaining === 0 && !settled) {
+      settled = true;
+      onReady();
+    }
+  };
+  for (const url of urls) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    if (img.complete && img.naturalWidth > 0) finish(url);
+    else if (typeof img.decode === 'function')
+      img.decode().then(
+        () => finish(url),
+        () => finish(url),
+      );
+    else {
+      img.onload = () => finish(url);
+      img.onerror = () => finish(url);
+    }
+  }
+}

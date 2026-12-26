@@ -98,10 +98,25 @@ function adjust(state: DesktopState, before: DesktopState): DesktopState {
   return { ...state, windows };
 }
 
+const sameScreen = (a: Screen, b: Screen): boolean =>
+  a.id === b.id &&
+  a.scale === b.scale &&
+  sameRect(a.frame, b.frame) &&
+  a.insets.top === b.insets.top &&
+  a.insets.right === b.insets.right &&
+  a.insets.bottom === b.insets.bottom &&
+  a.insets.left === b.insets.left;
+
 /** Takes in what screens there are now. The first one is the main screen. */
 export function setScreens(state: DesktopState, screens: readonly Screen[]): DesktopState {
   const [main] = screens;
   if (!main) return state;
+  if (
+    state.screens.length === screens.length &&
+    state.screens.every((each, index) => sameScreen(each, screens[index]!))
+  ) {
+    return state;
+  }
   const ids = new Set(screens.map(({ id }) => id));
   const old = new Set(state.screens.map(({ id }) => id));
   const gone = state.screens.filter(({ id }) => !ids.has(id));
