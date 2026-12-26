@@ -30062,13 +30062,6 @@
       "doc": "Unified Liquid Glass surface container powered by `LiquidGlassMaterial` (`haus.liquid-glass.v1`)\nand `<GlassRim />`, with optional interactive press response and nested glass-within context.",
       "props": [
         {
-          "name": "id",
-          "type": {
-            "kind": "string"
-          },
-          "optional": true
-        },
-        {
           "name": "variant",
           "type": {
             "kind": "enum",
@@ -30135,6 +30128,13 @@
           },
           "optional": true,
           "doc": "Mirrors find the box by this name, which one box of a window has at a time."
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
         },
         {
           "name": "className",
@@ -44445,6 +44445,14 @@
           "doc": "Off by default. True uses the accent. A host may pass an explicit wallpaper color."
         },
         {
+          "name": "contrast",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "UI color contrast from `0` (standard) to `1` (maximum, pitch-black dark / crisp-white light)."
+        },
+        {
           "name": "mode",
           "type": {
             "kind": "union",
@@ -45015,6 +45023,14 @@
           },
           "optional": true,
           "doc": "As that of the provider, for a part of the page."
+        },
+        {
+          "name": "contrast",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "UI color contrast from `0` (standard) to `1` (maximum)."
         },
         {
           "name": "glassStrength",

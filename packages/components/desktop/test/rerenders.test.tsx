@@ -75,7 +75,7 @@ describe('DOM desktop StrictMode and re-render isolation', () => {
 
     const system = createMockSystem({
       startMs: 0,
-      content: (app) => <StubApp app={app} />,
+      content: (_id, app) => <StubApp app={app} />,
     });
 
     let shell: DesktopShell | null = null;
@@ -102,6 +102,7 @@ describe('DOM desktop StrictMode and re-render isolation', () => {
       vi.advanceTimersByTime(50);
     });
     expect(page.all('[data-kgx-kind="desktop-window"]')).toHaveLength(3);
+    expect([...commits.keys()].sort()).toEqual(['calculator', 'photos', 'settings']);
     commits.clear();
 
     // 1. Minute tick in the menu bar clock must not re-render open apps.
@@ -112,7 +113,7 @@ describe('DOM desktop StrictMode and re-render isolation', () => {
     act(() => shell!.set({ bar: { screen: 'main', id: 'system' } }));
     act(() => shell!.set({ bar: null }));
     act(() => shell!.command('search'));
-    act(() => shell!.set({ view: 'desktop' }));
+    act(() => shell!.set({ view: 'desk' }));
     expect(commits.size).toBe(0);
 
     // 3. Notifications arriving & dismissing must not re-render open apps.
