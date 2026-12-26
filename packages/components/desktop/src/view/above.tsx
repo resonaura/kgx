@@ -5,18 +5,113 @@ import { insets, px } from '@kgx/ir';
 import { BAR, LevelDisplay, NotificationBanners, Switcher } from '@kgx/shell';
 import { mainScreen, spaceOn, type ModelWindow, type Screen, type Spread } from '@kgx/spaces';
 import { Box, KgxUiThemeScope } from '@kgx/ui';
-import { wallpaperTop } from '../core/wallpapers.js';
+import type { View } from '../core/shell.js';
+import { isWallpaper, wallpaperTop } from '../core/wallpapers.js';
 import { ScreenBar } from './bar.js';
-import { useApps, usePort, useShell, useShellState } from './context.js';
+import { useApps, usePort, useShell, useShellSelector } from './context.js';
 import { ScreenDock } from './dock.js';
 import { ScreenLaunchpad } from './launchpad.js';
 import { Overview, type OverviewState } from './overview.js';
 import { Search } from './search/search.js';
 import { Divider } from './split.js';
-import { useWallpaper } from './wallpaper.js';
+
+const MIDDLE = {
+  position: 'absolute',
+  inset: insets(0),
+  display: 'flex',
+  direction: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
+
+const ScreenSwitcher = React.memo(function ScreenSwitcher({ width }: { readonly width: number }) {
+  const shell = useShell();
+  const {
+    switching,
+    apps: runningApps,
+    strength,
+  } = useShellSelector(
+    (state) => ({
+      switching: state.switching,
+      apps: state.desktop.apps,
+      strength: state.wishes.strength,
+    }),
+    (a, b) => a.switching === b.switching && a.apps === b.apps && a.strength === b.strength,
+  );
+  const apps = useApps();
+  if (switching === null) return null;
+  return (
+    <Box style={{ layout: { ...MIDDLE, zIndex: 7000 }, pointerEvents: 'auto' }}>
+      <Switcher
+        items={runningApps.map((id) => apps.of(id))}
+        selected={switching}
+        width={width}
+        strength={strength}
+        onSelect={(id) => shell.set({ switching: id })}
+        onCommit={(id) => shell.release(id)}
+        onCancel={() => shell.set({ switching: null })}
+      />
+    </Box>
+  );
+});
+
+const ScreenBanners = React.memo(function ScreenBanners() {
+  const shell = useShell();
+  const banners = useShellSelector((state) => state.banners);
+  const notifications = usePort(shell.ports.notifications);
+  const apps = useApps();
+  return (
+    <Box style={{ pointerEvents: 'auto' }}>
+      <NotificationBanners
+        notifications={notifications
+          .filter(({ id }) => banners.includes(id))
+          .map((note) => ({ ...note, icon: note.icon ?? apps.of(note.appId).icon }))}
+        onOpen={(id) => {
+          shell.dropBanner(id);
+          shell.ports.notifications.open(id);
+        }}
+        onDismiss={shell.ports.notifications.dismiss}
+        onAction={shell.ports.notifications.act}
+        onTimeout={(id) => shell.dropBanner(id)}
+      />
+    </Box>
+  );
+});
+
+const ScreenLevel = React.memo(function ScreenLevel() {
+  const shell = useShell();
+  const level = useShellSelector((state) => state.level);
+  const sound = usePort(shell.ports.sound);
+  const display = usePort(shell.ports.display);
+  return (
+    <LevelDisplay
+      kind={level ?? 'volume'}
+      value={level === 'brightness' ? (display.brightness ?? 0) : sound.volume}
+      muted={sound.muted}
+      open={level !== null}
+    />
+  );
+});
+
+interface AboveSlice {
+  readonly view: View;
+  readonly search: boolean;
+  readonly full: boolean;
+  readonly main: boolean;
+  readonly active: boolean;
+  readonly barMode: 'light' | 'dark';
+}
+
+const sameAbove = (a: AboveSlice, b: AboveSlice): boolean =>
+  a.view === b.view &&
+  a.search === b.search &&
+  a.full === b.full &&
+  a.main === b.main &&
+  a.active === b.active &&
+  a.barMode === b.barMode;
 
 /** What lies over the windows of a screen. */
-export function Above({
+export const Above = React.memo(function Above({
   screen,
   overview,
   windows,
@@ -29,27 +124,29 @@ export function Above({
   readonly spreads: readonly Spread[];
   readonly onOverview: (change: Partial<OverviewState>) => void;
 }) {
-  const shell = useShell();
-  const { desktop, wishes, view, search, switching, level, banners } = useShellState();
-  const apps = useApps();
-  const sound = usePort(shell.ports.sound);
-  const display = usePort(shell.ports.display);
-  const notifications = usePort(shell.ports.notifications);
-  const space = spaceOn(desktop, screen.id);
-  const wallpaper = useWallpaper(space);
-  const full = space?.kind === 'full';
-  const main = mainScreen(desktop).id === screen.id;
-  const active = desktop.screen === screen.id;
+  const { view, search, full, main, active, barMode } = useShellSelector<AboveSlice>(
+    ({ desktop, wishes, view: currentView, search: currentSearch }) => {
+      const space = spaceOn(desktop, screen.id);
+      const isFull = space?.kind === 'full';
+      const wallpaper = isWallpaper(space?.wallpaper) ? space.wallpaper : wishes.wallpaper;
+      return {
+        view: currentView,
+        search: currentSearch,
+        full: isFull,
+        main: mainScreen(desktop).id === screen.id,
+        active: desktop.screen === screen.id,
+        barMode:
+          isFull || wishes.bar !== 'none'
+            ? wishes.dark
+              ? 'dark'
+              : 'light'
+            : wallpaperTop(wallpaper, wishes.dark),
+      };
+    },
+    sameAbove,
+  );
   const { frame } = screen;
   const spread = view === 'overview' || view === 'app-windows';
-  const middle = {
-    position: 'absolute',
-    inset: insets(0),
-    display: 'flex',
-    direction: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as const;
   return (
     <Box
       style={{
@@ -99,15 +196,7 @@ export function Above({
         </Box>
       )}
       {view !== 'overview' && view !== 'launchpad' && (
-        <KgxUiThemeScope
-          mode={
-            full || wishes.bar !== 'none'
-              ? wishes.dark
-                ? 'dark'
-                : 'light'
-              : wallpaperTop(wallpaper, wishes.dark)
-          }
-        >
+        <KgxUiThemeScope mode={barMode}>
           <Box style={{ pointerEvents: 'auto' }}>
             <ScreenBar screen={screen} full={full} />
           </Box>
@@ -119,19 +208,7 @@ export function Above({
           <Search width={frame.width} height={frame.height} />
         </Box>
       )}
-      {active && switching !== null && (
-        <Box style={{ layout: { ...middle, zIndex: 7000 }, pointerEvents: 'auto' }}>
-          <Switcher
-            items={desktop.apps.map((id) => apps.of(id))}
-            selected={switching}
-            width={frame.width}
-            strength={wishes.strength}
-            onSelect={(id) => shell.set({ switching: id })}
-            onCommit={(id) => shell.release(id)}
-            onCancel={() => shell.set({ switching: null })}
-          />
-        </Box>
-      )}
+      {active && <ScreenSwitcher width={frame.width} />}
       {main && (
         <Box
           style={{
@@ -143,28 +220,10 @@ export function Above({
             pointerEvents: 'none',
           }}
         >
-          <Box style={{ pointerEvents: 'auto' }}>
-            <NotificationBanners
-              notifications={notifications
-                .filter(({ id }) => banners.includes(id))
-                .map((note) => ({ ...note, icon: note.icon ?? apps.of(note.appId).icon }))}
-              onOpen={(id) => {
-                shell.dropBanner(id);
-                shell.ports.notifications.open(id);
-              }}
-              onDismiss={shell.ports.notifications.dismiss}
-              onAction={shell.ports.notifications.act}
-              onTimeout={(id) => shell.dropBanner(id)}
-            />
-          </Box>
-          <LevelDisplay
-            kind={level ?? 'volume'}
-            value={level === 'brightness' ? (display.brightness ?? 0) : sound.volume}
-            muted={sound.muted}
-            open={level !== null}
-          />
+          <ScreenBanners />
+          <ScreenLevel />
         </Box>
       )}
     </Box>
   );
-}
+});

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { ClientWindowState, ModelWindow } from '@kgx/spaces';
 import type { DesktopShell, ShellState } from '../core/shell.js';
-import type { Port } from '../core/ports.js';
+import type { IconLook, Port } from '../core/ports.js';
 import { iconLook } from '../core/wishes.js';
 import type { AppEntry } from '../core/ports.js';
 import type { ShellIcon } from '@kgx/shell';
@@ -24,6 +24,53 @@ export function useShellState(): ShellState {
 }
 
 /**
+ * Selects a slice of calm shell state, returning the previous reference while `equal` holds so
+ * unrelated shell changes (menu bar, search, banners, other windows) trigger zero re-renders.
+ */
+export function useShellSelector<Part>(
+  select: (state: ShellState) => Part,
+  equal: (a: Part, b: Part) => boolean = Object.is,
+): Part {
+  const shell = useShell();
+  const selectRef = React.useRef(select);
+  const equalRef = React.useRef(equal);
+  selectRef.current = select;
+  equalRef.current = equal;
+  const cache = React.useRef<{ readonly value: Part } | null>(null);
+  const read = React.useCallback((): Part => {
+    const next = selectRef.current(shell.calm());
+    if (cache.current !== null && equalRef.current(cache.current.value, next)) {
+      return cache.current.value;
+    }
+    cache.current = { value: next };
+    return next;
+  }, [shell]);
+  return React.useSyncExternalStore(shell.subscribe, read, read);
+}
+
+/** Selects a slice of a port's state with cached snapshot stability. */
+export function usePortSelector<State, Part>(
+  port: Port<State>,
+  select: (state: State) => Part,
+  equal: (a: Part, b: Part) => boolean = Object.is,
+): Part {
+  const selectRef = React.useRef(select);
+  const equalRef = React.useRef(equal);
+  selectRef.current = select;
+  equalRef.current = equal;
+  const cache = React.useRef<{ readonly value: Part } | null>(null);
+  const read = React.useCallback((): Part => {
+    const next = selectRef.current(port.state());
+    if (cache.current !== null && equalRef.current(cache.current.value, next)) {
+      return cache.current.value;
+    }
+    cache.current = { value: next };
+    return next;
+  }, [port]);
+  return React.useSyncExternalStore(port.subscribe, read, read);
+}
+
+/**
  * What `pick` takes of a window as it is at this moment, also while it is moved or resized. It
  * draws anew only when that is another value.
  */
@@ -32,7 +79,12 @@ export function useLiveWindow<Part>(
   pick: (window: ModelWindow | undefined) => Part,
 ): Part {
   const shell = useShell();
-  const read = (): Part => pick(shell.state().desktop.windows[id]);
+  const pickRef = React.useRef(pick);
+  pickRef.current = pick;
+  const read = React.useCallback(
+    (): Part => pickRef.current(shell.state().desktop.windows[id]),
+    [shell, id],
+  );
   return React.useSyncExternalStore(shell.subscribe, read, read);
 }
 
@@ -70,18 +122,23 @@ export interface AppView extends AppEntry {
   readonly icon?: ShellIcon;
 }
 
+const sameIconLook = (a: IconLook, b: IconLook): boolean =>
+  a.appearance === b.appearance && a.tint === b.tint && a.dark === b.dark && a.wash === b.wash;
+
 /** The programs with their icons as the person wants them. */
 export function useApps(): {
   readonly all: readonly AppView[];
   readonly of: (id: string) => AppView;
 } {
   const { ports } = useShell();
-  const { wishes } = useShellState();
-  const { installed } = usePort(ports.apps);
-  const look = iconLook(wishes);
-  const all = installed.map((app) => ({ ...app, icon: ports.apps.icon(app.id, look) }));
-  return {
-    all,
-    of: (id) => all.find((app) => app.id === id) ?? { id, name: id },
-  };
+  const installed = usePortSelector(ports.apps, (state) => state.installed);
+  const look = useShellSelector((state) => iconLook(state.wishes), sameIconLook);
+  return React.useMemo(() => {
+    const all = installed.map((app) => ({ ...app, icon: ports.apps.icon(app.id, look) }));
+    const byId = new Map(all.map((app) => [app.id, app]));
+    return {
+      all,
+      of: (id) => byId.get(id) ?? { id, name: id },
+    };
+  }, [installed, look, ports.apps]);
 }

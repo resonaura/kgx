@@ -25,6 +25,8 @@ import type { IconPackId, IconPackOptions, IconProvider } from '../icons/types.j
 export interface KgxUiProviderProps {
   /** Off by default. True uses the accent. A host may pass an explicit wallpaper color. */
   readonly windowTint?: WindowTint;
+  /** UI color contrast from `0` (standard) to `1` (maximum, pitch-black dark / crisp-white light). */
+  readonly contrast?: number;
   readonly mode?: ThemeMode | 'auto';
   readonly theme?: Theme;
   /**

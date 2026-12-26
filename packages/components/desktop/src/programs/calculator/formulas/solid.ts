@@ -11,11 +11,13 @@ export interface Camera {
   readonly turn: number;
   readonly tilt: number;
   readonly reach: number;
+  /** Separate vertical axis reach for height-field surfaces; defaults to `reach` (isotropic 1:1:1). */
+  readonly zReach?: number;
 }
 export const FIRST_CAMERA: Camera = { turn: -0.62, tilt: 0.5, reach: 5 };
 
 /** Squares along a side. */
-const FINE = 40;
+const FINE = 64;
 const COARSE = 28;
 /** Six bodies of four corners fill a cube; the corners are bits of x, y and z. */
 const BODIES = [
@@ -33,6 +35,103 @@ const between = (one: Spot, other: Spot, share: number): Spot => [
   one[2] + (other[2] - one[2]) * share,
 ];
 
+/** Rounds a positive extent up to a clean axis tick (1, 1.5, 2, 3, 5, 8, 10 × 10^n). */
+function niceReach(raw: number): number {
+  if (!Number.isFinite(raw) || raw <= 1e-6) return 1;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const norm = raw / pow;
+  const step =
+    norm <= 1
+      ? 1
+      : norm <= 1.5
+        ? 1.5
+        : norm <= 2
+          ? 2
+          : norm <= 3
+            ? 3
+            : norm <= 5
+              ? 5
+              : norm <= 8
+                ? 8
+                : 10;
+  return Number((step * pow).toPrecision(4));
+}
+
+/**
+ * Picks an initial XY `reach` that frames localized bumped surfaces (such as off-center Gaussians
+ * whose domes extend beyond `[-5, 5]`) without zooming out unbounded or periodic functions.
+ */
+export function suggestReach(curves: readonly Curve[]): number {
+  const surfaces = curves.filter((curve) => curve.kind === 'surface');
+  if (surfaces.length === 0 || surfaces.length !== curves.length) return FIRST_CAMERA.reach;
+
+  const probe = (reach: number): { readonly interiorMax: number; readonly edgeMax: number } => {
+    const n = 16;
+    let interiorMax = 0;
+    let edgeMax = 0;
+    for (const { work } of surfaces) {
+      for (let row = 0; row <= n; row += 1) {
+        const y = ((row / n) * 2 - 1) * reach;
+        for (let col = 0; col <= n; col += 1) {
+          const x = ((col / n) * 2 - 1) * reach;
+          const v = Math.abs(work({ x, y }));
+          if (!Number.isFinite(v)) continue;
+          const onEdge = row === 0 || row === n || col === 0 || col === n;
+          if (onEdge) {
+            if (v > edgeMax) edgeMax = v;
+          } else if (v > interiorMax) {
+            interiorMax = v;
+          }
+        }
+      }
+    }
+    return { interiorMax, edgeMax };
+  };
+
+  const base = probe(FIRST_CAMERA.reach);
+  const basePeak = Math.max(base.interiorMax, base.edgeMax);
+  if (basePeak <= 1e-6 || base.edgeMax <= basePeak * 0.35) return FIRST_CAMERA.reach;
+
+  for (const candidate of [8, 10, 12, 15, 20]) {
+    const sample = probe(candidate);
+    const peak = Math.max(sample.interiorMax, sample.edgeMax);
+    if (peak > 1e-6 && sample.edgeMax < peak * 0.14) return candidate;
+  }
+  return FIRST_CAMERA.reach;
+}
+
+/**
+ * Chooses a vertical axis reach for height-field surfaces so shallow functions (`z ∈ [0, 1.1]`
+ * across `x, y ∈ [-12, 12]`) retain full 3D relief instead of flattening into a pancake.
+ * Implicit 3D shapes (`kind === 'space'`) always stay isotropic (`zReach === reach`).
+ */
+export function zReachOf(curves: readonly Curve[], reach: number): number {
+  if (curves.length === 0 || curves.some((curve) => curve.kind !== 'surface')) return reach;
+  const n = 24;
+  const values: number[] = [];
+  for (const curve of curves) {
+    if (curve.kind !== 'surface') continue;
+    for (let row = 0; row <= n; row += 1) {
+      const y = ((row / n) * 2 - 1) * reach;
+      for (let col = 0; col <= n; col += 1) {
+        const x = ((col / n) * 2 - 1) * reach;
+        const v = Math.abs(curve.work({ x, y }));
+        if (Number.isFinite(v)) values.push(v);
+      }
+    }
+  }
+  if (values.length === 0) return reach;
+  values.sort((a, b) => a - b);
+  // 96th percentile resists isolated asymptotic spikes (like `1/x`) while fitting smooth peaks cleanly.
+  const p96 = values[Math.min(values.length - 1, Math.floor(values.length * 0.96))] ?? 0;
+  const peak = values[values.length - 1] ?? 0;
+  const extent = peak <= p96 * 2.5 ? peak : p96 * 1.4;
+  if (extent <= 1e-6) return reach;
+  // Keep near-isotropic ranges unchanged (`reach * 0.6 .. reach * 1.35`) so standard surfaces feel natural.
+  if (extent >= reach * 0.55 && extent <= reach * 1.2) return reach;
+  return niceReach(extent / 0.74);
+}
+
 /** What of a face is not above a height, or not below it. */
 function cut(face: Face, height: number, side: 1 | -1): Face {
   return face.flatMap((spot, index) => {
@@ -45,7 +144,11 @@ function cut(face: Face, height: number, side: 1 | -1): Face {
   });
 }
 
-function heights(work: (x: number, y: number) => number, reach: number): readonly Face[] {
+function heights(
+  work: (x: number, y: number) => number,
+  reach: number,
+  zReach = reach,
+): readonly Face[] {
   const step = (2 * reach) / FINE;
   const spots = Array.from({ length: FINE + 1 }, (_, row) =>
     Array.from({ length: FINE + 1 }, (__, column): Spot => {
@@ -66,8 +169,8 @@ function heights(work: (x: number, y: number) => number, reach: number): readonl
       const low = Math.min(...face.map(([, , z]) => z));
       const high = Math.max(...face.map(([, , z]) => z));
       // From one end to the other within a square is a jump, as of `1/x`.
-      if (high < -reach || low > reach || (low < -reach && high > reach)) continue;
-      const inside = cut(cut(face, reach, 1), -reach, -1);
+      if (high < -zReach || low > zReach || (low < -zReach && high > zReach)) continue;
+      const inside = cut(cut(face, zReach, 1), -zReach, -1);
       if (inside.length > 2) faces.push(inside);
     }
   }
@@ -121,9 +224,9 @@ function around(work: (x: number, y: number, z: number) => number, reach: number
   return faces;
 }
 
-/** The faces of a curve in space, within a cube around the middle. */
-export function facesOf({ kind, work }: Curve, reach: number): readonly Face[] {
-  if (kind === 'surface') return heights((x, y) => work({ x, y }), reach);
+/** The faces of a curve in space, within a box around the middle. */
+export function facesOf({ kind, work }: Curve, reach: number, zReach = reach): readonly Face[] {
+  if (kind === 'surface') return heights((x, y) => work({ x, y }), reach, zReach);
   if (kind === 'space') return around((x, y, z) => work({ x, y, z }), reach);
   return [];
 }
@@ -135,8 +238,11 @@ export interface Seen {
   readonly near: number;
 }
 
-/** Puts a place of the cube on the screen. What is far is a little smaller. */
-export function look({ turn, tilt, reach }: Camera, { width, height }: Size): (at: Spot) => Seen {
+/** Puts a place of the box on the screen. What is far is a little smaller. */
+export function look(
+  { turn, tilt, reach, zReach = reach }: Camera,
+  { width, height }: Size,
+): (at: Spot) => Seen {
   const [sinTurn, cosTurn, sinTilt, cosTilt] = [
     Math.sin(turn),
     Math.cos(turn),
@@ -147,7 +253,7 @@ export function look({ turn, tilt, reach }: Camera, { width, height }: Size): (a
   return ([x, y, z]) => {
     const across = (x * cosTurn - y * sinTurn) / reach;
     const away = (x * sinTurn + y * cosTurn) / reach;
-    const up = z / reach;
+    const up = z / zReach;
     const near = up * sinTilt - away * cosTilt;
     const size = (scale * 6) / (6 - near);
     return {
@@ -160,14 +266,14 @@ export function look({ turn, tilt, reach }: Camera, { width, height }: Size): (a
 
 const LIGHT: Spot = [0.36, -0.48, 0.8];
 
-/** From 0 to 1: how much of the light a face gets. Both of its sides are lit. */
-export function lightOf(face: Face): number {
+/** From 0 to 1: how much of the light a face gets in visual coordinates. Both sides are lit. */
+export function lightOf(face: Face, zScale = 1): number {
   const [one, two, three] = face;
   const last = face[3] ?? three;
   if (!one || !two || !three || !last) return 0;
   const [a, b] = [
-    [three[0] - one[0], three[1] - one[1], three[2] - one[2]],
-    [last[0] - two[0], last[1] - two[1], last[2] - two[2]],
+    [three[0] - one[0], three[1] - one[1], (three[2] - one[2]) * zScale],
+    [last[0] - two[0], last[1] - two[1], (last[2] - two[2]) * zScale],
   ] as const;
   const [x, y, z] = [
     a[1] * b[2] - a[2] * b[1],

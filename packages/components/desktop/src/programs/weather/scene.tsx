@@ -115,7 +115,7 @@ function presentSurface(node: SurfaceCanvas): void {
  * Runs continuously without tearing down on scene changes so weather/city switches cross-fade
  * smoothly, while clouds loop seamlessly across tileable FBM fields.
  */
-export function WeatherSkyBackdrop({
+export const WeatherSkyBackdrop = React.memo(function WeatherSkyBackdrop({
   scene,
   windSpeed,
   locationId,
@@ -208,13 +208,13 @@ export function WeatherSkyBackdrop({
       />
     </Box>
   );
-}
+});
 
 /**
  * Crisp native-resolution celestial & storm overlay (pinpoint twinkling stars, meteors,
  * and sharp fork lightning) rendered above the soft volumetric cloud layer and below the UI.
  */
-export function WeatherSkyDetailOverlay({
+export const WeatherSkyDetailOverlay = React.memo(function WeatherSkyDetailOverlay({
   scene,
   skyRef,
 }: {
@@ -322,10 +322,10 @@ export function WeatherSkyDetailOverlay({
       />
     </Box>
   );
-}
+});
 
 /** Foreground precipitation overlay rendering softened rain/snow bouncing off glass card top rims. */
-export function WeatherPrecipitationOverlay({
+export const WeatherPrecipitationOverlay = React.memo(function WeatherPrecipitationOverlay({
   scene,
   windSpeed,
   registry,
@@ -456,4 +456,4 @@ export function WeatherPrecipitationOverlay({
       />
     </Box>
   );
-}
+});

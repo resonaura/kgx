@@ -285,8 +285,8 @@ export function NotesApp({
                 border: {
                   width: 0,
                   style: 'solid',
-                  color: colorToken('separator'),
-                  sides: { right: { width: 1, color: colorToken('separator') } },
+                  color: colorToken('borderSubtle'),
+                  sides: { right: { width: 1, color: colorToken('borderSubtle') } },
                 },
               }}
             >

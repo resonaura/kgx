@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type * as React from 'react';
+import * as React from 'react';
 import { Launchpad } from '@kgx/shell';
 import type { MenuEntry } from '@kgx/ui';
 import { folderName } from '../core/categories.js';
-import { useApps, useShell, useShellState } from './context.js';
+import { useApps, useShell, useShellSelector } from './context.js';
 
 /** All programs of the computer, in the order that the person gave them. */
-export function ScreenLaunchpad(size: {
+export const ScreenLaunchpad = React.memo(function ScreenLaunchpad(size: {
   readonly open: boolean;
   readonly width: number;
   readonly height: number;
@@ -15,9 +15,9 @@ export function ScreenLaunchpad(size: {
 }): React.ReactElement {
   const shell = useShell();
   const { apps: port } = shell.ports;
-  const { wishes } = useShellState();
+  const dock = useShellSelector((state) => state.wishes.dock);
+  const pages = useShellSelector((state) => state.wishes.launchpad);
   const apps = useApps();
-  const { dock } = wishes;
 
   const menuOf = (id: string): readonly MenuEntry[] => {
     const app = apps.of(id);
@@ -43,7 +43,7 @@ export function ScreenLaunchpad(size: {
     <Launchpad
       {...size}
       apps={apps.all}
-      pages={wishes.launchpad}
+      pages={pages}
       folderName={(ids) => folderName(ids.map((id) => apps.of(id).categories ?? []))}
       menuOf={menuOf}
       {...(port.remove ? { onRemove: port.remove } : {})}
@@ -52,4 +52,4 @@ export function ScreenLaunchpad(size: {
       onClose={() => shell.set({ view: 'desk' })}
     />
   );
-}
+});

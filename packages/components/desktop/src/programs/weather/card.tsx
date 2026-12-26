@@ -15,12 +15,13 @@ import {
   type UiStyleSpec,
 } from '@kgx/ir';
 import type { HostBounds } from '@kgx/host';
-import { Box, CanvasSurface, GlassRim, Row, Text, useKgxUi } from '@kgx/ui';
+import { Box, CanvasSurface, GlassRim, KgxIcon, Pressable, Row, Text, useKgxUi } from '@kgx/ui';
 import { isRainyScene, isSnowyScene } from './codes.js';
 import { startFrames, useLively } from './live/frames.js';
 import { removeCardBounds, setCardBounds, type WeatherBoundsRegistry } from './scene.js';
 import { SkyRenderer } from './sky.js';
 import { MetricGlyph } from './symbols.js';
+import { radarBarFillPercent, type RadarTimelineChannel } from './tiles.js';
 import type { WeatherSceneKind } from './types.js';
 
 export const INK_PRIMARY = rgba(255, 255, 255, 0.96);
@@ -46,7 +47,7 @@ export const CARD_RADIUS = 18;
  * Keeps full specular continuous-corner rim lighting while avoiding heavy per-card refraction
  * passes, and registers bounds only when precipitation physics is active.
  */
-export function WeatherCard({
+export const WeatherCard = React.memo(function WeatherCard({
   id,
   title,
   glyph,
@@ -176,7 +177,7 @@ export function WeatherCard({
       )}
     </Box>
   );
-}
+});
 
 /** Multi-stop horizontal spectrum bar (UV Index / AQI) with glowing position dot. */
 export function SpectrumBar({
@@ -227,18 +228,18 @@ export function SpectrumBar({
   );
 }
 
+const HAIRLINE_MAT = new SolidMaterial(HAIRLINE);
+
 /** Hairline horizontal rule inside atmospheric glass cards. */
-export function CardRule(): React.ReactElement {
-  return (
-    <Box
-      ariaHidden
-      style={{
-        layout: { width: pct(100), height: px(1), margin: insets(2, 0) },
-        material: new SolidMaterial(HAIRLINE),
-      }}
-    />
-  );
-}
+export const CardRule = (): React.ReactElement => (
+  <Box
+    ariaHidden
+    style={{
+      layout: { width: pct(100), height: px(1), margin: insets(2, 0) },
+      material: HAIRLINE_MAT,
+    }}
+  />
+);
 
 interface MiniSurfaceCanvas extends HTMLCanvasElement {
   present?: () => void;
@@ -249,7 +250,7 @@ interface MiniSurfaceCanvas extends HTMLCanvasElement {
  * Compact GPU-upscaled live sky backdrop for visible virtualized sidebar city cards.
  * Renders a 96×40 volumetric FBM sky + miniature stars/rain/snow at ~10 FPS (<0.4ms/card).
  */
-export function WeatherMiniSky({
+export const WeatherMiniSky = React.memo(function WeatherMiniSky({
   scene,
   windSpeed,
   seed,
@@ -272,9 +273,7 @@ export function WeatherMiniSky({
     let lastMs = 0;
     const startMs = Date.now() - seed * 1700;
     const sky = skyRef.current!;
-    const w = 96;
-    const h = 40;
-    const interval = 95 + (seed % 4) * 12;
+    const [w, h, interval] = [96, 40, 95 + (seed % 4) * 12];
 
     const paint = (nowMs: number): void => {
       const node = canvasRef.current;
@@ -295,11 +294,8 @@ export function WeatherMiniSky({
       // Subtle miniature stars, rain streaks, or snow specks matching the city's live weather.
       if (sky.currentStarOpacity > 0.1) {
         ctx.fillStyle = `rgba(232, 242, 255, ${(sky.currentStarOpacity * 0.72).toFixed(3)})`;
-        for (let i = 0; i < 18; i++) {
-          const sx = ((i * 29 + seed * 13) % 92) + 2;
-          const sy = ((i * 17 + seed * 7) % 28) + 2;
-          ctx.fillRect(sx, sy, 0.85, 0.85);
-        }
+        for (let i = 0; i < 18; i++)
+          ctx.fillRect(((i * 29 + seed * 13) % 92) + 2, ((i * 17 + seed * 7) % 28) + 2, 0.85, 0.85);
       }
       if (isRainyScene(s)) {
         ctx.strokeStyle = 'rgba(210, 234, 255, 0.24)';
@@ -355,4 +351,149 @@ export function WeatherMiniSky({
       />
     </Box>
   );
-}
+});
+
+const isDomEl = (value: unknown): value is HTMLElement =>
+  typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
+
+const RADAR_STEPS = [0, 1, 2, 3, 4, 5, 6] as const;
+const SCRUBBER_PILL = new SolidMaterial(rgba(10, 18, 30, 0.74));
+const SCRUBBER_BTN = new SolidMaterial(rgba(255, 255, 255, 0.14));
+const SCRUBBER_TRACK = new SolidMaterial(rgba(255, 255, 255, 0.18));
+const SCRUBBER_FILL = new SolidMaterial(rgba(114, 214, 255, 0.96));
+const ROUND_FULL = corners(999, 'round');
+
+/** Isolated forecast scrubber bar; updates DOM bar widths imperatively so WeatherRadarCard stays at 0 Hz. */
+export const RadarTimeline = React.memo(function RadarTimeline({
+  playing,
+  channel,
+  onTogglePlay,
+  onSeek,
+}: {
+  readonly playing: boolean;
+  readonly channel: RadarTimelineChannel;
+  readonly onTogglePlay: () => void;
+  readonly onSeek: (step: number) => void;
+}): React.ReactElement {
+  const [displayHour, setDisplayHour] = React.useState(() =>
+    Math.round(Math.min(6, channel.progress) * 2),
+  );
+  const [fallbackProgress, setFallbackProgress] = React.useState(channel.progress);
+  const fillNodes = React.useRef<(HTMLElement | null)[]>(RADAR_STEPS.map(() => null));
+  const lastPct = React.useRef<number[]>([]);
+  const barRefs = React.useMemo(
+    () =>
+      RADAR_STEPS.map((step) => (node: unknown) => {
+        fillNodes.current[step] = isDomEl(node) ? node : null;
+      }),
+    [],
+  );
+
+  React.useEffect(
+    () =>
+      channel.subscribe(() => {
+        const clamped = Math.min(6, Math.max(0, channel.progress));
+        const nextHour = Math.round(clamped * 2);
+        setDisplayHour((prev) => (prev === nextHour ? prev : nextHour));
+        const nodes = fillNodes.current;
+        if (nodes.every((el): el is HTMLElement => el !== null)) {
+          for (const step of RADAR_STEPS) {
+            const widthPct = radarBarFillPercent(clamped, step);
+            if (lastPct.current[step] !== widthPct) {
+              lastPct.current[step] = widthPct;
+              nodes[step]!.style.width = `${widthPct}%`;
+              nodes[step]!.style.opacity = widthPct > 0 ? '1' : '0';
+            }
+          }
+          return;
+        }
+        setFallbackProgress((prev) => (Math.abs(prev - clamped) < 0.04 ? prev : clamped));
+      }),
+    [channel],
+  );
+
+  const currentProgress = Math.min(6, Math.max(0, channel.progress ?? fallbackProgress));
+  return (
+    <Row
+      align="center"
+      justify="between"
+      gapPx={8}
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: { left: px(8), right: px(8), bottom: px(8) },
+          padding: insets(4, 9),
+          zIndex: 5,
+        },
+        corners: corners(10, 'round'),
+        material: SCRUBBER_PILL,
+        border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.12) },
+      }}
+    >
+      <Pressable
+        ariaLabel={playing ? 'Pause forecast map' : 'Play forecast map'}
+        onActivate={onTogglePlay}
+        style={{
+          layout: {
+            width: px(22),
+            height: px(22),
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+          corners: ROUND_FULL,
+          material: SCRUBBER_BTN,
+          cursor: 'pointer',
+        }}
+      >
+        <KgxIcon name={playing ? 'pause' : 'play'} size={11} color={INK_PRIMARY} />
+      </Pressable>
+      <Row align="center" gapPx={4} style={{ layout: { flexGrow: 1 } }}>
+        {RADAR_STEPS.map((step) => {
+          const widthPct = radarBarFillPercent(currentProgress, step);
+          lastPct.current[step] = widthPct;
+          return (
+            <Pressable
+              key={step}
+              ariaLabel={`Forecast +${step * 2} hours`}
+              onActivate={() => onSeek(step)}
+              style={{
+                layout: {
+                  flexGrow: 1,
+                  height: px(6),
+                  padding: insets(0),
+                  overflow: 'hidden',
+                  display: 'flex',
+                  direction: 'row',
+                },
+                corners: ROUND_FULL,
+                material: SCRUBBER_TRACK,
+                cursor: 'pointer',
+              }}
+            >
+              <Box
+                boxRef={barRefs[step]}
+                style={{
+                  layout: { width: pct(widthPct), height: pct(100) },
+                  corners: ROUND_FULL,
+                  material: SCRUBBER_FILL,
+                  opacity: widthPct > 0 ? 1 : 0,
+                }}
+              />
+            </Pressable>
+          );
+        })}
+      </Row>
+      <Text
+        size={10.5}
+        weight={600}
+        style={{
+          layout: { width: px(32) },
+          typography: { color: INK_MUTED, align: 'right', tabularNums: true },
+        }}
+      >
+        {displayHour === 0 ? 'Now' : `+${displayHour}h`}
+      </Text>
+    </Row>
+  );
+});

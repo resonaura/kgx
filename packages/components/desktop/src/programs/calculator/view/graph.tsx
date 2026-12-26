@@ -179,163 +179,165 @@ export function Graph({
     setView((now) => zoom(now, size, by, size.width / 2, size.height / 2));
 
   return (
-    <Box
-      role="img"
-      ariaLabel={curves.length === 0 ? 'An empty graph' : `A graph of ${curves.length}`}
-      dataKind="calculator-graph"
-      onPointerDownEvent={(event) => {
-        // The window is moved by its top.
-        if (event.button !== 0 || event.clientY - event.rect.top < WINDOW_HEADER_HEIGHT) return;
-        event.setPointerCapture();
-        held.current = { x: event.clientX, y: event.clientY, view };
-        setOver(null);
-      }}
-      onPointerMoveEvent={(event) => {
-        const { current } = held;
-        if (!current) {
+    <Box style={{ layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' } }}>
+      <Box
+        role="img"
+        ariaLabel={curves.length === 0 ? 'An empty graph' : `A graph of ${curves.length}`}
+        dataKind="calculator-graph"
+        onPointerDownEvent={(event) => {
+          // The window is moved by its top.
+          if (event.button !== 0 || event.clientY - event.rect.top < WINDOW_HEADER_HEIGHT) return;
+          event.setPointerCapture();
+          held.current = { x: event.clientX, y: event.clientY, view };
+          setOver(null);
+        }}
+        onPointerMoveEvent={(event) => {
+          const { current } = held;
+          if (!current) {
+            setOver(place(event));
+            return;
+          }
+          const { unit, x, y } = current.view;
+          setView({
+            unit,
+            x: x - (event.clientX - current.x) * unit,
+            y: y + (event.clientY - current.y) * unit,
+          });
+        }}
+        onPointerUpEvent={(event) => {
+          held.current = undefined;
+          event.releasePointerCapture();
           setOver(place(event));
-          return;
-        }
-        const { unit, x, y } = current.view;
-        setView({
-          unit,
-          x: x - (event.clientX - current.x) * unit,
-          y: y + (event.clientY - current.y) * unit,
-        });
-      }}
-      onPointerUpEvent={(event) => {
-        held.current = undefined;
-        event.releasePointerCapture();
-        setOver(place(event));
-      }}
-      onPointerCancel={() => {
-        held.current = undefined;
-      }}
-      onPointerLeave={() => setOver(null)}
-      onWheelEvent={(event) => {
-        event.preventDefault();
-        event.stopPropagation?.();
-        const left = event.clientX - box.current.left;
-        const top = event.clientY - box.current.top;
-        const by = wheelBy(event);
-        setView((now) => zoom(now, size, by, left, top));
-      }}
-      style={{
-        layout: {
-          position: 'absolute',
-          inset: insets(0),
-          overflow: 'hidden',
-        },
-        cursor: 'default',
-      }}
-    >
-      <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
-        <VectorGraphic
-          ariaHidden
-          preserveColors
-          viewWidth={size.width}
-          viewHeight={size.height}
-          width={size.width}
-          height={size.height}
-          paths={[
-            { d: grid, fill: 'none', stroke: css(colorToken('borderSubtle')), strokeWidth: 1 },
-            { d: axes, fill: 'none', stroke: css(colorToken('textSecondary')), strokeWidth: 1.2 },
-          ]}
-        />
-      </Box>
-      {columns.map((x) => {
-        const { left } = toScreen(view, size, x, 0);
-        return x === 0 || left < 20 || left > size.width - 20 ? null : (
-          <Box
-            key={`x${x}`}
-            style={{
-              layout: {
-                position: 'absolute',
-                // The numbers stay in sight when their axis is not.
-                inset: {
-                  left: px(left - 30),
-                  top: px(Math.max(56, Math.min(size.height - 18, zero.top + 3))),
-                },
-                width: px(60),
-                display: 'flex',
-                alignItems: 'center',
-                direction: 'column',
-              },
-              pointerEvents: 'none',
-            }}
-          >
-            <Text size={10.5} tone="secondary">
-              {short(x)}
-            </Text>
-          </Box>
-        );
-      })}
-      {rows.map((y) => {
-        const { top } = toScreen(view, size, 0, y);
-        return y === 0 || top < 56 || top > size.height - 12 ? null : (
-          <Box
-            key={`y${y}`}
-            style={{
-              layout: {
-                position: 'absolute',
-                inset: {
-                  left: px(Math.max(6, Math.min(size.width - 40, zero.left + 5))),
-                  top: px(top - 7),
-                },
-              },
-              pointerEvents: 'none',
-            }}
-          >
-            <Text size={10.5} tone="secondary">
-              {short(y)}
-            </Text>
-          </Box>
-        );
-      })}
-      {curves.map(({ id, curve, color }) => (
-        <CurvePath key={id} curve={curve} color={css(color)} view={view} size={size} />
-      ))}
-      {marks.map(({ x, y }) => {
-        const { left, top } = toScreen(view, size, x, y);
-        return top < 0 || top > size.height ? null : (
-          <Dot
-            key={`${x} ${y}`}
-            left={left}
-            top={top}
-            size={8}
-            color={colorToken('textSecondary')}
+        }}
+        onPointerCancel={() => {
+          held.current = undefined;
+        }}
+        onPointerLeave={() => setOver(null)}
+        onWheelEvent={(event) => {
+          event.preventDefault();
+          event.stopPropagation?.();
+          const left = event.clientX - box.current.left;
+          const top = event.clientY - box.current.top;
+          const by = wheelBy(event);
+          setView((now) => zoom(now, size, by, left, top));
+        }}
+        style={{
+          layout: {
+            position: 'absolute',
+            inset: insets(0),
+            overflow: 'hidden',
+          },
+          cursor: 'default',
+        }}
+      >
+        <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
+          <VectorGraphic
+            ariaHidden
+            preserveColors
+            viewWidth={size.width}
+            viewHeight={size.height}
+            width={size.width}
+            height={size.height}
+            paths={[
+              { d: grid, fill: 'none', stroke: css(colorToken('borderSubtle')), strokeWidth: 1 },
+              { d: axes, fill: 'none', stroke: css(colorToken('textSecondary')), strokeWidth: 1.2 },
+            ]}
           />
-        );
-      })}
-      {found && at && (
-        <>
-          <Dot left={at.left} top={at.top} size={11} color={found.color} />
-          <Box
-            style={{
-              layout: {
-                position: 'absolute',
-                inset: {
-                  left: px(Math.max(6, Math.min(size.width - 130, at.left + 10))),
-                  top: px(Math.max(56, Math.min(size.height - 30, at.top - 30))),
+        </Box>
+        {columns.map((x) => {
+          const { left } = toScreen(view, size, x, 0);
+          return x === 0 || left < 20 || left > size.width - 20 ? null : (
+            <Box
+              key={`x${x}`}
+              style={{
+                layout: {
+                  position: 'absolute',
+                  // The numbers stay in sight when their axis is not.
+                  inset: {
+                    left: px(left - 30),
+                    top: px(Math.max(56, Math.min(size.height - 18, zero.top + 3))),
+                  },
+                  width: px(60),
+                  display: 'flex',
+                  alignItems: 'center',
+                  direction: 'column',
                 },
-                padding: insets(3, 8),
-              },
-              corners: corners(11, 'round'),
-              material: new SolidMaterial(colorToken('surfaceElevated')),
-              shadows: [{ offsetX: 0, offsetY: 1, blurRadius: 5, color: rgba(0, 0, 0, 0.25) }],
-              pointerEvents: 'none',
-            }}
-          >
-            <Text
-              size={12}
-              weight={500}
-              style={{ typography: { tabularNums: true, whiteSpace: 'nowrap' } }}
+                pointerEvents: 'none',
+              }}
             >
-              {`${short(found.x)}, ${short(found.y)}`}
-            </Text>
-          </Box>
-        </>
-      )}
+              <Text size={10.5} tone="secondary">
+                {short(x)}
+              </Text>
+            </Box>
+          );
+        })}
+        {rows.map((y) => {
+          const { top } = toScreen(view, size, 0, y);
+          return y === 0 || top < 56 || top > size.height - 12 ? null : (
+            <Box
+              key={`y${y}`}
+              style={{
+                layout: {
+                  position: 'absolute',
+                  inset: {
+                    left: px(Math.max(6, Math.min(size.width - 40, zero.left + 5))),
+                    top: px(top - 7),
+                  },
+                },
+                pointerEvents: 'none',
+              }}
+            >
+              <Text size={10.5} tone="secondary">
+                {short(y)}
+              </Text>
+            </Box>
+          );
+        })}
+        {curves.map(({ id, curve, color }) => (
+          <CurvePath key={id} curve={curve} color={css(color)} view={view} size={size} />
+        ))}
+        {marks.map(({ x, y }) => {
+          const { left, top } = toScreen(view, size, x, y);
+          return top < 0 || top > size.height ? null : (
+            <Dot
+              key={`${x} ${y}`}
+              left={left}
+              top={top}
+              size={8}
+              color={colorToken('textSecondary')}
+            />
+          );
+        })}
+        {found && at && (
+          <>
+            <Dot left={at.left} top={at.top} size={11} color={found.color} />
+            <Box
+              style={{
+                layout: {
+                  position: 'absolute',
+                  inset: {
+                    left: px(Math.max(6, Math.min(size.width - 130, at.left + 10))),
+                    top: px(Math.max(56, Math.min(size.height - 30, at.top - 30))),
+                  },
+                  padding: insets(3, 8),
+                },
+                corners: corners(11, 'round'),
+                material: new SolidMaterial(colorToken('surfaceElevated')),
+                shadows: [{ offsetX: 0, offsetY: 1, blurRadius: 5, color: rgba(0, 0, 0, 0.25) }],
+                pointerEvents: 'none',
+              }}
+            >
+              <Text
+                size={12}
+                weight={500}
+                style={{ typography: { tabularNums: true, whiteSpace: 'nowrap' } }}
+              >
+                {`${short(found.x)}, ${short(found.y)}`}
+              </Text>
+            </Box>
+          </>
+        )}
+      </Box>
       <ZoomButtons zoom={middle} home={() => setView(FIRST_VIEW)} />
     </Box>
   );

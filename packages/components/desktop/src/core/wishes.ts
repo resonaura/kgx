@@ -87,6 +87,8 @@ export interface Wishes {
   readonly bar: BarMaterial;
   /** How frosted all glass of the shell is, from 0 to 1. */
   readonly strength: number;
+  /** Interface colour contrast, from 0 (standard) to 1 (maximum, pitch-black dark surfaces). */
+  readonly contrast: number;
   /** Windows take a little of the colour of the wallpaper. */
   readonly tintWindows: boolean;
   readonly dock: {
@@ -117,6 +119,7 @@ export const WISHES: Wishes = {
   material: 'vibrancy',
   bar: 'none',
   strength: DOCK_STRENGTH,
+  contrast: 0.5,
   tintWindows: true,
   dock: { apps: [], tile: 56, magnification: 1.5, autoHide: false },
   launchpad: [],
@@ -188,6 +191,7 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
     material: WINDOW_MATERIALS.find((name) => name === value.material) ?? or.material,
     bar: BAR_MATERIALS.find((name) => name === value.bar) ?? or.bar,
     strength: number(value.strength, or.strength, 0, 1),
+    contrast: number(value.contrast, or.contrast, 0, 1),
     tintWindows: flag(value.tintWindows, or.tintWindows),
     dock: {
       apps: texts(dock.apps) ?? or.dock.apps,

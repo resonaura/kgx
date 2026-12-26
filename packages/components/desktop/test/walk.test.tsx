@@ -109,6 +109,10 @@ describe('a walk through the desktop', () => {
     expect(icons).not.toHaveBeenCalled();
     expect(content).not.toHaveBeenCalled();
     page.pointer(title, 'pointerup', 522, 262);
+    expect(icons).not.toHaveBeenCalled();
+    expect(content).not.toHaveBeenCalled();
+    expect(shell.calm().desktop.windows[1]?.rect).toEqual(shell.state().desktop.windows[1]?.rect);
+    act(() => shell.wish({ icons: 'dark' }));
     expect(icons).toHaveBeenCalled();
   });
 

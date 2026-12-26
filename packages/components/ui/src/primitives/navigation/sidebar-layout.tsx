@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import {
-  colorToken,
   corners,
   insets,
   pct,
@@ -65,7 +64,7 @@ export function SidebarLayout({ sidebar, toolbar, children, height, style }: Sid
             visible && sidebar.backdrop ? transparentColor : colors.content,
           ),
           corners: framed ? corners(theme.palette.radii.panel) : corners(17, 'superellipse', 1.4),
-          border: { width: 1, style: 'solid', color: colorToken('materialEdge') },
+          border: { width: 1, style: 'solid', color: colors.windowBorder },
         },
         style,
       )}
@@ -103,6 +102,16 @@ export function SidebarLayout({ sidebar, toolbar, children, height, style }: Sid
             minHeight: px(0),
           },
           material: sidebar?.backdrop ? new SolidMaterial(colors.content) : undefined,
+          ...(sidebar && visible && !compact
+            ? {
+                border: {
+                  width: 0,
+                  style: 'solid',
+                  color: colors.sidebarBorder,
+                  sides: { left: { width: 1, color: colors.sidebarBorder } },
+                },
+              }
+            : {}),
         }}
       >
         {toolbar ? toolbar(trigger) : trigger}

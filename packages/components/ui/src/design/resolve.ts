@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import { tintWindowTheme, type WindowTint } from '../tokens/window.js';
+import { contrastWindowTheme, tintWindowTheme, type WindowTint } from '../tokens/window.js';
 import type { PersistentBarGlassConfig, ThemeMode, ViewportMetrics } from '@kgx/ir';
 import {
   resolvePreset,
@@ -34,6 +34,7 @@ export interface DesignState {
   readonly selection: DesignSelection;
   readonly resolved: ResolvedTheme;
   readonly liquidGlass?: PersistentBarGlassConfig;
+  readonly contrast?: number;
 }
 
 function isPreset(source: DesignSource): source is ThemePreset {
@@ -51,6 +52,7 @@ export function resolveDesign(
   viewport: ViewportMetrics,
   liquidGlass?: PersistentBarGlassConfig,
   windowTint?: WindowTint,
+  contrast?: number,
 ): DesignState {
   const full: ThemeSelection = {
     ...selection,
@@ -63,15 +65,23 @@ export function resolveDesign(
   const resolve = (options: ThemeSelection) =>
     isPreset(source) ? resolvePreset(source, options) : resolveTheme(source, options);
   let resolved = resolve(full);
-  if (windowTint && !viewport.highContrast) {
-    const tinted = tintWindowTheme(resolved.definition, windowTint);
+  const clampedContrast =
+    contrast !== undefined && Number.isFinite(contrast)
+      ? Math.max(0, Math.min(1, contrast))
+      : undefined;
+  const applyTint = Boolean(windowTint && !viewport.highContrast);
+  const applyContrast = clampedContrast !== undefined && clampedContrast > 0.001;
+  if (applyTint || applyContrast) {
+    let shaped = resolved.definition;
+    if (applyTint) shaped = tintWindowTheme(shaped, windowTint);
+    if (applyContrast) shaped = contrastWindowTheme(shaped, clampedContrast);
     const {
       radii: _r,
       blur: _b,
       fontFamilies: _f,
       breakpoints: _bp,
       ...palette
-    } = tinted.definition;
+    } = shaped.definition;
     const overrides = {
       ...full.overrides,
       palettes: { ...full.overrides?.palettes, [resolved.paletteId]: palette },
@@ -79,7 +89,13 @@ export function resolveDesign(
     selection = { ...selection, overrides };
     resolved = resolve({ ...full, overrides });
   }
-  return { source, selection, resolved, ...(liquidGlass ? { liquidGlass } : {}) };
+  return {
+    source,
+    selection,
+    resolved,
+    ...(liquidGlass ? { liquidGlass } : {}),
+    ...(applyContrast ? { contrast: clampedContrast } : {}),
+  };
 }
 
 /** Component recipe/slots of the active design, or undefined when the kit draws its Haus skin. */

@@ -54,7 +54,7 @@ export function computeVirtualWindow(
  * Collapsible KGX vibrancy sidebar with zero-key Open-Meteo city search and a virtualized
  * saved-location list where every visible region renders its own live animated mini-sky.
  */
-export function WeatherSidebar({
+export const WeatherSidebar = React.memo(function WeatherSidebar({
   session,
   state,
   controls,
@@ -488,4 +488,4 @@ export function WeatherSidebar({
       </Box>
     </Box>
   );
-}
+});

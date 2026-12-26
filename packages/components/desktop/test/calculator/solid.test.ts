@@ -7,6 +7,8 @@ import {
   FIRST_CAMERA,
   lightOf,
   look,
+  suggestReach,
+  zReachOf,
 } from '../../src/programs/calculator/formulas/solid.js';
 
 function curve(line: string): Curve {
@@ -70,5 +72,24 @@ describe('a graph in space', () => {
     ]);
     expect(flat).toBeGreaterThan(0.7);
     expect(flat).toBeLessThanOrEqual(1);
+  });
+
+  it('auto-frames off-center shallow domes and scales Z independently while keeping spheres round', () => {
+    const domes = curve(
+      'exp(-((x-4)^2+(y-4)^2)^2/1000) + exp(-((x+4)^2+(y+4)^2)^2/1000) + 0.1exp(-((x+4)^2+(y+4)^2)^2)+0.1exp(-((x-4)^2+(y- 4)^2)^2)',
+    );
+    const reach = suggestReach([domes]);
+    expect(reach).toBeGreaterThanOrEqual(10);
+    expect(reach).toBeLessThanOrEqual(15);
+
+    const zReach = zReachOf([domes], reach);
+    expect(zReach).toBeGreaterThanOrEqual(1.1);
+    expect(zReach).toBeLessThanOrEqual(2);
+
+    // Unbounded and periodic surfaces keep the default reach; implicit 3D spheres stay isotropic.
+    expect(suggestReach([curve('z = x^2 + y^2')])).toBe(FIRST_CAMERA.reach);
+    expect(suggestReach([curve('sin(x) cos(y)')])).toBe(FIRST_CAMERA.reach);
+    const sphere = curve('x^2 + y^2 + z^2 = 9');
+    expect(zReachOf([sphere], 5)).toBe(5);
   });
 });

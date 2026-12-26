@@ -10,19 +10,52 @@ import {
   updateSpace,
   type Rect,
   type Screen,
+  type Space,
 } from '@kgx/spaces';
 import { Box, ContextMenu, Glass, useKgxUi } from '@kgx/ui';
-import { WALLPAPERS } from '../core/wallpapers.js';
-import { useShell, useShellState } from './context.js';
+import { WALLPAPERS, type WallpaperName } from '../core/wallpapers.js';
+import { useShell, useShellSelector } from './context.js';
 import type { Slides } from './slides.js';
 import { Wallpaper } from './wallpaper.js';
 
+interface GroundSlice {
+  readonly here: Space | undefined;
+  readonly shown: readonly { readonly id: string; readonly space: Space | undefined }[];
+  readonly wallpaper: WallpaperName;
+}
+
+const sameGround = (a: GroundSlice, b: GroundSlice): boolean =>
+  a.here === b.here &&
+  a.wallpaper === b.wallpaper &&
+  a.shown.length === b.shown.length &&
+  a.shown.every(
+    (entry, index) => entry.id === b.shown[index]?.id && entry.space === b.shown[index]?.space,
+  );
+
 /** What lies below the windows of a screen: its desktops, each with its wallpaper. */
-export function Ground({ screen, slides }: { readonly screen: Screen; readonly slides: Slides }) {
+export const Ground = React.memo(function Ground({
+  screen,
+  slides,
+}: {
+  readonly screen: Screen;
+  readonly slides: Slides;
+}) {
   const shell = useShell();
-  const { desktop, wishes } = useShellState();
+  const slideVersion = React.useSyncExternalStore(
+    slides.subscribe,
+    slides.snapshot,
+    slides.snapshot,
+  );
+  const { here, shown, wallpaper } = useShellSelector<GroundSlice & { readonly version: number }>(
+    ({ desktop, wishes }) => ({
+      version: slideVersion,
+      here: spaceOn(desktop, screen.id),
+      shown: slides.shown(desktop, screen.id).map((id) => ({ id, space: spaceById(desktop, id) })),
+      wallpaper: wishes.wallpaper,
+    }),
+    (a, b) => a.version === b.version && sameGround(a, b),
+  );
   const { frame } = screen;
-  const here = spaceOn(desktop, screen.id);
   return (
     <Box
       style={{
@@ -44,7 +77,7 @@ export function Ground({ screen, slides }: { readonly screen: Screen; readonly s
             label: 'Change Wallpaper',
             submenu: WALLPAPERS.map(({ id, name }) => ({
               label: name,
-              checked: (here?.wallpaper ?? wishes.wallpaper) === id,
+              checked: (here?.wallpaper ?? wallpaper) === id,
               onSelect: () => {
                 if (here) shell.act((state) => updateSpace(state, here.id, { wallpaper: id }));
               },
@@ -67,21 +100,21 @@ export function Ground({ screen, slides }: { readonly screen: Screen; readonly s
           onPress={() => shell.pressDesktop()}
           style={{ layout: { position: 'absolute', inset: insets(0) }, cursor: 'default' }}
         >
-          {slides.shown(desktop, screen.id).map((id) => (
+          {shown.map(({ id, space }) => (
             <Box
               key={id}
               motionLayer={{ x: 0 }}
               motionLayerRef={slides.layer('ground', screen.id, id)}
               style={{ layout: { position: 'absolute', inset: insets(0) } }}
             >
-              <Wallpaper space={spaceById(desktop, id)} />
+              <Wallpaper space={space} />
             </Box>
           ))}
         </Box>
       </ContextMenu>
     </Box>
   );
-}
+});
 
 /** Where a window in the hand would go. */
 export function Preview({ rect }: { readonly rect: Rect }) {

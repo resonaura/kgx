@@ -171,6 +171,11 @@ describe('accent, caret and tint', () => {
       caret: { ...WISHES.caret, color: 'text' },
     });
     expect(readWishes({ tintColors: false }).tintColors).toBe(false);
+    expect(WISHES.contrast).toBe(0.5);
+    expect(readWishes({ contrast: 0.75 }).contrast).toBe(0.75);
+    expect(readWishes({ contrast: 1 }).contrast).toBe(1);
+    expect(readWishes({ contrast: -0.5 }).contrast).toBe(WISHES.contrast);
+    expect(readWishes({ contrast: 2 }).contrast).toBe(WISHES.contrast);
     expect(readWishes({ accent: 'toString', onAccent: 'red', caret: 1 })).toEqual(WISHES);
   });
 

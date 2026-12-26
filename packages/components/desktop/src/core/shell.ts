@@ -72,6 +72,7 @@ export class DesktopShell {
   private leaveKeys: (() => void) | undefined;
   private gesture: { base: DesktopState; made: DesktopState; drag: Drag | null } | null = null;
   private seen: ReadonlySet<string>;
+  private restored = false;
 
   constructor(
     readonly ports: DesktopPorts,
@@ -111,9 +112,12 @@ export class DesktopShell {
     this.listen();
     this.follow();
     this.pull();
-    const { installed } = apps.state();
-    for (const app of savedApps(this.current.desktop)) {
-      if (installed.some(({ id }) => id === app)) this.launch(app);
+    if (!this.restored) {
+      this.restored = true;
+      const { installed } = apps.state();
+      for (const app of savedApps(this.current.desktop)) {
+        if (installed.some(({ id }) => id === app)) this.launch(app);
+      }
     }
     return () => {
       if (this.timers.has('save')) this.save();

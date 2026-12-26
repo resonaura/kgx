@@ -5,26 +5,31 @@ import { insets } from '@kgx/ir';
 import type { Space } from '@kgx/spaces';
 import { Box } from '@kgx/ui';
 import { isWallpaper, wallpaperMaterial, type WallpaperName } from '../core/wallpapers.js';
-import { useShellState } from './context.js';
+import { useShellSelector } from './context.js';
 
 /** The wallpaper of a desktop: its own, or that of all. */
 export function useWallpaper(space: Space | undefined): WallpaperName {
-  const { wishes } = useShellState();
-  return isWallpaper(space?.wallpaper) ? space.wallpaper : wishes.wallpaper;
+  const fallback = useShellSelector((state) => state.wishes.wallpaper);
+  return isWallpaper(space?.wallpaper) ? space.wallpaper : fallback;
 }
 
-export function Wallpaper({ space }: { readonly space: Space | undefined }): React.ReactElement {
-  const { dark } = useShellState().wishes;
+export const Wallpaper = React.memo(function Wallpaper({
+  space,
+}: {
+  readonly space: Space | undefined;
+}): React.ReactElement {
+  const dark = useShellSelector((state) => state.wishes.dark);
   const name = useWallpaper(space);
+  const material = React.useMemo(() => wallpaperMaterial(name, dark), [name, dark]);
   return (
     <Box
       ariaHidden
       dataKind="wallpaper"
       style={{
         layout: { position: 'absolute', inset: insets(0) },
-        material: wallpaperMaterial(name, dark),
+        material,
         pointerEvents: 'none',
       }}
     />
   );
-}
+});

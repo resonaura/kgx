@@ -23,6 +23,7 @@ export interface ThemedProps {
     | 'tintColors'
     | 'caret'
     | 'strength'
+    | 'contrast'
     | 'tintWindows'
     | 'wallpaper'
     | 'keyboard'
@@ -34,7 +35,7 @@ export interface ThemedProps {
 
 /** The colours, the glass and the caret that the person has chosen, for the shell and programs. */
 export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: ThemedProps) {
-  const { dark, accent, onAccent, caret, strength, tintWindows, tintColors } = wishes;
+  const { dark, accent, onAccent, caret, strength, contrast, tintWindows, tintColors } = wishes;
   const tint = tintColors ? wallpaperHue(wallpaper) : undefined;
   const source = useKgxUi().design?.source;
   const selection = React.useMemo(
@@ -65,6 +66,7 @@ export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: Theme
     <KgxUiThemeScope
       mode={dark ? 'dark' : 'light'}
       glassStrength={strength}
+      contrast={contrast}
       windowTint={tintWindows ? wallpaperTint(wallpaper, dark) : undefined}
       selection={selection}
       caret={shown}

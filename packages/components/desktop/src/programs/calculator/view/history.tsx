@@ -2,7 +2,15 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial, transparentColor } from '@kgx/ir';
-import { Box, ContextMenu, Pressable, ScrollView, Text } from '@kgx/ui';
+import {
+  Box,
+  ContextMenu,
+  Pressable,
+  resolveWindowColors,
+  ScrollView,
+  Text,
+  useKgxUi,
+} from '@kgx/ui';
 import { useWindowMaterial } from '../../../view/material.js';
 import type { ProgramWindow } from '../../host.js';
 import type { PastSum } from '../kept.js';
@@ -80,7 +88,9 @@ export function Past({
   readonly session: CalculatorSession;
 }) {
   const { past } = session.state;
+  const { theme } = useKgxUi();
   const vibrancy = useWindowMaterial('vibrancy');
+  const sidebarBorder = resolveWindowColors(theme).sidebarBorder;
   const now = Date.now();
   return (
     <Box
@@ -96,6 +106,12 @@ export function Past({
         },
         // The shell has the glass behind the window, where there is one.
         material: window.backdrop ? new SolidMaterial(transparentColor) : vibrancy,
+        border: {
+          width: 0,
+          style: 'solid',
+          color: sidebarBorder,
+          sides: { right: { width: 1, color: sidebarBorder } },
+        },
       }}
     >
       <Header window={window} session={session} history lights mode={false} />

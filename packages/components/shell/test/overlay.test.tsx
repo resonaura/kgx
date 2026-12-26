@@ -197,6 +197,16 @@ describe('the frame of a window', () => {
     expect(log.close).toHaveBeenCalledOnce();
   });
 
+  it('blocks pointer and wheel hits on its own frame unless inert', () => {
+    shown = screen(<WindowFrame title="Active" rect={RECT} active onFocus={vi.fn()} />);
+    expect(shown.all('[data-kgx-kind="window-frame"]')[0]?.style.pointerEvents).toBe('auto');
+    shown.close();
+    shown = screen(
+      <WindowFrame title="Hidden" rect={RECT} active={false} inert onFocus={vi.fn()} />,
+    );
+    expect(shown.all('[data-kgx-kind="window-frame"]')[0]?.style.pointerEvents).toBe('none');
+  });
+
   it('has no title, edges or buttons in full screen', () => {
     shown = screen(
       <WindowFrame title="Letter" rect={RECT} active full onFocus={vi.fn()} onResize={vi.fn()} />,

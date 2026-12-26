@@ -179,6 +179,18 @@ export function Appearance({ state: { wishes }, change }: PageProps) {
         options={ACCENT_INKS.map((value) => ({ value, label: INKS[value] }))}
         onSelectionChange={(onAccent) => wish({ onAccent })}
       />
+      {wishes.dark && (
+        <Slider
+          label="Contrast"
+          minLabel="Low"
+          maxLabel="Maximum"
+          min={0}
+          max={1}
+          step={0.01}
+          value={wishes.contrast}
+          onChange={(contrast) => wish({ contrast })}
+        />
+      )}
       <Picker
         label="Wallpaper"
         selection={wishes.wallpaper}

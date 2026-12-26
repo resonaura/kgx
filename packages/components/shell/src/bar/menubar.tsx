@@ -109,7 +109,7 @@ export function MenuBar({
       dataKind="menubar-item"
       dataAttrs={{ 'data-bar-id': id }}
       role="menuitem"
-      ariaLabel={label}
+      ariaLabel={label || undefined}
       {...(popup ? { ariaHasPopup: popup, ariaExpanded: open === id } : {})}
       tabIndex={id === stop ? 0 : -1}
       onActivate={activate}
@@ -187,6 +187,7 @@ export function MenuBar({
       gapPx={0}
       justify="between"
       style={{
+        pointerEvents: 'auto',
         ...style,
         layout: {
           width: pct(100),

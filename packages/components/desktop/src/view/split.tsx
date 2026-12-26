@@ -4,19 +4,39 @@ import * as React from 'react';
 import { px } from '@kgx/ir';
 import { divide, dividerOf, spaceOn, type Screen } from '@kgx/spaces';
 import { Box } from '@kgx/ui';
-import { useShell, useShellState } from './context.js';
+import { useShell, useShellSelector } from './context.js';
 import { usePress } from './press.js';
 
+interface DividerPlace {
+  readonly x: number;
+  readonly width: number;
+}
+
+interface DividerSlice {
+  readonly spaceId: string | null;
+  readonly place: DividerPlace | null;
+}
+
+const sameDivider = (a: DividerSlice, b: DividerSlice): boolean =>
+  a.spaceId === b.spaceId &&
+  (a.place === b.place ||
+    (a.place !== null &&
+      b.place !== null &&
+      a.place.x === b.place.x &&
+      a.place.width === b.place.width));
+
 /** Between the two windows of a split view. */
-export function Divider({ screen }: { readonly screen: Screen }) {
+export const Divider = React.memo(function Divider({ screen }: { readonly screen: Screen }) {
   const shell = useShell();
-  const { desktop } = useShellState();
-  const space = spaceOn(desktop, screen.id);
-  const place = space && dividerOf(desktop, space);
+  const { spaceId, place } = useShellSelector<DividerSlice>(({ desktop }) => {
+    const space = spaceOn(desktop, screen.id);
+    const next = space ? dividerOf(desktop, space) : null;
+    return { spaceId: space?.id ?? null, place: next ?? null };
+  }, sameDivider);
   const { frame } = screen;
   const at = place ? place.x - frame.x : 0;
   const to = (x: number): void => {
-    if (space) shell.act((state) => divide(state, space.id, x / frame.width));
+    if (spaceId) shell.act((state) => divide(state, spaceId, x / frame.width));
   };
   const start = React.useRef(0);
   const pressed = React.useRef(0);
@@ -65,4 +85,4 @@ export function Divider({ screen }: { readonly screen: Screen }) {
       }}
     />
   );
-}
+});

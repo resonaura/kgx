@@ -133,24 +133,82 @@ function onBeat(listener: () => void): () => void {
   };
 }
 
-/** The hands of a small dial. An animation would draw a whole screen in every frame for them. */
+const isDomElement = (value: unknown): value is HTMLElement =>
+  typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
+
+/**
+ * The hands of a small dial. An animation would draw a whole screen in every frame for them.
+ * On DOM, each beat mutates `transform` directly on the hand node with zero React re-renders;
+ * non-DOM hosts fall back to state updates at the same 16 Hz cadence.
+ */
 function Creep({ hands }: { readonly hands: readonly (readonly [number, ClockHand])[] }) {
   const [wall, setWall] = React.useState(() => wallTime(new Date()));
-  React.useEffect(() => onBeat(() => setWall(wallTime(new Date()))), []);
-  return hands.map(([period, hand]) => (
-    <Placed key={period} turn={Math.round(turnOf(wall, period) * FINE) / FINE} hand={hand} />
-  ));
+  const nodes = React.useRef<readonly unknown[]>([]);
+  const latestHands = React.useRef(hands);
+  latestHands.current = hands;
+  const lastTurns = React.useRef<number[]>([]);
+  const refs = React.useMemo(
+    () =>
+      Array.from({ length: 3 }, (_, index) => (node: unknown) => {
+        const next = [...nodes.current];
+        next[index] = node;
+        nodes.current = next;
+      }),
+    [],
+  );
+
+  React.useEffect(
+    () =>
+      onBeat(() => {
+        const current = wallTime(new Date());
+        const list = latestHands.current;
+        let allDom = list.length > 0;
+        for (let i = 0; i < list.length; i += 1) {
+          if (!isDomElement(nodes.current[i])) {
+            allDom = false;
+            break;
+          }
+        }
+        if (allDom) {
+          for (let i = 0; i < list.length; i += 1) {
+            const entry = list[i];
+            const el = nodes.current[i];
+            if (!entry || !isDomElement(el)) continue;
+            const turn = Math.round(turnOf(current, entry[0]) * FINE) / FINE;
+            if (lastTurns.current[i] !== turn) {
+              lastTurns.current[i] = turn;
+              el.style.transform = `rotate(${turn}deg)`;
+            }
+          }
+          return;
+        }
+        setWall(current);
+      }),
+    [],
+  );
+
+  const liveWall = wallTime(new Date());
+  return hands.map(([period, hand], index) => {
+    const turn =
+      Math.round(turnOf(isDomElement(nodes.current[index]) ? liveWall : wall, period) * FINE) /
+      FINE;
+    lastTurns.current[index] = turn;
+    return <Placed key={period} turn={turn} hand={hand} boxRef={refs[index]} />;
+  });
 }
 
 const Placed = React.memo(function Placed({
   turn,
   hand,
+  boxRef,
 }: {
   readonly turn: number;
   readonly hand: ClockHand;
+  readonly boxRef?: (node: unknown) => void;
 }) {
   return (
     <Box
+      boxRef={boxRef}
       dataKind="clock-hand"
       style={{
         layout: { position: 'absolute', inset: insets(0) },

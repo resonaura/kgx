@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { pct, px, type UiStyleSpec } from '@kgx/ir';
-import type { HostBounds } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { Box, CanvasSurface } from '../elements.js';
@@ -89,7 +88,7 @@ export function Canvas({
     <Box
       className={className}
       dataKind="canvas"
-      onBoundsChange={(b: HostBounds) => handleSize(b)}
+      onLayout={handleSize}
       style={composeStyles({ layout: { width: px(width), height: px(height) } }, style)}
     >
       <CanvasSurface

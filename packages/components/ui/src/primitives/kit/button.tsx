@@ -36,7 +36,7 @@ import { createSpring } from './spring.js';
 import { groupRoot, groupSurface } from './button/context.js';
 import { inkOn } from './button/contrast.js';
 import { resolveButtonVariant, type ButtonVariant } from './button/variants.js';
-import { ForegroundContext } from '../text/foreground.js';
+import { ForegroundContext, useStableForegroundColor } from '../text/foreground.js';
 import { designButton } from '../../design/button.js';
 import { DecorationLayer } from '../../design/layer.js';
 
@@ -327,7 +327,7 @@ export function Button(props: ButtonProps): React.ReactElement {
             : null,
       })
     : undefined;
-  const ink = designed ? designed.labelColor : labelColor;
+  const ink = useStableForegroundColor(designed ? designed.labelColor : labelColor) ?? labelColor;
 
   const leadingNode = spinMode ? (
     <Box

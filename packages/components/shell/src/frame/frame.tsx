@@ -13,7 +13,7 @@ import {
   type EdgeInsets,
   type SurfaceMaterial,
 } from '@kgx/ir';
-import { Box, WindowRadiusContext, WindowTitleBar } from '@kgx/ui';
+import { Box, resolveWindowColors, useKgxUi, WindowRadiusContext, WindowTitleBar } from '@kgx/ui';
 import { usePointerHandlers } from '../pointer.js';
 import type { Edge, Rect } from '@kgx/spaces';
 
@@ -70,6 +70,8 @@ export interface WindowFrameProps {
   readonly material?: SurfaceMaterial;
   /** Over the whole screen, without a title, corners, shadow or edges. */
   readonly full?: boolean;
+  /** Out of reach while hidden, minimised, or shown small behind an overlay. */
+  readonly inert?: boolean;
   /** The layouts that the zoom button offers when the pointer rests on it. */
   readonly zoomMenu?: (close: () => void) => React.ReactNode;
   readonly children?: React.ReactNode;
@@ -212,8 +214,10 @@ function Grip({
 export function WindowFrame(props: WindowFrameProps): React.ReactElement {
   const { title, icon, rect, active, snapped = false, full = false, resizable = true } = props;
   const { onFocus, onDrag, onResize, onTitleDoublePress } = props;
+  const { theme } = useKgxUi();
   const bare = props.bare === true || full;
   const ground = new SolidMaterial(colorToken('surface'));
+  const frameBorder = resolveWindowColors(theme).windowBorder;
   const backdrop = props.material === undefined ? [] : (props.backdrop ?? []);
   const pressed = React.useRef(0);
   const titleId = React.useId();
@@ -251,6 +255,7 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
           width: px(rect.width),
           height: px(rect.height),
         },
+        pointerEvents: props.inert ? 'none' : 'auto',
       }}
     >
       <Box
@@ -269,7 +274,7 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
           ...(full
             ? {}
             : {
-                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                border: { width: 0.5, style: 'solid', color: frameBorder },
                 shadows: [
                   {
                     offsetX: 0,
@@ -325,15 +330,29 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
                   inset: { left: px(part.x), top: px(part.y) },
                   width: px(part.width),
                   height: px(part.height),
+                  zIndex: 0,
                 },
                 material: props.material,
                 pointerEvents: 'none',
               }}
             />
           ))}
-          <WindowRadiusContext.Provider value={full ? 0 : FRAME.radius}>
-            {props.children}
-          </WindowRadiusContext.Provider>
+          <Box
+            style={{
+              layout: {
+                position: 'relative',
+                flexGrow: 1,
+                minHeight: px(0),
+                width: pct(100),
+                height: pct(100),
+                zIndex: 1,
+              },
+            }}
+          >
+            <WindowRadiusContext.Provider value={full ? 0 : FRAME.radius}>
+              {props.children}
+            </WindowRadiusContext.Provider>
+          </Box>
         </Box>
       </Box>
       {resizable &&

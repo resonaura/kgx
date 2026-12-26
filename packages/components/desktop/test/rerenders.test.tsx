@@ -1,0 +1,157 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+// @vitest-environment happy-dom
+
+import * as React from 'react';
+import { act, Profiler } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { focusWindow } from '@kgx/spaces';
+import { Desktop, type DesktopShell } from '../src/index.js';
+import { createMemoryStore, createMockSystem, MockDesktop } from '../src/mocks/index.js';
+import { screen } from './fixtures/screen.js';
+
+const FRAME = { x: 0, y: 0, width: 1280, height: 800 };
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+describe('DOM desktop StrictMode and re-render isolation', () => {
+  it('restores each saved app window once under React.StrictMode', () => {
+    const store = createMemoryStore();
+    let firstShell: DesktopShell | null = null;
+    const first = screen(
+      <MockDesktop
+        store={store}
+        startMs={0}
+        screens={[{ id: 'main', frame: FRAME, scale: 1 }]}
+        onReady={(made) => {
+          firstShell = made;
+        }}
+      />,
+    );
+    act(() => {
+      firstShell!.open('files');
+      firstShell!.open('calculator');
+      firstShell!.open('settings');
+      vi.advanceTimersByTime(50);
+    });
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    first.close();
+
+    let shell: DesktopShell | null = null;
+    const page = screen(
+      <React.StrictMode>
+        <MockDesktop
+          store={store}
+          startMs={0}
+          screens={[{ id: 'main', frame: FRAME, scale: 1 }]}
+          onReady={(made) => {
+            shell = made;
+          }}
+        />
+      </React.StrictMode>,
+    );
+    act(() => void vi.advanceTimersByTime(50));
+
+    expect(shell).not.toBeNull();
+    const windows = Object.values(shell!.state().desktop.windows);
+    expect(windows.map(({ app }) => app)).toEqual(['files', 'calculator', 'settings']);
+    expect(page.all('[data-kgx-kind="desktop-window"]')).toHaveLength(3);
+    page.close();
+  });
+
+  it('isolates open app windows from menu bar, spotlight, clock, notifications, drags, and parent re-renders', () => {
+    const commits = new Map<string, number>();
+    const bump = (app: string): void => {
+      commits.set(app, (commits.get(app) ?? 0) + 1);
+    };
+    const StubApp = React.memo(function StubApp({ app }: { readonly app: string }) {
+      return (
+        <Profiler id={`app:${app}`} onRender={() => bump(app)}>
+          <div data-stub-app={app}>{app}</div>
+        </Profiler>
+      );
+    });
+
+    const system = createMockSystem({
+      startMs: 0,
+      content: (app) => <StubApp app={app} />,
+    });
+
+    let shell: DesktopShell | null = null;
+    const renderDesktop = (tag: number) => (
+      <React.StrictMode>
+        <Desktop
+          ports={system.ports}
+          screens={[{ id: 'main', frame: { ...FRAME }, scale: 1 }]}
+          onShell={(next) => {
+            shell = next;
+            void tag;
+          }}
+        />
+      </React.StrictMode>
+    );
+
+    const page = screen(renderDesktop(0));
+    expect(shell).not.toBeNull();
+
+    act(() => {
+      shell!.open('photos');
+      shell!.open('settings');
+      shell!.open('calculator');
+      vi.advanceTimersByTime(50);
+    });
+    expect(page.all('[data-kgx-kind="desktop-window"]')).toHaveLength(3);
+    commits.clear();
+
+    // 1. Minute tick in the menu bar clock must not re-render open apps.
+    act(() => void vi.advanceTimersByTime(65_000));
+    expect(commits.size).toBe(0);
+
+    // 2. Opening & closing Menu Bar + Spotlight must not re-render open apps.
+    act(() => shell!.set({ bar: { screen: 'main', id: 'system' } }));
+    act(() => shell!.set({ bar: null }));
+    act(() => shell!.command('search'));
+    act(() => shell!.set({ view: 'desktop' }));
+    expect(commits.size).toBe(0);
+
+    // 3. Notifications arriving & dismissing must not re-render open apps.
+    act(() => {
+      system.notify({ appId: 'photos', title: 'Ping', body: 'Hello' });
+      vi.advanceTimersByTime(100);
+    });
+    expect(commits.size).toBe(0);
+
+    // 4. Parent re-render with newly allocated screens array & inline onShell must not re-render apps.
+    page.render(renderDesktop(1));
+    page.render(renderDesktop(2));
+    expect(commits.size).toBe(0);
+
+    // 5. Dragging one window must not re-render other open apps.
+    const photosWin = Object.values(shell!.state().desktop.windows).find(
+      (w) => w.app === 'photos',
+    )!;
+    const settingsWin = Object.values(shell!.state().desktop.windows).find(
+      (w) => w.app === 'settings',
+    )!;
+    const title = page.all(
+      '[data-kgx-kind="desktop-window"][data-app="photos"] [data-kgx-kind="window-title"]',
+    )[0];
+    if (!title) throw new Error('missing photos window title');
+    page.pointer(title, 'pointerdown', 400, 120);
+    for (let i = 1; i <= 8; i += 1) {
+      page.pointer(title, 'pointermove', 400 + i * 5, 120 + i * 4);
+    }
+    page.pointer(title, 'pointerup', 440, 152);
+    expect(commits.get('settings') ?? 0).toBe(0);
+    expect(commits.get('calculator') ?? 0).toBe(0);
+
+    // 6. Focus switch between photos and settings must not re-render untouched calculator.
+    commits.clear();
+    act(() => shell!.act((state) => focusWindow(state, photosWin.id)));
+    act(() => shell!.act((state) => focusWindow(state, settingsWin.id)));
+    expect(commits.get('calculator') ?? 0).toBe(0);
+
+    page.close();
+  });
+});

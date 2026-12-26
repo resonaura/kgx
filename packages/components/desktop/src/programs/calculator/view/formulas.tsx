@@ -10,6 +10,7 @@ import {
   Slider,
   Text,
   TextInput,
+  useKgxUi,
   WINDOW_HEADER_HEIGHT,
 } from '@kgx/ui';
 import type { ProgramWindow } from '../../host.js';
@@ -248,6 +249,8 @@ export function Formulas({
 }) {
   const { formulas } = session;
   const { lines, answers } = formulas;
+  const { viewport } = useKgxUi();
+  const through = window.backdrop !== undefined && !viewport.reducedTransparency;
   const [chosen, setChosen] = React.useState(lines.at(-1)?.id ?? 1);
   const empty = lines.every(({ text }) => text.trim() === '');
   const width = Math.max(120, window.width - LIST);
@@ -281,7 +284,9 @@ export function Formulas({
             direction: 'column',
             minHeight: px(0),
           },
-          material: new SolidMaterial(colorToken('surface')),
+          material: new SolidMaterial(
+            through ? colorToken('surface', 0.45) : colorToken('surface'),
+          ),
           border: {
             width: 0,
             style: 'solid',
@@ -376,7 +381,9 @@ export function Formulas({
       <Box
         style={{
           layout: { position: 'relative', flexGrow: 1, width: px(0), minWidth: px(0) },
-          material: new SolidMaterial(colorToken('surface')),
+          material: new SolidMaterial(
+            through ? colorToken('surface', 0.58) : colorToken('surface'),
+          ),
         }}
       >
         {solid ? (
@@ -391,6 +398,7 @@ export function Formulas({
               inset: { right: px(0), top: px(0) },
               height: px(WINDOW_HEADER_HEIGHT),
             },
+            pointerEvents: 'auto',
           }}
         >
           <Header window={window} session={session} lights={false} />

@@ -64,10 +64,13 @@ function useProgramWindow({ id, system: { compositor } }: Props): ProgramWindow 
     },
     [compositor, id, shell],
   );
-  return { width, height, controls, backdrop, resize };
+  return React.useMemo(
+    () => ({ width, height, controls, backdrop, resize }),
+    [width, height, controls, backdrop, resize],
+  );
 }
 
-function Files({
+const Files = React.memo(function Files({
   files,
   terminal,
   ...props
@@ -109,33 +112,51 @@ function Files({
       }}
     />
   );
-}
+});
 
-function Notes({ session, ...props }: Props & { readonly session: NotesSession }) {
+const Notes = React.memo(function Notes({
+  session,
+  ...props
+}: Props & { readonly session: NotesSession }) {
   return <NotesApp window={useProgramWindow(props)} session={session} />;
-}
+});
 
-function Editor({ session, ...props }: Props & { readonly session: EditorSession }) {
+const Editor = React.memo(function Editor({
+  session,
+  ...props
+}: Props & { readonly session: EditorSession }) {
   return <EditorApp window={useProgramWindow(props)} session={session} />;
-}
+});
 
-function Viewer({ session, ...props }: Props & { readonly session: ViewerSession }) {
+const Viewer = React.memo(function Viewer({
+  session,
+  ...props
+}: Props & { readonly session: ViewerSession }) {
   return <ViewerApp window={useProgramWindow(props)} session={session} />;
-}
+});
 
-function Calculator({ session, ...props }: Props & { readonly session: CalculatorSession }) {
+const Calculator = React.memo(function Calculator({
+  session,
+  ...props
+}: Props & { readonly session: CalculatorSession }) {
   return <CalculatorApp window={useProgramWindow(props)} session={session} />;
-}
+});
 
-function Weather({ session, ...props }: Props & { readonly session: WeatherSession }) {
+const Weather = React.memo(function Weather({
+  session,
+  ...props
+}: Props & { readonly session: WeatherSession }) {
   return <WeatherApp window={useProgramWindow(props)} session={session} />;
-}
+});
 
-function Calendar({ session, ...props }: Props & { readonly session: CalendarSession }) {
+const Calendar = React.memo(function Calendar({
+  session,
+  ...props
+}: Props & { readonly session: CalendarSession }) {
   return <CalendarApp window={useProgramWindow(props)} session={session} />;
-}
+});
 
-function Settings({
+const Settings = React.memo(function Settings({
   more,
   page,
   secret,
@@ -147,13 +168,16 @@ function Settings({
 }) {
   const shell = useShell();
   const settings = React.useMemo(() => settingsOf(shell), [shell]);
-  const notify = (): void =>
-    void props.system.notify({
-      appId: 'clock',
-      title: 'Tea is ready',
-      body: 'Four minutes have passed.',
-      actions: [{ id: 'again', label: 'Once More' }],
-    });
+  const notify = React.useCallback(
+    (): void =>
+      void props.system.notify({
+        appId: 'clock',
+        title: 'Tea is ready',
+        body: 'Four minutes have passed.',
+        actions: [{ id: 'again', label: 'Once More' }],
+      }),
+    [props.system],
+  );
   return (
     <SettingsApp
       window={useProgramWindow(props)}
@@ -164,9 +188,12 @@ function Settings({
       keepKey={secret?.set}
     />
   );
-}
+});
 
-function Terminal({ tabs, ...props }: Props & { readonly tabs: TerminalWindow }) {
+const Terminal = React.memo(function Terminal({
+  tabs,
+  ...props
+}: Props & { readonly tabs: TerminalWindow }) {
   const { compositor, ports } = props.system;
   React.useEffect(() => {
     tabs.onEmpty = () => compositor.close(props.id);
@@ -178,7 +205,7 @@ function Terminal({ tabs, ...props }: Props & { readonly tabs: TerminalWindow })
       onNewWindow={() => ports.apps.launch('terminal')}
     />
   );
-}
+});
 
 /** A disk for the file manager, with the places at its side. */
 export interface ProgramFiles {

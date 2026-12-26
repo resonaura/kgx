@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { px } from '@kgx/ir';
+import { colorToken, px } from '@kgx/ir';
 import {
+  BAR,
   BatteryIcon,
   BatteryPanel,
   BluetoothPanel,
@@ -22,7 +23,7 @@ import {
   type BarMenu,
   type BarStatus,
 } from '@kgx/shell';
-import { Box, KgxIcon, type MenuEntry } from '@kgx/ui';
+import { Box, KgxIcon, Text, type MenuEntry } from '@kgx/ui';
 import {
   EVERYWHERE,
   focusWindow,
@@ -40,7 +41,7 @@ import {
 } from '@kgx/spaces';
 import type { SessionEnd } from '../core/ports.js';
 import type { DesktopShell } from '../core/shell.js';
-import { useApps, usePort, useShell, useShellState } from './context.js';
+import { useApps, usePort, usePortSelector, useShell, useShellSelector } from './context.js';
 
 const ENDS: readonly (readonly [SessionEnd, string])[] = [
   ['sleep', 'Sleep'],
@@ -70,194 +71,336 @@ const LAYOUTS: readonly (readonly [string, string] | 'separator')[] = [
   ['back', 'Return to Previous Size'],
 ];
 
-/** The menu item of a command, with its keys. */
-function item(shell: DesktopShell, command: string, label: string, disabled = false): MenuEntry {
-  return {
-    label,
-    shortcut: shell.keyMap.label(command),
-    disabled,
-    onSelect: () => shell.command(command),
-  };
+/** Isolated minute-ticking clock label so minute turns never re-render the rest of ScreenBar. */
+const BarClock = React.memo(function BarClock() {
+  const now = useClock();
+  return (
+    <Text
+      size={BAR.font}
+      weight={500}
+      style={{ typography: { whiteSpace: 'nowrap', color: colorToken('textPrimary') } }}
+    >
+      {clockLabel(now)}
+    </Text>
+  );
+});
+
+function ConnectedBluetoothPanel() {
+  const { bluetooth } = useShell().ports;
+  const state = usePort(bluetooth);
+  return (
+    <BluetoothPanel
+      state={state}
+      onToggle={bluetooth.enable}
+      onSelect={({ id, connected }) => bluetooth.connect(id, !connected)}
+    />
+  );
 }
+
+function ConnectedControlPanel({
+  show,
+  quiet,
+}: {
+  readonly show: (id: string) => void;
+  readonly quiet: (on: boolean) => void;
+}) {
+  const shell = useShell();
+  const { ports } = shell;
+  const focus = useShellSelector((state) => state.wishes.quiet);
+  const dark = useShellSelector((state) => state.wishes.dark);
+  return (
+    <ControlPanel
+      wifi={usePort(ports.wifi)}
+      bluetooth={usePort(ports.bluetooth)}
+      sound={usePort(ports.sound)}
+      display={usePort(ports.display)}
+      focus={focus}
+      dark={dark}
+      onWifi={() => show('wifi')}
+      onBluetooth={() => show('bluetooth')}
+      onOutput={() => show('sound')}
+      onFocus={quiet}
+      onDark={(next) => shell.wish({ dark: next })}
+      onVolume={(volume) => shell.setVolume(volume)}
+      onBrightness={ports.display.setBrightness}
+    />
+  );
+}
+
+function ConnectedNotificationCenter() {
+  const { notifications: port } = useShell().ports;
+  const notifications = usePort(port);
+  const apps = useApps();
+  return (
+    <NotificationCenter
+      notifications={notifications.map((note) => ({
+        ...note,
+        icon: note.icon ?? apps.of(note.appId).icon,
+      }))}
+      onOpen={port.open}
+      onDismiss={port.dismiss}
+      onAction={port.act}
+      onClear={(appId) => {
+        for (const { id, appId: from } of notifications) if (from === appId) port.dismiss(id);
+      }}
+    />
+  );
+}
+
+/** The menu item of a command, with its keys. */
+const item = (
+  shell: DesktopShell,
+  command: string,
+  label: string,
+  disabled = false,
+): MenuEntry => ({
+  label,
+  shortcut: shell.keyMap.label(command),
+  disabled,
+  onSelect: () => shell.command(command),
+});
+
+interface MenuSlice {
+  readonly front: string | undefined;
+  readonly focused: number | null;
+  readonly windowId: number | undefined;
+  readonly resizable: boolean;
+  readonly floating: boolean;
+  readonly windowSpace: string | undefined;
+  readonly hiddenEmpty: boolean;
+  readonly spaceId: string | undefined;
+  readonly spaceKind: string | undefined;
+  readonly spaceTiled: boolean;
+  readonly spacesKey: string;
+  readonly desktopSpaces: readonly { readonly id: string; readonly label: string }[];
+  readonly mineKey: string;
+  readonly mine: readonly { readonly id: number; readonly title: string }[];
+  readonly keys: unknown;
+  readonly keyboard: unknown;
+}
+
+const sameMenuSlice = (a: MenuSlice, b: MenuSlice): boolean =>
+  (Object.keys(a) as (keyof MenuSlice)[]).every(
+    (k) => k === 'desktopSpaces' || k === 'mine' || Object.is(a[k], b[k]),
+  );
 
 function useMenus(screen: Screen): readonly BarMenu[] {
   const shell = useShell();
-  const { desktop } = useShellState();
-  const apps = useApps();
-  const front = frontApp(desktop);
-  const app = front === undefined ? undefined : apps.of(front);
-  const space = spaceOn(desktop, screen.id);
-  const window = desktop.focused === null ? undefined : desktop.windows[desktop.focused];
-  const none = window === undefined;
-  const mine = Object.values(desktop.windows).filter((other) => other.app === front);
-  const { can } = shell.ports.session;
+  const installed = usePortSelector(shell.ports.apps, (state) => state.installed);
+  const slice = useShellSelector<MenuSlice>(({ desktop, wishes }) => {
+    const front = frontApp(desktop);
+    const space = spaceOn(desktop, screen.id);
+    const window = desktop.focused === null ? undefined : desktop.windows[desktop.focused];
+    const mine = Object.values(desktop.windows)
+      .filter((other) => other.app === front)
+      .map(({ id, title }) => ({ id, title }));
+    const desktopSpaces = spacesOf(desktop, rowOf(desktop, screen.id))
+      .filter(({ kind }) => kind === 'desktop')
+      .map(({ id }) => ({ id, label: spaceTitle(desktop, id) }));
+    return {
+      front,
+      focused: desktop.focused,
+      windowId: window?.id,
+      resizable: window?.resizable === true,
+      floating: window?.floating === true,
+      windowSpace: window?.space,
+      hiddenEmpty: desktop.hidden.length === 0,
+      spaceId: space?.id,
+      spaceKind: space?.kind,
+      spaceTiled: space?.tiled === true,
+      spacesKey: desktopSpaces.map(({ id, label }) => `${id}:${label}`).join('\0'),
+      desktopSpaces,
+      mineKey: mine.map(({ id, title }) => `${id}:${title}`).join('\0'),
+      mine,
+      keys: wishes.keys,
+      keyboard: wishes.keyboard,
+    };
+  }, sameMenuSlice);
 
-  const system: BarMenu = {
-    id: 'system',
-    label: 'YuzuOS',
-    symbol: <YuzuLogo size={17} />,
-    items: [
-      { label: 'About YuzuOS', onSelect: () => shell.set({ asking: 'about' }) },
-      'separator',
-      item(shell, 'search', 'Search…'),
-      item(shell, 'launchpad', 'Launchpad'),
-      item(shell, 'overview', 'All Windows'),
-      'separator',
-      ...ENDS.filter(([how]) => can.includes(how)).map(([how, label]): MenuEntry => ({
-        label,
-        onSelect: () => shell.leaveSession(how),
-      })),
-    ],
-  };
-  if (!app) return [system];
-  return [
-    system,
-    {
-      id: 'app',
-      label: app.name,
-      strong: true,
+  return React.useMemo(() => {
+    const {
+      front,
+      focused,
+      windowId,
+      resizable,
+      floating,
+      windowSpace,
+      hiddenEmpty,
+      spaceId,
+      spaceKind,
+      spaceTiled,
+      desktopSpaces,
+      mine,
+    } = slice;
+    const app =
+      front === undefined
+        ? undefined
+        : (installed.find((entry) => entry.id === front) ?? { id: front, name: front });
+    const none = windowId === undefined;
+    const { can } = shell.ports.session;
+
+    const system: BarMenu = {
+      id: 'system',
+      label: 'YuzuOS',
+      symbol: <YuzuLogo size={17} />,
       items: [
-        {
-          label: `Hide ${app.name}`,
-          shortcut: shell.keyMap.label('hide'),
-          onSelect: () => shell.act((state) => hideApp(state, app.id)),
-        },
-        {
-          label: 'Hide Others',
-          shortcut: shell.keyMap.label('hide-others'),
-          onSelect: () => shell.act(hideOthers),
-        },
-        {
-          label: 'Show All',
-          disabled: desktop.hidden.length === 0,
-          onSelect: () => shell.act(showAll),
-        },
-        ...(app.id === shell.ports.apps.desktopApp
-          ? []
-          : ['separator' as const, item(shell, 'quit', `Quit ${app.name}`)]),
-      ],
-    },
-    ...(shell.ports.apps.menus?.(app.id) ?? []),
-    {
-      id: 'window',
-      label: 'Window',
-      items: [
-        item(shell, 'close', 'Close', none),
-        item(shell, 'minimize', 'Minimize', none),
-        item(shell, 'fill', 'Fill', none || !window.resizable),
-        item(shell, 'center', 'Center', none),
-        {
-          label: 'Move & Resize',
-          disabled: none || !window.resizable,
-          submenu: LAYOUTS.map((entry) =>
-            entry === 'separator' ? entry : item(shell, entry[0], entry[1]),
-          ),
-        },
-        item(shell, 'full-screen', 'Full Screen', none || !window.resizable),
-        {
-          label: 'Move to Desktop',
-          disabled: none,
-          submenu: [
-            { label: 'All Desktops', space: EVERYWHERE },
-            ...spacesOf(desktop, rowOf(desktop, screen.id))
-              .filter(({ kind }) => kind === 'desktop')
-              .map(({ id }) => ({ label: spaceTitle(desktop, id), space: id })),
-          ].map(({ label, space: to }) => ({
-            label,
-            checked: window?.space === to,
-            onSelect: () => {
-              if (window) shell.act((state) => moveToSpace(state, window.id, to));
-            },
-          })),
-        },
+        { label: 'About YuzuOS', onSelect: () => shell.set({ asking: 'about' }) },
         'separator',
-        {
-          label: 'Tile Windows of This Desktop',
-          shortcut: shell.keyMap.label('tile'),
-          checked: space?.tiled === true,
-          disabled: space?.kind !== 'desktop',
-          onSelect: () => {
-            if (space) shell.act((state) => setTiled(state, space.id, !space.tiled));
-          },
-        },
-        {
-          label: 'Float Window',
-          shortcut: shell.keyMap.label('float'),
-          checked: window?.floating === true,
-          disabled: none || space?.tiled !== true,
-          onSelect: () => shell.command('float'),
-        },
-        ...(mine.length > 0 ? ['separator' as const] : []),
-        ...mine.map(({ id, title }): MenuEntry => ({
-          label: title || app.name,
-          checked: id === desktop.focused,
-          onSelect: () => shell.act((state) => focusWindow(state, id)),
+        item(shell, 'search', 'Search…'),
+        item(shell, 'launchpad', 'Launchpad'),
+        item(shell, 'overview', 'All Windows'),
+        'separator',
+        ...ENDS.filter(([how]) => can.includes(how)).map(([how, label]): MenuEntry => ({
+          label,
+          onSelect: () => shell.leaveSession(how),
         })),
       ],
-    },
-  ];
+    };
+    if (!app) return [system];
+    return [
+      system,
+      {
+        id: 'app',
+        label: app.name,
+        strong: true,
+        items: [
+          {
+            label: `Hide ${app.name}`,
+            shortcut: shell.keyMap.label('hide'),
+            onSelect: () => shell.act((state) => hideApp(state, app.id)),
+          },
+          {
+            label: 'Hide Others',
+            shortcut: shell.keyMap.label('hide-others'),
+            onSelect: () => shell.act(hideOthers),
+          },
+          {
+            label: 'Show All',
+            disabled: hiddenEmpty,
+            onSelect: () => shell.act(showAll),
+          },
+          ...(app.id === shell.ports.apps.desktopApp
+            ? []
+            : ['separator' as const, item(shell, 'quit', `Quit ${app.name}`)]),
+        ],
+      },
+      ...(shell.ports.apps.menus?.(app.id) ?? []),
+      {
+        id: 'window',
+        label: 'Window',
+        items: [
+          item(shell, 'close', 'Close', none),
+          item(shell, 'minimize', 'Minimize', none),
+          item(shell, 'fill', 'Fill', none || !resizable),
+          item(shell, 'center', 'Center', none),
+          {
+            label: 'Move & Resize',
+            disabled: none || !resizable,
+            submenu: LAYOUTS.map((entry) =>
+              entry === 'separator' ? entry : item(shell, entry[0], entry[1]),
+            ),
+          },
+          item(shell, 'full-screen', 'Full Screen', none || !resizable),
+          {
+            label: 'Move to Desktop',
+            disabled: none,
+            submenu: [
+              { label: 'All Desktops', space: EVERYWHERE },
+              ...desktopSpaces.map(({ id, label }) => ({ label, space: id })),
+            ].map(({ label, space: to }) => ({
+              label,
+              checked: windowSpace === to,
+              onSelect: () => {
+                if (windowId !== undefined) shell.act((state) => moveToSpace(state, windowId, to));
+              },
+            })),
+          },
+          'separator',
+          {
+            label: 'Tile Windows of This Desktop',
+            shortcut: shell.keyMap.label('tile'),
+            checked: spaceTiled,
+            disabled: spaceKind !== 'desktop',
+            onSelect: () => {
+              if (spaceId !== undefined)
+                shell.act((state) => setTiled(state, spaceId, !spaceTiled));
+            },
+          },
+          {
+            label: 'Float Window',
+            shortcut: shell.keyMap.label('float'),
+            checked: floating,
+            disabled: none || !spaceTiled,
+            onSelect: () => shell.command('float'),
+          },
+          ...(mine.length > 0 ? ['separator' as const] : []),
+          ...mine.map(({ id, title }): MenuEntry => ({
+            label: title || app.name,
+            checked: id === focused,
+            onSelect: () => shell.act((state) => focusWindow(state, id)),
+          })),
+        ],
+      },
+    ];
+  }, [installed, shell, slice]);
 }
 
 function useStatus(open: string | null, show: (id: string) => void): readonly BarStatus[] {
   const shell = useShell();
   const { ports } = shell;
-  const { wishes } = useShellState();
+  const quietOn = useShellSelector((state) => state.wishes.quiet);
   const wifi = usePort(ports.wifi);
-  const bluetooth = usePort(ports.bluetooth);
   const sound = usePort(ports.sound);
   const battery = usePort(ports.battery);
-  const display = usePort(ports.display);
   const sources = usePort(ports.input);
-  const notifications = usePort(ports.notifications);
-  const apps = useApps();
-  const now = useClock();
   const input = sources.find(({ selected }) => selected) ?? sources[0];
-  const quiet = (on: boolean): void => shell.wish({ quiet: on });
+  const quiet = React.useCallback((on: boolean): void => shell.wish({ quiet: on }), [shell]);
 
   const all: readonly (BarStatus | false)[] = [
-    wishes.quiet && {
+    quietOn && {
       id: 'focus',
       label: 'Focus',
       symbol: <KgxIcon name="moon" size={16} />,
-      panel: <FocusPanel enabled={wishes.quiet} onToggle={quiet} />,
+      panel: open === 'focus' ? <FocusPanel enabled={quietOn} onToggle={quiet} /> : null,
     },
     // Only while the Control Center has sent the person there.
     open === 'bluetooth' && {
       id: 'bluetooth',
       label: 'Bluetooth',
       symbol: <KgxIcon name="link" size={16} />,
-      panel: (
-        <BluetoothPanel
-          state={bluetooth}
-          onToggle={ports.bluetooth.enable}
-          onSelect={({ id, connected }) => ports.bluetooth.connect(id, !connected)}
-        />
-      ),
+      panel: <ConnectedBluetoothPanel />,
     },
     sound.available && {
       id: 'sound',
       label: 'Sound',
       symbol: <VolumeIcon level={sound.muted ? 0 : sound.volume} size={18} />,
-      panel: (
-        <SoundPanel
-          state={sound}
-          onVolume={(volume) => shell.setVolume(volume)}
-          onOutput={({ id }) => ports.sound.select(id)}
-        />
-      ),
+      panel:
+        open === 'sound' ? (
+          <SoundPanel
+            state={sound}
+            onVolume={(volume) => shell.setVolume(volume)}
+            onOutput={({ id }) => ports.sound.select(id)}
+          />
+        ) : null,
     },
     input !== undefined &&
       sources.length > 1 && {
         id: 'input',
         label: 'Input',
         symbol: <InputBadge>{input.short}</InputBadge>,
-        panel: <InputPanel sources={sources} onSelect={({ id }) => ports.input.select(id)} />,
+        panel:
+          open === 'input' ? (
+            <InputPanel sources={sources} onSelect={({ id }) => ports.input.select(id)} />
+          ) : null,
       },
     battery.available && {
       id: 'battery',
       label: 'Battery',
       symbol: <BatteryIcon level={battery.level} charging={battery.charging} />,
-      panel: <BatteryPanel state={battery} onLowPower={ports.battery.setLowPower} />,
+      panel:
+        open === 'battery' ? (
+          <BatteryPanel state={battery} onLowPower={ports.battery.setLowPower} />
+        ) : null,
     },
     wifi.available && {
       id: 'wifi',
@@ -270,13 +413,14 @@ function useStatus(open: string | null, show: (id: string) => void): readonly Ba
           size={18}
         />
       ),
-      panel: (
-        <WifiPanel
-          state={wifi}
-          onToggle={ports.wifi.enable}
-          onSelect={({ id }) => ports.wifi.connect(id)}
-        />
-      ),
+      panel:
+        open === 'wifi' ? (
+          <WifiPanel
+            state={wifi}
+            onToggle={ports.wifi.enable}
+            onSelect={({ id }) => ports.wifi.connect(id)}
+          />
+        ) : null,
     },
     {
       id: 'search',
@@ -288,50 +432,20 @@ function useStatus(open: string | null, show: (id: string) => void): readonly Ba
       id: 'control',
       label: 'Control Center',
       symbol: <KgxIcon name="sliders" size={17} />,
-      panel: (
-        <ControlPanel
-          wifi={wifi}
-          bluetooth={bluetooth}
-          sound={sound}
-          display={display}
-          focus={wishes.quiet}
-          dark={wishes.dark}
-          onWifi={() => show('wifi')}
-          onBluetooth={() => show('bluetooth')}
-          onOutput={() => show('sound')}
-          onFocus={quiet}
-          onDark={(dark) => shell.wish({ dark })}
-          onVolume={(volume) => shell.setVolume(volume)}
-          onBrightness={ports.display.setBrightness}
-        />
-      ),
+      panel: open === 'control' ? <ConnectedControlPanel show={show} quiet={quiet} /> : null,
     },
     {
       id: 'clock',
-      label: clockLabel(now),
-      panel: (
-        <NotificationCenter
-          notifications={notifications.map((note) => ({
-            ...note,
-            icon: note.icon ?? apps.of(note.appId).icon,
-          }))}
-          onOpen={ports.notifications.open}
-          onDismiss={ports.notifications.dismiss}
-          onAction={ports.notifications.act}
-          onClear={(appId) => {
-            for (const { id, appId: from } of notifications) {
-              if (from === appId) ports.notifications.dismiss(id);
-            }
-          }}
-        />
-      ),
+      label: '',
+      symbol: <BarClock />,
+      panel: open === 'clock' ? <ConnectedNotificationCenter /> : null,
     },
   ];
   return all.filter((status): status is BarStatus => status !== false);
 }
 
 /** The menu bar of a screen. In full screen it comes when the pointer goes to the top. */
-export function ScreenBar({
+export const ScreenBar = React.memo(function ScreenBar({
   screen,
   full,
 }: {
@@ -339,11 +453,13 @@ export function ScreenBar({
   readonly full: boolean;
 }): React.ReactElement {
   const shell = useShell();
-  const { bar, wishes } = useShellState();
+  const open = useShellSelector((state) => (state.bar?.screen === screen.id ? state.bar.id : null));
+  const barWish = useShellSelector((state) => state.wishes.bar);
   const [near, setNear] = React.useState(false);
-  const open = bar?.screen === screen.id ? bar.id : null;
-  const show = (id: string | null): void =>
-    shell.set({ bar: id === null ? null : { screen: screen.id, id } });
+  const show = React.useCallback(
+    (id: string | null): void => shell.set({ bar: id === null ? null : { screen: screen.id, id } }),
+    [shell, screen.id],
+  );
   const menus = useMenus(screen);
   const status = useStatus(open, show);
   const shown = !full || near || open !== null;
@@ -366,9 +482,9 @@ export function ScreenBar({
           status={status}
           open={open}
           onOpenChange={show}
-          surface={full && wishes.bar === 'none' ? 'glass' : wishes.bar}
+          surface={full && barWish === 'none' ? 'glass' : barWish}
         />
       )}
     </Box>
   );
-}
+});

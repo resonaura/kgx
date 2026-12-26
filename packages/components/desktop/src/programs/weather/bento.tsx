@@ -31,7 +31,7 @@ export const HERO_TEXT_SHADOW = [
 ] as const;
 
 /** Responsive atmospheric hero, bento module grid, and Open-Meteo attribution footer. */
-export function WeatherBento({
+export const WeatherBento = React.memo(function WeatherBento({
   snapshot,
   localClock,
   unit,
@@ -348,4 +348,4 @@ export function WeatherBento({
       </Stack>
     </Stack>
   );
-}
+});

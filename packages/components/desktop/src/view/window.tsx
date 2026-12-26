@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostMotionLayerHandle } from '@kgx/host';
 import { insets, px } from '@kgx/ir';
-import { WindowFrame } from '@kgx/shell';
+import { WindowFrame, type FrameDrag, type FrameResize } from '@kgx/shell';
 import {
   focusWindow,
   spaceById,
@@ -16,7 +16,7 @@ import {
 import { Box, useKgxUi } from '@kgx/ui';
 import type { WindowsPort } from '../core/ports.js';
 import { mirrorOf } from './backstage.js';
-import { useClientLook, useLiveWindow, useShell, useShellState } from './context.js';
+import { useClientLook, useLiveWindow, useShell, useShellSelector } from './context.js';
 import { useWindowControls } from './controls.js';
 import { useWindowMaterial } from './material.js';
 
@@ -45,7 +45,7 @@ const Content = React.memo(function Content({
 });
 
 /** A window in its frame, wherever the view of the shell wants it. */
-export function DesktopWindow({
+export const DesktopWindow = React.memo(function DesktopWindow({
   window: resting,
   frame,
   z,
@@ -55,7 +55,6 @@ export function DesktopWindow({
   inert,
 }: DesktopWindowProps): React.ReactElement {
   const shell = useShell();
-  const { desktop, held, wishes } = useShellState();
   const still = useKgxUi().viewport.reducedMotion;
   const { id } = resting;
   // While it is only moved, `mover` takes it along and nothing is rendered.
@@ -68,8 +67,13 @@ export function DesktopWindow({
   const { rect } = window;
   const { windows } = shell.ports;
   const client = useClientLook(id);
-  const full = spaceById(desktop, window.space)?.kind === 'full';
-  const mine = held?.window === id;
+  const focused = useShellSelector((state) => state.desktop.focused === id);
+  const full = useShellSelector(
+    (state) =>
+      spaceById(state.desktop, state.desktop.windows[id]?.space ?? window.space)?.kind === 'full',
+  );
+  const mine = useShellSelector((state) => state.held?.window === id);
+  const materialWish = useShellSelector((state) => state.wishes.material);
   const mover = React.useRef<HostMotionLayerHandle>(null);
   React.useLayoutEffect(() => {
     if (!mine) return undefined;
@@ -114,7 +118,20 @@ export function DesktopWindow({
             };
 
   const controls = useWindowControls(id);
-  const material = useWindowMaterial(client?.backdropLook ?? wishes.material);
+  const material = useWindowMaterial(client?.backdropLook ?? materialWish);
+
+  const onFocus = React.useCallback(() => {
+    if (shell.state().desktop.focused !== id) shell.act((state) => focusWindow(state, id));
+  }, [shell, id]);
+  const onDrag = React.useCallback((drag: FrameDrag) => shell.drag(id, drag), [shell, id]);
+  const onResize = React.useCallback(
+    (resize: FrameResize) => shell.resize(id, resize),
+    [shell, id],
+  );
+  const onTitleDoublePress = React.useCallback(
+    () => shell.act((state) => zoomWindow(state, id)),
+    [shell, id],
+  );
 
   return (
     <Box
@@ -160,21 +177,20 @@ export function DesktopWindow({
               title={window.title}
               rect={rect}
               mover={mover}
-              active={desktop.focused === id}
+              active={focused}
               mirrorName={mirrorOf(id)}
               snapped={window.zone === 'fill'}
               resizable={window.resizable}
               bare={client?.wantsFrame === false}
               full={full}
+              inert={inert}
               backdrop={client?.backdrop}
               material={material}
               grip={shell.ports.windows.gripOf?.(id)}
-              onFocus={() => {
-                if (desktop.focused !== id) shell.act((state) => focusWindow(state, id));
-              }}
-              onDrag={(drag) => shell.drag(id, drag)}
-              onResize={(resize) => shell.resize(id, resize)}
-              onTitleDoublePress={() => shell.act((state) => zoomWindow(state, id))}
+              onFocus={onFocus}
+              onDrag={onDrag}
+              onResize={onResize}
+              onTitleDoublePress={onTitleDoublePress}
               onClose={controls.onClose}
               onMinimize={controls.onMinimize}
               onZoom={controls.onZoom}
@@ -196,4 +212,4 @@ export function DesktopWindow({
       </Box>
     </Box>
   );
-}
+});

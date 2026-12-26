@@ -5,15 +5,46 @@ import { px } from '@kgx/ir';
 import { Dock, DOCK, type DockItem } from '@kgx/shell';
 import { assignApp, EVERYWHERE, focusWindow, hideApp, spaceOn, type Screen } from '@kgx/spaces';
 import { Box, type MenuEntry } from '@kgx/ui';
-import { iconLook } from '../core/wishes.js';
-import { useApps, usePort, useShell, useShellState } from './context.js';
+import type { IconLook } from '../core/ports.js';
+import { iconLook, type Wishes } from '../core/wishes.js';
+import { useApps, usePort, usePortSelector, useShell, useShellSelector } from './context.js';
 
 const LAUNCHPAD = 'launchpad';
 const WINDOW = 'window:';
 /** Between the dock and the edge of the screen. */
 export const DOCK_MARGIN = 6;
 
-export function ScreenDock({
+interface MinimizedView {
+  readonly id: number;
+  readonly title: string;
+  readonly app: string;
+}
+
+interface DockSlice {
+  readonly dock: Wishes['dock'];
+  readonly strength: number;
+  readonly starting: readonly string[];
+  readonly look: IconLook;
+  readonly minimizedKey: string;
+  readonly minimized: readonly MinimizedView[];
+}
+
+const sameDockSlice = (a: DockSlice, b: DockSlice): boolean =>
+  a.dock === b.dock &&
+  a.strength === b.strength &&
+  a.starting === b.starting &&
+  a.look.appearance === b.look.appearance &&
+  a.look.tint === b.look.tint &&
+  a.look.dark === b.look.dark &&
+  a.look.wash === b.look.wash &&
+  a.minimizedKey === b.minimizedKey;
+
+interface BadgeCounts {
+  readonly key: string;
+  readonly counts: ReadonlyMap<string, number>;
+}
+
+export const ScreenDock = React.memo(function ScreenDock({
   screen,
   full,
 }: {
@@ -22,23 +53,46 @@ export function ScreenDock({
 }): React.ReactElement {
   const shell = useShell();
   const { ports } = shell;
-  const { desktop, wishes, starting } = useShellState();
-  const { running } = usePort(ports.apps);
-  const notifications = usePort(ports.notifications);
+  const { dock, strength, starting, look, minimized } = useShellSelector<DockSlice>(
+    ({ desktop, wishes, starting: currentStarting }) => {
+      const list = desktop.order.flatMap((id) => {
+        const window = desktop.windows[id];
+        return window?.minimized ? [{ id: window.id, title: window.title, app: window.app }] : [];
+      });
+      return {
+        dock: wishes.dock,
+        strength: wishes.strength,
+        starting: currentStarting,
+        look: iconLook(wishes),
+        minimizedKey: list.map(({ id, title, app }) => `${id}:${app}:${title}`).join('\0'),
+        minimized: list,
+      };
+    },
+    sameDockSlice,
+  );
+  const running = usePortSelector(ports.apps, (state) => state.running);
+  const badges = usePortSelector<ReturnType<typeof ports.notifications.state>, BadgeCounts>(
+    ports.notifications,
+    (list) => {
+      const counts = new Map<string, number>();
+      for (const { appId } of list) counts.set(appId, (counts.get(appId) ?? 0) + 1);
+      const key = [...counts.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([appId, count]) => `${appId}:${count}`)
+        .join('\0');
+      return { key, counts };
+    },
+    (a, b) => a.key === b.key,
+  );
+  const target = usePort(shell.tiles);
   const apps = useApps();
-  const { dock } = wishes;
   const home = ports.apps.desktopApp;
   // The program of the desktop has the first place, whatever else the person keeps.
   const kept = [...new Set([...(home === undefined ? [] : [home]), ...dock.apps])].filter((id) =>
     apps.all.some((app) => app.id === id),
   );
   const others = running.filter((id) => !kept.includes(id));
-  const windows = desktop.order.flatMap((id) => {
-    const window = desktop.windows[id];
-    return window?.minimized ? [window] : [];
-  });
-  const target = usePort(shell.tiles);
-  const launchpad = ports.apps.icon(LAUNCHPAD, iconLook(wishes));
+  const launchpad = ports.apps.icon(LAUNCHPAD, look);
 
   const items: readonly DockItem[] = [
     { id: LAUNCHPAD, label: 'Launchpad', icon: launchpad },
@@ -46,7 +100,7 @@ export function ScreenDock({
       const { name, icon } = apps.of(id);
       const badge = ports.apps.badge?.(id);
       const progress = ports.apps.progress?.(id);
-      const count = notifications.filter(({ appId }) => appId === id).length;
+      const count = badges.counts.get(id) ?? 0;
       return {
         id,
         label: name,
@@ -59,8 +113,8 @@ export function ScreenDock({
         ...(progress !== undefined ? { progress } : {}),
       };
     }),
-    ...(windows.length > 0 ? [{ id: 'line', kind: 'separator' as const, label: '' }] : []),
-    ...windows.map(({ id, title, app }): DockItem => {
+    ...(minimized.length > 0 ? [{ id: 'line', kind: 'separator' as const, label: '' }] : []),
+    ...minimized.map(({ id, title, app }): DockItem => {
       const { name, icon } = apps.of(app);
       return { id: `${WINDOW}${id}`, kind: 'window', label: title || name, icon };
     }),
@@ -73,6 +127,7 @@ export function ScreenDock({
   const keep = (list: readonly string[]): void => shell.wish({ dock: { ...dock, apps: list } });
   const menu = (id: string): readonly MenuEntry[] => {
     if (id === LAUNCHPAD || id.startsWith(WINDOW)) return [];
+    const { desktop } = shell.state();
     const mine = Object.values(desktop.windows).filter((window) => window.app === id);
     const here = spaceOn(desktop, screen.id);
     const assigned = desktop.assigned[id] ?? null;
@@ -142,7 +197,7 @@ export function ScreenDock({
         items={items}
         tile={tile}
         magnification={dock.magnification}
-        strength={wishes.strength}
+        strength={strength}
         autoHide={dock.autoHide || full}
         style={{ pointerEvents: 'auto' }}
         onActivate={(id) => {
@@ -164,4 +219,4 @@ export function ScreenDock({
       />
     </Box>
   );
-}
+});

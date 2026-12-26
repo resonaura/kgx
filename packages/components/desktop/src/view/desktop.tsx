@@ -15,17 +15,17 @@ import {
 import { Box, useKgxUi } from '@kgx/ui';
 import type { DesktopPorts } from '../core/ports.js';
 import { DesktopShell } from '../core/shell.js';
+import { isWallpaper, type WallpaperName } from '../core/wallpapers.js';
 import { WISHES, type Wishes } from '../core/wishes.js';
 import { Above } from './above.js';
 import { Backstage } from './backstage.js';
-import { ShellProvider, useApps, useShell, useShellState } from './context.js';
+import { ShellProvider, useShell, useShellSelector } from './context.js';
 import { DOCK_MARGIN } from './dock.js';
 import { Ground, Preview } from './ground.js';
-import { OVERVIEW, overviewSpread, overviewWindows } from './overview.js';
+import { OVERVIEW, overviewSpread, overviewWindows, type OverviewState } from './overview.js';
 import { AppQuestions, Question } from './question.js';
 import { RESTING, Slides } from './slides.js';
 import { Themed } from './themed.js';
-import { useWallpaper } from './wallpaper.js';
 import { DesktopWindow } from './window.js';
 
 /** A screen as the system knows it. What the bar and the dock take of it is for the shell. */
@@ -66,33 +66,42 @@ function useLeaving(windows: Readonly<Record<number, ModelWindow>>): ReadonlySet
   return leaving;
 }
 
-function Surface({ slides }: { readonly slides: Slides }) {
+const Surface = React.memo(function Surface({ slides }: { readonly slides: Slides }) {
   const shell = useShell();
-  const { desktop, view, held } = useShellState();
+  const { desktop, view, held } = useShellSelector(
+    (state) => ({ desktop: state.desktop, view: state.view, held: state.held }),
+    (a, b) => a.desktop === b.desktop && a.view === b.view && a.held === b.held,
+  );
   const { viewport, host, contentHost } = useKgxUi();
   React.useSyncExternalStore(slides.subscribe, slides.snapshot, slides.snapshot);
   React.useLayoutEffect(() => {
     slides.still = viewport.reducedMotion;
     slides.sync(desktop);
-  });
+  }, [slides, desktop, viewport.reducedMotion]);
   const [overview, setOverview] = React.useState(OVERVIEW);
   const [seen, setSeen] = React.useState(view);
   if (seen !== view) {
     setSeen(view);
     setOverview(OVERVIEW);
   }
+  const handleOverview = React.useCallback(
+    (change: Partial<OverviewState>) => setOverview((before) => ({ ...before, ...change })),
+    [],
+  );
   const root = React.useRef<unknown>(null);
   React.useEffect(() => {
     if (view === 'desk') focusNode(root.current);
   }, [view]);
   const leaving = useLeaving(desktop.windows);
-  const apps = useApps();
   const { screens } = desktop;
   const spread = view === 'overview' || view === 'app-windows';
+  const appNames = spread
+    ? new Map(shell.ports.apps.state().installed.map(({ id, name }) => [id, name]))
+    : null;
 
   const views = screens.map((screen) => {
     const windows = spread
-      ? overviewWindows(desktop, screen, view, overview.query, (app) => apps.of(app).name)
+      ? overviewWindows(desktop, screen, view, overview.query, (app) => appNames?.get(app) ?? app)
       : [];
     return { screen, windows, spreads: overviewSpread(windows, screen, view, overview.open) };
   });
@@ -192,7 +201,7 @@ function Surface({ slides }: { readonly slides: Slides }) {
           windows={windows}
           spreads={spreads}
           overview={overview}
-          onOverview={(change) => setOverview((before) => ({ ...before, ...change }))}
+          onOverview={handleOverview}
         />
       ))}
       <Box style={{ layout: { position: 'absolute', zIndex: 8000 } }}>
@@ -201,7 +210,7 @@ function Surface({ slides }: { readonly slides: Slides }) {
       </Box>
     </Box>
   );
-}
+});
 
 export interface DesktopProps {
   readonly ports: DesktopPorts;
@@ -213,9 +222,32 @@ export interface DesktopProps {
   readonly onShell?: (shell: DesktopShell) => void;
 }
 
+interface ThemeSlice {
+  readonly wishes: Wishes;
+  readonly wallpaper: WallpaperName;
+}
+
+const sameThemeSlice = (a: ThemeSlice, b: ThemeSlice): boolean =>
+  a.wallpaper === b.wallpaper &&
+  a.wishes.dark === b.wishes.dark &&
+  a.wishes.accent === b.wishes.accent &&
+  a.wishes.onAccent === b.wishes.onAccent &&
+  a.wishes.tintColors === b.wishes.tintColors &&
+  a.wishes.caret === b.wishes.caret &&
+  a.wishes.strength === b.wishes.strength &&
+  a.wishes.contrast === b.wishes.contrast &&
+  a.wishes.tintWindows === b.wishes.tintWindows &&
+  a.wishes.wallpaper === b.wishes.wallpaper &&
+  a.wishes.keyboard === b.wishes.keyboard;
+
 function InFront({ children }: { readonly children: React.ReactNode }) {
-  const { desktop, wishes } = useShellState();
-  const wallpaper = useWallpaper(spaceOn(desktop, desktop.screen));
+  const { wishes, wallpaper } = useShellSelector<ThemeSlice>(({ desktop, wishes: current }) => {
+    const space = spaceOn(desktop, desktop.screen);
+    return {
+      wishes: current,
+      wallpaper: isWallpaper(space?.wallpaper) ? space.wallpaper : current.wallpaper,
+    };
+  }, sameThemeSlice);
   return (
     <Themed wishes={wishes} wallpaper={wallpaper}>
       {children}
@@ -229,15 +261,25 @@ export function Desktop({ ports, screens, wishes, onShell }: DesktopProps): Reac
     () => new DesktopShell(ports, withInsets(screens, { ...WISHES.dock, ...wishes?.dock }), wishes),
   );
   const [slides] = React.useState(() => new Slides(shell));
-  const { dock } = React.useSyncExternalStore(shell.subscribe, shell.calm, shell.calm).wishes;
+  const dockCache = React.useRef<Wishes['dock']>(shell.calm().wishes.dock);
+  const readDock = React.useCallback((): Wishes['dock'] => {
+    const next = shell.calm().wishes.dock;
+    const prev = dockCache.current;
+    if (prev.autoHide === next.autoHide && prev.tile === next.tile) return prev;
+    dockCache.current = next;
+    return next;
+  }, [shell]);
+  const dock = React.useSyncExternalStore(shell.subscribe, readDock, readDock);
+  const onShellRef = React.useRef(onShell);
+  onShellRef.current = onShell;
   React.useEffect(() => {
-    onShell?.(shell);
+    onShellRef.current?.(shell);
     const stop = shell.start();
     return () => {
       slides.stop();
       stop();
     };
-  }, [shell, slides, onShell]);
+  }, [shell, slides]);
   React.useLayoutEffect(() => shell.screens(withInsets(screens, dock)), [shell, screens, dock]);
   return (
     <ShellProvider value={shell}>

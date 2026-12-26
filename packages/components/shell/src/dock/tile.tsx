@@ -119,8 +119,10 @@ function Progress({ part, size }: { readonly part: number; readonly size: number
   );
 }
 
+const REST_TILE_MOTION = { initial: false, animate: { y: 0 }, durationMs: 160 } as const;
+
 /** One tile, laid out at the largest size it grows to. */
-export function Tile({
+export const Tile = React.memo(function Tile({
   item,
   tile,
   max,
@@ -165,7 +167,7 @@ export function Tile({
                 ease: 'easeInOut',
                 repeat: 'Infinity',
               }
-            : { initial: false, animate: { y: 0 }, durationMs: 160 }
+            : REST_TILE_MOTION
         }
         style={{ layout: { width: px(full), height: px(full) } }}
       >
@@ -235,4 +237,4 @@ export function Tile({
       </Box>
     </Box>
   );
-}
+});

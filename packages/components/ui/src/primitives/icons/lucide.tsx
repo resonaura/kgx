@@ -5,7 +5,7 @@ import { DOM_HOST_ADAPTER } from '@kgx/renderer-dom';
 import { useRtl } from '../../adaptive/direction.js';
 import { useKgxUi } from '../context.js';
 import { Box, VectorGraphic } from '../elements.js';
-import { ForegroundContext } from '../text/foreground.js';
+import { ForegroundContext, useStableForegroundColor } from '../text/foreground.js';
 import { useIconOptions, useIconProvider } from './context.js';
 import { resolveIconOptions } from './factories.js';
 import { lucideIconProvider } from './packs/core.js';
@@ -125,6 +125,7 @@ export function KgxIcon({
     return base;
   }, [resolved, configuredStroke, provider.defaultStrokeWidth]);
 
+  const stableColor = useStableForegroundColor(color);
   const wrap = (inner: React.ReactElement): React.ReactElement => {
     const node = (
       <Box
@@ -137,14 +138,14 @@ export function KgxIcon({
             justifyContent: 'center',
             flexShrink: 0,
           },
-          ...(color !== undefined ? { typography: { color } } : {}),
+          ...(stableColor !== undefined ? { typography: { color: stableColor } } : {}),
         }}
       >
         {inner}
       </Box>
     );
-    return color !== undefined ? (
-      <ForegroundContext.Provider value={color}>{node}</ForegroundContext.Provider>
+    return stableColor !== undefined ? (
+      <ForegroundContext.Provider value={stableColor}>{node}</ForegroundContext.Provider>
     ) : (
       node
     );

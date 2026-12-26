@@ -143,6 +143,40 @@ export function subscribeMapTiles(listener: () => void): () => void {
   };
 }
 
+export interface RadarTimelineChannel {
+  progress: number;
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly push: (progress: number) => void;
+}
+
+/** Pub-sub channel feeding the isolated radar scrubber without re-rendering WeatherRadarCard. */
+export function createRadarTimelineChannel(): RadarTimelineChannel {
+  const listeners = new Set<() => void>();
+  const channel: RadarTimelineChannel = {
+    progress: 0,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    push(next) {
+      channel.progress = next;
+      for (const listener of listeners) listener();
+    },
+  };
+  return channel;
+}
+
+export function radarBarFillPercent(progress: number, step: number): number {
+  const clamped = Math.min(6, Math.max(0, progress));
+  const fill =
+    step < Math.floor(clamped)
+      ? 1
+      : step === Math.floor(clamped)
+        ? Math.max(0.18, clamped - step)
+        : 0;
+  return Math.round(fill * 100);
+}
+
 function requestCachedTile(
   key: string,
   primaryUrl: string,

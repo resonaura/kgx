@@ -134,6 +134,20 @@ export function WeatherApp({
     setScrolled(top > 120);
   }, []);
 
+  const handleCloseSidebar = React.useCallback(() => session.setSidebarOpen(false), [session]);
+  const handleDayChange = React.useCallback(
+    (next: string | null) => session.setDay(next),
+    [session],
+  );
+  const handleModeChange = React.useCallback(
+    (next: typeof state.mode) => session.setMode(next),
+    [session],
+  );
+  const handleMapLayerChange = React.useCallback(
+    (next: typeof state.mapLayer) => session.setMapLayer(next),
+    [session],
+  );
+
   const atmosphereItems: readonly MenuEntry[] = ATMOSPHERE_CHOICES.map((choice) => ({
     label: choice.label,
     checked: state.atmosphere === choice.value,
@@ -176,7 +190,7 @@ export function WeatherApp({
               state={state}
               controls={window.controls}
               hasWindowBackdrop={window.backdrop !== undefined}
-              onClose={() => session.setSidebarOpen(false)}
+              onClose={handleCloseSidebar}
             />
           )}
 
@@ -360,10 +374,10 @@ export function WeatherApp({
                 mode={state.mode}
                 mapLayer={state.mapLayer}
                 day={state.day}
-                onDayChange={(day) => session.setDay(day)}
+                onDayChange={handleDayChange}
                 contentWidth={contentWidth}
-                onModeChange={(next) => session.setMode(next)}
-                onMapLayerChange={(next) => session.setMapLayer(next)}
+                onModeChange={handleModeChange}
+                onMapLayerChange={handleMapLayerChange}
               />
             </ScrollView>
 

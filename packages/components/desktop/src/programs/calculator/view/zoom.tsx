@@ -27,6 +27,12 @@ export function ZoomButtons({
   ] as const;
   return (
     <Box
+      dataKind="calculator-zoom"
+      onPointerDownEvent={(event) => event.stopPropagation?.()}
+      onWheelEvent={(event) => {
+        event.preventDefault();
+        event.stopPropagation?.();
+      }}
       style={{
         layout: {
           position: 'absolute',
@@ -35,6 +41,7 @@ export function ZoomButtons({
           direction: 'row',
           gap: px(6),
         },
+        pointerEvents: 'auto',
       }}
     >
       {buttons.map(([icon, label, press]) => (

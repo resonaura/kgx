@@ -59,6 +59,15 @@ describe('the window of the calculator', () => {
     expect(copy).toHaveBeenCalledWith('x = 2');
   });
 
+  it('asks the window for a subtle vibrancy backdrop across the whole surface', async () => {
+    const backdrop = vi.fn();
+    session = await openCalculator({ copy: vi.fn(), paste: async () => '' }, createMemoryStore());
+    page = screen(
+      <CalculatorApp session={session} window={{ width: 780, height: 500, backdrop }} />,
+    );
+    expect(backdrop).toHaveBeenCalledWith([{ x: 0, y: 0, width: 780, height: 500 }], 'vibrancy');
+  });
+
   it('leaves the top of a graph to the window', async () => {
     const { page: on, session: own } = await open();
     act(() => own.turnTo('formulas'));
@@ -77,5 +86,33 @@ describe('the window of the calculator', () => {
     expect(drawn()).toBe(first);
     drag(200);
     expect(drawn()).not.toBe(first);
+  });
+
+  it('keeps drags and wheel events on zoom buttons from turning or panning the graph', async () => {
+    const { page: on, session: own } = await open();
+    act(() => own.turnTo('formulas'));
+    act(() => own.formulas.write(1, 'x'));
+    const [graph] = on.all('[data-kgx-kind="calculator-graph"]');
+    const [zoomBar] = on.all('[data-kgx-kind="calculator-zoom"]');
+    if (!graph || !zoomBar) throw new Error('Missing graph or zoom controls.');
+    expect(graph.contains(zoomBar)).toBe(false);
+    expect(zoomBar.style.pointerEvents).toBe('auto');
+    const before = graph.innerHTML;
+    on.pointer(zoomBar, 'pointerdown', 600, 460);
+    on.pointer(zoomBar, 'pointermove', 640, 480);
+    on.pointer(zoomBar, 'pointerup', 640, 480);
+    act(() => {
+      zoomBar.dispatchEvent(
+        new WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true }),
+      );
+    });
+    expect(graph.innerHTML).toBe(before);
+
+    act(() => own.formulas.write(1, 'z = sin(x) cos(y)'));
+    const [solid] = on.all('[data-kgx-kind="calculator-solid"]');
+    const [solidZoom] = on.all('[data-kgx-kind="calculator-zoom"]');
+    if (!solid || !solidZoom) throw new Error('Missing solid graph or zoom controls.');
+    expect(solid.contains(solidZoom)).toBe(false);
+    expect(solidZoom.style.pointerEvents).toBe('auto');
   });
 });

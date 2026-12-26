@@ -18,6 +18,7 @@ import {
   INK_MUTED,
   INK_PRIMARY,
   INK_SECONDARY,
+  RadarTimeline,
   WeatherCard,
   WeatherSurfaceContext,
 } from './card.js';
@@ -31,7 +32,7 @@ import {
   type StreamParticle,
 } from './radar-draw.js';
 import { isCardSeen } from './scene.js';
-import { subscribeMapTiles } from './tiles.js';
+import { createRadarTimelineChannel, subscribeMapTiles } from './tiles.js';
 import type { MapLayerKind, TempUnit, WeatherSnapshot } from './types.js';
 
 interface SurfaceCanvas extends HTMLCanvasElement {
@@ -46,7 +47,7 @@ const MAP = 'weather-map';
  * map powered by keyless ArcGIS Dark Gray Canvas + Open-Meteo 5×5 spatial grid with smooth continuous
  * forecast animation.
  */
-export function WeatherRadarCard({
+export const WeatherRadarCard = React.memo(function WeatherRadarCard({
   snapshot,
   layer,
   unit,
@@ -66,7 +67,7 @@ export function WeatherRadarCard({
   const [size, setSize] = React.useState({ width: 340, height: 260 });
   const [zoom, setZoom] = React.useState(8);
   const [playing, setPlaying] = React.useState(true);
-  const [uiProgress, setUiProgress] = React.useState(0);
+  const timeline = React.useMemo(() => createRadarTimelineChannel(), []);
 
   const progressRef = React.useRef(0);
   const targetRef = React.useRef<number | null>(null);
@@ -145,7 +146,7 @@ export function WeatherRadarCard({
       if (nowMs - lastUiSync >= 95) {
         lastUiSync = nowMs;
         const clamped = Math.min(6, progressRef.current);
-        setUiProgress((prev) => (Math.abs(prev - clamped) < 0.025 ? prev : clamped));
+        if (Math.abs(timeline.progress - clamped) >= 0.025) timeline.push(clamped);
       }
 
       ctx.save();
@@ -196,6 +197,7 @@ export function WeatherRadarCard({
     lively,
     size.height,
     size.width,
+    timeline,
     viewport.reducedMotion,
   ]);
 
@@ -204,13 +206,25 @@ export function WeatherRadarCard({
     paintRef.current?.(Date.now());
   }, [layer, snapshot, tileTick, zoom]);
 
+  const handleTogglePlay = React.useCallback(() => {
+    targetRef.current = null;
+    setPlaying((p) => !p);
+  }, []);
+  const handleSeek = React.useCallback(
+    (step: number) => {
+      setPlaying(false);
+      targetRef.current = step;
+      timeline.push(step);
+    },
+    [timeline],
+  );
+
   const badgeValue =
     layer === 'wind'
       ? String(formatSpeedNumber(snapshot.current.windSpeed, unit))
       : formatTemp(snapshot.current.temperature, unit).replace('°', '');
   const cardTitle =
     layer === 'wind' ? 'Wind Map' : layer === 'temperature' ? 'Thermal Map' : 'Precipitation';
-  const displayHour = Math.round(uiProgress * 2);
 
   return (
     <WeatherCard
@@ -375,100 +389,12 @@ export function WeatherRadarCard({
           ))}
         </Stack>
 
-        <Row
-          align="center"
-          justify="between"
-          gapPx={8}
-          style={{
-            layout: {
-              position: 'absolute',
-              inset: { left: px(8), right: px(8), bottom: px(8) },
-              padding: insets(4, 9),
-              zIndex: 5,
-            },
-            corners: corners(10, 'round'),
-            material: new SolidMaterial(rgba(10, 18, 30, 0.74)),
-            border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.12) },
-          }}
-        >
-          <Pressable
-            ariaLabel={playing ? 'Pause forecast map' : 'Play forecast map'}
-            onActivate={() => {
-              targetRef.current = null;
-              setPlaying((p) => !p);
-            }}
-            style={{
-              layout: {
-                width: px(22),
-                height: px(22),
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              },
-              corners: corners(999, 'round'),
-              material: new SolidMaterial(rgba(255, 255, 255, 0.14)),
-              cursor: 'pointer',
-            }}
-          >
-            <KgxIcon name={playing ? 'pause' : 'play'} size={11} color={INK_PRIMARY} />
-          </Pressable>
-
-          <Row align="center" gapPx={4} style={{ layout: { flexGrow: 1 } }}>
-            {Array.from({ length: 7 }, (_, step) => {
-              const fill =
-                step < Math.floor(uiProgress)
-                  ? 1
-                  : step === Math.floor(uiProgress)
-                    ? Math.max(0.18, uiProgress - step)
-                    : 0;
-              return (
-                <Pressable
-                  key={step}
-                  ariaLabel={`Forecast +${step * 2} hours`}
-                  onActivate={() => {
-                    setPlaying(false);
-                    targetRef.current = step;
-                    setUiProgress(step);
-                  }}
-                  style={{
-                    layout: {
-                      flexGrow: 1,
-                      height: px(6),
-                      padding: insets(0),
-                      overflow: 'hidden',
-                      display: 'flex',
-                      direction: 'row',
-                    },
-                    corners: corners(999, 'round'),
-                    material: new SolidMaterial(rgba(255, 255, 255, 0.18)),
-                    cursor: 'pointer',
-                  }}
-                >
-                  {fill > 0 && (
-                    <Box
-                      style={{
-                        layout: { width: pct(Math.round(fill * 100)), height: pct(100) },
-                        corners: corners(999, 'round'),
-                        material: new SolidMaterial(rgba(114, 214, 255, 0.96)),
-                      }}
-                    />
-                  )}
-                </Pressable>
-              );
-            })}
-          </Row>
-
-          <Text
-            size={10.5}
-            weight={600}
-            style={{
-              layout: { width: px(32) },
-              typography: { color: INK_MUTED, align: 'right', tabularNums: true },
-            }}
-          >
-            {displayHour === 0 ? 'Now' : `+${displayHour}h`}
-          </Text>
-        </Row>
+        <RadarTimeline
+          playing={playing}
+          channel={timeline}
+          onTogglePlay={handleTogglePlay}
+          onSeek={handleSeek}
+        />
       </Box>
       <Row justify="between" align="center" gapPx={8} style={{ layout: { width: pct(100) } }}>
         <Text size={11} style={{ typography: { color: INK_MUTED } }}>
@@ -484,4 +410,4 @@ export function WeatherRadarCard({
       </Row>
     </WeatherCard>
   );
-}
+});

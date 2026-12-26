@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, insets, px, SolidMaterial } from '@kgx/ir';
-import { Box } from '@kgx/ui';
-import { useBackdrop } from '../files.js';
+import { Box, useKgxUi } from '@kgx/ui';
 import type { ProgramWindow } from '../host.js';
 import { useWindowKeys } from '../keys.js';
 import { pressCalculatorKey } from './menus.js';
@@ -65,9 +64,14 @@ export function CalculatorApp({
     else resize?.({ width: wide, height: high });
   }, [resize, wide, high]);
 
-  useBackdrop(window, history ? HISTORY : 0);
+  const { viewport } = useKgxUi();
+  const { backdrop, width: windowWidth, height: windowHeight } = window;
+  React.useEffect(() => {
+    backdrop?.([{ x: 0, y: 0, width: windowWidth, height: windowHeight }], 'vibrancy');
+  }, [backdrop, windowWidth, windowHeight]);
+  const through = backdrop !== undefined && !viewport.reducedTransparency;
   const ground = useWindowKeys(window);
-  const width = window.width - (history ? HISTORY : 0);
+  const width = windowWidth - (history ? HISTORY : 0);
   const inOneRow = width >= wanted.width * 0.7;
 
   const last = sum.tokens.at(-1)?.kind;
@@ -142,7 +146,9 @@ export function CalculatorApp({
               minWidth: px(0),
               padding: insets(0, EDGE, EDGE, EDGE),
             },
-            material: new SolidMaterial(colorToken('surface')),
+            material: new SolidMaterial(
+              through ? colorToken('surface', 0.58) : colorToken('surface'),
+            ),
           }}
         >
           <Box style={{ layout: { margin: insets(0, -EDGE), flexShrink: 0 } }}>

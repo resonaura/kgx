@@ -52,7 +52,10 @@ const SIDEBAR = 210;
 const NETWORK = 'Network';
 /** Asks for glass behind the sidebar. */
 export function useBackdrop({ backdrop, height }: ProgramWindow, width: number): void {
-  React.useEffect(() => backdrop?.([{ x: 0, y: 0, width, height }]), [backdrop, width, height]);
+  React.useEffect(
+    () => backdrop?.(width > 0 ? [{ x: 0, y: 0, width, height }] : []),
+    [backdrop, width, height],
+  );
 }
 
 /** The shell draws the edge of the window. */

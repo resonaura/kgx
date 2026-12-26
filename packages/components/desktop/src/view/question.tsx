@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { YuzuLogo } from '@kgx/shell';
 import { AlertDialog, Button, Row } from '@kgx/ui';
-import { usePort, useShell, useShellState } from './context.js';
+import { usePortSelector, useShell, useShellSelector } from './context.js';
 
 const QUESTIONS = {
   restart: ['Restart the computer?', 'Programs that run will quit.', 'Restart'],
@@ -13,9 +13,9 @@ const QUESTIONS = {
 } as const;
 
 /** Asks before the session ends, and tells what this is. */
-export function Question() {
+export const Question = React.memo(function Question() {
   const shell = useShell();
-  const { asking } = useShellState();
+  const asking = useShellSelector((state) => state.asking);
   const close = (): void => shell.set({ asking: null });
   const question =
     asking !== null && asking in QUESTIONS ? (asking as keyof typeof QUESTIONS) : null;
@@ -42,12 +42,12 @@ export function Question() {
       {question ? null : <YuzuLogo size={64} />}
     </AlertDialog>
   );
-}
+});
 
 /** What there is to say or to decide about a program: whether it may start, or be removed. */
-export function AppQuestions() {
+export const AppQuestions = React.memo(function AppQuestions() {
   const { apps } = useShell().ports;
-  const { question } = usePort(apps);
+  const question = usePortSelector(apps, (state) => state.question);
   const answer = (yes: boolean): void => apps.answer?.(yes);
   return (
     <AlertDialog
@@ -69,4 +69,4 @@ export function AppQuestions() {
       }
     />
   );
-}
+});

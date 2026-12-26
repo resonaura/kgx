@@ -31,7 +31,7 @@ import type {
 import { composeStyles, resolveInteractiveStyle } from '../styles/sheet.js';
 import { useKgxUi, type KgxUiContextValue } from './context.js';
 import { withHapticFeedback } from './activation.js';
-import { ForegroundContext } from './text/foreground.js';
+import { ForegroundContext, useStableForegroundColor } from './text/foreground.js';
 export * from './media.js';
 
 export interface BoxProps extends HostMirrorSource {
@@ -115,9 +115,8 @@ function useForegroundScope(
   element: React.ReactElement,
 ): React.ReactElement {
   const inherited = React.useContext(ForegroundContext);
-  return (
-    <ForegroundContext.Provider value={color ?? inherited}>{element}</ForegroundContext.Provider>
-  );
+  const stable = useStableForegroundColor(color ?? inherited);
+  return <ForegroundContext.Provider value={stable}>{element}</ForegroundContext.Provider>;
 }
 
 function useContainer(props: HostBoxProps, ctx: KgxUiContextValue): React.ReactElement {
