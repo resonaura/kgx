@@ -8,21 +8,22 @@ function alike(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const left = Object.entries(a);
-  const right = new Map(Object.entries(b));
+  const left = Object.keys(a);
   return (
-    left.length === right.size &&
-    left.every(([key, value]) => right.has(key) && Object.is(right.get(key), value))
+    left.length === Object.keys(b).length &&
+    left.every(
+      (key) => Object.hasOwn(b, key) && Object.is(Reflect.get(a, key), Reflect.get(b, key)),
+    )
   );
 }
 
 /** Where the window in the hand is does not count here, only what else has changed. */
 function sameDesktop(a: DesktopState, b: DesktopState, held: number): boolean {
-  const others = new Map<string, unknown>(Object.entries(b));
-  const rest = Object.entries(a).every(
-    ([key, value]) => key === 'windows' || alike(value, others.get(key)),
-  );
-  if (!rest) return false;
+  if (a === b) return true;
+  for (const key of Object.keys(a)) {
+    if (key !== 'windows' && !alike(Reflect.get(a, key), Reflect.get(b, key))) return false;
+  }
+  if (a.windows === b.windows) return true;
   const [before, after] = [Object.values(a.windows), b.windows];
   return (
     before.length === Object.keys(after).length &&
@@ -51,4 +52,17 @@ export function calmState(before: ShellState, now: ShellState): ShellState {
     alike({ ...before, ...parts }, { ...now, ...parts }) &&
     sameDesktop(before.desktop, now.desktop, held.window);
   return same ? before : now;
+}
+
+/** Reads the saved shell layout + wishes JSON safely. */
+export function readSavedShell(text: string | null): { desktop: string; wishes: unknown } | null {
+  if (text === null) return null;
+  try {
+    const value: unknown = JSON.parse(text);
+    if (typeof value !== 'object' || value === null || !('desktop' in value)) return null;
+    if (typeof value.desktop !== 'string') return null;
+    return { desktop: value.desktop, wishes: 'wishes' in value ? value.wishes : undefined };
+  } catch {
+    return null;
+  }
 }

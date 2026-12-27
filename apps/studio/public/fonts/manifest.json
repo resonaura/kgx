@@ -1,0 +1,739 @@
+{
+  "version": 1,
+  "defaults": {
+    "ui": "Inter",
+    "display": "Inter",
+    "mono": "JetBrains Mono",
+    "emoji": "Yuzu Color Emoji"
+  },
+  "emojiFont": "YuzuColorEmoji.ttf",
+  "families": [
+    {
+      "family": "Inter",
+      "slug": "inter",
+      "category": "sans",
+      "role": "ui",
+      "license": "OFL-1.1",
+      "designer": "Rasmus Andersson",
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek",
+        "Vietnamese"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "italic",
+          "file": "inter-400i.ttf",
+          "sizeBytes": 328252
+        },
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "inter-400.ttf",
+          "sizeBytes": 324820
+        },
+        {
+          "weight": 500,
+          "style": "normal",
+          "file": "inter-500.ttf",
+          "sizeBytes": 325304
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "inter-600.ttf",
+          "sizeBytes": 326048
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "file": "inter-700.ttf",
+          "sizeBytes": 326468
+        }
+      ]
+    },
+    {
+      "family": "JetBrains Mono",
+      "slug": "jetbrains-mono",
+      "category": "mono",
+      "role": "mono",
+      "license": "OFL-1.1",
+      "designer": "JetBrains",
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek",
+        "Vietnamese"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "italic",
+          "file": "jetbrains-mono-400i.ttf",
+          "sizeBytes": 114960
+        },
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "jetbrains-mono-400.ttf",
+          "sizeBytes": 112172
+        },
+        {
+          "weight": 500,
+          "style": "normal",
+          "file": "jetbrains-mono-500.ttf",
+          "sizeBytes": 112204
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "file": "jetbrains-mono-700.ttf",
+          "sizeBytes": 112092
+        }
+      ]
+    },
+    {
+      "family": "Manrope",
+      "slug": "manrope",
+      "category": "sans",
+      "role": "specimen",
+      "license": "OFL-1.1",
+      "designer": "Mikhail Sharanda",
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek",
+        "Vietnamese"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "manrope-400.ttf",
+          "sizeBytes": 96200
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "manrope-600.ttf",
+          "sizeBytes": 96348
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "file": "manrope-700.ttf",
+          "sizeBytes": 96188
+        }
+      ]
+    },
+    {
+      "family": "Nunito",
+      "slug": "nunito",
+      "category": "rounded",
+      "role": "specimen",
+      "license": "OFL-1.1",
+      "designer": "Vernon Adams, Jacques Le Bailly",
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Vietnamese"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "nunito-400.ttf",
+          "sizeBytes": 125528
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "nunito-600.ttf",
+          "sizeBytes": 125536
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "file": "nunito-700.ttf",
+          "sizeBytes": 125464
+        }
+      ]
+    },
+    {
+      "family": "Rubik",
+      "slug": "rubik",
+      "category": "sans",
+      "role": "specimen",
+      "license": "OFL-1.1",
+      "designer": "Philipp Hubert, Sebastian Fischer",
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Hebrew",
+        "Arabic"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "rubik-400.ttf",
+          "sizeBytes": 174992
+        },
+        {
+          "weight": 500,
+          "style": "normal",
+          "file": "rubik-500.ttf",
+          "sizeBytes": 175596
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "file": "rubik-700.ttf",
+          "sizeBytes": 175628
+        }
+      ]
+    },
+    {
+      "family": "Source Serif 4",
+      "slug": "source-serif-4",
+      "category": "serif",
+      "role": "specimen",
+      "license": "OFL-1.1",
+      "designer": "Frank Grießhammer",
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek",
+        "Vietnamese"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "italic",
+          "file": "source-serif-4-400i.ttf",
+          "sizeBytes": 183552
+        },
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "source-serif-4-400.ttf",
+          "sizeBytes": 194464
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "source-serif-4-600.ttf",
+          "sizeBytes": 194800
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "file": "source-serif-4-700.ttf",
+          "sizeBytes": 194760
+        }
+      ]
+    },
+    {
+      "family": "Lora",
+      "slug": "lora",
+      "category": "serif",
+      "role": "specimen",
+      "license": "OFL-1.1",
+      "designer": "Cyreal",
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Vietnamese"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "italic",
+          "file": "lora-400i.ttf",
+          "sizeBytes": 137328
+        },
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "lora-400.ttf",
+          "sizeBytes": 132188
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "lora-600.ttf",
+          "sizeBytes": 132672
+        }
+      ]
+    },
+    {
+      "family": "Playfair Display",
+      "slug": "playfair-display",
+      "category": "display",
+      "role": "specimen",
+      "license": "OFL-1.1",
+      "designer": "Claus Eggers Sørensen",
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Vietnamese"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "italic",
+          "file": "playfair-display-400i.ttf",
+          "sizeBytes": 110816
+        },
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "playfair-display-400.ttf",
+          "sizeBytes": 123240
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "file": "playfair-display-700.ttf",
+          "sizeBytes": 123536
+        }
+      ]
+    },
+    {
+      "family": "Space Grotesk",
+      "slug": "space-grotesk",
+      "category": "display",
+      "role": "specimen",
+      "license": "OFL-1.1",
+      "designer": "Florian Karsten",
+      "scripts": [
+        "Latin",
+        "Vietnamese"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "space-grotesk-400.ttf",
+          "sizeBytes": 69360
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "space-grotesk-600.ttf",
+          "sizeBytes": 69356
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "file": "space-grotesk-700.ttf",
+          "sizeBytes": 69308
+        }
+      ]
+    },
+    {
+      "family": "Fira Code",
+      "slug": "fira-code",
+      "category": "mono",
+      "role": "specimen",
+      "license": "OFL-1.1",
+      "designer": "Nikita Prokopov",
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "fira-code-400.ttf",
+          "sizeBytes": 178748
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "fira-code-600.ttf",
+          "sizeBytes": 179108
+        }
+      ]
+    },
+    {
+      "family": "Caveat",
+      "slug": "caveat",
+      "category": "handwriting",
+      "role": "specimen",
+      "license": "OFL-1.1",
+      "designer": "Impallari Type",
+      "scripts": [
+        "Latin",
+        "Cyrillic"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "caveat-400.ttf",
+          "sizeBytes": 251024
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "file": "caveat-700.ttf",
+          "sizeBytes": 251256
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Arabic",
+      "slug": "noto-sans-arabic",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Arabic"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-arabic-400.ttf",
+          "sizeBytes": 192144
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "noto-sans-arabic-600.ttf",
+          "sizeBytes": 192452
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Hebrew",
+      "slug": "noto-sans-hebrew",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Hebrew"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-hebrew-400.ttf",
+          "sizeBytes": 46496
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "noto-sans-hebrew-600.ttf",
+          "sizeBytes": 46676
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Devanagari",
+      "slug": "noto-sans-devanagari",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Devanagari"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-devanagari-400.ttf",
+          "sizeBytes": 215028
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "noto-sans-devanagari-600.ttf",
+          "sizeBytes": 215724
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Thai",
+      "slug": "noto-sans-thai",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Thai"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-thai-400.ttf",
+          "sizeBytes": 45660
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "noto-sans-thai-600.ttf",
+          "sizeBytes": 45756
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Armenian",
+      "slug": "noto-sans-armenian",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Armenian"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-armenian-400.ttf",
+          "sizeBytes": 48388
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "noto-sans-armenian-600.ttf",
+          "sizeBytes": 48452
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Georgian",
+      "slug": "noto-sans-georgian",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Georgian"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-georgian-400.ttf",
+          "sizeBytes": 61096
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "noto-sans-georgian-600.ttf",
+          "sizeBytes": 61152
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Bengali",
+      "slug": "noto-sans-bengali",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Bengali"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-bengali-400.ttf",
+          "sizeBytes": 138780
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "noto-sans-bengali-600.ttf",
+          "sizeBytes": 139364
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Tamil",
+      "slug": "noto-sans-tamil",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Tamil"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-tamil-400.ttf",
+          "sizeBytes": 77724
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "noto-sans-tamil-600.ttf",
+          "sizeBytes": 77860
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Ethiopic",
+      "slug": "noto-sans-ethiopic",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Ethiopic"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-ethiopic-400.ttf",
+          "sizeBytes": 365364
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "noto-sans-ethiopic-600.ttf",
+          "sizeBytes": 365368
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans JP",
+      "slug": "noto-sans-jp",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Japanese"
+      ],
+      "pack": "cjk",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "cjk/noto-sans-jp-400.ttf",
+          "sizeBytes": 5703608
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "cjk/noto-sans-jp-600.ttf",
+          "sizeBytes": 5697436
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans KR",
+      "slug": "noto-sans-kr",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Korean"
+      ],
+      "pack": "cjk",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "cjk/noto-sans-kr-400.ttf",
+          "sizeBytes": 6170740
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "cjk/noto-sans-kr-600.ttf",
+          "sizeBytes": 6166936
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans SC",
+      "slug": "noto-sans-sc",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Chinese (Simplified)"
+      ],
+      "pack": "cjk",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "cjk/noto-sans-sc-400.ttf",
+          "sizeBytes": 10540644
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "cjk/noto-sans-sc-600.ttf",
+          "sizeBytes": 10530348
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans TC",
+      "slug": "noto-sans-tc",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Chinese (Traditional)"
+      ],
+      "pack": "cjk",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "cjk/noto-sans-tc-400.ttf",
+          "sizeBytes": 7090820
+        },
+        {
+          "weight": 600,
+          "style": "normal",
+          "file": "cjk/noto-sans-tc-600.ttf",
+          "sizeBytes": 7084304
+        }
+      ]
+    }
+  ]
+}

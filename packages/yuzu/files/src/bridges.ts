@@ -14,6 +14,7 @@ const seen = ({ name }: FsEntry): boolean => !name.startsWith('.');
 export const editorDiskOf = (fs: FsService): EditorDisk => ({
   places: [
     { id: 'documents', label: 'Documents', path: fs.places.documents, icon: 'file' },
+    { id: 'notes', label: 'Notes', path: `${fs.places.home}/Notes`, icon: 'file' },
     { id: 'desktop', label: 'Desktop', path: fs.places.desktop, icon: 'monitor' },
     { id: 'downloads', label: 'Downloads', path: fs.places.downloads, icon: 'download' },
     { id: 'home', label: 'Home', path: fs.places.home, icon: 'home' },

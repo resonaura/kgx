@@ -4,6 +4,8 @@ import { createValue } from '../../core/value.js';
 import { hitsIn, type Hit } from './editor/find.js';
 import { dataText, textData, type NotesHost, type OpenedFile } from './host.js';
 import * as change from './library/change.js';
+import { NotesFolderSync } from './library/folder-sync.js';
+import { NotesSyncBridge } from './library/sync-bridge.js';
 import { canLock, seal, unseal } from './library/lock.js';
 import type { NotesStore } from './library/store.js';
 import {
@@ -31,7 +33,8 @@ export type Dialog =
   | { readonly kind: 'remove-folder'; readonly folder: string }
   | { readonly kind: 'lock'; readonly note: string }
   | { readonly kind: 'delete'; readonly note: string }
-  | { readonly kind: 'empty' };
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'sync' };
 
 export interface View {
   readonly place: string;
@@ -94,6 +97,8 @@ export class NotesSession {
   private readonly sealing = new Map<string, Promise<void>>();
   /** New notes that nothing was written in; they leave without a trace. */
   private readonly fresh = new Set<string>();
+  readonly folderSync: NotesFolderSync | null;
+  readonly sync: NotesSyncBridge;
 
   constructor(
     readonly store: NotesStore,
@@ -102,6 +107,17 @@ export class NotesSession {
   ) {
     const [first] = this.listed();
     if (first) this.set({ note: first.id });
+    if (host.disk) {
+      const notesPlace = host.disk.places.find((p) => p.id === 'notes');
+      const homePlace = host.disk.places.find((p) => p.id === 'home');
+      const root =
+        host.notesFolder ?? notesPlace?.path ?? `${homePlace?.path ?? '/home/yuzu'}/Notes`;
+      this.folderSync = new NotesFolderSync({ store, disk: host.disk, root, now });
+      void this.folderSync.start();
+    } else {
+      this.folderSync = null;
+    }
+    this.sync = new NotesSyncBridge(store, host.disk, this.folderSync, now);
   }
 
   set(next: Partial<View>): void {
@@ -451,9 +467,21 @@ export class NotesSession {
     if (text !== null) this.host.copy(text);
   }
 
+  canOpenInEditor(): boolean {
+    return this.folderSync !== null && this.host.openInEditor !== undefined;
+  }
+
+  async openInEditor(noteId: string | null = this.view.state().note): Promise<void> {
+    if (!noteId || !this.folderSync || !this.host.openInEditor) return;
+    const path = await this.folderSync.pathForNote(noteId);
+    if (path) this.host.openInEditor(path);
+  }
+
   /** Saves what waits, before the program ends. */
   async end(): Promise<void> {
     this.leave(null);
+    await this.folderSync?.syncToDisk();
+    this.folderSync?.dispose();
     await Promise.all(
       [...this.opened.keys()].map((id) => this.sealAgain(id)).concat([...this.sealing.values()]),
     );

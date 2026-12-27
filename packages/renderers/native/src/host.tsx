@@ -153,6 +153,7 @@ function renderKgxBox(
       <KgxScrollView
         props={{
           id,
+          scrollId: boxProps.scrollId,
           role,
           ariaLabel,
           style,
@@ -161,9 +162,8 @@ function renderKgxBox(
           orientation: canX && !canY ? 'horizontal' : 'vertical',
           scrollPolicy: canX && canY ? 'both' : canX ? 'horizontal' : 'vertical',
           scrollRef: boxRef,
-          onScroll: boxProps.onScroll
-            ? () => boxProps.onScroll?.({ scrollTop: 0, scrollLeft: 0 })
-            : undefined,
+          onScroll:
+            boxProps.onScroll && (() => boxProps.onScroll?.({ scrollTop: 0, scrollLeft: 0 })),
           children,
         }}
         context={context}

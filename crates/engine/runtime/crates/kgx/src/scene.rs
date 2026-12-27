@@ -66,6 +66,7 @@ struct PrimitiveSnapshot {
     subpixel_sprites: usize,
     polychrome_sprites: usize,
     surfaces: usize,
+    layer_stack: usize,
 }
 
 #[derive(Default)]
@@ -144,6 +145,7 @@ impl Scene {
             subpixel_sprites: self.subpixel_sprites.len(),
             polychrome_sprites: self.polychrome_sprites.len(),
             surfaces: self.surfaces.len(),
+            layer_stack: self.layer_stack.len(),
         }
     }
 
@@ -186,6 +188,10 @@ impl Scene {
         }
         for p in &self.surfaces[snapshot.surfaces..] {
             min_order = min_order.min(p.order);
+        }
+        let layer_start = snapshot.layer_stack.min(self.layer_stack.len());
+        for &order in &self.layer_stack[layer_start..] {
+            min_order = min_order.min(order);
         }
         for k in (effect_idx + 1)..self.effects.len() {
             if self.effect_corner_hits[k] {
@@ -245,6 +251,10 @@ impl Scene {
             for p in &mut self.surfaces[snapshot.surfaces..] {
                 p.order += shift;
                 max_order = max_order.max(p.order);
+            }
+            for order in &mut self.layer_stack[layer_start..] {
+                *order += shift;
+                max_order = max_order.max(*order);
             }
         }
         for k in (effect_idx + 1)..self.effects.len() {
@@ -2452,6 +2462,120 @@ mod layer_filter_tests {
         assert!(hit_scene.quads[0].order < eff.start);
         assert!(hit_scene.quads[1].order > eff.start && hit_scene.quads[1].order < eff.end);
         assert!(hit_scene.quads[2].order > hit_scene.quads[1].order && hit_scene.quads[2].order < eff.end);
+    }
+
+    #[test]
+    fn lazy_corner_clip_activation_shifts_open_paint_layers() {
+        let card = rect(0.0, 0.0, 170.0, 170.0);
+        let radii = Corners::all(ScaledPixels(22.0));
+        let clip_filter = Filter {
+            clip_radii: radii,
+            clip_smoothing: 0.6,
+            ..Default::default()
+        };
+        let tile = AtlasTile {
+            texture_id: AtlasTextureId {
+                index: 0,
+                kind: crate::AtlasTextureKind::Monochrome,
+            },
+            tile_id: crate::TileId(1),
+            padding: 0,
+            bounds: Bounds::default(),
+        };
+        let glyph = |bounds: Bounds<ScaledPixels>| MonochromeSprite {
+            order: 0,
+            pad: 0,
+            bounds,
+            content_mask: ContentMask { bounds: card },
+            color: crate::white(),
+            tile,
+            transformation: TransformationMatrix::unit(),
+        };
+        let glass = ShaderQuad {
+            order: 0,
+            shader: ShaderId(0),
+            opacity: 1.0,
+            time: 0.0,
+            bounds: card,
+            content_mask: ContentMask { bounds: card },
+            corner_radii: radii,
+            scale_factor: 2.0,
+            corner_smoothing: 0.6,
+            flags: crate::SHADER_FLAG_SAMPLES_BACKDROP,
+            backdrop_blur_radius: 16.0,
+            params: [0.0; crate::SHADER_PARAM_COUNT],
+            colors: [[0.0; 4]; crate::SHADER_COLOR_COUNT],
+        };
+
+        // Case 1: backdrop-sampling ShaderQuad matches card corners (keeps clip lazy), then a
+        // text line opens a paint_layer whose first glyph enters the top-left corner zone.
+        let mut scene = Scene::default();
+        scene.insert_primitive(Quad {
+            bounds: rect(0.0, 0.0, 400.0, 400.0),
+            content_mask: ContentMask {
+                bounds: rect(0.0, 0.0, 400.0, 400.0),
+            },
+            ..Default::default()
+        });
+        scene.push_filter(card, card, origin(85.0, 85.0), card, clip_filter);
+        scene.insert_primitive(glass);
+        scene.push_layer(rect(16.0, 16.0, 90.0, 16.0));
+        scene.insert_primitive(glyph(rect(16.0, 16.0, 10.0, 14.0)));
+        scene.insert_primitive(glyph(rect(36.0, 16.0, 10.0, 14.0)));
+        scene.pop_layer();
+        scene.push_layer(rect(16.0, 40.0, 60.0, 32.0));
+        scene.insert_primitive(glyph(rect(16.0, 40.0, 24.0, 30.0)));
+        scene.pop_layer();
+        scene.pop_filter();
+
+        assert_eq!(scene.effects.len(), 1);
+        let eff = scene.effects[0];
+        let bg_order = scene.quads[0].order;
+        let glass_order = scene.shaders[0].order;
+        let line1_g0 = scene.monochrome_sprites[0].order;
+        let line1_g1 = scene.monochrome_sprites[1].order;
+        let line2_g0 = scene.monochrome_sprites[2].order;
+        assert!(bg_order < eff.start);
+        assert!(eff.start < glass_order);
+        assert!(glass_order < line1_g0);
+        assert_eq!(line1_g0, line1_g1);
+        assert!(line1_g1 < line2_g0);
+        assert!(line2_g0 < eff.end);
+
+        // Case 2: an earlier glyph in the same paint_layer misses the corner, then a later glyph
+        // hits it; all glyphs on that line must stay together above the ShaderQuad inside the clip.
+        let mut mid_hit = Scene::default();
+        mid_hit.push_filter(card, card, origin(85.0, 85.0), card, clip_filter);
+        mid_hit.insert_primitive(glass);
+        mid_hit.push_layer(rect(16.0, 16.0, 140.0, 16.0));
+        mid_hit.insert_primitive(glyph(rect(60.0, 16.0, 10.0, 14.0)));
+        mid_hit.insert_primitive(glyph(rect(146.0, 16.0, 10.0, 14.0)));
+        mid_hit.pop_layer();
+        mid_hit.pop_filter();
+
+        assert_eq!(mid_hit.effects.len(), 1);
+        let eff = mid_hit.effects[0];
+        assert!(eff.start < mid_hit.shaders[0].order);
+        assert!(mid_hit.shaders[0].order < mid_hit.monochrome_sprites[0].order);
+        assert_eq!(
+            mid_hit.monochrome_sprites[0].order,
+            mid_hit.monochrome_sprites[1].order
+        );
+        assert!(mid_hit.monochrome_sprites[1].order < eff.end);
+
+        // Case 3: push_layer is the very first operation inside the lazy corner clip (no prior
+        // primitives recorded after the snapshot).
+        let mut first_layer = Scene::default();
+        first_layer.push_filter(card, card, origin(85.0, 85.0), card, clip_filter);
+        first_layer.push_layer(rect(16.0, 16.0, 90.0, 16.0));
+        first_layer.insert_primitive(glyph(rect(16.0, 16.0, 10.0, 14.0)));
+        first_layer.pop_layer();
+        first_layer.pop_filter();
+
+        assert_eq!(first_layer.effects.len(), 1);
+        let eff = first_layer.effects[0];
+        let g0 = first_layer.monochrome_sprites[0].order;
+        assert!(eff.start < g0 && g0 < eff.end);
     }
 
     #[test]

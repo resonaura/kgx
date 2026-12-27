@@ -299,3 +299,43 @@ fn no_travel_means_no_overscroll() {
     assert!(!overscroll.absorb(pull(30.0, 30.0), now + ms(8.0)));
     assert!(!overscroll.is_displaced());
 }
+
+#[test]
+fn stronger_unphased_scroll_bounces_farther_than_gentle_scroll() {
+    let run = |deltas: &[f32]| {
+        let mut overscroll = Overscroll::default();
+        let mut now = Instant::now();
+        let mut peak = 0.0_f32;
+        for &d in deltas {
+            overscroll.note_input(Axis::Vertical, px(d), now);
+            overscroll.absorb(pull(d, d), now);
+            peak = peak.max(f32::from(overscroll.sample(now).y));
+            now += ms(16.0);
+        }
+        for _ in 0..80 {
+            peak = peak.max(f32::from(overscroll.sample(now).y));
+            now += ms(16.0);
+        }
+        assert_eq!(y(&overscroll), 0.0);
+        peak
+    };
+
+    let gentle = run(&[2.0, 3.0, 4.0, 3.0, 2.0, 1.0]);
+    let strong = run(&[2.0, 4.0, 24.0, 48.0, 56.0, 36.0, 20.0, 10.0, 4.0]);
+    assert!(
+        strong > gentle * 3.0,
+        "expected strong swipe ({strong}) to stretch far more than gentle ({gentle})"
+    );
+}
+
+#[test]
+fn reversing_unphased_scroll_immediately_unwinds_overscroll() {
+    let (mut overscroll, start) = flung(Instant::now());
+    let at = start + ms(50.0);
+    let stretched = f32::from(overscroll.sample(at).y);
+    assert!(stretched > 20.0);
+    overscroll.note_input(Axis::Vertical, px(-120.0), at + ms(16.0));
+    let leftover = f32::from(overscroll.unwind(Axis::Vertical, px(-120.0), at + ms(16.0)));
+    assert_eq!(y(&overscroll), 0.0);
+    assert!(leftover < 0.0, "excess reverse delta should pass to content");
+}

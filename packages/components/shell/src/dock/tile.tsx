@@ -13,6 +13,8 @@ export interface DockItem {
   readonly label: string;
   readonly icon?: ShellIcon;
   readonly thumbnail?: ShellIcon;
+  /** Live miniature window preview rendered inside a minimised window dock tile. */
+  readonly preview?: React.ReactNode;
   readonly running?: boolean;
   /** The number or word in the corner, such as the count of unread messages. */
   readonly badge?: string | number;
@@ -142,7 +144,7 @@ export const Tile = React.memo(function Tile({
   onBlur,
 }: TileProps): React.ReactElement {
   const full = tile * max;
-  const { kind, icon, thumbnail, label, badge, progress, bouncing } = item;
+  const { kind, icon, thumbnail, preview, label, badge, progress, bouncing } = item;
   return (
     <Box
       motionLayer={{ x: 0, y: 0, scale: 1 / max }}
@@ -217,14 +219,32 @@ export const Tile = React.memo(function Tile({
         >
           {kind === 'window' ? (
             <>
-              <AppIcon name={label} icon={thumbnail ?? icon} size={full * 0.94} />
-              {thumbnail !== undefined && (
+              {preview !== undefined ? (
                 <Box
+                  ariaHidden
                   style={{
-                    layout: { position: 'absolute', inset: { right: px(0), bottom: px(0) } },
+                    layout: {
+                      width: px(full * 0.94),
+                      height: px(full * 0.94),
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      overflow: 'hidden',
+                    },
                   }}
                 >
-                  <AppIcon name={label} icon={icon} size={full * 0.42} />
+                  {preview}
+                </Box>
+              ) : (
+                <AppIcon name={label} icon={thumbnail ?? icon} size={full * 0.94} />
+              )}
+              {(preview !== undefined || thumbnail !== undefined) && (
+                <Box
+                  style={{
+                    layout: { position: 'absolute', inset: { right: px(-1), bottom: px(-1) } },
+                  }}
+                >
+                  <AppIcon name={label} icon={icon} size={full * 0.44} />
                 </Box>
               )}
             </>

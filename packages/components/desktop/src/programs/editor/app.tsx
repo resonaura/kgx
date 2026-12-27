@@ -6,17 +6,16 @@ import type { HostKeyEvent } from '@kgx/host';
 import { Box, SidebarLayout, Text, WindowControls } from '@kgx/ui';
 import { BARE, useBackdrop } from '../files.js';
 import type { ProgramWindow } from '../host.js';
-import { blocksToSource } from './model/types.js';
+import { insertMarkdownLink } from './markdown/patch.js';
 import type { EditorSession } from './session.js';
 import { CodeSurface } from './surface/code-surface.js';
-import { CLEAR } from './surface/look.js';
 import { RichSurface } from './surface/rich-surface.js';
 import { EditorDialogs } from './view/dialogs.js';
 import { FindBar } from './view/find-bar.js';
 import { FormatBar } from './view/format-bar.js';
 import { EditorHeader, TabStrip } from './view/header.js';
+import { MarkdownWorkspace } from './view/markdown-split.js';
 import { column, Tool, Tools, useEditorState } from './view/parts.js';
-import { MarkdownPreview } from './view/preview.js';
 import { RulerBar } from './view/ruler.js';
 import { EditorSidebar } from './view/sidebar.js';
 import { StatusBar } from './view/status-bar.js';
@@ -94,6 +93,28 @@ function handleWindowKey(session: EditorSession, event: HostKeyEvent): boolean {
         session.set({ dialog: { kind: 'link' } });
         return true;
       }
+      if (tab.language === 'markdown') {
+        session.act((draft) => insertMarkdownLink(draft));
+        return true;
+      }
+      return false;
+    case '1':
+      if (tab.mode !== 'rich' && tab.language === 'markdown') {
+        session.setMarkdownView('edit');
+        return true;
+      }
+      return false;
+    case '2':
+      if (tab.mode !== 'rich' && tab.language === 'markdown') {
+        session.setMarkdownView('split');
+        return true;
+      }
+      return false;
+    case '3':
+      if (tab.mode !== 'rich' && tab.language === 'markdown') {
+        session.setMarkdownView('preview');
+        return true;
+      }
       return false;
     case 'r':
       if (tab.mode === 'rich') {
@@ -160,11 +181,7 @@ function NoticeBar({ session }: { readonly session: EditorSession }) {
 function ActiveWorkspace({ session }: { readonly session: EditorSession }) {
   const state = useEditorState(session);
   const tab = session.activeTab();
-  const { draft } = React.useSyncExternalStore(
-    tab.writer.subscribe,
-    tab.writer.state,
-    tab.writer.state,
-  );
+  React.useSyncExternalStore(tab.writer.subscribe, tab.writer.state, tab.writer.state);
   const hits = session.hits();
   const hitIndex = state.find ? state.find.index : 0;
 
@@ -187,11 +204,11 @@ function ActiveWorkspace({ session }: { readonly session: EditorSession }) {
     );
   }
 
-  const isMarkdown = tab.language === 'markdown';
-  const markdownSource =
-    isMarkdown && tab.markdownView !== 'edit' ? blocksToSource(draft.blocks, 'lf') : '';
+  if (tab.language === 'markdown') {
+    return <MarkdownWorkspace session={session} tab={tab} hits={hits} hitIndex={hitIndex} />;
+  }
 
-  const codePane = (
+  return (
     <CodeSurface
       key={tab.id}
       writer={tab.writer}
@@ -209,55 +226,6 @@ function ActiveWorkspace({ session }: { readonly session: EditorSession }) {
       {...(session.host.paste ? { onPaste: session.host.paste } : {})}
     />
   );
-
-  if (isMarkdown && tab.markdownView === 'preview') {
-    return (
-      <MarkdownPreview
-        source={markdownSource}
-        size={state.preferences.fontSize * state.zoom}
-        onLink={session.host.openLink}
-      />
-    );
-  }
-
-  if (isMarkdown && tab.markdownView === 'split') {
-    return (
-      <Box
-        style={{
-          layout: {
-            display: 'flex',
-            direction: 'row',
-            flexGrow: 1,
-            minHeight: px(0),
-            width: pct(100),
-          },
-        }}
-      >
-        <Box
-          style={{
-            layout: { ...column.layout, flexGrow: 1, width: pct(50) },
-            border: {
-              width: 0,
-              style: 'solid',
-              color: CLEAR,
-              sides: { right: { width: 1, color: colorToken('borderSubtle') } },
-            },
-          }}
-        >
-          {codePane}
-        </Box>
-        <Box style={{ layout: { ...column.layout, flexGrow: 1, width: pct(50) } }}>
-          <MarkdownPreview
-            source={markdownSource}
-            size={state.preferences.fontSize * state.zoom}
-            onLink={session.host.openLink}
-          />
-        </Box>
-      </Box>
-    );
-  }
-
-  return codePane;
 }
 
 /**

@@ -150,6 +150,11 @@ function Creep({ hands }: { readonly hands: readonly (readonly [number, ClockHan
   const refs = React.useMemo(
     () =>
       Array.from({ length: 3 }, (_, index) => (node: unknown) => {
+        // Only the second hand moves on every beat. Keep its tiny repaint separate
+        // from the glass over a clock icon in a background window.
+        if (latestHands.current[index]?.[0] === MINUTE && isDomElement(node)) {
+          node.style.willChange = 'transform';
+        }
         const next = [...nodes.current];
         next[index] = node;
         nodes.current = next;

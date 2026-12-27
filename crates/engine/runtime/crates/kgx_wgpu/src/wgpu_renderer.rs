@@ -17,6 +17,8 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use web_time::{Duration, Instant};
 
+mod layers;
+
 const MAX_INSTANCE_BUFFER_SIZE: u64 = 256 * 1024 * 1024;
 
 /// How long an offscreen target may go unused before its memory is given back.
@@ -206,6 +208,8 @@ struct InstanceBinding {
 }
 
 struct InstanceBindings {
+    // Texture IDs may be recycled between frames. Keep their bindings local to this frame.
+    atlas: FxHashMap<AtlasTextureId, wgpu::BindGroup>,
     backdrops: InstanceBinding,
     quads: InstanceBinding,
     shaders: InstanceBinding,
@@ -1766,6 +1770,19 @@ impl WgpuRenderer {
         instances: &InstanceBinding,
         pass: &mut wgpu::RenderPass<'_>,
     ) {
+        let texture = self.create_filter_texture_bind_group("layer_bind_group", source);
+        self.composite_bound_layer(&texture, bounds, composite, instances, 0, pass);
+    }
+
+    fn composite_bound_layer(
+        &self,
+        texture: &wgpu::BindGroup,
+        bounds: Bounds<ScaledPixels>,
+        composite: Composite,
+        instances: &InstanceBinding,
+        offset: u32,
+        pass: &mut wgpu::RenderPass<'_>,
+    ) {
         let width = self.frame_size.0 as f32;
         let height = self.frame_size.1 as f32;
         let left = bounds.origin.x.0.max(0.).min(width);
@@ -1778,7 +1795,6 @@ impl WgpuRenderer {
             return;
         }
 
-        let texture = self.create_filter_texture_bind_group("layer_bind_group", source);
         let resources = self.resources();
         pass.set_pipeline(match composite {
             Composite::Plain => &resources.pipelines.composite,
@@ -1787,14 +1803,15 @@ impl WgpuRenderer {
         });
         pass.set_bind_group(0, &resources.globals_bind_group, &[]);
         pass.set_bind_group(1, &instances.bind_group, &[]);
-        pass.set_bind_group(2, &texture, &[]);
+        pass.set_bind_group(2, texture, &[]);
         pass.set_scissor_rect(
             left as u32,
             top as u32,
             (right - left) as u32,
             (bottom - top) as u32,
         );
-        pass.draw(0..4, instances.first_instance..instances.first_instance + 1);
+        let index = instances.first_instance + offset;
+        pass.draw(0..4, index..index + 1);
         pass.set_scissor_rect(0, 0, self.frame_size.0, self.frame_size.1);
     }
 
@@ -2538,11 +2555,11 @@ impl WgpuRenderer {
     fn precompute_backdrop_keys(
         &self,
         scene: &Scene,
-        filtered: bool,
+        batches: &[layers::Batch],
         has_backdrops: bool,
     ) -> Vec<Option<BackdropCacheKey>> {
         let mut keys = Vec::new();
-        if !filtered || !has_backdrops {
+        if !has_backdrops {
             return keys;
         }
         let incremental = kgx::incremental_rendering_enabled();
@@ -2561,12 +2578,7 @@ impl WgpuRenderer {
         let clear_alpha_bits = 0u32;
         let mut sim_stack: Vec<usize> = Vec::new();
 
-        for batch in scene.batches() {
-            let wanted = filtered
-                .then(|| scene.filtered(scene.batch_order(&batch)))
-                .flatten()
-                .map(|index| scene.filter_chain(index))
-                .unwrap_or_default();
+        for layers::Batch { primitive: batch, chain: wanted } in batches {
             let shared = sim_stack
                 .iter()
                 .zip(wanted.iter())
@@ -2638,7 +2650,7 @@ impl WgpuRenderer {
                     let first_shader = shaders[0];
                     let samples_backdrop = (first_shader.flags & kgx::SHADER_FLAG_SAMPLES_BACKDROP)
                         != 0
-                        || kgx::shader_program(shader)
+                        || kgx::shader_program(*shader)
                             .is_some_and(|program| program.samples_backdrop);
                     if !samples_backdrop {
                         continue;
@@ -2696,14 +2708,15 @@ impl WgpuRenderer {
                 kgx::shader_program(shader.shader).is_some_and(|program| program.samples_backdrop)
             });
         let filtered = has_backdrops || !scene.effects.is_empty();
-        let backdrop_keys = self.precompute_backdrop_keys(scene, filtered, has_backdrops);
+        let batches = layers::batches(scene, filtered);
+        let backdrop_keys = self.precompute_backdrop_keys(scene, &batches, has_backdrops);
         let all_backdrops_cached = !backdrop_keys.is_empty() && {
             let cache = &self.resources().backdrop_cache;
             backdrop_keys
                 .iter()
                 .all(|key| key.as_ref().is_some_and(|k| cache.contains(k)))
         };
-        let instance_bindings = self
+        let mut instance_bindings = self
             .write_instances(scene, &mut instance_offset)
             .with_context(|| {
                 format!(
@@ -2725,6 +2738,10 @@ impl WgpuRenderer {
                 .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                     label: Some("main_encoder"),
                 });
+
+        let prepared = self.prepare_layers(
+            &mut encoder, scene, &batches, &mut instance_bindings, &mut instance_offset,
+        )?;
 
         // Layers composite into whatever they are drawn over, so only a backdrop or
         // backdrop-sampling custom shader routes the main frame through an offscreen target —
@@ -2755,12 +2772,13 @@ impl WgpuRenderer {
             let mut stack: Vec<usize> = Vec::new();
             let mut spans: Vec<Bounds<ScaledPixels>> = Vec::new();
             let mut backdrop_batch_cursor: usize = 0;
-            for batch in scene.batches() {
-                let wanted = filtered
-                    .then(|| scene.filtered(scene.batch_order(&batch)))
-                    .flatten()
-                    .map(|index| scene.filter_chain(index))
-                    .unwrap_or_default();
+            for (position, layers::Batch { primitive: batch, chain: wanted }) in
+                batches.into_iter().enumerate()
+            {
+                let packed = prepared.as_ref().and_then(|group| group.lookup(&wanted));
+                if packed.as_ref().is_some_and(|leaf| position != leaf.first) {
+                    continue;
+                }
 
                 let shared = stack
                     .iter()
@@ -2814,7 +2832,9 @@ impl WgpuRenderer {
                     );
                 }
 
-                for index in wanted.iter().skip(shared + usize::from(merged)) {
+                // A prepared leaf is already rendered. Only open its enclosing layers.
+                let depth = wanted.len() - usize::from(packed.is_some());
+                for index in wanted[..depth].iter().skip(shared + usize::from(merged)) {
                     if stack.len() >= LAYER_DEPTH {
                         break;
                     }
@@ -2833,13 +2853,12 @@ impl WgpuRenderer {
                     spans.push(layer.destination_clip());
                 }
 
+                if let Some(leaf) = packed {
+                    leaf.composite(self, scene, &mut pass);
+                    continue;
+                }
+
                 match batch {
-                    PrimitiveBatch::Quads(range) => self.draw_instances(
-                        &instance_bindings.quads,
-                        &self.resources().pipelines.quads,
-                        instance_range(range),
-                        &mut pass,
-                    ),
                     PrimitiveBatch::Shaders { shader, range } => {
                         if range.is_empty() {
                             continue;
@@ -3018,12 +3037,6 @@ impl WgpuRenderer {
                             }
                         }
                     }
-                    PrimitiveBatch::Shadows(range) => self.draw_instances(
-                        &instance_bindings.shadows,
-                        &self.resources().pipelines.shadows,
-                        instance_range(range),
-                        &mut pass,
-                    ),
                     PrimitiveBatch::Paths(range) => {
                         let paths = &scene.paths[range];
                         if paths.is_empty() {
@@ -3052,40 +3065,6 @@ impl WgpuRenderer {
                             )?;
                         }
                     }
-                    PrimitiveBatch::Underlines(range) => self.draw_instances(
-                        &instance_bindings.underlines,
-                        &self.resources().pipelines.underlines,
-                        instance_range(range),
-                        &mut pass,
-                    ),
-                    PrimitiveBatch::MonochromeSprites { texture_id, range } => self.draw_sprites(
-                        &instance_bindings.monochrome_sprites,
-                        texture_id,
-                        &self.resources().pipelines.mono_sprites,
-                        instance_range(range),
-                        &mut pass,
-                    ),
-                    PrimitiveBatch::SubpixelSprites { texture_id, range } => {
-                        let resources = self.resources();
-                        let pipeline = match stack.is_empty() {
-                            true => resources.pipelines.subpixel_sprites.as_ref(),
-                            false => resources.pipelines.subpixel_sprites_layered.as_ref(),
-                        };
-                        self.draw_sprites(
-                            &instance_bindings.subpixel_sprites,
-                            texture_id,
-                            pipeline.unwrap_or(&resources.pipelines.mono_sprites),
-                            instance_range(range),
-                            &mut pass,
-                        );
-                    }
-                    PrimitiveBatch::PolychromeSprites { texture_id, range } => self.draw_sprites(
-                        &instance_bindings.polychrome_sprites,
-                        texture_id,
-                        &self.resources().pipelines.poly_sprites,
-                        instance_range(range),
-                        &mut pass,
-                    ),
                     PrimitiveBatch::Backdrops(range) => {
                         if !filtered {
                             continue;
@@ -3192,6 +3171,9 @@ impl WgpuRenderer {
                     PrimitiveBatch::Surfaces(range) => {
                         self.draw_surfaces(&scene.surfaces[range], &mut pass)
                     }
+                    batch => self.draw_simple(
+                        &batch, &mut instance_bindings, !stack.is_empty(), &mut pass,
+                    ),
                 }
             }
 
@@ -3384,6 +3366,7 @@ impl WgpuRenderer {
         instance_offset: &mut u64,
     ) -> Result<InstanceBindings> {
         Ok(InstanceBindings {
+            atlas: FxHashMap::default(),
             backdrops: self.write_instance_binding(
                 "backdrops_bind_group",
                 instance_offset,
@@ -3605,6 +3588,7 @@ impl WgpuRenderer {
 
     fn draw_sprites(
         &self,
+        atlas: &mut FxHashMap<AtlasTextureId, wgpu::BindGroup>,
         sprite_instances: &InstanceBinding,
         texture_id: AtlasTextureId,
         pipeline: &wgpu::RenderPipeline,
@@ -3614,15 +3598,19 @@ impl WgpuRenderer {
         if range.is_empty() {
             return;
         }
-        let Some(texture_info) = self.atlas.get_texture_info(texture_id) else {
-            return;
+        let texture = match atlas.entry(texture_id) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                let Some(info) = self.atlas.get_texture_info(texture_id) else {
+                    return;
+                };
+                entry.insert(self.create_texture_bind_group("atlas_texture_bind_group", &info.view))
+            }
         };
-        let texture =
-            self.create_texture_bind_group("atlas_texture_bind_group", &texture_info.view);
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.resources().globals_bind_group, &[]);
         pass.set_bind_group(1, &sprite_instances.bind_group, &[]);
-        pass.set_bind_group(2, &texture, &[]);
+        pass.set_bind_group(2, &*texture, &[]);
         pass.draw(
             0..4,
             sprite_instances.first_instance + range.start

@@ -185,6 +185,31 @@ export function Places({
       )}
       {tags.length > 0 && <Title>Tags</Title>}
       {tags.map((tag) => row(`tag:${tag}`, `#${tag}`, 'tags'))}
+      <Title>Synced Sources</Title>
+      <Pressable
+        role="button"
+        ariaLabel="Sync Accounts (iCloud, Obsidian, ResoMD)"
+        onActivate={() => session.set({ dialog: { kind: 'sync' } })}
+        style={{
+          layout: {
+            display: 'flex',
+            direction: 'row',
+            alignItems: 'center',
+            gap: px(8),
+            width: pct(100),
+            height: px(30),
+            padding: insets(0, 10),
+          },
+          corners: corners(9, 'superellipse', 1.4),
+          material: new SolidMaterial(CLEAR),
+          states: { hover: { material: new SolidMaterial(colorToken('textPrimary', 0.06)) } },
+        }}
+      >
+        <KgxIcon name="cloud" size={16} strokeWidth={1.8} color={colorToken('accent')} />
+        <Text size={13} weight={500} tone="primary" style={{ layout: { flexGrow: 1 } }}>
+          iCloud · Obsidian · ResoMD
+        </Text>
+      </Pressable>
     </Box>
   );
 }

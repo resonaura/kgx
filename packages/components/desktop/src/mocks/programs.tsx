@@ -10,15 +10,16 @@ import type { Value } from '../core/value.js';
 import { CalculatorApp, type CalculatorSession } from '../programs/calculator/index.js';
 import { CalendarApp, CalendarSession } from '../programs/calendar/index.js';
 import { FilesSession } from '../programs/explorer/index.js';
-import type { Secret } from '../programs/host.js';
+import type { ProgramWindow, Secret, WallpaperHostPort } from '../programs/host.js';
 import { FilesApp, type DragOut } from '../programs/files.js';
 import { EditorApp, type EditorSession } from '../programs/editor/index.js';
-import type { ProgramWindow } from '../programs/host.js';
 import type { MediaBridge } from '../programs/media/types.js';
 import { TerminalApp, TerminalSession, TerminalWindow } from '../programs/terminal/index.js';
+import { FontsApp, type FontsSession } from '../programs/fonts/index.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
 import { NotesApp, NotesSession } from '../programs/notes/index.js';
-import { Clock, Photos } from '../programs/small.js';
+import { PhotosApp, type PhotosSession } from '../programs/photos/index.js';
+import { Clock } from '../programs/small.js';
 import { ViewerApp, type ViewerSession } from '../programs/viewer/index.js';
 import { WeatherApp, type WeatherSession } from '../programs/weather/index.js';
 import { useLiveWindow, useShell } from '../view/context.js';
@@ -81,7 +82,8 @@ const Files = React.memo(function Files({
   /** Who takes what is in the hand. It is asked once for each drag. */
   const able = React.useRef<{ readonly key: string; apps: readonly string[] }>(undefined);
   const onDragOut: DragOut = (paths, at, dropped) => {
-    if (!openWith || !takers) return false;
+    const canTrash = props.system.ports.trash?.drop !== undefined;
+    if (!openWith && !canTrash) return false;
     if (at === null) {
       able.current = undefined;
       tiles.over(null, () => false);
@@ -91,13 +93,21 @@ const Files = React.memo(function Files({
     if (able.current?.key !== key) {
       const asked = { key, apps: [] as readonly string[] };
       able.current = asked;
-      void takers(paths).then(
-        (found) => (asked.apps = found),
-        () => undefined,
-      );
+      if (takers) {
+        void takers(paths).then(
+          (found) => (asked.apps = found),
+          () => undefined,
+        );
+      }
     }
-    const app = tiles.over(at, (one) => able.current?.apps.includes(one) === true);
-    if (app !== null && dropped) openWith(app, paths);
+    const app = tiles.over(
+      at,
+      (one) => (canTrash && one === 'trash') || able.current?.apps.includes(one) === true,
+    );
+    if (app !== null && dropped) {
+      if (app === 'trash') void props.system.ports.trash?.drop?.(paths);
+      else openWith?.(app, paths);
+    }
     return app !== null;
   };
   return (
@@ -135,6 +145,13 @@ const Viewer = React.memo(function Viewer({
   return <ViewerApp window={useProgramWindow(props)} session={session} />;
 });
 
+const PhotosView = React.memo(function PhotosView({
+  session,
+  ...props
+}: Props & { readonly session?: PhotosSession }) {
+  return <PhotosApp window={useProgramWindow(props)} {...(session ? { session } : {})} />;
+});
+
 const Calculator = React.memo(function Calculator({
   session,
   ...props
@@ -156,15 +173,24 @@ const Calendar = React.memo(function Calendar({
   return <CalendarApp window={useProgramWindow(props)} session={session} />;
 });
 
+const Fonts = React.memo(function Fonts({
+  session,
+  ...props
+}: Props & { readonly session: FontsSession }) {
+  return <FontsApp window={useProgramWindow(props)} session={session} />;
+});
+
 const Settings = React.memo(function Settings({
   more,
   page,
   secret,
+  wallpapers,
   ...props
 }: Props & {
   readonly more?: readonly SettingsPage[];
   readonly page?: Value<string>;
   readonly secret?: Secret | undefined;
+  readonly wallpapers?: WallpaperHostPort | undefined;
 }) {
   const shell = useShell();
   const settings = React.useMemo(() => settingsOf(shell), [shell]);
@@ -186,6 +212,7 @@ const Settings = React.memo(function Settings({
       more={more}
       page={page}
       keepKey={secret?.set}
+      wallpapers={wallpapers}
     />
   );
 });
@@ -231,20 +258,26 @@ export function createPrograms(
     calendar,
     editor,
     viewer,
+    photos,
     weather,
     calculator,
+    fonts,
     page,
     secret,
+    wallpapers,
   }: {
     readonly notes: NotesSession;
     readonly calendar: CalendarSession;
     readonly editor: EditorSession;
     readonly viewer: ViewerSession;
+    readonly photos?: PhotosSession;
     readonly weather: WeatherSession;
     readonly calculator: CalculatorSession;
+    readonly fonts: FontsSession;
     /** The page of the settings. */
     readonly page?: Value<string>;
     readonly secret?: Secret | undefined;
+    readonly wallpapers?: WallpaperHostPort | undefined;
   },
   more: readonly SettingsPage[] | undefined,
   files: ProgramFiles,
@@ -280,17 +313,28 @@ export function createPrograms(
       case 'weather':
         return <Weather id={id} system={system} session={weather} />;
       case 'photos':
-        return <Photos />;
+        return <PhotosView id={id} system={system} {...(photos ? { session: photos } : {})} />;
       case 'clock':
         return <Clock />;
       case 'calendar':
         return <Calendar id={id} system={system} session={calendar} />;
       case 'calculator':
         return <Calculator id={id} system={system} session={calculator} />;
+      case 'fonts':
+        return <Fonts id={id} system={system} session={fonts} />;
       case 'terminal':
         return <Terminal id={id} system={system} tabs={tabsOf(id, system)} />;
       case 'settings':
-        return <Settings id={id} system={system} more={more} page={page} secret={secret} />;
+        return (
+          <Settings
+            id={id}
+            system={system}
+            more={more}
+            page={page}
+            secret={secret}
+            wallpapers={wallpapers}
+          />
+        );
       case 'counter':
       case 'dice':
         return <Extra id={app} />;

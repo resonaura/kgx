@@ -405,6 +405,7 @@ export interface ThemePalette {
     readonly sans: string;
     readonly mono: string;
     readonly display: string;
+    readonly emoji?: string;
   };
   readonly radii: {
     readonly control: number;

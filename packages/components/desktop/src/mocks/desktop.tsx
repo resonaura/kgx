@@ -3,12 +3,13 @@
 import * as React from 'react';
 import { insets } from '@kgx/ir';
 import { Box } from '@kgx/ui';
+import { createFileDialogs } from '../core/dialogs.js';
 import { settingsOf, type SettingsPort } from '../core/settings.js';
 import type { SearchPort } from '../core/search.js';
 import type { DesktopShell } from '../core/shell.js';
 import type { Wishes } from '../core/wishes.js';
 import { createValue } from '../core/value.js';
-import type { Secret } from '../programs/host.js';
+import type { Secret, WallpaperHostPort } from '../programs/host.js';
 import { splitLinks } from '../programs/links.js';
 import { FIRST_PAGE, type SettingsPage } from '../programs/settings.js';
 import { Desktop, type ScreenLayout } from '../view/desktop.js';
@@ -23,6 +24,7 @@ import {
   notesMenus,
   openNotes,
 } from '../programs/notes/index.js';
+import { PhotosSession } from '../programs/photos/index.js';
 import { viewerMenus, ViewerSession } from '../programs/viewer/index.js';
 import {
   calculatorMenus,
@@ -30,6 +32,7 @@ import {
   type CalculatorHost,
 } from '../programs/calculator/index.js';
 import { openWeather, weatherMenus } from '../programs/weather/index.js';
+import { fontsMenus, FontsSession, type FontsHost } from '../programs/fonts/index.js';
 import { terminalMenus, TerminalSession } from '../programs/terminal/index.js';
 import type { SessionEnd, StorePort } from '../core/ports.js';
 import {
@@ -40,16 +43,25 @@ import {
   openCalendar,
 } from '../programs/calendar/index.js';
 import { watchAlarms } from '../programs/calendar/library/alarms.js';
-import { createMockFiles, createMockMediaBridge } from './disk.js';
 import {
-  createPageCalendar,
-  createPageClipboard,
-  createPageEditorHost,
-  createPageHost,
-} from './page.js';
+  createBrowserHostImporter,
+  createVfsCalendarHost,
+  createVfsEditorHost,
+  createVfsFontPicker,
+  createVfsMediaIO,
+  createVfsNotesHost,
+  createVfsWallpaperHost,
+  type VfsBytes,
+} from './dialogs.js';
+import { createMockFiles, createMockMediaBridge } from './disk.js';
+import { createPageFontsHost } from './fonts.js';
+import { createDiskTrash } from './trash.js';
+import { createPageClipboard } from './page.js';
 import { createPageTerminal } from './shell/index.js';
 import { createPrograms, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
+import { WidgetManager, type WidgetsPort } from '../widgets/core/index.js';
+import { DEFAULT_WIDGET_INSTANCES, registerBuiltinWidgets } from '../widgets/builtin/index.js';
 
 /** What of the mock a search looks into. */
 export interface MockParts {
@@ -57,6 +69,8 @@ export interface MockParts {
   readonly calendar: CalendarSession;
   readonly editor: EditorSession;
   readonly viewer: ViewerSession;
+  readonly photos: PhotosSession;
+  readonly widgets: WidgetsPort;
   readonly system: MockSystem;
 }
 
@@ -78,6 +92,14 @@ export interface MockDesktopProps {
   readonly weather?: StorePort;
   /** Keeps what the calculator has counted. */
   readonly calculator?: StorePort;
+  /** Keeps user fonts and active typography roles. */
+  readonly fonts?: StorePort;
+  /** Keeps placed desktop and Notification Center widgets and their per-instance configs. */
+  readonly widgetsStore?: StorePort;
+  /** Optional custom FontsHost (e.g., hooked into KGX WASM engine font registration). */
+  readonly fontsHost?: FontsHost;
+  /** Optional callback invoked when user installs a font file in the browser. */
+  readonly onRegisterFontBytes?: (bytes: Uint8Array) => void;
   /** What currencies are worth; the calculator converts none where it is left out. */
   readonly rates?: CalculatorHost['rates'];
   /** Where the editor opens documents and saves them; it has only the page where it is left out. */
@@ -92,6 +114,8 @@ export interface MockDesktopProps {
   readonly search?: (shell: DesktopShell, parts: MockParts) => SearchPort;
   /** Where the settings keep the key of the assistant. */
   readonly secret?: Secret;
+  /** Optional photo/folder import and Linux XDG path reporting for the Wallpaper Manager. */
+  readonly wallpapers?: WallpaperHostPort;
   /** The person ends the session, which here does nothing by itself. */
   readonly onEnd?: (how: SessionEnd) => void;
   readonly onReady?: (shell: DesktopShell, system: MockSystem, parts: MockParts) => void;
@@ -110,6 +134,7 @@ const FIRST: Partial<Wishes> = {
       'editor',
       'clock',
       'calculator',
+      'fonts',
       'terminal',
       'settings',
     ],
@@ -131,6 +156,10 @@ export function MockDesktop({
   editor,
   weather,
   calculator,
+  fonts,
+  widgetsStore,
+  fontsHost,
+  onRegisterFontBytes,
   rates,
   editorDisk,
   files: given,
@@ -138,31 +167,12 @@ export function MockDesktop({
   keyboard,
   search,
   secret,
+  wallpapers,
   onEnd,
   onReady,
 }: MockDesktopProps): React.ReactElement {
-  const [session] = React.useState(
-    () => new NotesSession(openNotes(notes ?? createMemoryStore(), firstNotes), createPageHost()),
-  );
-  const [events] = React.useState(
-    () =>
-      new CalendarSession(
-        openCalendar(calendar ?? createMemoryStore(), firstCalendar),
-        createPageCalendar(),
-      ),
-  );
-  const [texts] = React.useState(
-    () => new EditorSession(createPageEditorHost(editorDisk), editor ?? createMemoryStore()),
-  );
-  const [sky] = React.useState(() => openWeather(weather ?? createMemoryStore()));
-  const [sums] = React.useState(() =>
-    openCalculator(
-      { ...createPageClipboard(), ...(rates ? { rates } : {}) },
-      calculator ?? createMemoryStore(),
-    ),
-  );
   const opened = React.useRef<(app: string, path?: string) => void>(() => undefined);
-  const [files] = React.useState<ProgramFiles>(
+  const [baseFiles] = React.useState<ProgramFiles>(
     () =>
       given ?? {
         disk: createMockFiles({
@@ -177,41 +187,201 @@ export function MockDesktop({
         session: new FilesSession(),
       },
   );
-  const [pictures] = React.useState(
-    () => new ViewerSession(files.media ?? createMockMediaBridge()),
+  const shell = React.useRef<DesktopShell>(null);
+  const [trashBridge] = React.useState(() =>
+    createDiskTrash(baseFiles.disk, (trashId) => {
+      baseFiles.session?.visit(trashId);
+      shell.current?.open('files');
+    }),
+  );
+  const [vfsIo] = React.useState<VfsBytes>(() => {
+    const fallbackMedia = baseFiles.media ?? createMockMediaBridge();
+    return {
+      read: (path) => (editorDisk ? editorDisk.read(path) : fallbackMedia.read(path)),
+      write: async (path, bytes) => {
+        if (editorDisk) {
+          await editorDisk.write(path, bytes);
+          return;
+        }
+        await fallbackMedia.write?.(path, bytes);
+        const slash = path.lastIndexOf('/');
+        if (slash > 0 && trashBridge.disk.execute) {
+          const parentId = path.slice(0, slash);
+          const name = path.slice(slash + 1);
+          await trashBridge.disk
+            .execute({ type: 'createFile', parentId, name }, new AbortController().signal)
+            .catch(() => undefined);
+        }
+      },
+    };
+  });
+  const [fileDialogs] = React.useState(() => {
+    const home =
+      editorDisk?.places.find((p) => p.id === 'home')?.path ??
+      baseFiles.places?.flatMap(({ items }) => items).find(({ label }) => label === 'Home')?.id ??
+      trashBridge.disk.rootId;
+    return createFileDialogs({
+      disk: trashBridge.disk,
+      ...(baseFiles.media ? { media: baseFiles.media } : {}),
+      ...(baseFiles.places ? { places: baseFiles.places } : {}),
+      ...(baseFiles.volumes ? { volumes: baseFiles.volumes } : {}),
+      home,
+      importToDirectory: createBrowserHostImporter(vfsIo),
+    });
+  });
+  const unifiedMedia = React.useMemo(
+    () => ({
+      ...(baseFiles.media ?? createMockMediaBridge()),
+      ...createVfsMediaIO(fileDialogs, vfsIo),
+    }),
+    [baseFiles.media, fileDialogs, vfsIo],
+  );
+  const files = React.useMemo<ProgramFiles>(
+    () => ({ ...baseFiles, disk: trashBridge.disk, media: unifiedMedia }),
+    [baseFiles, trashBridge.disk, unifiedMedia],
+  );
+  React.useEffect(() => () => trashBridge.stop(), [trashBridge]);
+  const [session] = React.useState(
+    () =>
+      new NotesSession(openNotes(notes ?? createMemoryStore(), firstNotes), {
+        ...createVfsNotesHost(fileDialogs, vfsIo),
+        ...(editorDisk ? { disk: editorDisk } : {}),
+        openInEditor: (path) => opened.current('editor', path),
+      }),
+  );
+  const [events] = React.useState(
+    () =>
+      new CalendarSession(
+        openCalendar(calendar ?? createMemoryStore(), firstCalendar),
+        createVfsCalendarHost(fileDialogs, vfsIo),
+      ),
+  );
+  const [texts] = React.useState(
+    () =>
+      new EditorSession(
+        createVfsEditorHost(fileDialogs, vfsIo, editorDisk),
+        editor ?? createMemoryStore(),
+      ),
+  );
+  const [sky] = React.useState(() => openWeather(weather ?? createMemoryStore()));
+  const [sums] = React.useState(() =>
+    openCalculator(
+      { ...createPageClipboard(), ...(rates ? { rates } : {}) },
+      calculator ?? createMemoryStore(),
+    ),
+  );
+  const [fontsSession] = React.useState(
+    () =>
+      new FontsSession(
+        fontsHost ??
+          createPageFontsHost({
+            store: fonts,
+            onRolesChange: (roles) => shell.current?.wish({ fonts: roles }),
+            onRegisterBytes: onRegisterFontBytes,
+            pickFiles: createVfsFontPicker(fileDialogs, vfsIo),
+            copy: (text) => createPageClipboard().copy(text),
+          }),
+      ),
+  );
+  const [pictures] = React.useState(() => new ViewerSession(unifiedMedia));
+  const [photos] = React.useState(
+    () =>
+      new PhotosSession({
+        media: unifiedMedia,
+        onOpenInViewer: (path) => opened.current('viewer', path),
+      }),
   );
   const [shells] = React.useState(() => terminal ?? new TerminalSession(createPageTerminal()));
+  const [widgets] = React.useState(() => {
+    const manager = new WidgetManager({
+      ...(widgetsStore ? { store: widgetsStore } : {}),
+      initial: DEFAULT_WIDGET_INSTANCES,
+    });
+    registerBuiltinWidgets(manager, { notes: session, weather: sky, calendar: events });
+    return manager;
+  });
+  React.useEffect(() => () => widgets.dispose(), [widgets]);
   const [page] = React.useState(() => createValue(FIRST_PAGE));
   const [parts] = React.useState(() => ({
     notes: session,
     calendar: events,
     editor: texts,
     viewer: pictures,
+    photos,
+    widgets,
   }));
+  const [wallpaperHost] = React.useState<WallpaperHostPort>(() => {
+    const vfs = createVfsWallpaperHost(
+      fileDialogs,
+      vfsIo,
+      wallpapers?.searchPaths ? { searchPaths: wallpapers.searchPaths } : undefined,
+    );
+    return {
+      ...vfs,
+      ...(wallpapers?.pickPhotos ? { pickPhotos: wallpapers.pickPhotos } : {}),
+      ...(wallpapers?.pickFolder ? { pickFolder: wallpapers.pickFolder } : {}),
+    };
+  });
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
       content: createPrograms(
-        { ...parts, weather: sky, calculator: sums, page, secret },
+        {
+          ...parts,
+          weather: sky,
+          calculator: sums,
+          fonts: fontsSession,
+          page,
+          secret,
+          wallpapers: wallpaperHost,
+        },
         pages,
         files,
         shells,
       ),
       menus: (app) => {
+        const withNewWindow = (list: readonly import('@kgx/shell').BarMenu[]) => {
+          const has = list.some(
+            (m) =>
+              m.id === 'file' &&
+              m.items.some(
+                (it) => typeof it === 'object' && 'label' in it && it.label === 'New Window',
+              ),
+          );
+          if (has) return list;
+          const fileIdx = list.findIndex((m) => m.id === 'file');
+          const entry = {
+            label: 'New Window',
+            shortcut: '⌘N',
+            onSelect: () => made.ports.apps.launch(app),
+          };
+          if (fileIdx >= 0) {
+            return list.map((m, i) =>
+              i === fileIdx ? { ...m, items: [entry, 'separator' as const, ...m.items] } : m,
+            );
+          }
+          return [{ id: 'file', label: 'File', items: [entry] }, ...list];
+        };
         if (app === 'terminal') {
           return terminalMenus(shells, {
             newWindow: () => made.ports.apps.launch('terminal'),
           });
         }
-        if (app === 'notes') return notesMenus(session);
-        if (app === 'calendar') return calendarMenus(events);
-        if (app === 'editor') return editorMenus(texts);
-        if (app === 'viewer') return viewerMenus(pictures);
-        if (app === 'weather') return weatherMenus(sky);
-        if (app === 'calculator') return calculatorMenus(sums);
+        if (app === 'fonts') {
+          return fontsMenus(fontsSession, () => made.ports.apps.launch('fonts'));
+        }
+        if (app === 'notes') return withNewWindow(notesMenus(session));
+        if (app === 'calendar') return withNewWindow(calendarMenus(events));
+        if (app === 'editor') return withNewWindow(editorMenus(texts));
+        if (app === 'viewer') return withNewWindow(viewerMenus(pictures));
+        if (app === 'weather') return withNewWindow(weatherMenus(sky));
+        if (app === 'calculator') return withNewWindow(calculatorMenus(sums));
         return app === 'files' && files.session
           ? filesMenus(files.session, files.places ?? [], () => made.ports.apps.launch('files'))
           : undefined;
       },
+      trash: trashBridge.port,
+      dialogs: fileDialogs,
+      widgets,
       startMs,
       onOpen: (app, what) => {
         const { links, files: paths } = splitLinks(what);
@@ -232,7 +402,6 @@ export function MockDesktop({
     });
     return made;
   });
-  const shell = React.useRef<DesktopShell>(null);
   React.useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const end = (): void => {

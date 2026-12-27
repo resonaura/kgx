@@ -19,6 +19,8 @@ export const KEYS: Readonly<Record<string, readonly string[]>> = {
   'show-desktop': ['f11'],
   launchpad: ['f4'],
   search: ['super-space'],
+  'emoji-picker': ['ctrl-super-space'],
+  'new-window': ['super-n'],
   'switch-app': ['super-tab', 'alt-tab'],
   'switch-app-back': ['shift-super-tab', 'alt-shift-tab'],
   'next-window': ['super-`', 'alt-`'],

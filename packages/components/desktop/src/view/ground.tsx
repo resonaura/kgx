@@ -12,8 +12,10 @@ import {
   type Screen,
   type Space,
 } from '@kgx/spaces';
-import { Box, ContextMenu, Glass, useKgxUi } from '@kgx/ui';
+import { Box, computeSolarState, ContextMenu, Glass, useKgxUi } from '@kgx/ui';
 import { WALLPAPERS, type WallpaperName } from '../core/wallpapers.js';
+import type { Wishes } from '../core/wishes.js';
+import { linkTo } from '../programs/links.js';
 import { useShell, useShellSelector } from './context.js';
 import type { Slides } from './slides.js';
 import { Wallpaper } from './wallpaper.js';
@@ -22,11 +24,19 @@ interface GroundSlice {
   readonly here: Space | undefined;
   readonly shown: readonly { readonly id: string; readonly space: Space | undefined }[];
   readonly wallpaper: WallpaperName;
+  readonly allSpaces: boolean;
+  readonly dark: boolean;
+  readonly autoAppearance: boolean;
+  readonly solar: Wishes['solar'];
 }
 
 const sameGround = (a: GroundSlice, b: GroundSlice): boolean =>
   a.here === b.here &&
   a.wallpaper === b.wallpaper &&
+  a.allSpaces === b.allSpaces &&
+  a.dark === b.dark &&
+  a.autoAppearance === b.autoAppearance &&
+  a.solar === b.solar &&
   a.shown.length === b.shown.length &&
   a.shown.every(
     (entry, index) => entry.id === b.shown[index]?.id && entry.space === b.shown[index]?.space,
@@ -46,15 +56,28 @@ export const Ground = React.memo(function Ground({
     slides.snapshot,
     slides.snapshot,
   );
-  const { here, shown, wallpaper } = useShellSelector<GroundSlice & { readonly version: number }>(
+  const { here, shown, wallpaper, allSpaces, dark, autoAppearance, solar } = useShellSelector<
+    GroundSlice & { readonly version: number }
+  >(
     ({ desktop, wishes }) => ({
       version: slideVersion,
       here: spaceOn(desktop, screen.id),
       shown: slides.shown(desktop, screen.id).map((id) => ({ id, space: spaceById(desktop, id) })),
       wallpaper: wishes.wallpaper,
+      allSpaces: wishes.wallpaperAllSpaces,
+      dark: wishes.dark,
+      autoAppearance: wishes.autoAppearance,
+      solar: wishes.solar,
     }),
     (a, b) => a.version === b.version && sameGround(a, b),
   );
+  const activeWallpaper = allSpaces ? wallpaper : (here?.wallpaper ?? wallpaper);
+  const openWallpaperSettings = (): void => {
+    const installed = shell.ports.apps.state().installed;
+    const settingsApp =
+      installed.find(({ id }) => id === 'settings' || id.endsWith('.settings'))?.id ?? 'settings';
+    shell.openWith(settingsApp, [linkTo('page', 'Wallpaper')]);
+  };
   const { frame } = screen;
   return (
     <Box
@@ -74,14 +97,53 @@ export const Ground = React.memo(function Ground({
         style={{ layout: { position: 'absolute', inset: insets(0) } }}
         items={[
           {
-            label: 'Change Wallpaper',
-            submenu: WALLPAPERS.map(({ id, name }) => ({
+            label: 'Change Wallpaper…',
+            onSelect: openWallpaperSettings,
+          },
+          ...(shell.ports.widgets
+            ? [
+                {
+                  label: 'Edit Widgets…',
+                  onSelect: () => shell.set({ widgetGallery: 'desktop', bar: null }),
+                },
+              ]
+            : []),
+          {
+            label: 'Quick Switch Wallpaper',
+            submenu: WALLPAPERS.slice(0, 12).map(({ id, name }) => ({
               label: name,
-              checked: (here?.wallpaper ?? wallpaper) === id,
+              checked: activeWallpaper === id,
               onSelect: () => {
-                if (here) shell.act((state) => updateSpace(state, here.id, { wallpaper: id }));
+                if (allSpaces) {
+                  shell.wish({ wallpaper: id });
+                } else if (here) {
+                  shell.act((state) => updateSpace(state, here.id, { wallpaper: id }));
+                }
               },
             })),
+          },
+          {
+            label: 'Appearance',
+            submenu: [
+              {
+                label: 'Light',
+                checked: !autoAppearance && !dark,
+                onSelect: () => shell.wish({ autoAppearance: false, dark: false }),
+              },
+              {
+                label: 'Dark',
+                checked: !autoAppearance && dark,
+                onSelect: () => shell.wish({ autoAppearance: false, dark: true }),
+              },
+              {
+                label: 'Auto (Sunrise to Sunset)',
+                checked: autoAppearance,
+                onSelect: () => {
+                  const isDark = computeSolarState(new Date(), solar).isDark;
+                  shell.wish({ autoAppearance: true, dark: isDark });
+                },
+              },
+            ],
           },
           'separator',
           {

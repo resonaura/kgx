@@ -11,3 +11,9 @@ export {
   type RegistryOptions,
   type RegistryState,
 } from './local/registry.js';
+export {
+  discoverWidgetBundles,
+  watchWidgetFolders,
+  type DiscoveredWidgetManifest,
+  type DiscoveredWidgetsResult,
+} from './local/widgets.js';

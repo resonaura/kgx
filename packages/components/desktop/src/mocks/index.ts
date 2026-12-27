@@ -2,6 +2,16 @@
 
 export { MockDesktop, type MockDesktopProps, type MockParts } from './desktop.js';
 export {
+  createBrowserHostImporter,
+  createVfsCalendarHost,
+  createVfsEditorHost,
+  createVfsFontPicker,
+  createVfsMediaIO,
+  createVfsNotesHost,
+  createVfsWallpaperHost,
+  type VfsBytes,
+} from './dialogs.js';
+export {
   createMemoryStore,
   createMockSystem,
   type MockOptions,
@@ -12,9 +22,12 @@ export {
   createPageEditorHost,
   createPageHost,
   createPageStore,
+  createPageWallpaperHost,
+  decodeWallpaperBytes,
   saveMediaBytes,
 } from './page.js';
 export { createMockFiles, createMockMediaBridge } from './disk.js';
+export { createPageFontsHost, type PageFontsOptions } from './fonts.js';
 export { createPrograms, type ProgramFiles } from './programs.js';
 export type { SettingsPage } from '../programs/settings.js';
 export { bindKeyboard, PAGE_KEYS } from './keyboard.js';

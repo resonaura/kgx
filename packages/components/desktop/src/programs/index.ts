@@ -23,7 +23,7 @@ export {
 } from './editor/index.js';
 export { FilesApp } from './files.js';
 export { filesMenus, FilesSession, type FilesWishes } from './explorer/index.js';
-export type { ProgramWindow, Secret, SettingsHost } from './host.js';
+export type { ProgramWindow, Secret, SettingsHost, WallpaperHostPort } from './host.js';
 export { LayeredIcons } from './icons.js';
 export { SAMPLE_MEDIA_SPECS, sampleMediaBytes } from './media/samples.js';
 export {
@@ -38,13 +38,29 @@ export {
   firstNotes,
   followNotes,
   NotesApp,
+  NotesFolderSync,
   notesMenus,
   NotesSession,
   openNotes,
+  parseMarkdownNoteFile,
+  safeNoteFilename,
+  serializeNoteMarkdownFile,
   textData,
   type NotesHost,
   type OpenedFile,
+  type ParsedNoteFile,
 } from './notes/index.js';
+export {
+  PhotosApp,
+  PhotosSession,
+  type ICloudConnectionState,
+  type ImmichConnectionState,
+  type PhotosAppProps,
+  type PhotosFilter,
+  type PhotosSessionOptions,
+  type PhotosViewState,
+} from './photos/index.js';
+export * from './sync/index.js';
 export { linkTo, readLink, splitLinks, type ProgramLink } from './links.js';
 export { FIRST_PAGE, SettingsApp } from './settings.js';
 export {
@@ -56,6 +72,27 @@ export {
   type CalculatorRates,
 } from './calculator/index.js';
 export { Clock, Photos } from './small.js';
+export {
+  BUNDLED_FONT_FAMILIES,
+  FontsApp,
+  fontsMenus,
+  FontsSession,
+  fontIdOf,
+  GOOGLE_FONTS_CATALOG,
+  parseFontMetadata,
+  type FontCategory,
+  type FontFaceInfo,
+  type FontFamilyRecord,
+  type FontsDetailTab,
+  type FontsHost,
+  type FontsLayoutMode,
+  type FontsSection,
+  type FontSource,
+  type FontsState,
+  type GoogleFontCatalogItem,
+  type InstalledFontFile,
+  type ParsedFontMeta,
+} from './fonts/index.js';
 export {
   TerminalApp,
   terminalMenus,

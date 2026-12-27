@@ -77,6 +77,9 @@ export interface ThemeDefinition {
   };
 }
 
+export const DEFAULT_EMOJI_FONT_FAMILY =
+  '"Yuzu Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+
 export const DEFAULT_THEME_FONT_FAMILIES: ThemePalette['fontFamilies'] = {
   sans: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif',
   mono: '"SF Mono", ui-monospace, Menlo, Consolas, monospace',

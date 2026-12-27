@@ -28,6 +28,7 @@ import {
 } from '../model/types.js';
 import type { EditorSession } from '../session.js';
 import { CLEAR } from '../surface/look.js';
+import { MarkdownFormatBar } from './markdown-bar.js';
 import { useEditorState } from './parts.js';
 import { ColorTools, FormatButton } from './ruler.js';
 
@@ -75,7 +76,10 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
   const [listOpen, setListOpen] = React.useState(false);
   const [spacingOpen, setSpacingOpen] = React.useState(false);
 
-  if (tab.mode !== 'rich' || !preferences.showFormatBar) return null;
+  if (!preferences.showFormatBar) return null;
+  if (tab.mode !== 'rich') {
+    return tab.language === 'markdown' ? <MarkdownFormatBar session={session} /> : null;
+  }
 
   const marks = chosenMarks(draft);
   const kind = chosenKind(draft) ?? 'body';
@@ -89,6 +93,12 @@ export function FormatBar({ session }: { readonly session: EditorSession }) {
       role="toolbar"
       ariaLabel="Formatting"
       dataKind="editor-format-bar"
+      motion={{
+        initial: { opacity: 0.85, y: -4 },
+        animate: { opacity: 1, y: 0 },
+        durationMs: 140,
+        ease: 'easeOut',
+      }}
       style={{
         layout: {
           display: 'flex',

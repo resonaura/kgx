@@ -135,6 +135,9 @@ export interface EditorPreferences {
   readonly showSidebar: boolean;
   readonly wrapToPage: boolean;
   readonly lightPaper: boolean;
+  readonly syncScroll: boolean;
+  readonly autoSave: boolean;
+  readonly markdownView: MarkdownView;
 }
 
 export const DEFAULT_PREFERENCES: EditorPreferences = {
@@ -159,6 +162,9 @@ export const DEFAULT_PREFERENCES: EditorPreferences = {
   showSidebar: false,
   wrapToPage: false,
   lightPaper: false,
+  syncScroll: true,
+  autoSave: false,
+  markdownView: 'split',
 };
 
 export const isList = (kind: BlockKind): boolean => LISTS.some((list) => list === kind);

@@ -18,6 +18,12 @@ function FindBar({ session }: { readonly session: NotesSession }) {
   return (
     <Box
       role="search"
+      motion={{
+        initial: { opacity: 0, y: -6 },
+        animate: { opacity: 1, y: 0 },
+        durationMs: 150,
+        ease: 'easeOut',
+      }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
         event.stopPropagation();
@@ -193,6 +199,13 @@ export function NotePane({
   const { preferences } = library;
   const body = (
     <Box
+      key={note.id}
+      motion={{
+        initial: { opacity: 0.9, y: 3 },
+        animate: { opacity: 1, y: 0 },
+        durationMs: 160,
+        ease: 'easeOut',
+      }}
       style={{
         layout: { ...column.layout, flexGrow: 1, width: pct(100) },
         ...(preferences.lightPaper ? { material: new SolidMaterial(colorToken('surface')) } : {}),

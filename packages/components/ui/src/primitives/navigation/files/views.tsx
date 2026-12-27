@@ -6,14 +6,24 @@ import { KgxIcon } from '../../icons/lucide.js';
 import { Entry, EntryName, fill, flexible, selection, type View } from './entry.js';
 import { Field } from './field.js';
 import { gridOf, ICON_SIZES } from './groups.js';
-import { filePath, sortFiles } from './model.js';
+import { filePath, formatSize, sortFiles, type FileItem } from './model.js';
 import { FileIcon, FilePreview, FileTagDots } from './preview.js';
 
 const HEADING = 30;
 
+function itemSubtitle(item: FileItem): string | undefined {
+  if (item.children !== undefined || item.childCount !== undefined) {
+    const count = item.childCount ?? item.children?.length;
+    if (count === undefined) return undefined;
+    return count === 1 ? '1 item' : `${count} items`;
+  }
+  return item.size !== undefined ? formatSize(item.size) : undefined;
+}
+
 export function Grid({ view }: { view: View }) {
   const icon = view.iconSize ?? ICON_SIZES.usual;
-  const { count, width, height } = gridOf(view.width, icon);
+  const showInfo = view.showItemInfo === true;
+  const { count, width, height } = gridOf(view.width, icon, showInfo);
   let top = 12;
   const places = view.groups.flatMap(({ label, items }) => {
     if (label !== undefined) top += HEADING;
@@ -118,6 +128,26 @@ export function Grid({ view }: { view: View }) {
                       />
                     </Row>
                   </Box>
+                  {showInfo &&
+                    (() => {
+                      const info = itemSubtitle(item);
+                      return info ? (
+                        <Text
+                          size={10.5}
+                          style={{
+                            layout: { maxWidth: pct(100) },
+                            typography: {
+                              align: 'center',
+                              truncate: true,
+                              color: colorToken('hueBlue', 0.88),
+                              lineHeight: 1.2,
+                            },
+                          }}
+                        >
+                          {info}
+                        </Text>
+                      ) : null;
+                    })()}
                 </Entry>
               );
             }),

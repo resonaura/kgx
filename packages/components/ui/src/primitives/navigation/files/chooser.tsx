@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { HostKeyEvent } from '@kgx/host';
-import { insets, pct, px } from '@kgx/ir';
+import { colorToken, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import { Box, Row, Text } from '../../elements.js';
 import { Button } from '../../kit/button.js';
 import { Input } from '../../kit/input.js';
@@ -41,11 +41,16 @@ export interface FileChooserProps extends Pick<
   readonly multiple?: boolean;
   readonly defaultLocation?: string;
   readonly defaultName?: string;
+  readonly defaultMode?: FileViewMode;
   readonly filters?: readonly FileFilter[];
   readonly defaultFilter?: number;
   /** The word on the button. */
   readonly action?: string;
   readonly height?: number;
+  /** Optional extra control placed at the left of the bottom action bar (e.g. simulator host import). */
+  readonly leadingActions?: React.ReactNode;
+  /** Notifies when the user navigates to another directory inside the chooser. */
+  readonly onLocationChange?: (directoryId: string) => void;
   /** Null when the person thinks better of it. */
   readonly onDone: (choice: FileChoice | null) => void;
 }
@@ -60,15 +65,18 @@ export function FileChooser({
   multiple = false,
   defaultLocation,
   defaultName = '',
+  defaultMode = 'icons',
   filters = [],
   defaultFilter = 0,
   action = ACTIONS[purpose],
-  height = 460,
+  height = 500,
+  leadingActions,
+  onLocationChange,
   onDone,
   ...browser
 }: FileChooserProps): React.ReactElement {
   const [location, go] = React.useState(defaultLocation ?? source.rootId);
-  const [mode, setMode] = React.useState<FileViewMode>('list');
+  const [mode, setMode] = React.useState<FileViewMode>(defaultMode);
   const [query, search] = React.useState('');
   const [name, setName] = React.useState(defaultName);
   const [filter, setFilter] = React.useState(defaultFilter);
@@ -80,6 +88,9 @@ export function FileChooser({
     location,
     query,
   );
+  React.useEffect(() => {
+    onLocationChange?.(location);
+  }, [location, onLocationChange]);
   const saves = purpose === 'save';
   const accepts = filters[filter]?.accepts;
   const fits = (item: FileItem): boolean => {
@@ -161,13 +172,19 @@ export function FileChooser({
       );
   };
   const keys = (event: HostKeyEvent): void => {
-    if (event.key !== 'Escape' || taken) return;
-    event.preventDefault();
-    event.stopPropagation();
-    onDone(null);
+    if (taken) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onDone(null);
+    }
   };
   const problem = failure ?? error;
-  const creates = writable && source.execute && source.operations?.includes('createDirectory');
+  const creates =
+    (saves || purpose === 'folder') &&
+    writable &&
+    source.execute &&
+    source.operations?.includes('createDirectory');
   const top = saves ? BAR : 0;
   return (
     <Box
@@ -175,8 +192,15 @@ export function FileChooser({
       ariaLabel={action}
       onKeyDown={keys}
       style={{
+        material: new SolidMaterial(colorToken('surface')),
         ...browser.style,
-        layout: { display: 'flex', direction: 'column', width: pct(100), height: px(height) },
+        layout: {
+          display: 'flex',
+          direction: 'column',
+          width: pct(100),
+          height: px(height),
+          overflow: 'hidden',
+        },
       }}
     >
       {saves && (
@@ -184,9 +208,19 @@ export function FileChooser({
           align="center"
           justify="center"
           gapPx={10}
-          style={{ layout: { height: px(BAR), padding: insets(0, 16), flexShrink: 0 } }}
+          style={{
+            layout: { height: px(BAR), padding: insets(0, 16), flexShrink: 0 },
+            border: {
+              width: 0,
+              style: 'solid',
+              color: transparentColor,
+              sides: { bottom: { width: 0.5, color: colorToken('borderSubtle') } },
+            },
+          }}
         >
-          <Text size={13}>Save As:</Text>
+          <Text size={13} tone="secondary">
+            Save As:
+          </Text>
           <Input
             autoFocus
             aria-label="Save As"
@@ -199,12 +233,16 @@ export function FileChooser({
             onSubmit={() => {
               if (writable && written !== '') save();
             }}
-            style={{ layout: { width: px(280) } }}
+            style={{ layout: { width: px(300) } }}
           />
         </Row>
       )}
       <FileBrowser
         {...browser}
+        backdrop={browser.backdrop ?? Boolean(browser.locations)}
+        chooserToolbar
+        showItemInfo
+        pathBar={false}
         height={height - BAR - top}
         root={root}
         directoryPath={[...path.slice(0, -1), root]}
@@ -232,16 +270,18 @@ export function FileChooser({
           else finish([entry]);
         }}
         empty={
-          <Box paddingPx={16}>
+          <Box paddingPx={24}>
             <Text tone="secondary">
-              {loading ? 'Loading…' : query ? 'No matching files' : 'Nothing here to choose'}
+              {loading ? 'Loading…' : query ? 'No matching files' : 'This folder is empty'}
             </Text>
           </Box>
         }
         banner={() =>
           problem === undefined ? null : (
-            <Row paddingPx={6} role="alert">
-              <Text size={12}>{problem}</Text>
+            <Row paddingPx={8} role="alert">
+              <Text size={12} tone="critical">
+                {problem}
+              </Text>
             </Row>
           )
         }
@@ -250,7 +290,16 @@ export function FileChooser({
         align="center"
         justify="between"
         gapPx={10}
-        style={{ layout: { height: px(BAR), padding: insets(0, 8), flexShrink: 0 } }}
+        style={{
+          layout: { height: px(BAR), padding: insets(0, 14), flexShrink: 0 },
+          material: new SolidMaterial(colorToken('surfaceSecondary', 0.55)),
+          border: {
+            width: 0,
+            style: 'solid',
+            color: transparentColor,
+            sides: { top: { width: 0.5, color: colorToken('borderSubtle') } },
+          },
+        }}
       >
         <Row align="center" gapPx={8}>
           {creates && (
@@ -270,6 +319,7 @@ export function FileChooser({
               }}
             />
           )}
+          {leadingActions}
         </Row>
         <Row align="center" gapPx={8}>
           <Button size="sm" onPress={() => onDone(null)}>

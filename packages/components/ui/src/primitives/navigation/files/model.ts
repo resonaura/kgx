@@ -110,6 +110,8 @@ export interface FileViewProps {
   readonly groupBy?: FileGroupKey;
   /** The side of an icon in the view of icons. */
   readonly iconSize?: number;
+  /** Shows item count / file size subtitles beneath grid labels, as in macOS Open/Save panels. */
+  readonly showItemInfo?: boolean;
   /** Endings of names are left out where this is `false`. */
   readonly endings?: boolean;
   readonly onExpand?: (item: FileItem) => void;

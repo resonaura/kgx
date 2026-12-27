@@ -27,6 +27,7 @@ import { chosenMarks, restyle } from '../text/style.js';
 import { isCaret } from '../text/choice.js';
 import { insertText } from '../text/edit.js';
 import { useLibrary, useView } from './parts.js';
+import { NotesSyncDialog } from './sync-dialog.js';
 
 interface PartProps<Kind extends Dialog['kind']> {
   readonly session: NotesSession;
@@ -312,6 +313,8 @@ export function Dialogs({ session }: { readonly session: NotesSession }) {
     case 'delete':
     case 'empty':
       return <Sure {...props} dialog={dialog} />;
+    case 'sync':
+      return <NotesSyncDialog session={session} close={close} />;
     default:
   }
   if (notice === null) return null;

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { HostMotionLayerHandle } from '@kgx/host';
-import { createSpring } from '@kgx/ui';
+import { createSpring, scheduleAfterSpringTick } from '@kgx/ui';
 import { DOCK, placeSlots, rowWidth, type DockPlaces, type DockSlot } from './geometry.js';
 
 type Spring = ReturnType<typeof createSpring>;
@@ -47,12 +47,29 @@ export class DockMotion {
   private readonly swell: Spring;
   private readonly still: () => boolean;
   private large = false;
+  private placing = false;
   private readonly onLarge: (large: boolean) => void;
 
   constructor(still: () => boolean, onLarge: (large: boolean) => void) {
     this.still = still;
     this.onLarge = onLarge;
-    this.swell = createSpring(0, STIFFNESS, DAMPING, () => this.paint(), still);
+    this.swell = createSpring(0, STIFFNESS, DAMPING, this.onSpring, still);
+  }
+
+  // Every spring in the row advances before the host sees the new positions.
+  private readonly onSpring = (): void => {
+    if (!this.placing) scheduleAfterSpringTick(this.paint);
+  };
+
+  /** Seeding a shift calls back synchronously. The caller paints the finished row. */
+  private slide(spring: Spring, from: number): void {
+    this.placing = true;
+    try {
+      spring.set(from, true);
+      spring.set(0);
+    } finally {
+      this.placing = false;
+    }
   }
 
   /** The layer with this name: a slot's id, `dot:` and its id, `tray` or `label`. */
@@ -68,12 +85,11 @@ export class DockMotion {
   }
 
   update(shape: DockShape): void {
-    const known = this.shape.slots.length > 0;
     this.shape = shape;
     const ids = new Set(shape.slots.map(({ id }) => id));
     for (const [id, { spring }] of this.shifts) {
       if (ids.has(id)) continue;
-      spring.set(0, true);
+      spring.stop();
       this.shifts.delete(id);
     }
     let start = 0;
@@ -81,13 +97,12 @@ export class DockMotion {
       const rest = start + width / 2;
       const shift = this.shifts.get(id);
       if (!shift) {
-        const spring = createSpring(0, 420, 38, () => this.paint(), this.still);
+        const spring = createSpring(0, 420, 38, this.onSpring, this.still);
         this.shifts.set(id, { spring, rest });
       } else if (shift.rest !== rest) {
         const from = shift.spring.value + shift.rest - rest;
         shift.rest = rest;
-        if (known) shift.spring.set(from, true);
-        shift.spring.set(0);
+        this.slide(shift.spring, from);
       }
       start += width + shape.gap;
     }
@@ -116,17 +131,14 @@ export class DockMotion {
     this.held = null;
     if (held) {
       const shift = this.shifts.get(held.id);
-      if (shift) {
-        shift.spring.set(held.x - shift.rest, true);
-        shift.spring.set(0);
-      }
+      if (shift) this.slide(shift.spring, held.x - shift.rest);
     }
     this.paint();
   }
 
   dispose(): void {
-    this.swell.set(0, true);
-    for (const { spring } of this.shifts.values()) spring.set(0, true);
+    this.swell.stop();
+    for (const { spring } of this.shifts.values()) spring.stop();
   }
 
   places(): DockPlaces {
@@ -135,7 +147,7 @@ export class DockMotion {
     return placeSlots(slots, this.pointer, strength, { gap, max, reach: DOCK.reach * tile });
   }
 
-  private paint(): void {
+  private readonly paint = (): void => {
     const large = this.held !== null || this.swell.target !== 0 || this.swell.value !== 0;
     if (large !== this.large) {
       this.large = large;
@@ -160,5 +172,5 @@ export class DockMotion {
     this.layers
       .get('tray')
       ?.set({ x: left, width: Math.max(0, right - left || full) + paddingX * 2 });
-  }
+  };
 }

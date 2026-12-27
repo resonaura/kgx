@@ -24,6 +24,7 @@ import { EditorTabs } from './tabs.js';
 export type { EditorDialog, EditorState, EditorTab, FindState, RecentFile };
 
 const RECENT = 10;
+const AUTOSAVE_MS = 1000;
 
 const isEmpty = (tab: EditorTab): boolean => {
   const { blocks } = tab.writer.state().draft;
@@ -39,6 +40,23 @@ export class EditorSession extends EditorTabs {
   /** The bytes of each path as they were read or written last. */
   private readonly known = new Map<string, Uint8Array>();
   private readonly watched = new Map<string, () => void>();
+  private readonly autoSaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  protected override onDraftChanged(id: string): void {
+    if (!this.state().preferences.autoSave || !this.host.disk) return;
+    const tab = this.tabOf(id);
+    if (!tab?.path || !tab.dirty) return;
+    const prev = this.autoSaveTimers.get(id);
+    if (prev) clearTimeout(prev);
+    const timer = setTimeout(() => {
+      this.autoSaveTimers.delete(id);
+      const current = this.tabOf(id);
+      if (current?.path && current.dirty && this.state().preferences.autoSave) {
+        void this.save(id, false);
+      }
+    }, AUTOSAVE_MS);
+    this.autoSaveTimers.set(id, timer);
+  }
 
   /** Whether files are picked in the window itself, since the system has no dialog for it. */
   get picksInside(): boolean {
@@ -172,6 +190,11 @@ export class EditorSession extends EditorTabs {
   }
 
   override discardTab(id: string): void {
+    const timer = this.autoSaveTimers.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      this.autoSaveTimers.delete(id);
+    }
     const path = this.tabOf(id)?.path;
     super.discardTab(id);
     if (path !== undefined && !this.tabAt(path)) this.unwatch(path);
@@ -423,6 +446,8 @@ export class EditorSession extends EditorTabs {
   /** Keeps what is not saved and stops looking at the disk. */
   end(): void {
     this.keep();
+    for (const timer of this.autoSaveTimers.values()) clearTimeout(timer);
+    this.autoSaveTimers.clear();
     for (const path of this.watched.keys()) this.unwatch(path);
   }
 }

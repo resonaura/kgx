@@ -364,6 +364,16 @@ function SettingsDialog({
             isOn={preferences.lightPaper}
             onChange={(lightPaper) => session.prefer({ lightPaper })}
           />
+          <Toggle
+            label="Synchronize Markdown split scroll"
+            isOn={preferences.syncScroll}
+            onChange={(syncScroll) => session.prefer({ syncScroll })}
+          />
+          <Toggle
+            label="Auto-save disk documents"
+            isOn={preferences.autoSave}
+            onChange={(autoSave) => session.prefer({ autoSave })}
+          />
         </Section>
       </Form>
     </AlertDialog>

@@ -66,7 +66,7 @@ function Miniature({
       inert
       style={{ layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' } }}
     >
-      <Wallpaper space={space} />
+      <Wallpaper space={space} thumbnail />
       {windowsOn(desktop, screen.id, space.id).map(({ id, rect }) => (
         <Mirror
           key={id}

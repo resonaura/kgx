@@ -5,10 +5,13 @@ import { colorToken, insets, pct, px } from '@kgx/ir';
 import type { HostKeyEvent, HostSurfacePointerEvent } from '@kgx/host';
 import {
   Box,
+  FlowchartDiagram,
+  resolveDiagramGraph,
   resolveWindowColors,
   ScrollView,
   TypingField,
   useKgxUi,
+  type DiagramGraph,
   type TypingFieldHandle,
 } from '@kgx/ui';
 import type { Library } from '../library/types.js';
@@ -117,6 +120,29 @@ export function Editor({
 
   const ids = React.useMemo(() => blocks.map(({ id }) => id), [blocks]);
   const numbers = React.useMemo(() => numbered(blocks), [blocks]);
+  const diagrams = React.useMemo(() => {
+    const out = new Map<string, DiagramGraph>();
+    let run: string[] = [];
+    let lastId = '';
+    const flush = (): void => {
+      if (run.length >= 2 && lastId) {
+        const graph = resolveDiagramGraph(run.join('\n'));
+        if (graph) out.set(lastId, graph);
+      }
+      run = [];
+      lastId = '';
+    };
+    for (const block of blocks) {
+      if (block.type === 'text' && block.kind === 'mono') {
+        run.push(blockText(block));
+        lastId = block.id;
+      } else {
+        flush();
+      }
+    }
+    flush();
+    return out;
+  }, [blocks]);
   const results = React.useMemo(
     () => (preferences.maths ? resultsOf(blocks) : null),
     [blocks, preferences.maths],
@@ -350,26 +376,29 @@ export function Editor({
           const part = single ? null : partOf(range, index, block);
           const head = choice.head.block === block.id;
           if (block.type === 'text') {
+            const diagram = diagrams.get(block.id);
             return (
-              <Line
-                key={block.id}
-                block={block}
-                number={numbers.get(block.id) ?? 1}
-                size={size}
-                dark={dark}
-                places={places}
-                chosenFrom={part?.[0] ?? -1}
-                chosenTo={part?.[1] ?? -1}
-                caret={head ? choice.head.at : null}
-                beat={head ? beatOf(draft) : 0}
-                found={hitsOf(block.id)}
-                colors={colors}
-                caretRef={caretRef}
-                result={results?.get(block.id)}
-                placeholder={index === 0 && blocks.length === 1 ? 'Title' : undefined}
-                readOnly={readOnly}
-                onCheck={onCheck}
-              />
+              <React.Fragment key={block.id}>
+                <Line
+                  block={block}
+                  number={numbers.get(block.id) ?? 1}
+                  size={size}
+                  dark={dark}
+                  places={places}
+                  chosenFrom={part?.[0] ?? -1}
+                  chosenTo={part?.[1] ?? -1}
+                  caret={head ? choice.head.at : null}
+                  beat={head ? beatOf(draft) : 0}
+                  found={hitsOf(block.id)}
+                  colors={colors}
+                  caretRef={caretRef}
+                  result={results?.get(block.id)}
+                  placeholder={index === 0 && blocks.length === 1 ? 'Title' : undefined}
+                  readOnly={readOnly}
+                  onCheck={onCheck}
+                />
+                {diagram && <FlowchartDiagram graph={diagram} />}
+              </React.Fragment>
             );
           }
           const chosen = part !== null && part[0] === 0 && part[1] === 1;

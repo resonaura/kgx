@@ -79,6 +79,15 @@ export function noteMenu(session: NotesSession, note: Note): readonly MenuEntry[
   }
   return [
     { label: note.pinned ? 'Unpin' : 'Pin', onSelect: () => session.pin(id) },
+    ...(session.canOpenInEditor()
+      ? [
+          {
+            label: 'Open in Editor',
+            disabled: Boolean(note.sealed),
+            onSelect: () => void session.openInEditor(id),
+          },
+        ]
+      : []),
     ...lockEntry(session, note),
     { label: 'Move To', submenu: moveMenu(session, note) },
     { label: 'Duplicate', disabled: Boolean(note.sealed), onSelect: () => session.duplicate(id) },
@@ -90,6 +99,16 @@ export function noteMenu(session: NotesSession, note: Note): readonly MenuEntry[
 export function shareMenu(session: NotesSession): readonly MenuEntry[] {
   const { host } = session;
   return [
+    ...(session.canOpenInEditor()
+      ? [
+          {
+            label: 'Open in Editor',
+            disabled: Boolean(session.note()?.sealed),
+            onSelect: () => void session.openInEditor(),
+          },
+          RULE,
+        ]
+      : []),
     { label: 'Copy as Text', onSelect: () => session.copyText() },
     RULE,
     { label: 'Export as Markdown…', onSelect: () => void session.export('markdown') },
@@ -280,6 +299,7 @@ export function notesMenus(session: NotesSession): readonly BarMenu[] {
         },
         RULE,
         { label: 'Import…', onSelect: () => void session.importTexts() },
+        { label: 'Sync Accounts…', onSelect: () => session.set({ dialog: { kind: 'sync' } }) },
         ...(note ? [RULE, ...shareMenu(session)] : []),
         RULE,
         { label: 'Settings…', onSelect: () => session.set({ dialog: { kind: 'settings' } }) },

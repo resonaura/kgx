@@ -35,3 +35,4 @@ export type {
   TokenTree,
   WidenTokens,
 } from './tokens.js';
+export * from './wallpaper/index.js';

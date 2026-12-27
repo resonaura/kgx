@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, px, type UiStyleSpec } from '@kgx/ir';
+import { colorToken, insets, px, type UiStyleSpec } from '@kgx/ir';
 import { resolveColorToCss } from '@kgx/host';
 import { around, linePath } from '@kgx/icons';
 import { ClockHands, useClock } from '@kgx/shell';
 import { Box, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
-import { WALLPAPERS, wallpaperMaterial } from '../core/wallpapers.js';
+import { PhotosApp } from './photos/index.js';
 
 const fill: UiStyleSpec = { layout: { position: 'absolute', inset: insets(0) } };
 
@@ -72,37 +72,5 @@ export function Clock() {
 }
 
 export function Photos() {
-  const pictures = [...WALLPAPERS, ...WALLPAPERS].map((wallpaper, index) => ({
-    ...wallpaper,
-    dark: index >= WALLPAPERS.length,
-  }));
-  return (
-    <Box
-      style={{
-        layout: {
-          position: 'absolute',
-          inset: { left: px(0), top: px(0), right: px(0) },
-          display: 'flex',
-          direction: 'row',
-          wrap: 'wrap',
-          alignItems: 'start',
-          gap: px(10),
-          padding: insets(14),
-        },
-      }}
-    >
-      {pictures.map(({ id, name, dark }) => (
-        <Box
-          key={`${id}-${dark}`}
-          role="img"
-          ariaLabel={dark ? `${name} at Night` : name}
-          style={{
-            layout: { width: px(132), height: px(92) },
-            corners: corners(8, 'round'),
-            material: wallpaperMaterial(id, dark),
-          }}
-        />
-      ))}
-    </Box>
-  );
+  return <PhotosApp />;
 }

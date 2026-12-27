@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { followNotes, NotesApp, notesMenus, NotesSession, splitLinks } from '@kgx/desktop/programs';
+import { editorDiskOf } from '@kgx/yuzu-files';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { notesFile } from '../../src/apps/folders.js';
 import { shareMenus } from '../../src/host/menus.js';
@@ -14,7 +16,21 @@ export default defineProgram({
   start: async ({ host, files }) => {
     const store = await openNotesOf(dirname(dirname(notesFile(process.env))), report);
     const folder = join(process.env.HOME ?? homedir(), 'Downloads');
-    const session = new NotesSession(store, createNotesHost({ host, folder, report }));
+    const notesFolder = join(host.fs.places.home, 'Notes');
+    await mkdir(notesFolder, { recursive: true }).catch(() => undefined);
+    const session = new NotesSession(
+      store,
+      createNotesHost({
+        host,
+        folder,
+        report,
+        disk: editorDiskOf(host.fs),
+        notesFolder,
+        openInEditor: (path) => {
+          void host.registry.open('com.kazumigx.yuzuos.editor', [path]).catch(report);
+        },
+      }),
+    );
     const take = (given: readonly string[]): void => {
       const { links, files: texts } = splitLinks(given);
       followNotes(session, links);

@@ -82,6 +82,10 @@ describe('the hands of a clock', () => {
         )?.[1],
       );
     const from = turn();
+    const hands = box.querySelectorAll<HTMLElement>('[data-kgx-kind="clock-hand"]');
+    expect(hands[2]?.style.willChange).toBe('transform');
+    expect(hands[0]?.style.willChange).not.toBe('transform');
+    expect(hands[1]?.style.willChange).not.toBe('transform');
     act(() => void vi.advanceTimersByTime(200));
     expect(turn() - from).toBeGreaterThan(0.5);
     expect(turn() - from).toBeLessThan(1.5);
@@ -102,6 +106,7 @@ describe('the hands of a clock', () => {
   it('take a step a second for who wants no movement', () => {
     show(<ClockHands hour={hand} minute={hand} second={hand} />, true);
     const second = () => box.querySelectorAll<HTMLElement>('[data-kgx-kind="clock-hand"]')[2];
+    expect(second()?.style.willChange).not.toBe('transform');
     expect(second()?.style.transform).toContain('rotate(90deg)');
     act(() => void vi.advanceTimersByTime(1010));
     expect(second()?.style.transform).toContain('rotate(96deg)');

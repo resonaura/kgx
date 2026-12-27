@@ -29,6 +29,50 @@ export {
 } from './host.js';
 export { editorMenus } from './menus.js';
 export {
+  asciiToMermaid,
+  isAsciiDiagram,
+  layoutFlowchart,
+  parseFlowchart,
+  resolveDiagramGraph,
+  type DiagramEdge,
+  type DiagramGraph,
+  type DiagramNode,
+  type FlowchartLayout,
+} from './markdown/diagram.js';
+export {
+  markdownListNumbers,
+  parseMarkdownDocument,
+  readMarkdownInline,
+} from './markdown/parse.js';
+export {
+  deleteMarkdownLines,
+  insertMarkdownBlockAfter,
+  insertMarkdownLink,
+  patchMarkdownLines,
+  serializeAlert,
+  serializeCodeBlock,
+  serializeHeading,
+  serializeImage,
+  serializeListItem,
+  serializeTable,
+  toggleInlineWrap,
+  toggleMarkdownPrefix,
+  toggleTaskLine,
+  wrapMarkdownSelection,
+} from './markdown/patch.js';
+export {
+  computeEditorScrollTarget,
+  computePreviewScrollTarget,
+  ScrollSyncController,
+  type SyncBlockEntry,
+} from './markdown/scroll-sync.js';
+export {
+  expandEmojiShortcodes,
+  type AlertKind,
+  type ColumnAlign,
+  type MarkdownBlock,
+} from './markdown/types.js';
+export {
   allLanguages,
   detectDocument,
   detectLineEnding,

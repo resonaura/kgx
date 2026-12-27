@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { createWebAppHost } from '@kgx/app/web';
+import { splitWishesConfig, WISHES } from '@kgx/desktop';
 import { SAMPLE_MEDIA_SPECS, sampleMediaBytes } from '@kgx/desktop/programs';
+import { GLIDE_PACK_MANIFEST } from '@kgx/ui';
 import type { FakeVolume } from '@kgx/yuzu-files';
 import type { AppInfo } from '@kgx/yuzu-host';
 import { createPageSystem, type DiskImage, type LocalSystem } from '@kgx/yuzu-host/web';
@@ -9,8 +11,9 @@ import { createPageSystem, type DiskImage, type LocalSystem } from '@kgx/yuzu-ho
 import { GUIDE_MD, MAIN_RS, SHADER_TS, WELCOME_RTF } from './samples.js';
 
 const HOME = '/home/yuzu';
-const FOLDERS = ['Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Videos'];
+const FOLDERS = ['Desktop', 'Documents', 'Notes', 'Downloads', 'Music', 'Pictures', 'Videos'];
 const TIME = Date.UTC(2026, 11, 20, 18, 30);
+const INITIAL_CONFIG = splitWishesConfig({ ...WISHES, wallpaper: 'glide-ocean' });
 
 const FILES: Readonly<Record<string, string>> = {
   'Desktop/To Do.txt': 'Water the yuzu\nCall the framer\nReturn the books\n',
@@ -40,6 +43,45 @@ export const IMAGE: DiskImage = {
     { path: `${HOME}/Music/Live` },
     { path: `${HOME}/Music/Studio` },
     { path: `${HOME}/Pictures/Holiday` },
+    { path: `${HOME}/Pictures/Wallpapers` },
+    { path: `${HOME}/.config`, protected: true },
+    { path: `${HOME}/.config/yuzuos`, protected: true },
+    {
+      path: `${HOME}/.config/yuzuos/appearance.json`,
+      data: `${JSON.stringify(INITIAL_CONFIG.appearance, null, 2)}\n`,
+    },
+    {
+      path: `${HOME}/.config/yuzuos/wallpaper.json`,
+      data: `${JSON.stringify(INITIAL_CONFIG.wallpaper, null, 2)}\n`,
+    },
+    {
+      path: `${HOME}/.config/yuzuos/desktop.json`,
+      data: `${JSON.stringify(INITIAL_CONFIG.desktop, null, 2)}\n`,
+    },
+    { path: `${HOME}/.local`, protected: true },
+    { path: `${HOME}/.local/share`, protected: true },
+    { path: `${HOME}/.local/share/yuzuos`, protected: true },
+    { path: `${HOME}/.local/share/yuzuos/wallpapers` },
+    { path: `${HOME}/.local/state`, protected: true },
+    { path: `${HOME}/.local/state/yuzuos`, protected: true },
+    { path: '/etc', protected: true },
+    { path: '/etc/xdg', protected: true },
+    { path: '/etc/xdg/yuzuos', protected: true },
+    {
+      path: '/etc/xdg/yuzuos/wallpaper.json',
+      protected: true,
+      data: `${JSON.stringify({ schemaVersion: 1, wallpaper: 'glide-ocean', wallpaperBehavior: 'automatic' }, null, 2)}\n`,
+    },
+    { path: '/usr', protected: true },
+    { path: '/usr/share', protected: true },
+    { path: '/usr/share/yuzuos', protected: true },
+    { path: '/usr/share/yuzuos/wallpapers', protected: true },
+    { path: '/usr/share/yuzuos/wallpapers/glide', protected: true },
+    {
+      path: '/usr/share/yuzuos/wallpapers/glide/wallpaper.json',
+      protected: true,
+      data: `${JSON.stringify(GLIDE_PACK_MANIFEST, null, 2)}\n`,
+    },
     { path: '/media', protected: true },
     { path: '/media/Camera', protected: true },
     { path: '/media/Camera/Notes from the trip.txt', data: 'Day one: rain. Day two: sun.\n' },

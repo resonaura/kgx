@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import {
+  appIconContourRadius,
   around,
   circlePath,
   linePath,
@@ -71,13 +72,13 @@ const files: LayeredIcon = {
   ],
 };
 
-const COLUMNS = [402, 512, 622] as const;
-const ROWS = [500, 610, 720] as const;
+const COLUMNS = [392, 512, 632] as const;
+const ROWS = [500, 620, 740] as const;
 const key = (x: number, y: number): string => circlePath(x, y, 41);
 
 /** A pocket calculator: a display and three rows of three round keys, the last ones in orange. */
 const calculator: LayeredIcon = {
-  ground: { light: ['#dcdde0', '#b6b8bd'], dark: ['#2f3034', '#121214'] },
+  ground: { light: ['#f0f0f1', '#c3c4c7'], dark: ['#2f3034', '#121214'] },
   groups: [
     {
       shadow: { kind: 'neutral', opacity: 0.45 },
@@ -200,35 +201,27 @@ const photos: LayeredIcon = {
     },
   ],
 };
+/** Keep the marks on an inset squircle matching the icon tile. */
+const clockMark = (at: number, length: number, width: number): string => {
+  const outer = appIconContourRadius((at * Math.PI) / 180, 48);
+  return linePath(around(CENTER, outer - length, at), around(CENTER, outer, at), width);
+};
 
 /** The dial. Its hands are not here: they go, and a picture does not. */
 const clock: LayeredIcon = {
-  ground: { light: GRAPHITE, dark: ['#2a2a2d', '#0e0e0f'] },
+  ground: { light: ['#fcfcfc', '#f4f4f4'], dark: ['#2a2a2d', '#0e0e0f'] },
   groups: [
-    {
-      shadow: { kind: 'neutral', opacity: 0.5 },
-      layers: [
-        {
-          path: circlePath(512, 512, 352),
-          light: SILVER,
-          dark: ['#1f1f21', '#151516'],
-          tintable: [0.24, 0.14],
-        },
-      ],
-    },
     {
       specular: false,
       layers: [
         {
-          path: spin(12, (at) => linePath(around(CENTER, 284, at), around(CENTER, 318, at), 14)),
+          path: spin(12, (at, index) => clockMark(at, index % 3 === 0 ? 60 : 114, 12)),
           light: '#2a2b2e',
           dark: '#e8e8ea',
           tintable: 0.9,
         },
         {
-          path: spin(60, (at, index) =>
-            index % 5 === 0 ? '' : linePath(around(CENTER, 304, at), around(CENTER, 318, at), 5),
-          ),
+          path: spin(60, (at, index) => (index % 5 === 0 ? '' : clockMark(at, 41, 7))),
           light: '#9b9da4',
           dark: '#77787d',
           tintable: 0.5,
@@ -263,7 +256,7 @@ const settings: LayeredIcon = {
       shadow: { kind: 'neutral', opacity: 0.5 },
       layers: [
         {
-          path: gear(30, 318, 350) + circlePath(512, 512, 268),
+          path: gear(30, 330, 366) + circlePath(512, 512, 284),
           evenOdd: true,
           light: ['#f3f4f7', '#c3c6ce'],
           dark: ['#c3c5cc', '#8c8f97'],
@@ -276,18 +269,19 @@ const settings: LayeredIcon = {
       translucency: 0.1,
       layers: [
         {
-          path: gear(20, 176, 204) + circlePath(512, 512, 118),
+          path: gear(20, 192, 220) + circlePath(512, 512, 130),
           evenOdd: true,
-          light: ['#e2e4e9', '#b2b5be'],
+          light: ['#a2a4aa', '#777980'],
           dark: ['#a5a8b0', '#74777f'],
           tintable: [0.74, 0.6],
         },
         {
-          path: spin(3, (at) => linePath(around(CENTER, 200, at), around(CENTER, 280, at), 40)),
+          path: spin(3, (at) => linePath(CENTER, around(CENTER, 300, at + 90), 56)),
           light: ['#eceef2', '#bbbec6'],
           dark: ['#b4b6be', '#80838b'],
           tintable: [0.86, 0.7],
         },
+        { path: circlePath(512, 512, 28), light: '#696b71', dark: '#35373b', tintable: 0.4 },
       ],
     },
   ],
@@ -311,28 +305,18 @@ const launchpad: LayeredIcon = {
   ],
 };
 
-/** A black screen in a frame of light metal, with the sign that waits and its caret at the top. */
+// A dark terminal tile with a small prompt in the upper left.
 const terminal: LayeredIcon = {
-  ground: { light: ['#fbfbfd', '#b9bdc6'], dark: ['#6d717b', '#33363d'] },
+  ground: { light: ['#242426', '#09090a'], dark: ['#202022', '#080809'] },
   groups: [
     {
       layers: [
         {
-          path: rectPath(138, 138, 748, 748, 152),
-          light: ['#34373e', '#0b0c0e'],
-          dark: ['#1d1f24', '#050607'],
-          tintable: [0.3, 0.16],
-        },
-      ],
-    },
-    {
-      layers: [
-        {
           path:
-            linePath([232, 268], [332, 346], 44) +
-            linePath([332, 346], [232, 424], 44) +
-            circlePath(332, 346, 22) +
-            rectPath(392, 406, 152, 40, 8),
+            linePath([205, 225], [365, 325], 34) +
+            linePath([365, 325], [205, 425], 34) +
+            circlePath(365, 325, 17) +
+            rectPath(405, 482, 205, 32, 3),
           light: ['#ffffff', '#f1f3f7'],
           dark: ['#f4f5f9', '#d9dce4'],
           tintable: 1,
@@ -374,6 +358,143 @@ const weather: LayeredIcon = {
   ],
 };
 
+/** Font Book–inspired specimen book tile with warm ivory/slate pages, bookmark ribbon, and bold Aa glyph. */
+const fonts: LayeredIcon = {
+  ground: { light: ['#f6f5f0', '#dcd9cf'], dark: ['#2e2f36', '#141519'] },
+  groups: [
+    {
+      shadow: { kind: 'neutral', opacity: 0.28 },
+      layers: [
+        {
+          path: 'M712 0H816V336L764 282L712 336Z',
+          light: ['#f25c54', '#d63230'],
+          dark: ['#f46b62', '#c82d2b'],
+          tintable: [0.95, 0.72],
+        },
+      ],
+    },
+    {
+      shadow: { kind: 'neutral', opacity: 0.22 },
+      layers: [
+        {
+          // Sculpted geometric uppercase A + lowercase a specimen composition.
+          path:
+            'M216 742L376 314H462L622 742H536L498 634H340L302 742H216ZM364 562H474L419 404L364 562Z' +
+            'M744 742V698C722 728 686 748 640 748C572 748 524 704 524 644C524 578 576 542 664 534L738 526V508C738 470 712 446 668 446C628 446 602 464 592 492L530 474C548 416 600 382 674 382C762 382 814 428 814 510V742H744ZM738 584L674 590C624 596 598 614 598 644C598 674 622 692 658 692C706 692 738 660 738 612V584Z',
+          light: ['#1d1e22', '#353740'],
+          dark: ['#ffffff', '#d7dce6'],
+          tintable: [0.9, 0.72],
+        },
+      ],
+    },
+  ],
+};
+
+/** Tapered macOS-style mesh wastebasket (empty). */
+const trashEmpty: LayeredIcon = {
+  ground: { light: ['#eef0f5', '#cfd4de'], dark: ['#33363e', '#1a1c21'] },
+  unframed: true,
+  viewBox: [80, 80, 864, 864],
+  groups: [
+    {
+      shadow: { kind: 'neutral', opacity: 0.34 },
+      translucency: 0.16,
+      layers: [
+        {
+          path: 'M234 256H790L730 824Q724 872 678 880H346Q300 872 294 824Z',
+          light: ['#a9afb8', '#f2f4f6'],
+          dark: ['#777e88', '#d8dce1'],
+          monochrome: {
+            light: ['#a8aeb7', '#f2f4f7'],
+            dark: ['#141619', '#41454a'],
+            lightOpacity: 0.52,
+            darkOpacity: 0.8,
+          },
+          tintable: [0.85, 0.6],
+        },
+      ],
+    },
+    {
+      specular: false,
+      layers: [
+        {
+          path: 'M222 256Q222 222 256 222H768Q802 222 802 256Q802 290 768 290H256Q222 290 222 256Z',
+          light: ['#7d8997', '#929eab'],
+          dark: ['#687584', '#8793a2'],
+          monochrome: {
+            light: ['#85919e', '#a4afba'],
+            dark: ['#191a1d', '#292a2e'],
+            lightOpacity: 0.55,
+            darkOpacity: 0.85,
+          },
+          tintable: [0.85, 0.6],
+        },
+      ],
+    },
+    {
+      specular: false,
+      layers: [
+        {
+          path: 'M210 256Q210 210 256 210H768Q814 210 814 256Q814 302 768 302H256Q210 302 210 256Z M222 256Q222 222 256 222H768Q802 222 802 256Q802 290 768 290H256Q222 290 222 256Z',
+          evenOdd: true,
+
+          light: ['#ffffff', '#d2d6dc'],
+          dark: ['#e6e9ec', '#a9afb7'],
+          monochrome: {
+            light: ['#ffffff', '#9da4ab'],
+            dark: ['#777b80', '#33363a'],
+            lightOpacity: 0.8,
+            darkOpacity: 0.8,
+          },
+          tintable: [0.5, 0.35],
+        },
+      ],
+    },
+  ],
+};
+
+/** Tapered macOS-style mesh wastebasket filled with folded paper sheets. */
+const trashFull: LayeredIcon = {
+  ground: { light: ['#eef0f5', '#cfd4de'], dark: ['#33363e', '#1a1c21'] },
+  unframed: true,
+  viewBox: [80, 80, 864, 864],
+  groups: [
+    trashEmpty.groups[1]!,
+    {
+      shadow: { kind: 'neutral', opacity: 0.28 },
+      layers: [
+        {
+          // Crumpled white & cream papers peeking out of the top rim.
+          path: 'M286 270L348 156L476 196L558 134L684 188L746 270Z',
+          light: ['#ffffff', '#e7ebf3'],
+          dark: ['#eceff5', '#c1c7d4'],
+          tintable: [1, 0.82],
+        },
+        {
+          path: 'M304 255L334 174L405 190L432 252Z',
+          light: ['#f0a9a0', '#bd6c71'],
+          dark: ['#d9908d', '#a35b64'],
+          tintable: [0.8, 0.55],
+        },
+        {
+          path: 'M443 236L554 145L607 177L569 254Z',
+          light: ['#fffef9', '#d9dde3'],
+          dark: ['#e8ebf0', '#b9c0ca'],
+          tintable: [1, 0.72],
+        },
+        {
+          path: 'M576 252L663 178L710 211L734 270Z',
+          light: ['#b9d5e7', '#7aaccb'],
+          dark: ['#95b8d1', '#658eae'],
+          tintable: [0.78, 0.52],
+        },
+      ],
+    },
+    trashEmpty.groups[0]!,
+    trashEmpty.groups[2]!,
+  ],
+};
+
 export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   launchpad,
   files,
@@ -385,6 +506,9 @@ export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   calculator,
   clock,
   photos,
+  fonts,
   terminal,
   settings,
+  'trash-empty': trashEmpty,
+  'trash-full': trashFull,
 };

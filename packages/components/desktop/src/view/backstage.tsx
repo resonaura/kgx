@@ -76,3 +76,54 @@ export function Backstage({ screen }: { readonly screen: Screen }): React.ReactE
     </Box>
   );
 }
+
+/**
+ * Keeps minimised windows alive backstage behind the wallpaper so `<Mirror>` renders live
+ * miniature thumbnails in the Dock and window state is preserved across minimize/restore.
+ */
+export function MinimizedBackstage({
+  screen,
+}: {
+  readonly screen: Screen;
+}): React.ReactElement | null {
+  const { desktop } = useShellState();
+  const { frame } = screen;
+  const minimized = desktop.order.flatMap((id) => {
+    const window = desktop.windows[id];
+    if (!window?.minimized) return [];
+    const ownerScreen =
+      desktop.screens.find((s) => {
+        const cx = window.rect.x + window.rect.width / 2;
+        const cy = window.rect.y + window.rect.height / 2;
+        return (
+          cx >= s.frame.x &&
+          cx < s.frame.x + s.frame.width &&
+          cy >= s.frame.y &&
+          cy < s.frame.y + s.frame.height
+        );
+      }) ?? desktop.screens[0];
+    return ownerScreen?.id === screen.id ? [window] : [];
+  });
+  if (minimized.length === 0) return null;
+  return (
+    <Box
+      ariaHidden
+      inert
+      dataKind="minimized-backstage"
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: { left: px(frame.x), top: px(frame.y) },
+          width: px(frame.width),
+          height: px(frame.height),
+          overflow: 'hidden',
+        },
+        pointerEvents: 'none',
+      }}
+    >
+      {minimized.map((window) => (
+        <Waiting key={window.id} window={window} screen={screen} />
+      ))}
+    </Box>
+  );
+}

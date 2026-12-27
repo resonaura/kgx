@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { EditorDisk } from '../editor/host.js';
+
 /** A file that a person chose, as a data URL. */
 export interface OpenedFile {
   readonly name: string;
@@ -20,6 +22,12 @@ export interface NotesHost {
   readonly openLink: (url: string) => void;
   /** Left out where nothing prints. */
   readonly print?: (html: string) => void;
+  /** Optional shared disk where notes are mirrored as `.md` files in `/Notes`. */
+  readonly disk?: EditorDisk;
+  /** Explicit folder path for shared `.md` notes (defaults to `<home>/Notes`). */
+  readonly notesFolder?: string;
+  /** Opens a mirrored `.md` note path directly inside the system `Editor` app. */
+  readonly openInEditor?: (path: string) => void;
 }
 
 /** A text as a file. */

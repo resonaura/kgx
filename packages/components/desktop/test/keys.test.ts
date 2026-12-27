@@ -39,7 +39,7 @@ describe('the keys of the shell', () => {
 
   it('names only window commands that the model knows', () => {
     const own = new Set(
-      'overview app-windows launchpad search switch-app switch-app-back close quit louder quieter mute brighter dimmer'.split(
+      'overview app-windows launchpad search emoji-picker new-window switch-app switch-app-back close quit louder quieter mute brighter dimmer'.split(
         ' ',
       ),
     );

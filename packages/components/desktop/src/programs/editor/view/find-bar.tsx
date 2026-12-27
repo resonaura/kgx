@@ -64,6 +64,12 @@ export function FindBar({ session }: { readonly session: EditorSession }) {
     <Box
       role="search"
       dataKind="editor-find-bar"
+      motion={{
+        initial: { opacity: 0, y: -6 },
+        animate: { opacity: 1, y: 0 },
+        durationMs: 150,
+        ease: 'easeOut',
+      }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
         event.stopPropagation();

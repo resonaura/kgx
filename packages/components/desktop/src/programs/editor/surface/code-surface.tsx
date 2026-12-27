@@ -39,6 +39,9 @@ export interface CodeSurfaceProps {
   readonly hits: readonly FindHit[];
   readonly hitIndex: number;
   readonly focusNonce: number;
+  readonly scrollRef?: (node: unknown) => void;
+  readonly onScroll?: () => void;
+  readonly onContentHeight?: (height: number) => void;
   readonly onCopy: (text: string) => void;
   readonly onPaste?: () => string | null | Promise<string | null>;
 }
@@ -77,6 +80,9 @@ export function CodeSurface({
   hits,
   hitIndex,
   focusNonce,
+  scrollRef,
+  onScroll,
+  onContentHeight,
   onCopy,
   onPaste,
 }: CodeSurfaceProps): React.ReactElement {
@@ -295,6 +301,8 @@ export function CodeSurface({
     <ScrollView
       ariaLabel={title}
       scrollPolicy={preferences.wordWrap ? 'vertical' : 'both'}
+      scrollRef={scrollRef}
+      onScroll={onScroll}
       style={{
         layout: { flexGrow: 1, minHeight: px(0), width: pct(100) },
         material: new SolidMaterial(colorToken('surface')),
@@ -302,6 +310,7 @@ export function CodeSurface({
     >
       <Box
         boxRef={content}
+        onLayout={onContentHeight ? (dims) => onContentHeight(dims.height) : undefined}
         role="textbox"
         ariaLabel={title}
         dataKind="editor-code-surface"

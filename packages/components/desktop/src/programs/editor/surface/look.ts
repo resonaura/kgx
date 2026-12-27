@@ -22,12 +22,13 @@ export const CLEAR = rgba(0, 0, 0, 0);
 export const ACCENT = colorToken('accent');
 export const accent = (alpha = 1): ColorValue => colorToken('accent', alpha);
 
+/** Aligned directly with Notes & @kgx/ui's shared typography hierarchy. */
 const KIND_SCALE: Readonly<Partial<Record<BlockKind, number>>> = {
-  title: 1.75,
-  heading: 1.38,
-  subheading: 1.16,
-  h3: 1.06,
-  mono: 0.92,
+  title: 1.72,
+  heading: 1.36,
+  subheading: 1.14,
+  h3: 1.05,
+  mono: 0.93,
 };
 
 /** Highlight swatches backed strictly by KGX semantic theme tokens so every theme adapts automatically. */

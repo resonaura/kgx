@@ -8,12 +8,13 @@ and theme tokens so it renders identically over the Browser DOM and the KazumiGX
 
 ## Parts
 
-| Folder    | Responsibility                                                                                  |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| `model`   | Document state, runs, selections, editing, smart indentation, language detection, find, outline |
-| `formats` | Pure TypeScript codecs for `.rtf`, `.docx`, `.doc` (OLE2), `.odt`, `.html`, `.md`, and `.txt`   |
-| `surface` | Renderer-neutral rich and syntax-highlighted code surfaces with hanging-indent soft wrap        |
-| `view`    | Unified glass header, multi-tab strip, formatting ribbon, ruler, sidebar, preview, status bar   |
+| Folder     | Responsibility                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| `model`    | Document state, runs, selections, editing, smart indentation, language detection, find, outline  |
+| `formats`  | Pure TypeScript codecs for `.rtf`, `.docx`, `.doc` (OLE2), `.odt`, `.html`, `.md`, and `.txt`    |
+| `markdown` | Source-mapped Markdown AST, surgical patching, ASCII/Mermaid diagrams, bidirectional scroll sync |
+| `surface`  | Renderer-neutral rich and syntax-highlighted code surfaces with hanging-indent soft wrap         |
+| `view`     | Unified glass header, multi-tab strip, formatting ribbons, resizable split preview, status bar   |
 
 ## Capabilities
 
@@ -32,8 +33,14 @@ and theme tokens so it renders identically over the Browser DOM and the KazumiGX
   CP1251/CP1252 escapes, tables, and hyperlinks), `.docx` (OOXML), `.odt` (ODF 1.2), `.html`, and
   `.md`; read support for legacy binary `.doc` (OLE2 CFBF + FIB + CLX Piece Table, UTF-16LE and
   CP1252, tables, and HYPERLINK fields; saves cleanly as `.docx`).
-- **Markdown split preview & outline:** Live side-by-side or full preview built with KGX primitives
-  and `<CodeHighlight>`, plus a collapsible glass sidebar with document Outline and disk browser.
+- **Editable Markdown preview & ResoMD workflows:** Resizable split pane (double-click divider to
+  reset 50/50, `⌘1`/`⌘2`/`⌘3` view shortcuts), block-level bidirectional smooth scroll sync with
+  edge clamping, in-place editing of every rendered block (headings, paragraphs, interactive
+  checklists, lists, blockquotes, GitHub `[!NOTE]`–`[!CAUTION]` alert callouts, aligned GFM tables,
+  fenced code blocks with language/copy controls, images, footnotes, rules, `:emoji:` shortcodes),
+  ASCII & Mermaid vector flowchart rendering via `<VectorGraphic>`, Markdown formatting ribbon &
+  wrap/unwrap hotkeys (`⌘B`/`⌘I`/`⇧⌘X`/`⌘E`/`⌘K`), optional debounced disk auto-save, plus a
+  collapsible glass sidebar with document Outline and disk browser.
 
 ## Limitations
 

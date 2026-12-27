@@ -2,6 +2,13 @@
 
 import type { BarMenu } from '@kgx/shell';
 import type { MenuEntry } from '@kgx/ui';
+import {
+  insertMarkdownBlockAfter,
+  insertMarkdownLink,
+  toggleMarkdownPrefix,
+  wrapMarkdownSelection,
+} from './markdown/patch.js';
+import { indexOf } from './model/choice.js';
 import { POPULAR_LANGUAGES } from './model/detect.js';
 import {
   commentCodeLines,
@@ -28,6 +35,30 @@ import type { EditorSession } from './session.js';
 
 const SEP = 'separator' as const;
 
+const EXPORT_FORMATS: readonly (readonly [
+  string,
+  'rtf' | 'docx' | 'odt' | 'html' | 'md' | 'txt',
+])[] = [
+  ['Rich Text Format (.rtf)', 'rtf'],
+  ['Word Document (.docx)', 'docx'],
+  ['OpenDocument Text (.odt)', 'odt'],
+  ['HTML Web Page (.html)', 'html'],
+  ['Markdown (.md)', 'md'],
+  ['Plain Text (.txt)', 'txt'],
+];
+
+const TRANSFORM_CASES: readonly (readonly [string, 'upper' | 'lower' | 'title'])[] = [
+  ['Make Upper Case', 'upper'],
+  ['Make Lower Case', 'lower'],
+  ['Capitalize', 'title'],
+];
+
+const ALIGN_ENTRIES: readonly (readonly [string, 'left' | 'center' | 'right'])[] = [
+  ['Align Left', 'left'],
+  ['Center', 'center'],
+  ['Align Right', 'right'],
+];
+
 /** Menu bar definition for YuzuOS top bar when Editor is the frontmost application. */
 export function editorMenus(session: EditorSession): readonly BarMenu[] {
   const state = session.state();
@@ -35,8 +66,16 @@ export function editorMenus(session: EditorSession): readonly BarMenu[] {
   const { preferences, zoom, recent } = state;
   const { draft, canUndo, canRedo } = tab.writer.state();
   const rich = tab.mode === 'rich';
+  const isMarkdown = !rich && tab.language === 'markdown';
   const kind = rich ? chosenKind(draft) : null;
   const marks = rich ? chosenMarks(draft) : {};
+
+  const insertMd = (lines: readonly string[]): void => {
+    session.act((current) => {
+      const lineNo = Math.max(1, indexOf(current.blocks, current.choice.head.block) + 1);
+      return insertMarkdownBlockAfter(current, lineNo, lines).draft;
+    });
+  };
 
   const recentEntries: MenuEntry[] =
     recent.length > 0
@@ -45,6 +84,94 @@ export function editorMenus(session: EditorSession): readonly BarMenu[] {
           onSelect: () => void session.openPath(item.path),
         }))
       : [{ label: 'No Recent Documents', disabled: true }];
+
+  const inlineFormat = (richMark: 'bold' | 'italic' | 'strike' | 'code', mdWrap: string): void =>
+    session.act((d) => (rich ? toggleMark(d, richMark) : wrapMarkdownSelection(d, mdWrap)));
+
+  const fontSubmenu: MenuEntry[] = [
+    {
+      label: 'Bold',
+      shortcut: '⌘B',
+      checked: marks.bold === true,
+      onSelect: () => inlineFormat('bold', '**'),
+    },
+    {
+      label: 'Italic',
+      shortcut: '⌘I',
+      checked: marks.italic === true,
+      onSelect: () => inlineFormat('italic', '*'),
+    },
+    {
+      label: 'Underline',
+      shortcut: '⌘U',
+      disabled: !rich,
+      checked: marks.underline === true,
+      onSelect: () => session.act((d) => toggleMark(d, 'underline')),
+    },
+    {
+      label: 'Strikethrough',
+      shortcut: '⇧⌘X',
+      checked: marks.strike === true,
+      onSelect: () => inlineFormat('strike', '~~'),
+    },
+    {
+      label: 'Inline Code',
+      shortcut: '⌘E',
+      checked: marks.code === true,
+      onSelect: () => inlineFormat('code', '`'),
+    },
+    ...(rich
+      ? [SEP, { label: 'Clear Formatting', onSelect: () => session.act(clearFormatting) }]
+      : []),
+  ];
+
+  const togglePref = (
+    key:
+      | 'showSidebar'
+      | 'showFormatBar'
+      | 'showRuler'
+      | 'showStatusBar'
+      | 'wordWrap'
+      | 'hangingIndentWrap'
+      | 'lineNumbers'
+      | 'indentGuides'
+      | 'showInvisibles'
+      | 'lightPaper'
+      | 'syncScroll'
+      | 'autoSave',
+    label: string,
+    extra: { readonly shortcut?: string; readonly disabled?: boolean } = {},
+  ): MenuEntry => ({
+    label,
+    checked: preferences[key],
+    ...extra,
+    onSelect: () => session.prefer({ [key]: !preferences[key] }),
+  });
+
+  const markdownViewItems: MenuEntry[] = isMarkdown
+    ? [
+        SEP,
+        {
+          label: 'Markdown: Editor Only',
+          shortcut: '⌘1',
+          checked: tab.markdownView === 'edit',
+          onSelect: () => session.setMarkdownView('edit'),
+        },
+        {
+          label: 'Markdown: Split View',
+          shortcut: '⌘2',
+          checked: tab.markdownView === 'split',
+          onSelect: () => session.setMarkdownView('split'),
+        },
+        {
+          label: 'Markdown: Editable Preview',
+          shortcut: '⌘3',
+          checked: tab.markdownView === 'preview',
+          onSelect: () => session.setMarkdownView('preview'),
+        },
+        togglePref('syncScroll', 'Synchronize Scroll', { disabled: tab.markdownView !== 'split' }),
+      ]
+    : [];
 
   return [
     {
@@ -75,15 +202,16 @@ export function editorMenus(session: EditorSession): readonly BarMenu[] {
         { label: 'Save', shortcut: '⌘S', onSelect: () => void session.saveActive() },
         { label: 'Save As…', shortcut: '⇧⌘S', onSelect: () => session.askToSaveAs() },
         {
+          label: 'Auto-Save',
+          checked: preferences.autoSave,
+          onSelect: () => session.prefer({ autoSave: !preferences.autoSave }),
+        },
+        {
           label: 'Export As',
-          submenu: [
-            { label: 'Rich Text Format (.rtf)', onSelect: () => void session.exportActive('rtf') },
-            { label: 'Word Document (.docx)', onSelect: () => void session.exportActive('docx') },
-            { label: 'OpenDocument Text (.odt)', onSelect: () => void session.exportActive('odt') },
-            { label: 'HTML Web Page (.html)', onSelect: () => void session.exportActive('html') },
-            { label: 'Markdown (.md)', onSelect: () => void session.exportActive('md') },
-            { label: 'Plain Text (.txt)', onSelect: () => void session.exportActive('txt') },
-          ],
+          submenu: EXPORT_FORMATS.map(([label, fmt]) => ({
+            label,
+            onSelect: () => void session.exportActive(fmt),
+          })),
         },
         SEP,
         {
@@ -148,17 +276,10 @@ export function editorMenus(session: EditorSession): readonly BarMenu[] {
           : []),
         {
           label: 'Transformations',
-          submenu: [
-            {
-              label: 'Make Upper Case',
-              onSelect: () => session.act((d) => transformCase(d, 'upper')),
-            },
-            {
-              label: 'Make Lower Case',
-              onSelect: () => session.act((d) => transformCase(d, 'lower')),
-            },
-            { label: 'Capitalize', onSelect: () => session.act((d) => transformCase(d, 'title')) },
-          ],
+          submenu: TRANSFORM_CASES.map(([label, kindCase]) => ({
+            label,
+            onSelect: () => session.act((d) => transformCase(d, kindCase)),
+          })),
         },
       ],
     },
@@ -182,41 +303,8 @@ export function editorMenus(session: EditorSession): readonly BarMenu[] {
         SEP,
         {
           label: 'Font',
-          disabled: !rich,
-          submenu: [
-            {
-              label: 'Bold',
-              shortcut: '⌘B',
-              checked: marks.bold === true,
-              onSelect: () => session.act((d) => toggleMark(d, 'bold')),
-            },
-            {
-              label: 'Italic',
-              shortcut: '⌘I',
-              checked: marks.italic === true,
-              onSelect: () => session.act((d) => toggleMark(d, 'italic')),
-            },
-            {
-              label: 'Underline',
-              shortcut: '⌘U',
-              checked: marks.underline === true,
-              onSelect: () => session.act((d) => toggleMark(d, 'underline')),
-            },
-            {
-              label: 'Strikethrough',
-              shortcut: '⇧⌘X',
-              checked: marks.strike === true,
-              onSelect: () => session.act((d) => toggleMark(d, 'strike')),
-            },
-            {
-              label: 'Inline Code',
-              shortcut: '⌘E',
-              checked: marks.code === true,
-              onSelect: () => session.act((d) => toggleMark(d, 'code')),
-            },
-            SEP,
-            { label: 'Clear Formatting', onSelect: () => session.act(clearFormatting) },
-          ],
+          disabled: !rich && !isMarkdown,
+          submenu: fontSubmenu,
         },
         {
           label: 'Style',
@@ -241,9 +329,10 @@ export function editorMenus(session: EditorSession): readonly BarMenu[] {
           label: 'Text',
           disabled: !rich,
           submenu: [
-            { label: 'Align Left', onSelect: () => session.act((d) => align(d, 'left')) },
-            { label: 'Center', onSelect: () => session.act((d) => align(d, 'center')) },
-            { label: 'Align Right', onSelect: () => session.act((d) => align(d, 'right')) },
+            ...ALIGN_ENTRIES.map(([label, side]) => ({
+              label,
+              onSelect: () => session.act((d) => align(d, side)),
+            })),
             SEP,
             { label: 'Block Quote', shortcut: "⌘'", onSelect: () => session.act(toggleQuote) },
             {
@@ -299,18 +388,44 @@ export function editorMenus(session: EditorSession): readonly BarMenu[] {
           ],
         },
         SEP,
-        { label: 'Insert Table', disabled: !rich, onSelect: () => session.act(insertTable) },
+        {
+          label: 'Insert Table',
+          disabled: !rich && !isMarkdown,
+          onSelect: () =>
+            rich
+              ? session.act(insertTable)
+              : insertMd(['| Column 1 | Column 2 | Column 3 |', '| --- | --- | --- |', '| | | |']),
+        },
         {
           label: 'Insert Horizontal Rule',
-          disabled: !rich,
-          onSelect: () => session.act(insertRule),
+          disabled: !rich && !isMarkdown,
+          onSelect: () => (rich ? session.act(insertRule) : insertMd(['---'])),
         },
         {
           label: 'Add Link…',
-          disabled: !rich,
+          disabled: !rich && !isMarkdown,
           shortcut: '⌘K',
-          onSelect: () => session.set({ dialog: { kind: 'link' } }),
+          onSelect: () =>
+            rich
+              ? session.set({ dialog: { kind: 'link' } })
+              : session.act((d) => insertMarkdownLink(d)),
         },
+        ...(isMarkdown
+          ? [
+              {
+                label: 'Insert Callout Alert',
+                onSelect: () => insertMd(['> [!NOTE]', '> Note details…']),
+              },
+              {
+                label: 'Insert Checklist Item',
+                onSelect: () => session.act((d) => toggleMarkdownPrefix(d, '- [ ] ')),
+              },
+              {
+                label: 'Insert Code Block',
+                onSelect: () => insertMd(['```ts', '// code', '```']),
+              },
+            ]
+          : []),
         SEP,
         {
           label: preferences.wrapToPage ? 'Wrap to Window' : 'Wrap to Page',
@@ -324,67 +439,20 @@ export function editorMenus(session: EditorSession): readonly BarMenu[] {
       id: 'view',
       label: 'View',
       items: [
-        {
-          label: 'Show Sidebar',
-          shortcut: '⌥⌘S',
-          checked: preferences.showSidebar,
-          onSelect: () => session.prefer({ showSidebar: !preferences.showSidebar }),
-        },
-        {
-          label: 'Show Format Bar',
-          checked: preferences.showFormatBar,
-          disabled: !rich,
-          onSelect: () => session.prefer({ showFormatBar: !preferences.showFormatBar }),
-        },
-        {
-          label: 'Show Ruler',
-          shortcut: '⌘R',
-          checked: preferences.showRuler,
-          disabled: !rich,
-          onSelect: () => session.prefer({ showRuler: !preferences.showRuler }),
-        },
-        {
-          label: 'Show Status Bar',
-          checked: preferences.showStatusBar,
-          onSelect: () => session.prefer({ showStatusBar: !preferences.showStatusBar }),
-        },
+        togglePref('showSidebar', 'Show Sidebar', { shortcut: '⌥⌘S' }),
+        togglePref('showFormatBar', 'Show Format Bar', { disabled: !rich && !isMarkdown }),
+        ...markdownViewItems,
+        togglePref('showRuler', 'Show Ruler', { shortcut: '⌘R', disabled: !rich }),
+        togglePref('showStatusBar', 'Show Status Bar'),
         SEP,
-        {
-          label: 'Word Wrap',
-          checked: preferences.wordWrap,
-          disabled: rich,
-          onSelect: () => session.prefer({ wordWrap: !preferences.wordWrap }),
-        },
-        {
-          label: 'Smart Hanging Indent on Wrap',
-          checked: preferences.hangingIndentWrap,
+        togglePref('wordWrap', 'Word Wrap', { disabled: rich }),
+        togglePref('hangingIndentWrap', 'Smart Hanging Indent on Wrap', {
           disabled: rich || !preferences.wordWrap,
-          onSelect: () => session.prefer({ hangingIndentWrap: !preferences.hangingIndentWrap }),
-        },
-        {
-          label: 'Line Numbers',
-          checked: preferences.lineNumbers,
-          disabled: rich,
-          onSelect: () => session.prefer({ lineNumbers: !preferences.lineNumbers }),
-        },
-        {
-          label: 'Indent Guides',
-          checked: preferences.indentGuides,
-          disabled: rich,
-          onSelect: () => session.prefer({ indentGuides: !preferences.indentGuides }),
-        },
-        {
-          label: 'Show Invisibles',
-          checked: preferences.showInvisibles,
-          disabled: rich,
-          onSelect: () => session.prefer({ showInvisibles: !preferences.showInvisibles }),
-        },
-        {
-          label: 'Light Paper Background',
-          checked: preferences.lightPaper,
-          disabled: !rich,
-          onSelect: () => session.prefer({ lightPaper: !preferences.lightPaper }),
-        },
+        }),
+        togglePref('lineNumbers', 'Line Numbers', { disabled: rich }),
+        togglePref('indentGuides', 'Indent Guides', { disabled: rich }),
+        togglePref('showInvisibles', 'Show Invisibles', { disabled: rich }),
+        togglePref('lightPaper', 'Light Paper Background', { disabled: !rich }),
         SEP,
         { label: 'Zoom In', shortcut: '⌘+', onSelect: () => session.zoom(1) },
         { label: 'Zoom Out', shortcut: '⌘−', onSelect: () => session.zoom(-1) },

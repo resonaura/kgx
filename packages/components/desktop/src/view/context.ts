@@ -20,7 +20,7 @@ export function useShell(): DesktopShell {
 /** The state of the shell. It does not follow each step of a window in the hand. */
 export function useShellState(): ShellState {
   const shell = useShell();
-  return React.useSyncExternalStore(shell.subscribe, shell.calm, shell.calm);
+  return React.useSyncExternalStore(shell.subscribeCalm, shell.calm, shell.calm);
 }
 
 /**
@@ -45,7 +45,7 @@ export function useShellSelector<Part>(
     cache.current = { value: next };
     return next;
   }, [shell]);
-  return React.useSyncExternalStore(shell.subscribe, read, read);
+  return React.useSyncExternalStore(shell.subscribeCalm, read, read);
 }
 
 /** Selects a slice of a port's state with cached snapshot stability. */
@@ -93,13 +93,35 @@ type ClientLook = Pick<
   'wantsFrame' | 'fullscreen' | 'backdrop' | 'backdropLook'
 >;
 
-const lookOf = ({ wantsFrame, fullscreen, backdrop, backdropLook }: ClientLook): string =>
-  [
-    wantsFrame,
-    fullscreen,
-    backdropLook,
-    ...(backdrop ?? []).flatMap(({ x, y, width, height }) => [x, y, width, height]),
-  ].join(' ');
+// A compositor publishes one immutable list to all the frames. Index it once per update.
+const clients = new WeakMap<readonly ClientWindowState[], Map<number, ClientWindowState>>();
+
+function clientOf(list: readonly ClientWindowState[], id: number): ClientWindowState | undefined {
+  let index = clients.get(list);
+  if (!index) {
+    index = new Map();
+    for (const client of list) index.set(client.id, client);
+    clients.set(list, index);
+  }
+  return index.get(id);
+}
+
+function sameLook(a: ClientLook, b: ClientLook): boolean {
+  if (
+    a.wantsFrame !== b.wantsFrame ||
+    a.fullscreen !== b.fullscreen ||
+    a.backdropLook !== b.backdropLook
+  )
+    return false;
+  if (a.backdrop === b.backdrop) return true;
+  if ((a.backdrop?.length ?? 0) !== (b.backdrop?.length ?? 0)) return false;
+  return (
+    a.backdrop?.every(({ x, y, width, height }, i) => {
+      const other = b.backdrop?.[i];
+      return other?.x === x && other.y === y && other.width === width && other.height === height;
+    }) ?? true
+  );
+}
 
 /** What a program asks its frame to look like. A compositor tells it anew at every move. */
 export function useClientLook(id: number): ClientLook | undefined {
@@ -107,8 +129,8 @@ export function useClientLook(id: number): ClientLook | undefined {
   const read = React.useMemo(() => {
     let known: ClientLook | undefined;
     return (): ClientLook | undefined => {
-      const now = windows.state().windows.find((window) => window.id === id);
-      if (!now || !known || lookOf(now) !== lookOf(known)) known = now;
+      const now = clientOf(windows.state().windows, id);
+      if (now !== known && (!now || !known || !sameLook(now, known))) known = now;
       return known;
     };
   }, [windows, id]);

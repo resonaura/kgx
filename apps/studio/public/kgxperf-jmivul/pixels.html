@@ -1,0 +1,36 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!doctype html><title>KGX pixel check</title>
+<style>body{margin:0;overflow:hidden}iframe{border:0;width:100vw;height:100vh}pre{position:fixed;top:0;left:0;color:white;background:#111;z-index:99}</style>
+<pre id="log">Comparing WebGPU pixels</pre><script>
+const log=document.getElementById('log'),write=s=>log.textContent+='\n'+s;
+let saved={}, current='', example, runs=['final','ready']
+function load(){
+ if(example)example.remove();
+ if(!runs.length){write('Complete');return;}
+ current=runs.shift()
+ example=document.createElement('iframe')
+ example.src=current+'/still.html?wasm'
+ document.body.append(example)
+}
+window.accept=({name,pixels,width,height,frames,groups})=>{
+ write(current+' '+name+' '+width+'x'+height+' frames '+frames+' grouped '+groups+' sample colors '+new Set(pixels.subarray(0,100000)).size)
+ if(name==='moved'){
+ let diff=0
+ for(let i=0;i<pixels.length;i++)if(saved.drag[i]!==pixels[i])diff++
+ write('Movement vs first position '+diff+' pixels')
+ }
+ if(!saved[name])saved[name]=pixels
+ else {
+ const before=saved[name]
+ let minX=width,minY=height,maxX=0,maxY=0,total=0,tiles={}
+ for(let i=0;i<pixels.length;i++)if(before[i]!==pixels[i]){
+ const x=i%width,y=Math.floor(i/width);
+ minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);total++
+ let tile=Math.floor(x/128)+','+Math.floor(y/128);tiles[tile]=(tiles[tile]||0)+1
+ }
+ write('Different pixels '+total+' of '+pixels.length+(total?' at '+[minX,minY,maxX,maxY]+' tiles '+JSON.stringify(Object.entries(tiles).sort((a,b)=>b[1]-a[1]).slice(0,7)):''))
+ }
+ if(name==='moved')load()
+}
+load()
+</script>

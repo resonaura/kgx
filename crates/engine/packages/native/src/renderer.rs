@@ -6553,6 +6553,21 @@ fn outer_layout_style_for(style: Option<&StyleDesc>) -> kgx::Style {
     resolved
 }
 
+pub(crate) fn split_font_stack(raw: &str) -> Option<(String, Option<kgx::FontFallbacks>)> {
+    let mut parts = raw
+        .split(',')
+        .map(|part| part.trim().trim_matches(|c| c == '"' || c == '\''))
+        .filter(|part| !part.is_empty());
+    let primary = parts.next()?.to_string();
+    let fallbacks: Vec<String> = parts.map(ToString::to_string).collect();
+    let fallbacks = if fallbacks.is_empty() {
+        None
+    } else {
+        Some(kgx::FontFallbacks::from_fonts(fallbacks))
+    };
+    Some((primary, fallbacks))
+}
+
 fn wrap_portal_typography(
     portal: kgx::AnyElement,
     ancestor_styles: &[Arc<StyleDesc>],
@@ -6568,8 +6583,12 @@ fn wrap_portal_typography(
         if let Some(size) = style.font_size {
             wrapper = wrapper.text_size(kgx::px(size as f32));
         }
-        if let Some(ref family) = style.font_family {
-            wrapper = wrapper.font_family(family.clone());
+        if let Some((primary, fallbacks)) = style.font_family.as_deref().and_then(split_font_stack)
+        {
+            wrapper = wrapper.font_family(primary);
+            if let Some(fallbacks) = fallbacks {
+                wrapper = wrapper.font_fallbacks(fallbacks);
+            }
         }
         if let Some(ref weight) = style.font_weight {
             wrapper = wrapper.font_weight(parse_font_weight(weight));
@@ -8874,8 +8893,11 @@ pub(crate) fn apply_styles<E: kgx::Styled>(mut el: E, style: &StyleDesc) -> E {
     if let Some(size) = style.font_size {
         el = el.text_size(kgx::px(size as f32));
     }
-    if let Some(ref family) = style.font_family {
-        el = el.font_family(family.clone());
+    if let Some((primary, fallbacks)) = style.font_family.as_deref().and_then(split_font_stack) {
+        el = el.font_family(primary);
+        if let Some(fallbacks) = fallbacks {
+            el = el.font_fallbacks(fallbacks);
+        }
     }
     if let Some(ref weight) = style.font_weight {
         el = el.font_weight(parse_font_weight(weight));

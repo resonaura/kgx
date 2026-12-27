@@ -1,153 +1,185 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, ScrollView } from '@kgx/ui';
+import {
+  MarkdownPreview as SharedMarkdownPreview,
+  parseMarkdownDocument,
+  type ScrollSyncController,
+} from '@kgx/ui';
 import { readInlineMarkdown } from '../formats/markdown.js';
-import { PageItems, type PageItem } from './page.js';
+import type { EditorWriter } from '../model/writer.js';
+import {
+  deleteMarkdownLines,
+  insertMarkdownBlockAfter,
+  patchMarkdownLines,
+  toggleTaskLine,
+} from '../markdown/patch.js';
+import type { PageItem } from './page.js';
 
-/** Parses Markdown source preserving fenced code block language hints for CodeHighlight. */
+/** Legacy helper kept for compatibility with external callers needing read-only `PageItem`s. */
 export function parseMarkdownForPreview(source: string): readonly PageItem[] {
-  const lines = source.replaceAll('\r\n', '\n').split('\n');
+  const blocks = parseMarkdownDocument(source);
   const items: PageItem[] = [];
-  let inFence = false;
-  let fenceLang: string | undefined;
-  let fenceLines: string[] = [];
-  let tableRows: string[][] = [];
-
-  const flushTable = (): void => {
-    if (tableRows.length === 0) return;
-    const width = Math.max(1, ...tableRows.map((r) => r.length));
-    items.push({
-      id: `tbl-${items.length}`,
-      type: 'table',
-      rows: tableRows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? '')),
-      headerRow: true,
-    });
-    tableRows = [];
-  };
-
-  for (const line of lines) {
-    const fence = /^\s*```([\w+-]*)\s*$/.exec(line);
-    if (fence) {
-      flushTable();
-      if (!inFence) {
-        inFence = true;
-        fenceLang = fence[1] || undefined;
-        fenceLines = [];
-      } else {
-        items.push({ type: 'code', language: fenceLang, code: fenceLines.join('\n') });
-        inFence = false;
-        fenceLang = undefined;
-        fenceLines = [];
-      }
-      continue;
-    }
-    if (inFence) {
-      fenceLines.push(line);
-      continue;
-    }
-    if (/^\s*\|.*\|\s*$/.test(line)) {
-      if (!/^[\s|:-]+$/.test(line)) {
-        tableRows.push(
-          line
-            .trim()
-            .replace(/^\||\|$/g, '')
-            .split(/(?<!\\)\|/)
-            .map((cell) => cell.trim().replaceAll('\\|', '|')),
-        );
-      }
-      continue;
-    }
-    flushTable();
-    if (/^\s*(?:---+|\*\*\*+|___+)\s*$/.test(line)) {
-      items.push({ id: `hr-${items.length}`, type: 'rule' });
-      continue;
-    }
-    const quote = /^\s*>\s?/.test(line);
-    const text = quote ? line.replace(/^\s*>\s?/, '') : line;
-    const heading = /^(#{1,6})\s+(.*)$/.exec(text);
-    const list = /^(\s*)(?:([-*+])\s+\[([ xX])\]|([-*+])|(\d+)[.)])\s+(.*)$/.exec(text);
-    if (heading?.[1]) {
-      const lvl = heading[1].length;
-      const kind = lvl === 1 ? 'title' : lvl === 2 ? 'heading' : lvl === 3 ? 'subheading' : 'h3';
+  for (const block of blocks) {
+    if (block.type === 'code') {
       items.push({
-        id: `h-${items.length}`,
+        type: 'code',
+        ...(block.language ? { language: block.language } : {}),
+        code: block.code,
+      });
+    } else if (block.type === 'rule') {
+      items.push({ id: block.id, type: 'rule' });
+    } else if (block.type === 'table') {
+      items.push({ id: block.id, type: 'table', rows: block.rows, headerRow: true });
+    } else if (block.type === 'heading') {
+      const kind =
+        block.level === 1
+          ? 'title'
+          : block.level === 2
+            ? 'heading'
+            : block.level === 3
+              ? 'subheading'
+              : 'h3';
+      items.push({
+        id: block.id,
         type: 'text',
         kind,
-        runs: readInlineMarkdown(heading[2] ?? ''),
+        runs: block.runs,
         indent: 0,
         checked: false,
-        quote,
+        quote: false,
         align: 'left',
       });
-    } else if (list) {
-      const kind = list[2] ? 'check' : list[5] ? 'number' : list[4] === '-' ? 'dash' : 'bullet';
-      const indent = Math.min(6, Math.floor((list[1] ?? '').replaceAll('\t', '  ').length / 2));
+    } else if (block.type === 'list-item') {
       items.push({
-        id: `li-${items.length}`,
+        id: block.id,
         type: 'text',
-        kind,
-        runs: readInlineMarkdown(list[6] ?? ''),
-        indent,
-        checked: list[3] !== undefined && list[3] !== ' ',
-        quote,
+        kind: block.listKind,
+        runs: block.runs,
+        indent: block.indent,
+        checked: block.checked,
+        quote: false,
         align: 'left',
       });
-    } else if (text.trim() !== '') {
+    } else if (block.type === 'blockquote' || block.type === 'alert') {
       items.push({
-        id: `p-${items.length}`,
+        id: block.id,
         type: 'text',
         kind: 'body',
-        runs: readInlineMarkdown(text),
+        runs: block.runs,
         indent: 0,
         checked: false,
-        quote,
+        quote: true,
+        align: 'left',
+      });
+    } else if (block.type === 'paragraph' || block.type === 'footnote') {
+      items.push({
+        id: block.id,
+        type: 'text',
+        kind: 'body',
+        runs: block.runs,
+        indent: 0,
+        checked: false,
+        quote: false,
+        align: 'left',
+      });
+    } else {
+      items.push({
+        id: block.id,
+        type: 'text',
+        kind: 'body',
+        runs: readInlineMarkdown(block.alt || block.url),
+        indent: 0,
+        checked: false,
+        quote: false,
         align: 'left',
       });
     }
   }
-  if (inFence && fenceLines.length > 0) {
-    items.push({ type: 'code', language: fenceLang, code: fenceLines.join('\n') });
-  }
-  flushTable();
   return items;
 }
 
-/** Live Markdown rendered preview built strictly with KGX primitives and theme-backed CodeHighlight. */
+export interface MarkdownPreviewProps {
+  readonly source: string;
+  readonly size: number;
+  readonly writer?: EditorWriter;
+  readonly readOnly?: boolean;
+  readonly activeSourceLine?: number;
+  readonly scrollSync?: ScrollSyncController;
+  readonly onCopy?: (text: string) => void;
+  readonly onLink: (url: string) => void;
+  readonly onSelectSourceLine?: (line: number) => void;
+}
+
+/**
+ * Editor host adapter over `@kgx/ui`'s unified Notes-styled editable `<MarkdownPreview />`,
+ * bridging surgical block edits directly into `EditorWriter` with full undo/redo and WASM scroll sync.
+ */
 export function MarkdownPreview({
   source,
   size,
+  writer,
+  readOnly = false,
+  activeSourceLine,
+  scrollSync,
+  onCopy,
   onLink,
-}: {
-  readonly source: string;
-  readonly size: number;
-  readonly onLink: (url: string) => void;
-}) {
-  const items = React.useMemo(() => parseMarkdownForPreview(source), [source]);
+  onSelectSourceLine,
+}: MarkdownPreviewProps): React.ReactElement {
+  const effectiveReadOnly = readOnly || writer === undefined;
+
+  const handlePatchLines = React.useCallback(
+    (startLine: number, endLine: number, lines: readonly string[], typing: boolean) => {
+      if (!writer || effectiveReadOnly) return;
+      writer.act((draft) => patchMarkdownLines(draft, startLine, endLine, lines), typing);
+    },
+    [writer, effectiveReadOnly],
+  );
+
+  const handleToggleTask = React.useCallback(
+    (line: number) => {
+      if (!writer || effectiveReadOnly) return;
+      writer.act((draft) => toggleTaskLine(draft, line));
+    },
+    [writer, effectiveReadOnly],
+  );
+
+  const handleInsertAfter = React.useCallback(
+    (afterLine: number, lines: readonly string[]): number => {
+      if (!writer || effectiveReadOnly) return afterLine + 1;
+      let insertedAt = afterLine + 1;
+      writer.act((draft) => {
+        const res = insertMarkdownBlockAfter(draft, afterLine, lines);
+        insertedAt = res.insertedStartLine;
+        return res.draft;
+      });
+      return insertedAt;
+    },
+    [writer, effectiveReadOnly],
+  );
+
+  const handleDeleteLines = React.useCallback(
+    (startLine: number, endLine: number) => {
+      if (!writer || effectiveReadOnly) return;
+      writer.act((draft) => deleteMarkdownLines(draft, startLine, endLine));
+    },
+    [writer, effectiveReadOnly],
+  );
 
   return (
-    <ScrollView
-      ariaLabel="Markdown Preview"
-      style={{
-        layout: { flexGrow: 1, minHeight: px(0), width: pct(100) },
-        material: new SolidMaterial(colorToken('surface')),
-      }}
-    >
-      <Box
-        dataKind="editor-markdown-preview"
-        style={{
-          layout: {
-            display: 'flex',
-            direction: 'column',
-            gap: px(6),
-            padding: insets(20, 28, 56, 28),
-            width: pct(100),
-          },
-        }}
-      >
-        <PageItems items={items} size={size} onLink={onLink} />
-      </Box>
-    </ScrollView>
+    <SharedMarkdownPreview
+      source={source}
+      size={size}
+      readOnly={effectiveReadOnly}
+      {...(activeSourceLine !== undefined ? { activeSourceLine } : {})}
+      {...(scrollSync ? { scrollSync } : {})}
+      {...(writer ? { onPatchLines: handlePatchLines } : {})}
+      onToggleTask={handleToggleTask}
+      onInsertAfter={handleInsertAfter}
+      onDeleteLines={handleDeleteLines}
+      {...(onCopy ? { onCopy } : {})}
+      onLink={onLink}
+      {...(onSelectSourceLine ? { onSelectSourceLine } : {})}
+    />
   );
 }

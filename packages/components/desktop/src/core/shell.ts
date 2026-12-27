@@ -21,7 +21,8 @@ import {
   type Screen,
 } from '@kgx/spaces';
 import { WindowBridge } from './bridge.js';
-import { calmState } from './calm.js';
+import { calmState, readSavedShell } from './calm.js';
+import { ShellEnvironmentClock } from './clock.js';
 import { keyMap, type KeyMap } from './keys.js';
 import type { DesktopPorts, SessionEnd } from './ports.js';
 import { DropTiles } from './tiles.js';
@@ -34,6 +35,10 @@ export interface ShellState {
   readonly wishes: Wishes;
   readonly view: View;
   readonly search: boolean;
+  /** System-wide Emoji & Symbols picker popover visibility. */
+  readonly emojiPicker: boolean;
+  /** Active Edit Widgets gallery drawer target (`desktop` or `notificationCenter`), or null. */
+  readonly widgetGallery: 'desktop' | 'notificationCenter' | null;
   /** The menu or panel of the bar that is open, and the screen it is on. */
   readonly bar: { readonly screen: string; readonly id: string } | null;
   /** The program chosen in the switcher, while the person holds the key. */
@@ -66,7 +71,9 @@ export class DesktopShell {
   private resting: ShellState;
   private keys: KeyMap;
   private readonly bridge: WindowBridge;
+  private readonly envClock: ShellEnvironmentClock;
   private readonly listeners = new Set<() => void>();
+  private readonly calmListeners = new Set<() => void>();
   private readonly leave: (() => void)[] = [];
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private leaveKeys: (() => void) | undefined;
@@ -80,7 +87,7 @@ export class DesktopShell {
     wishes: Partial<Wishes> = {},
   ) {
     const saved = ports.store.load();
-    const read = readSaved(saved);
+    const read = readSavedShell(saved);
     const all = readWishes(read?.wishes, { ...WISHES, ...wishes });
     this.keys = keyMap(all);
     this.bridge = new WindowBridge(ports.windows, ports.apps);
@@ -90,6 +97,8 @@ export class DesktopShell {
       wishes: all,
       view: 'desk',
       search: false,
+      emojiPicker: false,
+      widgetGallery: null,
       bar: null,
       switching: null,
       held: null,
@@ -99,6 +108,11 @@ export class DesktopShell {
       banners: [],
     };
     this.resting = this.current;
+    this.envClock = new ShellEnvironmentClock(
+      () => this.current.wishes,
+      (patch) => this.wish(patch),
+    );
+    this.envClock.sync();
   }
 
   /** Begins to listen to the system, and starts the programs of the last session. */
@@ -108,6 +122,7 @@ export class DesktopShell {
       windows.subscribe(() => this.pull()),
       apps.subscribe(() => this.follow()),
       notifications.subscribe(() => this.notify()),
+      this.envClock.start(),
     );
     this.listen();
     this.follow();
@@ -139,6 +154,11 @@ export class DesktopShell {
     return () => this.listeners.delete(listener);
   };
 
+  readonly subscribeCalm = (listener: () => void): (() => void) => {
+    this.calmListeners.add(listener);
+    return () => this.calmListeners.delete(listener);
+  };
+
   get keyMap(): KeyMap {
     return this.keys;
   }
@@ -146,17 +166,20 @@ export class DesktopShell {
   set(change: Partial<ShellState>): void {
     const before = this.current;
     this.current = { ...before, ...change };
-    this.resting = calmState(this.resting, this.current);
+    const resting = this.resting;
+    this.resting = calmState(resting, this.current);
     const { desktop, wishes } = this.current;
     if (desktop !== before.desktop) this.bridge.push(before.desktop, desktop);
     if (wishes.keys !== before.wishes.keys || wishes.keyboard !== before.wishes.keyboard) {
       this.keys = keyMap(wishes);
       this.listen();
     }
+    if (wishes !== before.wishes) this.envClock.sync();
     if (desktop !== before.desktop || wishes !== before.wishes) {
       if (!this.timers.has('save')) this.after('save', SAVE_MS, () => this.save());
     }
     for (const listener of this.listeners) listener();
+    if (resting !== this.resting) for (const listener of this.calmListeners) listener();
   }
 
   /** Changes the windows and desktops with a function of `@kgx/spaces`. */
@@ -190,10 +213,21 @@ export class DesktopShell {
       case 'overview':
       case 'app-windows':
       case 'launchpad':
-        this.set({ view: view === name ? 'desk' : name, search: false, bar: null });
+        this.set({
+          view: view === name ? 'desk' : name,
+          search: false,
+          emojiPicker: false,
+          bar: null,
+        });
         return;
       case 'search':
-        this.set({ search: !search, bar: null });
+        this.set({ search: !search, emojiPicker: false, bar: null });
+        return;
+      case 'emoji-picker':
+        this.set({ emojiPicker: !this.current.emojiPicker, search: false, bar: null });
+        return;
+      case 'new-window':
+        if (front !== undefined) this.launch(front);
         return;
       case 'switch-app':
       case 'switch-app-back': {
@@ -366,8 +400,7 @@ export class DesktopShell {
   }
 
   private started(app: string): void {
-    clearTimeout(this.timers.get(`start:${app}`));
-    this.timers.delete(`start:${app}`);
+    this.cancel(`start:${app}`);
     this.set({ starting: this.current.starting.filter((other) => other !== app) });
   }
 
@@ -382,6 +415,7 @@ export class DesktopShell {
     });
     // The state of the port itself has changed, with or without the desktop.
     for (const listener of this.listeners) listener();
+    for (const listener of this.calmListeners) listener();
   }
 
   private notify(): void {
@@ -411,8 +445,7 @@ export class DesktopShell {
 
   private letGo(desktop: DesktopState): void {
     this.gesture = null;
-    clearTimeout(this.timers.get('edge'));
-    this.timers.delete('edge');
+    this.cancel('edge');
     this.set({ desktop, held: null });
     this.follow();
     this.pull();
@@ -420,21 +453,12 @@ export class DesktopShell {
 
   /** A window that rests at the side of the screen goes on to the desktop beside. */
   private restAtEdge(id: number, { to, from }: FrameDrag): void {
-    const { desktop } = this.current;
-    const screen = desktop.screens.find(
-      ({ frame }) => to.y >= frame.y && to.y < frame.y + frame.height,
-    );
-    const side =
-      screen === undefined
-        ? 0
-        : to.x <= screen.frame.x + 1
-          ? -1
-          : to.x >= screen.frame.x + screen.frame.width - 2
-            ? 1
-            : 0;
+    const frame = this.current.desktop.screens.find(
+      ({ frame: f }) => to.y >= f.y && to.y < f.y + f.height,
+    )?.frame;
+    const side = !frame ? 0 : to.x <= frame.x + 1 ? -1 : to.x >= frame.x + frame.width - 2 ? 1 : 0;
     if (side === 0) {
-      clearTimeout(this.timers.get('edge'));
-      this.timers.delete('edge');
+      this.cancel('edge');
       return;
     }
     if (this.timers.has('edge')) return;
@@ -443,17 +467,21 @@ export class DesktopShell {
       if (!gesture) return;
       const command = side < 0 ? 'window-space-left' : 'window-space-right';
       const base = runCommand(focusWindow(gesture.base, id), command);
-      if (base === gesture.base || base.windows[id]?.space === gesture.base.windows[id]?.space) {
+      if (base === gesture.base || base.windows[id]?.space === gesture.base.windows[id]?.space)
         return;
-      }
       const next = dragWindow(base, id, from, to, { plain: true });
       this.gesture = { base, made: next.state, drag: next };
       this.set({ desktop: next.state, held: { window: id, preview: null } });
     });
   }
 
-  private after(name: string, ms: number, act: () => void): void {
+  private cancel(name: string): void {
     clearTimeout(this.timers.get(name));
+    this.timers.delete(name);
+  }
+
+  private after(name: string, ms: number, act: () => void): void {
+    this.cancel(name);
     this.timers.set(
       name,
       setTimeout(() => {
@@ -465,21 +493,8 @@ export class DesktopShell {
 
   /** Writes the arrangement now, for a session that ends. */
   save(): void {
-    clearTimeout(this.timers.get('save'));
-    this.timers.delete('save');
+    this.cancel('save');
     const { desktop, wishes } = this.current;
     this.ports.store.save(JSON.stringify({ desktop: saveDesktop(desktop), wishes }));
-  }
-}
-
-function readSaved(text: string | null): { desktop: string; wishes: unknown } | null {
-  if (text === null) return null;
-  try {
-    const value: unknown = JSON.parse(text);
-    if (typeof value !== 'object' || value === null || !('desktop' in value)) return null;
-    if (typeof value.desktop !== 'string') return null;
-    return { desktop: value.desktop, wishes: 'wishes' in value ? value.wishes : undefined };
-  } catch {
-    return null;
   }
 }

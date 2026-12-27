@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { colorToken, rgba } from '@kgx/ir';
 import { mizuAccentSelection, type SwatchTint } from '@kgx/theme-mizu';
-import { KeyStyleScope, KgxUiThemeScope, useKgxUi } from '@kgx/ui';
+import { KeyStyleScope, KgxUiThemeScope, useKgxUi, useKgxWallpaper } from '@kgx/ui';
+import { buildFontStacks, DEFAULT_FONT_ROLES } from '../core/fonts.js';
 import { wallpaperHue, wallpaperTint, type WallpaperName } from '../core/wallpapers.js';
 import { keyStyle, type Wishes } from '../core/wishes.js';
 
@@ -26,8 +27,9 @@ export interface ThemedProps {
     | 'contrast'
     | 'tintWindows'
     | 'wallpaper'
+    | 'wallpaperBehavior'
     | 'keyboard'
-  >;
+  > & { readonly fonts?: Wishes['fonts'] };
   /** The one on the desktop in front, where that is not the same everywhere. */
   readonly wallpaper?: WallpaperName;
   readonly children: React.ReactNode;
@@ -35,7 +37,24 @@ export interface ThemedProps {
 
 /** The colours, the glass and the caret that the person has chosen, for the shell and programs. */
 export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: ThemedProps) {
-  const { dark, accent, onAccent, caret, strength, contrast, tintWindows, tintColors } = wishes;
+  const {
+    dark,
+    accent,
+    onAccent,
+    caret,
+    strength,
+    contrast,
+    tintWindows,
+    tintColors,
+    wallpaperBehavior,
+    fonts,
+  } = wishes;
+  const activeFonts = fonts ?? DEFAULT_FONT_ROLES;
+  const fontFamilies = React.useMemo(
+    () => buildFontStacks(activeFonts),
+    [activeFonts.ui, activeFonts.mono, activeFonts.emoji],
+  );
+  const { solar } = useKgxWallpaper();
   const tint = tintColors ? wallpaperHue(wallpaper) : undefined;
   const source = useKgxUi().design?.source;
   const selection = React.useMemo(
@@ -62,12 +81,17 @@ export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: Theme
     }),
     [variant, animation, width, color],
   );
+  const windowTint = React.useMemo(
+    () => (tintWindows ? wallpaperTint(wallpaper, dark, wallpaperBehavior, solar) : undefined),
+    [tintWindows, wallpaper, dark, wallpaperBehavior, solar],
+  );
   return (
     <KgxUiThemeScope
       mode={dark ? 'dark' : 'light'}
       glassStrength={strength}
       contrast={contrast}
-      windowTint={tintWindows ? wallpaperTint(wallpaper, dark) : undefined}
+      fontFamilies={fontFamilies}
+      windowTint={windowTint}
       selection={selection}
       caret={shown}
     >

@@ -3,18 +3,16 @@
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  chooseMediaFiles,
   createMockFiles,
   createPageHost,
   createPageStore,
   createPageTerminal,
   MockDesktop,
-  saveMediaBytes,
   type MockParts,
   type ProgramFiles,
   type SettingsPage,
 } from '@kgx/desktop/mocks';
-import type { DesktopShell, ScreenLayout } from '@kgx/desktop';
+import { splitWishesConfig, type DesktopShell, type ScreenLayout } from '@kgx/desktop';
 import type { UiContentHost } from '@kgx/host';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider, Picker, Section } from '@kgx/ui';
@@ -28,7 +26,14 @@ import {
   placesOf,
   remembered,
 } from '@kgx/yuzu-files';
-import { FilesSession, PROGRAMS, TerminalSession, textData } from '@kgx/desktop/programs';
+import {
+  FilesSession,
+  PROGRAMS,
+  setDefaultSyncProxy,
+  SYNC_PROXY_PATH,
+  TerminalSession,
+  textData,
+} from '@kgx/desktop/programs';
 import { openRates } from '@kgx/yuzu-search';
 import { parseRendererMode, STUDIO_RENDERER_PARAM, type Renderer } from './routes.js';
 import { pageSearch } from './search.js';
@@ -38,6 +43,9 @@ import { startWasm } from './wasm.js';
 /** `?screens=2` puts two screens side by side, `?dark` begins in the dark where no settings are saved. */
 const wanted = new URLSearchParams(location.search);
 const RENDERER_KEY = 'kgx.desktop.renderer.v1';
+
+// Route browser sync requests (iCloud SRP/CloudKit, Immich, ResoMD) through Studio's Vite dev proxy.
+setDefaultSyncProxy(SYNC_PROXY_PATH);
 
 function saved(): string | null {
   try {
@@ -154,7 +162,7 @@ const FILES: ProgramFiles = {
     launch: (app) => shell?.open(app),
   }),
   places: placesOf(fs.places),
-  media: mediaBridgeOf(fs, { importLocal: chooseMediaFiles, exportLocal: saveMediaBytes }),
+  media: mediaBridgeOf(fs),
   first: APPLICATIONS,
   volumes,
   session,
@@ -182,6 +190,8 @@ const EDITOR = createPageStore('kgx.desktop.editor.v1');
 const EDITOR_DISK = editorDiskOf(fs);
 const WEATHER = createPageStore('kgx.desktop.weather.v1');
 const CALCULATOR = createPageStore('kgx.desktop.calculator.v1');
+const FONTS = createPageStore('kgx.desktop.fonts.v1');
+const WIDGETS = createPageStore('kgx.desktop.widgets.v1');
 const RATES = createPageStore('kgx.desktop.rates.v1');
 const ratesOf = openRates({ store: RATES });
 
@@ -246,8 +256,38 @@ const search = pageSearch({
   secret,
 });
 
+const WALLPAPER_SEARCH_PATHS: readonly string[] = [
+  `${fs.places.home}/.local/share/yuzuos/wallpapers`,
+  `${fs.places.pictures}/Wallpapers`,
+  '/usr/share/yuzuos/wallpapers',
+];
+
+const mirrorConfigToVfs = (made: DesktopShell): void => {
+  let last = made.state().wishes;
+  const writeSplit = (): void => {
+    const split = splitWishesConfig(made.state().wishes);
+    const dir = `${fs.places.home}/.config/yuzuos`;
+    void fs.write(`${dir}/appearance.json`, `${JSON.stringify(split.appearance, null, 2)}\n`);
+    void fs.write(`${dir}/wallpaper.json`, `${JSON.stringify(split.wallpaper, null, 2)}\n`);
+    void fs.write(`${dir}/desktop.json`, `${JSON.stringify(split.desktop, null, 2)}\n`);
+  };
+  writeSplit();
+  made.subscribe(() => {
+    const current = made.state().wishes;
+    if (current === last) return;
+    last = current;
+    writeSplit();
+  });
+};
+
 /** The shell on a whole page, as on a computer of its own. */
-function Page({ host }: { readonly host?: UiContentHost }) {
+function Page({
+  host,
+  onRegisterFontBytes,
+}: {
+  readonly host?: UiContentHost;
+  readonly onRegisterFontBytes?: (bytes: Uint8Array) => void;
+}) {
   const [screens, setScreens] = React.useState(layout);
   React.useEffect(() => {
     const resize = (): void => setScreens(layout());
@@ -258,7 +298,11 @@ function Page({ host }: { readonly host?: UiContentHost }) {
     <KgxUiProvider design={mizu} mode="dark" {...(host ? { contentHost: host } : {})}>
       <MockDesktop
         screens={screens}
-        wishes={{ dark: wanted.has('dark') }}
+        wishes={{
+          dark: wanted.has('dark'),
+          wallpaper: 'glide-ocean',
+          wallpaperBehavior: 'automatic',
+        }}
         pages={PAGES}
         store={STORE}
         notes={NOTES}
@@ -267,17 +311,22 @@ function Page({ host }: { readonly host?: UiContentHost }) {
         editorDisk={EDITOR_DISK}
         weather={WEATHER}
         calculator={CALCULATOR}
+        fonts={FONTS}
+        widgetsStore={WIDGETS}
+        onRegisterFontBytes={onRegisterFontBytes}
         rates={ratesOf}
         files={FILES}
         terminal={terminal}
         search={search}
         secret={secret}
+        wallpapers={{ searchPaths: WALLPAPER_SEARCH_PATHS }}
         onEnd={(how) => {
           if (how === 'restart' || how === 'restart-shell') location.reload();
         }}
         onReady={(made, _system, all) => {
           shell = made;
           parts = all;
+          mirrorConfigToVfs(made);
         }}
         {...(host ? { keyboard: document.body } : {})}
       />
@@ -307,8 +356,8 @@ if (renderer === 'dom') {
   );
 } else {
   startWasm(root).then(
-    ({ host, render }) => {
-      render(<Page host={host} />);
+    ({ host, render, registerFont }) => {
+      render(<Page host={host} onRegisterFontBytes={registerFont} />);
       // The engine hears keys through a field of its own, which else waits for the first press.
       document.querySelector('textarea')?.focus();
     },

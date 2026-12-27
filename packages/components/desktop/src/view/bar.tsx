@@ -25,6 +25,7 @@ import {
 } from '@kgx/shell';
 import { Box, KgxIcon, Text, type MenuEntry } from '@kgx/ui';
 import {
+  activateApp,
   EVERYWHERE,
   focusWindow,
   frontApp,
@@ -41,6 +42,7 @@ import {
 } from '@kgx/spaces';
 import type { SessionEnd } from '../core/ports.js';
 import type { DesktopShell } from '../core/shell.js';
+import { NotificationCenterWidgets } from '../widgets/view/nc-stack.js';
 import { useApps, usePort, usePortSelector, useShell, useShellSelector } from './context.js';
 
 const ENDS: readonly (readonly [SessionEnd, string])[] = [
@@ -120,7 +122,7 @@ function ConnectedControlPanel({
       onBluetooth={() => show('bluetooth')}
       onOutput={() => show('sound')}
       onFocus={quiet}
-      onDark={(next) => shell.wish({ dark: next })}
+      onDark={(next) => shell.wish({ autoAppearance: false, dark: next })}
       onVolume={(volume) => shell.setVolume(volume)}
       onBrightness={ports.display.setBrightness}
     />
@@ -128,7 +130,8 @@ function ConnectedControlPanel({
 }
 
 function ConnectedNotificationCenter() {
-  const { notifications: port } = useShell().ports;
+  const shell = useShell();
+  const { notifications: port, widgets } = shell.ports;
   const notifications = usePort(port);
   const apps = useApps();
   return (
@@ -137,6 +140,7 @@ function ConnectedNotificationCenter() {
         ...note,
         icon: note.icon ?? apps.of(note.appId).icon,
       }))}
+      widgets={widgets ? <NotificationCenterWidgets /> : undefined}
       onOpen={port.open}
       onDismiss={port.dismiss}
       onAction={port.act}
@@ -174,7 +178,11 @@ interface MenuSlice {
   readonly spacesKey: string;
   readonly desktopSpaces: readonly { readonly id: string; readonly label: string }[];
   readonly mineKey: string;
-  readonly mine: readonly { readonly id: number; readonly title: string }[];
+  readonly mine: readonly {
+    readonly id: number;
+    readonly title: string;
+    readonly minimized: boolean;
+  }[];
   readonly keys: unknown;
   readonly keyboard: unknown;
 }
@@ -193,7 +201,7 @@ function useMenus(screen: Screen): readonly BarMenu[] {
     const window = desktop.focused === null ? undefined : desktop.windows[desktop.focused];
     const mine = Object.values(desktop.windows)
       .filter((other) => other.app === front)
-      .map(({ id, title }) => ({ id, title }));
+      .map(({ id, title, minimized }) => ({ id, title, minimized }));
     const desktopSpaces = spacesOf(desktop, rowOf(desktop, screen.id))
       .filter(({ kind }) => kind === 'desktop')
       .map(({ id }) => ({ id, label: spaceTitle(desktop, id) }));
@@ -210,7 +218,9 @@ function useMenus(screen: Screen): readonly BarMenu[] {
       spaceTiled: space?.tiled === true,
       spacesKey: desktopSpaces.map(({ id, label }) => `${id}:${label}`).join('\0'),
       desktopSpaces,
-      mineKey: mine.map(({ id, title }) => `${id}:${title}`).join('\0'),
+      mineKey: mine
+        .map(({ id, title, minimized }) => `${id}:${title}:${minimized ? 1 : 0}`)
+        .join('\0'),
       mine,
       keys: wishes.keys,
       keyboard: wishes.keyboard,
@@ -218,25 +228,14 @@ function useMenus(screen: Screen): readonly BarMenu[] {
   }, sameMenuSlice);
 
   return React.useMemo(() => {
-    const {
-      front,
-      focused,
-      windowId,
-      resizable,
-      floating,
-      windowSpace,
-      hiddenEmpty,
-      spaceId,
-      spaceKind,
-      spaceTiled,
-      desktopSpaces,
-      mine,
-    } = slice;
     const app =
-      front === undefined
+      slice.front === undefined
         ? undefined
-        : (installed.find((entry) => entry.id === front) ?? { id: front, name: front });
-    const none = windowId === undefined;
+        : (installed.find((entry) => entry.id === slice.front) ?? {
+            id: slice.front,
+            name: slice.front,
+          });
+    const none = slice.windowId === undefined;
     const { can } = shell.ports.session;
 
     const system: BarMenu = {
@@ -247,6 +246,7 @@ function useMenus(screen: Screen): readonly BarMenu[] {
         { label: 'About YuzuOS', onSelect: () => shell.set({ asking: 'about' }) },
         'separator',
         item(shell, 'search', 'Search…'),
+        item(shell, 'emoji-picker', 'Emoji & Symbols…'),
         item(shell, 'launchpad', 'Launchpad'),
         item(shell, 'overview', 'All Windows'),
         'separator',
@@ -276,7 +276,7 @@ function useMenus(screen: Screen): readonly BarMenu[] {
           },
           {
             label: 'Show All',
-            disabled: hiddenEmpty,
+            disabled: slice.hiddenEmpty,
             onSelect: () => shell.act(showAll),
           },
           ...(app.id === shell.ports.apps.desktopApp
@@ -291,27 +291,28 @@ function useMenus(screen: Screen): readonly BarMenu[] {
         items: [
           item(shell, 'close', 'Close', none),
           item(shell, 'minimize', 'Minimize', none),
-          item(shell, 'fill', 'Fill', none || !resizable),
+          item(shell, 'fill', 'Fill', none || !slice.resizable),
           item(shell, 'center', 'Center', none),
           {
             label: 'Move & Resize',
-            disabled: none || !resizable,
+            disabled: none || !slice.resizable,
             submenu: LAYOUTS.map((entry) =>
               entry === 'separator' ? entry : item(shell, entry[0], entry[1]),
             ),
           },
-          item(shell, 'full-screen', 'Full Screen', none || !resizable),
+          item(shell, 'full-screen', 'Full Screen', none || !slice.resizable),
           {
             label: 'Move to Desktop',
             disabled: none,
             submenu: [
               { label: 'All Desktops', space: EVERYWHERE },
-              ...desktopSpaces.map(({ id, label }) => ({ label, space: id })),
+              ...slice.desktopSpaces.map(({ id, label }) => ({ label, space: id })),
             ].map(({ label, space: to }) => ({
               label,
-              checked: windowSpace === to,
+              checked: slice.windowSpace === to,
               onSelect: () => {
-                if (windowId !== undefined) shell.act((state) => moveToSpace(state, windowId, to));
+                const target = slice.windowId;
+                if (target !== undefined) shell.act((state) => moveToSpace(state, target, to));
               },
             })),
           },
@@ -319,24 +320,33 @@ function useMenus(screen: Screen): readonly BarMenu[] {
           {
             label: 'Tile Windows of This Desktop',
             shortcut: shell.keyMap.label('tile'),
-            checked: spaceTiled,
-            disabled: spaceKind !== 'desktop',
+            checked: slice.spaceTiled,
+            disabled: slice.spaceKind !== 'desktop',
             onSelect: () => {
-              if (spaceId !== undefined)
-                shell.act((state) => setTiled(state, spaceId, !spaceTiled));
+              const target = slice.spaceId;
+              if (target !== undefined)
+                shell.act((state) => setTiled(state, target, !slice.spaceTiled));
             },
           },
           {
             label: 'Float Window',
             shortcut: shell.keyMap.label('float'),
-            checked: floating,
-            disabled: none || !spaceTiled,
+            checked: slice.floating,
+            disabled: none || !slice.spaceTiled,
             onSelect: () => shell.command('float'),
           },
-          ...(mine.length > 0 ? ['separator' as const] : []),
-          ...mine.map(({ id, title }): MenuEntry => ({
-            label: title || app.name,
-            checked: id === focused,
+          ...(slice.mine.length > 0
+            ? [
+                'separator' as const,
+                {
+                  label: 'Bring All to Front',
+                  onSelect: () => shell.act((state) => activateApp(state, app.id)),
+                },
+              ]
+            : []),
+          ...slice.mine.map(({ id, title, minimized }): MenuEntry => ({
+            label: `${minimized ? '◆ ' : ''}${title || app.name}`,
+            checked: id === slice.focused,
             onSelect: () => shell.act((state) => focusWindow(state, id)),
           })),
         ],

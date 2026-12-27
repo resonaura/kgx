@@ -25,6 +25,11 @@
       "types": "./src/programs/data.ts",
       "development": "./src/programs/data.ts",
       "default": "./dist/programs/data.js"
+    },
+    "./widgets": {
+      "types": "./src/widgets/index.ts",
+      "development": "./src/widgets/index.ts",
+      "default": "./dist/widgets/index.js"
     }
   },
   "files": [
@@ -78,6 +83,10 @@
       "./data": {
         "types": "./dist/programs/data.d.ts",
         "default": "./dist/programs/data.js"
+      },
+      "./widgets": {
+        "types": "./dist/widgets/index.d.ts",
+        "default": "./dist/widgets/index.js"
       }
     }
   }

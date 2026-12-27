@@ -1,0 +1,44 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script>
+{
+const stats=[],buffers=new Map(),layers=[],names=new WeakMap(),write=new Map()
+let prefix=[],curr='',kind='',out={}
+function spy(name,key,fn) {
+  const proto=globalThis[name]?.prototype
+  if(!proto || !proto[key])return
+  const raw=proto[key]
+  proto[key]=function(...args){const v=raw.apply(this,args);fn(v,...args);return v}
+}
+spy('GPUDevice','createRenderPipeline',(v,d)=>names.set(v,d.label||d.fragment?.entryPoint))
+spy('GPUQueue','writeBuffer',(_,b,o,arr,at,n)=>{if(n===128||arr.byteLength===128)write.set(o,Array.from(new Float32Array(arr.buffer||arr,(arr.byteOffset||0)+(at||0),32)))})
+spy('GPUDevice','createBindGroup',(v,d)=>{if(d.label==='layer_composite_bind_group')buffers.set(v,write.get(d.entries[0].resource.offset))})
+spy('GPUCommandEncoder','beginRenderPass',(_,d)=>{
+ curr=d.label
+ if(curr==='layer_pass') {if(layers.length)layers.at(-1).push('child');layers.push([])}
+ if(curr==='layer_composite_pass'){prefix=layers.pop()||[]}
+})
+spy('GPURenderPassEncoder','setBindGroup',(_,i,b)=>{if(i===1&&curr==='layer_composite_pass'&&buffers.has(b)){
+ const m=buffers.get(b)
+ const key=prefix.join(',')+' '+(m?m.slice(0,4).map(Math.round).join(' ')+' '+(m[24]?'round':''):'?')
+ out[key]=(out[key]||0)+1
+}})
+spy('GPURenderPassEncoder','setPipeline',(_,v)=>{if(layers.length&&curr!=='layer_composite_pass')layers.at(-1).push(names.get(v)||v.label||'x')})
+spy('GPUQueue','submit',()=>{if(Object.keys(out).length>25&&!stats.length)stats.push(Object.entries(out));out={};write.clear();buffers.clear();layers.length=0})
+document.addEventListener('DOMContentLoaded',()=>{
+ const log=document.getElementById('log'),extra=document.createElement('pre')
+ extra.style.cssText='left:460px;top:0;font:9px monospace;white-space:pre-wrap;max-width:800px;'
+ extra.textContent='Layers'
+ document.body.append(extra)
+ new MutationObserver(()=>{if(stats.length)extra.textContent='Layers\n'+stats[0].map(([k,v])=>v+' '+k.slice(0,165)).join('\n')}).observe(log,{childList:true})
+})
+}
+</script>
+<script type="module" crossorigin src="/kgxperf-jmivul/packed/assets/kgxperf-jmivul--CoXmwI0.js"></script>
+<link rel="modulepreload" crossorigin href="/kgxperf-jmivul/packed/assets/jsx-runtime-DHn42TxN.js">
+<link rel="modulepreload" crossorigin href="/kgxperf-jmivul/packed/assets/elements-CJisNuC1.js">
+<link rel="modulepreload" crossorigin href="/kgxperf-jmivul/packed/assets/preload-helper-Bp116cU9.js">
+<meta charset="utf-8"><title>KGX desktop frame test</title>
+<style>body{background:#000;margin:0;overflow:hidden}#root{width:100vw;height:100vh;position:relative}pre{color:#fff;pointer-events:none;z-index:99999;background:#111;font:13px monospace;position:fixed;top:32px;left:0}</style>
+<div id="root"></div><pre id="log">Loading test</pre>

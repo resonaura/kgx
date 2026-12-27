@@ -42,17 +42,18 @@ function MarkdownModeSwitch({
   readonly value: MarkdownView;
   readonly onChange: (next: MarkdownView) => void;
 }) {
-  const options: readonly (readonly [MarkdownView, string])[] = [
-    ['edit', 'Edit'],
-    ['split', 'Split'],
-    ['preview', 'Preview'],
+  const options: readonly (readonly [MarkdownView, string, string])[] = [
+    ['edit', 'Edit', 'Meta+1'],
+    ['split', 'Split', 'Meta+2'],
+    ['preview', 'Preview', 'Meta+3'],
   ];
   return (
     <Tools>
-      {options.map(([id, label]) => (
+      {options.map(([id, label, keys]) => (
         <Tool
           key={id}
           label={`Markdown ${label}`}
+          keys={keys}
           on={value === id}
           width={44}
           action={() => onChange(id)}
@@ -227,10 +228,24 @@ export function EditorHeader({
 
       {/* Contextual mode tools */}
       {isMarkdown && (
-        <MarkdownModeSwitch
-          value={tab.markdownView}
-          onChange={(next) => session.setMarkdownView(next)}
-        />
+        <>
+          <MarkdownModeSwitch
+            value={tab.markdownView}
+            onChange={(next) => session.setMarkdownView(next)}
+          />
+          <Tools>
+            <Tool
+              label={preferences.showFormatBar ? 'Hide Format Bar' : 'Show Format Bar'}
+              on={preferences.showFormatBar}
+              width={34}
+              action={() => session.prefer({ showFormatBar: !preferences.showFormatBar })}
+            >
+              <Text size={12.5} weight={600} tone="primary">
+                Aa
+              </Text>
+            </Tool>
+          </Tools>
+        </>
       )}
 
       {rich && (

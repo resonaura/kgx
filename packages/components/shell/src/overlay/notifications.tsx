@@ -287,12 +287,15 @@ export interface NotificationCenterProps extends NotificationHandlers {
   /** Latest first. */
   readonly notifications: readonly ShellNotification[];
   readonly onClear: (appId: string) => void;
+  /** Optional widget stack rendered in the Notification Center right sidebar. */
+  readonly widgets?: React.ReactNode;
 }
 
 /** All notifications the person has not answered, those of a program together. */
 export function NotificationCenter({
   notifications,
   onClear,
+  widgets,
   ...handlers
 }: NotificationCenterProps): React.ReactElement {
   const groups = new Map<string, ShellNotification[]>();
@@ -302,8 +305,13 @@ export function NotificationCenter({
     else groups.set(notification.appId, [notification]);
   }
   return (
-    <Stack role="region" ariaLabel="Notification Center" gapPx={14}>
-      {groups.size === 0 && (
+    <Stack
+      role="region"
+      ariaLabel="Notification Center"
+      gapPx={14}
+      style={{ layout: { maxHeight: px(680), overflow: 'auto', padding: insets(2, 2, 6, 2) } }}
+    >
+      {groups.size === 0 && !widgets && (
         <Text tone="secondary" size={13}>
           No Notifications
         </Text>
@@ -321,6 +329,7 @@ export function NotificationCenter({
           ))}
         </Stack>
       ))}
+      {widgets}
     </Stack>
   );
 }

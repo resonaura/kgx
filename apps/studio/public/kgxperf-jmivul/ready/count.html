@@ -1,0 +1,46 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script>
+{
+  const byFrame=[],gpu=(name)=>globalThis[name]?.prototype
+  let counts={},frameStart=0
+  function count(name,n=1){counts[name]=(counts[name]||0)+n}
+  function spy(proto,key,handler){
+    if(!proto || !proto[key])return
+    const fn=proto[key]
+    proto[key]=function(...args){handler(...args);return fn.apply(this,args)}
+  }
+  const enc=gpu('GPUCommandEncoder'),device=gpu('GPUDevice'),pass=gpu('GPURenderPassEncoder'),queue=gpu('GPUQueue')
+  spy(enc,'beginRenderPass',d=>{if(!frameStart)frameStart=performance.now();count(d.label||'unlabelled')})
+  spy(pass,'draw',()=>count('draws'))
+  spy(device,'createTexture',d=>{count('tex');count('texPixels',(d.size.width||0)*(d.size.height||0))})
+  spy(device,'createBindGroup',()=>count('bindgroups'))
+  spy(queue,'writeBuffer',(_,o,arr,offset,n)=>count('writes'))
+  spy(queue,'submit',()=>{ if(frameStart){count('encodeMS',performance.now()-frameStart);frameStart=0;byFrame.push(counts);counts={}} })
+  for(const key of ['drawArrays','drawArraysInstanced','bindFramebuffer','drawElements','clear','texSubImage2D'])spy(gpu('WebGL2RenderingContext'),key,()=>count(key))
+  document.addEventListener('DOMContentLoaded',()=>{
+    const log=document.getElementById('log'), stats=document.createElement('pre')
+    stats.style.cssText='left:540px;top:32px;font:11px monospace;max-width:670px;white-space:pre-wrap;'
+    stats.textContent='Passes'
+    document.body.append(stats)
+    new MutationObserver(()=>{
+      const label=log.textContent.split('\n').at(-1).split(' ')[0]
+      if(label==='drag'||label==='x40'||label==='idle'||label==='focus'){
+        const sample=byFrame.slice(-Math.min(35,byFrame.length)),summary={}
+        for(const frame of sample)for(const [key,v] of Object.entries(frame))summary[key]=(summary[key]||0)+v
+        stats.textContent+='\n'+label+' '+byFrame.length+' '+(sample.length?Object.entries(summary).map(([key,v])=>key+'='+Math.round(100*v/sample.length)/100).join(' '):JSON.stringify(counts))
+      }
+      byFrame.length=0
+      counts={}
+    }).observe(log,{childList:true})
+  })
+}
+</script>
+<script type="module" crossorigin src="/kgxperf-jmivul/ready/assets/kgxperf-jmivul--CoXmwI0.js"></script>
+<link rel="modulepreload" crossorigin href="/kgxperf-jmivul/ready/assets/jsx-runtime-DHn42TxN.js">
+<link rel="modulepreload" crossorigin href="/kgxperf-jmivul/ready/assets/elements-CJisNuC1.js">
+<link rel="modulepreload" crossorigin href="/kgxperf-jmivul/ready/assets/preload-helper-Bp116cU9.js">
+<meta charset="utf-8"><title>KGX desktop frame test</title>
+<style>body{background:#000;margin:0;overflow:hidden}#root{width:100vw;height:100vh;position:relative}pre{color:#fff;pointer-events:none;z-index:99999;background:#111;font:13px monospace;position:fixed;top:32px;left:0}</style>
+<div id="root"></div><pre id="log">Loading test</pre>

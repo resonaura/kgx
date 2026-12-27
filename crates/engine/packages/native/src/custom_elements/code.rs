@@ -100,8 +100,11 @@ struct Typography {
 
 impl Typography {
     fn font(&self) -> Font {
-        let mut font = kgx::font(self.family.clone());
+        let (primary, fallbacks) = crate::renderer::split_font_stack(&self.family)
+            .unwrap_or_else(|| (self.family.clone(), None));
+        let mut font = kgx::font(primary);
         font.weight = self.weight;
+        font.fallbacks = fallbacks;
         font
     }
 }
@@ -178,11 +181,14 @@ impl CustomElement for CodeElement {
             .flex_none()
             .flex()
             .flex_col()
-            .font_family(type_style.family.clone())
+            .font_family(font.family.clone())
             .font_weight(type_style.weight)
             .text_size(px(type_style.text_size))
             .line_height(px(type_style.line_height))
             .whitespace_nowrap();
+        if let Some(fallbacks) = font.fallbacks.clone() {
+            content = content.font_fallbacks(fallbacks);
+        }
 
         for (line_ix, line) in lines.iter().enumerate() {
             let spans: Vec<(std::ops::Range<usize>, kgx::Hsla)> = highlight

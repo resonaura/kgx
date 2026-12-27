@@ -4,7 +4,7 @@ import * as React from 'react';
 import { insets, px } from '@kgx/ir';
 import { BAR, LevelDisplay, NotificationBanners, Switcher } from '@kgx/shell';
 import { mainScreen, spaceOn, type ModelWindow, type Screen, type Spread } from '@kgx/spaces';
-import { Box, KgxUiThemeScope } from '@kgx/ui';
+import { Box, EmojiPanel, Glass, KgxUiThemeScope, Text } from '@kgx/ui';
 import type { View } from '../core/shell.js';
 import { isWallpaper, wallpaperTop } from '../core/wallpapers.js';
 import { ScreenBar } from './bar.js';
@@ -14,6 +14,7 @@ import { ScreenLaunchpad } from './launchpad.js';
 import { Overview, type OverviewState } from './overview.js';
 import { Search } from './search/search.js';
 import { Divider } from './split.js';
+import { WidgetGallery } from '../widgets/view/gallery.js';
 
 const MIDDLE = {
   position: 'absolute',
@@ -93,9 +94,52 @@ const ScreenLevel = React.memo(function ScreenLevel() {
   );
 });
 
+const ScreenEmojiPicker = React.memo(function ScreenEmojiPicker() {
+  const shell = useShell();
+  const [copied, setCopied] = React.useState<string | null>(null);
+  return (
+    <Box
+      role="dialog"
+      ariaLabel="Emoji and Symbols"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        shell.set({ emojiPicker: false });
+      }}
+      style={{ layout: { ...MIDDLE, zIndex: 6800 }, pointerEvents: 'auto' }}
+    >
+      <Box
+        ariaHidden
+        onPress={() => shell.set({ emojiPicker: false })}
+        style={{ layout: { position: 'absolute', inset: insets(0) } }}
+      />
+      <Glass paddingPx={6} radiusPx={20} style={{ layout: { position: 'relative', zIndex: 1 } }}>
+        <EmojiPanel
+          onSelect={(emoji) => {
+            try {
+              void navigator.clipboard?.writeText(emoji);
+            } catch {
+              // Clipboard unavailable in restricted contexts.
+            }
+            setCopied(emoji);
+          }}
+        />
+        {copied && (
+          <Box style={{ layout: { padding: insets(6, 10, 2, 10) } }}>
+            <Text size={11.5} tone="muted">
+              Copied {copied} to clipboard
+            </Text>
+          </Box>
+        )}
+      </Glass>
+    </Box>
+  );
+});
+
 interface AboveSlice {
   readonly view: View;
   readonly search: boolean;
+  readonly emojiPicker: boolean;
   readonly full: boolean;
   readonly main: boolean;
   readonly active: boolean;
@@ -105,6 +149,7 @@ interface AboveSlice {
 const sameAbove = (a: AboveSlice, b: AboveSlice): boolean =>
   a.view === b.view &&
   a.search === b.search &&
+  a.emojiPicker === b.emojiPicker &&
   a.full === b.full &&
   a.main === b.main &&
   a.active === b.active &&
@@ -124,14 +169,15 @@ export const Above = React.memo(function Above({
   readonly spreads: readonly Spread[];
   readonly onOverview: (change: Partial<OverviewState>) => void;
 }) {
-  const { view, search, full, main, active, barMode } = useShellSelector<AboveSlice>(
-    ({ desktop, wishes, view: currentView, search: currentSearch }) => {
+  const { view, search, emojiPicker, full, main, active, barMode } = useShellSelector<AboveSlice>(
+    ({ desktop, wishes, view: currentView, search: currentSearch, emojiPicker: currentEmoji }) => {
       const space = spaceOn(desktop, screen.id);
       const isFull = space?.kind === 'full';
       const wallpaper = isWallpaper(space?.wallpaper) ? space.wallpaper : wishes.wallpaper;
       return {
         view: currentView,
         search: currentSearch,
+        emojiPicker: currentEmoji,
         full: isFull,
         main: mainScreen(desktop).id === screen.id,
         active: desktop.screen === screen.id,
@@ -208,6 +254,8 @@ export const Above = React.memo(function Above({
           <Search width={frame.width} height={frame.height} />
         </Box>
       )}
+      {active && emojiPicker && <ScreenEmojiPicker />}
+      {active && <WidgetGallery screen={screen} />}
       {active && <ScreenSwitcher width={frame.width} />}
       {main && (
         <Box

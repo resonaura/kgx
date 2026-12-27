@@ -44,16 +44,42 @@ const Content = React.memo(function Content({
   return <>{windows.content(id)}</>;
 });
 
-/** A window in its frame, wherever the view of the shell wants it. */
+/** Raising a window changes the stack index of its neighbours, but not their frames. */
 export const DesktopWindow = React.memo(function DesktopWindow({
+  z,
+  ...props
+}: DesktopWindowProps): React.ReactElement {
+  const { frame, window } = props;
+  const mine = useShellSelector((state) => state.held?.window === window.id);
+  return (
+    <Box
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: { left: px(frame.x), top: px(frame.y) },
+          width: px(frame.width),
+          height: px(frame.height),
+          zIndex: z,
+          // Screens lie side by side: a window that comes or goes must not pass over another one.
+          ...(mine ? {} : { overflow: 'hidden' as const }),
+        },
+        pointerEvents: 'none',
+      }}
+    >
+      <FramedWindow {...props} mine={mine} />
+    </Box>
+  );
+});
+
+const FramedWindow = React.memo(function FramedWindow({
   window: resting,
   frame,
-  z,
   layer,
   spread,
   away,
   inert,
-}: DesktopWindowProps): React.ReactElement {
+  mine,
+}: Omit<DesktopWindowProps, 'z'> & { readonly mine: boolean }): React.ReactElement {
   const shell = useShell();
   const still = useKgxUi().viewport.reducedMotion;
   const { id } = resting;
@@ -72,7 +98,6 @@ export const DesktopWindow = React.memo(function DesktopWindow({
     (state) =>
       spaceById(state.desktop, state.desktop.windows[id]?.space ?? window.space)?.kind === 'full',
   );
-  const mine = useShellSelector((state) => state.held?.window === id);
   const materialWish = useShellSelector((state) => state.wishes.material);
   const mover = React.useRef<HostMotionLayerHandle>(null);
   React.useLayoutEffect(() => {
@@ -135,79 +160,64 @@ export const DesktopWindow = React.memo(function DesktopWindow({
 
   return (
     <Box
-      style={{
-        layout: {
-          position: 'absolute',
-          inset: { left: px(frame.x), top: px(frame.y) },
-          width: px(frame.width),
-          height: px(frame.height),
-          zIndex: z,
-          // Screens lie side by side: a window that comes or goes must not pass over another one.
-          ...(mine ? {} : { overflow: 'hidden' as const }),
-        },
-        pointerEvents: 'none',
-      }}
+      motionLayer={{ x: 0 }}
+      motionLayerRef={layer}
+      style={{ layout: { position: 'absolute', inset: { left: px(0), top: px(0) } } }}
     >
       <Box
-        motionLayer={{ x: 0 }}
-        motionLayerRef={layer}
-        style={{ layout: { position: 'absolute', inset: { left: px(0), top: px(0) } } }}
+        dataKind="desktop-window"
+        dataAttrs={{ 'data-window': String(id), 'data-app': window.app }}
+        motion={{
+          initial: { ...smaller(still ? 1 : 0.92), opacity: 0 },
+          animate: place,
+          durationMs: still ? 120 : away === 'dock' ? 300 : 260,
+          ease: [0.2, 0.8, 0.2, 1],
+        }}
+        inert={inert}
+        style={{
+          layout: { position: 'absolute', inset: { left: px(0), top: px(0) } },
+          pointerEvents: inert ? 'none' : 'auto',
+        }}
       >
         <Box
-          dataKind="desktop-window"
-          dataAttrs={{ 'data-window': String(id), 'data-app': window.app }}
-          motion={{
-            initial: { ...smaller(still ? 1 : 0.92), opacity: 0 },
-            animate: place,
-            durationMs: still ? 120 : away === 'dock' ? 300 : 260,
-            ease: [0.2, 0.8, 0.2, 1],
-          }}
-          inert={inert}
           style={{
-            layout: { position: 'absolute', inset: { left: px(0), top: px(0) } },
-            pointerEvents: inert ? 'none' : 'auto',
+            layout: { position: 'absolute', inset: { left: px(-frame.x), top: px(-frame.y) } },
           }}
         >
-          <Box
-            style={{
-              layout: { position: 'absolute', inset: { left: px(-frame.x), top: px(-frame.y) } },
-            }}
+          <WindowFrame
+            title={window.title}
+            rect={rect}
+            mover={mover}
+            active={focused}
+            mirrorName={mirrorOf(id)}
+            snapped={window.zone === 'fill'}
+            resizable={window.resizable}
+            bare={client?.wantsFrame === false}
+            full={full}
+            inert={inert}
+            backdrop={client?.backdrop}
+            material={material}
+            grip={shell.ports.windows.gripOf?.(id)}
+            onFocus={onFocus}
+            onDrag={onDrag}
+            onResize={onResize}
+            onTitleDoublePress={onTitleDoublePress}
+            onClose={controls.onClose}
+            onMinimize={controls.onMinimize}
+            onZoom={controls.onZoom}
+            zoomMenu={controls.zoomMenu}
           >
-            <WindowFrame
-              title={window.title}
-              rect={rect}
-              mover={mover}
-              active={focused}
-              mirrorName={mirrorOf(id)}
-              snapped={window.zone === 'fill'}
-              resizable={window.resizable}
-              bare={client?.wantsFrame === false}
-              full={full}
-              inert={inert}
-              backdrop={client?.backdrop}
-              material={material}
-              grip={shell.ports.windows.gripOf?.(id)}
-              onFocus={onFocus}
-              onDrag={onDrag}
-              onResize={onResize}
-              onTitleDoublePress={onTitleDoublePress}
-              onClose={controls.onClose}
-              onMinimize={controls.onMinimize}
-              onZoom={controls.onZoom}
-              zoomMenu={controls.zoomMenu}
-            >
-              <Content
-                id={id}
-                windows={windows}
-                wantsFrame={client?.wantsFrame}
-                fullscreen={client?.fullscreen}
-              />
-              {mine && (
-                // What is inside must not take the pointer from a window in the hand.
-                <Box style={{ layout: { position: 'absolute', inset: insets(0) } }} />
-              )}
-            </WindowFrame>
-          </Box>
+            <Content
+              id={id}
+              windows={windows}
+              wantsFrame={client?.wantsFrame}
+              fullscreen={client?.fullscreen}
+            />
+            {mine && (
+              // What is inside must not take the pointer from a window in the hand.
+              <Box style={{ layout: { position: 'absolute', inset: insets(0) } }} />
+            )}
+          </WindowFrame>
         </Box>
       </Box>
     </Box>

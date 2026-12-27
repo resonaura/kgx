@@ -5,7 +5,13 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import { borderSide, type BorderSide, type LayoutStyle, type TypographyStyle } from '@kgx/ir';
+import {
+  borderSide,
+  DEFAULT_EMOJI_FONT_FAMILY,
+  type BorderSide,
+  type LayoutStyle,
+  type TypographyStyle,
+} from '@kgx/ir';
 import type { BackdropEffect, MaterialIR, RimLightingPass, ShaderPassDescriptor } from '@kgx/ir';
 import {
   normalizeMaterialIR,
@@ -228,8 +234,13 @@ function applyNativeTypography(
   target: ReactNativeStyleSheet,
 ): void {
   const { theme } = context;
-  if (typography.fontFamily) {
-    target.fontFamily = theme.palette.fontFamilies[typography.fontFamily];
+  if (typography.fontFamilyName) {
+    target.fontFamily = typography.fontFamilyName;
+  } else if (typography.fontFamily) {
+    target.fontFamily =
+      typography.fontFamily === 'emoji'
+        ? (theme.palette.fontFamilies.emoji ?? DEFAULT_EMOJI_FONT_FAMILY)
+        : theme.palette.fontFamilies[typography.fontFamily];
   }
   if (typography.size !== undefined) {
     target.fontSize = typography.size;

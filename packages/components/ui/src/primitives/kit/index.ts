@@ -75,7 +75,14 @@ export * from './sidebar/index.js';
 export type { ControlSize } from '../../tokens/controls.js';
 export { SliderTick } from './slider/scale.js';
 export { type SliderProps } from './slider.js';
-export { createSpring, prefersReducedMotion, springing, within, type Spring } from './spring.js';
+export {
+  createSpring,
+  prefersReducedMotion,
+  scheduleAfterSpringTick,
+  springing,
+  within,
+  type Spring,
+} from './spring.js';
 export {
   KgxStepper,
   Progress,

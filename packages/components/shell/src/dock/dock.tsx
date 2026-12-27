@@ -267,6 +267,7 @@ export function Dock({
           const left = start;
           start += slot.width + gap;
           if (slot.fixed) {
+            const sepH = tile * 0.76 * drawn;
             return (
               <Box
                 key={item.id}
@@ -279,12 +280,13 @@ export function Dock({
                     // Placed like a tile, so that the same scale puts it at its own size.
                     inset: {
                       left: px(left + (slot.width - drawn) / 2),
-                      top: px(top + (tile - tile * drawn) / 2),
+                      top: px(top + (tile - sepH) / 2),
                     },
                     width: px(drawn),
-                    height: px(tile * drawn),
+                    height: px(sepH),
                   },
-                  material: new SolidMaterial(colorToken('textPrimary', 0.22)),
+                  corners: corners(999, 'round'),
+                  material: new SolidMaterial(colorToken('textPrimary', 0.24)),
                 }}
               />
             );

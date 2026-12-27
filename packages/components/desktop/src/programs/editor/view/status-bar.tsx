@@ -341,6 +341,24 @@ export function StatusBar({ session }: { readonly session: EditorSession }) {
           />
         )}
 
+        {tab.mode !== 'rich' && tab.language === 'markdown' && tab.markdownView === 'split' && (
+          <StatusChip
+            label={preferences.syncScroll ? 'Scroll Sync' : 'Sync Off'}
+            title="Toggle bidirectional Markdown scroll synchronization"
+            accented={preferences.syncScroll}
+            onClick={() => session.prefer({ syncScroll: !preferences.syncScroll })}
+          />
+        )}
+
+        {preferences.autoSave && tab.path && (
+          <StatusChip
+            label={tab.dirty ? 'Saving…' : 'Auto-Saved'}
+            title="Auto-save is enabled (click to turn off)"
+            accented={!tab.dirty}
+            onClick={() => session.prefer({ autoSave: false })}
+          />
+        )}
+
         <LanguagePicker session={session} />
 
         {zoom !== 1 && (

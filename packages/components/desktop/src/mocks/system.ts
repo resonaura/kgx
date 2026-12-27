@@ -12,7 +12,16 @@ import type {
   WifiState,
 } from '@kgx/shell';
 import { createFakeCompositor, type FakeCompositor } from '@kgx/spaces/fake';
-import type { AppQuestion, AppsState, DesktopPorts, SessionEnd, StorePort } from '../core/ports.js';
+import type { FileDialogsPort } from '../core/dialogs.js';
+import type { WidgetsPort } from '../widgets/core/types.js';
+import type {
+  AppQuestion,
+  AppsState,
+  DesktopPorts,
+  SessionEnd,
+  StorePort,
+  TrashPort,
+} from '../core/ports.js';
 import { APP_ART } from '../programs/art.js';
 import { PROGRAMS } from '../programs/catalogue.js';
 import { LayeredIcons } from '../programs/icons.js';
@@ -40,6 +49,9 @@ export interface MockOptions {
   /** Gives files and links to a program that runs. */
   readonly onOpen?: (app: string, what: readonly string[]) => void;
   readonly search?: DesktopPorts['search'];
+  readonly trash?: TrashPort;
+  readonly dialogs?: FileDialogsPort;
+  readonly widgets?: WidgetsPort;
 }
 
 const WIFI: WifiState = {
@@ -108,6 +120,9 @@ export function createMockSystem({
   onEnd = () => undefined,
   onOpen = () => undefined,
   search,
+  trash,
+  dialogs,
+  widgets,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
   const wifi = createValue(WIFI);
@@ -299,7 +314,10 @@ export function createMockSystem({
         end: onEnd,
       },
       store,
+      ...(trash ? { trash } : {}),
+      ...(dialogs ? { dialogs } : {}),
       ...(search ? { search } : {}),
+      ...(widgets ? { widgets } : {}),
     },
   };
   return system;

@@ -104,7 +104,7 @@ export function lineAway(
 export const ICON_SIZES = { least: 32, usual: 60, most: 160 } as const;
 
 /** How an icon and its name fill a field of such a width. */
-export function gridOf(width: number, icon: number = ICON_SIZES.usual) {
+export function gridOf(width: number, icon: number = ICON_SIZES.usual, withInfo = false) {
   const count = Math.max(1, Math.floor((width - 10) / (icon + 54)));
-  return { count, width: Math.floor((width - 10) / count), height: icon + 56 };
+  return { count, width: Math.floor((width - 10) / count), height: icon + (withInfo ? 72 : 56) };
 }

@@ -142,6 +142,62 @@ export function fileSortMenu(sort: FileSort, change: (value: FileSort) => void):
   }));
 }
 
+function LocationPopup({
+  title,
+  icon = 'folder',
+  items,
+}: {
+  readonly title: string;
+  readonly icon?: KgxIconProps['icon'];
+  readonly items: readonly MenuEntry[];
+}) {
+  const [open, setOpen] = React.useState(false);
+  const material = useToolbarGlass();
+  return (
+    <ActionMenu
+      open={open}
+      onOpenChange={setOpen}
+      items={items}
+      aria-label={`Current folder: ${title}`}
+      trigger={
+        <Pressable
+          ariaLabel={`Current folder: ${title}`}
+          onActivate={() => setOpen(!open)}
+          style={{
+            layout: {
+              display: 'flex',
+              direction: 'row',
+              alignItems: 'center',
+              justifyContent: 'between',
+              gap: px(8),
+              height: px(32),
+              minWidth: px(164),
+              maxWidth: px(250),
+              padding: insets(0, 10),
+            },
+            corners: corners(9, 'superellipse', 1.4),
+            material: material ?? new SolidMaterial(colorToken('surfaceSecondary')),
+            border: { width: 0.5, style: 'solid', color: colorToken('borderSubtle') },
+            states: { hover: { material: new SolidMaterial(colorToken('selectionHighlight')) } },
+          }}
+        >
+          <Row align="center" gapPx={7} style={{ layout: { minWidth: px(0), flexShrink: 1 } }}>
+            <KgxIcon icon={icon} size={14} color={colorToken('accent')} />
+            <Text
+              size={13}
+              weight={600}
+              style={{ layout: { minWidth: px(0) }, typography: { truncate: true } }}
+            >
+              {title}
+            </Text>
+          </Row>
+          <KgxIcon name="chevrons-up-down" size={12} color={colorToken('textSecondary')} />
+        </Pressable>
+      }
+    />
+  );
+}
+
 export interface FileToolbarProps {
   readonly title: string;
   readonly mode: FileViewMode;
@@ -158,6 +214,10 @@ export interface FileToolbarProps {
   readonly onTag?: () => void;
   readonly actions?: readonly MenuEntry[];
   readonly leading?: React.ReactNode;
+  /** macOS NSOpenPanel / NSSavePanel toolbar layout with a centered folder popup. */
+  readonly chooserMode?: boolean;
+  readonly locationIcon?: KgxIconProps['icon'];
+  readonly locationMenu?: readonly MenuEntry[];
 }
 
 export function FileToolbar({
@@ -176,11 +236,14 @@ export function FileToolbar({
   onTag,
   actions,
   leading,
+  chooserMode = false,
+  locationIcon,
+  locationMenu,
 }: FileToolbarProps) {
   const material = useToolbarGlass();
   const [width, resize] = React.useState(640);
   const [searching, setSearching] = React.useState(false);
-  const narrow = width < 755;
+  const narrow = width < (chooserMode ? 520 : 755);
   const overflow = width < 480;
   const tiny = width < 415;
   const expand = narrow && (searching || search.length > 0);
@@ -203,10 +266,48 @@ export function FileToolbar({
       ariaLabel="File toolbar"
       onLayout={(bounds) => resize(bounds.width)}
       gapPx={narrow ? 5 : 9}
-      style={{ layout: { height: px(52), flexShrink: 0, padding: insets(0, 8) } }}
+      style={{
+        layout: { height: px(52), flexShrink: 0, padding: insets(0, chooserMode ? 12 : 8) },
+      }}
     >
       {leading}
-      {!expand && (
+      {!expand && chooserMode && (
+        <>
+          <Pill>
+            <Tool label="Back" icon="chevron-left" action={onBack} width={28} />
+            <Rule />
+            <Tool label="Forward" icon="chevron-right" action={onForward} width={28} />
+          </Pill>
+          <Pill>
+            <Popup
+              label="View"
+              icon={modes.find(([id]) => id === mode)?.[2] ?? 'layout-grid'}
+              items={modes.map(([id, label]) => ({
+                label,
+                checked: mode === id,
+                onSelect: () => onModeChange(id),
+              }))}
+            />
+          </Pill>
+          {!tiny && (
+            <Pill>
+              <Popup label="Sort by" icon="list-filter" sort items={sortItems} />
+            </Pill>
+          )}
+          <Row justify="center" align="center" style={{ layout: { flexGrow: 1, minWidth: px(0) } }}>
+            <LocationPopup
+              title={title}
+              icon={locationIcon}
+              items={
+                locationMenu && locationMenu.length > 0
+                  ? locationMenu
+                  : [{ label: title, checked: true, onSelect: () => undefined }]
+              }
+            />
+          </Row>
+        </>
+      )}
+      {!expand && !chooserMode && (
         <>
           <Pill>
             <Tool label="Back" icon="chevron-left" action={onBack} width={30} />
@@ -290,7 +391,9 @@ export function FileToolbar({
               gap: px(7),
               ...(narrow
                 ? { flexGrow: 1, minWidth: px(0) }
-                : { width: px(Math.min(320, Math.max(110, width - 572))) }),
+                : chooserMode
+                  ? { width: px(Math.min(200, Math.max(132, width - 460))) }
+                  : { width: px(Math.min(320, Math.max(110, width - 572))) }),
             },
           }}
         >

@@ -100,6 +100,7 @@ export interface TabInit {
   readonly languageAuto: boolean;
   readonly indent: IndentConfig;
   readonly eol: LineEnding;
+  readonly markdownView?: MarkdownView;
   readonly blocks: readonly Block[];
   readonly dirty?: boolean;
 }
@@ -117,7 +118,7 @@ export function createEditorTab(init: TabInit, onChanged: (id: string) => void):
     languageAuto: init.languageAuto,
     indent: init.indent,
     eol: init.eol,
-    markdownView: init.language === 'markdown' ? 'split' : 'edit',
+    markdownView: init.language === 'markdown' ? (init.markdownView ?? 'split') : 'edit',
     dirty: init.dirty ?? false,
     readOnly: false,
     writer,
@@ -222,6 +223,7 @@ export function buildBlankOrTemplateTab(
         languageAuto: template.language === 'plaintext',
         indent: preferences.indent,
         eol: 'lf',
+        markdownView: preferences.markdownView,
         blocks: template.blocks(),
       },
       onChanged,

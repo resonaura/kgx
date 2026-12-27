@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { ImperativeLayerValues } from '@kgx/host';
 import { dropIndex, movedTo, placeSlots, rowWidth, type DockSlot } from '../src/dock/geometry.js';
+import { DockMotion } from '../src/dock/motion.js';
 import {
   findCell,
   joinCells,
@@ -24,6 +26,42 @@ describe('the row of a dock', () => {
     { id: 'f', width: 48 },
   ];
   const options = { gap: 4, max: 2, reach: 144 };
+
+  it.each([false, true])('moves 16 tiles in one pass per tick (reduced motion: %s)', (still) => {
+    vi.useFakeTimers();
+    const motion = new DockMotion(() => still, vi.fn());
+    const row = Array.from({ length: 16 }, (_, i) => ({ id: String(i), width: 48 }));
+    const shape = { slots: row, gap: 4, tile: 48, paddingX: 10, max: 1.5, drawn: 1 };
+    const moves = row.map(({ id }) => {
+      const set = vi.fn<(values: ImperativeLayerValues) => void>();
+      motion.layer(id)({ set });
+      return set;
+    });
+    try {
+      motion.update(shape);
+      for (const set of moves) set.mockClear();
+      motion.update({ ...shape, slots: row.toReversed() });
+      for (const set of moves) expect(set).toHaveBeenCalledOnce();
+      const first = () => moves[0]?.mock.lastCall?.[0].x;
+      expect(first()).toBe(still ? 0 : -15 * 52);
+      if (!still) {
+        vi.advanceTimersToNextTimer();
+        for (const set of moves) expect(set).toHaveBeenCalledTimes(2);
+        expect(first()).toBeGreaterThan(-15 * 52);
+        expect(first()).toBeLessThan(0);
+      }
+      vi.advanceTimersByTime(2000);
+      for (const set of moves) expect(set.mock.lastCall?.[0].x).toBe(0);
+      motion.update(shape);
+      motion.dispose();
+      for (const set of moves) set.mockClear();
+      vi.advanceTimersByTime(2000);
+      for (const set of moves) expect(set).not.toHaveBeenCalled();
+    } finally {
+      motion.dispose();
+      vi.useRealTimers();
+    }
+  });
 
   it('is at rest without strength', () => {
     const { places, left, right } = placeSlots(slots, 100, 0, options);

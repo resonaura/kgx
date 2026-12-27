@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { type IconAppearance, resolveIconTintColor, type IconTintColor } from '../appearance.js';
+import { resolveIconTintColor, type IconAppearance, type IconTintColor } from '../appearance.js';
 import { UNIFIED_ICON_SQUIRCLE_PATH } from '../squircle.js';
 import type { IconColors, IconGroup, IconLayer, IconPaint, LayeredIcon } from './types.js';
 
@@ -91,6 +91,19 @@ function styleOf(
       const [top, bottom] = pair<number>(colors.tintable);
       return [paint(top), paint(bottom)];
     };
+  const withMonochrome =
+    (fallback: (colors: IconColors) => Ramp) =>
+    (colors: IconColors): Ramp => {
+      const custom = colors.monochrome;
+      if (!custom) return fallback(colors);
+      const [top, bottom] = pair<string>(dark ? custom.dark : custom.light);
+      const opacity = dark ? custom.darkOpacity : custom.lightOpacity;
+      return [
+        [colorOf(top), opacity],
+        [colorOf(bottom), opacity],
+      ];
+    };
+
   if (appearance === 'clear') {
     return {
       // The dark one is smoked glass and the light one is frosted.
@@ -104,7 +117,7 @@ function styleOf(
             ['#ffffff', glass ? 0.1 : 0.2],
           ],
       // Dim parts are clear glass, bright ones are frosted.
-      paint: bright((level) => ['#ffffff', 0.1 + 0.86 * level]),
+      paint: withMonochrome(bright((level) => ['#ffffff', 0.1 + 0.86 * level])),
       light: dark ? 0.55 : 0.9,
       shadow: glass ? 0.35 : 0.45,
     };
@@ -115,16 +128,18 @@ function styleOf(
       ground: dark
         ? solid([mixHex('#2c2c2e', color, 0.08), mixHex('#121213', color, 0.05)])
         : solid([mixHex(color, SHADE.light, 0.24), mixHex(color, SHADE.dark, 0.1)]),
-      paint: bright((level) =>
-        dark
-          ? [mixHex(mixHex('#1d1d1f', color, 0.24), mixHex(color, SHADE.light, 0.22), level), 1]
-          : [SHADE.light, 0.12 + 0.86 * level],
+      paint: withMonochrome(
+        bright((level) =>
+          dark
+            ? [mixHex(mixHex('#1d1d1f', color, 0.24), mixHex(color, SHADE.light, 0.22), level), 1]
+            : [SHADE.light, 0.12 + 0.86 * level],
+        ),
       ),
       light: dark ? 0.4 : 0.7,
       shadow: 0.6,
     };
   }
-  const night = appearance === 'dark' || dark;
+  const night = appearance === 'dark' || (icon.unframed && dark);
   const ground = solid(night ? (icon.ground.dark ?? DARK_GROUND) : icon.ground.light);
   return {
     ground: night && wash ? washed(ground, wash, WASH.ground) : ground,
@@ -246,10 +261,11 @@ export function renderLayeredIcon(icon: LayeredIcon, look: LayeredIconLook): str
     return `<g><g data-part="shadow" transform="translate(0 18)">${shadows.join('')}</g>${layers.join('')}</g>`;
   });
   return (
-    '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">' +
-    `<defs>${defs.join('')}</defs><path d="${UNIFIED_ICON_SQUIRCLE_PATH}" fill="url(#ground)"/>` +
-    `<g clip-path="url(#tile)">${groups.join('')}` +
-    (look.glass || look.rim === false
+    `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="${icon.viewBox?.join(' ') ?? '0 0 1024 1024'}">` +
+    `<defs>${defs.join('')}</defs>` +
+    (icon.unframed ? '' : `<path d="${UNIFIED_ICON_SQUIRCLE_PATH}" fill="url(#ground)"/>`) +
+    `<g${icon.unframed ? '' : ' clip-path="url(#tile)\"'}>${groups.join('')}` +
+    (icon.unframed || look.glass || look.rim === false
       ? ''
       : `<path d="${UNIFIED_ICON_SQUIRCLE_PATH}" fill="none" stroke="url(#rim)" stroke-width="10"/>`) +
     '</g></svg>'

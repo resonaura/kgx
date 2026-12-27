@@ -5,7 +5,13 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import type { AppHost } from '@kgx/app';
 import { EMPTY, lost, openKeptNotes, type NotesStore } from '@kgx/desktop/data';
-import { dataBytes, firstNotes, type NotesHost, type OpenedFile } from '@kgx/desktop/programs';
+import {
+  dataBytes,
+  firstNotes,
+  type EditorDisk,
+  type NotesHost,
+  type OpenedFile,
+} from '@kgx/desktop/programs';
 import { connectNotes } from '@kgx/yuzu-data/client';
 import { openLink } from '../services/links.js';
 
@@ -18,6 +24,9 @@ export interface NotesHostOptions {
   /** Where files go that a person takes out of a note. */
   readonly folder: string;
   readonly report: (message: string) => void;
+  readonly disk?: EditorDisk;
+  readonly notesFolder?: string;
+  readonly openInEditor?: (path: string) => void;
 }
 
 const MIMES: Readonly<Record<string, string>> = {
@@ -63,7 +72,14 @@ export async function freePath(folder: string, name: string): Promise<string> {
 }
 
 /** Files, the clipboard and links of the computer for Notes. */
-export function createNotesHost({ host, folder, report }: NotesHostOptions): NotesHost {
+export function createNotesHost({
+  host,
+  folder,
+  report,
+  disk,
+  notesFolder,
+  openInEditor,
+}: NotesHostOptions): NotesHost {
   return {
     open: async (what) => {
       const paths = await host.dialogs.openPaths({ files: true, multiple: true, prompt: 'Add' });
@@ -84,6 +100,9 @@ export function createNotesHost({ host, folder, report }: NotesHostOptions): Not
     },
     paste: () => host.clipboard.readText(),
     openLink: (url) => openLink(url, report),
+    ...(disk ? { disk } : {}),
+    ...(notesFolder ? { notesFolder } : {}),
+    ...(openInEditor ? { openInEditor } : {}),
   };
 }
 

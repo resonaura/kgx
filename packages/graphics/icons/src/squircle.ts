@@ -7,6 +7,23 @@ import {
 } from './appearance.js';
 import { evaluateEnclosureSdf } from './engine/enclosure.js';
 import { APP_ICON_METRICS, ICON_RENDERING_PARAMETERS } from './engine/parameters.js';
+/** Radius of the unified tile's inset contour along a ray, in the 1024-unit icon space. */
+export function appIconContourRadius(angle: number, inset = 0): number {
+  const tileSize = 1024 * APP_ICON_METRICS.tileFraction;
+  const half = tileSize * 0.5;
+  const radius = (ICON_RENDERING_PARAMETERS.defaultEnclosureCornerRadius / 1024) * tileSize;
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  const target = -Math.min(Math.max(inset, 0), half);
+  let lo = 0;
+  let hi = half * Math.SQRT2;
+  for (let i = 0; i < 20; i += 1) {
+    const mid = (lo + hi) * 0.5;
+    if (evaluateEnclosureSdf(dx * mid, dy * mid, half, half, radius).distance < target) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) * 0.5;
+}
 
 /**
  * Samples the exact zero-iso-contour of `evaluateEnclosureSdf` to produce an

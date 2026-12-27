@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { HostKeyEvent } from '@kgx/host';
+import { insertMarkdownLink, wrapMarkdownSelection } from '../markdown/patch.js';
 import { caret, indexOf, isCaret, rangeOf, stepFrom, type Step } from '../model/choice.js';
 import {
   breakCodeLine,
@@ -141,12 +142,23 @@ function handleCommand(event: HostKeyEvent, ctx: SurfaceKeyContext): boolean {
     return true;
   }
 
-  // Code shortcuts
+  // Code & Markdown shortcuts
   if (mode !== 'rich') {
     if (key === '/' && !event.shiftKey) return act((draft) => commentCodeLines(draft, language));
     if (key === 'd' && event.shiftKey) return act(duplicateLines);
     if (key === ']') return act((draft) => indentCodeLines(draft, indent, 1));
     if (key === '[') return act((draft) => indentCodeLines(draft, indent, -1));
+    if (language === 'markdown') {
+      if (event.shiftKey) {
+        if (key === 'x') return act((draft) => wrapMarkdownSelection(draft, '~~'));
+        if (key === 'e') return act((draft) => wrapMarkdownSelection(draft, '=='));
+      } else {
+        if (key === 'b') return act((draft) => wrapMarkdownSelection(draft, '**'));
+        if (key === 'i') return act((draft) => wrapMarkdownSelection(draft, '*'));
+        if (key === 'e') return act((draft) => wrapMarkdownSelection(draft, '`'));
+        if (key === 'k') return act((draft) => insertMarkdownLink(draft));
+      }
+    }
   } else {
     // Rich formatting shortcuts
     if (event.shiftKey) {

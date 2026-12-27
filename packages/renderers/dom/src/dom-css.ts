@@ -9,6 +9,7 @@
 import type * as React from 'react';
 import {
   borderSide,
+  DEFAULT_EMOJI_FONT_FAMILY,
   type BorderSide,
   type BorderSpec,
   type TypographyStyle,
@@ -27,8 +28,13 @@ export function applyTypographyCss(
   theme: UiTheme,
   target: React.CSSProperties,
 ): void {
-  if (typography.fontFamily) {
-    target.fontFamily = theme.palette.fontFamilies[typography.fontFamily];
+  if (typography.fontFamilyName) {
+    target.fontFamily = typography.fontFamilyName;
+  } else if (typography.fontFamily) {
+    target.fontFamily =
+      typography.fontFamily === 'emoji'
+        ? (theme.palette.fontFamilies.emoji ?? DEFAULT_EMOJI_FONT_FAMILY)
+        : theme.palette.fontFamilies[typography.fontFamily];
   }
   if (typography.size !== undefined) target.fontSize = fontRem(typography.size);
   if (typography.lineHeight !== undefined) target.lineHeight = typography.lineHeight;

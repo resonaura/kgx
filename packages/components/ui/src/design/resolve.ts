@@ -5,7 +5,13 @@
  */
 
 import { contrastWindowTheme, tintWindowTheme, type WindowTint } from '../tokens/window.js';
-import type { PersistentBarGlassConfig, ThemeMode, ViewportMetrics } from '@kgx/ir';
+import type {
+  PersistentBarGlassConfig,
+  Theme,
+  ThemeMode,
+  ThemePalette,
+  ViewportMetrics,
+} from '@kgx/ir';
 import {
   resolvePreset,
   resolveTheme,
@@ -96,6 +102,24 @@ export function resolveDesign(
     ...(liquidGlass ? { liquidGlass } : {}),
     ...(applyContrast ? { contrast: clampedContrast } : {}),
   };
+}
+
+/** Applies optional font-family overrides to a Theme definition without duplicating unchanged instances. */
+export function withFontFamilies(
+  theme: Theme,
+  fontFamilies: Partial<ThemePalette['fontFamilies']> | undefined,
+): Theme {
+  if (!fontFamilies) return theme;
+  const cur = theme.definition.fontFamilies;
+  if (
+    (fontFamilies.sans === undefined || cur?.sans === fontFamilies.sans) &&
+    (fontFamilies.mono === undefined || cur?.mono === fontFamilies.mono) &&
+    (fontFamilies.display === undefined || cur?.display === fontFamilies.display) &&
+    (fontFamilies.emoji === undefined || cur?.emoji === fontFamilies.emoji)
+  ) {
+    return theme;
+  }
+  return theme.extend({ fontFamilies });
 }
 
 /** Component recipe/slots of the active design, or undefined when the kit draws its Haus skin. */

@@ -11,6 +11,13 @@ export interface IconColors {
   readonly light: IconPaint;
   /** As in the light theme where it is left out. */
   readonly dark?: IconPaint;
+  /** Optional neutral glass paint for clear/tinted standalone objects. */
+  readonly monochrome?: {
+    readonly light: IconPaint;
+    readonly dark: IconPaint;
+    readonly lightOpacity: number;
+    readonly darkOpacity: number;
+  };
   readonly tintable: number | readonly [top: number, bottom: number];
 }
 
@@ -40,6 +47,10 @@ export interface IconGroup {
  */
 export interface LayeredIcon {
   readonly ground: Pick<IconColors, 'light' | 'dark'>;
+  /** Draw the artwork without an app-tile ground or rim. */
+  readonly unframed?: boolean;
+  /** Optional artwork crop in the 1024-unit coordinate space. */
+  readonly viewBox?: readonly [number, number, number, number];
   /** From the back to the front. */
   readonly groups: readonly IconGroup[];
 }

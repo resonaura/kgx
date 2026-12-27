@@ -312,6 +312,7 @@ pub(crate) fn compute_scoped_scroll_hashes(
         let off = handle.visual_offset();
         let b = handle.bounds();
         let pending = handle.has_pending_scroll();
+        let overscrolling = handle.is_overscrolling();
         let ox = f32::from(off.x).to_bits();
         let oy = f32::from(off.y).to_bits();
         let bw = f32::from(b.size.width).to_bits();
@@ -322,6 +323,7 @@ pub(crate) fn compute_scoped_scroll_hashes(
         bw.hash(&mut root_hasher);
         bh.hash(&mut root_hasher);
         pending.hash(&mut root_hasher);
+        overscrolling.hash(&mut root_hasher);
 
         let mut single_hasher = FxHasher::default();
         id.hash(&mut single_hasher);
@@ -330,12 +332,13 @@ pub(crate) fn compute_scoped_scroll_hashes(
         bw.hash(&mut single_hasher);
         bh.hash(&mut single_hasher);
         pending.hash(&mut single_hasher);
+        overscrolling.hash(&mut single_hasher);
         let single_hash = single_hasher.finish().max(1);
 
-        let mut this_settling = pending;
+        let mut this_settling = pending || overscrolling;
         match last_scroll_activity_ms.get_mut(&id) {
             Some(entry) => {
-                if entry.0 != ox || entry.1 != oy {
+                if overscrolling || entry.0 != ox || entry.1 != oy {
                     *entry = (ox, oy, now_ms);
                     this_settling = true;
                 } else if now_ms - entry.2 < 220.0 {
@@ -343,7 +346,10 @@ pub(crate) fn compute_scoped_scroll_hashes(
                 }
             }
             None => {
-                last_scroll_activity_ms.insert(id, (ox, oy, -1000.0));
+                last_scroll_activity_ms.insert(
+                    id,
+                    (ox, oy, if overscrolling { now_ms } else { -1000.0 }),
+                );
             }
         }
         if this_settling {

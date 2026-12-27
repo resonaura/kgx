@@ -12,21 +12,23 @@ import {
   type Screen,
   type Spread,
 } from '@kgx/spaces';
-import { Box, useKgxUi } from '@kgx/ui';
+import { Box, KgxWallpaperProvider, useKgxUi } from '@kgx/ui';
 import type { DesktopPorts } from '../core/ports.js';
 import { DesktopShell } from '../core/shell.js';
-import { isWallpaper, type WallpaperName } from '../core/wallpapers.js';
+import { globalWallpaperManager, isWallpaper, type WallpaperName } from '../core/wallpapers.js';
 import { WISHES, type Wishes } from '../core/wishes.js';
 import { Above } from './above.js';
-import { Backstage } from './backstage.js';
+import { Backstage, MinimizedBackstage } from './backstage.js';
 import { ShellProvider, useShell, useShellSelector } from './context.js';
 import { DOCK_MARGIN } from './dock.js';
 import { Ground, Preview } from './ground.js';
 import { OVERVIEW, overviewSpread, overviewWindows, type OverviewState } from './overview.js';
 import { AppQuestions, Question } from './question.js';
+import { SystemFileDialog } from './file-dialog.js';
 import { RESTING, Slides } from './slides.js';
 import { Themed } from './themed.js';
 import { DesktopWindow } from './window.js';
+import { DesktopWidgetLayer } from '../widgets/view/desktop-layer.js';
 
 /** A screen as the system knows it. What the bar and the dock take of it is for the shell. */
 export type ScreenLayout = Omit<Screen, 'insets'>;
@@ -46,6 +48,8 @@ function withInsets(screens: readonly ScreenLayout[], dock: Wishes['dock']): rea
 
 /** How long a minimised window is still drawn, on its way to the dock. */
 const LEAVE_MS = 320;
+const NO_WINDOWS: readonly ModelWindow[] = [];
+const NO_SPREADS: readonly Spread[] = [];
 
 /** The windows that have just been minimised or hidden. */
 function useLeaving(windows: Readonly<Record<number, ModelWindow>>): ReadonlySet<number> {
@@ -100,9 +104,14 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
     : null;
 
   const views = screens.map((screen) => {
-    const windows = spread
-      ? overviewWindows(desktop, screen, view, overview.query, (app) => appNames?.get(app) ?? app)
-      : [];
+    if (!spread) return { screen, windows: NO_WINDOWS, spreads: NO_SPREADS };
+    const windows = overviewWindows(
+      desktop,
+      screen,
+      view,
+      overview.query,
+      (app) => appNames?.get(app) ?? app,
+    );
     return { screen, windows, spreads: overviewSpread(windows, screen, view, overview.open) };
   });
 
@@ -124,7 +133,10 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
     if (window && !shown.has(id)) shown.set(id, { window, screen: screenOf(desktop, window) });
   }
   // A page keeps the elements where they are and stacks them by index; the engine paints in order.
-  const stacked = desktop.order.flatMap((id) => shown.get(id) ?? []);
+  const stacked = desktop.order.flatMap((id, index) => {
+    const entry = shown.get(id);
+    return entry ? [{ ...entry, z: (index + 1) * 2 }] : [];
+  });
   const drawn =
     contentHost === host && host.target === 'react-dom'
       ? stacked.toSorted((a, b) => a.window.id - b.window.id)
@@ -154,7 +166,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
         // The layers of the shell count among themselves: menus and tips of the page lie over all.
         layout: { position: 'absolute', inset: insets(0), overflow: 'hidden', zIndex: 0 },
         // Text without a colour takes that of the page around, which may be of the other mode.
-        typography: { color: colorToken('textPrimary') },
+        typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
         selectNone: true,
       }}
     >
@@ -162,7 +174,13 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
         overview.open &&
         screens.map((screen) => <Backstage key={screen.id} screen={screen} />)}
       {screens.map((screen) => (
+        <MinimizedBackstage key={`min-${screen.id}`} screen={screen} />
+      ))}
+      {screens.map((screen) => (
         <Ground key={screen.id} screen={screen} slides={slides} />
+      ))}
+      {screens.map((screen) => (
+        <DesktopWidgetLayer key={`widgets-${screen.id}`} screen={screen} />
       ))}
       {held?.preview && (
         <Box
@@ -178,12 +196,12 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
           <Preview rect={held.preview} />
         </Box>
       )}
-      {drawn.map(({ window, screen, spread: place }) => (
+      {drawn.map(({ window, screen, spread: place, z }) => (
         <DesktopWindow
           key={window.id}
           window={window}
           frame={screen.frame}
-          z={(desktop.order.indexOf(window.id) + 1) * 2}
+          z={z}
           layer={
             window.space === EVERYWHERE || held?.window === window.id
               ? RESTING
@@ -204,6 +222,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
           onOverview={handleOverview}
         />
       ))}
+      <SystemFileDialog />
       <Box style={{ layout: { position: 'absolute', zIndex: 8000 } }}>
         <Question />
         <AppQuestions />
@@ -238,14 +257,22 @@ const sameThemeSlice = (a: ThemeSlice, b: ThemeSlice): boolean =>
   a.wishes.contrast === b.wishes.contrast &&
   a.wishes.tintWindows === b.wishes.tintWindows &&
   a.wishes.wallpaper === b.wishes.wallpaper &&
-  a.wishes.keyboard === b.wishes.keyboard;
+  a.wishes.wallpaperBehavior === b.wishes.wallpaperBehavior &&
+  a.wishes.wallpaperAllSpaces === b.wishes.wallpaperAllSpaces &&
+  a.wishes.keyboard === b.wishes.keyboard &&
+  a.wishes.fonts.ui === b.wishes.fonts.ui &&
+  a.wishes.fonts.mono === b.wishes.fonts.mono &&
+  a.wishes.fonts.emoji === b.wishes.fonts.emoji;
 
 function InFront({ children }: { readonly children: React.ReactNode }) {
   const { wishes, wallpaper } = useShellSelector<ThemeSlice>(({ desktop, wishes: current }) => {
     const space = spaceOn(desktop, desktop.screen);
     return {
       wishes: current,
-      wallpaper: isWallpaper(space?.wallpaper) ? space.wallpaper : current.wallpaper,
+      wallpaper:
+        !current.wallpaperAllSpaces && isWallpaper(space?.wallpaper)
+          ? space.wallpaper
+          : current.wallpaper,
     };
   }, sameThemeSlice);
   return (
@@ -269,7 +296,7 @@ export function Desktop({ ports, screens, wishes, onShell }: DesktopProps): Reac
     dockCache.current = next;
     return next;
   }, [shell]);
-  const dock = React.useSyncExternalStore(shell.subscribe, readDock, readDock);
+  const dock = React.useSyncExternalStore(shell.subscribeCalm, readDock, readDock);
   const onShellRef = React.useRef(onShell);
   onShellRef.current = onShell;
   React.useEffect(() => {
@@ -282,10 +309,12 @@ export function Desktop({ ports, screens, wishes, onShell }: DesktopProps): Reac
   }, [shell, slides]);
   React.useLayoutEffect(() => shell.screens(withInsets(screens, dock)), [shell, screens, dock]);
   return (
-    <ShellProvider value={shell}>
-      <InFront>
-        <Surface slides={slides} />
-      </InFront>
-    </ShellProvider>
+    <KgxWallpaperProvider manager={globalWallpaperManager()}>
+      <ShellProvider value={shell}>
+        <InFront>
+          <Surface slides={slides} />
+        </InFront>
+      </ShellProvider>
+    </KgxWallpaperProvider>
   );
 }

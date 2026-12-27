@@ -561,6 +561,7 @@ processes), 0008 (packaging). Every new package needs a real consumer (templates
         with the Electron adapter at parity (a `BrowserWindow` per KGX window, the same calls).
   - [ ] K9.10d Parent and child windows, modal sheets, per-window menus, always-on-top and
         utility panels (a virtual keyboard, a plug-in editor beside the main window).
+
 - [ ] K9.11 Any number of instances at once (owner, 2026-12-12): several processes of one app side
       by side (single instance stays opt-in), each with its own data directory, sockets, ports
       and locks keyed by an instance id, never a fixed port or a shared lock file; several
@@ -847,6 +848,25 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   BlueZ, UPower, logind, notifications, sound) and its programs as processes of their own.
   Open: a run on a real Linux desktop and GPU, a lock screen, passwords of Wi-Fi, input layouts,
   programs that draw their own title bar.
+- [+] K10.12a Reduce repeated work when moving and focusing windows. In `packages/components/desktop`,
+  `src/core/{calm,shell}.ts` separates live movement from resting state, `src/view/context.ts`
+  indexes clients, and `src/view/{desktop,window}.tsx` updates stacking without rebuilding
+  unchanged frames. `packages/renderers/dom/src/dom-helpers.ts` measures pointer bounds on first read.
+  Checked with `desktop/test/stack.test.tsx`, `dom/test/rerender.test.tsx` and a browser run with
+  one and eight windows. The eight-window DOM drag needed zero bounds reads across 540 moves.
+  WASM frame intervals varied, with some slower runs. Wayland and pixel parity remain unverified.
+- [+] K10.12b Reposition the dock once per spring tick. `shell/src/dock/motion.ts` uses the shared
+  callback from `ui/src/primitives/kit/index.ts`. `shell/test/logic.test.ts` covers 16 moving
+  tiles, reduced motion and cleanup. Native host timing remains unverified.
+- [+] K10.12c Hint that the browser can composite the second hand of a small clock separately
+  in `shell/src/clock/hands.tsx`. Checked with `shell/test/clock.test.tsx` and repeated DOM
+  drags at 1280×720 @2x. The eight-window scene retained all 34 backdrop filters.
+- [~] K10.12d Profile frame rendering with overlapping translucent windows under controlled
+  load on DOM and WASM. Smooth 60 Hz movement with eight windows remains open.
+- [~] K10.12e Draw independent, disjoint WGPU layers in one pass at native resolution.
+  Compare with separate layers for identical pixels, including transforms and rounded clips.
+- [~] K10.12f Reuse sprite bindings within a frame and upload independent layer masks in
+  one write. Verify WebGPU bind group counts and compare pixels against separate draws.
 - [~] K10.13 Regions for effects: `ext-background-effect-v1` and `org_kde_kwin_blur` in
   `kgx_compositor`; the shell draws Liquid Glass there.
 - [+] K10.14 Notes: a program for notes in `@kgx/desktop`, for a page and for Linux, with one caret, one
@@ -972,6 +992,7 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that
       renaming a file can choose the name without its ending.
+- [-] K11.19 Widget appearance and clock faces: add Mac-inspired clock variants, glass surfaces in Clear and for color clocks, and matching gallery previews.
 
 ## Publication gates (npmjs, PyPI, NuGet, crates.io, or a stable 1.0)
 

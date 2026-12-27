@@ -303,15 +303,28 @@ impl CosmicTextSystemState {
         for bytes in fonts {
             db.load_font_source(cosmic_text::fontdb::Source::Binary(Arc::new(bytes)));
         }
+        // Invalidate cached family lookups (including empty results cached before a
+        // family was registered and families whose weights or fallback chain expanded).
+        self.font_ids_by_family_cache.clear();
         Ok(())
     }
 
-    #[profiling::function]
     fn load_family(
         &mut self,
         name: &str,
         features: &FontFeatures,
         fallbacks: Option<&FontFallbacks>,
+    ) -> Result<SmallVec<[FontId; 4]>> {
+        self.load_family_inner(name, features, fallbacks, false)
+    }
+
+    #[profiling::function]
+    fn load_family_inner(
+        &mut self,
+        name: &str,
+        features: &FontFeatures,
+        fallbacks: Option<&FontFallbacks>,
+        is_fallback: bool,
     ) -> Result<SmallVec<[FontId; 4]>> {
         // recurse with `fallbacks = None` so a fallback family cannot pull in
         // another chain. missing fallback families are dropped so a typo in
@@ -328,9 +341,11 @@ impl CosmicTextSystemState {
                     let fb_ids = if let Some(cached) = self.font_ids_by_family_cache.get(&fb_key) {
                         cached.clone()
                     } else {
-                        let loaded = self.load_family(fallback_name, features, None)?;
-                        self.font_ids_by_family_cache
-                            .insert(fb_key.clone(), loaded.clone());
+                        let loaded = self.load_family_inner(fallback_name, features, None, true)?;
+                        if !loaded.is_empty() {
+                            self.font_ids_by_family_cache
+                                .insert(fb_key.clone(), loaded.clone());
+                        }
                         loaded
                     };
                     let Some(&fb_id) = fb_ids.first() else {
@@ -373,21 +388,34 @@ impl CosmicTextSystemState {
                 "Segoe Fluent Icons",
             ];
 
-            // Such a face cannot be the font of an editor, which measures with 'm'. It stays in the
-            // database: fonts for Arabic, Devanagari and emoji often have no Latin letters, and they
-            // are what a missing glyph falls back to.
+            let is_emoji = is_color_emoji_font(&font, &postscript_name);
+
+            // Non-emoji, non-fallback faces without 'm' stay in the database for script fallback
+            // without being picked as an editor primary font. Color emoji and explicit fallback
+            // faces are loaded so emoji spans and multi-script chains resolve directly.
             if font.as_swash().charmap().map('m') == 0
+                && !is_emoji
+                && !is_fallback
                 && !allowed_bad_font_names.contains(&postscript_name.as_str())
             {
                 continue;
             };
+
+            if let Some(existing_ix) = self.loaded_fonts.iter().position(|loaded| {
+                loaded.font.id() == font.id()
+                    && loaded.features == cosmic_features
+                    && *loaded.user_fallback_chain == *user_fallback_chain
+            }) {
+                loaded_font_ids.push(FontId(existing_ix));
+                continue;
+            }
 
             let font_id = FontId(self.loaded_fonts.len());
             loaded_font_ids.push(font_id);
             self.loaded_fonts.push(LoadedFont {
                 font,
                 features: cosmic_features.clone(),
-                is_known_emoji_font: check_is_known_emoji_font(&postscript_name),
+                is_known_emoji_font: is_emoji,
                 user_fallback_chain: Arc::clone(&user_fallback_chain),
             });
         }
@@ -413,7 +441,11 @@ impl CosmicTextSystemState {
     }
 
     fn raster_bounds(&mut self, params: &RenderGlyphParams) -> Result<Bounds<DevicePixels>> {
-        let image = self.render_glyph_image(params)?;
+        let image = match self.render_glyph_image(params) {
+            std::result::Result::Ok(image) => image,
+            Err(_) if params.is_emoji => return Ok(Bounds::default()),
+            Err(error) => return Err(error),
+        };
         let bounds = Bounds {
             origin: point(image.placement.left.into(), (-image.placement.top).into()),
             size: size(image.placement.width.into(), image.placement.height.into()),
@@ -532,10 +564,11 @@ impl CosmicTextSystemState {
                 .context("fallback font face not found in cosmic-text database")?;
 
             let font_id = FontId(self.loaded_fonts.len());
+            let is_emoji = is_color_emoji_font(&font, &face.post_script_name);
             self.loaded_fonts.push(LoadedFont {
                 font,
                 features: CosmicFontFeatures::new(),
-                is_known_emoji_font: check_is_known_emoji_font(&face.post_script_name),
+                is_known_emoji_font: is_emoji,
                 user_fallback_chain: Arc::from(Vec::new()),
             });
 
@@ -674,13 +707,19 @@ impl CosmicTextSystemState {
             } else {
                 let loaded_fonts = &self.loaded_fonts;
                 let covers = |id: FontId, ch: char| charmap_covers(loaded_fonts, id, ch);
-                compute_run_spans(
+                let is_emoji = |id: FontId| {
+                    loaded_fonts
+                        .get(id.0)
+                        .is_some_and(|font| font.is_known_emoji_font)
+                };
+                compute_run_spans_with_emoji(
                     text,
                     offs,
                     run.len,
                     run.font_id,
                     &properties.fallback_chain,
                     &covers,
+                    &is_emoji,
                 )
             };
 
@@ -746,8 +785,9 @@ impl CosmicTextSystemState {
             }
             let is_emoji = loaded_font.is_known_emoji_font;
 
-            // HACK: Prevent crash caused by variation selectors.
-            if glyph.glyph_id == 3 && is_emoji {
+            // Skip invisible variation selector / joiner glyphs in emoji fonts so they never
+            // occupy a sprite slot or fail rasterization.
+            if is_emoji && glyph.glyph_id == 0 {
                 continue;
             }
 
@@ -906,6 +946,7 @@ struct RunSpan {
 /// walks `text[run_offset..run_offset + run_len]` and groups codepoints into
 /// spans. inheriting codepoints stay in the current span so shaping clusters
 /// like emoji zwj sequences and combining marks are not torn apart.
+#[cfg(test)]
 fn compute_run_spans(
     text: &str,
     run_offset: usize,
@@ -913,6 +954,26 @@ fn compute_run_spans(
     primary: FontId,
     fallback_chain: &[(FontId, SharedString)],
     covers: &impl Fn(FontId, char) -> bool,
+) -> SmallVec<[RunSpan; 4]> {
+    compute_run_spans_with_emoji(
+        text,
+        run_offset,
+        run_len,
+        primary,
+        fallback_chain,
+        covers,
+        &|_| false,
+    )
+}
+
+fn compute_run_spans_with_emoji(
+    text: &str,
+    run_offset: usize,
+    run_len: usize,
+    primary: FontId,
+    fallback_chain: &[(FontId, SharedString)],
+    covers: &impl Fn(FontId, char) -> bool,
+    is_emoji: &impl Fn(FontId) -> bool,
 ) -> SmallVec<[RunSpan; 4]> {
     let mut spans = SmallVec::new();
     let run_end = run_offset + run_len;
@@ -935,7 +996,15 @@ fn compute_run_spans(
     for (grapheme_idx, grapheme) in run_text.grapheme_indices(true) {
         let abs = run_offset + grapheme_idx;
         let ch = grapheme.chars().next().unwrap_or('\0');
-        let next_slot = pick_covering_slot(ch, span_slot, primary, fallback_chain, covers);
+        let prefer_emoji = grapheme.contains('\u{FE0F}') || grapheme.contains('\u{20E3}');
+        let next_slot = if prefer_emoji {
+            fallback_chain
+                .iter()
+                .position(|(fb_id, _)| is_emoji(*fb_id) && covers(*fb_id, ch))
+                .or_else(|| pick_covering_slot(ch, span_slot, primary, fallback_chain, covers))
+        } else {
+            pick_covering_slot(ch, span_slot, primary, fallback_chain, covers)
+        };
         if next_slot == span_slot {
             continue;
         }
@@ -1054,6 +1123,14 @@ fn face_info_into_properties(
             cosmic_text::Stretch::UltraExpanded => font_kit::properties::Stretch::ULTRA_EXPANDED,
         },
     }
+}
+
+fn is_color_emoji_font(font: &CosmicTextFont, postscript_name: &str) -> bool {
+    if check_is_known_emoji_font(postscript_name) {
+        return true;
+    }
+    let swash = font.as_swash();
+    swash.color_strikes().next().is_some() || swash.color_palettes().next().is_some()
 }
 
 fn check_is_known_emoji_font(postscript_name: &str) -> bool {
@@ -1507,5 +1584,132 @@ mod tests {
         let covers = |_: FontId, _: char| true;
         let spans = compute_run_spans("anything", 3, 0, primary, &fb, &covers);
         assert!(spans.is_empty());
+    }
+
+    #[test]
+    fn add_fonts_invalidates_missing_family_cache() -> Result<()> {
+        let text_system = CosmicTextSystem::new_without_system_fonts("IBM Plex Sans");
+        // Query before the font is registered: must fail, and must not poison future lookups.
+        assert!(text_system.font_id(&kgx::font("IBM Plex Sans")).is_err());
+
+        text_system.add_fonts(vec![Cow::Borrowed(IBM_PLEX)])?;
+        assert!(text_system.font_id(&kgx::font("IBM Plex Sans")).is_ok());
+        Ok(())
+    }
+
+    #[test]
+    fn bundled_yuzu_fonts_shape_and_rasterize_japanese_and_color_emoji() -> Result<()> {
+        let fonts_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../../apps/studio/public/fonts");
+        let inter_path = fonts_dir.join("inter-400.ttf");
+        let emoji_path = fonts_dir.join("YuzuColorEmoji.ttf");
+        let jp_path = fonts_dir.join("cjk/noto-sans-jp-400.ttf");
+        assert!(
+            inter_path.exists() && emoji_path.exists(),
+            "expected bundled fonts in {}",
+            fonts_dir.display()
+        );
+
+        let text_system = CosmicTextSystem::new_without_system_fonts("IBM Plex Sans");
+        // Query "Inter" before loading to also cover late registration.
+        assert!(text_system.font_id(&kgx::font("Inter")).is_err());
+
+        let mut blobs = vec![
+            Cow::Owned(std::fs::read(&inter_path)?),
+            Cow::Owned(std::fs::read(&emoji_path)?),
+        ];
+        let has_jp = jp_path.exists();
+        if has_jp {
+            blobs.push(Cow::Owned(std::fs::read(&jp_path)?));
+        }
+        text_system.add_fonts(blobs)?;
+
+        // Direct emoji font selection must succeed and produce rasterized color bitmaps.
+        let emoji_id = text_system.font_id(&kgx::font("Yuzu Color Emoji"))?;
+        let emoji_sample = "😀🥳🚀🇺🇦";
+        let emoji_layout = text_system.layout_line(
+            emoji_sample,
+            kgx::px(28.0),
+            &[FontRun {
+                len: emoji_sample.len(),
+                font_id: emoji_id,
+                letter_spacing: kgx::px(0.),
+            }],
+        );
+        let emoji_glyphs: Vec<_> = emoji_layout
+            .runs
+            .iter()
+            .flat_map(|r| r.glyphs.iter().map(move |g| (r.font_id, g)))
+            .collect();
+        assert_eq!(emoji_glyphs.len(), 4, "expected 4 emoji clusters incl. flag ligature");
+        for (fid, g) in &emoji_glyphs {
+            assert!(g.is_emoji, "glyph {:?} should be flagged is_emoji", g.id);
+            let params = RenderGlyphParams {
+                font_id: *fid,
+                glyph_id: g.id,
+                font_size: kgx::px(28.0),
+                subpixel_variant: Default::default(),
+                scale_factor: 2.0,
+                is_emoji: true,
+                subpixel_rendering: false,
+                dilation: 0,
+            };
+            let bounds = text_system.glyph_raster_bounds(&params)?;
+            assert!(
+                bounds.size.width.0 > 0
+                    && bounds.size.height.0 > 0
+                    && bounds.size.width.0 <= 64
+                    && bounds.size.height.0 <= 64,
+                "emoji glyph {:?} has unexpected raster bounds {:?}",
+                g.id,
+                bounds
+            );
+            let (_size, pixels) = text_system.rasterize_glyph(&params, bounds)?;
+            assert!(
+                pixels.iter().any(|&b| b > 0),
+                "emoji glyph {:?} rasterized to blank pixels",
+                g.id
+            );
+        }
+
+        // Mixed Latin + Japanese + Emoji through Inter's fallback chain.
+        let mut inter = kgx::font("Inter");
+        inter.fallbacks = Some(FontFallbacks::from_fonts(vec![
+            "Noto Sans JP".to_string(),
+            "Yuzu Color Emoji".to_string(),
+        ]));
+        let inter_id = text_system.font_id(&inter)?;
+        let mixed = if has_jp {
+            "Hello こんにちは 😀🚀"
+        } else {
+            "Hello 😀🚀"
+        };
+        let mixed_layout = text_system.layout_line(
+            mixed,
+            kgx::px(16.0),
+            &[FontRun {
+                len: mixed.len(),
+                font_id: inter_id,
+                letter_spacing: kgx::px(0.),
+            }],
+        );
+        assert!(
+            mixed_layout
+                .runs
+                .iter()
+                .flat_map(|r| &r.glyphs)
+                .all(|g| g.id.0 != 0),
+            "mixed layout should have no .notdef tofu glyphs: {:?}",
+            mixed_layout.runs
+        );
+        assert!(
+            mixed_layout
+                .runs
+                .iter()
+                .flat_map(|r| &r.glyphs)
+                .any(|g| g.is_emoji),
+            "mixed layout should flag emoji glyphs via fallback chain"
+        );
+        Ok(())
     }
 }

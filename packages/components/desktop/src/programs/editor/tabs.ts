@@ -82,10 +82,18 @@ export class EditorTabs {
   }
 
   protected make(init: TabInit): EditorTab {
-    const tab = createEditorTab(init, (id) => this.changed(id));
+    const tab = createEditorTab(
+      {
+        ...init,
+        markdownView: init.markdownView ?? this.store.state().preferences.markdownView,
+      },
+      (id) => this.changed(id),
+    );
     if (init.dirty !== true) this.saved.set(tab.id, tab.writer.state().draft.blocks);
     return tab;
   }
+
+  protected onDraftChanged(_id: string): void {}
 
   private changed(id: string): void {
     const tab = this.tabOf(id);
@@ -94,6 +102,7 @@ export class EditorTabs {
     if (dirty !== tab.dirty) this.updateTab(id, (now) => ({ ...now, dirty }));
     this.detect(id);
     this.keepSoon();
+    this.onDraftChanged(id);
   }
 
   /** `blocks` are on the disk now. The person may have typed on while they were written. */
@@ -127,7 +136,7 @@ export class EditorTabs {
         ...(found.mode === 'rich' ? {} : { mode: found.mode, format: found.format }),
         language: found.language,
         ...(found.language === 'markdown' && now.language !== 'markdown'
-          ? { markdownView: 'split' }
+          ? { markdownView: this.store.state().preferences.markdownView }
           : {}),
       }));
     }, DETECT_MS);
@@ -244,7 +253,8 @@ export class EditorTabs {
         mode: found.mode === 'rich' ? now.mode : found.mode,
         language: found.language,
         languageAuto: true,
-        markdownView: found.language === 'markdown' ? 'split' : 'edit',
+        markdownView:
+          found.language === 'markdown' ? this.store.state().preferences.markdownView : 'edit',
       }));
       return;
     }
@@ -254,7 +264,7 @@ export class EditorTabs {
       format: language === 'markdown' ? 'md' : language === 'plaintext' ? 'txt' : 'code',
       language,
       languageAuto: false,
-      markdownView: language === 'markdown' ? 'split' : 'edit',
+      markdownView: language === 'markdown' ? this.store.state().preferences.markdownView : 'edit',
     }));
   }
 
@@ -274,6 +284,7 @@ export class EditorTabs {
 
   setMarkdownView(markdownView: MarkdownView): void {
     this.updateTab(this.activeTab().id, (tab) => ({ ...tab, markdownView }));
+    this.prefer({ markdownView });
   }
 
   zoom(by: -1 | 0 | 1): void {

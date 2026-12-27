@@ -23,6 +23,8 @@ bindings/**/bin/
 bindings/**/obj/
 .turbo/
 .cache/
+apps/studio/public/fonts/cjk/
+apps/yuzuos/assets/fonts/cjk/
 .DS_Store
 *.log
 .env*

@@ -11,6 +11,8 @@ import {
   type LayeredIcon,
   type LayeredIconLook,
 } from '../src/index.js';
+import { appIconContourRadius, APP_ICON_METRICS, ICON_RENDERING_PARAMETERS } from '../src/index.js';
+import { evaluateEnclosureSdf } from '../src/engine/enclosure.js';
 
 const ICON: LayeredIcon = {
   ground: { light: '#ffffff' },
@@ -38,7 +40,15 @@ const stops = (svg: string, id: string): readonly string[] =>
 describe('an icon in layers', () => {
   it('takes the colours of each theme from the same shapes', () => {
     expect(stops(draw(), 'p0-0')).toEqual(['#ff0000 1', '#800000 0.75']);
-    for (const look of [{ dark: true }, { appearance: 'dark' as const }]) {
+    expect(stops(draw({ dark: true }), 'p0-0')).toEqual(stops(draw(), 'p0-0'));
+    expect(stops(draw({ dark: true }, { ...ICON, unframed: true }), 'p0-0')).toEqual([
+      '#00ff00 1',
+      '#00ff00 0.75',
+    ]);
+    for (const look of [
+      { appearance: 'dark' as const },
+      { appearance: 'dark' as const, dark: true },
+    ]) {
       expect(stops(draw(look), 'p0-0')).toEqual(['#00ff00 1', '#00ff00 0.75']);
       // A layer or a ground that says nothing of the dark theme has something to stand on.
       expect(stops(draw(look), 'p1-0')).toEqual(['#0000ff 1', '#0000ff 1']);
@@ -128,4 +138,35 @@ describe('paths of icons', () => {
       'M0 5Q0 0 5 0L5 0Q10 0 10 5L10 5Q10 10 5 10L5 10Q0 10 0 5Z',
     );
   });
+});
+it('renders unframed icons in their own viewBox without a tile or rim', () => {
+  expect(draw()).toContain('viewBox="0 0 1024 1024"');
+  for (const appearance of ['default', 'dark', 'clear', 'tinted'] as const) {
+    const svg = draw({ appearance }, { ...ICON, unframed: true, viewBox: [80, 80, 864, 864] });
+    expect(svg).toContain('viewBox="80 80 864 864"');
+    expect(svg).toContain('fill="url(#p0-0)"');
+    expect(svg).not.toContain('fill="url(#ground)"');
+    expect(svg).not.toContain('clip-path="url(#tile)"');
+    expect(svg).not.toContain('url(#rim)');
+  }
+});
+it('follows the unified tile contour at a consistent inset', () => {
+  const tileSize = 1024 * APP_ICON_METRICS.tileFraction;
+  const half = tileSize / 2;
+  const corner = (ICON_RENDERING_PARAMETERS.defaultEnclosureCornerRadius / 1024) * tileSize;
+  for (let deg = 0; deg < 360; deg += 6) {
+    const angle = (deg * Math.PI) / 180;
+    for (const inset of [0, 48]) {
+      const r = appIconContourRadius(angle, inset);
+      const sdf = evaluateEnclosureSdf(
+        Math.cos(angle) * r,
+        Math.sin(angle) * r,
+        half,
+        half,
+        corner,
+      );
+      expect(sdf.distance).toBeCloseTo(-inset, 2);
+    }
+  }
+  expect(appIconContourRadius(Math.PI / 4, 48)).toBeGreaterThan(appIconContourRadius(0, 48));
 });

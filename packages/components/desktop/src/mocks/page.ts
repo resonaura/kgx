@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { StorePort } from '../core/ports.js';
+import type { CustomWallpaperRecord } from '../core/wallpapers.js';
 import type { CalculatorHost } from '../programs/calculator/index.js';
 import type { CalendarHost } from '../programs/calendar/index.js';
 import {
@@ -9,6 +10,7 @@ import {
   type EditorHost,
   type OpenedDocumentFile,
 } from '../programs/editor/index.js';
+import type { WallpaperHostPort } from '../programs/host.js';
 import type { ImportedFile } from '../programs/media/types.js';
 import { dataBytes, textData, type NotesHost, type OpenedFile } from '../programs/notes/index.js';
 
@@ -187,6 +189,162 @@ export function chooseMediaFiles(): Promise<readonly ImportedFile[]> {
 
 /** Downloads binary bytes from the browser (used by Viewer Export). */
 export const saveMediaBytes = saveBytes;
+
+function bytesToDataUrl(bytes: Uint8Array, mime: string): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return `data:${mime};base64,${btoa(binary)}`;
+}
+
+function imageMimeOf(name: string): string {
+  const lower = name.toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.avif')) return 'image/avif';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.svg')) return 'image/svg+xml';
+  return 'image/jpeg';
+}
+
+/** Decodes raw image bytes (from VFS or host) into a `CustomWallpaperRecord` with thumbnail & tints. */
+export async function decodeWallpaperBytes(
+  name: string,
+  bytes: Uint8Array,
+  diskPath?: string,
+): Promise<CustomWallpaperRecord> {
+  const dataUrl = bytesToDataUrl(bytes, imageMimeOf(name));
+  const label = name.replace(/\.[^.]+$/, '') || 'Custom Photo';
+  const id = `user-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  let src = dataUrl;
+  let thumb: string | undefined;
+  let tint: readonly [number, number, number] = [122, 148, 188];
+  let darkTint: readonly [number, number, number] = [48, 62, 92];
+  let topLuminance = 128;
+
+  if (typeof Image !== 'undefined' && typeof document !== 'undefined') {
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Failed to decode image'));
+        el.src = dataUrl;
+      });
+      const scale = Math.min(1, 1920 / Math.max(1, img.naturalWidth));
+      const fullCanvas = document.createElement('canvas');
+      fullCanvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      fullCanvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const fctx = fullCanvas.getContext('2d');
+      if (fctx) {
+        fctx.drawImage(img, 0, 0, fullCanvas.width, fullCanvas.height);
+        src = fullCanvas.toDataURL('image/webp', 0.88);
+      }
+
+      const thumbCanvas = document.createElement('canvas');
+      thumbCanvas.width = 320;
+      thumbCanvas.height = Math.max(
+        1,
+        Math.round((320 * img.naturalHeight) / Math.max(1, img.naturalWidth)),
+      );
+      const tctx = thumbCanvas.getContext('2d');
+      if (tctx) {
+        tctx.drawImage(img, 0, 0, thumbCanvas.width, thumbCanvas.height);
+        thumb = thumbCanvas.toDataURL('image/webp', 0.78);
+        const sample = tctx.getImageData(0, 0, thumbCanvas.width, thumbCanvas.height).data;
+        let tr = 0;
+        let tg = 0;
+        let tb = 0;
+        let tn = 0;
+        let vr = 0;
+        let vg = 0;
+        let vb = 0;
+        let vw = 0;
+        const topRows = Math.max(1, Math.floor(thumbCanvas.height * 0.14));
+        for (let y = 0; y < thumbCanvas.height; y += 2) {
+          for (let x = 0; x < thumbCanvas.width; x += 2) {
+            const i = (y * thumbCanvas.width + x) * 4;
+            const r = sample[i] ?? 0;
+            const g = sample[i + 1] ?? 0;
+            const b = sample[i + 2] ?? 0;
+            if (y < topRows) {
+              tr += r;
+              tg += g;
+              tb += b;
+              tn += 1;
+            }
+            const sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+            const w = 0.2 + sat * sat * 3;
+            vr += r * w;
+            vg += g * w;
+            vb += b * w;
+            vw += w;
+          }
+        }
+        if (tn > 0) {
+          topLuminance = Math.round(0.2126 * (tr / tn) + 0.7152 * (tg / tn) + 0.0722 * (tb / tn));
+        }
+        if (vw > 0) {
+          tint = [Math.round(vr / vw), Math.round(vg / vw), Math.round(vb / vw)];
+          darkTint = [
+            Math.round(tint[0] * 0.45),
+            Math.round(tint[1] * 0.45),
+            Math.round(tint[2] * 0.52),
+          ];
+        }
+      }
+    } catch {
+      // Keep original data URL when Canvas decoding is unavailable (e.g. test DOM).
+    }
+  }
+
+  return {
+    id,
+    name: label,
+    src,
+    ...(thumb ? { thumb } : {}),
+    tint,
+    darkTint,
+    topLuminance,
+    ...(diskPath ? { diskPath } : {}),
+  };
+}
+
+async function decodeBrowserWallpaper(
+  file: File,
+  onSaveFile?: (name: string, bytes: Uint8Array) => Promise<string | undefined>,
+): Promise<CustomWallpaperRecord> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let diskPath: string | undefined;
+  if (onSaveFile) {
+    try {
+      diskPath = await onSaveFile(file.name, bytes);
+    } catch {
+      // Optional VFS mirror failed; keep data URL.
+    }
+  }
+  return decodeWallpaperBytes(file.name, bytes, diskPath);
+}
+
+/** Browser photo picker + Linux-style XDG path summary for the Wallpaper Manager in Studio/mocks. */
+export function createPageWallpaperHost(options?: {
+  readonly searchPaths?: readonly string[];
+  readonly onSavePhoto?: (name: string, bytes: Uint8Array) => Promise<string | undefined>;
+}): WallpaperHostPort {
+  return {
+    searchPaths: options?.searchPaths ?? [
+      '~/.local/share/yuzuos/wallpapers',
+      '~/Pictures/Wallpapers',
+      '/usr/share/yuzuos/wallpapers',
+    ],
+    pickPhotos: async () => {
+      if (typeof document === 'undefined') return [];
+      const files = await pick('image/png,image/jpeg,image/webp,image/avif,image/*');
+      return Promise.all(files.map((file) => decodeBrowserWallpaper(file, options?.onSavePhoto)));
+    },
+  };
+}
 
 /** A text in the storage of the page. */
 export const createPageStore = (key: string): StorePort => ({

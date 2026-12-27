@@ -221,6 +221,8 @@ export interface TextProps {
   readonly size?: number;
   readonly weight?: 400 | 500 | 600 | 700;
   readonly mono?: boolean;
+  readonly fontFamily?: 'sans' | 'mono' | 'display' | 'emoji';
+  readonly fontFamilyName?: string;
   readonly role?: string;
   readonly title?: string;
   readonly ariaLabel?: string;
@@ -242,10 +244,25 @@ const TONE_MAP = {
   critical: 'critical',
 } as const;
 
-export function Text({ tone, size, weight, mono, style, ...rest }: TextProps): React.ReactElement {
+export function Text({
+  tone,
+  size,
+  weight,
+  mono,
+  fontFamily,
+  fontFamilyName,
+  style,
+  ...rest
+}: TextProps): React.ReactElement {
   const ctx = useKgxUi();
   const foreground = React.useContext(ForegroundContext);
-  const hasTypography = tone !== undefined || size !== undefined || weight !== undefined || mono;
+  const hasTypography =
+    tone !== undefined ||
+    size !== undefined ||
+    weight !== undefined ||
+    mono ||
+    fontFamily !== undefined ||
+    fontFamilyName !== undefined;
   const merged = composeStyles(
     foreground ? { typography: { color: foreground } } : undefined,
     hasTypography
@@ -255,6 +272,8 @@ export function Text({ tone, size, weight, mono, style, ...rest }: TextProps): R
             ...(size !== undefined ? { size } : {}),
             ...(weight !== undefined ? { weight } : {}),
             ...(mono ? { fontFamily: 'mono', tabularNums: true } : {}),
+            ...(fontFamily !== undefined ? { fontFamily } : {}),
+            ...(fontFamilyName !== undefined ? { fontFamilyName } : {}),
           },
         }
       : undefined,

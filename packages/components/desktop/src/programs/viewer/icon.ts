@@ -102,6 +102,7 @@ const LOUPE_X = 568;
 const LOUPE_Y = 542;
 const LOUPE_OUTER_R = 164;
 const LOUPE_INNER_R = 126;
+export { LOUPE_X, LOUPE_Y, LOUPE_INNER_R };
 
 const alongHandle = (distance: number): Point => [
   LOUPE_X + distance * Math.SQRT1_2,

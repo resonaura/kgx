@@ -11,6 +11,7 @@ import {
   type DesktopPorts,
   type DesktopShell,
   type SettingsPort,
+  type TrashState,
 } from '@kgx/desktop';
 import type { Ring } from '@kgx/desktop/data';
 import { createAppIcons } from '@kgx/icons/node';
@@ -28,7 +29,6 @@ import {
   notesFile,
   programsFile,
   searchFile,
-  stateFile,
   userPlaces,
 } from './apps/folders.js';
 import { openAssociations } from './apps/mime.js';
@@ -37,7 +37,7 @@ import { openPrograms } from './apps/programs.js';
 import { openRecents } from './apps/recents.js';
 import { IconThemes } from './apps/theme.js';
 import { plainOf } from './host/settings.js';
-import { appIdOf } from './programs/names.js';
+import { appIdOf, FILES } from './programs/names.js';
 import { tellEnvironment } from './services/environment.js';
 import { openAlarms } from './services/alarms.js';
 import { openBluetooth } from './services/bluetooth.js';
@@ -51,10 +51,14 @@ import { openBattery } from './services/power.js';
 import { openSearch } from './services/search.js';
 import { openSecret } from './services/secret.js';
 import { openDisplay, openSession, withRestart } from './services/session.js';
+import { openLayeredConfigStore } from './services/system/config.js';
 import { followSettings, isChange } from './services/settings.js';
 import { openSound } from './services/sound.js';
 import { openStore } from './services/store.js';
 import { openTexts } from './services/texts.js';
+import { syncBundledLinuxFonts, writeLinuxFontconfig } from './services/fonts.js';
+import { discoverDiskWallpapers } from './services/system/wallpapers.js';
+import { openWidgets } from './services/system/widgets.js';
 
 export interface SystemOptions {
   readonly compositor: Compositor;
@@ -117,10 +121,18 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   const system = await attempt('System bus', systemBus);
   const session = await attempt('Session bus', () => DBusConnection.session({ ...env }));
   const [data] = dataFolders(env);
+  const places = await userPlaces(env, env.HOME ?? homedir());
+  const bundledWallpapers = here('../share/yuzuos/wallpapers');
+  discoverDiskWallpapers({
+    env,
+    bundled: bundledWallpapers,
+    ...(places.pictures ? { pictures: places.pictures } : {}),
+    report,
+  });
   const files = new LocalFiles({
     home: env.HOME ?? homedir(),
     ...(data === undefined ? {} : { data }),
-    places: await userPlaces(env, env.HOME ?? homedir()),
+    places,
     report,
   });
   const registry = await openPrograms({
@@ -141,6 +153,8 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     remove: (id) => apps.remove?.(id),
   });
   stops.push(() => hub.dispose());
+  const widgets = openWidgets({ env, bundles, hub, report });
+  stops.push(widgets.stop);
   // Before there is a shell there is nothing to tell, and its programs do not run yet.
   const settings = createValue<SettingsPort | null>(null);
   const asks = (app: string): readonly string[] =>
@@ -275,12 +289,54 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   });
   stops.push(() => void search.stop().catch((error: unknown) => report(String(error))));
 
+  const trashState = createValue<TrashState>({ count: 0 });
+  const refreshTrash = async (): Promise<void> => {
+    try {
+      const items = await files.trashed();
+      if (trashState.state().count !== items.length) {
+        trashState.set(() => ({ count: items.length }));
+      }
+    } catch {
+      // Trash directory may not exist yet on a fresh Linux profile.
+    }
+  };
+  void refreshTrash();
+  const trashTimer = setInterval(() => void refreshTrash(), 3000);
+  stops.push(() => clearInterval(trashTimer));
+
   return {
     begin: (shell) => {
       search.begin(shell);
       const port = settingsOf(shell);
       settings.set(() => port);
+      let seenFolders = port.state().wishes.wallpaperFolders;
+      const refreshFolders = (): void => {
+        const next = port.state().wishes.wallpaperFolders;
+        if (next === seenFolders) return;
+        seenFolders = next;
+        discoverDiskWallpapers({
+          env,
+          bundled: bundledWallpapers,
+          ...(places.pictures ? { pictures: places.pictures } : {}),
+          extra: next,
+          report,
+        });
+      };
+      if (seenFolders.length > 0) {
+        discoverDiskWallpapers({
+          env,
+          bundled: bundledWallpapers,
+          ...(places.pictures ? { pictures: places.pictures } : {}),
+          extra: seenFolders,
+          report,
+        });
+      }
+      stops.push(port.subscribe(refreshFolders));
       apps.keepDesktop();
+      // Sync bundled YuzuOS multi-script + Fluent Emoji fonts into Linux fontconfig on boot.
+      void syncBundledLinuxFonts(here('../assets/fonts'), env, report)
+        .then(() => writeLinuxFontconfig(port.state().wishes.fonts, env, report))
+        .catch((error: unknown) => report(`fonts: ${String(error)}`));
       if (notices) {
         const appId = appIdOf('calendar');
         const ring = ({ title, body }: Ring): void =>
@@ -363,7 +419,21 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         },
         options.restart,
       ),
-      store: openStore(stateFile(env), report),
+      store: openLayeredConfigStore(env, report),
+      widgets: widgets.port,
+      trash: {
+        state: trashState.state,
+        subscribe: trashState.subscribe,
+        open: () => apps.open(FILES, ['Trash']),
+        empty: async () => {
+          await files.emptyTrash();
+          await refreshTrash();
+        },
+        drop: async (paths) => {
+          for (const path of paths) await files.trash(path);
+          await refreshTrash();
+        },
+      },
     },
   };
 }

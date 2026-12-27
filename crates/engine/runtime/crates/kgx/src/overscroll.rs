@@ -123,6 +123,10 @@ struct AxisState {
     /// The direction in which momentum already became a bounce. The rest of that momentum is
     /// dropped, or its tail would keep nudging a surface that has come to rest.
     spent: f32,
+    /// Exponentially smoothed input velocity (px/s) over the current scroll stream.
+    smoothed_speed: f32,
+    /// Peak smoothed speed (px/s) observed during the current edge push.
+    peak_speed: f32,
 }
 
 /// The transient displacement of one scroll surface.
@@ -165,6 +169,8 @@ impl Overscroll {
         for axis in [&mut self.x, &mut self.y] {
             axis.displacement = 0.0;
             axis.velocity = 0.0;
+            axis.peak_speed = 0.0;
+            axis.smoothed_speed = 0.0;
         }
     }
 
@@ -223,15 +229,18 @@ impl Overscroll {
         self.held
     }
 
-    /// Gives a held stretch back before the content scrolls the other way. Returns the part of
+    /// Gives a stretch back before the content scrolls the other way. Returns the part of
     /// `delta` left for the content.
     pub(crate) fn unwind(&mut self, axis: Axis, delta: Pixels, now: Instant) -> Pixels {
         let tuning = self.tuning;
         let held = self.held;
+        if !held {
+            self.sample(now);
+        }
         let dt = self.moved_at.map(|moved| sample_interval(now, moved));
         let state = self.axis_mut(axis);
         let delta_px = f32::from(delta);
-        if !held || state.displacement == 0.0 || delta_px * state.displacement >= 0.0 {
+        if state.displacement == 0.0 || delta_px * state.displacement >= 0.0 {
             return delta;
         }
         let before = state.displacement;
@@ -239,13 +248,21 @@ impl Overscroll {
         let residual = if pull * before <= 0.0 {
             state.displacement = 0.0;
             state.velocity = 0.0;
+            state.spent = 0.0;
+            state.peak_speed = 0.0;
             pull
         } else {
             state.displacement = tuning.stretch(pull, state.limit);
-            state.velocity = dt.map_or(0.0, |dt| (state.displacement - before) / dt);
+            state.velocity = if held {
+                dt.map_or(0.0, |dt| (state.displacement - before) / dt)
+            } else {
+                0.0
+            };
             0.0
         };
-        self.moved_at = Some(now);
+        if held {
+            self.moved_at = Some(now);
+        }
         px(residual)
     }
 
@@ -268,25 +285,64 @@ impl Overscroll {
             return true;
         }
 
-        // Momentum, or a device that never reports a finger. Lone events carry no speed, so a
-        // wheel turned notch by notch stops at the edge.
+        // Momentum, or a device that never reports touch phases (such as browser WheelEvent).
+        // Lone events carry no speed, so a wheel turned notch by notch stops at the edge.
         let Some(interval) = self.input_interval else {
             return false;
         };
-        let speed = f32::from(pull.delta) / interval;
         self.sample(now);
         let state = self.axis_mut(pull.axis);
-        if state.spent == leftover.signum() {
+        let speed = if state.smoothed_speed != 0.0 {
+            state.smoothed_speed
+        } else {
+            f32::from(pull.delta) / interval
+        };
+        if !speed.is_finite() || speed == 0.0 {
             return false;
         }
-        state.spent = leftover.signum();
-        state.limit = limit;
+        let sign = leftover.signum();
+        let abs_speed = speed.abs();
         // A critically damped spring at rest peaks at `speed / (e * frequency)`. Keeping the peak
         // inside the limit keeps the return smooth instead of clipping it.
         let frequency = std::f32::consts::TAU / tuning.response;
         let ceiling = MAX_IMPULSE.min(limit * 0.9 * std::f32::consts::E * frequency);
-        state.velocity = speed.clamp(-ceiling, ceiling);
-        true
+
+        if state.spent != sign {
+            state.spent = sign;
+            state.limit = limit;
+            state.peak_speed = abs_speed;
+            state.velocity = speed.clamp(-ceiling, ceiling);
+            return true;
+        }
+
+        // Already bounced in this stream: never re-trigger after returning to rest, and ignore
+        // decaying momentum tails, while letting accelerating swipes and active steady drags
+        // scale smoothly with the user's scroll force.
+        if !state.is_moving() || speed * sign <= 0.0 {
+            return false;
+        }
+        state.limit = limit;
+        let headroom = ((limit - state.displacement.abs()) / limit).clamp(0.0, 1.0);
+        if abs_speed > state.peak_speed * 1.05 {
+            state.peak_speed = abs_speed;
+            let target = (speed * headroom.sqrt()).clamp(-ceiling, ceiling);
+            if target * sign > state.velocity * sign {
+                state.velocity = target;
+                return true;
+            }
+            return false;
+        }
+        if abs_speed >= state.peak_speed * 0.72
+            && abs_speed >= 160.0
+            && state.displacement * sign > 0.0
+        {
+            let drive = (speed * 0.55 * headroom).clamp(-ceiling, ceiling);
+            if drive * sign > state.velocity * sign {
+                state.velocity = state.velocity * 0.4 + drive * 0.6;
+                return true;
+            }
+        }
+        false
     }
 
     /// Records that input reached the surface along `axis`, moving by `delta`.
@@ -299,11 +355,25 @@ impl Overscroll {
                 .map(|last| sample_interval(now, last));
             self.input_at = Some(now);
         }
-        let paused = self.input_interval.is_none();
+        let interval = self.input_interval;
+        let paused = interval.is_none();
         let direction = f32::from(delta);
         let state = self.axis_mut(axis);
         if paused || direction * state.spent < 0.0 {
             state.spent = 0.0;
+            state.peak_speed = 0.0;
+            state.smoothed_speed = 0.0;
+        }
+        if let Some(dt) = interval
+            && direction != 0.0
+            && direction.is_finite()
+        {
+            let inst = (direction / dt).clamp(-MAX_IMPULSE * 2.0, MAX_IMPULSE * 2.0);
+            if state.smoothed_speed == 0.0 || state.smoothed_speed * inst < 0.0 {
+                state.smoothed_speed = inst;
+            } else {
+                state.smoothed_speed = state.smoothed_speed * 0.45 + inst * 0.55;
+            }
         }
     }
 

@@ -45,7 +45,9 @@ export function wrapSurfacePointerEvent(event: RawPointerEventLike): HostSurface
   // A motion wrapper must not steal a button's click target (including submit/reset defaults).
   const target = interactive && surface.contains(interactive) ? interactive : surface;
   const pointerId = event.pointerId;
-  const rect = surface.getBoundingClientRect();
+  // Moving a captured window uses only client coordinates. Reading its bounds after a
+  // transform would force layout. Consumers needing local coordinates share one measurement.
+  let bounds: HostSurfacePointerEvent['rect'] | undefined;
   return {
     pointerId,
     pointerType: event.pointerType,
@@ -57,7 +59,13 @@ export function wrapSurfacePointerEvent(event: RawPointerEventLike): HostSurface
     metaKey: event.metaKey,
     clientX: event.clientX,
     clientY: event.clientY,
-    rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    get rect() {
+      if (!bounds) {
+        const { left, top, width, height } = surface.getBoundingClientRect();
+        bounds = { left, top, width, height };
+      }
+      return bounds;
+    },
     setPointerCapture: () => {
       try {
         target.setPointerCapture?.(pointerId);

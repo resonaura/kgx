@@ -13,6 +13,8 @@ import { openSystem, type System } from './system.js';
 
 /** What a new person finds in the dock. */
 const FIRST: Partial<Wishes> = {
+  wallpaper: 'glide-ocean',
+  wallpaperBehavior: 'automatic',
   dock: {
     ...WISHES.dock,
     apps: [
@@ -23,6 +25,7 @@ const FIRST: Partial<Wishes> = {
       'photos',
       'clock',
       'calculator',
+      'fonts',
       'settings',
     ].map(appIdOf),
   },

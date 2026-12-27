@@ -56,3 +56,5 @@ export { Sidebar } from './pro/index.js';
 export * from './icons/index.js';
 export * from './scroll/index.js';
 export * from './syntax/index.js';
+export * from './emoji/index.js';
+export * from './typography/index.js';

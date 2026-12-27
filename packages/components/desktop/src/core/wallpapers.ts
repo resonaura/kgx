@@ -1,131 +1,184 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { GradientMaterial, rgba, type ColorValue } from '@kgx/ir';
+import { rgba, type ColorValue, type GradientMaterial, type SolidMaterial } from '@kgx/ir';
 import type { SwatchTint } from '@kgx/theme-mizu';
-import type { WindowTint } from '@kgx/ui';
+import {
+  computeSolarState,
+  createCustomImageVariant,
+  DEFAULT_SOLAR_SCHEDULE,
+  getGlobalWallpaperManager,
+  getGlobalWallpaperRegistry,
+  resolveWallpaper,
+  rgbToHex,
+  type ResolvedWallpaper,
+  type SolarSchedule,
+  type SolarState,
+  type WallpaperBehavior,
+  type WallpaperFamily,
+  type WallpaperFit,
+  type WallpaperRegistry,
+  type WallpaperRgb,
+  type WallpaperVariant,
+  type WindowTint,
+} from '@kgx/ui';
 
-type Color = readonly [number, number, number];
+export type WallpaperName = string;
 
-/** Wallpapers of our own: gradients, so that they are sharp at any size and need no files. */
-const PICTURES = {
-  dawn: {
-    angle: 155,
-    tint: { light: [150, 112, 226], dark: [112, 66, 178] },
-    light: [
-      [122, 178, 232],
-      [214, 190, 226],
-      [255, 196, 160],
-    ],
-    dark: [
-      [18, 30, 78],
-      [96, 60, 136],
-      [214, 122, 100],
-    ],
-  },
-  yuzu: {
-    angle: 160,
-    tint: { light: [240, 186, 60], dark: [156, 104, 20] },
-    light: [
-      [250, 226, 120],
-      [246, 190, 90],
-      [150, 200, 130],
-    ],
-    dark: [
-      [92, 74, 14],
-      [120, 70, 20],
-      [22, 58, 36],
-    ],
-  },
-  sea: {
-    angle: 180,
-    tint: { light: [52, 156, 214], dark: [14, 92, 148] },
-    light: [
-      [168, 220, 240],
-      [96, 180, 210],
-      [40, 120, 170],
-    ],
-    dark: [
-      [8, 22, 46],
-      [14, 62, 96],
-      [20, 110, 130],
-    ],
-  },
-  stone: {
-    angle: 170,
-    tint: { light: [118, 128, 150], dark: [60, 68, 88] },
-    light: [
-      [226, 228, 232],
-      [200, 204, 212],
-      [170, 176, 188],
-    ],
-    dark: [
-      [44, 46, 54],
-      [30, 32, 38],
-      [18, 19, 24],
-    ],
-  },
-} as const satisfies Readonly<
-  Record<
-    string,
-    {
-      angle: number;
-      /** What windows over it take on: a gradient as a whole is close to gray. */
-      tint: { light: Color; dark: Color };
-      light: readonly Color[];
-      dark: readonly Color[];
-    }
-  >
->;
+/** Serializable user-added custom photo wallpaper persisted in `wallpaper.json` and over IPC. */
+export interface CustomWallpaperRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly src: string;
+  readonly thumb?: string;
+  readonly darkSrc?: string;
+  readonly darkThumb?: string;
+  readonly tint?: WallpaperRgb;
+  readonly darkTint?: WallpaperRgb;
+  readonly topLuminance?: number;
+  readonly diskPath?: string;
+}
 
-export type WallpaperName = keyof typeof PICTURES;
+/** Built-in and quick-pick wallpaper entries, kept backward-compatible with legacy callers. */
 export const WALLPAPERS: readonly { readonly id: WallpaperName; readonly name: string }[] = [
+  { id: 'glide-ocean', name: 'Glide · Ocean' },
+  { id: 'glide-copper', name: 'Glide · Copper' },
+  { id: 'glide-forest', name: 'Glide · Forest' },
+  { id: 'glide-iris', name: 'Glide · Iris' },
+  { id: 'glide-petrol', name: 'Glide · Petrol' },
+  { id: 'glide-slate', name: 'Glide · Slate' },
+  { id: 'glide-graphite', name: 'Glide · Graphite' },
   { id: 'dawn', name: 'Dawn' },
+  { id: 'solstice', name: 'Solstice' },
+  { id: 'dune', name: 'Dune' },
   { id: 'yuzu', name: 'Yuzu' },
   { id: 'sea', name: 'Sea' },
   { id: 'stone', name: 'Stone' },
+  { id: 'aurora', name: 'Aurora' },
+  { id: 'blush', name: 'Blush' },
 ];
 
-export const isWallpaper = (value: unknown): value is WallpaperName =>
-  typeof value === 'string' && Object.hasOwn(PICTURES, value);
+export const wallpaperRegistry = (): WallpaperRegistry => getGlobalWallpaperRegistry();
 
-export function wallpaperMaterial(name: WallpaperName, dark: boolean): GradientMaterial {
-  const { angle, light, dark: night } = PICTURES[name];
-  const colors: readonly Color[] = dark ? night : light;
-  return new GradientMaterial(
-    colors.map(([r, g, b], index): { offset: number; color: ColorValue } => ({
-      offset: index / (colors.length - 1),
-      color: rgba(r, g, b),
-    })),
-    angle,
-  );
+export const wallpaperFamilies = (): readonly WallpaperFamily[] =>
+  getGlobalWallpaperRegistry().listFamilies();
+
+export const isWallpaper = (value: unknown): value is WallpaperName =>
+  typeof value === 'string' && value.length > 0 && getGlobalWallpaperRegistry().has(value);
+
+/** Synchronizes persisted user custom wallpapers into the global `WallpaperRegistry`. */
+export function syncCustomWallpapers(
+  records: readonly CustomWallpaperRecord[],
+  registry: WallpaperRegistry = getGlobalWallpaperRegistry(),
+): void {
+  const wanted = new Set(records.map((entry) => entry.id));
+  for (const existing of registry.listVariants('custom')) {
+    if (existing.origin === 'user' && !wanted.has(existing.id)) {
+      registry.removeVariant(existing.id);
+    }
+  }
+  for (const record of records) {
+    const prev = registry.get(record.id);
+    if (
+      prev &&
+      prev.name === record.name &&
+      prev.diskPath === record.diskPath &&
+      prev.kind === 'image' &&
+      'src' in prev.light &&
+      prev.light.src === record.src
+    ) {
+      continue;
+    }
+    registry.registerVariant(
+      createCustomImageVariant({
+        ...record,
+        origin: 'user',
+        familyId: 'custom-photos',
+      }),
+      { name: 'Your Photos', subtitle: 'Custom images and folders' },
+    );
+  }
 }
 
-const colorOf = ([red, green, blue]: Color): ColorValue => rgba(red, green, blue);
+const variantOf = (name: WallpaperName): WallpaperVariant => {
+  const registry = getGlobalWallpaperRegistry();
+  return registry.get(name) ?? registry.get('dawn') ?? registry.listVariants()[0]!;
+};
+
+export function resolveDesktopWallpaper(
+  name: WallpaperName,
+  options: {
+    readonly dark: boolean;
+    readonly behavior?: WallpaperBehavior;
+    readonly fit?: WallpaperFit;
+    readonly solar?: SolarState;
+    readonly solarSchedule?: SolarSchedule;
+  },
+): ResolvedWallpaper {
+  const registry = getGlobalWallpaperRegistry();
+  const variant = variantOf(name);
+  const solar =
+    options.solar ?? computeSolarState(new Date(), options.solarSchedule ?? DEFAULT_SOLAR_SCHEDULE);
+  return resolveWallpaper({
+    variant,
+    family: registry.getFamily(variant.familyId),
+    systemDark: options.dark,
+    behavior: options.behavior ?? 'automatic',
+    fit: options.fit ?? 'fill',
+    solar,
+  });
+}
+
+export function wallpaperMaterial(
+  name: WallpaperName,
+  dark: boolean,
+  behavior: WallpaperBehavior = 'automatic',
+  solar?: SolarState,
+): GradientMaterial | SolidMaterial {
+  return resolveDesktopWallpaper(name, { dark, behavior, solar }).backdropMaterial;
+}
+
+const colorOf = ([red, green, blue]: WallpaperRgb): ColorValue => rgba(red, green, blue);
 /** How much more of it windows take than of an accent. */
 const TINT_STRENGTH = { light: 1.6, dark: 2.6 } as const;
-const TINTS = new Map(
-  Object.entries(PICTURES).map(([name, { tint }]) => [
-    name,
-    {
-      light: { color: colorOf(tint.light), strength: TINT_STRENGTH.light },
-      dark: { color: colorOf(tint.dark), strength: TINT_STRENGTH.dark },
-    },
-  ]),
-);
 
-/** The colour of a wallpaper for the windows over it. The same object every time. */
-export const wallpaperTint = (name: WallpaperName, dark: boolean): WindowTint | undefined =>
-  TINTS.get(name)?.[dark ? 'dark' : 'light'];
+const tintCache = new Map<string, WindowTint>();
 
-/** What the named colours lean to over a wallpaper. The same object every time. */
-export const wallpaperHue = (name: WallpaperName): SwatchTint => PICTURES[name].tint;
+/** The colour of a wallpaper for the windows over it. Stable identity for identical RGB/mode. */
+export function wallpaperTint(
+  name: WallpaperName,
+  dark: boolean,
+  behavior: WallpaperBehavior = 'automatic',
+  solar?: SolarState,
+): WindowTint | undefined {
+  const resolved = resolveDesktopWallpaper(name, { dark, behavior, solar });
+  const rgb = resolved.tint;
+  const key = `${dark ? 'd' : 'l'}:${rgb[0]},${rgb[1]},${rgb[2]}`;
+  const cached = tintCache.get(key);
+  if (cached) return cached;
+  const made: WindowTint = {
+    color: colorOf(rgb),
+    strength: TINT_STRENGTH[dark ? 'dark' : 'light'],
+  };
+  if (tintCache.size > 256) tintCache.clear();
+  tintCache.set(key, made);
+  return made;
+}
+
+/** What the named colours lean to over a wallpaper. */
+export const wallpaperHue = (name: WallpaperName): SwatchTint => variantOf(name).tint;
 
 /** The colour that dark icons take on over a wallpaper, as a hex colour. */
-export const wallpaperWash = (name: WallpaperName): string =>
-  `#${PICTURES[name].tint.dark.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+export const wallpaperWash = (name: WallpaperName): string => rgbToHex(variantOf(name).tint.dark);
 
 /** The mode in which text reads on the top of a wallpaper, for the menu bar. */
-export function wallpaperTop(name: WallpaperName, dark: boolean): 'light' | 'dark' {
-  const [[r, g, b]] = dark ? PICTURES[name].dark : PICTURES[name].light;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140 ? 'light' : 'dark';
+export function wallpaperTop(
+  name: WallpaperName,
+  dark: boolean,
+  behavior: WallpaperBehavior = 'automatic',
+  solar?: SolarState,
+): 'light' | 'dark' {
+  return resolveDesktopWallpaper(name, { dark, behavior, solar }).topTone;
 }
+
+/** Re-export of the global manager so hosts and shell stay synchronized. */
+export const globalWallpaperManager = getGlobalWallpaperManager;

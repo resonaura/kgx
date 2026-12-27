@@ -22,8 +22,8 @@ export class LayeredIcons {
     const part = LIVE[id];
     const picture: IconPicture = {
       src: `data:image/svg+xml,${encodeURIComponent(renderLayeredIcon(icon, { ...look, glass, rim: false }))}`,
-      glass,
-      rim: true,
+      glass: glass && !icon.unframed,
+      rim: !icon.unframed,
       ...(part ? { live: part(look) } : {}),
     };
     this.made.set(name, picture);

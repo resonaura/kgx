@@ -38,8 +38,9 @@ impl KazumiGXView {
 }
 
 /// Rejects fonts KGX's text system cannot load. It unwraps the family, full and
-/// PostScript name records and aborts the whole process when one is missing, and
-/// skips a font without an "m" glyph, which would leave the family unresolvable.
+/// PostScript name records and aborts the whole process when one is missing.
+/// Color emoji and single-script fonts (Arabic, CJK, etc.) without a Latin "m"
+/// are accepted as long as they declare valid color tables or Unicode glyphs.
 fn check_font(bytes: &[u8]) -> std::result::Result<(), String> {
     use ttf_parser::name_id::{FAMILY, FULL_NAME, POST_SCRIPT_NAME};
 
@@ -58,8 +59,13 @@ fn check_font(bytes: &[u8]) -> std::result::Result<(), String> {
             return Err(format!("font has no {what} name"));
         }
     }
-    if face.glyph_index('m').is_none() {
-        return Err("font has no glyph for \"m\"".to_string());
+    let tables = face.tables();
+    let is_color_font = tables.cbdt.is_some()
+        || tables.sbix.is_some()
+        || tables.colr.is_some()
+        || tables.svg.is_some();
+    if face.glyph_index('m').is_none() && !is_color_font && face.number_of_glyphs() <= 1 {
+        return Err("font has no usable glyphs".to_string());
     }
     Ok(())
 }

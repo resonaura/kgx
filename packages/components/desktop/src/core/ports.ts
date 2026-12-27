@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { ReactNode } from 'react';
+import type { FileDialogsPort } from './dialogs.js';
 import type { SearchPort } from './search.js';
 import type { DesktopShell } from './shell.js';
+import type { WidgetsPort } from '../widgets/core/store.js';
 import type { IconAppearance, IconTintColor } from '@kgx/icons';
 import type {
   BarMenu,
@@ -172,6 +174,17 @@ export interface SessionPort {
   readonly end: (how: SessionEnd) => void;
 }
 
+export interface TrashState {
+  readonly count: number;
+}
+
+/** System Trash port backing the Dock Trash icon (empty/full), opening, emptying, and file drops. */
+export interface TrashPort extends Port<TrashState> {
+  readonly open: () => void;
+  readonly empty: () => Promise<void>;
+  readonly drop?: (paths: readonly string[]) => Promise<void>;
+}
+
 /** Keeps the arrangement and the wishes of the person between sessions. */
 export interface StorePort {
   readonly load: () => string | null;
@@ -191,6 +204,12 @@ export interface DesktopPorts {
   readonly notifications: NotificationsPort;
   readonly session: SessionPort;
   readonly store: StorePort;
+  /** Optional Trash port for the Dock's Trash tile (empty/full state, open, empty, drop). */
+  readonly trash?: TrashPort;
+  /** Optional unified OS file open / folder / save dialog port backed by the VFS or real disk. */
+  readonly dialogs?: FileDialogsPort;
+  /** Optional Desktop & Notification Center Widget manager port. */
+  readonly widgets?: WidgetsPort;
   /** What answers the search; where it is left out, programs and windows are found by name. */
   readonly search?: (shell: DesktopShell) => SearchPort;
 }

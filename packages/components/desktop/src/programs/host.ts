@@ -3,6 +3,7 @@
 import type { Rect } from '@kgx/spaces';
 import type { WindowControlsProps } from '@kgx/ui';
 import type { SettingsPort } from '../core/settings.js';
+import type { CustomWallpaperRecord } from '../core/wallpapers.js';
 
 /**
  * A window as the program in it knows it. In a page the mock system stands behind it; on a
@@ -29,6 +30,16 @@ export interface Secret {
   readonly set: (text: string | null) => Promise<void>;
 }
 
+/** Host-provided hooks for importing custom photos and browsing Linux/VFS wallpaper folders. */
+export interface WallpaperHostPort {
+  /** Opens a local or portal photo picker and returns ready-to-register custom wallpapers. */
+  readonly pickPhotos?: () => Promise<readonly CustomWallpaperRecord[]>;
+  /** Opens a folder picker to register an extra wallpaper directory (e.g. `~/Pictures/Wallpapers`). */
+  readonly pickFolder?: () => Promise<string | null>;
+  /** Ordered list of XDG/system wallpaper directories scanned by this host. */
+  readonly searchPaths?: readonly string[];
+}
+
 /** What the settings program needs of the shell. */
 export interface SettingsHost {
   readonly settings: SettingsPort;
@@ -36,4 +47,6 @@ export interface SettingsHost {
   readonly notify: () => void;
   /** Keeps the key of the assistant, null forgets it. */
   readonly keepKey?: Secret['set'] | undefined;
+  /** Optional photo/folder import and Linux XDG path reporting for the Wallpaper pane. */
+  readonly wallpapers?: WallpaperHostPort | undefined;
 }

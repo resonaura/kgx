@@ -59,6 +59,7 @@ export interface FileBrowserProps extends Pick<
   | 'endings'
   | 'groupBy'
   | 'iconSize'
+  | 'showItemInfo'
   | 'onMenuChange'
 > {
   /** With these the person gathers entries and makes icons larger. */
@@ -68,6 +69,8 @@ export interface FileBrowserProps extends Pick<
   readonly note?: string;
   /** The way to what is chosen, below the list. */
   readonly pathBar?: boolean;
+  /** macOS NSOpenPanel / NSSavePanel toolbar layout with a centered folder popup. */
+  readonly chooserToolbar?: boolean;
   readonly root: FileItem;
   /** A provider can supply just the current listing plus its ancestors. */
   readonly directoryPath?: readonly FileItem[];
@@ -301,6 +304,7 @@ export function FileBrowser(props: FileBrowserProps) {
       endings={props.endings}
       groupBy={props.groupBy}
       iconSize={props.iconSize}
+      showItemInfo={props.showItemInfo}
       onMenuChange={props.onMenuChange}
       onOpen={open}
       menu={actions}
@@ -407,6 +411,21 @@ export function FileBrowser(props: FileBrowserProps) {
               : inBar
           }
           title={mode === 'columns' && selected?.children ? selected.name : current.name}
+          chooserMode={props.chooserToolbar}
+          locationIcon={(() => {
+            const raw = locations
+              ?.flatMap((section) => section.items)
+              .find((item) => item.id === current.id)?.icon;
+            return raw && !React.isValidElement(raw) ? raw : 'folder';
+          })()}
+          locationMenu={path
+            .slice()
+            .reverse()
+            .map((dir) => ({
+              label: dir.name,
+              checked: dir.id === current.id,
+              onSelect: () => navigate(dir.id),
+            }))}
           mode={mode}
           onModeChange={(next) => {
             setMode(next);

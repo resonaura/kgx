@@ -840,6 +840,12 @@ pub trait Styled: Sized {
         self
     }
 
+    /// Sets the fallback font families for glyphs missing from the primary font.
+    fn font_fallbacks(mut self, fallbacks: crate::FontFallbacks) -> Self {
+        self.text_style().font_fallbacks = Some(fallbacks);
+        self
+    }
+
     /// Sets the font features of this element and its children.
     fn font_features(mut self, features: FontFeatures) -> Self {
         self.text_style().font_features = Some(features);

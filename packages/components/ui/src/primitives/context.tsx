@@ -12,7 +12,7 @@ import {
   type PersistentBarGlassConfig,
   type ViewportMetrics,
 } from '@kgx/ir';
-import { createDefaultShaderRegistry, mergeCaretStyle, type CaretStyleSpec } from '@kgx/ir';
+import { createDefaultShaderRegistry } from '@kgx/ir';
 import type { ThemeMode, UiNode, UiTheme } from '@kgx/ir';
 import { Theme } from '@kgx/ir';
 import {
@@ -33,18 +33,25 @@ import {
 } from '@kgx/renderer-mobile/compilers';
 import type { KgxStyleSheet, StyleSlotMap } from '../styles/sheet.js';
 import { RouterProvider } from '../router/context.js';
-import { resolveDesign, type DesignSelection, type DesignState } from '../design/resolve.js';
+import {
+  resolveDesign,
+  withFontFamilies,
+  type DesignSelection,
+  type DesignState,
+} from '../design/resolve.js';
 import { resolveCaretStyleSetting, resolveSelectionColorSetting } from '../design/caret.js';
-import { contrastWindowTheme, tintWindowTheme, type WindowTint } from '../tokens/window.js';
+import { contrastWindowTheme, tintWindowTheme } from '../tokens/window.js';
 import type { WindowChromeSettings } from '../tokens/chrome.js';
 import type { ControlSize } from '../tokens/controls.js';
 import type { HapticPort } from '../controls/haptics.js';
 import type { SkeletonAnimationType } from './feedback/skeleton.js';
 import { KgxIconProvider } from './icons/context.js';
+import { KgxWallpaperProvider } from '../wallpaper/context.js';
 import type { KgxUiProviderProps } from './provider/props.js';
 import { KgxUiContext } from './provider/context.js';
 
 export type { KgxUiProviderProps } from './provider/props.js';
+export { KgxUiThemeScope } from './provider/scope.js';
 import { BROWSER_ADAPTIVE_SOURCE, readViewportMetrics } from '../adaptive/browser.js';
 import { AdaptiveContext, useProvidedAdaptiveStore, WindowContext } from '../adaptive/context.js';
 import { overWindow } from '../adaptive/window.js';
@@ -156,86 +163,6 @@ export function useKgxStyles<TSlots extends StyleSlotMap, TProps = void>(
   return sheet.resolve(theme, props, viewport);
 }
 
-export function KgxUiThemeScope({
-  mode,
-  theme: themeOverride,
-  windowTint,
-  contrast,
-  glassStrength,
-  selection,
-  caret,
-  children,
-}: {
-  readonly mode: ThemeMode;
-  readonly theme?: Theme;
-  /** As that of the provider, for a part of the page. */
-  readonly windowTint?: WindowTint;
-  /** UI color contrast from `0` (standard) to `1` (maximum). */
-  readonly contrast?: number;
-  /** How frosted glass is, from 0 to 1, here and in the scopes inside. */
-  readonly glassStrength?: number;
-  /** Of the design, in place of that of the provider: another accent, for one. Keep its identity. */
-  readonly selection?: DesignSelection;
-  /** Over the caret of the provider. Keep its identity. */
-  readonly caret?: CaretStyleSpec;
-  readonly children: React.ReactNode;
-}): React.ReactElement {
-  const parent = useKgxUi();
-  const value = React.useMemo(() => {
-    const tint = parent.viewport.highContrast ? undefined : windowTint;
-    const effectiveContrast = contrast ?? parent.design?.contrast;
-    const contrastChanged = (effectiveContrast ?? 0) !== (parent.design?.contrast ?? 0);
-    const design =
-      parent.design &&
-      (tint || contrastChanged || selection || parent.design.resolved.appearance !== mode)
-        ? resolveDesign(
-            parent.design.source,
-            selection ?? parent.design.selection,
-            mode,
-            parent.viewport,
-            parent.design.liquidGlass,
-            tint,
-            effectiveContrast,
-          )
-        : parent.design;
-    const found =
-      themeOverride ??
-      (design
-        ? design.resolved.definition
-        : contrastWindowTheme(tintWindowTheme(parent.themeDefinition, tint), contrast));
-    const strength = glassStrength ?? parent.themeDefinition.definition.blur?.strength;
-    const activeDefinition =
-      strength === undefined || found.definition.blur?.strength === strength
-        ? found
-        : found.extend({ blur: { strength } });
-    if (!caret && parent.theme.mode === mode && activeDefinition === parent.themeDefinition)
-      return parent;
-    const shownCaret = caret ? mergeCaretStyle(parent.caret, caret) : parent.caret;
-    const theme =
-      activeDefinition === Theme.default
-        ? mode === 'light'
-          ? DEFAULT_LIGHT_THEME
-          : DEFAULT_DARK_THEME
-        : createKgxUiTheme(mode, activeDefinition);
-    const context: RenderContext = {
-      theme,
-      viewport: parent.viewport,
-      shaderRegistry: parent.shaderRegistry,
-      ...(shownCaret ? { caret: shownCaret } : {}),
-      ...(parent.selectionColor !== undefined ? { selectionColor: parent.selectionColor } : {}),
-    };
-    return {
-      ...parent,
-      ...context,
-      themeDefinition: activeDefinition,
-      design,
-      compileToNativeIR: (node: UiNode) => parent.nativeRenderer.render(node, context),
-      compileToReactNative: (node: UiNode) => parent.reactNativeRenderer.render(node, context),
-    };
-  }, [parent, mode, themeOverride, windowTint, contrast, glassStrength, selection, caret]);
-  return <KgxUiContext.Provider value={value}>{children}</KgxUiContext.Provider>;
-}
-
 export function KgxUiProvider({
   mode = 'auto',
   theme: legacyThemeDefinition = Theme.default,
@@ -243,6 +170,7 @@ export function KgxUiProvider({
   designSelection = EMPTY_DESIGN_SELECTION,
   windowTint,
   contrast,
+  fontFamilies,
   liquidGlass,
   reducedTransparency,
   viewport: viewportOverride,
@@ -264,6 +192,7 @@ export function KgxUiProvider({
   icons,
   iconOptions,
   router,
+  wallpaperManager,
   children,
 }: KgxUiProviderProps): React.ReactElement {
   const readDom = host === contentHost && host.target === 'react-dom';
@@ -360,12 +289,25 @@ export function KgxUiProvider({
   ]);
   const themeDefinition = React.useMemo(
     () =>
-      designState?.resolved.definition ??
-      contrastWindowTheme(
-        tintWindowTheme(legacyThemeDefinition, effectiveViewport.highContrast ? false : windowTint),
-        contrast,
+      withFontFamilies(
+        designState?.resolved.definition ??
+          contrastWindowTheme(
+            tintWindowTheme(
+              legacyThemeDefinition,
+              effectiveViewport.highContrast ? false : windowTint,
+            ),
+            contrast,
+          ),
+        fontFamilies,
       ),
-    [designState, legacyThemeDefinition, effectiveViewport.highContrast, windowTint, contrast],
+    [
+      designState,
+      legacyThemeDefinition,
+      effectiveViewport.highContrast,
+      windowTint,
+      contrast,
+      fontFamilies,
+    ],
   );
   const resolvedMode: ThemeMode = designState ? designState.resolved.appearance : legacyMode;
   const resolvedCaret = React.useMemo(
@@ -475,13 +417,18 @@ export function KgxUiProvider({
       children
     );
   const content = router ? <RouterProvider router={router}>{withIcons}</RouterProvider> : withIcons;
+  const withWallpaper = wallpaperManager ? (
+    <KgxWallpaperProvider manager={wallpaperManager}>{content}</KgxWallpaperProvider>
+  ) : (
+    content
+  );
 
   return (
     <WindowContext.Provider value={room.window}>
       <AdaptiveContext.Provider value={room.store}>
         <KgxUiContext.Provider value={value}>
           {host === contentHost ? (host.renderShaderDefs?.(shaderRegistry) ?? null) : null}
-          {content}
+          {withWallpaper}
         </KgxUiContext.Provider>
       </AdaptiveContext.Provider>
     </WindowContext.Provider>

@@ -15,3 +15,4 @@ export * from './styles/index.js';
 export * from './tokens/index.js';
 export * from './design/index.js';
 export * from './router/index.js';
+export * from './wallpaper/index.js';

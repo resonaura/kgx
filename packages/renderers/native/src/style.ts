@@ -31,6 +31,7 @@ import { GONE } from './gone.js';
 import { ReactNativeRenderer } from '@kgx/renderer-mobile/compilers';
 import { resolveShaderBackdrop } from '@kgx/renderer-dom';
 import { boxOverscroll } from './overscroll.js';
+import { resolveKgxFontFamily } from './typography/font.js';
 
 const rnRenderer = new ReactNativeRenderer();
 
@@ -353,30 +354,6 @@ function overlayStyleDesc(
   return buildSingleStyle(overlaySpec, context);
 }
 
-const HOST_PLATFORM = (globalThis as { readonly process?: { readonly platform?: string } }).process
-  ?.platform;
-const MONO_FONTS: Readonly<Record<string, string>> = {
-  darwin: 'Menlo',
-  linux: 'DejaVu Sans Mono',
-  win32: 'Consolas',
-};
-/** Where there is no system to ask, as in a browser, the engine has a font of its own. */
-const NATIVE_MONO_FONT = MONO_FONTS[HOST_PLATFORM ?? ''] ?? '.ZedMono';
-
-function resolveKgxFontFamily(
-  token: 'sans' | 'mono' | 'display' | undefined,
-  renderedFamily: string | undefined,
-): string | undefined {
-  if (token === 'sans' || token === 'display') return undefined;
-  if (token === 'mono') return NATIVE_MONO_FONT;
-  if (!renderedFamily) return undefined;
-  if (renderedFamily.includes('-apple-system') || renderedFamily.includes('sans-serif')) {
-    return undefined;
-  }
-  if (renderedFamily.includes('monospace')) return NATIVE_MONO_FONT;
-  return renderedFamily;
-}
-
 function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext): StyleDesc {
   const rendered = rnRenderer.render(new UiNode({ kind: 'box', style }), context).style;
   const {
@@ -396,7 +373,12 @@ function buildSingleStyle(style: UiStyleSpec | undefined, context: RenderContext
     borderStyle,
     ...cleanBase
   } = rendered;
-  const kgxFontFamily = resolveKgxFontFamily(style?.typography?.fontFamily, rawFontFamily);
+  const kgxFontFamily = resolveKgxFontFamily(
+    style?.typography?.fontFamily,
+    style?.typography?.fontFamilyName,
+    rawFontFamily,
+    context.theme.palette.fontFamilies,
+  );
 
   const { layout } = style ?? {};
   // The engine has no name for the width of the content. A box that does not stretch has it.

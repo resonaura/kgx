@@ -16,6 +16,8 @@ export interface WasmPreview {
   /** The engine's content host, for the provider that wraps each scene. */
   readonly host: UiContentHost;
   render(scene: ReactNode): void;
+  /** Registers TrueType/OpenType bytes into the KGX WASM text system when supported. */
+  registerFont(bytes: Uint8Array): void;
 }
 
 let started: Promise<WasmPreview> | undefined;
@@ -48,10 +50,102 @@ async function boot(frame: HTMLElement): Promise<WasmPreview> {
   const canvas = existing instanceof HTMLCanvasElement ? existing : await engineCanvas(before);
   if (canvas.parentElement !== frame) frame.append(canvas);
   const root = createRoot(renderer);
+  const rawRegister = Reflect.get(renderer, 'registerFont');
+  const registerFont = (bytes: Uint8Array): void => {
+    if (typeof rawRegister !== 'function') return;
+    try {
+      Reflect.apply(rawRegister, renderer, [bytes]);
+    } catch {
+      // Malformed or unsupported font binaries are skipped without failing the app.
+    }
+  };
+  await preloadWasmFonts(registerFont);
   return {
     host: { ...KGX_CONTENT_HOST, ...KGX_WEB_CANVAS_HOST },
     render: (scene) => root.render(scene),
+    registerFont,
   };
+}
+
+interface FontManifest {
+  readonly emojiFont?: string | null;
+  readonly families?: readonly {
+    readonly id?: string;
+    readonly pack?: string;
+    readonly faces?: readonly { readonly weight?: number; readonly file?: string }[];
+  }[];
+}
+
+async function fetchFontBatch(files: readonly string[]): Promise<Uint8Array[]> {
+  const results = await Promise.all(
+    files.map(async (file) => {
+      try {
+        const res = await fetch(`/fonts/${file}`);
+        if (!res.ok) return null;
+        return new Uint8Array(await res.arrayBuffer());
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const blobs: Uint8Array[] = [];
+  for (const bytes of results) {
+    if (bytes) blobs.push(bytes);
+  }
+  return blobs;
+}
+
+/**
+ * Loads the primary UI and monospace fonts BEFORE the first WASM frame paints so the
+ * desktop never flashes a fallback font, then streams emoji, multi-script, specimen, and
+ * CJK (Japanese/Korean/Chinese) faces in prioritized background waves.
+ */
+async function preloadWasmFonts(registerFont: (bytes: Uint8Array) => void): Promise<void> {
+  try {
+    const res = await fetch('/fonts/manifest.json');
+    if (!res.ok) return;
+    const manifest = (await res.json()) as FontManifest;
+    const families = manifest.families ?? [];
+
+    const primaryIds = new Set(['inter', 'jetbrains-mono']);
+    const primaryFiles = families
+      .filter((f) => f.id !== undefined && primaryIds.has(f.id))
+      .flatMap((f) => (f.faces ?? []).map((face) => face.file))
+      .filter((file): file is string => typeof file === 'string' && file.length > 0);
+
+    // Register primary UI + mono faces synchronously before the initial render.
+    const primaryBlobs = await fetchFontBatch(primaryFiles);
+    for (const bytes of primaryBlobs) registerFont(bytes);
+
+    // Wave 1 (background): remaining non-CJK fonts + color emoji + Japanese regular.
+    const wave1Files = families
+      .filter((f) => f.pack !== 'cjk' && !(f.id !== undefined && primaryIds.has(f.id)))
+      .flatMap((f) => (f.faces ?? []).map((face) => face.file))
+      .filter((file): file is string => typeof file === 'string' && file.length > 0);
+    if (manifest.emojiFont) wave1Files.push(manifest.emojiFont);
+
+    const cjkFamilies = families.filter((f) => f.pack === 'cjk');
+    const cjkPrimaryFiles: string[] = [];
+    const cjkExtraFiles: string[] = [];
+    for (const family of cjkFamilies) {
+      for (const face of family.faces ?? []) {
+        if (!face.file) continue;
+        if (face.weight === 400) cjkPrimaryFiles.push(face.file);
+        else cjkExtraFiles.push(face.file);
+      }
+    }
+
+    void (async () => {
+      const wave1 = await fetchFontBatch(wave1Files);
+      for (const bytes of wave1) registerFont(bytes);
+      const cjkRegular = await fetchFontBatch(cjkPrimaryFiles);
+      for (const bytes of cjkRegular) registerFont(bytes);
+      const cjkBold = await fetchFontBatch(cjkExtraFiles);
+      for (const bytes of cjkBold) registerFont(bytes);
+    })();
+  } catch {
+    // Manifest missing in minimal/test environments.
+  }
 }
 
 /** Background tabs can suspend animation frames for minutes. Charge only visible time

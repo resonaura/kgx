@@ -8,6 +8,7 @@ import {
   Button,
   Form,
   LabeledContent,
+  Picker,
   Row,
   Section,
   SidebarLayout,
@@ -19,6 +20,7 @@ import {
   WINDOW_HEADER_HEIGHT,
   WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
+import type { WidgetStyleMode } from '../widgets/sdk/types.js';
 import type { SettingsPort, SettingsState } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
 import { BARE, useBackdrop } from './files.js';
@@ -26,13 +28,15 @@ import { SearchPage } from './finding.js';
 import type { ProgramWindow, SettingsHost } from './host.js';
 import { KeyboardPage } from './keyboard.js';
 import { Appearance, CaretPage, GlassPage } from './looks.js';
+import { WallpaperPage } from './wallpaper/index.js';
 
 const PAGES = [
   { id: 'Appearance', label: 'Appearance', icon: 'palette' },
+  { id: 'Wallpaper', label: 'Wallpaper', icon: 'image' },
   { id: 'Glass', label: 'Liquid Glass', icon: 'layers' },
   { id: 'Caret', label: 'Text Caret', icon: 'pencil' },
   { id: 'Keyboard', label: 'Keyboard', icon: 'keyboard' },
-  { id: 'Dock', label: 'Dock', icon: 'layout-grid' },
+  { id: 'Dock', label: 'Desktop & Dock', icon: 'layout-grid' },
   { id: 'Windows', label: 'Desktops & Windows', icon: 'app-window' },
   { id: 'Notifications', label: 'Notifications', icon: 'info' },
   { id: 'Search', label: 'Search', icon: 'search' },
@@ -55,12 +59,14 @@ export interface PageProps {
 }
 
 function DockPage({ state, change }: PageProps) {
-  const { dock } = state.wishes;
+  const { dock, widgets } = state.wishes;
   const set = (next: Partial<typeof dock>): void =>
     change({ wishes: { dock: { ...dock, ...next } } });
+  const setWidgets = (next: Partial<typeof widgets>): void =>
+    change({ wishes: { widgets: { ...widgets, ...next } } });
   return (
     <>
-      <Section>
+      <Section header="Dock">
         <Slider
           label="Size"
           min={32}
@@ -76,12 +82,36 @@ function DockPage({ state, change }: PageProps) {
           value={dock.magnification}
           onChange={(magnification) => set({ magnification })}
         />
-      </Section>
-      <Section>
         <Toggle
           label="Automatically hide and show the Dock"
           isOn={dock.autoHide}
           onIsOnChange={(autoHide) => set({ autoHide })}
+        />
+      </Section>
+      <Section
+        header="Widgets"
+        footer="In Automatic mode, desktop widgets fade into a wallpaper-tinted monochrome glass look while an app window is focused."
+      >
+        <Toggle
+          label="Show Widgets on Desktop"
+          isOn={widgets.showOnDesktop}
+          onIsOnChange={(showOnDesktop) => setWidgets({ showOnDesktop })}
+        />
+        <Toggle
+          label="Show Widgets in Stage Manager / Windowed Mode"
+          isOn={widgets.showInWindowedMode}
+          isDisabled={!widgets.showOnDesktop}
+          onIsOnChange={(showInWindowedMode) => setWidgets({ showInWindowedMode })}
+        />
+        <Picker<WidgetStyleMode>
+          label="Dim widgets on desktop"
+          selection={widgets.style}
+          options={[
+            { value: 'automatic', label: 'Automatically' },
+            { value: 'monochrome', label: 'Always' },
+            { value: 'fullColor', label: 'Never' },
+          ]}
+          onSelectionChange={(style) => setWidgets({ style })}
         />
       </Section>
     </>
@@ -169,6 +199,7 @@ export function SettingsApp({
   settings,
   notify,
   keepKey,
+  wallpapers,
   more = [],
   page: shown,
 }: SettingsHost & {
@@ -228,7 +259,10 @@ export function SettingsApp({
         }}
       >
         <Form formStyle="grouped" style={{ layout: { width: pct(100), gap: px(10) } }}>
-          {page === 'Appearance' && <Appearance {...props} />}
+          {page === 'Appearance' && (
+            <Appearance {...props} onOpenPage={(next) => at.set(() => next)} />
+          )}
+          {page === 'Wallpaper' && <WallpaperPage {...props} wallpapers={wallpapers} />}
           {page === 'Glass' && <GlassPage {...props} />}
           {page === 'Caret' && <CaretPage {...props} />}
           {page === 'Keyboard' && <KeyboardPage {...props} />}

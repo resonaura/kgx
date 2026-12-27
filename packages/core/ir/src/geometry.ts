@@ -452,7 +452,9 @@ export interface LayoutStyle {
 }
 
 export interface TypographyStyle {
-  readonly fontFamily?: 'sans' | 'mono' | 'display';
+  readonly fontFamily?: 'sans' | 'mono' | 'display' | 'emoji';
+  /** Explicit font family name or stack (e.g. font specimens, user-installed fonts). */
+  readonly fontFamilyName?: string;
   readonly size?: number;
   readonly weight?: 400 | 500 | 600 | 700;
   readonly italic?: boolean;

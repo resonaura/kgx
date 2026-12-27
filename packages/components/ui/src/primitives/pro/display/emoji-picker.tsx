@@ -17,32 +17,24 @@ import { useKgxUi } from '../../context.js';
 import { Box, Grid, Pressable, Row, ScrollView, Stack, Text, TextInput } from '../../elements.js';
 import { KgxPopover } from '../../feedback.js';
 import { useControllable } from '../../kit/controllable.js';
+import {
+  applySkinTone,
+  EMOJI_ITEMS,
+  SKIN_TONES,
+  type EmojiItem,
+  type SkinToneId,
+} from '../../emoji/data.js';
+import { EmojiPanel } from '../../emoji/picker.js';
 
 export interface EmojiEntry {
   readonly emoji: string;
   readonly name: string;
   readonly category: string;
   readonly keywords: readonly string[];
+  readonly hasTone?: boolean;
 }
 
-export const DEFAULT_EMOJI_CATALOG: readonly EmojiEntry[] = [
-  { emoji: '😀', name: 'Grinning', category: 'Smileys', keywords: ['happy', 'smile'] },
-  { emoji: '😄', name: 'Smiling', category: 'Smileys', keywords: ['joy', 'laugh'] },
-  { emoji: '🥳', name: 'Partying', category: 'Smileys', keywords: ['celebrate', 'party'] },
-  { emoji: '🤔', name: 'Thinking', category: 'Smileys', keywords: ['think', 'idea'] },
-  { emoji: '👍', name: 'Thumbs Up', category: 'Gestures', keywords: ['approve', 'ok', 'yes'] },
-  { emoji: '👏', name: 'Clapping', category: 'Gestures', keywords: ['bravo', 'applause'] },
-  { emoji: '🙌', name: 'Raising Hands', category: 'Gestures', keywords: ['celebrate', 'hooray'] },
-  { emoji: '🔥', name: 'Fire', category: 'Symbols', keywords: ['hot', 'lit', 'trending'] },
-  { emoji: '✨', name: 'Sparkles', category: 'Symbols', keywords: ['magic', 'ai', 'new'] },
-  { emoji: '🚀', name: 'Rocket', category: 'Objects', keywords: ['launch', 'ship', 'fast'] },
-  { emoji: '🎉', name: 'Confetti', category: 'Objects', keywords: ['party', 'success'] },
-  { emoji: '❤️', name: 'Heart', category: 'Symbols', keywords: ['love', 'like'] },
-  { emoji: '⚡', name: 'Zap', category: 'Symbols', keywords: ['fast', 'power'] },
-  { emoji: '💡', name: 'Light Bulb', category: 'Objects', keywords: ['idea', 'tip'] },
-  { emoji: '✅', name: 'Check Mark', category: 'Symbols', keywords: ['done', 'pass'] },
-  { emoji: '🎯', name: 'Bullseye', category: 'Objects', keywords: ['target', 'goal'] },
-];
+export const DEFAULT_EMOJI_CATALOG: readonly EmojiEntry[] = EMOJI_ITEMS;
 
 export const DEFAULT_SKIN_TONES = ['👋', '👋🏻', '👋🏼', '👋🏽', '👋🏾', '👋🏿'] as const;
 
@@ -194,7 +186,7 @@ export function EmojiPickerValue({
 }): React.ReactElement {
   const ctx = React.useContext(EmojiPickerContext);
   return (
-    <Text size={18} className={className} style={style}>
+    <Text fontFamily="emoji" size={18} className={className} style={style}>
       {ctx?.value ?? '😀'}
     </Text>
   );
@@ -216,7 +208,7 @@ export function EmojiPickerPopover({
       dataKind="emoji-picker-popover"
       style={composeStyles(
         {
-          layout: { width: px(280), padding: insets(10) },
+          layout: { width: px(344), padding: insets(0) },
           ...layerSurface(theme),
         },
         style,
@@ -242,6 +234,19 @@ export function EmojiPickerContent({
 }): React.ReactElement {
   const ctx = React.useContext(EmojiPickerContext);
   const query = ctx?.query ?? '';
+  const toneId: SkinToneId = SKIN_TONES[ctx?.skinToneIndex ?? 0]?.id ?? 'none';
+
+  // When used with default slots, render the full categorized system EmojiPanel.
+  if (!children && !filter && !renderEmptyState) {
+    return (
+      <EmojiPanel
+        defaultSkinTone={toneId}
+        onSelect={(emoji) => ctx?.selectEmoji(emoji)}
+        style={style}
+      />
+    );
+  }
+
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return DEFAULT_EMOJI_CATALOG;
@@ -270,9 +275,11 @@ export function EmojiPickerContent({
           renderEmptyState()
         ) : (
           <EmojiPickerGrid>
-            {filtered.map((entry) => (
-              <EmojiPickerItem key={entry.emoji} emoji={entry.emoji} label={entry.name} />
-            ))}
+            {filtered.map((entry) => {
+              const glyph =
+                'hasTone' in entry ? applySkinTone(entry as EmojiItem, toneId) : entry.emoji;
+              return <EmojiPickerItem key={entry.emoji} emoji={glyph} label={entry.name} />;
+            })}
           </EmojiPickerGrid>
         ))}
     </Stack>
@@ -335,7 +342,9 @@ export function EmojiPickerItem({
         style,
       )}
     >
-      <Text size={18}>{emoji}</Text>
+      <Text fontFamily="emoji" size={18}>
+        {emoji}
+      </Text>
     </Pressable>
   );
 }
@@ -418,7 +427,9 @@ export function EmojiPickerSkinToneOption({
         style,
       )}
     >
-      <Text size={14}>{emoji ?? DEFAULT_SKIN_TONES[index] ?? '👋'}</Text>
+      <Text fontFamily="emoji" size={14}>
+        {emoji ?? DEFAULT_SKIN_TONES[index] ?? '👋'}
+      </Text>
     </Pressable>
   );
 }

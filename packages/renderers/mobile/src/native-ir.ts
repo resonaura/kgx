@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0.
  */
 
-import type { LayoutStyle, ViewportMetrics } from '@kgx/ir';
+import { DEFAULT_EMOJI_FONT_FAMILY, type LayoutStyle, type ViewportMetrics } from '@kgx/ir';
 import { normalizeMaskIR, type MaskIR } from '@kgx/ir';
 import type { MaterialIR, RimLightingPreset, ShaderUniformValue } from '@kgx/ir';
 import {
@@ -414,7 +414,11 @@ export class NativeSceneGraphRenderer implements UiRenderer<KgxSceneGraphIR> {
               : t.lineHeight
             : Number((fontSizePx * 1.4).toFixed(2));
         typography = {
-          fontFamily: context.theme.palette.fontFamilies[t?.fontFamily ?? 'sans'],
+          fontFamily:
+            t?.fontFamilyName ??
+            (t?.fontFamily === 'emoji'
+              ? (context.theme.palette.fontFamilies.emoji ?? DEFAULT_EMOJI_FONT_FAMILY)
+              : context.theme.palette.fontFamilies[t?.fontFamily ?? 'sans']),
           fontSizePx,
           lineHeightPx,
           fontWeight: t?.weight ?? 400,

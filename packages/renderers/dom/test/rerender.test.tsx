@@ -9,6 +9,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOM_HOST_ADAPTER } from '../src/dom-host.js';
+import { wrapSurfacePointerEvent } from '../src/dom-helpers.js';
 import { DomCanvas } from '../src/dom-media.js';
 import { preloadSvgFilterImages } from '../src/shader/svg-filter.js';
 
@@ -51,6 +52,31 @@ afterEach(() => {
 });
 
 describe('DOM renderer re-render and compositing stability', () => {
+  it('only measures a pointer surface when local coordinates are needed, once per event', () => {
+    const surface = document.createElement('div');
+    const measure = vi
+      .spyOn(surface, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(10, 20, 80, 60));
+    const move = () =>
+      wrapSurfacePointerEvent({
+        currentTarget: surface,
+        pointerId: 1,
+        pointerType: 'mouse',
+        clientX: 25,
+        clientY: 42,
+        button: 0,
+        buttons: 1,
+      });
+    for (let step = 0; step < 30; step++) expect(move().clientX).toBe(25);
+    expect(measure).not.toHaveBeenCalled();
+    const event = move();
+    expect(event.rect).toEqual({ left: 10, top: 20, width: 80, height: 60 });
+    measure.mockReturnValue(new DOMRect(12, 30, 80, 60));
+    expect(event.rect.left).toBe(10);
+    expect(measure).toHaveBeenCalledTimes(1);
+    expect(move().rect.left).toBe(12);
+  });
+
   it('does not loop when DomMeasuredBox receives an inline onBoundsChange callback', () => {
     const ctx = makeContext();
     const calls: number[] = [];
