@@ -4,7 +4,7 @@ import * as React from 'react';
 import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, Pressable, Text } from '@kgx/ui';
-import { AppIcon, type ShellIcon } from '../parts.js';
+import { AppIcon, Picture, type IconPicture, type ShellIcon } from '../parts.js';
 
 export interface DockItem {
   readonly id: string;
@@ -28,6 +28,7 @@ export interface DockItem {
 
 export interface TileProps {
   readonly item: DockItem;
+  readonly shared?: IconPicture;
   readonly tile: number;
   readonly max: number;
   readonly left: number;
@@ -126,6 +127,7 @@ const REST_TILE_MOTION = { initial: false, animate: { y: 0 }, durationMs: 160 } 
 /** One tile, laid out at the largest size it grows to. */
 export const Tile = React.memo(function Tile({
   item,
+  shared,
   tile,
   max,
   left,
@@ -248,6 +250,8 @@ export const Tile = React.memo(function Tile({
                 </Box>
               )}
             </>
+          ) : shared ? (
+            <Picture icon={shared} name={label} size={full} separate />
           ) : (
             <AppIcon name={label} icon={icon} size={full} />
           )}

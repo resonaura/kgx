@@ -34,7 +34,14 @@ export interface EdgeMaskIR {
   readonly left?: number;
 }
 
-export type MaskIR = LinearMaskIR | RadialMaskIR | EdgeMaskIR;
+/** Alpha silhouette loaded from an image or SVG data URI. */
+export interface ImageMaskIR {
+  readonly kind: 'image';
+  readonly src: string;
+  readonly fit?: 'contain' | 'cover' | 'stretch';
+}
+
+export type MaskIR = LinearMaskIR | RadialMaskIR | EdgeMaskIR | ImageMaskIR;
 
 export interface SurfaceMask {
   readonly kind: MaskIR['kind'];
@@ -81,6 +88,18 @@ export class EdgeMask implements SurfaceMask {
   }
 }
 
+export class ImageMask implements SurfaceMask {
+  readonly kind = 'image' as const;
+  constructor(
+    readonly src: string,
+    readonly fit: 'contain' | 'cover' | 'stretch' = 'contain',
+  ) {}
+
+  toIR(): ImageMaskIR {
+    return { kind: 'image', src: this.src, fit: this.fit };
+  }
+}
+
 export function normalizeMaskIR(mask?: SurfaceMask | MaskIR): MaskIR | undefined {
   if (!mask) return undefined;
   return 'toIR' in mask && typeof mask.toIR === 'function' ? mask.toIR() : (mask as MaskIR);
@@ -89,6 +108,9 @@ export function normalizeMaskIR(mask?: SurfaceMask | MaskIR): MaskIR | undefined
 export interface MaskCss {
   readonly image: string;
   readonly composite?: 'intersect';
+  readonly size?: string;
+  readonly position?: string;
+  readonly repeat?: string;
 }
 
 function clampAlpha(value: number): number {
@@ -137,6 +159,16 @@ export function maskToCss(mask: MaskIR): MaskCss | undefined {
       edge('to right', 'left', mask.left);
       if (!layers.length) return undefined;
       return { image: layers.join(', '), ...(layers.length > 1 ? { composite: 'intersect' } : {}) };
+    }
+    case 'image': {
+      if (!mask.src) return undefined;
+      const escaped = mask.src.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      return {
+        image: `url("${escaped}")`,
+        size: mask.fit === 'stretch' ? '100% 100%' : (mask.fit ?? 'contain'),
+        position: 'center',
+        repeat: 'no-repeat',
+      };
     }
   }
 }

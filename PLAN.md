@@ -861,12 +861,28 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
 - [+] K10.12c Hint that the browser can composite the second hand of a small clock separately
   in `shell/src/clock/hands.tsx`. Checked with `shell/test/clock.test.tsx` and repeated DOM
   drags at 1280×720 @2x. The eight-window scene retained all 34 backdrop filters.
-- [~] K10.12d Profile frame rendering with overlapping translucent windows under controlled
-  load on DOM and WASM. Smooth 60 Hz movement with eight windows remains open.
-- [~] K10.12e Draw independent, disjoint WGPU layers in one pass at native resolution.
-  Compare with separate layers for identical pixels, including transforms and rounded clips.
-- [~] K10.12f Reuse sprite bindings within a frame and upload independent layer masks in
-  one write. Verify WebGPU bind group counts and compare pixels against separate draws.
+- [+] K10.12d Profile eight overlapping windows at 1280×720 @2x in Studio. After warmup,
+  six 60-frame Photos drags in alternating build order averaged 30.2 ms before and 24.0 ms
+  after K10.12e–f on WASM/WebGPU. Three DOM runs averaged 34.1 ms with 34 backdrop filters.
+  These are browser animation frame intervals. Stable 60 Hz and Wayland remain unverified.
+- [+] K10.12e In `kgx_wgpu/src/wgpu_renderer.rs` and `wgpu_renderer/layers.rs`, draw disjoint
+  leaf sources together at full resolution, then composite them in order. The eight-window
+  drag used 45 layer passes instead of 120. WebGPU and WebGL2 pixels matched at two positions
+  after warmup. One early WebGL2 run differed around the dock and did not reproduce.
+- [+] K10.12f In the same renderer, reuse atlas bindings per frame and upload grouped masks
+  together. WebGPU averaged 123 bind groups and 48 writes per drag frame, down from 318 and
+  87. Twelve `kgx_wgpu` CPU tests passed. Eleven native GPU tests could not acquire an adapter.
+- [+] K10.12g In `shell/src/dock/` and `shell/src/parts.tsx`, draw ordinary glass plates
+  before the artwork and subscribe only the caption to hover. The 13-icon WebGPU sweep
+  went from 854 Gaussian pairs to 122 in 61 frames. DOM retained individual CSS filters
+  and went from 294 tile renders to zero in 60 moves. All 84 shell tests passed. The DOM
+  sweep with eight windows timed out.
+- [+] K10.12h In `kgx_wgpu/src/wgpu_renderer.rs` and `wgpu_renderer/backdrops.rs`, admit
+  repeated keys and reserve hits before allocating textures. With eight windows, WebGPU
+  stores fell from 408–416 to 1–4 per 19 frames. Synthetic dock sweeps averaged 46–47 ms
+  per frame (16.67 ms without windows). Moving Photos changed about 90k pixels in the
+  dock region. Differences between builds were within repeat-run variation. Fourteen
+  CPU tests passed. Native GPU execution and sustained 60 Hz with windows remain open.
 - [~] K10.13 Regions for effects: `ext-background-effect-v1` and `org_kde_kwin_blur` in
   `kgx_compositor`; the shell draws Liquid Glass there.
 - [+] K10.14 Notes: a program for notes in `@kgx/desktop`, for a page and for Linux, with one caret, one

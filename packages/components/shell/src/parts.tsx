@@ -4,6 +4,7 @@ import * as React from 'react';
 import {
   colorToken,
   corners,
+  ImageMask,
   insets,
   mixColor,
   px,
@@ -11,6 +12,7 @@ import {
   type ColorValue,
   LIQUID_GLASS_RECIPES,
   LiquidGlassMaterial,
+  ShaderMaterial,
   SolidMaterial,
   superellipseToContinuousRadiusRatio,
 } from '@kgx/ir';
@@ -18,11 +20,23 @@ import { UNIFIED_ICON_SQUIRCLE_PATH } from '@kgx/icons';
 import { resolveColorToCss } from '@kgx/host';
 import { Box, GlassRim, Image, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
 
+/** Custom glass silhouette filling the icon square instead of the default rounded tile. */
+export interface IconGlassShape {
+  readonly id: string;
+  readonly wgsl: string;
+  readonly maskSrc: string;
+  /** Optional tint override (e.g. for Tinted icon mode on translucent glass icons). */
+  readonly tintColor?: ColorValue;
+  readonly tintOpacity?: number;
+}
+
 /** A picture with what a picture cannot do: the glass below it, and what moves above it. */
 export interface IconPicture {
   readonly src: string;
   /** Its ground lets through what is behind: the glass of KGX lies there. */
   readonly glass?: boolean;
+  /** Optional custom silhouette for the glass plate behind unframed icons such as Trash. */
+  readonly glassShape?: IconGlassShape;
   /** The picture has no light on its edge: the rim of KGX lies on it, as it does on glass. */
   readonly rim?: boolean;
   /** Such as the hands of a clock or the date of today, for an icon of this many points. */
@@ -85,33 +99,90 @@ export const iconCorner = (size: number): number =>
   (size * ICON_TILE.part * ICON_TILE.radius) / superellipseToContinuousRadiusRatio();
 
 /** The glass of one icon. It bends what is behind the icon, wherever that lies. */
-function IconGlass({ size }: { readonly size: number }) {
+export function IconGlass({
+  size,
+  left,
+  top,
+  shape,
+}: {
+  readonly size: number;
+  readonly left?: number;
+  readonly top?: number;
+  readonly shape?: IconGlassShape;
+}) {
   const { theme, viewport } = useKgxUi();
   const { reducedTransparency } = viewport;
-  const material = React.useMemo(
-    () =>
-      reducedTransparency
-        ? new SolidMaterial(theme.color('surfaceElevated'))
-        : new LiquidGlassMaterial({
-            blurRadius: GLASS.maxBlurRadius ?? GLASS.blurRadius,
-            refractionStrength: GLASS.refractionStrength,
-            chromaticDispersion: GLASS.dispersion,
-            saturation: GLASS.saturation,
-            ior: GLASS.ior,
-            bevelWidth: Math.max(4, Math.min(28, size * 0.17)),
-            tintColor: theme.color('glassClear'),
-            tintOpacity: 0.06,
-            rimPreset: 'none',
-          }),
-    [theme, reducedTransparency, size],
-  );
-  const edge = (size * (1 - ICON_TILE.part)) / 2;
+  const blurRadius = GLASS.maxBlurRadius ?? GLASS.blurRadius;
+  const bevelWidth = Math.max(4, Math.min(28, size * 0.17));
+  const material = React.useMemo(() => {
+    if (reducedTransparency) return new SolidMaterial(theme.color('surfaceElevated'));
+    const tintColor = theme.color('glassClear');
+    if (shape) {
+      const shapeTint = shape.tintColor ?? tintColor;
+      const shapeTintOpacity = shape.tintOpacity ?? 0.06;
+      const backdrop = {
+        blurRadius,
+        saturation: GLASS.saturation,
+        vibrancy: 'regular' as const,
+        tintColor: shapeTint,
+        tintOpacity: shapeTintOpacity,
+      };
+      return new ShaderMaterial(
+        [
+          {
+            id: shape.id,
+            stage: 'backdrop',
+            samplesBackdrop: true,
+            customShapeAlpha: true,
+            uniforms: {
+              bevelWidth: { type: 'f32', value: bevelWidth },
+              ior: { type: 'f32', value: GLASS.ior },
+              refractionStrength: { type: 'f32', value: GLASS.refractionStrength },
+              dispersion: { type: 'f32', value: GLASS.dispersion },
+              saturation: { type: 'f32', value: GLASS.saturation },
+              tintOpacity: { type: 'f32', value: shapeTintOpacity },
+              tintColor: { type: 'color', value: shapeTint },
+            },
+            targets: { wgsl: shape.wgsl },
+            fallbackBackdrop: backdrop,
+          },
+        ],
+        { backdrop },
+      );
+    }
+    return new LiquidGlassMaterial({
+      blurRadius,
+      refractionStrength: GLASS.refractionStrength,
+      chromaticDispersion: GLASS.dispersion,
+      saturation: GLASS.saturation,
+      ior: GLASS.ior,
+      bevelWidth,
+      tintColor,
+      tintOpacity: 0.06,
+      rimPreset: 'none',
+    });
+  }, [theme, reducedTransparency, bevelWidth, blurRadius, shape]);
+  if (shape && reducedTransparency) return null;
+  const edge = shape ? 0 : (size * (1 - ICON_TILE.part)) / 2;
+  const span = shape ? size : size * ICON_TILE.part;
   return (
     <Box
       dataKind="icon-glass"
       style={{
-        layout: { position: 'absolute', inset: insets(edge) },
-        corners: corners(iconCorner(size), 'superellipse', 1.4),
+        layout: {
+          position: 'absolute',
+          ...(left === undefined || top === undefined
+            ? { inset: insets(edge) }
+            : {
+                inset: { left: px(left + edge), top: px(top + edge) },
+                width: px(span),
+                height: px(span),
+              }),
+        },
+        pointerEvents: 'none',
+        ...(shape
+          ? { mask: new ImageMask(shape.maskSrc, 'contain') }
+          : { corners: corners(iconCorner(size), 'superellipse', 1.4) }),
         material,
       }}
     />
@@ -136,6 +207,40 @@ function IconRim({ size, glass }: { readonly size: number; readonly glass: boole
   );
 }
 
+/** Foreground, live content and rim stay together even when the dock paints the plate below. */
+export function Picture({
+  icon,
+  name,
+  size,
+  opacity,
+  separate = false,
+}: {
+  readonly icon: IconPicture;
+  readonly name: string;
+  readonly size: number;
+  readonly opacity?: number;
+  readonly separate?: boolean;
+}): React.ReactElement {
+  const { src, glass = false, glassShape, rim = glass, live } = icon;
+  return (
+    <Box
+      ariaHidden
+      style={{
+        layout: { position: 'relative', width: px(size), height: px(size), flexShrink: 0 },
+        pointerEvents: 'none',
+        ...(opacity === undefined ? {} : { opacity }),
+      }}
+    >
+      {glass && !separate && <IconGlass size={size} shape={glassShape} />}
+      <Box style={{ layout: { position: 'absolute', inset: insets(0) } }}>
+        <AppIcon icon={src} name={name} size={size} />
+      </Box>
+      {live?.(size)}
+      {rim && <IconRim size={size} glass={glass} />}
+    </Box>
+  );
+}
+
 /** The icon of a program, or its first letter on a coloured tile while there is none. */
 export function AppIcon({
   icon,
@@ -149,24 +254,7 @@ export function AppIcon({
   readonly opacity?: number;
 }): React.ReactElement {
   if (icon !== undefined && typeof icon !== 'string' && !React.isValidElement(icon)) {
-    const { src, glass = false, rim = glass, live } = icon;
-    return (
-      <Box
-        ariaHidden
-        style={{
-          layout: { position: 'relative', width: px(size), height: px(size), flexShrink: 0 },
-          pointerEvents: 'none',
-          ...(opacity === undefined ? {} : { opacity }),
-        }}
-      >
-        {glass && <IconGlass size={size} />}
-        <Box style={{ layout: { position: 'absolute', inset: insets(0) } }}>
-          <AppIcon icon={src} name={name} size={size} />
-        </Box>
-        {live?.(size)}
-        {rim && <IconRim size={size} glass={glass} />}
-      </Box>
-    );
+    return <Picture icon={icon} name={name} size={size} opacity={opacity} />;
   }
   if (typeof icon === 'string') {
     return (

@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  ImageMask,
   LiquidGlassMaterial,
   ShaderMaterial,
   colorToken,
@@ -85,6 +86,7 @@ describe('KGX and DOM backdrop packing', () => {
       id: 'kgx.test-ripple.v1',
       stage: 'backdrop',
       samplesBackdrop: true,
+      customShapeAlpha: true,
       uniforms: {
         amplitude: { type: 'f32', value: 12 },
         center: { type: 'vec2', value: [0.5, 0.5] },
@@ -102,13 +104,19 @@ describe('KGX and DOM backdrop packing', () => {
       },
     };
     const material = new ShaderMaterial([ripple], { backdrop: { blurRadius: 8, saturation: 1.2 } });
-    const engine = styleFor({ material }, ctx);
-    const dom = compileStyleToReactCss({ material }, ctx);
+    const mask = new ImageMask('data:image/svg+xml,%3Csvg/%3E', 'contain');
+    const engine = styleFor({ material, mask }, ctx);
+    const dom = compileStyleToReactCss({ material, mask }, ctx);
 
+    expect(engine.shader?.customShapeAlpha).toBe(true);
     expect(engine.shader?.params.slice(0, 3)).toEqual([12, 0.5, 0.5]);
+    expect(dom.shaderBackdrop?.customShapeAlpha).toBe(true);
     expect(dom.shaderBackdrop?.params.slice(0, 3)).toEqual([12, 0.5, 0.5]);
     expect(dom.shaderBackdrop?.colors[0]?.[0]).toBeCloseTo(56 / 255, 3);
     expect(dom.shaderBackdrop?.colors[0]?.[3]).toBeCloseTo(0.25, 3);
     expect(dom.shaderBackdrop?.blurRadius).toBe(8);
+    expect(dom.style.maskImage).toBe('url("data:image/svg+xml,%3Csvg/%3E")');
+    expect(dom.style.maskSize).toBe('contain');
+    expect(dom.style.maskRepeat).toBe('no-repeat');
   });
 });

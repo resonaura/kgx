@@ -174,20 +174,21 @@ function Creep({ hands }: { readonly hands: readonly (readonly [number, ClockHan
             break;
           }
         }
-        if (allDom) {
-          for (let i = 0; i < list.length; i += 1) {
-            const entry = list[i];
-            const el = nodes.current[i];
-            if (!entry || !isDomElement(el)) continue;
-            const turn = Math.round(turnOf(current, entry[0]) * FINE) / FINE;
-            if (lastTurns.current[i] !== turn) {
+        let changed = false;
+        for (let i = 0; i < list.length; i += 1) {
+          const entry = list[i];
+          if (!entry) continue;
+          const turn = Math.round(turnOf(current, entry[0]) * FINE) / FINE;
+          if (lastTurns.current[i] !== turn) {
+            changed = true;
+            if (allDom) {
               lastTurns.current[i] = turn;
-              el.style.transform = `rotate(${turn}deg)`;
+              const el = nodes.current[i];
+              if (isDomElement(el)) el.style.transform = `rotate(${turn}deg)`;
             }
           }
-          return;
         }
-        setWall(current);
+        if (!allDom && changed) setWall(current);
       }),
     [],
   );

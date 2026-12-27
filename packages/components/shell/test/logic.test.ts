@@ -63,6 +63,40 @@ describe('the row of a dock', () => {
     }
   });
 
+  it('keeps each shared lens aligned with the artwork and skips identical pointer samples', () => {
+    const motion = new DockMotion(() => true, vi.fn());
+    const shape = { slots, gap: 4, tile: 48, paddingX: 10, max: 2, drawn: 2, publishPlates: true };
+    const set = vi.fn<(values: ImperativeLayerValues) => void>();
+    motion.layer('b')({ set });
+    motion.update(shape);
+    expect(motion.readPlates().get('b')).toEqual({ x: 0, y: 0, size: 48 });
+    const changed = vi.fn();
+    const unsubscribe = motion.subscribePlates(changed);
+    try {
+      const layout = motion.point(65);
+      const plate = motion.readPlates().get('b');
+      expect(plate?.size).toBeGreaterThan(48);
+      expect(plate?.y).toBeCloseTo((48 - (plate?.size ?? 0)) / 2);
+      expect(set.mock.lastCall?.[0]).toEqual({
+        x: plate?.x,
+        y: plate?.y,
+        scale: (plate?.size ?? 0) / 96,
+      });
+      changed.mockClear();
+      set.mockClear();
+      expect(motion.point(65)).toBe(layout);
+      expect(set).not.toHaveBeenCalled();
+      motion.update(shape);
+      expect(changed).not.toHaveBeenCalled();
+      motion.update({ ...shape, slots: slots.slice(2) });
+      expect(motion.readPlates().has('b')).toBe(false);
+      expect(changed).toHaveBeenCalledOnce();
+    } finally {
+      unsubscribe();
+      motion.dispose();
+    }
+  });
+
   it('is at rest without strength', () => {
     const { places, left, right } = placeSlots(slots, 100, 0, options);
     expect([left, right]).toEqual([0, rowWidth(slots, 4)]);

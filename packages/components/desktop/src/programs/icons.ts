@@ -5,6 +5,7 @@ import type { IconPicture } from '@kgx/shell';
 import type { IconLook } from '../core/ports.js';
 import { APP_ART } from './art.js';
 import { LIVE } from './live.js';
+import { trashIconPicture } from './trash/index.js';
 
 /** Icons in every look, each drawn once. */
 export class LayeredIcons {
@@ -13,11 +14,16 @@ export class LayeredIcons {
   constructor(private readonly art: Readonly<Record<string, LayeredIcon>> = APP_ART) {}
 
   get(id: string, look: IconLook): IconPicture | undefined {
-    const icon = this.art[id];
-    if (!icon) return undefined;
     const name = [id, look.appearance, look.tint, look.dark, look.wash].join('/');
     const known = this.made.get(name);
     if (known !== undefined) return known;
+    if (id === 'trash-empty' || id === 'trash-full') {
+      const picture = trashIconPicture(id === 'trash-full', look);
+      this.made.set(name, picture);
+      return picture;
+    }
+    const icon = this.art[id];
+    if (!icon) return undefined;
     const glass = look.appearance === 'clear' || look.appearance === 'tinted';
     const part = LIVE[id];
     const picture: IconPicture = {

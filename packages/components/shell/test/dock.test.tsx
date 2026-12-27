@@ -39,6 +39,42 @@ describe('Dock', () => {
     expect(shown.all('[role="separator"]')).toHaveLength(1);
   });
 
+  it('paints the lenses below the artwork and reuses the caption across tiles', () => {
+    const live = vi.fn(() => <span>live</span>);
+    const icon = { src: 'clock.png', glass: true, live };
+    const items = ITEMS.map((item) => ({ ...item, icon }));
+    shown = screen(<Dock items={items} onActivate={vi.fn()} />);
+    const lens = '[data-kgx-kind="icon-glass"]';
+    const caption = '[data-kgx-kind="dock-label"]';
+    const row = shown.named('Dock', 'toolbar');
+    const first = shown.named('Files, running');
+    const mail = shown.named('Mail, 120');
+    expect(shown.all(lens)).toHaveLength(5);
+    expect(shown.all('[data-kgx-kind="icon-rim"]')).toHaveLength(5);
+    expect(
+      shown
+        .all(lens + ', [data-dock-id]')
+        .slice(0, 3)
+        .every((el) => el.matches(lens)),
+    ).toBe(true);
+    expect(first.querySelector(lens)).toBeNull();
+    expect(shown.named('Music').querySelector(lens)).toBeTruthy();
+    expect(shown.named('Letter, minimised window').querySelector(lens)).toBeTruthy();
+    shown.pointer(row, 'pointermove', middle(0), 40);
+    const label = shown.all(caption)[0];
+    expect(label?.textContent).toBe('Files');
+    live.mockClear();
+    shown.pointer(row, 'pointermove', middle(1), 40);
+    expect(shown.all(caption)[0]).toBe(label);
+    expect(label?.textContent).toBe('Mail');
+    expect(live).not.toHaveBeenCalled();
+    shown.pointer(mail, 'pointerdown', middle(1), 40);
+    expect(mail.querySelector(lens)).toBeTruthy();
+    shown.pointer(mail, 'pointercancel', middle(1), 40);
+    expect(mail.querySelector(lens)).toBeNull();
+    expect(shown.all(lens)).toHaveLength(5);
+  });
+
   it('says how far a program is', () => {
     const items = [{ id: 'a', label: 'Files', progress: 0.42, running: true }];
     shown = screen(<Dock items={items} onActivate={vi.fn()} />);

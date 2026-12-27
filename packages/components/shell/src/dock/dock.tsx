@@ -8,6 +8,7 @@ import { useDockGlass } from '../glass.js';
 import { NodeMap } from '../parts.js';
 import { DOCK, rowWidth, type DockSlot } from './geometry.js';
 import { DockMotion } from './motion.js';
+import { DockPlates, glassPlates } from './plates.js';
 import { nudged, stepTile, useDockPointer } from './pointer.js';
 import { Tile, type DockItem } from './tile.js';
 
@@ -104,7 +105,7 @@ export function Dock({
   target = null,
   tileAt,
 }: DockProps): React.ReactElement {
-  const { viewport } = useKgxUi();
+  const { viewport, contentHost } = useKgxUi();
   const still = viewport.reducedMotion;
   const [large, setLarge] = React.useState(false);
   const max = still ? 1 : Math.max(1, magnification);
@@ -144,16 +145,18 @@ export function Dock({
     : given;
   const slots = items.map(slotOf);
   const full = rowWidth(slots, gap);
+  const plates = glassPlates(items, slots, gap, paddingX, target, pointer.pressed);
+  const publishPlates = plates.size > 0 && contentHost.nativeInteractiveStates === true;
   // Placing the tiles again costs nothing when none of them has moved.
-  React.useLayoutEffect(() => motion.update({ slots, tile, gap, paddingX, max, drawn }));
+  React.useLayoutEffect(() =>
+    motion.update({ slots, tile, gap, paddingX, max, drawn, publishPlates }),
+  );
   React.useEffect(() => () => motion.dispose(), [motion]);
 
   const ids = items.filter(({ kind }) => kind !== 'separator').map(({ id }) => id);
   const stop = current !== null && ids.includes(current) ? current : ids[0];
   const { carried } = pointer;
   const reveal = useReveal(autoHide, focused !== null || opened !== null || carried !== null);
-  const named =
-    target ?? (opened === null && carried === null ? (pointer.hovered ?? focused) : null);
   const bounds = React.useRef<HostBounds>(undefined);
   /** The place of the dock is only measured while somebody asks. */
   const [asked, setAsked] = React.useState(false);
@@ -262,6 +265,9 @@ export function Dock({
             }}
           />
         </Box>
+        {plates.size > 0 && (
+          <DockPlates plates={plates} tile={tile} drawn={drawn} top={top} motion={motion} />
+        )}
         {items.map((item) => {
           const slot = slotOf(item);
           const left = start;
@@ -295,6 +301,7 @@ export function Dock({
             <React.Fragment key={item.id}>
               <Tile
                 item={item}
+                shared={plates.get(item.id)?.icon}
                 tile={tile}
                 max={drawn}
                 left={left}
@@ -314,7 +321,7 @@ export function Dock({
                 onFocus={() => {
                   setCurrent(item.id);
                   // A press by the pointer needs no name that stays when the pointer has gone.
-                  if (pointer.hovered === null) setFocused(item.id);
+                  if (motion.readHover() === null) setFocused(item.id);
                 }}
                 onBlur={() => setFocused(null)}
               />
@@ -336,27 +343,6 @@ export function Dock({
                     pointerEvents: 'none',
                   }}
                 />
-              )}
-              {(named === item.id || (carried?.id === item.id && carried.out)) && (
-                <Box
-                  ariaHidden
-                  dataKind="dock-label"
-                  motionLayer={{ x: 0, y: 0 }}
-                  motionLayerRef={motion.layer(`label:${item.id}`)}
-                  style={{
-                    layout: {
-                      position: 'absolute',
-                      inset: { left: px(left + tile / 2 - 160), bottom: px(height + 6) },
-                      width: px(320),
-                      display: 'flex',
-                      direction: 'row',
-                      justifyContent: 'center',
-                    },
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <Label text={carried ? 'Remove' : item.label} />
-                </Box>
               )}
               {opened === item.id && menu && (
                 <Box
@@ -386,7 +372,83 @@ export function Dock({
             </React.Fragment>
           );
         })}
+        <Caption
+          motion={motion}
+          items={items}
+          slots={slots}
+          gap={gap}
+          paddingX={paddingX}
+          height={height}
+          target={target}
+          focused={focused}
+          opened={opened}
+          carried={carried}
+        />
       </Box>
     </Box>
   );
+}
+
+/** Only the caption subscribes to hover. Keep its glass mounted between neighbouring tiles. */
+function Caption({
+  motion,
+  items,
+  slots,
+  gap,
+  paddingX,
+  height,
+  target,
+  focused,
+  opened,
+  carried,
+}: {
+  readonly motion: DockMotion;
+  readonly items: readonly DockItem[];
+  readonly slots: readonly DockSlot[];
+  readonly gap: number;
+  readonly paddingX: number;
+  readonly height: number;
+  readonly target: string | null;
+  readonly focused: string | null;
+  readonly opened: string | null;
+  readonly carried: ReturnType<typeof useDockPointer>['carried'];
+}): React.ReactElement | null {
+  const hovered = React.useSyncExternalStore(
+    motion.subscribeHover,
+    motion.readHover,
+    motion.readHover,
+  );
+  const named = carried?.out
+    ? carried.id
+    : (target ?? (opened === null && carried === null ? (hovered ?? focused) : null));
+  if (named === null) return null;
+  let left = paddingX;
+  for (const [index, slot] of slots.entries()) {
+    const item = items[index];
+    if (item && !slot.fixed && item.id === named) {
+      return (
+        <Box
+          ariaHidden
+          dataKind="dock-label"
+          motionLayer={{ x: 0, y: 0 }}
+          motionLayerRef={motion.layer(`label:${item.id}`)}
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { left: px(left + slot.width / 2 - 160), bottom: px(height + 6) },
+              width: px(320),
+              display: 'flex',
+              direction: 'row',
+              justifyContent: 'center',
+            },
+            pointerEvents: 'none',
+          }}
+        >
+          <Label text={carried ? 'Remove' : item.label} />
+        </Box>
+      );
+    }
+    left += slot.width + gap;
+  }
+  return null;
 }

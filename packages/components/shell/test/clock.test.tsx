@@ -96,6 +96,14 @@ describe('the hands of a clock', () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  it('omits the second hand when not provided', () => {
+    show(<ClockHands hour={hand} minute={hand} size={48} />);
+    const hands = box.querySelectorAll<HTMLElement>('[data-kgx-kind="clock-hand"]');
+    expect(hands).toHaveLength(2);
+    expect(hands[0]?.style.willChange).not.toBe('transform');
+    expect(hands[1]?.style.willChange).not.toBe('transform');
+  });
+
   it('start anew after the computer has slept', () => {
     show(<ClockHands hour={hand} minute={hand} second={hand} />);
     vi.setSystemTime(new Date(2026, 11, 24, 17, 0, 45));
@@ -139,6 +147,32 @@ describe('an icon with more than a picture', () => {
     expect(box.querySelector('[data-live="64"]')).not.toBeNull();
     show(<AppIcon name="Clock" size={64} icon={{ src: 'data:,' }} />);
     expect(box.querySelector('[data-kgx-kind="icon-glass"]')).toBeNull();
+  });
+
+  it('clips icon glass to a custom silhouette when glassShape is given', () => {
+    const maskSrc =
+      'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%2F%3E';
+    show(
+      <AppIcon
+        name="Trash"
+        size={64}
+        icon={{
+          src: 'data:,',
+          glass: true,
+          rim: false,
+          glassShape: {
+            id: 'test.trash-glass.v1',
+            wgsl: 'fn shade(input: ShaderInput) -> vec4<f32> { return sample_backdrop(input.uv); }',
+            maskSrc,
+          },
+        }}
+      />,
+    );
+    const plate = box.querySelector<HTMLElement>('[data-kgx-kind="icon-glass"]');
+    expect(plate).not.toBeNull();
+    expect(plate?.style.maskImage).toContain('data:image/svg+xml');
+    expect(plate?.style.borderTopLeftRadius).toBe('');
+    expect(box.querySelector('[data-kgx-kind="icon-rim"]')).toBeNull();
   });
 
   it('has the glass in the shape of the icon, at any size', () => {

@@ -17,6 +17,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use web_time::{Duration, Instant};
 
+mod backdrops;
 mod layers;
 
 const MAX_INSTANCE_BUFFER_SIZE: u64 = 256 * 1024 * 1024;
@@ -362,10 +363,12 @@ struct BackdropCacheEntry {
 struct BackdropBlurCache {
     frame_size: (u32, u32),
     entries: Vec<BackdropCacheEntry>,
+    previous: collections::FxHashSet<BackdropCacheKey>,
 }
 
 impl BackdropBlurCache {
     fn destroy_all(&mut self) {
+        self.previous.clear();
         for entry in self.entries.drain(..) {
             entry.scratch.texture.destroy();
         }
@@ -2709,13 +2712,9 @@ impl WgpuRenderer {
             });
         let filtered = has_backdrops || !scene.effects.is_empty();
         let batches = layers::batches(scene, filtered);
-        let backdrop_keys = self.precompute_backdrop_keys(scene, &batches, has_backdrops);
-        let all_backdrops_cached = !backdrop_keys.is_empty() && {
-            let cache = &self.resources().backdrop_cache;
-            backdrop_keys
-                .iter()
-                .all(|key| key.as_ref().is_some_and(|k| cache.contains(k)))
-        };
+        let mut backdrop_keys = self.precompute_backdrop_keys(scene, &batches, has_backdrops);
+        let frame_seq = self.frame_seq;
+        let all_backdrops_cached = self.resources_mut().backdrop_cache.select(&mut backdrop_keys, frame_seq);
         let mut instance_bindings = self
             .write_instances(scene, &mut instance_offset)
             .with_context(|| {

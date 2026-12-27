@@ -49,7 +49,7 @@ export interface DockPointerOptions {
 /** What the pointer does to a dock: the tile under it, and a tile carried along or out. */
 export function useDockPointer(options: DockPointerOptions) {
   const { items, slots, gap, paddingX, tile, motion, onReorder, onRemove } = options;
-  const [hovered, setHovered] = React.useState<string | null>(null);
+
   const [drag, setDrag] = React.useState<Drag>(NO_DRAG);
   // The end of a drag can come before the render of its last step.
   const latest = React.useRef<Drag>(NO_DRAG);
@@ -57,11 +57,11 @@ export function useDockPointer(options: DockPointerOptions) {
     latest.current = next;
     setDrag(next);
   };
+  const [pressed, setPressed] = React.useState<string | null>(null);
   const press = React.useRef<Press | null>(null);
   const { swallow, swallowed } = useSwallow(() => press.current?.dragging === true);
 
-  const under = (x: number): string | null => {
-    const { places } = motion.places();
+  const under = (x: number, { places } = motion.places()): string | null => {
     const index = places.findIndex((place, at) => {
       const width = slots[at]?.width ?? 0;
       return Math.abs(x - place.x) <= (width * place.scale + gap) / 2;
@@ -73,6 +73,7 @@ export function useDockPointer(options: DockPointerOptions) {
   const settle = (dropped: boolean): void => {
     const held = press.current;
     press.current = null;
+    setPressed(null);
     if (!held?.dragging) return;
     swallow();
     const { carried, order } = latest.current;
@@ -87,8 +88,7 @@ export function useDockPointer(options: DockPointerOptions) {
     const held = press.current;
     if (!held || held.pointerId !== event.pointerId) {
       if (event.pointerType === 'touch') return;
-      motion.point(x);
-      setHovered(under(x));
+      motion.hover(under(x, motion.point(x)));
       return;
     }
     const away = Math.hypot(event.clientX - held.x, event.clientY - held.y);
@@ -97,7 +97,7 @@ export function useDockPointer(options: DockPointerOptions) {
       if (away < SLACK || !item?.movable || !(onReorder ?? onRemove)) return;
       held.dragging = true;
       event.setPointerCapture();
-      setHovered(null);
+      motion.hover(null);
     }
     const lift = event.clientY - held.y;
     const out = onRemove !== undefined && lift < -tile * 1.5;
@@ -119,14 +119,16 @@ export function useDockPointer(options: DockPointerOptions) {
     const id = under(event.clientX - event.rect.left - paddingX);
     if (id === null) return;
     const { pointerId, clientX, clientY } = event;
+    setPressed(id);
     press.current = { pointerId, id, x: clientX, y: clientY, dragging: false };
   };
 
   const leave = (): void => {
     if (press.current?.dragging) return;
     press.current = null;
+    setPressed(null);
     motion.rest();
-    setHovered(null);
+    motion.hover(null);
   };
 
   const handlers = usePointerHandlers({
@@ -138,8 +140,8 @@ export function useDockPointer(options: DockPointerOptions) {
   });
 
   return {
-    hovered,
     under,
+    pressed,
     order: drag.order,
     carried: drag.carried,
     /** True for the press that ends a drag. */

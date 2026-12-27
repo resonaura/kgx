@@ -47,7 +47,10 @@ interface MaterialResolution {
   readonly shader?: CustomShaderDesc;
 }
 
-/** KazumiGX natively supports edge-fade masks; gradient masks need a native renderer pass. */
+/**
+ * KazumiGX natively supports edge-fade masks; gradient masks need a native renderer pass,
+ * and custom image silhouettes render through `ShaderMaterial` with `customShapeAlpha: true`.
+ */
 function resolveMask(spec: UiStyleSpec['mask']): StyleDesc['mask'] {
   const mask = normalizeMaskIR(spec);
   if (mask?.kind !== 'edges') return undefined;
@@ -314,6 +317,7 @@ function resolveMaterial(
             label: resolved.shaderId,
             wgsl: resolved.wgsl,
             samplesBackdrop: resolved.samplesBackdrop,
+            ...(resolved.customShapeAlpha ? { customShapeAlpha: true } : {}),
             backdropBlurRadius: resolved.blurRadius > 0 ? resolved.blurRadius : undefined,
             params: [...resolved.params],
             colors: [...resolved.colorCss],

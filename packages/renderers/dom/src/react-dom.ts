@@ -334,6 +334,18 @@ export function compileStyleToReactCss(
   if (maskCss) {
     css.maskImage = maskCss.image;
     css.WebkitMaskImage = maskCss.image;
+    if (maskCss.size) {
+      css.maskSize = maskCss.size;
+      css.WebkitMaskSize = maskCss.size;
+    }
+    if (maskCss.position) {
+      css.maskPosition = maskCss.position;
+      css.WebkitMaskPosition = maskCss.position;
+    }
+    if (maskCss.repeat) {
+      css.maskRepeat = maskCss.repeat;
+      css.WebkitMaskRepeat = maskCss.repeat;
+    }
     if (maskCss.composite) {
       css.maskComposite = maskCss.composite;
       css.WebkitMaskComposite = 'source-in';

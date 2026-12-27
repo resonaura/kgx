@@ -88,6 +88,8 @@ export interface ShaderPassDescriptor {
   readonly id: string;
   readonly stage: ShaderStage;
   readonly samplesBackdrop: boolean;
+  /** When true, the shader outputs its own shape coverage alpha instead of rounded-rect clipping. */
+  readonly customShapeAlpha?: boolean;
   readonly uniforms: Readonly<Record<string, ShaderUniformValue>>;
   readonly targets: ShaderBackendTargets;
   readonly fallbackBackdrop?: BackdropEffect;

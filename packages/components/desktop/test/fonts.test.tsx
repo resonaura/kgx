@@ -18,7 +18,13 @@ import {
 } from '../src/index.js';
 import { createDiskTrash } from '../src/mocks/trash.js';
 import { createMockFiles, createMockSystem, createPageFontsHost } from '../src/mocks/index.js';
-import { APP_ART, FontsApp, FontsSession, parseFontMetadata } from '../src/programs/index.js';
+import {
+  APP_ART,
+  FontsApp,
+  FontsSession,
+  LayeredIcons,
+  parseFontMetadata,
+} from '../src/programs/index.js';
 
 const STUDIO_FONTS = resolve(import.meta.dirname, '../../../../apps/studio/public/fonts');
 
@@ -117,24 +123,79 @@ describe('YuzuOS typography & bundled fonts', () => {
 });
 
 describe('macOS Trash, Dock icons & multi-window commands', () => {
-  it('provides layered icons for fonts, trash-empty, and trash-full in every appearance', () => {
-    for (const id of ['fonts', 'trash-empty', 'trash-full']) {
-      const art = APP_ART[id];
-      expect(art, `${id} art missing`).toBeDefined();
-      const svgs = ICON_APPEARANCES.map(({ value: appearance }) =>
-        renderLayeredIcon(art!, { appearance, dark: false }),
+  it('provides icons for fonts, trash-empty, and trash-full in every appearance with shaped glass on Trash', () => {
+    const fontsArt = APP_ART.fonts;
+    expect(fontsArt, 'fonts art missing').toBeDefined();
+    const fontSvgs = ICON_APPEARANCES.map(({ value: appearance }) =>
+      renderLayeredIcon(fontsArt!, { appearance, dark: false }),
+    );
+    expect(new Set(fontSvgs).size).toBe(fontSvgs.length);
+
+    const icons = new LayeredIcons();
+    for (const id of ['trash-empty', 'trash-full'] as const) {
+      const pictures = ICON_APPEARANCES.map(({ value: appearance }) =>
+        icons.get(id, { appearance, tint: 'blue', dark: false }),
       );
-      expect(new Set(svgs).size).toBe(svgs.length);
+      for (const pic of pictures) {
+        if (!pic) throw new Error(`missing trash icon for ${id}`);
+        expect(
+          pic.src.startsWith('data:image/png;base64,') ||
+            (pic.src.startsWith('data:image/svg+xml,') &&
+              pic.src.includes('data%3Aimage%2Fpng%3Bbase64%2C')),
+        ).toBe(true);
+        expect(pic.glass).toBe(true);
+        expect(pic.rim).toBe(false);
+        expect(pic.glassShape?.id).toBe('yuzu.trash-glass.v1');
+        expect(pic.glassShape?.maskSrc).toContain('data:image/svg+xml,');
+        expect(pic.glassShape?.wgsl).toContain('fn shade(input: ShaderInput)');
+      }
+      // default, dark, clear, and tinted each produce distinct visual assets.
+      expect(new Set(pictures.map((p) => p?.src)).size).toBe(4);
+      // default and dark stay untinted PNGs; tinted applies SVG color-matrix + tinted glass plate.
+      expect(pictures[0]?.src.startsWith('data:image/png;base64,')).toBe(true);
+      expect(pictures[1]?.src.startsWith('data:image/png;base64,')).toBe(true);
+      expect(pictures[1]?.glassShape?.tintColor).toBeUndefined();
+      expect(pictures[3]?.src.startsWith('data:image/svg+xml,')).toBe(true);
+      expect(pictures[3]?.src).toContain('feColorMatrix');
+      expect(pictures[3]?.glassShape?.tintColor).toBeDefined();
+      expect(pictures[3]?.glassShape?.tintOpacity).toBeGreaterThan(0.5);
+
+      // Wallpaper wash tints Clear Dark (with separate lighter paper filter when full), not Dark.
+      const darkWashed = icons.get(id, {
+        appearance: 'dark',
+        tint: 'automatic',
+        dark: true,
+        wash: '#834020',
+      });
+      expect(darkWashed?.src.startsWith('data:image/png;base64,')).toBe(true);
+      expect(darkWashed?.glassShape?.tintColor).toBeUndefined();
+
+      const clearWashed = icons.get(id, {
+        appearance: 'clear',
+        tint: 'automatic',
+        dark: true,
+        wash: '#834020',
+      });
+      expect(clearWashed?.src.startsWith('data:image/svg+xml,')).toBe(true);
+      expect(clearWashed?.src).toContain('feColorMatrix');
+      expect(clearWashed?.glassShape?.tintColor).toBeDefined();
+      expect(clearWashed?.glassShape?.tintOpacity).toBeGreaterThan(0.25);
+      if (id === 'trash-full') {
+        expect(clearWashed?.src).toContain('id%3D%22b%22');
+        expect(clearWashed?.src).toContain('id%3D%22p%22');
+      }
     }
-    const emptySvg = renderLayeredIcon(APP_ART['trash-empty']!, {
+    const emptyPic = icons.get('trash-empty', {
       appearance: 'default',
+      tint: 'automatic',
       dark: false,
     });
-    const fullSvg = renderLayeredIcon(APP_ART['trash-full']!, {
+    const fullPic = icons.get('trash-full', {
       appearance: 'default',
+      tint: 'automatic',
       dark: false,
     });
-    expect(emptySvg).not.toBe(fullSvg);
+    expect(emptyPic?.src).not.toBe(fullPic?.src);
   });
 
   it('tracks Trash empty/full state reactively on drop and emptyTrash in simulator disk', async () => {

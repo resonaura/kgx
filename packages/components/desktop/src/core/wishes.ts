@@ -191,11 +191,13 @@ export function iconLook({
   wallpaper,
 }: Pick<Wishes, 'icons' | 'tint' | 'shade' | 'dark' | 'tintWindows' | 'wallpaper'>): IconLook {
   const own = shade !== 'auto' && (icons === 'clear' || icons === 'tinted');
-  const wash = dark && tintWindows ? wallpaperWash(wallpaper) : undefined;
+  const resolvedDark = own ? shade === 'dark' : dark;
+  const wash =
+    (resolvedDark || icons === 'dark') && tintWindows ? wallpaperWash(wallpaper) : undefined;
   return {
     appearance: icons,
     tint,
-    dark: own ? shade === 'dark' : dark,
+    dark: resolvedDark,
     ...(wash ? { wash } : {}),
   };
 }

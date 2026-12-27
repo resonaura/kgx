@@ -44,6 +44,7 @@ export interface ResolvedShaderBackdrop {
   readonly wgsl?: string;
   readonly glsl?: string;
   readonly samplesBackdrop: boolean;
+  readonly customShapeAlpha?: boolean;
   readonly blurRadius: number;
   readonly saturation: number;
   readonly cornerSmoothing: number;
@@ -280,6 +281,7 @@ export function resolveShaderBackdrop(
       wgsl,
       glsl,
       samplesBackdrop: pass.samplesBackdrop,
+      ...(pass.customShapeAlpha ? { customShapeAlpha: true } : {}),
       blurRadius,
       saturation,
       cornerSmoothing: cornerGeom.cornerSmoothing,
@@ -350,6 +352,7 @@ export function resolveShaderBackdrop(
     wgsl,
     glsl,
     samplesBackdrop: pass.samplesBackdrop,
+    ...(pass.customShapeAlpha ? { customShapeAlpha: true } : {}),
     blurRadius,
     saturation,
     cornerSmoothing: cornerGeom.cornerSmoothing,

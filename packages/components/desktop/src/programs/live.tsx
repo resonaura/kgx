@@ -19,7 +19,6 @@ export type LivePart = (look: LayeredIconLook) => (size: number) => React.ReactE
 
 const INK: IconColors = { light: '#1c1c1e', dark: '#f5f5f7', tintable: 1 };
 const RED: IconColors = { light: '#ff3b30', dark: '#ff453a', tintable: 0.86 };
-const ORANGE: IconColors = { light: '#ff8a00', dark: '#ff9f0a', tintable: 0.8 };
 function ViewerLens({ size }: { readonly size: number }): React.ReactElement | null {
   const { theme, viewport } = useKgxUi();
   const radius = (size * LOUPE_INNER_R) / 1024;
@@ -151,11 +150,10 @@ export const LIVE: Readonly<Record<string, LivePart>> = {
     const ink = colorOf(INK, look);
     const hour = { length: 0.5, width: 0.075, tail: 0.05, color: ink };
     const minute = { length: 0.74, width: 0.07, tail: 0.05, color: ink };
-    const second = { length: 0.84, width: 0.025, tail: 0.14, color: colorOf(ORANGE, look) };
     return (size) => (
       <>
         <ClockNumerals size={size} ink={ink} />
-        <ClockHands hour={hour} minute={minute} second={second} size={size} />
+        <ClockHands hour={hour} minute={minute} size={size} />
       </>
     );
   },

@@ -390,111 +390,6 @@ const fonts: LayeredIcon = {
   ],
 };
 
-/** Tapered macOS-style mesh wastebasket (empty). */
-const trashEmpty: LayeredIcon = {
-  ground: { light: ['#eef0f5', '#cfd4de'], dark: ['#33363e', '#1a1c21'] },
-  unframed: true,
-  viewBox: [80, 80, 864, 864],
-  groups: [
-    {
-      shadow: { kind: 'neutral', opacity: 0.34 },
-      translucency: 0.16,
-      layers: [
-        {
-          path: 'M234 256H790L730 824Q724 872 678 880H346Q300 872 294 824Z',
-          light: ['#a9afb8', '#f2f4f6'],
-          dark: ['#777e88', '#d8dce1'],
-          monochrome: {
-            light: ['#a8aeb7', '#f2f4f7'],
-            dark: ['#141619', '#41454a'],
-            lightOpacity: 0.52,
-            darkOpacity: 0.8,
-          },
-          tintable: [0.85, 0.6],
-        },
-      ],
-    },
-    {
-      specular: false,
-      layers: [
-        {
-          path: 'M222 256Q222 222 256 222H768Q802 222 802 256Q802 290 768 290H256Q222 290 222 256Z',
-          light: ['#7d8997', '#929eab'],
-          dark: ['#687584', '#8793a2'],
-          monochrome: {
-            light: ['#85919e', '#a4afba'],
-            dark: ['#191a1d', '#292a2e'],
-            lightOpacity: 0.55,
-            darkOpacity: 0.85,
-          },
-          tintable: [0.85, 0.6],
-        },
-      ],
-    },
-    {
-      specular: false,
-      layers: [
-        {
-          path: 'M210 256Q210 210 256 210H768Q814 210 814 256Q814 302 768 302H256Q210 302 210 256Z M222 256Q222 222 256 222H768Q802 222 802 256Q802 290 768 290H256Q222 290 222 256Z',
-          evenOdd: true,
-
-          light: ['#ffffff', '#d2d6dc'],
-          dark: ['#e6e9ec', '#a9afb7'],
-          monochrome: {
-            light: ['#ffffff', '#9da4ab'],
-            dark: ['#777b80', '#33363a'],
-            lightOpacity: 0.8,
-            darkOpacity: 0.8,
-          },
-          tintable: [0.5, 0.35],
-        },
-      ],
-    },
-  ],
-};
-
-/** Tapered macOS-style mesh wastebasket filled with folded paper sheets. */
-const trashFull: LayeredIcon = {
-  ground: { light: ['#eef0f5', '#cfd4de'], dark: ['#33363e', '#1a1c21'] },
-  unframed: true,
-  viewBox: [80, 80, 864, 864],
-  groups: [
-    trashEmpty.groups[1]!,
-    {
-      shadow: { kind: 'neutral', opacity: 0.28 },
-      layers: [
-        {
-          // Crumpled white & cream papers peeking out of the top rim.
-          path: 'M286 270L348 156L476 196L558 134L684 188L746 270Z',
-          light: ['#ffffff', '#e7ebf3'],
-          dark: ['#eceff5', '#c1c7d4'],
-          tintable: [1, 0.82],
-        },
-        {
-          path: 'M304 255L334 174L405 190L432 252Z',
-          light: ['#f0a9a0', '#bd6c71'],
-          dark: ['#d9908d', '#a35b64'],
-          tintable: [0.8, 0.55],
-        },
-        {
-          path: 'M443 236L554 145L607 177L569 254Z',
-          light: ['#fffef9', '#d9dde3'],
-          dark: ['#e8ebf0', '#b9c0ca'],
-          tintable: [1, 0.72],
-        },
-        {
-          path: 'M576 252L663 178L710 211L734 270Z',
-          light: ['#b9d5e7', '#7aaccb'],
-          dark: ['#95b8d1', '#658eae'],
-          tintable: [0.78, 0.52],
-        },
-      ],
-    },
-    trashEmpty.groups[0]!,
-    trashEmpty.groups[2]!,
-  ],
-};
-
 export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   launchpad,
   files,
@@ -509,6 +404,4 @@ export const APP_ART: Readonly<Record<string, LayeredIcon>> = {
   fonts,
   terminal,
   settings,
-  'trash-empty': trashEmpty,
-  'trash-full': trashFull,
 };

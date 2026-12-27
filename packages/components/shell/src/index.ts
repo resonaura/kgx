@@ -2,7 +2,13 @@
 
 export { DOCK_STRENGTH, dockGlass, useDockGlass } from './glass.js';
 export { matchName, otherLayouts, plainText } from './match.js';
-export { AppIcon, focusNode, type IconPicture, type ShellIcon } from './parts.js';
+export {
+  AppIcon,
+  focusNode,
+  type IconGlassShape,
+  type IconPicture,
+  type ShellIcon,
+} from './parts.js';
 export {
   ClockHands,
   turnOf,

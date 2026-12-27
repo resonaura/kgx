@@ -265,4 +265,10 @@ describe('a walk through the desktop', () => {
     page.click(tile('window:1'));
     page.named('42');
   });
+
+  it('draws the Clock app icon with hour and minute hands only', () => {
+    start('clock');
+    expect(tile('clock').querySelectorAll('[data-kgx-kind="clock-hand"]')).toHaveLength(2);
+    expect(windowOf('clock').querySelectorAll('[data-kgx-kind="clock-hand"]')).toHaveLength(3);
+  });
 });
