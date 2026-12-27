@@ -48,6 +48,8 @@ export interface MockOptions {
   readonly onEnd?: (how: SessionEnd) => void;
   /** Gives files and links to a program that runs. */
   readonly onOpen?: (app: string, what: readonly string[]) => void;
+  /** Called when the user triggers an action button on a system notification. */
+  readonly onNotifyAction?: (note: ShellNotification, action: string) => void;
   readonly search?: DesktopPorts['search'];
   readonly trash?: TrashPort;
   readonly dialogs?: FileDialogsPort;
@@ -119,6 +121,7 @@ export function createMockSystem({
   menus = () => undefined,
   onEnd = () => undefined,
   onOpen = () => undefined,
+  onNotifyAction,
   search,
   trash,
   dialogs,
@@ -307,7 +310,11 @@ export function createMockSystem({
           if (note) system.ports.apps.launch(note.appId);
         },
         dismiss,
-        act: dismiss,
+        act: (id, action) => {
+          const note = notes.state().find((other) => other.id === id);
+          if (note) onNotifyAction?.(note, action);
+          dismiss(id);
+        },
       },
       session: {
         can: ['sleep', 'restart', 'shut-down', 'lock', 'log-out', 'restart-shell'],

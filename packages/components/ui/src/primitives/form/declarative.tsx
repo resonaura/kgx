@@ -284,7 +284,12 @@ export function Picker<T extends string = string>({
 
   return (
     <Stack gapPx={6} style={{ layout: { width: pct(100) } }}>
-      <Text size={12.5} weight={600} tone="muted">
+      <Text
+        size={12.5}
+        weight={600}
+        tone="muted"
+        style={pickerStyle === 'wheel' ? { typography: { align: 'center' } } : undefined}
+      >
         {label}
       </Text>
       {renderControl()}

@@ -14,7 +14,6 @@ use crate::style::{
 };
 
 const LIQUID_GLASS_KGX_WGSL: &str = include_str!("shaders/liquid-glass.wgsl");
-
 const GRADIENT_KGX_WGSL: &str = include_str!("shaders/gradient.wgsl");
 
 struct CachedCustomShader {
@@ -608,10 +607,11 @@ pub(crate) fn resolve_background_shaders(style: &StyleDesc) -> Option<Box<[Resol
     }
     if let Some(ref glass) = style.liquid_glass {
         if let Some((shader, instance)) = build_liquid_glass_instance(glass, style, 0.0) {
+            // The clock is unused and would invalidate every backdrop above this glass.
             resolved.push(ResolvedBackgroundShader {
                 shader,
                 instance,
-                uses_live_time: true,
+                uses_live_time: false,
             });
         }
     }
@@ -655,7 +655,7 @@ pub(crate) fn apply_background_shaders<E: kgx::InteractiveElement>(
         }
     }
     if let Some(ref glass) = style.liquid_glass {
-        if let Some((shader, instance)) = build_liquid_glass_instance(glass, style, time_secs) {
+        if let Some((shader, instance)) = build_liquid_glass_instance(glass, style, 0.0) {
             el = el.paint_background_shader(shader, instance);
         }
     }

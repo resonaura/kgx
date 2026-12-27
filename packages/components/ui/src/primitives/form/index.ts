@@ -118,6 +118,12 @@ export {
   type SearchFieldRenderState,
 } from './search-field.js';
 export * from './declarative.js';
+export {
+  WheelPicker,
+  WheelPickerView,
+  type WheelPickerColumn,
+  type WheelPickerProps,
+} from './wheel/index.js';
 export * from './editing-controls.js';
 export * from './media-pickers.js';
 export * from './value-controls.js';

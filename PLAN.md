@@ -883,6 +883,24 @@ programs through XWayland. Design: ADR 0010 (proposed). Order against the phases
   per frame (16.67 ms without windows). Moving Photos changed about 90k pixels in the
   dock region. Differences between builds were within repeat-run variation. Fourteen
   CPU tests passed. Native GPU execution and sustained 60 Hz with windows remain open.
+- [+] K10.12i In `engine/packages/native/src/compositor.rs` and `renderers/native/src/`
+  (`glass-rim.tsx`, `progressive-blur.tsx`), keep time fixed for static glass and follow
+  the clock for animated shaders. Eight Rust tests including `style/cache.rs` and 38
+  focused Vitest tests including `glass-rim.test.ts` passed. The wider native suite hit
+  11 Swift worker crashes on macOS. Moving Photos updated over 90k pixels in the dock.
+- [+] K10.12j In `kgx_wgpu/src/wgpu_renderer.rs`, `wgpu_renderer/{backdrops,layers}.rs`
+  and `layers/packing.rs`, group overlapping sources on two scratch targets, avoid
+  empty layer reads and clears, and track nested blur inputs with local UV bounds.
+  Eighteen CPU tests passed. Four 2560×1440 scenes matched the previous build pixel
+  for pixel on both WebGPU and WebGL2. In a 19-frame WebGPU dock sweep over eight
+  windows, layer passes fell from 912 to 399 and composites from 912 to 532. One paired
+  run averaged 90.3 ms before and 68.1 ms after. Load varied considerably. Without
+  windows both 60-move sweeps averaged 16.66 ms. Sustained 60 Hz over windows, native
+  GPU execution and Wayland remain unverified.
+- [~] K10.12k Skip invisible shadow interiors in WGPU, preserve inset and rounded edges,
+  and compare pixel output and dock sweeps over eight windows.
+- [~] K10.12l Limit repeated work across stacked window glass while preserving changing
+  backgrounds, layered transforms, live surfaces and animated effects.
 - [~] K10.13 Regions for effects: `ext-background-effect-v1` and `org_kde_kwin_blur` in
   `kgx_compositor`; the shell draws Liquid Glass there.
 - [+] K10.14 Notes: a program for notes in `@kgx/desktop`, for a page and for Linux, with one caret, one

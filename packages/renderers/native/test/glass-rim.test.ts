@@ -29,6 +29,7 @@ import {
 } from './support/index.js';
 import { createLensMaterial } from '@kgx/theme-mizu/controls';
 import { KgxGlassRim } from '../src/glass-rim.js';
+import { renderProgressiveBlur } from '../src/progressive-blur.js';
 import { styleFor } from '../src/style.js';
 import type { RenderContext } from '@kgx/host';
 
@@ -149,6 +150,18 @@ describe('shared analytical Glass Rim lighting engine', () => {
     expect(suppressed).not.toContain('data-kgx-glass-rim');
   });
 
+  it('keeps every progressive blur tier independent of the clock while sampling the scene', () => {
+    const blur = renderProgressiveBlur(
+      { maxRadius: 20, start: 0.1, style: {} },
+      testRenderContext(),
+    );
+    const { children } = blur.props as { children: React.ReactElement[] };
+    expect(children).toHaveLength(3);
+    for (const tier of children) {
+      expect(tier.props).toMatchObject({ style: { shader: { samplesBackdrop: true, time: 0 } } });
+    }
+  });
+
   it('packs KazumiGX glass-rim.wgsl uniforms and animated flag cleanly', () => {
     expect(COMPILED_GLASS_RIM_WGSL).toContain('fn shade(input: ShaderInput)');
     const ctx = testRenderContext();
@@ -162,6 +175,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
     ).style.shader;
     expect(neutralShader.samplesBackdrop).toBe(false);
     expect(neutralShader.animated).toBe(false);
+    expect(neutralShader).toHaveProperty('time', 0);
     expect(neutralShader.params[5]).toBe(0);
 
     const fxEl = KgxGlassRim({
@@ -178,6 +192,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
       fxEl.props as { style: { shader: { animated: boolean; params: number[]; colors: string[] } } }
     ).style.shader;
     expect(fxShader.animated).toBe(true);
+    expect(fxShader).not.toHaveProperty('time');
     expect(fxShader.params[5]).toBe(2);
     expect(fxShader.params[6]).toBe(3);
     expect(fxShader.colors).toHaveLength(3);
@@ -196,6 +211,7 @@ describe('shared analytical Glass Rim lighting engine', () => {
       reducedEl.props as { style: { shader: { animated: boolean; params: number[] } } }
     ).style.shader;
     expect(reducedShader.animated).toBe(false);
+    expect(reducedShader).toHaveProperty('time', 0);
     expect(reducedShader.params[9]).toBe(1);
   });
 

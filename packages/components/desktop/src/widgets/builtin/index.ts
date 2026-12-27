@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { CalendarSession } from '../../programs/calendar/session.js';
+import type { ClockSession } from '../../programs/clock/session.js';
 import type { NotesSession } from '../../programs/notes/session.js';
 import type { WeatherSession } from '../../programs/weather/store.js';
 import type { WidgetInstance, WidgetsPort } from '../core/store.js';
@@ -79,10 +80,11 @@ export function registerBuiltinWidgets(
     readonly notes?: NotesSession;
     readonly weather?: WeatherSession;
     readonly calendar?: CalendarSession;
+    readonly clock?: ClockSession;
   } = {},
 ): () => void {
   const stops = [
-    port.register(createClockWidgetProvider()),
+    port.register(createClockWidgetProvider(sessions.clock)),
     port.register(createNotesWidgetProvider(sessions.notes)),
     port.register(createWeatherWidgetProvider(sessions.weather)),
     port.register(createCalendarWidgetProvider(sessions.calendar)),

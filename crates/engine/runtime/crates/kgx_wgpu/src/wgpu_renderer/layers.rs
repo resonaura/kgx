@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! Draw independent leaf layers into disjoint regions of one full-size scratch target.
+//! Draw independent leaf layers into disjoint regions of spare scratch targets.
 //! The main pass still composites each layer in scene order, including inside other layers.
 use super::*;
+
+mod packing;
 
 pub(super) struct Batch {
     pub(super) primitive: PrimitiveBatch,
@@ -24,12 +26,13 @@ pub(super) fn batches(scene: &Scene, filtered: bool) -> Vec<Batch> {
 }
 
 pub(super) struct Prepared {
-    texture: wgpu::BindGroup,
+    textures: Vec<wgpu::BindGroup>,
     masks: InstanceBinding,
     slots: Vec<Option<Slot>>,
 }
 
 struct Slot {
+    page: usize,
     first: usize,
     offset: u32,
 }
@@ -37,6 +40,7 @@ struct Slot {
 pub(super) struct Packed<'a> {
     pub(super) first: usize,
     index: usize,
+    page: usize,
     offset: u32,
     group: &'a Prepared,
 }
@@ -50,7 +54,7 @@ impl Packed<'_> {
     ) {
         let layer = scene.effects[self.index];
         renderer.composite_bound_layer(
-            &self.group.texture,
+            &self.group.textures[self.page],
             layer.destination_scissor_bounds(layer.destination_clip()),
             Composite::of(layer),
             &self.group.masks,
@@ -66,6 +70,7 @@ impl Prepared {
         let slot = self.slots[index].as_ref()?;
         Some(Packed {
             first: slot.first,
+            page: slot.page,
             index,
             offset: slot.offset,
             group: self,
@@ -99,7 +104,7 @@ struct Leaf {
     rect: [u32; 4],
 }
 
-fn plan(
+fn candidates(
     scene: &Scene,
     batches: &[Batch],
     scissor: impl Fn(Bounds<ScaledPixels>) -> [u32; 4],
@@ -151,22 +156,7 @@ fn plan(
         });
     }
     leaves.sort_unstable_by_key(|leaf| u64::from(leaf.rect[2]) * u64::from(leaf.rect[3]));
-    let mut chosen: Vec<Leaf> = Vec::new();
-    for leaf in leaves {
-        let [x, y, w, h] = leaf.rect;
-        if chosen.iter().any(|other| {
-            let [a, b, c, d] = other.rect;
-            x < a + c && a < x + w && y < b + d && b < y + h
-        }) {
-            continue;
-        }
-        chosen.push(leaf);
-        // Bound pairwise comparisons even in scenes with thousands of small labels.
-        if chosen.len() == 256 {
-            break;
-        }
-    }
-    chosen
+    leaves
 }
 
 impl WgpuRenderer {
@@ -189,54 +179,60 @@ impl WgpuRenderer {
         if depth >= LAYER_DEPTH {
             return Ok(None);
         }
-        let leaves = plan(scene, batches, |bounds| self.scissor(bounds, 1));
-        if leaves.len() < 2 {
+        let leaves = candidates(scene, batches, |bounds| self.scissor(bounds, 1));
+        let pages = packing::pages(leaves, LAYER_DEPTH - depth);
+        let total = pages.iter().map(Vec::len).sum::<usize>();
+        if total < 2 {
             return Ok(None);
         }
 
-        // The regular stack uses slots 0..depth exclusively. The spare target shares
-        // its resolution, resize handling and idle eviction with ordinary layers.
-        let view = self.filter_view(FilterTarget::Layer(depth));
+        // Slots below depth belong to the ordinary layer stack.
+        let mut textures = Vec::with_capacity(pages.len());
         let mut slots = Vec::with_capacity(scene.effects.len());
         slots.resize_with(scene.effects.len(), || None);
-        let mut masks = Vec::with_capacity(leaves.len());
-        let mut pass = Self::resume_pass(
-            encoder,
-            "independent_layers",
-            &view,
-            wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-        );
-        for leaf in leaves {
-            slots[leaf.index] = Some(Slot {
-                first: leaf.batches.start,
-                offset: masks.len() as u32,
-            });
-            let layer = scene.effects[leaf.index];
-            masks.push(mask_params(layer, layer.destination_clip()));
-            let [x, y, w, h] = leaf.rect;
-            pass.set_scissor_rect(x, y, w, h);
-            for batch in &batches[leaf.batches] {
-                match &batch.primitive {
-                    PrimitiveBatch::Shaders { shader, range } => {
-                        if let Some((pipeline, _)) = self.custom_pipeline(*shader) {
-                            self.draw_instances(
-                                &bindings.shaders,
-                                &pipeline,
-                                instance_range(range.clone()),
-                                &mut pass,
-                            );
+        let mut masks = Vec::with_capacity(total);
+        for (page, leaves) in pages.into_iter().enumerate() {
+            let view = self.filter_view(FilterTarget::Layer(depth + page));
+            let mut pass = Self::resume_pass(
+                encoder,
+                "independent_layers",
+                &view,
+                wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+            );
+            for leaf in leaves {
+                slots[leaf.index] = Some(Slot {
+                    first: leaf.batches.start,
+                    page,
+                    offset: masks.len() as u32,
+                });
+                let layer = scene.effects[leaf.index];
+                masks.push(mask_params(layer, layer.destination_clip()));
+                let [x, y, w, h] = leaf.rect;
+                pass.set_scissor_rect(x, y, w, h);
+                for batch in &batches[leaf.batches] {
+                    match &batch.primitive {
+                        PrimitiveBatch::Shaders { shader, range } => {
+                            if let Some((pipeline, _)) = self.custom_pipeline(*shader) {
+                                self.draw_instances(
+                                    &bindings.shaders,
+                                    &pipeline,
+                                    4,
+                                    instance_range(range.clone()),
+                                    &mut pass,
+                                );
+                            }
                         }
+                        primitive => self.draw_simple(primitive, bindings, true, &mut pass),
                     }
-                    primitive => self.draw_simple(primitive, bindings, true, &mut pass),
                 }
             }
+            drop(pass);
+            textures.push(self.create_filter_texture_bind_group("layer_bind_group", &view));
         }
-        drop(pass);
-        let texture = self.create_filter_texture_bind_group("layer_bind_group", &view);
         let masks =
             self.write_instance_binding("layer_composite_bind_group", instance_offset, &masks)?;
         Ok(Some(Prepared {
-            texture,
+            textures,
             masks,
             slots,
         }))
@@ -253,18 +249,21 @@ impl WgpuRenderer {
             PrimitiveBatch::Quads(range) => self.draw_instances(
                 &instance_bindings.quads,
                 &self.resources().pipelines.quads,
+                4,
                 instance_range(range.clone()),
                 pass,
             ),
             PrimitiveBatch::Shadows(range) => self.draw_instances(
                 &instance_bindings.shadows,
                 &self.resources().pipelines.shadows,
+                10,
                 instance_range(range.clone()),
                 pass,
             ),
             PrimitiveBatch::Underlines(range) => self.draw_instances(
                 &instance_bindings.underlines,
                 &self.resources().pipelines.underlines,
+                4,
                 instance_range(range.clone()),
                 pass,
             ),
@@ -350,6 +349,16 @@ mod tests {
             pad: 0,
         });
         scene.pop_filter();
+    }
+
+    fn plan(
+        scene: &Scene,
+        groups: &[Batch],
+        scissor: impl Fn(Bounds<ScaledPixels>) -> [u32; 4],
+    ) -> Vec<Leaf> {
+        packing::pages(candidates(scene, groups, scissor), 1)
+            .pop()
+            .unwrap_or_default()
     }
 
     fn selected(scene: &Scene) -> Vec<usize> {

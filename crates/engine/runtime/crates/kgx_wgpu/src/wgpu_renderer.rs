@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex};
 use web_time::{Duration, Instant};
 
 mod backdrops;
+mod bindings;
 mod layers;
 
 const MAX_INSTANCE_BUFFER_SIZE: u64 = 256 * 1024 * 1024;
@@ -60,6 +61,7 @@ const INSTANCE_TEXTURE_TEXEL_SIZE: u64 = 16;
 /// logic plus the storage-buffer instance transport.
 const STORAGE_BUFFER_SHADERS: &str = concat!(
     include_str!("shaders.wgsl"),
+    include_str!("shadow.wgsl"),
     include_str!("shaders_storage.wgsl"),
 );
 
@@ -67,6 +69,7 @@ const STORAGE_BUFFER_SHADERS: &str = concat!(
 /// logic plus the texture-based instance transport.
 const WEBGL_SHADERS: &str = concat!(
     include_str!("shaders.wgsl"),
+    include_str!("shadow.wgsl"),
     include_str!("shaders_webgl.wgsl"),
 );
 
@@ -76,6 +79,7 @@ const WEBGL_SHADERS: &str = concat!(
 const SUBPIXEL_SHADERS: &str = concat!(
     "enable dual_source_blending;\n",
     include_str!("shaders.wgsl"),
+    include_str!("shadow.wgsl"),
     include_str!("shaders_storage.wgsl"),
     include_str!("shaders_subpixel.wgsl"),
 );
@@ -364,6 +368,7 @@ struct BackdropBlurCache {
     frame_size: (u32, u32),
     entries: Vec<BackdropCacheEntry>,
     previous: collections::FxHashSet<BackdropCacheKey>,
+    margins: FxHashMap<ShaderId, ScaledPixels>,
 }
 
 impl BackdropBlurCache {
@@ -530,6 +535,7 @@ struct WgpuResources {
     path_msaa: Option<Scratch>,
     filter_targets: FilterTargets,
     backdrop_cache: BackdropBlurCache,
+    bindings: bindings::Cache,
 }
 
 /// Offscreen render target plus the buffer its pixels are copied into.
@@ -552,6 +558,7 @@ impl WgpuResources {
             }
         }
         self.backdrop_cache.destroy_all();
+        self.bindings = bindings::Cache::default();
     }
 
     fn release_targets_idle_at(&mut self, now: Instant) {
@@ -565,6 +572,7 @@ impl WgpuResources {
             }
         }
         self.backdrop_cache.release_idle_at(now);
+        self.bindings.release_idle_at(now);
     }
 }
 
@@ -1020,6 +1028,7 @@ impl WgpuRenderer {
             path_msaa: None,
             filter_targets: FilterTargets::default(),
             backdrop_cache: BackdropBlurCache::default(),
+            bindings: bindings::Cache::default(),
         };
 
         let frame_size = (surface_config.width, surface_config.height);
@@ -1766,7 +1775,7 @@ impl WgpuRenderer {
     }
 
     fn composite_layer(
-        &self,
+        &mut self,
         source: &wgpu::TextureView,
         bounds: Bounds<ScaledPixels>,
         composite: Composite,
@@ -1826,7 +1835,7 @@ impl WgpuRenderer {
         clip: Option<Bounds<ScaledPixels>>,
         instance_offset: &mut u64,
     ) -> Result<wgpu::TextureView> {
-        if views.len() <= 1 {
+        if views.len() == 1 && views[0].is_identity() {
             return Ok(frame.clone());
         }
         let target = self.filter_view(FilterTarget::Backdrop);
@@ -1977,9 +1986,9 @@ impl WgpuRenderer {
         let up = self.resources().pipelines.kawase_up.clone();
 
         let reach = kawase.reach();
-        let within = |level: usize| {
+        let within = |renderer: &Self, level: usize| {
             let shrink = 1u32 << level;
-            clip.map(|clip| self.scissor(clip.dilate(ScaledPixels(reach + shrink as f32)), shrink))
+            clip.map(|clip| renderer.scissor(clip.dilate(ScaledPixels(reach + shrink as f32)), shrink))
         };
 
         let mut from = source;
@@ -1991,7 +2000,7 @@ impl WgpuRenderer {
                 from,
                 to,
                 &params,
-                within(level),
+                within(self, level),
             );
             from = to;
         }
@@ -2003,13 +2012,13 @@ impl WgpuRenderer {
             from,
             settled,
             &params,
-            within(kawase.settled),
+            within(self, kawase.settled),
         );
         Ok(settled.clone())
     }
 
     fn fullscreen_pass(
-        &self,
+        &mut self,
         encoder: &mut wgpu::CommandEncoder,
         label: &str,
         pipeline: &wgpu::RenderPipeline,
@@ -2045,7 +2054,7 @@ impl WgpuRenderer {
     }
 
     fn draw_backdrops(
-        &self,
+        &mut self,
         binding: &InstanceBinding,
         blurred: &wgpu::TextureView,
         range: Range<u32>,
@@ -2556,7 +2565,7 @@ impl WgpuRenderer {
     }
 
     fn precompute_backdrop_keys(
-        &self,
+        &mut self,
         scene: &Scene,
         batches: &[layers::Batch],
         has_backdrops: bool,
@@ -2579,6 +2588,7 @@ impl WgpuRenderer {
         };
         let frame_size = self.frame_size;
         let clear_alpha_bits = 0u32;
+        let mut captures = backdrops::Captures::default();
         let mut sim_stack: Vec<usize> = Vec::new();
 
         for layers::Batch { primitive: batch, chain: wanted } in batches {
@@ -2643,7 +2653,7 @@ impl WgpuRenderer {
                             source_clip_bits: source_clip.map(bounds_to_bits),
                             underneath_digest,
                         });
-                    keys.push(key);
+                    keys.push(captures.track(scene, &sim_stack, clip, source_clip, key));
                 }
                 PrimitiveBatch::Shaders { shader, range } => {
                     if range.is_empty() {
@@ -2663,19 +2673,10 @@ impl WgpuRenderer {
                         continue;
                     }
                     let blur_sigma = first_shader.backdrop_blur_radius;
-                    let union_bounds = shaders
-                        .iter()
-                        .map(|instance| instance.bounds)
-                        .reduce(|acc, bounds| acc.union(&bounds));
-                    let refraction_margin = ScaledPixels(64.0);
-                    let blur_margin = if blur_sigma > 0.0 {
-                        BlurPasses::for_sigma(blur_sigma).source_margin()
-                    } else {
-                        ScaledPixels(0.0)
-                    };
-                    let clip = union_bounds.map(|bounds| bounds.dilate(refraction_margin));
-                    let source_clip =
-                        union_bounds.map(|bounds| bounds.dilate(refraction_margin + blur_margin));
+                    let (clip, source_clip) = self
+                        .resources_mut()
+                        .backdrop_cache
+                        .shader_bounds(*shader, shaders);
                     let key = scene
                         .backdrop_underneath_digest_for_shaders(
                             range.start,
@@ -2693,7 +2694,7 @@ impl WgpuRenderer {
                             source_clip_bits: source_clip.map(bounds_to_bits),
                             underneath_digest,
                         });
-                    keys.push(key);
+                    keys.push(captures.track(scene, &sim_stack, clip, source_clip, key));
                 }
                 _ => {}
             }
@@ -2705,6 +2706,7 @@ impl WgpuRenderer {
         self.frame_seq = self.frame_seq.wrapping_add(1);
         let frame_size = self.frame_size;
         self.resources_mut().backdrop_cache.sync_frame_size(frame_size);
+        self.resources_mut().bindings.begin_frame();
         let mut instance_offset = 0;
         let has_backdrops = scene.has_backdrops()
             || scene.shaders.iter().any(|shader| {
@@ -2714,7 +2716,10 @@ impl WgpuRenderer {
         let batches = layers::batches(scene, filtered);
         let mut backdrop_keys = self.precompute_backdrop_keys(scene, &batches, has_backdrops);
         let frame_seq = self.frame_seq;
-        let all_backdrops_cached = self.resources_mut().backdrop_cache.select(&mut backdrop_keys, frame_seq);
+        let all_backdrops_cached = self
+            .resources_mut()
+            .backdrop_cache
+            .select(&mut backdrop_keys, frame_seq);
         let mut instance_bindings = self
             .write_instances(scene, &mut instance_offset)
             .with_context(|| {
@@ -2752,21 +2757,8 @@ impl WgpuRenderer {
         };
 
         {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("main_pass"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &main_view,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                        store: wgpu::StoreOp::Store,
-                    },
-                    depth_slice: None,
-                })],
-                depth_stencil_attachment: None,
-                ..Default::default()
-            });
-
+            let clear = wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT);
+            let mut pass = Self::resume_pass(&mut encoder, "main_pass", &main_view, clear);
             let mut target = main_view.clone();
             let mut stack: Vec<usize> = Vec::new();
             let mut spans: Vec<Bounds<ScaledPixels>> = Vec::new();
@@ -2831,25 +2823,65 @@ impl WgpuRenderer {
                     );
                 }
 
-                // A prepared leaf is already rendered. Only open its enclosing layers.
-                let depth = wanted.len() - usize::from(packed.is_some());
-                for index in wanted[..depth].iter().skip(shared + usize::from(merged)) {
-                    if stack.len() >= LAYER_DEPTH {
-                        break;
-                    }
-                    let layer = scene.effects[*index];
-                    let depth = stack.len();
+                // Fresh targets are transparent. Keep their coordinate transforms but only
+                // sample the frame and the existing stack, including a merged sibling.
+                let occupied = stack.len();
 
-                    drop(pass);
-                    target = self.filter_view(FilterTarget::Layer(depth));
-                    pass = Self::resume_pass(
-                        &mut encoder,
-                        "layer_pass",
-                        &target,
-                        wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                    );
+                let (pipeline, samples) = match &batch {
+                    PrimitiveBatch::Shaders { shader, range }
+                        if packed.is_none() && !range.is_empty() =>
+                    {
+                        let pipeline = self.custom_pipeline(*shader);
+                        // Consume the planned slot even if the pipeline failed to compile.
+                        let samples = scene.shaders[range.start].flags
+                            & kgx::SHADER_FLAG_SAMPLES_BACKDROP
+                            != 0
+                            || pipeline.as_ref().map_or_else(
+                                || kgx::shader_program(*shader).is_some_and(|p| p.samples_backdrop),
+                                |(_, reads)| *reads,
+                            );
+                        (pipeline, samples)
+                    }
+                    PrimitiveBatch::Backdrops(_) => (None, true),
+                    _ => (None, false),
+                };
+                let cache_key = if filtered && samples {
+                    let key = backdrop_keys.get(backdrop_batch_cursor).copied().flatten();
+                    backdrop_batch_cursor += 1;
+                    key
+                } else {
+                    None
+                };
+                let now = self.frame_time;
+                let cached_hit = cache_key.and_then(|key| {
+                    self.resources_mut()
+                        .backdrop_cache
+                        .get_and_touch(&key, now, frame_seq)
+                });
+
+                // A fresh target needs no separate clear/store/load cycle if its first
+                // draw already starts a new pass after rasterizing a path or a blur.
+                let depth = (wanted.len() - usize::from(packed.is_some())).min(LAYER_DEPTH);
+                let defer = depth > occupied
+                    && packed.is_none()
+                    && match &batch {
+                        PrimitiveBatch::Paths(range) => !range.is_empty(),
+                        PrimitiveBatch::Backdrops(_) => filtered && cached_hit.is_none(),
+                        PrimitiveBatch::Shaders { .. } => {
+                            matches!(pipeline, Some((_, true))) && cached_hit.is_none()
+                        }
+                        _ => false,
+                    };
+                let resume = if defer { clear } else { wgpu::LoadOp::Load };
+                for index in wanted.iter().take(depth).skip(shared + usize::from(merged)) {
+                    let layer = scene.effects[*index];
+                    target = self.filter_view(FilterTarget::Layer(stack.len()));
                     stack.push(*index);
                     spans.push(layer.destination_clip());
+                    if !defer || stack.len() < depth {
+                        drop(pass);
+                        pass = Self::resume_pass(&mut encoder, "layer_pass", &target, clear);
+                    }
                 }
 
                 if let Some(leaf) = packed {
@@ -2859,67 +2891,27 @@ impl WgpuRenderer {
 
                 match batch {
                     PrimitiveBatch::Shaders { shader, range } => {
-                        if range.is_empty() {
-                            continue;
-                        }
-                        let shaders = &scene.shaders[range.clone()];
-                        let first_shader = shaders[0];
-                        let pre_samples_backdrop =
-                            (first_shader.flags & kgx::SHADER_FLAG_SAMPLES_BACKDROP) != 0
-                                || kgx::shader_program(shader)
-                                    .is_some_and(|program| program.samples_backdrop);
-                        let cache_key = if pre_samples_backdrop && filtered {
-                            let key = backdrop_keys
-                                .get(backdrop_batch_cursor)
-                                .copied()
-                                .flatten();
-                            backdrop_batch_cursor += 1;
-                            key
-                        } else {
-                            None
-                        };
-                        if let Some((pipeline, shader_samples_backdrop)) = self.custom_pipeline(shader)
-                        {
+                        if let Some((pipeline, shader_samples_backdrop)) = pipeline {
+                            let shaders = &scene.shaders[range.clone()];
+                            let first_shader = shaders[0];
                             let instances = instance_range(range);
                             if shader_samples_backdrop {
-                                let now = self.frame_time;
-                                let frame_seq = self.frame_seq;
-                                let cached_hit = if filtered {
-                                    cache_key.and_then(|key| {
-                                        self.resources_mut()
-                                            .backdrop_cache
-                                            .get_and_touch(&key, now, frame_seq)
-                                    })
-                                } else {
-                                    None
-                                };
                                 let backdrop_view = if let Some(cached_view) = cached_hit {
                                     kgx::record_backdrop_cache_hit();
                                     cached_view
                                 } else if filtered {
                                     kgx::record_backdrop_pass();
                                     let blur_sigma = first_shader.backdrop_blur_radius;
-                                    let union_bounds = shaders
-                                        .iter()
-                                        .map(|instance| instance.bounds)
-                                        .reduce(|acc, bounds| acc.union(&bounds));
-                                    let refraction_margin = ScaledPixels(64.0);
-                                    let blur_margin = if blur_sigma > 0.0 {
-                                        BlurPasses::for_sigma(blur_sigma).source_margin()
-                                    } else {
-                                        ScaledPixels(0.0)
-                                    };
-                                    let clip = union_bounds
-                                        .map(|bounds| bounds.dilate(refraction_margin));
-                                    let source_clip = union_bounds.map(|bounds| {
-                                        bounds.dilate(refraction_margin + blur_margin)
-                                    });
+                                    let (clip, source_clip) = self
+                                        .resources_mut()
+                                        .backdrop_cache
+                                        .shader_bounds(shader, shaders);
 
                                     drop(pass);
                                     let source = self.backdrop_source(
                                         &mut encoder,
                                         &main_view,
-                                        &scene.layer_views(&stack),
+                                        &scene.layer_views(&stack)[..=occupied],
                                         source_clip,
                                         &mut instance_offset,
                                     )?;
@@ -3002,7 +2994,7 @@ impl WgpuRenderer {
                                         &mut encoder,
                                         "main_pass_continued",
                                         &target,
-                                        wgpu::LoadOp::Load,
+                                        resume,
                                     );
                                     prepared
                                 } else {
@@ -3012,7 +3004,7 @@ impl WgpuRenderer {
                                         &mut encoder,
                                         "main_pass_continued",
                                         &target,
-                                        wgpu::LoadOp::Load,
+                                        resume,
                                     );
                                     fallback
                                 };
@@ -3030,6 +3022,7 @@ impl WgpuRenderer {
                                 self.draw_instances(
                                     &instance_bindings.shaders,
                                     &pipeline,
+                                    4,
                                     instances,
                                     &mut pass,
                                 );
@@ -3053,7 +3046,7 @@ impl WgpuRenderer {
                             &mut encoder,
                             "main_pass_continued",
                             &target,
-                            wgpu::LoadOp::Load,
+                            resume,
                         );
 
                         if rasterized {
@@ -3068,18 +3061,7 @@ impl WgpuRenderer {
                         if !filtered {
                             continue;
                         }
-                        let cache_key = backdrop_keys
-                            .get(backdrop_batch_cursor)
-                            .copied()
-                            .flatten();
-                        backdrop_batch_cursor += 1;
-                        let now = self.frame_time;
-                        let frame_seq = self.frame_seq;
-                        if let Some(cached) = cache_key.and_then(|key| {
-                            self.resources_mut()
-                                .backdrop_cache
-                                .get_and_touch(&key, now, frame_seq)
-                        }) {
+                        if let Some(cached) = cached_hit {
                             kgx::record_backdrop_cache_hit();
                             self.draw_backdrops(
                                 &instance_bindings.backdrops,
@@ -3103,7 +3085,7 @@ impl WgpuRenderer {
                         let source = self.backdrop_source(
                             &mut encoder,
                             &main_view,
-                            &scene.layer_views(&stack),
+                            &scene.layer_views(&stack)[..=occupied],
                             clip.map(|clip| {
                                 clip.dilate(BlurPasses::for_sigma(sigma).source_margin())
                             }),
@@ -3157,7 +3139,7 @@ impl WgpuRenderer {
                             &mut encoder,
                             "main_pass_continued",
                             &target,
-                            wgpu::LoadOp::Load,
+                            resume,
                         );
 
                         self.draw_backdrops(
@@ -3224,12 +3206,12 @@ impl WgpuRenderer {
             );
         }
 
-        self.resources()
-            .queue
-            .submit(std::iter::once(encoder.finish()));
-
         let now = self.frame_time;
-        self.resources_mut().release_targets_idle_at(now);
+        let resources = self.resources_mut();
+        resources.flush_instances();
+        resources.queue.submit(std::iter::once(encoder.finish()));
+        resources.bindings.end_frame(now);
+        resources.release_targets_idle_at(now);
         Ok(())
     }
 
@@ -3433,62 +3415,6 @@ impl WgpuRenderer {
             })
     }
 
-    fn create_filter_texture_bind_group(
-        &self,
-        label: &str,
-        texture_view: &wgpu::TextureView,
-    ) -> wgpu::BindGroup {
-        let resources = self.resources();
-        resources
-            .device
-            .create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some(label),
-                layout: &resources.bind_group_layouts.texture,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::TextureView(texture_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::Sampler(&resources.filter_sampler),
-                    },
-                ],
-            })
-    }
-
-    fn create_custom_backdrop_globals_bind_group(
-        &self,
-        backdrop_view: &wgpu::TextureView,
-    ) -> wgpu::BindGroup {
-        let resources = self.resources();
-        let globals_size = std::mem::size_of::<GlobalParams>() as u64;
-        resources
-            .device
-            .create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("custom_backdrop_globals_bind_group"),
-                layout: &resources.bind_group_layouts.custom_backdrop_globals,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                            buffer: &resources.globals_buffer,
-                            offset: 0,
-                            size: NonZeroU64::new(globals_size),
-                        }),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(backdrop_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::Sampler(&resources.filter_sampler),
-                    },
-                ],
-            })
-    }
-
     fn custom_pipeline(&mut self, shader: ShaderId) -> Option<(wgpu::RenderPipeline, bool)> {
         if let Some(entry) = self.resources().pipelines.custom.get(&shader) {
             let samples_backdrop = kgx::shader_program(shader).is_some_and(|p| p.samples_backdrop);
@@ -3570,6 +3496,7 @@ impl WgpuRenderer {
         &self,
         instances: &InstanceBinding,
         pipeline: &wgpu::RenderPipeline,
+        vertices: u32,
         range: Range<u32>,
         pass: &mut wgpu::RenderPass<'_>,
     ) {
@@ -3580,7 +3507,7 @@ impl WgpuRenderer {
         pass.set_bind_group(0, &self.resources().globals_bind_group, &[]);
         pass.set_bind_group(1, &instances.bind_group, &[]);
         pass.draw(
-            0..4,
+            0..vertices,
             instances.first_instance + range.start..instances.first_instance + range.end,
         );
     }
@@ -3782,36 +3709,11 @@ impl WgpuRenderer {
             0
         };
 
-        let resources = self.resources();
+        let resources = self.resources_mut();
         if !data.is_empty() {
-            match &resources.instance_data {
-                InstanceData::Storage(buffer) => resources.queue.write_buffer(buffer, offset, data),
-                InstanceData::Texture { .. } => {
-                    Self::write_instance_texture(resources, offset, data)
-                }
-            }
+            resources.stage_instances(offset, data);
         }
-        let bind_group = resources
-            .device
-            .create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some(label),
-                layout: &resources.bind_group_layouts.instances,
-                entries: &[wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: match &resources.instance_data {
-                        InstanceData::Storage(buffer) => {
-                            wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                                buffer,
-                                offset,
-                                size: NonZeroU64::new(size),
-                            })
-                        }
-                        InstanceData::Texture { view, .. } => {
-                            wgpu::BindingResource::TextureView(view)
-                        }
-                    },
-                }],
-            });
+        let bind_group = resources.instance_group(label, offset, size);
         Ok(InstanceBinding {
             bind_group,
             first_instance,
@@ -3926,6 +3828,9 @@ impl WgpuRenderer {
         // only subsequent writes land in the new allocation.
         let uses_webgl_instance_data = self.uses_webgl_instance_data;
         let resources = self.resources_mut();
+        // Earlier draws in this encoder still refer to the old resource.
+        resources.flush_instances();
+        resources.bindings.reset_instances();
         if uses_webgl_instance_data {
             let max_texture_dimension = resources.device.limits().max_texture_dimension_2d;
             let (instance_data, actual_capacity) =

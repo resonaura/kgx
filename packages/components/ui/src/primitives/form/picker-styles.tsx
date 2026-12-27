@@ -5,9 +5,21 @@ import { Box, Row, Text } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { ToggleButton, ToggleButtonGroup } from '../kit/button/toggle.js';
 import { normalizeSystemIcon } from '../layout/style-context.js';
-import { WheelPickerView, type PickerStyleOption } from './wheel-picker.js';
+import {
+  WheelPicker,
+  WheelPickerView,
+  type PickerStyleOption,
+  type WheelPickerColumn,
+  type WheelPickerProps,
+} from './wheel/index.js';
 
-export { WheelPickerView, type PickerStyleOption };
+export {
+  WheelPicker,
+  WheelPickerView,
+  type PickerStyleOption,
+  type WheelPickerColumn,
+  type WheelPickerProps,
+};
 
 /** Compact icon-and-label palette selection bar over `ToggleButtonGroup`. */
 export function PalettePickerView<T extends string>({

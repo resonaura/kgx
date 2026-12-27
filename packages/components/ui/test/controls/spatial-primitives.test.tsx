@@ -20,6 +20,7 @@ import {
   PopoverTip,
   SymbolView,
   Text,
+  WheelPicker,
 } from '../../src/index.js';
 import { mount } from '../web/mount.js';
 
@@ -144,6 +145,10 @@ describe('Spatial and adaptive KGX primitives', () => {
 
     const listbox = mounted.container.querySelector('[role="listbox"]') as HTMLElement | null;
     expect(listbox).toBeTruthy();
+    // Wheel picker renders frameless (transparent background, no outer border).
+    expect(
+      listbox!.style.backgroundColor === 'transparent' || listbox!.style.background === '',
+    ).toBe(true);
 
     // Verify 3D cylindrical transform applied to off-center options.
     const opts = Array.from(mounted.container.querySelectorAll('[role="option"]')) as HTMLElement[];
@@ -194,6 +199,78 @@ describe('Spatial and adaptive KGX primitives', () => {
       );
     });
     expect(onWheel).toHaveBeenLastCalledWith('2x');
+
+    mounted.unmount();
+  });
+
+  it('supports multi-column unified WheelPicker with inline units, circular wrap-around, and typeahead', () => {
+    const onHour = vi.fn();
+    const onMin = vi.fn();
+    const hours = Array.from({ length: 24 }, (_, i) => ({ value: String(i), label: String(i) }));
+    const mins = Array.from({ length: 60 }, (_, i) => ({
+      value: String(i),
+      label: String(i).padStart(2, '0'),
+    }));
+
+    function MultiWheelHarness() {
+      const [h, setH] = React.useState('0');
+      const [m, setM] = React.useState('0');
+      return (
+        <KgxUiProvider mode="dark" design={mizu}>
+          <WheelPicker
+            ariaLabel="Duration"
+            columns={[
+              {
+                id: 'h',
+                label: 'Hours',
+                options: hours,
+                value: h,
+                unit: h === '1' ? 'hour' : 'hours',
+                onChange: (v) => {
+                  setH(v);
+                  onHour(v);
+                },
+              },
+              {
+                id: 'm',
+                label: 'Minutes',
+                options: mins,
+                value: m,
+                unit: 'min',
+                loop: true,
+                onChange: (v) => {
+                  setM(v);
+                  onMin(v);
+                },
+              },
+            ]}
+          />
+        </KgxUiProvider>
+      );
+    }
+
+    const mounted = mount(<MultiWheelHarness />);
+    // Exactly one unified selection pill spanning both columns.
+    expect(mounted.container.querySelectorAll('[data-kgx-kind="picker-wheel-pill"]')).toHaveLength(
+      1,
+    );
+    const drums = mounted.container.querySelectorAll('[role="listbox"]');
+    expect(drums).toHaveLength(2);
+    expect(mounted.container.textContent).toContain('hours');
+    expect(mounted.container.textContent).toContain('min');
+
+    // Circular wrap-around on Minutes: ArrowUp from 00 wraps seamlessly to 59.
+    act(() => {
+      drums[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    });
+    expect(onMin).toHaveBeenLastCalledWith('59');
+
+    // Typeahead scrolling on Hours: typing "1" then "2" scrolls directly to "12".
+    act(() => {
+      drums[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      drums[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+    });
+    expect(onHour).toHaveBeenLastCalledWith('12');
 
     mounted.unmount();
   });

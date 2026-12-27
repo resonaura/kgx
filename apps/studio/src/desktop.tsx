@@ -114,6 +114,7 @@ function layout(): readonly ScreenLayout[] {
 const STORE = createPageStore('kgx.desktop.shell.v1');
 const NOTES = createPageStore('kgx.desktop.notes.v1');
 const CALENDAR = createPageStore('kgx.desktop.calendar.v1');
+const CLOCK = createPageStore('kgx.desktop.clock.v1');
 
 let shell: DesktopShell | undefined;
 let parts: MockParts | undefined;
@@ -311,6 +312,7 @@ function Page({
         editorDisk={EDITOR_DISK}
         weather={WEATHER}
         calculator={CALCULATOR}
+        clock={CLOCK}
         fonts={FONTS}
         widgetsStore={WIDGETS}
         onRegisterFontBytes={onRegisterFontBytes}

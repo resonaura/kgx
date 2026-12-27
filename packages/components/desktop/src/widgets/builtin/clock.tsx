@@ -2,8 +2,14 @@
 
 import { colorToken, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { useClock } from '@kgx/shell';
-import { Stack, Text } from '@kgx/ui';
+import { Row, Stack, Text } from '@kgx/ui';
 import * as React from 'react';
+import {
+  WORLD_CITIES as CLOCK_WORLD_CITIES,
+  type ClockSession,
+} from '../../programs/clock/index.js';
+import { WorldDayNightMap } from '../../programs/clock/world-map.js';
+import type { WorldCityEntry } from '../../programs/clock/types.js';
 import { computeMoonInfo } from '../../programs/weather/astro.js';
 import type { WidgetConfig, WidgetProvider, WidgetRenderContext } from '../sdk/types.js';
 import { WidgetLink } from '../view/controls.js';
@@ -129,10 +135,17 @@ function zoneClockAt(date: Date, timezone: string): ZoneClockState {
 
 function ClockWidgetView({
   context,
+  clock,
 }: {
   readonly context: WidgetRenderContext<ClockEntryData, ClockWidgetConfig>;
+  readonly clock?: ClockSession;
 }): React.ReactElement {
   const now = useClock();
+  const clockState = React.useSyncExternalStore(
+    clock ? clock.state.subscribe : () => () => undefined,
+    () => clock?.state.state() ?? null,
+    () => clock?.state.state() ?? null,
+  );
   const mono = context.renderingMode === 'monochrome';
   const primaryTz = context.config.timezone || 'local';
   const face = normalizeFace(context.config.face);
@@ -211,8 +224,118 @@ function ClockWidgetView({
     );
   }
 
-  const others = WORLD_CITIES.filter((tz) => tz !== primaryTz).slice(0, 3);
-  const cities = [primaryTz, ...others];
+  // Prefer user's live World Clock cities from the Clock app, falling back to built-in presets.
+  const appCities = clockState?.cities ?? [];
+  const cityEntries: WorldCityEntry[] = [];
+  if (primaryTz !== 'local') {
+    const picked =
+      appCities.find((c) => c.timezone === primaryTz) ??
+      CLOCK_WORLD_CITIES.find((c) => c.timezone === primaryTz);
+    if (picked) cityEntries.push(picked);
+  }
+  for (const c of appCities) {
+    if (cityEntries.length >= 4) break;
+    if (!cityEntries.some((existing) => existing.id === c.id)) cityEntries.push(c);
+  }
+  for (const tz of WORLD_CITIES) {
+    if (cityEntries.length >= 4) break;
+    if (cityEntries.some((existing) => existing.timezone === tz)) continue;
+    const found = CLOCK_WORLD_CITIES.find((c) => c.timezone === tz);
+    if (found) cityEntries.push(found);
+  }
+  const displayCities: readonly WorldCityEntry[] =
+    cityEntries.length > 0
+      ? cityEntries.slice(0, 4)
+      : [primaryTz, ...WORLD_CITIES.filter((tz) => tz !== primaryTz).slice(0, 3)]
+          .map((tz) => CLOCK_WORLD_CITIES.find((c) => c.timezone === tz))
+          .filter((c): c is WorldCityEntry => c !== undefined);
+
+  const use24Hour = clockState?.use24Hour ?? true;
+
+  if (context.family === 'large') {
+    return (
+      <WidgetLink
+        context={context}
+        label="Open World Clock"
+        style={{
+          layout: {
+            width: pct(100),
+            height: pct(100),
+            padding: insets(14),
+            display: 'flex',
+            direction: 'column',
+            justifyContent: 'between',
+            gap: px(12),
+          },
+          material: outerMaterial,
+        }}
+      >
+        <WorldDayNightMap
+          cities={displayCities}
+          now={now}
+          use24Hour={use24Hour}
+          width={336}
+          height={152}
+          compact
+          mono={mono}
+        />
+        <Row
+          align="center"
+          justify="between"
+          gapPx={6}
+          style={{ layout: { width: pct(100), flexGrow: 1 } }}
+        >
+          {displayCities.map((entry) => {
+            const t = zoneClockAt(now, entry.timezone);
+            return (
+              <Stack
+                key={entry.id}
+                gapPx={5}
+                align="center"
+                justify="center"
+                style={{ layout: { flexGrow: 1, minWidth: px(0) } }}
+              >
+                <ClockDial
+                  face={face === 'digital' ? 'classic' : face}
+                  timezone={entry.timezone}
+                  time={t}
+                  moon={moon}
+                  size={72}
+                  showSeconds={context.config.showSeconds}
+                  compact
+                  dark={context.dark}
+                  mono={mono}
+                />
+                <Stack gapPx={1} align="center" style={{ layout: { width: pct(100) } }}>
+                  <Text
+                    size={12}
+                    weight={600}
+                    style={{ typography: { color: labelInk, truncate: true, align: 'center' } }}
+                  >
+                    {entry.name}
+                  </Text>
+                  <Text
+                    size={11}
+                    weight={500}
+                    style={{ typography: { color: labelInk, tabularNums: true, align: 'center' } }}
+                  >
+                    {t.digital}
+                  </Text>
+                  <Text
+                    size={9.5}
+                    weight={500}
+                    style={{ typography: { color: subInk, tabularNums: true, align: 'center' } }}
+                  >
+                    {t.offsetLabel}
+                  </Text>
+                </Stack>
+              </Stack>
+            );
+          })}
+        </Row>
+      </WidgetLink>
+    );
+  }
 
   return (
     <WidgetLink
@@ -232,12 +355,11 @@ function ClockWidgetView({
         material: outerMaterial,
       }}
     >
-      {cities.map((tz) => {
-        const t = zoneClockAt(now, tz);
-        const meta = cityMetaOf(tz);
+      {displayCities.map((entry) => {
+        const t = zoneClockAt(now, entry.timezone);
         return (
           <Stack
-            key={tz}
+            key={entry.id}
             gapPx={6}
             align="center"
             justify="center"
@@ -254,7 +376,7 @@ function ClockWidgetView({
             ) : (
               <ClockDial
                 face={face}
-                timezone={tz}
+                timezone={entry.timezone}
                 time={t}
                 moon={moon}
                 size={74}
@@ -270,7 +392,7 @@ function ClockWidgetView({
                 weight={600}
                 style={{ typography: { color: labelInk, truncate: true, align: 'center' } }}
               >
-                {meta.city}
+                {entry.name}
               </Text>
               <Text
                 size={10.5}
@@ -302,8 +424,10 @@ function ClockWidgetView({
   );
 }
 
-/** Reference built-in Clock widget with analog and digital faces and live sweep. */
-export function createClockWidgetProvider(): WidgetProvider<ClockEntryData, ClockWidgetConfig> {
+/** Reference built-in Clock widget supporting City (small), World (medium), and Map + World (large). */
+export function createClockWidgetProvider(
+  clock?: ClockSession,
+): WidgetProvider<ClockEntryData, ClockWidgetConfig> {
   return {
     manifest: {
       id: 'com.kazumigx.yuzuos.clock.world',
@@ -311,10 +435,10 @@ export function createClockWidgetProvider(): WidgetProvider<ClockEntryData, Cloc
       appName: 'Clock',
       displayName: 'World Clock',
       description:
-        'Circular and full-squircle dials, digital time, live moonphase and sweeping seconds.',
-      supportedFamilies: ['small', 'medium'],
+        'City clock, 4-city world clocks, live day/night map, moonphase, and sweeping seconds.',
+      supportedFamilies: ['small', 'medium', 'large'],
       edgeToEdge: true,
-      refreshPolicy: { intervalSeconds: 60, pushEnabled: false, throttleWhenHidden: true },
+      refreshPolicy: { intervalSeconds: 60, pushEnabled: true, throttleWhenHidden: true },
       configurationSchema: {
         fields: [
           {
@@ -352,6 +476,6 @@ export function createClockWidgetProvider(): WidgetProvider<ClockEntryData, Cloc
       policy: 'after',
       reloadAfter: now + 60_000,
     }),
-    render: (context) => <ClockWidgetView context={context} />,
+    render: (context) => <ClockWidgetView context={context} clock={clock} />,
   };
 }

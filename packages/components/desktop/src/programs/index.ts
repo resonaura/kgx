@@ -71,6 +71,26 @@ export {
   type CalculatorHost,
   type CalculatorRates,
 } from './calculator/index.js';
+export {
+  ClockApp,
+  ClockSession,
+  ClockSoundPlayer,
+  WORLD_CITIES,
+  WorldDayNightMap,
+  clockMenus,
+  openClock,
+  type ActiveTimer,
+  type ClockAlarm,
+  type ClockHost,
+  type ClockSoundId,
+  type ClockState,
+  type ClockTab,
+  type RecentTimer,
+  type RingingAlert,
+  type StopwatchDisplayMode,
+  type StopwatchLap,
+  type WorldCityEntry,
+} from './clock/index.js';
 export { Clock, Photos } from './small.js';
 export {
   BUNDLED_FONT_FAMILIES,

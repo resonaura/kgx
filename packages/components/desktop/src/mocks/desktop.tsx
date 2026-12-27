@@ -32,6 +32,12 @@ import {
   type CalculatorHost,
 } from '../programs/calculator/index.js';
 import { openWeather, weatherMenus } from '../programs/weather/index.js';
+import {
+  clockMenus,
+  openClock,
+  type ClockNotificationSpec,
+  type ClockSession,
+} from '../programs/clock/index.js';
 import { fontsMenus, FontsSession, type FontsHost } from '../programs/fonts/index.js';
 import { terminalMenus, TerminalSession } from '../programs/terminal/index.js';
 import type { SessionEnd, StorePort } from '../core/ports.js';
@@ -58,7 +64,7 @@ import { createPageFontsHost } from './fonts.js';
 import { createDiskTrash } from './trash.js';
 import { createPageClipboard } from './page.js';
 import { createPageTerminal } from './shell/index.js';
-import { createPrograms, type ProgramFiles } from './programs.js';
+import { createPrograms, withNewWindowMenu, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
 import { WidgetManager, type WidgetsPort } from '../widgets/core/index.js';
 import { DEFAULT_WIDGET_INSTANCES, registerBuiltinWidgets } from '../widgets/builtin/index.js';
@@ -67,6 +73,7 @@ import { DEFAULT_WIDGET_INSTANCES, registerBuiltinWidgets } from '../widgets/bui
 export interface MockParts {
   readonly notes: NotesSession;
   readonly calendar: CalendarSession;
+  readonly clock: ClockSession;
   readonly editor: EditorSession;
   readonly viewer: ViewerSession;
   readonly photos: PhotosSession;
@@ -92,6 +99,8 @@ export interface MockDesktopProps {
   readonly weather?: StorePort;
   /** Keeps what the calculator has counted. */
   readonly calculator?: StorePort;
+  /** Keeps World Clock cities, alarms, and timers across sessions. */
+  readonly clock?: StorePort;
   /** Keeps user fonts and active typography roles. */
   readonly fonts?: StorePort;
   /** Keeps placed desktop and Notification Center widgets and their per-instance configs. */
@@ -156,6 +165,7 @@ export function MockDesktop({
   editor,
   weather,
   calculator,
+  clock,
   fonts,
   widgetsStore,
   fontsHost,
@@ -292,12 +302,28 @@ export function MockDesktop({
       }),
   );
   const [shells] = React.useState(() => terminal ?? new TerminalSession(createPageTerminal()));
+  const clockNotify = React.useRef<(spec: ClockNotificationSpec) => string | undefined>(
+    () => undefined,
+  );
+  const widgetsRef = React.useRef<WidgetManager | null>(null);
+  const [clockSession] = React.useState(() =>
+    openClock(clock ?? createMemoryStore(), {
+      notify: (spec) => clockNotify.current(spec),
+      onCitiesChange: () => widgetsRef.current?.reloadTimelines('com.kazumigx.yuzuos.clock.world'),
+    }),
+  );
   const [widgets] = React.useState(() => {
     const manager = new WidgetManager({
       ...(widgetsStore ? { store: widgetsStore } : {}),
       initial: DEFAULT_WIDGET_INSTANCES,
     });
-    registerBuiltinWidgets(manager, { notes: session, weather: sky, calendar: events });
+    widgetsRef.current = manager;
+    registerBuiltinWidgets(manager, {
+      notes: session,
+      weather: sky,
+      calendar: events,
+      clock: clockSession,
+    });
     return manager;
   });
   React.useEffect(() => () => widgets.dispose(), [widgets]);
@@ -305,6 +331,7 @@ export function MockDesktop({
   const [parts] = React.useState(() => ({
     notes: session,
     calendar: events,
+    clock: clockSession,
     editor: texts,
     viewer: pictures,
     photos,
@@ -339,44 +366,20 @@ export function MockDesktop({
         shells,
       ),
       menus: (app) => {
-        const withNewWindow = (list: readonly import('@kgx/shell').BarMenu[]) => {
-          const has = list.some(
-            (m) =>
-              m.id === 'file' &&
-              m.items.some(
-                (it) => typeof it === 'object' && 'label' in it && it.label === 'New Window',
-              ),
-          );
-          if (has) return list;
-          const fileIdx = list.findIndex((m) => m.id === 'file');
-          const entry = {
-            label: 'New Window',
-            shortcut: '⌘N',
-            onSelect: () => made.ports.apps.launch(app),
-          };
-          if (fileIdx >= 0) {
-            return list.map((m, i) =>
-              i === fileIdx ? { ...m, items: [entry, 'separator' as const, ...m.items] } : m,
-            );
-          }
-          return [{ id: 'file', label: 'File', items: [entry] }, ...list];
-        };
-        if (app === 'terminal') {
-          return terminalMenus(shells, {
-            newWindow: () => made.ports.apps.launch('terminal'),
-          });
-        }
-        if (app === 'fonts') {
-          return fontsMenus(fontsSession, () => made.ports.apps.launch('fonts'));
-        }
+        const launch = (): void => made.ports.apps.launch(app);
+        const withNewWindow = (list: readonly import('@kgx/shell').BarMenu[]) =>
+          withNewWindowMenu(list, launch);
+        if (app === 'terminal') return terminalMenus(shells, { newWindow: launch });
+        if (app === 'fonts') return fontsMenus(fontsSession, launch);
         if (app === 'notes') return withNewWindow(notesMenus(session));
         if (app === 'calendar') return withNewWindow(calendarMenus(events));
         if (app === 'editor') return withNewWindow(editorMenus(texts));
         if (app === 'viewer') return withNewWindow(viewerMenus(pictures));
         if (app === 'weather') return withNewWindow(weatherMenus(sky));
         if (app === 'calculator') return withNewWindow(calculatorMenus(sums));
+        if (app === 'clock') return withNewWindow(clockMenus(clockSession));
         return app === 'files' && files.session
-          ? filesMenus(files.session, files.places ?? [], () => made.ports.apps.launch('files'))
+          ? filesMenus(files.session, files.places ?? [], launch)
           : undefined;
       },
       trash: trashBridge.port,
@@ -391,6 +394,9 @@ export function MockDesktop({
         if (app === 'calendar') followCalendar(events, links);
         const asked = links.findLast(({ kind }) => kind === 'page');
         if (app === 'settings' && asked) page.set(() => asked.name);
+      },
+      onNotifyAction: (note, action) => {
+        if (note.appId === 'clock') clockSession.handleNotificationAction(note.id, action);
       },
       ...(search
         ? {
@@ -409,11 +415,22 @@ export function MockDesktop({
       void session.end();
       void events.end();
       texts.keep();
+      clockSession.save();
       void sums.kept.flush();
     };
     window.addEventListener('pagehide', end);
     return () => window.removeEventListener('pagehide', end);
-  }, [session, events, texts, sums]);
+  }, [session, events, texts, clockSession, sums]);
+  React.useEffect(() => {
+    clockNotify.current = (spec) =>
+      system.notify({
+        appId: 'clock',
+        title: spec.title,
+        body: spec.body,
+        actions: spec.actions,
+      });
+    return clockSession.start();
+  }, [system, clockSession]);
   React.useEffect(
     () =>
       watchAlarms({

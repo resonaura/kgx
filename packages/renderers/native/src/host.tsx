@@ -194,23 +194,23 @@ function renderKgxBox(
     onMouseEnter: onPointerEnter,
     onMouseLeave: onPointerLeave,
     onScroll: onWheelEvent
-      ? (event: InteractiveEvent) => {
+      ? (event: InteractiveEvent) =>
           onWheelEvent({
             deltaX: event.deltaX ?? 0,
             deltaY: -(event.deltaY ?? 0),
-            deltaMode: event.precise ? 0 : 1,
+            deltaMode: 0, // native engine emits pixel_delta(20px)
             zooms: event.modifiers?.ctrl === true || event.modifiers?.cmd === true,
             clientX: event.x ?? 0,
             clientY: event.y ?? 0,
             preventDefault: () => event.preventDefault?.(),
             stopPropagation: () => event.stopPropagation?.(),
-          });
-        }
+          })
       : undefined,
+    preventDefaultEvents: onWheelEvent ? ['scroll'] : undefined,
+    stopPropagationEvents: onWheelEvent ? ['scroll'] : undefined,
     onLayout: onLayout
-      ? (event: EventPayload) => {
-          if (typeof event.width === 'number' && typeof event.height === 'number')
-            onLayout({ width: event.width, height: event.height });
+      ? ({ width, height }: EventPayload) => {
+          if (typeof width === 'number' && typeof height === 'number') onLayout({ width, height });
         }
       : undefined,
     style: boxMotion

@@ -17,3 +17,9 @@
 - **Used in:** `src/programs/weather/tiles.ts` (keyless dark-theme regional map tiles + place-name reference overlays fetched at runtime for Weather Radar, Wind Map, and Thermal Map, with offline procedural fallback).
 - **Sources:** Esri ArcGIS World Dark Gray Canvas (`World_Dark_Gray_Base` & `World_Dark_Gray_Reference`, <https://www.esri.com>) and OpenStreetMap (<https://www.openstreetmap.org/copyright>).
 - **Licence:** Basemap imagery © Esri, HERE, Garmin, FAO, NOAA, USGS; fallback map data © OpenStreetMap contributors (ODbL 1.0).
+
+## Natural Earth — 1:110m Physical Land Vectors
+
+- **Used in:** `src/programs/clock/world-map-data.ts` (delta-encoded world land coastlines rendered on the World Clock solar day/night map).
+- **Source:** Natural Earth (`ne_110m_land`), <https://www.naturalearthdata.com/>.
+- **Licence:** Public Domain.

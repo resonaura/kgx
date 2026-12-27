@@ -43,6 +43,7 @@ export function KgxGlassRim({
   const hasEffect = Boolean(props.effectColors?.[0]);
   const mode = hasEffect ? 2 : props.tintColor !== undefined ? 1 : 0;
   const motionId = hasEffect && props.effectMotion ? (MOTION_TO_ID[props.effectMotion] ?? 0) : 0;
+  const animated = mode === 2 && motionId > 0 && !viewport.reducedMotion;
   const primaryColor = props.effectColors?.[0] ?? props.tintColor;
   const c1 = primaryColor ? resolveColorToCss(primaryColor, theme, false) : '#ffffff';
   const c2 = props.effectColors?.[1] ? resolveColorToCss(props.effectColors[1], theme, false) : c1;
@@ -64,7 +65,9 @@ export function KgxGlassRim({
           wgsl: COMPILED_GLASS_RIM_WGSL,
           samplesBackdrop: false,
           customShapeAlpha: true,
-          animated: mode === 2 && motionId > 0 && !viewport.reducedMotion,
+          animated,
+          // An omitted time follows the frame clock, even when no animation is scheduled.
+          ...(animated ? {} : { time: 0 }),
           params: [
             radius,
             isDark ? 1 : 0,

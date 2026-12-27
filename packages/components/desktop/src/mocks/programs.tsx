@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { FRAME } from '@kgx/shell';
+import { FRAME, type BarMenu } from '@kgx/shell';
 import { areaOf, reportRect, screenOf, type Rect } from '@kgx/spaces';
 import type { FileSidebarSection, FileSystemAdapter } from '@kgx/ui';
 import type { VolumesPort } from '../core/ports.js';
@@ -19,7 +19,7 @@ import { FontsApp, type FontsSession } from '../programs/fonts/index.js';
 import { SettingsApp, type SettingsPage } from '../programs/settings.js';
 import { NotesApp, NotesSession } from '../programs/notes/index.js';
 import { PhotosApp, type PhotosSession } from '../programs/photos/index.js';
-import { Clock } from '../programs/small.js';
+import { ClockApp, type ClockSession } from '../programs/clock/index.js';
 import { ViewerApp, type ViewerSession } from '../programs/viewer/index.js';
 import { WeatherApp, type WeatherSession } from '../programs/weather/index.js';
 import { useLiveWindow, useShell } from '../view/context.js';
@@ -173,6 +173,13 @@ const Calendar = React.memo(function Calendar({
   return <CalendarApp window={useProgramWindow(props)} session={session} />;
 });
 
+const ClockView = React.memo(function ClockView({
+  session,
+  ...props
+}: Props & { readonly session: ClockSession }) {
+  return <ClockApp window={useProgramWindow(props)} session={session} />;
+});
+
 const Fonts = React.memo(function Fonts({
   session,
   ...props
@@ -251,6 +258,27 @@ export interface ProgramFiles {
   readonly openWith?: (app: string, paths: readonly string[]) => void;
 }
 
+/** Ensures an app menu bar exposes File -> New Window when not already present. */
+export function withNewWindowMenu(
+  list: readonly BarMenu[],
+  onNewWindow: () => void,
+): readonly BarMenu[] {
+  const has = list.some(
+    (m) =>
+      m.id === 'file' &&
+      m.items.some((it) => typeof it === 'object' && 'label' in it && it.label === 'New Window'),
+  );
+  if (has) return list;
+  const fileIdx = list.findIndex((m) => m.id === 'file');
+  const entry = { label: 'New Window', shortcut: '⌘N', onSelect: onNewWindow };
+  if (fileIdx >= 0) {
+    return list.map((m, i) =>
+      i === fileIdx ? { ...m, items: [entry, 'separator' as const, ...m.items] } : m,
+    );
+  }
+  return [{ id: 'file', label: 'File', items: [entry] }, ...list];
+}
+
 /** The mock programs. What the person does in a window stays with the system it belongs to. */
 export function createPrograms(
   {
@@ -261,6 +289,7 @@ export function createPrograms(
     photos,
     weather,
     calculator,
+    clock,
     fonts,
     page,
     secret,
@@ -273,6 +302,7 @@ export function createPrograms(
     readonly photos?: PhotosSession;
     readonly weather: WeatherSession;
     readonly calculator: CalculatorSession;
+    readonly clock: ClockSession;
     readonly fonts: FontsSession;
     /** The page of the settings. */
     readonly page?: Value<string>;
@@ -315,7 +345,7 @@ export function createPrograms(
       case 'photos':
         return <PhotosView id={id} system={system} {...(photos ? { session: photos } : {})} />;
       case 'clock':
-        return <Clock />;
+        return <ClockView id={id} system={system} session={clock} />;
       case 'calendar':
         return <Calendar id={id} system={system} session={calendar} />;
       case 'calculator':

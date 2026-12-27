@@ -42,6 +42,7 @@ export function renderProgressiveBlur(
                 label: 'haus.progressive-blur.v1',
                 wgsl: COMPILED_PROGRESSIVE_BLUR_WGSL,
                 samplesBackdrop: true,
+                time: 0,
                 backdropBlurRadius: Math.max(0.5, maxRadius * tier.scale),
                 params: [begin, isTop, plateau],
               },
