@@ -3443,10 +3443,12 @@ impl Interactivity {
                     let update_hover = update_hover.clone();
                     let hitbox = hitbox.clone();
                     move |_: &MouseMoveEvent, phase, window, cx| {
-                        if phase == DispatchPhase::Bubble {
-                            let is_hovered = has_mouse_down.borrow().is_none()
-                                && !cx.has_active_drag()
-                                && hitbox.is_hovered(window);
+                        let is_hovered = has_mouse_down.borrow().is_none()
+                            && !cx.has_active_drag()
+                            && hitbox.is_hovered(window);
+                        // As in a browser, what the pointer left hears of it before what it
+                        // entered does, wherever the two are painted.
+                        if is_hovered == (phase == DispatchPhase::Bubble) {
                             update_hover(is_hovered, window, cx);
                         }
                     }
@@ -6532,7 +6534,42 @@ mod tests {
         cx.simulate_mouse_up(point(px(10.), px(70.)), MouseButton::Left, Modifiers::none());
         assert_eq!(take(), ["down", "inner-move", "move", "up"]);
         cx.simulate_mouse_move(point(px(10.), px(70.)), None, Modifiers::none());
-        assert_eq!(take(), ["beside", "leave"]);
+        assert_eq!(take(), ["leave", "beside"]);
+    }
+
+    struct NeighboursView {
+        events: Rc<RefCell<Vec<&'static str>>>,
+    }
+
+    impl Render for NeighboursView {
+        fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+            let part = |id: &'static str, enter: &'static str, leave: &'static str| {
+                let events = self.events.clone();
+                div().id(id).size(px(50.)).on_hover(move |hovered, _, _| {
+                    events.borrow_mut().push(if *hovered { enter } else { leave })
+                })
+            };
+            div()
+                .size_full()
+                .child(part("first", "enter-first", "leave-first"))
+                .child(part("second", "enter-second", "leave-second"))
+        }
+    }
+
+    #[kgx::test]
+    fn what_the_pointer_leaves_hears_of_it_first(cx: &mut TestAppContext) {
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let (_view, cx) = cx.add_window_view({
+            let events = events.clone();
+            move |_, _| NeighboursView { events }
+        });
+        let take = || std::mem::take(&mut *events.borrow_mut());
+        cx.simulate_mouse_move(point(px(10.), px(10.)), None, Modifiers::none());
+        assert_eq!(take(), ["enter-first"]);
+        cx.simulate_mouse_move(point(px(10.), px(70.)), None, Modifiers::none());
+        assert_eq!(take(), ["leave-first", "enter-second"]);
+        cx.simulate_mouse_move(point(px(10.), px(10.)), None, Modifiers::none());
+        assert_eq!(take(), ["leave-second", "enter-first"]);
     }
 
     struct CaptureAroundView {

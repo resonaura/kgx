@@ -231,4 +231,11 @@ describe('the frame of a window', () => {
     expect(choose).toHaveBeenLastCalledWith('left-quarters');
     expect(shown.named('Split View, Left', 'button').hasAttribute('disabled')).toBe(true);
   });
+
+  it('has its words in the language of the person', () => {
+    shown = screen(<LayoutMenu localize={(name) => `ru ${name}`} onChoose={vi.fn()} />);
+    expect(shown.named('ru Window Layouts', 'dialog')).toBeTruthy();
+    expect(shown.named('ru Left & Quarters', 'button')).toBeTruthy();
+    expect(shown.root.textContent).toContain('ru Fill & Arrange');
+  });
 });

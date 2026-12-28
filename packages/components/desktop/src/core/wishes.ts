@@ -88,6 +88,12 @@ export interface CaretWish {
 export const KEYBOARDS = ['auto', 'command', 'control'] as const;
 export type Keyboard = (typeof KEYBOARDS)[number];
 
+/** Keys that a saved shell may still give to a desktop, and that arrange windows now. */
+const MOVED_KEYS: Readonly<Record<string, string>> = {
+  'space-left': 'ctrl-alt-left',
+  'space-right': 'ctrl-alt-right',
+};
+
 /** The style of the keys, or nothing where the computer says it. */
 export const keyStyle = ({ keyboard }: Pick<Wishes, 'keyboard'>): KeyStyle | undefined =>
   keyboard === 'auto' ? undefined : keyboard;
@@ -411,7 +417,7 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
     keyboard: KEYBOARDS.find((name) => name === value.keyboard) ?? or.keyboard,
     keys: Object.fromEntries(
       Object.entries(keys).flatMap(([command, names]) => {
-        const list = texts(names);
+        const list = texts(names)?.filter((name) => MOVED_KEYS[command] !== name);
         return list ? [[command, list]] : [];
       }),
     ),

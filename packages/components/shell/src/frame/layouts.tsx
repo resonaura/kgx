@@ -14,8 +14,12 @@ export interface LayoutMenuProps {
   readonly disabled?: readonly string[];
   /** The keys for a layout, as they show in its hint. */
   readonly shortcuts?: Readonly<Record<string, string | undefined>>;
+  /** The words of the menu in the language of the person. English without it. */
+  readonly localize?: (name: string) => string;
   readonly onChoose: (layout: Layout) => void;
 }
+
+const asIs = (name: string): string => name;
 
 const NAMES: Readonly<Record<Layout, string>> = {
   fill: 'Fill',
@@ -134,16 +138,18 @@ function Picture({ layout }: { readonly layout: Layout }) {
 export function LayoutMenu({
   disabled = [],
   shortcuts = {},
+  localize = asIs,
   onChoose,
 }: LayoutMenuProps): React.ReactElement {
   const button = (layout: Layout, children: React.ReactNode, padding: number) => {
     const keys = shortcuts[layout];
+    const name = localize(NAMES[layout]);
     return (
       <Pressable
         key={layout}
-        ariaLabel={NAMES[layout]}
+        ariaLabel={name}
         ariaKeyShortcuts={keys}
-        title={keys === undefined ? NAMES[layout] : `${NAMES[layout]}  ${keys}`}
+        title={keys === undefined ? name : `${name}  ${keys}`}
         disabled={disabled.includes(layout)}
         onActivate={() => onChoose(layout)}
         style={{
@@ -161,8 +167,10 @@ export function LayoutMenu({
   };
   return (
     <Glass
+      // The menu lies over the words of its window, which must not be read through it.
+      variant="menu"
       role="dialog"
-      ariaLabel="Window Layouts"
+      ariaLabel={localize('Window Layouts')}
       paddingPx={0}
       radiusPx={18}
       style={{
@@ -171,9 +179,9 @@ export function LayoutMenu({
       }}
     >
       {SECTIONS.map(([title, layouts]) => (
-        <Stack key={title} role="group" ariaLabel={title} gapPx={4}>
+        <Stack key={title} role="group" ariaLabel={localize(title)} gapPx={4}>
           <Text tone="secondary" size={11} weight={600}>
-            {title}
+            {localize(title)}
           </Text>
           <Row gapPx={0} wrap>
             {layouts.map((layout) => button(layout, <Picture layout={layout} />, 5))}
@@ -183,7 +191,7 @@ export function LayoutMenu({
       {button(
         'back',
         <Text tone="primary" size={13}>
-          {NAMES.back}
+          {localize(NAMES.back)}
         </Text>,
         5,
       )}

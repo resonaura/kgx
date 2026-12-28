@@ -83,6 +83,8 @@ export const shortcuts = {
   'Stop Screen Recording': ['Stop Screen Recording', 'Остановить запись экрана'],
   'Tile Window to Left': ['Tile Window to Left', 'Разместить окно слева'],
   'Tile Window to Right': ['Tile Window to Right', 'Разместить окно справа'],
+  'Tile Window to Top': ['Tile Window to Top', 'Разместить окно сверху'],
+  'Tile Window to Bottom': ['Tile Window to Bottom', 'Разместить окно снизу'],
   'Maximize / Fill Window': ['Maximize / Fill Window', 'Заполнить экран окном'],
   'Center Window': ['Center Window', 'Разместить окно по центру'],
   'Toggle Full Screen': ['Toggle Full Screen', 'Перейти в полноэкранный режим или выйти из него'],

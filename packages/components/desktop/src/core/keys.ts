@@ -35,10 +35,10 @@ export const KEYS: Readonly<Record<string, readonly string[]>> = {
   fill: ['ctrl-shift-super-f'],
   center: ['ctrl-super-c'],
   back: ['ctrl-super-r'],
-  left: ['ctrl-super-left'],
-  right: ['ctrl-super-right'],
-  top: ['ctrl-super-up'],
-  bottom: ['ctrl-super-down'],
+  left: ['ctrl-super-left', 'ctrl-alt-left'],
+  right: ['ctrl-super-right', 'ctrl-alt-right'],
+  top: ['ctrl-super-up', 'ctrl-alt-up'],
+  bottom: ['ctrl-super-down', 'ctrl-alt-down'],
   'left-right': ['ctrl-shift-super-left'],
   'right-left': ['ctrl-shift-super-right'],
   'top-bottom': ['ctrl-shift-super-up'],
@@ -76,6 +76,10 @@ const CONTROL_KEYS: Readonly<Record<string, readonly string[]>> = {
   search: ['super-space', 'alt-f2'],
   launchpad: ['super-a', 'f4', 'alt-f1'],
   'show-desktop': ['super-d', 'f11'],
+  left: ['ctrl-super-left', 'ctrl-alt-left', 'super-left'],
+  right: ['ctrl-super-right', 'ctrl-alt-right', 'super-right'],
+  fill: ['ctrl-shift-super-f', 'super-up'],
+  back: ['ctrl-super-r', 'super-down'],
 };
 
 /** The modifiers in the order of `MODIFIERS`, then the key; `null` for what names no key. */

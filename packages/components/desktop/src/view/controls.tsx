@@ -4,6 +4,7 @@ import * as React from 'react';
 import { LayoutMenu } from '@kgx/shell';
 import { focusWindow, minimizeWindow, runCommand } from '@kgx/spaces';
 import type { WindowControlsProps } from '@kgx/ui';
+import { useLocalize } from '../locale/i18n.js';
 import { useShell, useShellSelector } from './context.js';
 
 const SHORTCUTS = [
@@ -11,6 +12,10 @@ const SHORTCUTS = [
   'right',
   'top',
   'bottom',
+  'top-left',
+  'top-right',
+  'bottom-left',
+  'bottom-right',
   'fill',
   'center',
   'back',
@@ -18,6 +23,7 @@ const SHORTCUTS = [
   'right-left',
   'top-bottom',
   'bottom-top',
+  'quarters',
   'left-quarters',
   'right-quarters',
   'top-quarters',
@@ -45,6 +51,7 @@ const sameControlSlice = (a: ControlSlice, b: ControlSlice): boolean =>
 /** The buttons of a window: for its frame, or for a program that draws its title itself. */
 export function useWindowControls(id: number): WindowControlsProps {
   const shell = useShell();
+  const localize = useLocalize();
   const { active, zoomed, resizable, hasZone } = useShellSelector<ControlSlice>(
     ({ desktop, wishes }) => {
       const window = desktop.windows[id];
@@ -81,6 +88,7 @@ export function useWindowControls(id: number): WindowControlsProps {
     (close: () => void) => (
       <LayoutMenu
         shortcuts={shortcuts}
+        localize={localize}
         disabled={hasZone ? [] : ['back']}
         onChoose={(layout) => {
           close();
@@ -88,7 +96,7 @@ export function useWindowControls(id: number): WindowControlsProps {
         }}
       />
     ),
-    [shortcuts, hasZone, choose],
+    [shortcuts, localize, hasZone, choose],
   );
   return React.useMemo<WindowControlsProps>(
     () => ({ active, zoomed, onClose, onMinimize, onZoom, zoomMenu }),

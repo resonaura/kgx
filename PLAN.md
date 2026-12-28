@@ -1049,14 +1049,19 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   model and the formulas have no view, and the graphs are drawn by the primitives and the canvas of KGX.
   Money needs a source from the host. The window grows with the mode only where the host can (`resize`).
   Checks: `desktop/test/calculator`, `yuzuos/test/bundles`, by eye in the DOM and in WASM.
-- [~] K11.20 The three renderers draw the same again. Dialogs keep to a phone, a named font has those of the
+- [+] K11.20 The three renderers draw the same again. Dialogs keep to a phone, a named font has those of the
   theme behind it, drawings take the letters around them (also in WASM, where SVG had no fonts), italics
   are slanted in the DOM, lines have fractions, words in a row do not drift in the engine, and it breaks
   lines at the pairs of a browser. The page of the comparison has one set of emoji and a fade for lists.
   Checks: `pnpm parity`, `pnpm parity --conditions`, tests of the renderers and of the engine (460 of 461:
   `turning_back_at_the_end_before_a_paint_stops_following` failed before too, since lists have a spring at
   their end and the first turn back only lets go of it).
-- [~] K11.21 Window tiling: every way of it tried by hand, with switches for the sides, the menu bar and the key.
+- [+] K11.21 Window tiling: every way of it tried by hand in the engine (sides, corners, the menu bar, Option,
+  the menu of the green button, keys, several windows, the common side, the size before), with switches for
+  the sides, the menu bar and the key. The menu stays while the pointer goes to it, since the engine now
+  tells what is left before what is entered; it has dense glass and the language of the person. Ctrl-Alt
+  and the arrows arrange windows, as Super and the arrows do on a Ctrl keyboard. Limits: a window that
+  cannot be as small as its quarter lies over its neighbour; Option takes effect at the next move.
 - [ ] K11.22 Activity Monitor: processes, memory, energy, disk and network from the system.
 - [ ] K11.23 System features that the settings lack, none of them a switch without an effect.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as

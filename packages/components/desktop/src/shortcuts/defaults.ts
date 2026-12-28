@@ -88,14 +88,12 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
     category: 'mission-control',
     label: 'Move Left a Space',
     defaultAccelerator: 'ctrl-left',
-    alternateAccelerators: ['ctrl-alt-left'],
   },
   {
     id: 'space-right',
     category: 'mission-control',
     label: 'Move Right a Space',
     defaultAccelerator: 'ctrl-right',
-    alternateAccelerators: ['ctrl-alt-right'],
   },
   {
     id: 'show-desktop',
@@ -163,12 +161,28 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
     category: 'windows',
     label: 'Tile Window to Left',
     defaultAccelerator: 'ctrl-super-left',
+    alternateAccelerators: ['ctrl-alt-left'],
   },
   {
     id: 'right',
     category: 'windows',
     label: 'Tile Window to Right',
     defaultAccelerator: 'ctrl-super-right',
+    alternateAccelerators: ['ctrl-alt-right'],
+  },
+  {
+    id: 'top',
+    category: 'windows',
+    label: 'Tile Window to Top',
+    defaultAccelerator: 'ctrl-super-up',
+    alternateAccelerators: ['ctrl-alt-up'],
+  },
+  {
+    id: 'bottom',
+    category: 'windows',
+    label: 'Tile Window to Bottom',
+    defaultAccelerator: 'ctrl-super-down',
+    alternateAccelerators: ['ctrl-alt-down'],
   },
   {
     id: 'fill',
@@ -181,6 +195,12 @@ export const DEFAULT_SHORTCUTS: readonly ShortcutDefinition[] = [
     category: 'windows',
     label: 'Center Window',
     defaultAccelerator: 'ctrl-super-c',
+  },
+  {
+    id: 'back',
+    category: 'windows',
+    label: 'Return to Previous Size',
+    defaultAccelerator: 'ctrl-super-r',
   },
   {
     id: 'full-screen',

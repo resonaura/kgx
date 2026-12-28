@@ -33,6 +33,9 @@ describe('the keys of the shell', () => {
     expect(keys.command('super-a')).toBe('launchpad');
     expect(keys.label('close')).toBe('Alt+F4');
     expect(keys.label('left')).toBe('Ctrl+Super+Left');
+    expect(keys.command('super-left')).toBe('left');
+    expect(keys.command('super-up')).toBe('fill');
+    expect(keys.command('ctrl-alt-right')).toBe('right');
     const names = keys.all;
     expect(new Set(names).size).toBe(names.length);
   });

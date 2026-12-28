@@ -80,6 +80,13 @@ describe('the strength of the glass', () => {
   });
 });
 
+describe('the keys of a saved shell', () => {
+  it('leaves Ctrl-Alt and the arrows to the layouts of windows', () => {
+    const { keys } = readWishes({ keys: { 'space-left': ['ctrl-left', 'ctrl-alt-left'] } });
+    expect(keys).toEqual({ 'space-left': ['ctrl-left'] });
+  });
+});
+
 describe('the program of the desktop', () => {
   it('always runs and nothing quits it', () => {
     expect(shell.state().desktop.apps).toEqual(['files']);

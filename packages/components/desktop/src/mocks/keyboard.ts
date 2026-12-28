@@ -77,8 +77,8 @@ export function bindKeyboard(
 export const PAGE_KEYS: Readonly<Record<string, readonly string[]>> = {
   search: ['super-space', 'alt-space'],
   overview: ['ctrl-up', 'f3'],
-  'space-left': ['ctrl-left', 'ctrl-alt-left'],
-  'space-right': ['ctrl-right', 'ctrl-alt-right'],
+  'space-left': ['ctrl-left', 'ctrl-shift-left'],
+  'space-right': ['ctrl-right', 'ctrl-shift-right'],
   close: ['super-w', 'alt-w'],
   quit: ['super-q', 'alt-q'],
   minimize: ['super-m', 'alt-m'],
