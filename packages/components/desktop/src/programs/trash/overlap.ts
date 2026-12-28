@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { DOCK, rowWidth, type DockSlot } from '@kgx/shell';
+import { boxAt, DOCK, rowWidth, type DockSide, type DockSlot } from '@kgx/shell';
 import { EVERYWHERE, isShown, spaceOn, type Rect } from '@kgx/spaces';
 import type { ShellState } from '../../core/shell.js';
 
@@ -58,24 +58,24 @@ export function sameTrashCoverage(a: TrashCoverage, b: TrashCoverage): boolean {
 }
 
 /**
- * Computes the resting screen rectangle of the rightmost Trash tile inside the horizontally
- * centered Dock on `frame`, matching `@kgx/shell`'s `Dock` layout subpixel-for-subpixel.
+ * Computes the resting screen rectangle of the last tile, the Trash, inside the Dock centered on
+ * the `side` of `frame`, matching `@kgx/shell`'s `Dock` layout subpixel-for-subpixel.
  */
 export function trashTileRect(
   frame: Rect,
   tile: number,
   slots: readonly DockSlot[],
   margin: number,
+  side: DockSide = 'bottom',
 ): Rect {
   const part = tile / DOCK.tile;
   const gap = DOCK.gap * part;
   const full = rowWidth(slots, gap);
-  return {
-    x: frame.x + (frame.width + full) / 2 - tile,
-    y: frame.y + frame.height - margin - DOCK.baseline * part - tile,
-    width: tile,
-    height: tile,
-  };
+  const [long, depth] =
+    side === 'bottom' ? [frame.width, frame.height] : [frame.height, frame.width];
+  const across = depth - margin - DOCK.baseline * part - tile;
+  const { left, top } = boxAt(side, depth, (long + full) / 2 - tile, across, tile, tile);
+  return { x: frame.x + left, y: frame.y + top, width: tile, height: tile };
 }
 
 /** Exact union area of axis-aligned normalized rectangles in `[0, 1]^2`. */

@@ -21,7 +21,7 @@ export const appearance = {
   ],
   Style: ['Style', 'Стиль'],
   Movement: ['Movement', 'Движение'],
-  Colour: ['Colour', 'Цвет'],
+  Colour: ['Color', 'Цвет'],
   Accent: ['Accent', 'Цвет акцента'],
   Text: ['Text', 'Текст'],
   Width: ['Width', 'Ширина'],
@@ -53,7 +53,7 @@ export const appearance = {
   Soft: ['Soft', 'Низкая'],
   Deep: ['Deep', 'Высокая'],
   'Tint windows with the colour of the wallpaper': [
-    'Tint windows with the colour of the wallpaper',
+    'Tint windows with the color of the wallpaper',
     'Разрешить тонировку окон в цвет обоев',
   ],
   'Manage Wallpaper…': ['Manage Wallpaper…', 'Настроить обои…'],

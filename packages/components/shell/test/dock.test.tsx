@@ -335,7 +335,8 @@ describe('Dock', () => {
       const edge = shown.all('[data-kgx-kind="dock-edge-trigger"]')[0] as HTMLElement;
       expect(edge).toBeTruthy();
       expect(edge.style.height).toBe('4px');
-      expect(edge.style.bottom).toBe('-6px');
+      // Its lower side is at the edge of the screen: 6 below the tray of 72.
+      expect(edge.style.top).toBe('74px');
       expect(edge.style.width).toBe('1280px');
       expect(root.style.pointerEvents).toBe('none');
       expect(bar.style.pointerEvents).toBe('none');
@@ -345,6 +346,7 @@ describe('Dock', () => {
       expect(root.style.pointerEvents).not.toBe('none');
       expect(bar.style.pointerEvents).not.toBe('none');
       expect(edge.style.height).toBe('6px');
+      expect(edge.style.top).toBe('72px');
 
       // Leaving the edge hides the dock again after the dwell timer.
       act(() => {

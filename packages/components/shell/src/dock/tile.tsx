@@ -5,6 +5,7 @@ import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, Pressable, Text } from '@kgx/ui';
 import { AppIcon, Picture, type IconPicture, type ShellIcon } from '../parts.js';
+import { turned, type DockSide } from './geometry.js';
 
 export interface DockItem {
   readonly id: string;
@@ -27,6 +28,7 @@ export interface DockItem {
 }
 
 export interface TileProps {
+  readonly side: DockSide;
   readonly item: DockItem;
   readonly shared?: IconPicture;
   readonly tile: number;
@@ -122,10 +124,16 @@ function Progress({ part, size }: { readonly part: number; readonly size: number
   );
 }
 
-const REST_TILE_MOTION = { initial: false, animate: { y: 0 }, durationMs: 160 } as const;
+/** Up from the edge of the screen and back. */
+const bounce = (side: DockSide, by: number) => {
+  const { x, y } = turned(side, 0, -by);
+  return { x: [0, x, 0], y: [0, y, 0] };
+};
+const REST_TILE_MOTION = { initial: false, animate: { x: 0, y: 0 }, durationMs: 160 } as const;
 
 /** One tile, laid out at the largest size it grows to. */
 export const Tile = React.memo(function Tile({
+  side,
   item,
   shared,
   tile,
@@ -172,7 +180,7 @@ export const Tile = React.memo(function Tile({
           bouncing && !still
             ? {
                 initial: false,
-                animate: { y: [0, -22 * max, 0] },
+                animate: bounce(side, 22 * max),
                 durationMs: 640,
                 times: [0, 0.5, 1],
                 ease: 'easeInOut',

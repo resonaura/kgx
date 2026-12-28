@@ -29,7 +29,7 @@ it('fills in what a sentence is about', () => {
   expect(translate('ru', 'H:{high}  L:{low}', { high: '7°', low: '3°' })).toBe(
     'Макс.: 7°  мин.: 3°',
   );
-  expect(translate('en', 'UV Low')).toBe('Low');
+  expect(translate('en-US', 'UV Low')).toBe('Low');
 });
 
 it('has a name for every kind of weather', () => {

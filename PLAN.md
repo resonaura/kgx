@@ -1074,8 +1074,16 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   history buttons of Files in the settings. Switches that nothing read are gone (VPN, Sharing, Software Update,
   Mouse, Trackpad and others). Checks: `desktop/test/system`, and by hand in the engine. Limits: the colours of
   the screen need `DisplayPort.setColors`, which the Linux session does not have yet; a browser without
-  `getBattery` shows no battery. Next: a Dock at the sides, sounds, Focus schedules, Screen Time, clipboard
+  `getBattery` shows no battery. The Dock also stands at the left and the right (`shell/src/dock`,
+  `system/edge.ts`), and windows step out from under it. Next: sounds, Focus schedules, Screen Time, clipboard
   history, text replacements, Stage Manager.
+- [~] K11.24 Languages. The Englishes of America, Britain and Canada are done (`locale/english.ts`, by the
+  region or by choice). Next: every language and country variant of CLDR in the list under its own name,
+  with the formats of its country; packs of words that load by themselves and fall back to the next language
+  of the person; those of the first peoples of America among them, with their fonts, each marked as a draft
+  until a speaker has read it.
+- [ ] K11.25 Several displays: the Dock comes to the display where the pointer pushes at its edge, and a
+      Displays page to place them, choose the main one, mirror, scale and turn them.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

@@ -2,7 +2,15 @@
 
 import type { HostMotionLayerHandle } from '@kgx/host';
 import { createSpring, scheduleAfterSpringTick } from '@kgx/ui';
-import { DOCK, placeSlots, rowWidth, type DockPlaces, type DockSlot } from './geometry.js';
+import {
+  DOCK,
+  placeSlots,
+  rowWidth,
+  turned,
+  type DockPlaces,
+  type DockSide,
+  type DockSlot,
+} from './geometry.js';
 
 type Spring = ReturnType<typeof createSpring>;
 
@@ -17,6 +25,7 @@ interface WrittenLayer {
   y?: number;
   scale?: number;
   width?: number;
+  height?: number;
   opacity?: number;
 }
 
@@ -29,6 +38,7 @@ const sameLayer = (a: WrittenLayer | undefined, b: WrittenLayer): boolean =>
   sameNum(a.y, b.y) &&
   sameNum(a.scale, b.scale) &&
   sameNum(a.width, b.width) &&
+  sameNum(a.height, b.height) &&
   sameNum(a.opacity, b.opacity);
 
 interface Shift {
@@ -50,6 +60,8 @@ export interface DockWatchPlace {
 }
 
 export interface DockShape {
+  /** The bottom, when it does not say. */
+  readonly side?: DockSide;
   readonly slots: readonly DockSlot[];
   readonly tile: number;
   readonly gap: number;
@@ -214,7 +226,7 @@ export class DockMotion {
     this.paint();
   }
 
-  /** `x` counts from the left end of the row. */
+  /** `x` counts from the beginning of the row. */
   point(x: number): DockPlaces {
     if (this.locked) return this.last ?? this.places();
     if (x === this.pointer && this.swell.target === 1 && this.last) return this.last;
@@ -281,7 +293,7 @@ export class DockMotion {
       if (!large && this.hovered !== null) this.hover(null);
       this.onLarge(large);
     }
-    const { slots, tile, drawn, paddingX, gap } = this.shape;
+    const { side = 'bottom', slots, tile, drawn, paddingX, gap } = this.shape;
     const layout = this.places();
     this.last = layout;
     const { places, left, right } = layout;
@@ -294,8 +306,10 @@ export class DockMotion {
       start += width + gap;
       if (!place) return;
       const held = this.held?.id === id ? this.held : null;
-      const x = held ? held.x - rest : place.x - rest + (this.shifts.get(id)?.spring.value ?? 0);
-      const y = held ? held.y : ((1 - place.scale) * tile) / 2;
+      const along = held
+        ? held.x - rest
+        : place.x - rest + (this.shifts.get(id)?.spring.value ?? 0);
+      const { x, y } = turned(side, along, held ? held.y : ((1 - place.scale) * tile) / 2);
       const size = tile * place.scale;
       const transform = { x, y, scale: place.scale / drawn };
       this.writeLayer(id, transform);
@@ -323,12 +337,11 @@ export class DockMotion {
           changed = true;
         }
       }
-      this.writeLayer(`dot:${id}`, { x, opacity: held ? 0 : 1 });
+      this.writeLayer(`dot:${id}`, { ...turned(side, along, 0), opacity: held ? 0 : 1 });
       const label = `label:${id}`;
-      const labelY = -(place.scale - 1) * tile;
+      const offset = turned(side, along, -(place.scale - 1) * tile);
       const prevLabel = this.labels.get(label);
-      if (!prevLabel || !sameNum(prevLabel.x, x) || !sameNum(prevLabel.y, labelY)) {
-        const offset = { x, y: labelY };
+      if (!prevLabel || !sameNum(prevLabel.x, offset.x) || !sameNum(prevLabel.y, offset.y)) {
         this.labels.set(label, offset);
         this.writeLayer(label, offset);
       }
@@ -336,7 +349,10 @@ export class DockMotion {
     const full = rowWidth(slots, gap);
     const trayX = Math.round(left * 2) / 2;
     const trayW = Math.round((Math.max(0, right - left || full) + paddingX * 2) * 2) / 2;
-    this.writeLayer('tray', { x: trayX, width: trayW });
+    this.writeLayer(
+      'tray',
+      side === 'bottom' ? { x: trayX, width: trayW } : { y: trayX, height: trayW },
+    );
     if (plates && (changed || plates.size !== this.plates.size)) {
       this.plates = plates;
       for (const listener of this.plateListeners) listener();

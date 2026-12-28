@@ -7,6 +7,7 @@ import { PAGE_KEYS } from './keyboard.js';
 export const FIRST: Partial<Wishes> = {
   keys: PAGE_KEYS,
   dock: {
+    side: 'bottom',
     apps: [
       'files',
       'notes',

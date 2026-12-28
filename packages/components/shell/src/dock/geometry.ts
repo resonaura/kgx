@@ -14,6 +14,52 @@ export const DOCK = {
   reach: 3,
 } as const;
 
+/** The edge of the screen that a dock is at. */
+export type DockSide = 'bottom' | 'left' | 'right';
+
+export interface DockBox {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * A dock is counted as a row: `along` it, and `across` from its inner edge to the edge of the
+ * screen. These two turn that to where the dock is.
+ */
+export const turned = (
+  side: DockSide,
+  along: number,
+  across: number,
+): { readonly x: number; readonly y: number } =>
+  side === 'bottom'
+    ? { x: along, y: across }
+    : { x: side === 'right' || across === 0 ? across : -across, y: along };
+
+/** The box of something in a tray that is `depth` across. */
+export function boxAt(
+  side: DockSide,
+  depth: number,
+  along: number,
+  across: number,
+  long: number,
+  deep: number,
+): DockBox {
+  if (side === 'bottom') return { left: along, top: across, width: long, height: deep };
+  const left = side === 'right' ? across : depth - across - deep;
+  return { left, top: along, width: deep, height: long };
+}
+
+/** The keys that go along the row, and the one that opens the menu into the screen. */
+export const DOCK_KEYS: Readonly<
+  Record<DockSide, { readonly before: string; readonly after: string; readonly menu: string }>
+> = {
+  bottom: { before: 'ArrowLeft', after: 'ArrowRight', menu: 'ArrowUp' },
+  left: { before: 'ArrowUp', after: 'ArrowDown', menu: 'ArrowRight' },
+  right: { before: 'ArrowUp', after: 'ArrowDown', menu: 'ArrowLeft' },
+};
+
 export interface DockSlot {
   readonly id: string;
   readonly width: number;

@@ -158,7 +158,7 @@ export const menus = {
   Capitalize: ['Capitalize', 'Начинать с прописных'],
   'Align Left': ['Align Left', 'По левому краю'],
   'Align Right': ['Align Right', 'По правому краю'],
-  Centre: ['Centre', 'По центру'],
+  Centre: ['Center', 'По центру'],
   Bold: ['Bold', 'Жирный'],
   Italic: ['Italic', 'Курсив'],
   Underline: ['Underline', 'Подчеркнутый'],

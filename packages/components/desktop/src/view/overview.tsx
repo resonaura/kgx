@@ -73,10 +73,11 @@ export function overviewSpread(
   const { width, height } = screen.frame;
   const strip = view === 'overview' ? (open ? STRIP.open : STRIP.closed) : 40;
   const top = strip + 28;
+  const { left, right } = screen.insets;
   const area: Rect = {
-    x: 48,
+    x: 48 + left,
     y: top,
-    width: Math.max(1, width - 96),
+    width: Math.max(1, width - 96 - left - right),
     height: Math.max(1, height - top - Math.max(48, screen.insets.bottom + 24)),
   };
   return spreadWindows(windows, area);

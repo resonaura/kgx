@@ -2,17 +2,26 @@
 
 import * as React from 'react';
 import type { HostBounds, HostKeyEvent } from '@kgx/host';
-import { colorToken, corners, px, rgba, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { pct, px, rgba, type UiStyleSpec } from '@kgx/ir';
 import { Box, Glass, useKgxUi, type MenuEntry } from '@kgx/ui';
 import { useDockGlass } from '../glass.js';
 import { NodeMap } from '../parts.js';
 import { Caption } from './caption.js';
-import { DOCK, rowWidth, type DockSlot } from './geometry.js';
+import {
+  boxAt,
+  DOCK,
+  DOCK_KEYS,
+  rowWidth,
+  turned,
+  type DockSide,
+  type DockSlot,
+} from './geometry.js';
 import { buildDockMenuAnchor, DockMenu, type DockMenuAnchor } from './menu.js';
 import { DockMotion, type DockWatchPlace } from './motion.js';
 import { DockPlates, glassPlates } from './plates.js';
 import { nudged, stepTile, useDockPointer, useSeparatorResize } from './pointer.js';
 import { DockEdgeTrigger, useDockReveal } from './reveal.js';
+import { RunningDot, Separator } from './slots.js';
 import { Tile, type DockItem } from './tile.js';
 
 interface Point {
@@ -23,6 +32,8 @@ interface Point {
 export interface DockProps {
   readonly items: readonly DockItem[];
   readonly 'aria-label'?: string;
+  /** The edge of the screen it is at. */
+  readonly side?: DockSide;
   /** The side of a tile at rest, in points. */
   readonly tile?: number;
   /** How many times larger a tile is under the pointer; 1 turns it off. */
@@ -31,9 +42,9 @@ export interface DockProps {
   readonly strength?: number;
   /** Leaves the edge of the screen free until the pointer or the keyboard comes to it. */
   readonly autoHide?: boolean;
-  /** Gap in points between the dock's resting bottom edge and the physical screen edge. */
+  /** Gap in points between the dock's resting outer edge and the physical screen edge. */
   readonly edgeInset?: number;
-  /** Horizontal span of the screen-edge reveal hotzone when `autoHide` is enabled. */
+  /** Length of the screen-edge reveal hotzone when `autoHide` is enabled. */
   readonly edgeWidth?: number;
   readonly style?: UiStyleSpec;
   readonly onActivate: (id: string) => void;
@@ -51,7 +62,7 @@ export interface DockProps {
   readonly onRemove?: (id: string) => void;
   /** Receives live magnified `{ x, y, size }` offsets for a single watched tile without re-renders. */
   readonly watchPlace?: DockWatchPlace;
-  /** Called while the user drags a dock separator vertically to resize the dock tile size. */
+  /** Called while the user drags a dock separator away from the edge to resize the dock tile size. */
   readonly onTileResize?: (tile: number) => void;
   /** Inclusive `[min, max]` tile size bounds in points for separator drag resizing. */
   readonly tileRange?: readonly [number, number];
@@ -60,7 +71,13 @@ export interface DockProps {
 const DEFAULT_TILE_RANGE: readonly [number, number] = [32, 88];
 
 /** The dock: programs, minimised windows and what else a shell puts at the edge of the screen. */
-export const Dock = React.memo(function Dock({
+export const Dock = React.memo(function Dock(props: DockProps): React.ReactElement {
+  // What moves the tiles of one side has nothing to say about those of another.
+  return <DockAt key={props.side} {...props} />;
+});
+
+function DockAt({
+  side = 'bottom',
   items: given,
   'aria-label': ariaLabel = 'Dock',
   tile = DOCK.tile,
@@ -115,6 +132,7 @@ export const Dock = React.memo(function Dock({
   );
   const givenSlots = React.useMemo(() => given.map(slotOf), [given, slotOf]);
   const pointer = useDockPointer({
+    side,
     items: given,
     slots: givenSlots,
     gap,
@@ -143,8 +161,8 @@ export const Dock = React.memo(function Dock({
   const publishPlates = plates.size > 0 && contentHost.nativeInteractiveStates === true;
   // Placing the tiles again only runs when geometry, magnification, or shared plates change.
   React.useLayoutEffect(() => {
-    motion.update({ slots, tile, gap, paddingX, max, drawn, publishPlates, watchPlace });
-  }, [motion, slots, tile, gap, paddingX, max, drawn, publishPlates, watchPlace]);
+    motion.update({ side, slots, tile, gap, paddingX, max, drawn, publishPlates, watchPlace });
+  }, [motion, side, slots, tile, gap, paddingX, max, drawn, publishPlates, watchPlace]);
   React.useEffect(() => () => motion.dispose(), [motion]);
 
   const ids = items.filter(({ kind }) => kind !== 'separator').map(({ id }) => id);
@@ -152,6 +170,7 @@ export const Dock = React.memo(function Dock({
   const { carried } = pointer;
   const pointerInsideRef = React.useRef(false);
   const sepResize = useSeparatorResize({
+    side,
     tile,
     tileRange,
     motion,
@@ -185,7 +204,9 @@ export const Dock = React.memo(function Dock({
     if (here && !inside.current) reveal.come();
     if (!here && inside.current) reveal.leave();
     inside.current = here;
-    return here && at && reveal.shown ? pointer.under(x - at.x - paddingX) : null;
+    return here && at && reveal.shown
+      ? pointer.under((side === 'bottom' ? x - at.x : y - at.y) - paddingX)
+      : null;
   };
   const latest = React.useRef(find);
   React.useLayoutEffect(() => {
@@ -198,6 +219,8 @@ export const Dock = React.memo(function Dock({
     const entries = menu(id);
     if (entries.length === 0) return;
     const anchor = buildDockMenuAnchor({
+      side,
+      height,
       id,
       items,
       slots,
@@ -231,7 +254,8 @@ export const Dock = React.memo(function Dock({
     }
   };
   const keyAction = (id: string, event: HostKeyEvent): void => {
-    const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+    const keys = DOCK_KEYS[side];
+    const step = event.key === keys.before ? -1 : event.key === keys.after ? 1 : 0;
     if (event.altKey && step !== 0) {
       const next = nudged(items, id, step);
       if (next && onReorder) {
@@ -241,7 +265,7 @@ export const Dock = React.memo(function Dock({
       return;
     }
     if (
-      event.key === 'ArrowUp' ||
+      event.key === keys.menu ||
       event.key === 'ContextMenu' ||
       (event.shiftKey && event.key === 'F10')
     ) {
@@ -249,7 +273,7 @@ export const Dock = React.memo(function Dock({
       open(id, true);
       return;
     }
-    const next = stepTile(ids, id, event);
+    const next = stepTile(ids, id, event, side);
     if (next === undefined) return;
     event.preventDefault();
     setCurrent(next);
@@ -304,6 +328,9 @@ export const Dock = React.memo(function Dock({
   }, [motion, reveal.leave]);
 
   const dockWidth = full + paddingX * 2;
+  const whole = boxAt(side, height, 0, 0, dockWidth, height);
+  const away = turned(side, 0, height + edgeInset + 20);
+  const size = { width: px(whole.width), height: px(whole.height) };
   let start = paddingX;
   return (
     <Box
@@ -314,8 +341,7 @@ export const Dock = React.memo(function Dock({
       style={{
         layout: {
           position: 'relative',
-          height: px(height),
-          width: px(dockWidth),
+          ...size,
           flexShrink: 0,
         },
         ...style,
@@ -323,6 +349,8 @@ export const Dock = React.memo(function Dock({
       }}
     >
       <DockEdgeTrigger
+        side={side}
+        height={height}
         active={autoHide}
         shown={reveal.shown}
         dockWidth={dockWidth}
@@ -337,7 +365,8 @@ export const Dock = React.memo(function Dock({
         motion={{
           initial: false,
           animate: {
-            y: reveal.shown ? 0 : height + edgeInset + 20,
+            x: reveal.shown ? 0 : away.x,
+            y: reveal.shown ? 0 : away.y,
             opacity: reveal.shown || !still ? 1 : 0,
           },
           durationMs: still ? 0 : 260,
@@ -345,18 +374,18 @@ export const Dock = React.memo(function Dock({
         }}
         {...pointer.handlers}
         style={{
-          layout: { position: 'relative', height: px(height), width: px(dockWidth) },
+          layout: { position: 'relative', ...size },
           ...(hidden ? { pointerEvents: 'none' as const } : {}),
         }}
       >
         <Box
-          motionLayer={{ x: 0, width: full + paddingX * 2 }}
+          motionLayer={side === 'bottom' ? { x: 0, width: dockWidth } : { y: 0, height: dockWidth }}
           motionLayerRef={motion.layer('tray')}
           style={{
             layout: {
               position: 'absolute',
               inset: { left: px(0), top: px(0) },
-              height: px(height),
+              ...(side === 'bottom' ? { height: size.height } : { width: size.width }),
             },
           }}
         >
@@ -364,67 +393,57 @@ export const Dock = React.memo(function Dock({
             paddingPx={0}
             radiusPx={DOCK.radius * part}
             style={{
-              layout: { height: px(height) },
+              layout:
+                side === 'bottom'
+                  ? { height: size.height }
+                  : { width: size.width, height: pct(100) },
               ...(glass ? { material: glass } : {}),
               shadows: [{ offsetX: 0, offsetY: 2, blurRadius: 8, color: rgba(0, 0, 0, 0.1) }],
             }}
           />
         </Box>
         {plates.size > 0 && (
-          <DockPlates plates={plates} tile={tile} drawn={drawn} top={top} motion={motion} />
+          <DockPlates
+            side={side}
+            height={height}
+            plates={plates}
+            tile={tile}
+            drawn={drawn}
+            top={top}
+            motion={motion}
+          />
         )}
         {items.map((item, index) => {
           const slot = slots[index]!;
           const left = start;
           start += slot.width + gap;
           if (slot.fixed) {
-            const sepH = tile * 0.76 * drawn;
-            const hitW = Math.max(slot.width, 12);
             return (
-              <Box
+              <Separator
                 key={item.id}
-                role="separator"
-                motionLayer={{ x: 0, y: 0, scale: 1 / drawn }}
-                motionLayerRef={motion.layer(item.id)}
-                {...(sepResize.handlers ?? {})}
-                style={{
-                  layout: {
-                    position: 'absolute',
-                    // Placed like a tile so the same scale puts the hit strip and hairline at rest size.
-                    inset: {
-                      left: px(left + (slot.width - hitW * drawn) / 2),
-                      top: px(top + (tile - height * drawn) / 2),
-                    },
-                    width: px(hitW * drawn),
-                    height: px(height * drawn),
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  },
-                  ...(onTileResize ? { cursor: 'ns-resize' as const } : {}),
-                }}
-              >
-                <Box
-                  ariaHidden
-                  style={{
-                    layout: { width: px(drawn), height: px(sepH) },
-                    corners: corners(999, 'round'),
-                    material: new SolidMaterial(colorToken('textPrimary', 0.24)),
-                    pointerEvents: 'none',
-                  }}
-                />
-              </Box>
+                side={side}
+                left={left}
+                width={slot.width}
+                tile={tile}
+                top={top}
+                height={height}
+                drawn={drawn}
+                layerRef={motion.layer(item.id)}
+                handlers={sepResize.handlers}
+              />
             );
           }
+          const at = boxAt(side, height, left, top, tile, tile);
           return (
             <React.Fragment key={item.id}>
               <Tile
+                side={side}
                 item={item}
                 shared={plates.get(item.id)?.icon}
                 tile={tile}
                 max={drawn}
-                left={left}
-                top={top}
+                left={at.left}
+                top={at.top}
                 tabIndex={item.id === stop ? 0 : -1}
                 menuOpen={opened === item.id}
                 target={target === item.id}
@@ -439,22 +458,12 @@ export const Dock = React.memo(function Dock({
                 onBlur={handleTileBlur}
               />
               {item.running && item.kind !== 'window' && (
-                <Box
-                  ariaHidden
-                  dataKind="dock-dot"
-                  motionLayer={{ x: 0, opacity: 1 }}
-                  motionLayerRef={motion.layer(`dot:${item.id}`)}
-                  style={{
-                    layout: {
-                      position: 'absolute',
-                      inset: { left: px(left + tile / 2 - 2 * part), bottom: px(5 * part) },
-                      width: px(4 * part),
-                      height: px(4 * part),
-                    },
-                    corners: corners(999, 'round'),
-                    material: new SolidMaterial(colorToken('textPrimary', 0.8)),
-                    pointerEvents: 'none',
-                  }}
+                <RunningDot
+                  side={side}
+                  middle={left + tile / 2}
+                  height={height}
+                  part={part}
+                  layerRef={motion.layer(`dot:${item.id}`)}
                 />
               )}
             </React.Fragment>
@@ -462,6 +471,7 @@ export const Dock = React.memo(function Dock({
         })}
         <DockMenu anchor={menuAnchor} opened={opened} menu={menu} onClose={closeMenu} />
         <Caption
+          side={side}
           motion={motion}
           items={items}
           slots={slots}
@@ -476,4 +486,4 @@ export const Dock = React.memo(function Dock({
       </Box>
     </Box>
   );
-});
+}

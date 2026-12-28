@@ -7,8 +7,10 @@ import { assignApp, EVERYWHERE, focusWindow, hideApp, spaceOn, type Screen } fro
 import { Box, type MenuEntry } from '@kgx/ui';
 import type { IconLook, TrashState } from '../core/ports.js';
 import { allowsTrashWallpaperTint, isWallpaper } from '../core/wallpapers.js';
-import { iconLook, type Wishes } from '../core/wishes.js';
+import { iconLook } from '../core/wishes.js';
 import { adaptiveTrashIconPicture, createTrashAnchor } from '../programs/trash/adaptive.js';
+import { localizeMenu, useLocalize } from '../locale/i18n.js';
+import { DOCK_MARGIN, sameDockItem, sameDockSlice, type DockSlice } from '../system/edge.js';
 import { trashTileRect } from '../programs/trash/overlap.js';
 import { WindowPreview } from './backstage.js';
 import { useApps, usePort, usePortSelector, useShell, useShellSelector } from './context.js';
@@ -16,37 +18,6 @@ import { useApps, usePort, usePortSelector, useShell, useShellSelector } from '.
 const LAUNCHPAD = 'launchpad';
 const TRASH = 'trash';
 const WINDOW = 'window:';
-/** Between the dock and the edge of the screen. */
-export const DOCK_MARGIN = 6;
-
-interface MinimizedView {
-  readonly id: number;
-  readonly title: string;
-  readonly app: string;
-  readonly width: number;
-  readonly height: number;
-}
-
-interface DockSlice {
-  readonly dock: Wishes['dock'];
-  readonly strength: number;
-  readonly starting: readonly string[];
-  readonly look: IconLook;
-  readonly tintTrash: boolean;
-  readonly minimizedKey: string;
-  readonly minimized: readonly MinimizedView[];
-}
-
-const sameDockSlice = (a: DockSlice, b: DockSlice): boolean =>
-  a.dock === b.dock &&
-  a.strength === b.strength &&
-  a.starting === b.starting &&
-  a.look.appearance === b.look.appearance &&
-  a.look.tint === b.look.tint &&
-  a.look.dark === b.look.dark &&
-  a.look.wash === b.look.wash &&
-  a.tintTrash === b.tintTrash &&
-  a.minimizedKey === b.minimizedKey;
 
 interface BadgeCounts {
   readonly key: string;
@@ -59,18 +30,6 @@ const noopSubscribe = (): (() => void) => () => undefined;
 const SEP_RUNNING: DockItem = { id: 'sep:running', kind: 'separator', label: '' };
 const SEP_SHELF: DockItem = { id: 'sep:shelf', kind: 'separator', label: '' };
 const DOCK_STYLE = { pointerEvents: 'auto' } as const;
-
-const sameDockItem = (a: DockItem, b: DockItem): boolean =>
-  a.id === b.id &&
-  a.kind === b.kind &&
-  a.label === b.label &&
-  a.icon === b.icon &&
-  a.preview === b.preview &&
-  a.running === b.running &&
-  a.bouncing === b.bouncing &&
-  a.movable === b.movable &&
-  a.badge === b.badge &&
-  a.progress === b.progress;
 
 export const ScreenDock = React.memo(function ScreenDock({
   screen,
@@ -136,6 +95,7 @@ export const ScreenDock = React.memo(function ScreenDock({
     ports.trash?.state ?? readEmptyTrash,
   );
   const target = usePort(shell.tiles);
+  const localize = useLocalize();
   const apps = useApps();
   const home = ports.apps.desktopApp;
   // The program of the desktop has the first place, whatever else the person keeps.
@@ -182,7 +142,11 @@ export const ScreenDock = React.memo(function ScreenDock({
     (others.length > 0 ? 1 : 0) +
     (minimized.length > 0 || hasTrash ? 1 : 0);
   const wide = rawCount * (DOCK.tile + DOCK.gap) + DOCK.paddingX * 2;
-  const maxFitTile = Math.floor(((screen.frame.width - 24) / wide) * DOCK.tile);
+  const { side } = dock;
+  // A dock at the side has the edge below the menu bar.
+  const { top: barHeight } = screen.insets;
+  const edge = side === 'bottom' ? screen.frame.width : screen.frame.height - barHeight;
+  const maxFitTile = Math.floor(((edge - 24) / wide) * DOCK.tile);
   const tile = Math.min(dock.tile, maxFitTile);
   const tileRange = React.useMemo<readonly [number, number]>(
     () => [32, Math.max(32, Math.min(88, maxFitTile))],
@@ -207,7 +171,15 @@ export const ScreenDock = React.memo(function ScreenDock({
     y: trashY,
     width: trashW,
     height: trashH,
-  } = trashTileRect(screen.frame, tile, dockSlots, DOCK_MARGIN);
+  } = trashTileRect(
+    side === 'bottom'
+      ? screen.frame
+      : { ...screen.frame, y: screen.frame.y + barHeight, height: edge },
+    tile,
+    dockSlots,
+    DOCK_MARGIN,
+    side,
+  );
   const [trashAnchor] = React.useState(() =>
     createTrashAnchor({ x: trashX, y: trashY, width: trashW, height: trashH }),
   );
@@ -304,7 +276,7 @@ export const ScreenDock = React.memo(function ScreenDock({
   };
 
   const items: readonly DockItem[] = [
-    stableItem({ id: LAUNCHPAD, label: 'Launchpad', icon: launchpad }),
+    stableItem({ id: LAUNCHPAD, label: localize('Launchpad'), icon: launchpad }),
     ...kept.map((id) => stableItem(toAppItem(id, id !== home))),
     ...(others.length > 0 ? [SEP_RUNNING] : []),
     ...others.map((id) => stableItem(toAppItem(id, false))),
@@ -323,7 +295,7 @@ export const ScreenDock = React.memo(function ScreenDock({
       ? [
           stableItem({
             id: TRASH,
-            label: trash.count > 0 ? `Trash (${trash.count})` : 'Trash',
+            label: `${localize('Trash')}${trash.count > 0 ? ` (${trash.count})` : ''}`,
             icon: trashIcon,
             movable: false,
           }),
@@ -453,14 +425,23 @@ export const ScreenDock = React.memo(function ScreenDock({
     [shell, ports, home, keep],
   );
 
+  const localMenu = React.useCallback(
+    (id: string) => localizeMenu(menu(id), localize),
+    [menu, localize],
+  );
+
   return (
     <Box
       style={{
         layout: {
           position: 'absolute',
-          inset: { left: px(0), right: px(0), bottom: px(DOCK_MARGIN) },
+          inset:
+            side === 'bottom'
+              ? { left: px(0), right: px(0), bottom: px(DOCK_MARGIN) }
+              : { top: px(barHeight), bottom: px(0), [side]: px(DOCK_MARGIN) },
           display: 'flex',
           direction: 'row',
+          alignItems: 'center',
           justifyContent: 'center',
           zIndex: 5000,
         },
@@ -468,16 +449,17 @@ export const ScreenDock = React.memo(function ScreenDock({
       }}
     >
       <Dock
+        side={side}
         items={items}
         tile={tile}
         magnification={dock.magnification}
         strength={strength}
         autoHide={dock.autoHide || full}
         edgeInset={DOCK_MARGIN}
-        edgeWidth={screen.frame.width}
+        edgeWidth={edge}
         style={DOCK_STYLE}
         onActivate={onActivate}
-        menu={menu}
+        menu={localMenu}
         target={target}
         tileAt={shell.tiles.add}
         watchPlace={hasTrash ? watchTrash : undefined}

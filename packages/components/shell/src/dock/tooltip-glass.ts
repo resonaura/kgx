@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { LIQUID_GLASS_RECIPES, rgba, ShaderMaterial, type UiTheme } from '@kgx/ir';
+import type { DockSide } from './geometry.js';
 
 export const TOOLTIP_PILL_H = 30;
 export const TOOLTIP_TAIL_H = 7;
@@ -31,8 +32,19 @@ fn yuzu_sd_triangle_down(p: vec2<f32>, half_base: f32, height: f32) -> f32 {
     return select(dist, -dist, inside);
 }
 
-fn yuzu_bubble_sdf(p: vec2<f32>, sz: vec2<f32>, tail_h: f32) -> f32 {
+fn yuzu_bubble_sdf(p: vec2<f32>, sz: vec2<f32>, tail_h: f32, side: f32) -> f32 {
     let pad = 1.0;
+    if abs(side) > 0.5 {
+        // The tail is at an end of the pill; s counts towards it.
+        let s = p.x * side;
+        let end_r = max(sz.y * 0.5 - pad, 1.0);
+        let pill_cs = -tail_h * 0.5;
+        let half_line = max((sz.x - tail_h) * 0.5 - end_r - pad, 0.0);
+        let d_side = length(vec2<f32>(max(abs(s - pill_cs) - half_line, 0.0), p.y)) - end_r;
+        let tail_from = pill_cs + half_line + end_r - 2.0;
+        let d_end = yuzu_sd_triangle_down(vec2<f32>(p.y, s - tail_from), 5.6, max(tail_h - 1.0, 1.0)) - 1.5;
+        return yuzu_smin(d_side, d_end, 4.4);
+    }
     let pill_h = max(sz.y - tail_h - pad * 2.0, 2.0);
     let r = pill_h * 0.5;
     let pill_cy = -tail_h * 0.5;
@@ -121,7 +133,9 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     let is_dark = clamp(input.params[1].z, 0.0, 1.0);
     let tail_h = max(input.params[1].w, 4.0);
 
-    let sdf = yuzu_bubble_sdf(p, sz, tail_h);
+    let side = input.params[2].x;
+
+    let sdf = yuzu_bubble_sdf(p, sz, tail_h, side);
     let inside = -sdf;
     let aa = 1.0 / max(input.scale_factor, 1.0);
     let aa_mask = 1.0 - smoothstep(-aa * 0.8, aa * 0.8, sdf);
@@ -130,10 +144,10 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     }
 
     let eps = 0.65;
-    let dx = yuzu_bubble_sdf(p + vec2<f32>(eps, 0.0), sz, tail_h)
-        - yuzu_bubble_sdf(p - vec2<f32>(eps, 0.0), sz, tail_h);
-    let dy = yuzu_bubble_sdf(p + vec2<f32>(0.0, eps), sz, tail_h)
-        - yuzu_bubble_sdf(p - vec2<f32>(0.0, eps), sz, tail_h);
+    let dx = yuzu_bubble_sdf(p + vec2<f32>(eps, 0.0), sz, tail_h, side)
+        - yuzu_bubble_sdf(p - vec2<f32>(eps, 0.0), sz, tail_h, side);
+    let dy = yuzu_bubble_sdf(p + vec2<f32>(0.0, eps), sz, tail_h, side)
+        - yuzu_bubble_sdf(p - vec2<f32>(0.0, eps), sz, tail_h, side);
     let grad = vec2<f32>(dx, dy);
     let n_edge = select(vec2<f32>(0.0, 1.0), grad / max(length(grad), 1e-4), length(grad) > 1e-4);
     let edge_amount = min(bevel_width * 1.2, 16.0) * refraction_dial;
@@ -207,7 +221,10 @@ fn shade(input: ShaderInput) -> vec4<f32> {
 `.trim();
 
 /** Builds the unified Liquid Glass + analytical rim material for a Dock tooltip speech bubble. */
-export function createTooltipGlassMaterial(theme: UiTheme): ShaderMaterial {
+export function createTooltipGlassMaterial(
+  theme: UiTheme,
+  side: DockSide = 'bottom',
+): ShaderMaterial {
   const dark = theme.mode === 'dark';
   const recipe = LIQUID_GLASS_RECIPES.dockTooltip;
   const rawTint = dark ? recipe.tintDark : recipe.tintLight;
@@ -241,6 +258,8 @@ export function createTooltipGlassMaterial(theme: UiTheme): ShaderMaterial {
           tintOpacity: { type: 'f32', value: tintOpacity },
           isDark: { type: 'f32', value: dark ? 1 : 0 },
           tailH: { type: 'f32', value: TOOLTIP_TAIL_H },
+          // Which end of the pill has the tail: 1 the right one, -1 the left one, 0 its lower side.
+          tailSide: { type: 'f32', value: side === 'bottom' ? 0 : side === 'right' ? 1 : -1 },
           tintColor: { type: 'color', value: tintColor },
         },
         targets: { wgsl: TOOLTIP_GLASS_WGSL },

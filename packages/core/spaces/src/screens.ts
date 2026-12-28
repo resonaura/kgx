@@ -2,7 +2,14 @@
 
 import { areaOf, carryRect, sameRect } from './geometry.js';
 import { arrange, mainScreen, newSpace, screenById, screenOf, spacesOf } from './state.js';
-import { ROW, type DesktopState, type ModelWindow, type Screen, type Space } from './types.js';
+import {
+  ROW,
+  type DesktopState,
+  type ModelWindow,
+  type Rect,
+  type Screen,
+  type Space,
+} from './types.js';
 import { setTiled } from './spaces.js';
 
 const rename = (space: Space, from: string, to: string): Space => {
@@ -80,6 +87,13 @@ function enter(state: DesktopState, screen: Screen): DesktopState {
   return next;
 }
 
+/** Moves a window that was whole between the sides of the screen out from under a dock there. */
+function clearOfSides(rect: Rect, old: Rect, now: Rect): Rect {
+  if (rect.x < old.x || rect.x + rect.width > old.x + old.width) return rect;
+  const x = Math.max(now.x, Math.min(rect.x, now.x + now.width - rect.width));
+  return x === rect.x ? rect : { ...rect, x };
+}
+
 /** The same windows on screens that have moved, changed their size, or gained a dock. */
 function adjust(state: DesktopState, before: DesktopState): DesktopState {
   const windows = Object.fromEntries(
@@ -89,7 +103,10 @@ function adjust(state: DesktopState, before: DesktopState): DesktopState {
       if (!now || (sameRect(old.frame, now.frame) && sameRect(areaOf(old), areaOf(now)))) {
         return [window.id, window];
       }
-      if (sameRect(old.frame, now.frame)) return [window.id, window];
+      if (sameRect(old.frame, now.frame)) {
+        const beside = (rect: Rect): Rect => clearOfSides(rect, areaOf(old), areaOf(now));
+        return [window.id, { ...window, rect: beside(window.rect), free: beside(window.free) }];
+      }
       const carry = (rect: typeof window.rect) =>
         carryRect(rect, areaOf(old), areaOf(now), window.limits);
       return [window.id, { ...window, rect: carry(window.rect), free: carry(window.free) }];

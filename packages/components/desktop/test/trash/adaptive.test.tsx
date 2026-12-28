@@ -304,7 +304,13 @@ describe('live Dock Trash content-aware rendering', () => {
           shade: 'dark',
           wallpaper: 'glide-copper',
           tintWindows: true,
-          dock: { apps: ['files', 'notes'], tile: 56, magnification: 1, autoHide: false },
+          dock: {
+            side: 'bottom',
+            apps: ['files', 'notes'],
+            tile: 56,
+            magnification: 1,
+            autoHide: false,
+          },
         }}
         onReady={(made) => {
           mountedShell = made;

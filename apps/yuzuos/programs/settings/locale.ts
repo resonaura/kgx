@@ -71,8 +71,9 @@ export async function applyTimeLocale(
       .split(/\r?\n/)
       .filter((l) => /^[a-z]{2}_[A-Z]{2}\.utf-?8$/i.test(l));
     const preferred = new Intl.Locale(language).maximize().region;
+    const { language: spoken } = new Intl.Locale(language);
     const match = (region: string | undefined) =>
-      locales.find((l) => l.startsWith(language + '_' + region + '.'));
+      locales.find((l) => l.startsWith(spoken + '_' + region + '.'));
     const installed = match(next.region) ?? match(preferred);
     if (!installed || uid === undefined) throw new Error('Locale unavailable');
     if (change)

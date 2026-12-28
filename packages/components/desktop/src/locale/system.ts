@@ -33,7 +33,9 @@ export const changeTime = (
   base: TimeLocale,
   patch: Partial<TimeLocale>,
 ) => change({ wishes: { timeLocale: updateTimeLocale(base, patch) } });
-export const systemLocale = (s: TimeLocale) => s.preferredLanguages[0] + '-' + s.region;
+/** Numbers and dates go by the region, whichever variant of a language the words are in. */
+export const systemLocale = (s: TimeLocale) =>
+  new Intl.Locale(s.preferredLanguages[0] ?? 'en').language + '-' + s.region;
 export const offsetMs = (s: TimeLocale) => (s.autoTime ? 0 : s.manualDateTimeOffsetMs);
 export function useSystemNow(seconds = false) {
   const s = useSystemTimeLocale();

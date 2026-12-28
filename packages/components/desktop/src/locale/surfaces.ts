@@ -52,12 +52,12 @@ export const surfaces = {
   'Current Category': ['Current Category', 'Текущая категория'],
   'All Wallpapers': ['All Wallpapers', 'Все обои'],
   'Next Wallpaper': ['Next Wallpaper', 'Следующие обои'],
-  'Rotation & Colour Adaptation': ['Rotation & Colour Adaptation', 'Смена обоев и адаптация цвета'],
+  'Rotation & Colour Adaptation': ['Rotation & Color Adaptation', 'Смена обоев и адаптация цвета'],
   'Change picture': ['Change picture', 'Менять изображение'],
   'Shuffle from': ['Shuffle from', 'Источник'],
   'Shuffle now': ['Shuffle now', 'Перемешать'],
   'Tint windows with wallpaper colour': [
-    'Tint windows with wallpaper colour',
+    'Tint windows with wallpaper color',
     'Тонировать окна в цвет обоев',
   ],
   'Adapt accent & tag hues to wallpaper': [

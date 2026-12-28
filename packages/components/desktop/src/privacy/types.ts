@@ -427,7 +427,7 @@ export function permissionPromptCopy(
     readonly translate?: Translate;
   } = {},
 ): { readonly title: string; readonly body: string } {
-  const t: Translate = options.translate ?? ((key, params) => translate('en', key, params));
+  const t: Translate = options.translate ?? ((key, params) => translate('en-US', key, params));
   const localize = (text: string): string => (isMessage(text) ? t(text) : text);
   const known = PROMPT_TITLES[service];
   const target = options.targetAppName;

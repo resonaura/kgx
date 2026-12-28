@@ -3,12 +3,15 @@
 import * as React from 'react';
 import { colorToken, corners, insets, px, SolidMaterial } from '@kgx/ir';
 import { Box, Text, useKgxUi } from '@kgx/ui';
-import { createTooltipGlassMaterial, TOOLTIP_TAIL_H, TOOLTIP_TOTAL_H } from './tooltip-glass.js';
+import type { DockSide } from './geometry.js';
+import { createTooltipGlassMaterial, TOOLTIP_PILL_H, TOOLTIP_TAIL_H } from './tooltip-glass.js';
 
 /** Unified Liquid Glass speech-bubble tooltip with analytical rim and zero border. */
 export const DockLabel = React.memo(function DockLabel({
+  side,
   text,
 }: {
+  readonly side: DockSide;
   readonly text: string;
 }): React.ReactElement {
   const { theme, viewport } = useKgxUi();
@@ -16,9 +19,10 @@ export const DockLabel = React.memo(function DockLabel({
     () =>
       viewport.reducedTransparency
         ? new SolidMaterial(theme.color('surfaceElevated'))
-        : createTooltipGlassMaterial(theme),
-    [theme, viewport.reducedTransparency],
+        : createTooltipGlassMaterial(theme, side),
+    [theme, side, viewport.reducedTransparency],
   );
+  const tail = (at: DockSide): number => (at === side ? TOOLTIP_TAIL_H : 0);
   return (
     <Box
       dataKind="dock-label-pill"
@@ -28,13 +32,11 @@ export const DockLabel = React.memo(function DockLabel({
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          height: px(TOOLTIP_TOTAL_H),
-          padding: insets(0, 14, TOOLTIP_TAIL_H, 14),
+          height: px(TOOLTIP_PILL_H + tail('bottom')),
+          padding: insets(0, 14 + tail('right'), tail('bottom'), 14 + tail('left')),
           flexShrink: 0,
         },
-        ...(viewport.reducedTransparency
-          ? { corners: corners((TOOLTIP_TOTAL_H - TOOLTIP_TAIL_H) / 2, 'round') }
-          : {}),
+        ...(viewport.reducedTransparency ? { corners: corners(TOOLTIP_PILL_H / 2, 'round') } : {}),
         material,
       }}
     >

@@ -5,9 +5,10 @@ import calendar from 'cldr-core/supplemental/calendarPreferenceData.json' with {
 import week from 'cldr-core/supplemental/weekData.json' with { type: 'json' };
 import currency from 'cldr-core/supplemental/currencyData.json' with { type: 'json' };
 import hours from 'cldr-core/supplemental/timeData.json' with { type: 'json' };
+import { englishOf, ENGLISHES } from './english.js';
 import { localZone, validZone } from './zones.js';
 
-export const LANGUAGES = ['en', 'ru', 'uk', 'de', 'ja'] as const;
+export const LANGUAGES = [...ENGLISHES, 'ru', 'uk', 'de', 'ja'] as const;
 export const DATES = ['regional', 'iso', 'dmy', 'mdy'] as const;
 export const NUMBERS = ['regional', 'decimal', 'comma', 'space'] as const;
 export const CALENDARS = [
@@ -85,9 +86,13 @@ export function regionalDefaults(region: string) {
   };
 }
 const device = new Intl.Locale(Intl.DateTimeFormat().resolvedOptions().locale).maximize();
+const deviceRegion = pick(REGIONS, device.region, 'US');
+const deviceEnglish = englishOf(deviceRegion);
 export const TIME_LOCALE: TimeLocale = {
-  ...regionalDefaults(pick(REGIONS, device.region, 'US')),
-  preferredLanguages: [...new Set([pick(LANGUAGES, device.language, 'en'), 'en'])],
+  ...regionalDefaults(deviceRegion),
+  preferredLanguages: [
+    ...new Set([pick(LANGUAGES, device.language, deviceEnglish), deviceEnglish]),
+  ],
   applyLanguageToLoginWindow: true,
   autoTime: true,
   ntpServer: 'pool.ntp.org',
@@ -103,11 +108,14 @@ export function readTimeLocale(raw: unknown, base = TIME_LOCALE): TimeLocale {
   const r: Record<string, unknown> = Object.fromEntries(Object.entries(raw));
   const flag = (key: keyof TimeLocale) =>
     typeof r[key] === 'boolean' ? r[key] === true : base[key] === true;
+  const region = pick(REGIONS, r.region, base.region);
   const languages = Array.isArray(r.preferredLanguages)
     ? [
         ...new Set(
           r.preferredLanguages
             .slice(0, 10)
+            // English had no variants once; it is that of the region.
+            .map((lang: unknown) => (lang === 'en' ? englishOf(region) : lang))
             .filter((lang): lang is string => LANGUAGES.some((l) => lang === l)),
         ),
       ]
@@ -129,7 +137,7 @@ export function readTimeLocale(raw: unknown, base = TIME_LOCALE): TimeLocale {
     timeZone: validZone(r.timeZone) ? r.timeZone : base.timeZone,
     preferredLanguages: languages.length ? languages : base.preferredLanguages,
     applyLanguageToLoginWindow: flag('applyLanguageToLoginWindow'),
-    region: pick(REGIONS, r.region, base.region),
+    region,
     calendar: pick(CALENDARS, r.calendar, base.calendar),
     measurementSystem: pick(['metric', 'uk', 'us'], r.measurementSystem, base.measurementSystem),
     temperatureUnit: pick(['celsius', 'fahrenheit'], r.temperatureUnit, base.temperatureUnit),

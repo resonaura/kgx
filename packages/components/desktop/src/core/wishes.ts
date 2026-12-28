@@ -15,7 +15,7 @@ import {
   type CaretVariant,
 } from '@kgx/ir';
 import { systemSwatches, type SystemAccent } from '@kgx/theme-mizu';
-import { DOCK_STRENGTH } from '@kgx/shell';
+import { DOCK_STRENGTH, type DockSide } from '@kgx/shell';
 import {
   DEFAULT_SOLAR_SCHEDULE,
   WALLPAPER_BEHAVIORS,
@@ -43,7 +43,7 @@ import {
 } from '../settings/preferences.js';
 import { TIME_LOCALE, readTimeLocale, type TimeLocale } from '../locale/state.js';
 import { LOCK, readLock, type LockPreferences } from '../lock/preferences.js';
-import { DESK, readDesk, type DeskWishes } from '../system/desk.js';
+import { DESK, readDesk, type DeskWishes, DOCK_SIDES } from '../system/desk.js';
 import { readSight, SIGHT, type SightWishes } from '../system/sight.js';
 import { readWidgetWishes, WIDGET_WISHES, type WidgetWishes } from '../widgets/core/wishes.js';
 import {
@@ -152,6 +152,8 @@ export interface Wishes {
   /** Windows take a little of the colour of the wallpaper. */
   readonly tintWindows: boolean;
   readonly dock: {
+    /** The edge of the screen it is at. */
+    readonly side: DockSide;
     readonly apps: readonly string[];
     readonly tile: number;
     readonly magnification: number;
@@ -201,7 +203,7 @@ export const WISHES: Wishes = {
   strength: DOCK_STRENGTH,
   contrast: 0.5,
   tintWindows: true,
-  dock: { apps: [], tile: 56, magnification: 1.5, autoHide: false },
+  dock: { side: 'bottom', apps: [], tile: 56, magnification: 1.5, autoHide: false },
   desk: DESK,
   sight: SIGHT,
   launchpad: [],
@@ -412,6 +414,7 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
     contrast: number(value.contrast, or.contrast, 0, 1),
     tintWindows: flag(value.tintWindows, or.tintWindows),
     dock: {
+      side: DOCK_SIDES.find((side) => side === dock.side) ?? or.dock.side,
       apps: dockApps,
       tile: number(dock.tile, or.dock.tile, 24, 128),
       magnification: number(dock.magnification, or.dock.magnification, 1, 3),

@@ -1,22 +1,26 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { px } from '@kgx/ir';
 import { ActionMenu, Box, type MenuEntry } from '@kgx/ui';
-import type { DockSlot } from './geometry.js';
+import { boxAt, type DockBox, type DockSide, type DockSlot } from './geometry.js';
+import { layoutOf } from './layout.js';
 import type { DockMotion } from './motion.js';
 import type { DockItem } from './tile.js';
 
+/** The side of the tile where there is room. */
+const PLACEMENT = { bottom: 'top', left: 'right', right: 'left' } as const;
+
 export interface DockMenuAnchor {
   readonly id: string;
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
+  readonly side: DockSide;
+  readonly box: DockBox;
   readonly label: string;
   readonly items: readonly MenuEntry[];
 }
 
 export function buildDockMenuAnchor({
+  side,
+  height,
   id,
   items,
   slots,
@@ -27,6 +31,8 @@ export function buildDockMenuAnchor({
   motion,
   entries,
 }: {
+  readonly side: DockSide;
+  readonly height: number;
   readonly id: string;
   readonly items: readonly DockItem[];
   readonly slots: readonly DockSlot[];
@@ -48,15 +54,14 @@ export function buildDockMenuAnchor({
   const menuTop = Math.min(0, top - (scale - 1) * tile) - 2;
   return {
     id,
-    left: menuLeft,
-    top: menuTop,
-    width: menuWidth,
+    side,
+    box: boxAt(side, height, menuLeft, menuTop, menuWidth, 1),
     label: items[index]!.label,
     items: entries,
   };
 }
 
-/** Persistent dock tile context menu anchored above the magnified tile so enter and exit animate cleanly. */
+/** Persistent dock tile context menu anchored beside the magnified tile so enter and exit animate cleanly. */
 export function DockMenu({
   anchor,
   opened,
@@ -73,19 +78,14 @@ export function DockMenu({
   return (
     <Box
       style={{
-        layout: {
-          position: 'absolute',
-          inset: { left: px(anchor.left), top: px(anchor.top) },
-          width: px(anchor.width),
-          height: px(1),
-        },
+        layout: layoutOf(anchor.box),
         pointerEvents: 'none',
       }}
     >
       <ActionMenu
         key={anchor.id}
         open={isOpen}
-        placement="top"
+        placement={PLACEMENT[anchor.side]}
         align="start"
         aria-label={anchor.label}
         items={isOpen ? menu(anchor.id) : anchor.items}
@@ -93,7 +93,7 @@ export function DockMenu({
         trigger={
           <Box
             style={{
-              layout: { width: px(anchor.width), height: px(1) },
+              layout: { width: layoutOf(anchor.box).width, height: layoutOf(anchor.box).height },
               pointerEvents: 'none',
             }}
           />

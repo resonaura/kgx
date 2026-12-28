@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { englishOf } from '../locale/english.js';
 import { useTranslation } from '../locale/i18n.js';
 import * as React from 'react';
 import { insets, px, colorToken, SolidMaterial, type UiMotionSpec } from '@kgx/ir';
@@ -164,7 +165,11 @@ export function LockScreenOverlay({ controller, state, prefs }: Props) {
   const leaving = state.phase === 'UNLOCKING';
   return (
     <SystemTimeLocaleProvider
-      value={system.applyLanguageToLoginWindow ? system : { ...system, preferredLanguages: ['en'] }}
+      value={
+        system.applyLanguageToLoginWindow
+          ? system
+          : { ...system, preferredLanguages: [englishOf(system.region)] }
+      }
     >
       <KgxUiThemeScope mode="dark">
         <Box

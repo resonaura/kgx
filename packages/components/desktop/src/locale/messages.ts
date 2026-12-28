@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { ENGLISHES, spelled } from './english.js';
 import { labels } from './labels.js';
 
 import { devices } from './devices.js';
@@ -38,16 +39,24 @@ const messages = {
   ...devices,
 } satisfies Record<string, readonly [string, string]>;
 export type Message = keyof typeof messages;
-export type Language = 'en' | 'ru';
+export const SPOKEN = [...ENGLISHES, 'ru'] as const;
+export type Language = (typeof SPOKEN)[number];
+/** The first language of the person that the system has words for. */
 export function languageOf(languages: readonly string[]): Language {
-  return languages.find((l): l is Language => l === 'ru' || l === 'en') ?? 'en';
+  for (const wanted of languages) {
+    const found = SPOKEN.find((language) => language === wanted);
+    if (found) return found;
+    if (wanted === 'en') return 'en-US';
+  }
+  return 'en-US';
 }
 export function translate(
   language: Language,
   key: Message,
   params: Readonly<Record<string, string | number>> = {},
 ): string {
-  const message = messages[key][language === 'ru' ? 1 : 0];
+  const [english, russian] = messages[key];
+  const message = language === 'ru' ? russian : spelled(english, language);
   return message.replace(/\{(\w+)\}/g, (all, k: string) => String(params[k] ?? all));
 }
 export const isMessage = (key: string): key is Message => Object.hasOwn(messages, key);

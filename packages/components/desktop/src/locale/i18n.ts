@@ -4,7 +4,14 @@ import * as React from 'react';
 import type { MenuEntry } from '@kgx/ui';
 import { useSystemTimeLocale } from './system.js';
 import { translate, isMessage, languageOf, type Message } from './messages.js';
-export { translate, languageOf, isMessage, type Message, type Language } from './messages.js';
+export {
+  translate,
+  languageOf,
+  isMessage,
+  SPOKEN,
+  type Message,
+  type Language,
+} from './messages.js';
 export function useTranslation() {
   const language = languageOf(useSystemTimeLocale().preferredLanguages);
   return React.useCallback(

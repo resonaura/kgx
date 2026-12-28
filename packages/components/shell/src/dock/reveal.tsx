@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { px } from '@kgx/ir';
 import { Box } from '@kgx/ui';
+import { boxAt, type DockSide } from './geometry.js';
+import { layoutOf } from './layout.js';
 
 const HIDE_AFTER_MS = 350;
-/** Thin bottom-edge hotzone so auto-hidden and fullscreen docks only reveal right at the screen edge. */
+/** Thin hotzone at the edge so auto-hidden and fullscreen docks only reveal right at the screen edge. */
 export const DOCK_EDGE_TRIGGER_PX = 4;
 
 /** Shows the dock while something holds it, and hides it a moment after the last one lets go. */
@@ -38,11 +39,13 @@ export function useDockReveal(autoHide: boolean, held: boolean) {
 }
 
 /**
- * Flush bottom-edge hotzone used when `autoHide` is active (including fullscreen mode).
- * While hidden, only this 4px strip accepts pointer input so bottom app controls stay clickable;
- * while revealed, it bridges the bottom margin gap so moving up from the edge into the Dock is seamless.
+ * Flush hotzone at the edge used when `autoHide` is active (including fullscreen mode).
+ * While hidden, only this 4px strip accepts pointer input so app controls at the edge stay clickable;
+ * while revealed, it bridges the margin so moving away from the edge into the Dock is seamless.
  */
 export function DockEdgeTrigger({
+  side,
+  height,
   active,
   shown,
   dockWidth,
@@ -51,6 +54,8 @@ export function DockEdgeTrigger({
   onEnter,
   onLeave,
 }: {
+  readonly side: DockSide;
+  readonly height: number;
   readonly active: boolean;
   readonly shown: boolean;
   readonly dockWidth: number;
@@ -70,12 +75,9 @@ export function DockEdgeTrigger({
       onPointerEnter={onEnter}
       onPointerLeave={onLeave}
       style={{
-        layout: {
-          position: 'absolute',
-          inset: { left: px(stripLeft), bottom: px(-edgeInset) },
-          width: px(stripWidth),
-          height: px(stripHeight),
-        },
+        layout: layoutOf(
+          boxAt(side, height, stripLeft, height + edgeInset - stripHeight, stripWidth, stripHeight),
+        ),
         pointerEvents: 'auto',
       }}
     />

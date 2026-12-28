@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostKeyEvent, HostSurfacePointerEvent } from '@kgx/host';
 import { usePointerHandlers, useSwallow } from '../pointer.js';
-import { DOCK, dropIndex, movedTo, type DockSlot } from './geometry.js';
+import { DOCK, DOCK_KEYS, dropIndex, movedTo, type DockSide, type DockSlot } from './geometry.js';
 import type { DockMotion } from './motion.js';
 import type { DockItem } from './tile.js';
 
@@ -35,7 +35,12 @@ function range(items: readonly DockItem[], id: string): readonly [number, number
   return [first, last];
 }
 
+/** How far a pointer went away from the edge of the screen; less than nothing when it did. */
+const across = (side: DockSide, dx: number, dy: number): number =>
+  side === 'bottom' ? dy : side === 'right' ? dx : -dx;
+
 export interface DockPointerOptions {
+  readonly side: DockSide;
   readonly items: readonly DockItem[];
   readonly slots: readonly DockSlot[];
   readonly gap: number;
@@ -48,7 +53,7 @@ export interface DockPointerOptions {
 
 /** What the pointer does to a dock: the tile under it, and a tile carried along or out. */
 export function useDockPointer(options: DockPointerOptions) {
-  const { items, slots, gap, paddingX, tile, motion, onReorder, onRemove } = options;
+  const { side, items, slots, gap, paddingX, tile, motion, onReorder, onRemove } = options;
 
   const [drag, setDrag] = React.useState<Drag>(NO_DRAG);
   // The end of a drag can come before the render of its last step.
@@ -76,9 +81,9 @@ export function useDockPointer(options: DockPointerOptions) {
     return () => window.removeEventListener('resize', reset);
   }, []);
 
-  const readLeft = (event: HostSurfacePointerEvent): number => {
-    if (rowLeft.current === null) rowLeft.current = event.rect.left;
-    return rowLeft.current;
+  const alongOf = (event: HostSurfacePointerEvent): number => {
+    rowLeft.current ??= side === 'bottom' ? event.rect.left : event.rect.top;
+    return (side === 'bottom' ? event.clientX : event.clientY) - rowLeft.current - paddingX;
   };
 
   const under = (x: number, { places } = motion.places()): string | null => {
@@ -105,7 +110,7 @@ export function useDockPointer(options: DockPointerOptions) {
   };
 
   const move = (event: HostSurfacePointerEvent): void => {
-    const x = event.clientX - readLeft(event) - paddingX;
+    const x = alongOf(event);
     const held = press.current;
     if (!held || held.pointerId !== event.pointerId) {
       if (event.pointerType === 'touch') return;
@@ -120,7 +125,7 @@ export function useDockPointer(options: DockPointerOptions) {
       event.setPointerCapture();
       motion.hover(null);
     }
-    const lift = event.clientY - held.y;
+    const lift = across(side, event.clientX - held.x, event.clientY - held.y);
     const out = onRemove !== undefined && lift < -tile * 1.5;
     motion.hold(held.id, x, lift);
     const known = latest.current;
@@ -137,8 +142,8 @@ export function useDockPointer(options: DockPointerOptions) {
 
   const down = (event: HostSurfacePointerEvent): void => {
     if (event.button !== 0) return;
-    rowLeft.current = event.rect.left;
-    const id = under(event.clientX - rowLeft.current - paddingX);
+    rowLeft.current = null;
+    const id = under(alongOf(event));
     if (id === null) return;
     const { pointerId, clientX, clientY } = event;
     setPressed(id);
@@ -174,6 +179,7 @@ export function useDockPointer(options: DockPointerOptions) {
 }
 
 export interface SeparatorResizeOptions {
+  readonly side: DockSide;
   readonly tile: number;
   readonly tileRange: readonly [number, number];
   readonly motion: DockMotion;
@@ -181,8 +187,9 @@ export interface SeparatorResizeOptions {
   readonly onTileResize?: (tile: number) => void;
 }
 
-/** Handles vertical pointer dragging on a Dock separator to resize tile size in real time. */
+/** Handles pointer dragging away from the edge on a Dock separator to resize tile size in real time. */
 export function useSeparatorResize({
+  side,
   tile,
   tileRange,
   motion,
@@ -192,6 +199,7 @@ export function useSeparatorResize({
   const [resizing, setResizing] = React.useState(false);
   const dragRef = React.useRef<{
     readonly pointerId: number;
+    readonly startX: number;
     readonly startY: number;
     readonly startTile: number;
     lastTile: number;
@@ -227,6 +235,7 @@ export function useSeparatorResize({
       setResizing(true);
       dragRef.current = {
         pointerId: event.pointerId,
+        startX: event.clientX,
         startY: event.clientY,
         startTile: tile,
         lastTile: tile,
@@ -240,14 +249,15 @@ export function useSeparatorResize({
       if (!drag || drag.pointerId !== event.pointerId || !onTileResize) return;
       event.stopPropagation?.();
       const [minTile, maxTile] = tileRange;
-      const deltaTile = (drag.startY - event.clientY) * (DOCK.tile / DOCK.height);
+      const away = -across(side, event.clientX - drag.startX, event.clientY - drag.startY);
+      const deltaTile = away * (DOCK.tile / DOCK.height);
       const nextTile = Math.max(minTile, Math.min(maxTile, Math.round(drag.startTile + deltaTile)));
       if (nextTile !== drag.lastTile) {
         drag.lastTile = nextTile;
         onTileResize(nextTile);
       }
     },
-    [onTileResize, tileRange],
+    [side, onTileResize, tileRange],
   );
   const onPointerCancel = React.useCallback(() => end(), [end]);
   const handlers = React.useMemo(
@@ -280,10 +290,11 @@ export function stepTile(
   ids: readonly string[],
   id: string,
   { key }: Pick<HostKeyEvent, 'key'>,
+  side: DockSide = 'bottom',
 ): string | undefined {
   const at = ids.indexOf(id);
-  if (key === 'ArrowRight') return ids[(at + 1) % ids.length];
-  if (key === 'ArrowLeft') return ids[(at - 1 + ids.length) % ids.length];
+  if (key === DOCK_KEYS[side].after) return ids[(at + 1) % ids.length];
+  if (key === DOCK_KEYS[side].before) return ids[(at - 1 + ids.length) % ids.length];
   if (key === 'Home') return ids[0];
   if (key === 'End') return ids.at(-1);
   return undefined;

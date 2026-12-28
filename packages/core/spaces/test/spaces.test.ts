@@ -159,6 +159,24 @@ describe('screens', () => {
     expect(back.current.one).toBe(state.current.one);
   });
 
+  it('moves a window out from under a dock that comes to its side, and leaves the others', () => {
+    const at = (x: number) => {
+      const state = open(desk(), ['notes']);
+      const [window] = Object.values(state.windows);
+      if (!window) throw new Error('there is no window');
+      const rect = { ...window.rect, x };
+      return { ...state, windows: { [window.id]: { ...window, rect, free: rect } } };
+    };
+    const dock = (side: 'left' | 'right') => [
+      { ...ONE, insets: { ...ONE.insets, bottom: 0, [side]: 78 } },
+    ];
+    expect(rectOf(setScreens(at(0), dock('left')), 1)?.x).toBe(78);
+    expect(rectOf(setScreens(at(200), dock('left')), 1)?.x).toBe(200);
+    expect(rectOf(setScreens(at(1040), dock('right')), 1)?.x).toBe(1440 - 78 - 400);
+    // The person had it half out of the screen, so it stays there.
+    expect(rectOf(setScreens(at(-150), dock('left')), 1)?.x).toBe(-150);
+  });
+
   it('arrange their windows again when the dock or the size changes', () => {
     let state = open(desk(), ['notes', 'mail']);
     state = enterFull(snapWindow(state, 1, 'left'), 2);

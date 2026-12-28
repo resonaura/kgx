@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, insets } from '@kgx/ir';
-import { BAR, DOCK, focusNode } from '@kgx/shell';
+import { focusNode } from '@kgx/shell';
 import {
   EVERYWHERE,
   screenOf,
@@ -24,7 +24,7 @@ import { travelOf } from '../gestures/travel.js';
 import { Above } from './above.js';
 import { Backstage, MinimizedBackstage } from './backstage.js';
 import { ShellProvider, usePortSelector, useShell, useShellSelector } from './context.js';
-import { DOCK_MARGIN } from './dock.js';
+import { readDockShape, withInsets, type ScreenLayout } from '../system/edge.js';
 import { Ground, Preview } from './ground.js';
 import { useLeaving, useRestoringFromDock } from './leaving.js';
 import { computeDesktopOcclusion, NO_OCCLUSION } from './occlusion.js';
@@ -41,22 +41,6 @@ import { Themed } from './themed.js';
 import { DesktopWindow } from './window.js';
 import { DesktopWidgetLayer } from '../widgets/view/desktop-layer.js';
 import { DesktopPrivacyOverlays } from '../privacy/overlays.js';
-
-/** A screen as the system knows it. What the bar and the dock take of it is for the shell. */
-export type ScreenLayout = Omit<Screen, 'insets'>;
-
-function withInsets(screens: readonly ScreenLayout[], dock: Wishes['dock']): readonly Screen[] {
-  const tray = (DOCK.height * dock.tile) / DOCK.tile + DOCK_MARGIN;
-  return screens.map((screen, index) => ({
-    ...screen,
-    insets: {
-      top: BAR.height,
-      bottom: index === 0 && !dock.autoHide ? Math.round(tray) : 0,
-      left: 0,
-      right: 0,
-    },
-  }));
-}
 
 const NO_WINDOWS: readonly ModelWindow[] = [];
 const NO_SPREADS: readonly Spread[] = [];
@@ -186,6 +170,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
     (state) => ({ desktop: state.desktop, view: state.view, heldId: state.held?.window ?? null }),
     sameDesktopWhileDragging,
   );
+  const dockSide = useShellSelector(({ wishes }) => wishes.dock.side);
   const { viewport, host, contentHost } = useKgxUi();
   React.useSyncExternalStore(slides.subscribe, slides.snapshot, slides.snapshot);
   React.useLayoutEffect(() => {
@@ -357,6 +342,7 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
               key={window.id}
               window={window}
               frame={screen.frame}
+              dockSide={dockSide}
               z={z}
               layer={
                 window.space === EVERYWHERE || heldId === window.id || closing
@@ -461,14 +447,7 @@ export function Desktop({
     () => new DesktopShell(ports, withInsets(screens, { ...WISHES.dock, ...wishes?.dock }), wishes),
   );
   const [slides] = React.useState(() => new Slides(shell));
-  const dockCache = React.useRef<Wishes['dock']>(shell.calm().wishes.dock);
-  const readDock = React.useCallback((): Wishes['dock'] => {
-    const next = shell.calm().wishes.dock;
-    const prev = dockCache.current;
-    if (prev.autoHide === next.autoHide && prev.tile === next.tile) return prev;
-    dockCache.current = next;
-    return next;
-  }, [shell]);
+  const [readDock] = React.useState(() => readDockShape(shell));
   const dock = React.useSyncExternalStore(shell.subscribeCalm, readDock, readDock);
   useAutomaticZone(shell);
   const onShellRef = React.useRef(onShell);

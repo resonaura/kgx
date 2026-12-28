@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostMotionLayerHandle } from '@kgx/host';
 import { insets, px } from '@kgx/ir';
-import { WindowFrame, type FrameDrag, type FrameResize } from '@kgx/shell';
+import { WindowFrame, type DockSide, type FrameDrag, type FrameResize } from '@kgx/shell';
 import {
   focusWindow,
   spaceById,
@@ -32,8 +32,8 @@ export interface DesktopWindowProps {
   readonly spread?: Spread;
   /** Out of the way: in another view, closing, or aside to show the desktop. */
   readonly away?: 'faded' | 'left' | 'right' | 'dock' | 'closing';
-  /** Screen-local target point inside the Dock shelf for minimize / restore flight. */
-  readonly dockTarget?: { readonly x: number; readonly y: number };
+  /** Where the dock is that a minimised window flies to. */
+  readonly dockSide?: DockSide;
   /** True on the mount render when restoring a previously minimised window from the Dock. */
   readonly fromDock?: boolean;
   readonly inert: boolean;
@@ -84,7 +84,7 @@ const FramedWindow = React.memo(function FramedWindow({
   layer,
   spread,
   away,
-  dockTarget,
+  dockSide = 'bottom',
   fromDock = false,
   inert,
   occluded = false,
@@ -137,8 +137,13 @@ const FramedWindow = React.memo(function FramedWindow({
   const spreadScale = spread?.scale;
   const spreadX = spread?.rect.x;
   const spreadY = spread?.rect.y;
-  const dockX = dockTarget?.x ?? Math.min(frameW - 64, frameW * 0.68);
-  const dockY = dockTarget?.y ?? frameH - 36;
+  const dockX =
+    dockSide === 'bottom'
+      ? Math.min(frameW - 64, frameW * 0.68)
+      : dockSide === 'left'
+        ? 36
+        : frameW - 36;
+  const dockY = dockSide === 'bottom' ? frameH - 36 : Math.min(frameH - 64, frameH * 0.68);
   const windowMotion = React.useMemo(() => {
     // All transforms count from the corner of the screen, which is where this box is.
     const about = (scale: number, x: number, y: number) => ({

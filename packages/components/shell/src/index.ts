@@ -19,7 +19,7 @@ export {
   type ClockHandsProps,
 } from './clock/hands.js';
 export { Dock, type DockProps } from './dock/dock.js';
-export { DOCK, rowWidth, type DockSlot } from './dock/geometry.js';
+export { boxAt, DOCK, rowWidth, type DockSide, type DockSlot } from './dock/geometry.js';
 export type { DockItem } from './dock/tile.js';
 export * from './glyphs.js';
 export * from './panel/types.js';

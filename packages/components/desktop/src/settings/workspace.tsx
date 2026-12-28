@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { useTranslation } from '../locale/i18n.js';
+import type { DockSide } from '@kgx/shell';
+import { DOCK_SIDES } from '../system/desk.js';
+import { useTranslation, type Message } from '../locale/i18n.js';
 import { px } from '@kgx/ir';
 import * as React from 'react';
 import { Section, Button, Toggle, Slider, Picker, LabeledContent, TextInput } from '@kgx/ui';
@@ -8,6 +10,12 @@ import type { DesktopSettings } from '@kgx/spaces';
 import type { WidgetStyleMode } from '../widgets/sdk/types.js';
 import type { SettingsHost } from '../programs/host.js';
 import type { PageProps } from '../programs/settings.js';
+const SIDES: Readonly<Record<DockSide, Message>> = {
+  left: 'dockLeft',
+  bottom: 'dockBottom',
+  right: 'dockRight',
+};
+
 export function DockPage({ state, change }: PageProps) {
   const t = useTranslation();
 
@@ -19,6 +27,12 @@ export function DockPage({ state, change }: PageProps) {
   return (
     <>
       <Section header={t('Dock')}>
+        <Picker<DockSide>
+          label={t('dockPosition')}
+          selection={dock.side}
+          options={DOCK_SIDES.map((side) => ({ value: side, label: t(SIDES[side]) }))}
+          onSelectionChange={(side) => set({ side })}
+        />
         <Slider
           label={t('Size')}
           min={32}

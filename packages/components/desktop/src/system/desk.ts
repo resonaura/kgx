@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+/** The edges of the screen that the dock may be at. */
+export const DOCK_SIDES = ['left', 'bottom', 'right'] as const;
+
 export const CORNERS = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'] as const;
 export type Corner = (typeof CORNERS)[number];
 
