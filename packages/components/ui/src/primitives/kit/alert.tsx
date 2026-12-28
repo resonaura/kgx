@@ -9,16 +9,21 @@ import * as React from 'react';
 import { WindowTitleBar } from '../navigation/window.js';
 import { dialogContract, windowContract } from '@kgx/contracts';
 import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, pct, px } from '@kgx/ir';
-import { SolidMaterial } from '@kgx/ir';
-import type { HostKeyEvent } from '@kgx/host';
+import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
+import type { HostKeyEvent, SystemDialogHandle } from '@kgx/host';
 import type { UiStyleSpec } from '@kgx/ir';
 import { composeStyles } from '../../styles/sheet.js';
-import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
 import { useRetroLook } from '../../tokens/retro.js';
 import { Box, Heading, Row, Text } from '../elements.js';
-import { GlassWithinContext, useControllable, WindowRadiusContext } from './controllable.js';
+import { GlassWithinContext, useControllable } from './controllable.js';
+import {
+  createDialogVibrancyMaterial,
+  DialogDragFrame,
+  readDialogMaxWidthPx,
+  useSystemDialogHost,
+  useSystemDialogPortal,
+} from './popup/dialog-surface.js';
 import { themedEntranceTransform, useThemedPresence } from './popup/motion.js';
 
 export function useModalSpringPresence(open: boolean, reducedMotion: boolean) {
@@ -48,8 +53,9 @@ export interface AlertDialogProps {
 }
 
 /**
- * Centered Liquid Glass alert card that swells into place (`520/42` spring)
- * and shrinks away cleanly on close (`900/60` spring).
+ * Floating Vibrancy alert dialog that swells into place (`520/42` spring),
+ * shrinks away cleanly on close (`900/60` spring), can be dragged anywhere on screen,
+ * and breaks out of calling app windows whenever a `SystemDialogHost` is active.
  */
 export function AlertDialog({
   id,
@@ -67,6 +73,7 @@ export function AlertDialog({
 }: AlertDialogProps): React.ReactElement | null {
   const ctx = useKgxUi();
   const retro = useRetroLook();
+  const systemHost = useSystemDialogHost();
   const windowSkin = useSkin(windowContract.name);
   const caption = title != null && windowSkin.kind('controls') === 'skin';
   const skin = useSkin(dialogContract.name, { kind: 'alert' });
@@ -76,11 +83,10 @@ export function AlertDialog({
   const { shown, progress } = useModalSpringPresence(open, ctx.viewport.reducedMotion);
 
   React.useEffect(() => {
-    if (!shown || !open || !dismissible) return undefined;
+    if (systemHost !== null || !shown || !open || !dismissible) return undefined;
     return ctx.host.subscribeEscape?.(() => setOpen(false));
-  }, [ctx.host, dismissible, open, setOpen, shown]);
+  }, [ctx.host, dismissible, open, setOpen, shown, systemHost]);
 
-  const radius = React.useContext(WindowRadiusContext);
   const surface = React.useRef<unknown>(null);
   const waits = autoFocus && shown && open;
   React.useEffect(() => {
@@ -89,14 +95,146 @@ export function AlertDialog({
     if ('focus' in node && typeof node.focus === 'function') node.focus();
   }, [waits]);
 
-  if (!shown) return null;
+  const maxWidthPx = readDialogMaxWidthPx(style, 320);
+  const motionBlur =
+    !ctx.viewport.reducedMotion && retro?.motion.mode !== 'instant' && progress < 0.995
+      ? Number(((1 - progress) * 5).toFixed(2))
+      : undefined;
+
+  const renderCard = (handle?: SystemDialogHandle): React.ReactElement => {
+    const compositorBacked = handle?.compositorBackdrop === true;
+    const independent = handle?.independent === true;
+    return (
+      <DialogDragFrame handle={handle} maxWidthPx={maxWidthPx}>
+        <GlassWithinContext.Provider value={true}>
+          <Box
+            id={baseId}
+            role={dismissible ? 'dialog' : 'alertdialog'}
+            ariaModal
+            {...(autoFocus
+              ? {
+                  boxRef: surface,
+                  tabIndex: -1,
+                  onKeyDown: (event: HostKeyEvent) => {
+                    if (event.key !== 'Escape' || !dismissible) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setOpen(false);
+                  },
+                }
+              : {})}
+            ariaLabelledBy={title != null ? `${baseId}-title` : undefined}
+            ariaDescribedBy={description != null ? `${baseId}-desc` : undefined}
+            className={className}
+            stopPropagation
+            style={composeStyles(
+              skin.style(
+                'surface',
+                {
+                  layout: {
+                    position: 'relative',
+                    display: 'flex',
+                    direction: 'column',
+                    gap: px(12),
+                    width: pct(100),
+                    ...(!independent ? { maxWidth: px(maxWidthPx) } : {}),
+                    padding: insets(20),
+                    overflow: 'hidden',
+                  },
+                  material: compositorBacked
+                    ? new SolidMaterial(transparentColor)
+                    : createDialogVibrancyMaterial(ctx.theme, ctx.viewport.reducedTransparency),
+                  ...(compositorBacked
+                    ? {}
+                    : {
+                        corners: corners(26, 'superellipse', 1.4),
+                        border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                        shadows: [
+                          { offsetX: 0, offsetY: 18, blurRadius: 48, color: colorToken('shadow') },
+                        ],
+                      }),
+                  opacity:
+                    independent || retro?.motion.mode === 'instant'
+                      ? 1
+                      : Math.min(1, progress / 0.6),
+                  ...(independent
+                    ? {}
+                    : {
+                        transform: themedEntranceTransform(progress, retro?.motion, 0.92),
+                        ...(motionBlur !== undefined ? { blur: motionBlur } : {}),
+                      }),
+                },
+                ['overlay', 'surface', 'card'],
+              ),
+              style,
+            )}
+          >
+            {caption ? (
+              <WindowTitleBar
+                title={title}
+                titleId={baseId + '-title'}
+                style={{ layout: { margin: insets(-20, -20, 4, -20) } }}
+                controls={
+                  dismissible ? { closeOnly: true, onClose: () => setOpen(false) } : undefined
+                }
+              />
+            ) : (
+              title != null && (
+                <Heading
+                  id={`${baseId}-title`}
+                  level={2}
+                  size={17}
+                  weight={600}
+                  {...(skin.design ? { style: skin.style('title', {}) } : {})}
+                >
+                  {title}
+                </Heading>
+              )
+            )}
+            {description != null && (
+              <Text id={`${baseId}-desc`} asParagraph size={13.5} tone="secondary">
+                {description}
+              </Text>
+            )}
+            {children}
+            {actions != null && (
+              <Row gapPx={8} justify="end" style={{ layout: { margin: insets(4, 0, 0, 0) } }}>
+                {actions}
+              </Row>
+            )}
+            {!compositorBacked && !ctx.viewport.reducedTransparency && (
+              <SkinRim skin={skin} preset="panel" radiusPx={26} opacity={0.72} />
+            )}
+          </Box>
+        </GlassWithinContext.Provider>
+      </DialogDragFrame>
+    );
+  };
+
+  const hosted = useSystemDialogPortal(
+    shown
+      ? {
+          id: baseId,
+          kind: 'alert',
+          title: typeof title === 'string' ? title : undefined,
+          dismissible,
+          maxWidth: maxWidthPx,
+          onClose: () => {
+            if (open) setOpen(false);
+          },
+          render: renderCard,
+        }
+      : null,
+  );
+
+  if (!shown || hosted) return null;
 
   const dialog = (
     <Box
       style={skin.backdrop(
         {
           layout: {
-            position: radius === null ? 'fixed' : 'absolute',
+            position: 'fixed',
             inset: insets(0),
             zIndex: 80,
             display: 'flex',
@@ -105,7 +243,6 @@ export function AlertDialog({
             padding: insets(20),
           },
           material: new SolidMaterial(colorToken('backdrop', Number((0.45 * progress).toFixed(3)))),
-          ...(radius ? { corners: corners(radius, 'superellipse', 1.4) } : {}),
         },
         progress,
       )}
@@ -114,100 +251,11 @@ export function AlertDialog({
       }}
       stopPropagation
     >
-      <GlassWithinContext.Provider value={true}>
-        <Box
-          id={baseId}
-          role={dismissible ? 'dialog' : 'alertdialog'}
-          ariaModal
-          {...(autoFocus
-            ? {
-                boxRef: surface,
-                tabIndex: -1,
-                onKeyDown: (event: HostKeyEvent) => {
-                  if (event.key !== 'Escape' || !dismissible) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setOpen(false);
-                },
-              }
-            : {})}
-          ariaLabelledBy={title != null ? `${baseId}-title` : undefined}
-          ariaDescribedBy={description != null ? `${baseId}-desc` : undefined}
-          className={className}
-          stopPropagation
-          style={composeStyles(
-            skin.style(
-              'surface',
-              {
-                layout: {
-                  position: 'relative',
-                  display: 'flex',
-                  direction: 'column',
-                  gap: px(12),
-                  width: pct(100),
-                  maxWidth: px(320),
-                  padding: insets(20),
-                  overflow: 'hidden',
-                },
-                material: createGlassSurfaceMaterial(ctx.theme, {
-                  variant: 'regular',
-                  rimPreset: 'none',
-                  reducedTransparency: ctx.viewport.reducedTransparency,
-                }),
-                corners: corners(26, 'superellipse', 1.4),
-                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-                shadows: [{ offsetX: 0, offsetY: 18, blurRadius: 48, color: colorToken('shadow') }],
-                opacity: retro?.motion.mode === 'instant' ? 1 : Math.min(1, progress / 0.6),
-                transform: themedEntranceTransform(progress, retro?.motion, 0.92),
-              },
-              ['overlay', 'surface', 'card'],
-            ),
-            style,
-          )}
-        >
-          {caption ? (
-            <WindowTitleBar
-              title={title}
-              titleId={baseId + '-title'}
-              style={{ layout: { margin: insets(-20, -20, 4, -20) } }}
-              controls={
-                dismissible ? { closeOnly: true, onClose: () => setOpen(false) } : undefined
-              }
-            />
-          ) : (
-            title != null && (
-              <Heading
-                id={`${baseId}-title`}
-                level={2}
-                size={17}
-                weight={600}
-                {...(skin.design ? { style: skin.style('title', {}) } : {})}
-              >
-                {title}
-              </Heading>
-            )
-          )}
-          {description != null && (
-            <Text id={`${baseId}-desc`} asParagraph size={13.5} tone="secondary">
-              {description}
-            </Text>
-          )}
-          {children}
-          {actions != null && (
-            <Row gapPx={8} justify="end" style={{ layout: { margin: insets(4, 0, 0, 0) } }}>
-              {actions}
-            </Row>
-          )}
-          {!ctx.viewport.reducedTransparency && (
-            <SkinRim skin={skin} preset="panel" radiusPx={26} opacity={0.72} />
-          )}
-        </Box>
-      </GlassWithinContext.Provider>
+      {renderCard()}
     </Box>
   );
 
-  // In a window of a shell it stays there, and the rest of the screen stays as it is.
-  return <>{ctx.portal && radius === null ? ctx.portal(dialog) : dialog}</>;
+  return <>{ctx.portal ? ctx.portal(dialog) : dialog}</>;
 }
 
 export const KgxAlertDialog = AlertDialog;

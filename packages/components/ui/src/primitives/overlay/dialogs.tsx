@@ -21,6 +21,11 @@ import { KgxIcon } from '../icons/lucide.js';
 import { CloseButton } from '../kit/button/close.js';
 import { useControllable } from '../kit/controllable.js';
 import {
+  createDialogVibrancyMaterial,
+  DialogDragFrame,
+  useSystemDialogPortal,
+} from '../kit/popup/dialog-surface.js';
+import {
   AlertDialog as KitAlertDialog,
   useModalSpringPresence,
   type AlertDialogProps as KitAlertDialogProps,
@@ -64,28 +69,21 @@ export interface CompoundModalProps extends Omit<KitModalProps, 'size'> {
   readonly isKeyboardDismissDisabled?: boolean;
 }
 
-function ModalRoot(props: CompoundModalProps): React.ReactElement {
+function useCompoundDialogState(props: {
+  readonly state?: OverlayState;
+  readonly isOpen?: boolean;
+  readonly open?: boolean;
+  readonly defaultOpen?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
+  readonly size: DialogCompoundCtx['size'];
+  readonly placement: DialogCompoundCtx['placement'];
+  readonly variant: BackdropVariant;
+  readonly isDismissable: boolean;
+  readonly isKeyboardDismissDisabled: boolean;
+  readonly status?: AlertStatus;
+}): DialogCompoundCtx {
   const ctx = useKgxUi();
-  const isCompound =
-    hasCompoundBackdrop(props.children) || props.state !== undefined || props.isOpen !== undefined;
-  if (!isCompound) {
-    const kitSize =
-      props.size === 'sm' || props.size === 'md' || props.size === 'lg' ? props.size : undefined;
-    return <KitModal {...props} size={kitSize} />;
-  }
-  const {
-    state,
-    isOpen,
-    open: openProp,
-    defaultOpen = false,
-    onOpenChange,
-    size = 'md',
-    placement = 'center',
-    variant = 'opaque',
-    isDismissable = true,
-    isKeyboardDismissDisabled = false,
-    children,
-  } = props;
+  const { state, isOpen, open: openProp, defaultOpen = false, onOpenChange } = props;
   const [localOpen, setLocalOpen] = useControllable(
     state?.isOpen ?? isOpen ?? openProp,
     defaultOpen,
@@ -97,27 +95,43 @@ function ModalRoot(props: CompoundModalProps): React.ReactElement {
   const open = state ? state.isOpen : localOpen;
   const setOpen = state ? state.setOpen : setLocalOpen;
   const { shown, progress } = useModalSpringPresence(open, ctx.viewport.reducedMotion);
-
   React.useEffect(() => {
-    if (!open || isKeyboardDismissDisabled) return undefined;
+    if (!open || props.isKeyboardDismissDisabled) return undefined;
     return ctx.host.subscribeEscape?.(() => setOpen(false));
-  }, [ctx.host, isKeyboardDismissDisabled, open, setOpen]);
+  }, [ctx.host, open, props.isKeyboardDismissDisabled, setOpen]);
+  return {
+    open,
+    shown,
+    progress,
+    setOpen,
+    size: props.size,
+    placement: props.placement,
+    variant: props.variant,
+    isDismissable: props.isDismissable,
+    isKeyboardDismissDisabled: props.isKeyboardDismissDisabled,
+    ...(props.status !== undefined ? { status: props.status } : {}),
+  };
+}
 
+function ModalRoot(props: CompoundModalProps): React.ReactElement {
+  const isCompound =
+    hasCompoundBackdrop(props.children) || props.state !== undefined || props.isOpen !== undefined;
+  const compound = useCompoundDialogState({
+    ...props,
+    size: props.size ?? 'md',
+    placement: props.placement ?? 'center',
+    variant: props.variant ?? 'opaque',
+    isDismissable: props.isDismissable ?? true,
+    isKeyboardDismissDisabled: props.isKeyboardDismissDisabled ?? false,
+  });
+  if (!isCompound) {
+    const kitSize =
+      props.size === 'sm' || props.size === 'md' || props.size === 'lg' ? props.size : undefined;
+    return <KitModal {...props} size={kitSize} />;
+  }
   return (
-    <DialogCompoundContext.Provider
-      value={{
-        open,
-        shown,
-        progress,
-        setOpen,
-        size,
-        placement,
-        variant,
-        isDismissable,
-        isKeyboardDismissDisabled,
-      }}
-    >
-      {children}
+    <DialogCompoundContext.Provider value={compound}>
+      {props.children}
     </DialogCompoundContext.Provider>
   );
 }
@@ -134,57 +148,21 @@ export interface CompoundAlertDialogProps extends KitAlertDialogProps {
 }
 
 function AlertDialogRoot(props: CompoundAlertDialogProps): React.ReactElement {
-  const ctx = useKgxUi();
   const isCompound =
     hasCompoundBackdrop(props.children) || props.state !== undefined || props.isOpen !== undefined;
+  const compound = useCompoundDialogState({
+    ...props,
+    status: props.status ?? 'danger',
+    size: props.size ?? 'sm',
+    placement: props.placement ?? 'center',
+    variant: props.variant ?? 'opaque',
+    isDismissable: props.isDismissable ?? false,
+    isKeyboardDismissDisabled: props.isKeyboardDismissDisabled ?? false,
+  });
   if (!isCompound) return <KitAlertDialog {...props} />;
-  const {
-    state,
-    isOpen,
-    open: openProp,
-    defaultOpen = false,
-    onOpenChange,
-    status = 'danger',
-    size = 'sm',
-    placement = 'center',
-    variant = 'opaque',
-    isDismissable = false,
-    isKeyboardDismissDisabled = false,
-    children,
-  } = props;
-  const [localOpen, setLocalOpen] = useControllable(
-    state?.isOpen ?? isOpen ?? openProp,
-    defaultOpen,
-    (next) => {
-      state?.setOpen(next);
-      onOpenChange?.(next);
-    },
-  );
-  const open = state ? state.isOpen : localOpen;
-  const setOpen = state ? state.setOpen : setLocalOpen;
-  const { shown, progress } = useModalSpringPresence(open, ctx.viewport.reducedMotion);
-
-  React.useEffect(() => {
-    if (!open || isKeyboardDismissDisabled) return undefined;
-    return ctx.host.subscribeEscape?.(() => setOpen(false));
-  }, [ctx.host, isKeyboardDismissDisabled, open, setOpen]);
-
   return (
-    <DialogCompoundContext.Provider
-      value={{
-        open,
-        shown,
-        progress,
-        setOpen,
-        size,
-        placement,
-        variant,
-        isDismissable,
-        isKeyboardDismissDisabled,
-        status,
-      }}
-    >
-      {children}
+    <DialogCompoundContext.Provider value={compound}>
+      {props.children}
     </DialogCompoundContext.Provider>
   );
 }
@@ -227,9 +205,30 @@ export function DialogBackdrop({
 }): React.ReactElement | null {
   const ctx = useKgxUi();
   const dlg = React.useContext(DialogCompoundContext);
-  if (!dlg?.shown) return null;
+  const autoId = React.useId();
+  const shown = Boolean(dlg?.shown);
+  const dismissable = explicitDismissable ?? dlg?.isDismissable ?? false;
+  const maxWidth = dlg ? MODAL_WIDTH[dlg.size] : undefined;
+  const hosted = useSystemDialogPortal(
+    shown && dlg
+      ? {
+          id: autoId,
+          kind: dlg.status ? 'alert' : 'modal',
+          dismissible: dismissable,
+          maxWidth,
+          onClose: () => dlg.setOpen(false),
+          render: (handle) => (
+            <DialogDragFrame handle={handle} maxWidthPx={maxWidth}>
+              <DialogCompoundContext.Provider value={dlg}>
+                {children}
+              </DialogCompoundContext.Provider>
+            </DialogDragFrame>
+          ),
+        }
+      : null,
+  );
+  if (!shown || !dlg || hosted) return null;
   const variant = explicitVariant ?? dlg.variant;
-  const dismissable = explicitDismissable ?? dlg.isDismissable;
   const scrim =
     variant === 'transparent'
       ? transparentColor
@@ -260,7 +259,7 @@ export function DialogBackdrop({
         style,
       )}
     >
-      {children}
+      <DialogDragFrame maxWidthPx={maxWidth}>{children}</DialogDragFrame>
     </Box>
   );
   return <>{ctx.portal ? ctx.portal(node) : node}</>;
@@ -279,7 +278,7 @@ export function DialogContainer({
   readonly style?: UiStyleSpec;
   readonly children?: React.ReactNode;
 }): React.ReactElement {
-  const { theme } = useKgxUi();
+  const { theme, viewport } = useKgxUi();
   const dlg = React.useContext(DialogCompoundContext);
   const skin = useSkin(dialogContract.name, { kind: dlg?.status ? 'alert' : 'modal' });
   const size = explicitSize ?? dlg?.size ?? 'md';
@@ -304,9 +303,10 @@ export function DialogContainer({
               padding: insets(20),
               overflow: 'hidden',
             },
-            material: new SolidMaterial(colorToken('surfaceElevated')),
+            material: createDialogVibrancyMaterial(theme, viewport.reducedTransparency),
             corners: corners(theme.palette.radii.panel),
-            border: { width: 1, style: 'solid', color: colorToken('border') },
+            border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+            shadows: [{ offsetX: 0, offsetY: 18, blurRadius: 48, color: colorToken('shadow') }],
             opacity: progress,
             transform: { scale: Number((0.94 + 0.06 * progress).toFixed(3)) },
           },

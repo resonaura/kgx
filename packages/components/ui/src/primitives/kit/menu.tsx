@@ -15,7 +15,6 @@ import { SolidMaterial } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
 import type { HostKeyEvent, HostMotionLayerHandle } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
-import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
 import { useRetroLook } from '../../tokens/retro.js';
 import { Shortcut } from '../display/shortcut.js';
@@ -24,8 +23,8 @@ import { KgxIcon } from '../icons/lucide.js';
 import { KgxPopover } from '../feedback.js';
 import { Button } from './button.js';
 import { nowMs, useControllable } from './controllable.js';
-import { themedEntranceTransform, useThemedPresence } from './popup/motion.js';
 import { menuPullHandlers, menuRowBase } from './popup/menu.js';
+import { SubmenuPopover, useMenuSurfaceStyle } from './popup/submenu.js';
 
 export interface MenuActionItem {
   readonly type?: 'item';
@@ -65,20 +64,36 @@ const isActionEntry = (entry: MenuEntry | undefined): entry is MenuActionItem =>
   entry.type !== 'label';
 
 export function MenuCardRows({
-  items: rootItems,
+  items,
   ariaLabel,
   onChoose,
   onClose,
+  onCloseSubmenu,
 }: {
   readonly items: readonly MenuEntry[];
   readonly ariaLabel: string;
   readonly onChoose: (item: MenuActionItem) => void;
   readonly onClose: () => void;
+  readonly onCloseSubmenu?: () => void;
 }): React.ReactElement {
   const { compact, width, row } = useMenuMetrics();
-  const [parents, setParents] = React.useState<readonly MenuActionItem[]>([]);
-  const parent = parents.at(-1);
-  const items = parent?.submenu ?? rootItems;
+  const [openSubmenuIdx, setOpenSubmenuIdx] = React.useState<number | null>(null);
+  const closeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelCloseTimer = React.useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+  const scheduleCloseSubmenu = React.useCallback(() => {
+    cancelCloseTimer();
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
+      setOpenSubmenuIdx(null);
+    }, 140);
+  }, [cancelCloseTimer]);
+  React.useEffect(() => cancelCloseTimer, [cancelCloseTimer]);
+
   const checkColumn = items.some((it) => isActionEntry(it) && it.checked !== undefined);
   const hasIcons =
     checkColumn || (!compact && items.some((it) => isActionEntry(it) && it.icon != null));
@@ -97,34 +112,31 @@ export function MenuCardRows({
     () => items.flatMap((it, i) => (isActionEntry(it) && !it.disabled ? [i] : [])),
     [items],
   );
-  const choose = (item: MenuActionItem) => {
+  const choose = (item: MenuActionItem, idx: number) => {
     if (item.disabled) return;
     if (!item.submenu?.length) return onChoose(item);
-    setParents([...parents, item]);
-    setActiveIndex(-1);
-  };
-  const back = () => {
-    setParents(parents.slice(0, -1));
-    setActiveIndex(-1);
+    cancelCloseTimer();
+    setOpenSubmenuIdx(idx);
   };
   const handleKeyDown = (event: HostKeyEvent) => {
     const key = readingKey(event.key, rtl);
-    if (key === 'ArrowLeft' && parent) {
+    if (key === 'ArrowLeft' && onCloseSubmenu) {
       event.preventDefault();
-      back();
+      onCloseSubmenu();
       return;
     }
     if (key === 'ArrowRight') {
       const item = items[activeIndex];
-      if (isActionEntry(item) && item.submenu) {
+      if (isActionEntry(item) && item.submenu?.length) {
         event.preventDefault();
-        choose(item);
+        choose(item, activeIndex);
       }
       return;
     }
     if (event.key === 'Escape') {
       event.preventDefault();
-      onClose();
+      if (onCloseSubmenu) onCloseSubmenu();
+      else onClose();
       return;
     }
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
@@ -149,7 +161,7 @@ export function MenuCardRows({
       const target = items[activeIndex];
       if (isActionEntry(target) && !target.disabled) {
         event.preventDefault();
-        choose(target);
+        choose(target, activeIndex);
       }
       return;
     }
@@ -193,28 +205,6 @@ export function MenuCardRows({
         selectNone: true,
       }}
     >
-      {parent && (
-        <Pressable
-          ariaLabel="Back"
-          onActivate={back}
-          style={{
-            layout: {
-              display: 'flex',
-              direction: 'row',
-              gap: px(6),
-              alignItems: 'center',
-              minHeight: px(row),
-              padding: insets(0, 8),
-            },
-            material: new SolidMaterial(transparentColor),
-          }}
-        >
-          <KgxIcon name="chevron-left" size={13} />
-          <Text weight={600} size={13}>
-            {parent.label}
-          </Text>
-        </Pressable>
-      )}
       {items.map((item, idx) => {
         if (item !== 'separator' && item.type === 'custom')
           return <React.Fragment key={idx}>{item.render(onClose)}</React.Fragment>;
@@ -245,28 +235,46 @@ export function MenuCardRows({
             </Box>
           );
         }
-        const highlighted = activeIndex === idx;
+        const highlighted = activeIndex === idx || openSubmenuIdx === idx;
+        const hasSubmenu = Boolean(item.submenu?.length);
+        const accentBg = item.destructive ? colorToken('critical') : colorToken('accent');
+        const accentInk = item.destructive
+          ? colorToken('criticalForeground')
+          : colorToken('accentForeground');
         const retroInk = retro
           ? ((highlighted ? retro.menuItemActive.typography?.color : undefined) ??
             retro.menuItem.typography?.color ??
             colorToken('textPrimary'))
           : undefined;
+        const rowInk =
+          retroInk ??
+          (highlighted
+            ? accentInk
+            : item.destructive
+              ? colorToken('critical')
+              : colorToken('textPrimary'));
         const retroSize = retro?.menuItem.typography?.size ?? (compact ? 13.5 : 14);
-        return (
+        const rowNode = (
           <Pressable
             key={`item-${idx}`}
             role={item.checked !== undefined ? 'menuitemcheckbox' : 'menuitem'}
             ariaChecked={item.checked}
-            ariaHasPopup={item.submenu ? 'menu' : undefined}
+            ariaHasPopup={hasSubmenu ? 'menu' : undefined}
+            ariaExpanded={hasSubmenu ? openSubmenuIdx === idx : undefined}
             disabled={item.disabled}
             onPointerEnter={() => {
-              if (!item.disabled) setActiveIndex(idx);
+              if (item.disabled) return;
+              cancelCloseTimer();
+              setActiveIndex(idx);
+              if (hasSubmenu) setOpenSubmenuIdx(idx);
+              else if (openSubmenuIdx !== null) scheduleCloseSubmenu();
             }}
             onPointerLeave={() => {
               if (activeIndex === idx) setActiveIndex(-1);
+              if (hasSubmenu && openSubmenuIdx === idx) scheduleCloseSubmenu();
             }}
             onActivate={() => {
-              choose(item);
+              choose(item, idx);
             }}
             style={
               retro
@@ -284,19 +292,13 @@ export function MenuCardRows({
                     })
                     .style('item', {
                       ...menuRowBase(compact, row, checkColumn, item.disabled),
-                      material: new SolidMaterial(
-                        highlighted
-                          ? colorToken(compact ? 'accent' : 'selectionHighlight')
-                          : transparentColor,
-                      ),
-                      corners: corners(compact ? 7 : 14, 'superellipse', 1.4),
+                      material: new SolidMaterial(highlighted ? accentBg : transparentColor),
+                      corners: corners(compact ? 7 : 10, 'superellipse', 1.4),
                       border: { width: 0, style: 'none', color: transparentColor },
                       typography: {
-                        size: 14,
+                        size: compact ? 13.5 : 14,
                         weight: 500,
-                        color: item.destructive
-                          ? colorToken('critical')
-                          : colorToken('textPrimary'),
+                        color: rowInk,
                       },
                       opacity: item.disabled ? 0.38 : 1,
                       transitionMs: 90,
@@ -322,10 +324,7 @@ export function MenuCardRows({
                     name="check"
                     size={13}
                     strokeWidth={3}
-                    color={
-                      retroInk ??
-                      (highlighted && compact ? colorToken('accentForeground') : undefined)
-                    }
+                    color={retroInk ?? (highlighted ? accentInk : undefined)}
                   />
                 ) : (
                   item.icon
@@ -340,14 +339,10 @@ export function MenuCardRows({
                 style={{
                   pointerEvents: 'none',
                   typography: {
-                    color: item.destructive
-                      ? highlighted && retro?.kind === 'classic'
+                    color:
+                      item.destructive && highlighted && retro?.kind === 'classic'
                         ? colorToken('accentForeground')
-                        : colorToken('critical')
-                      : (retroInk ??
-                        (highlighted && compact
-                          ? colorToken('accentForeground')
-                          : colorToken('textPrimary'))),
+                        : rowInk,
                   },
                 }}
               >
@@ -363,23 +358,39 @@ export function MenuCardRows({
                   <KgxIcon
                     name="chevron-right"
                     size={13}
-                    color={
-                      retroInk ??
-                      (highlighted && compact ? colorToken('accentForeground') : undefined)
-                    }
+                    color={retroInk ?? (highlighted ? accentInk : undefined)}
                   />
                 ) : (
                   item.shortcut !== undefined && (
                     <Shortcut
                       keys={item.shortcut}
                       size={retro ? Math.max(11, retroSize - 1) : 13}
-                      color={highlighted ? retroInk : undefined}
+                      color={highlighted ? (retroInk ?? accentInk) : undefined}
                     />
                   )
                 )}
               </>
             )}
           </Pressable>
+        );
+        if (!hasSubmenu || !item.submenu) return rowNode;
+        return (
+          <SubmenuPopover
+            key={`sub-${idx}`}
+            open={openSubmenuIdx === idx}
+            trigger={rowNode}
+            onKeepOpen={cancelCloseTimer}
+            onScheduleClose={scheduleCloseSubmenu}
+            onCloseSubmenu={() => setOpenSubmenuIdx((curr) => (curr === idx ? null : curr))}
+          >
+            <MenuCardRows
+              items={item.submenu}
+              ariaLabel={typeof item.label === 'string' ? item.label : ariaLabel}
+              onChoose={onChoose}
+              onClose={onClose}
+              onCloseSubmenu={() => setOpenSubmenuIdx((curr) => (curr === idx ? null : curr))}
+            />
+          </SubmenuPopover>
         );
       })}
     </Box>
@@ -394,6 +405,7 @@ export interface ActionMenuProps {
   readonly trigger?: React.ReactNode;
   readonly open?: boolean;
   readonly defaultOpen?: boolean;
+  readonly placement?: 'top' | 'bottom' | 'left' | 'right';
   readonly align?: 'start' | 'end';
   readonly className?: string;
   readonly style?: UiStyleSpec;
@@ -408,17 +420,15 @@ export function ActionMenu({
   trigger,
   open: controlled,
   defaultOpen = false,
+  placement = 'bottom',
   align = 'end',
   className,
   style,
   onOpenChange,
 }: ActionMenuProps): React.ReactElement {
   const ctx = useKgxUi();
-  const skin = useSkin(menuContract.name);
-  const retro = useRetroLook();
   const [open, setOpen] = useControllable(controlled, defaultOpen, onOpenChange);
-  const { radius } = useMenuMetrics();
-  const { progress: morph, profile } = useThemedPresence(open, ctx.viewport.reducedMotion);
+  const { shown, surfaceStyle, skin, retro, radius } = useMenuSurfaceStyle(open, 0.78);
 
   const defaultIcon = <KgxIcon name="more-horizontal" size={16} strokeWidth={1.8} />;
 
@@ -426,8 +436,9 @@ export function ActionMenu({
     <KgxPopover
       viewportLayer
       id={id}
-      open={open}
-      placement="bottom"
+      open={shown}
+      closing={!open}
+      placement={placement}
       align={align}
       onOpenChange={setOpen}
       className={className}
@@ -442,33 +453,7 @@ export function ActionMenu({
           />
         )
       }
-      style={composeStyles(
-        retro
-          ? {
-              layout: { padding: insets(0), overflow: 'hidden' },
-              ...retro.menuSurface,
-              opacity: profile?.mode === 'instant' ? 1 : morph,
-              transform: themedEntranceTransform(morph, profile, 0.78),
-            }
-          : skin.style(
-              'surface',
-              {
-                layout: { padding: insets(0), overflow: 'hidden' },
-                material: createGlassSurfaceMaterial(ctx.theme, {
-                  variant: 'menu',
-                  rimPreset: 'none',
-                  reducedTransparency: ctx.viewport.reducedTransparency,
-                }),
-                corners: corners(radius, 'superellipse', 1.4),
-                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-                shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
-                opacity: morph,
-                transform: { scale: Number((0.78 + 0.22 * morph).toFixed(3)) },
-              },
-              ['overlay', 'surface'],
-            ),
-        style,
-      )}
+      style={composeStyles(surfaceStyle, style)}
     >
       <Box style={{ layout: { position: 'relative' } }}>
         <MenuCardRows

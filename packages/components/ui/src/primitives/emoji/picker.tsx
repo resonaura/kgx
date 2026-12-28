@@ -7,7 +7,6 @@ import {
   insets,
   pct,
   px,
-  rgba,
   SolidMaterial,
   transparentColor,
   type UiStyleSpec,
@@ -44,6 +43,7 @@ export interface EmojiPanelProps {
   readonly showPreview?: boolean;
   readonly showSkinTones?: boolean;
   readonly searchPlaceholder?: string;
+  readonly localize?: (label: string) => string;
   readonly style?: UiStyleSpec;
 }
 
@@ -62,6 +62,7 @@ export function EmojiPanel({
   showPreview = true,
   showSkinTones = true,
   searchPlaceholder = 'Search emoji…',
+  localize = (t) => t,
   style,
 }: EmojiPanelProps): React.ReactElement {
   const [query, setQuery] = React.useState('');
@@ -101,8 +102,8 @@ export function EmojiPanel({
 
   const activeCategoryLabel =
     trimmed.length > 0
-      ? `Results (${visibleItems.length})`
-      : (EMOJI_CATEGORIES.find((c) => c.id === category)?.label ?? 'Emoji');
+      ? localize('Results') + ` (${visibleItems.length})`
+      : localize(EMOJI_CATEGORIES.find((c) => c.id === category)?.label ?? 'Emoji');
 
   const cellSize = Math.max(30, Math.floor((width - 28 - (columns - 1) * 4) / columns));
 
@@ -110,7 +111,7 @@ export function EmojiPanel({
     <Stack
       dataKind="emoji-picker"
       role="region"
-      ariaLabel="Emoji Picker"
+      ariaLabel={localize('Emoji Picker')}
       gapPx={0}
       style={composeStyles(
         {
@@ -131,13 +132,14 @@ export function EmojiPanel({
         align="center"
         gapPx={8}
         style={{
-          layout: { padding: insets(10, 12, 8, 12), flexShrink: 0 },
+          layout: { width: pct(100), padding: insets(10, 12, 8, 12), flexShrink: 0 },
         }}
       >
         <Box
           style={{
             layout: {
               flexGrow: 1,
+              minWidth: px(0),
               display: 'flex',
               direction: 'row',
               alignItems: 'center',
@@ -152,7 +154,7 @@ export function EmojiPanel({
         >
           <KgxIcon name="search" size={14} color={colorToken('textMuted')} />
           <TextInput
-            ariaLabel="Search emoji"
+            ariaLabel={localize('Search emoji')}
             placeholder={searchPlaceholder}
             value={query}
             onChange={setQuery}
@@ -165,7 +167,7 @@ export function EmojiPanel({
           />
           {query.length > 0 && (
             <Pressable
-              ariaLabel="Clear search"
+              ariaLabel={localize('Clear search')}
               onActivate={() => setQuery('')}
               style={{
                 layout: {
@@ -189,7 +191,7 @@ export function EmojiPanel({
       {/* Category tabs */}
       <Row
         role="tablist"
-        ariaLabel="Emoji categories"
+        ariaLabel={localize('Emoji categories')}
         align="center"
         justify="between"
         gapPx={2}
@@ -210,8 +212,8 @@ export function EmojiPanel({
               key={cat.id}
               role="tab"
               ariaSelected={active}
-              ariaLabel={cat.label}
-              title={cat.label}
+              ariaLabel={localize(cat.label)}
+              title={localize(cat.label)}
               onActivate={() => {
                 setQuery('');
                 setCategory(cat.id);
@@ -270,7 +272,7 @@ export function EmojiPanel({
             >
               <KgxIcon name="search" size={22} color={colorToken('textMuted')} />
               <Text size={13} tone="muted">
-                No matching emoji
+                {localize('No matching emoji')}
               </Text>
             </Stack>
           ) : (
@@ -377,7 +379,7 @@ export function EmojiPanel({
           )}
 
           {showSkinTones && (
-            <Row role="radiogroup" ariaLabel="Skin tone" align="center" gapPx={3}>
+            <Row role="radiogroup" ariaLabel={localize('Skin tone')} align="center" gapPx={3}>
               {SKIN_TONES.map((entry) => {
                 const selected = entry.id === tone;
                 const hex = entry.swatch;
@@ -389,8 +391,8 @@ export function EmojiPanel({
                     key={entry.id}
                     role="radio"
                     ariaChecked={selected}
-                    ariaLabel={`Skin tone: ${entry.label}`}
-                    title={entry.label}
+                    ariaLabel={localize('Skin tone') + ' · ' + `${localize(entry.label)}`}
+                    title={localize(entry.label)}
                     onActivate={() => setTone(entry.id)}
                     style={{
                       layout: {
@@ -415,7 +417,7 @@ export function EmojiPanel({
                       style={{
                         layout: { width: px(10), height: px(10) },
                         corners: corners(999, 'round'),
-                        material: new SolidMaterial(rgba(r, g, b)),
+                        material: new SolidMaterial({ kind: 'rgba', r, g, b, a: 1 }),
                       }}
                     />
                   </Pressable>

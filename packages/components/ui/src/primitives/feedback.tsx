@@ -28,6 +28,7 @@ import { useKgxStyles, useKgxUi } from './context.js';
 import { Box, Divider, Pressable, Row, Stack, Text } from './elements.js';
 import { CodeHighlight } from './syntax/highlight.js';
 import type { SyntaxTheme } from './syntax/types.js';
+import { useShielded } from './kit/popup/shield.js';
 
 export interface KgxToastEntry {
   readonly id: string;
@@ -231,7 +232,7 @@ export interface KgxPopoverProps {
 export function KgxPopover({
   viewportLayer,
   id,
-  open,
+  open: wanted,
   closing = false,
   placement = 'bottom',
   placementStrategy,
@@ -246,6 +247,8 @@ export function KgxPopover({
   children,
 }: KgxPopoverProps): React.ReactElement {
   const ctx = useKgxUi();
+  const covered = useShielded(wanted && !closing, onOpenChange);
+  const open = wanted && !covered;
   const styles = useKgxStyles(popoverStyles, placement);
   const resolvedAnchorStyle = composeStyles(styles.anchor, anchorStyle);
   const surfaceStyle = composeStyles(

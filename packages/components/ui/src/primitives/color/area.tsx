@@ -185,6 +185,7 @@ function ColorAreaRoot({
         }}
         onPointerDownEvent={(ev) => {
           if (effDisabled) return;
+          ev.setPointerCapture();
           draggingRef.current = true;
           const [xr, yr] = ratioOf(ev);
           updateFromRatios(xr, yr, false);

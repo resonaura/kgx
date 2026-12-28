@@ -244,7 +244,9 @@ export function SidebarLayout({
     <Row
       align="stretch"
       gapPx={0}
-      onLayout={(size) => setWidth(size.width)}
+      onLayout={(size) => {
+        if (size.width > 0) setWidth(size.width);
+      }}
       style={composeStyles(
         {
           layout: {

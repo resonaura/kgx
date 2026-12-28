@@ -123,9 +123,10 @@ export function DataGridHeaderRow<T>({
               <Box
                 role="separator"
                 ariaLabel={`Resize ${col.id}`}
-                onPointerDownEvent={(ev: HostSurfacePointerEvent) =>
-                  onResizeStart(col, ev.clientX, w ?? 140)
-                }
+                onPointerDownEvent={(ev: HostSurfacePointerEvent) => {
+                  ev.setPointerCapture();
+                  onResizeStart(col, ev.clientX, w ?? 140);
+                }}
                 onPointerMoveEvent={(ev: HostSurfacePointerEvent) => onResizeMove(col, ev.clientX)}
                 onPointerUpEvent={() => onResizeEnd(col)}
                 style={{

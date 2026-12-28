@@ -40,8 +40,12 @@ export function useThemedPresence(
   const profile = retro?.motion;
   const profileMode = profile?.mode;
   const profileDuration = profile?.durationMs ?? 0;
+  const instant =
+    reducedMotion ||
+    profileMode === 'instant' ||
+    (profileMode !== undefined && profileDuration <= 0);
   const [shown, setShown] = React.useState(open);
-  const [progress, setProgress] = React.useState(open ? 1 : 0);
+  const [progress, setProgress] = React.useState(open && instant ? 1 : 0);
   if (open && !shown) setShown(true);
 
   const reducedRef = React.useRef(reducedMotion);

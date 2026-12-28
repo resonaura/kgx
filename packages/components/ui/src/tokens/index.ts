@@ -208,4 +208,5 @@ export function getThemeTokens(mode: 'dark' | 'light' = 'dark'): ThemeTokens {
 }
 
 export * from './chrome.js';
+export * from './lights.js';
 export * from './window.js';

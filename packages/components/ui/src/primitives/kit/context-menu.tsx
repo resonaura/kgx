@@ -7,19 +7,17 @@
 
 import { singleOutline } from '../outline.js';
 import * as React from 'react';
-import { menuContract } from '@kgx/contracts';
-import { SkinRim, useSkin } from '../../design/skin.js';
-import { colorToken, corners, insets, px } from '@kgx/ir';
+import { SkinRim } from '../../design/skin.js';
+import { insets, px } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
-import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
 import { useWritingStyle } from '../../adaptive/direction.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
-import { useRetroLook } from '../../tokens/retro.js';
 import { Box } from '../elements.js';
 import { useMenuMetrics } from './picker/metrics.js';
 import { MenuCardRows, type MenuEntry } from './menu.js';
-import { themedEntranceTransform, useThemedPresence } from './popup/motion.js';
+import { useMenuSurfaceStyle } from './popup/submenu.js';
+import { useShielded } from './popup/shield.js';
 
 export interface ContextMenuProps {
   readonly id?: string;
@@ -43,12 +41,10 @@ export function ContextMenu({
   children,
 }: ContextMenuProps): React.ReactElement {
   const ctx = useKgxUi();
-  const retro = useRetroLook();
-  const { radius, row } = useMenuMetrics();
-  const skin = useSkin(menuContract.name);
+  const { row } = useMenuMetrics();
   const [open, setOpen] = React.useState(false);
   const [point, setPoint] = React.useState({ x: 80, y: 80 });
-  const { progress: morph, profile } = useThemedPresence(open, ctx.viewport.reducedMotion);
+  const { shown, surfaceStyle, skin, retro, radius } = useMenuSurfaceStyle(open, 0.86);
   const holdTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartRef = React.useRef({ x: 0, y: 0 });
   const lastPointerRef = React.useRef({ x: 120, y: 120 });
@@ -81,44 +77,17 @@ export function ContextMenu({
   };
 
   React.useEffect(() => () => cancelTouchHold(), []);
-  const overlay = open ? (
+  const overlay = shown ? (
     <MenuLayer
       point={point}
+      closing={!open}
       onOpenChange={updateOpen}
-      style={
-        retro
-          ? {
-              layout: {
-                padding: insets(0),
-                maxHeight: px(Math.max(row, ctx.viewport.height - 16)),
-                overflow: 'auto',
-              },
-              ...retro.menuSurface,
-              opacity: profile?.mode === 'instant' ? 1 : morph,
-              transform: themedEntranceTransform(morph, profile, 0.86),
-            }
-          : skin.style(
-              'surface',
-              {
-                layout: {
-                  padding: insets(0),
-                  maxHeight: px(Math.max(row, ctx.viewport.height - 16)),
-                  overflow: 'auto',
-                },
-                material: createGlassSurfaceMaterial(ctx.theme, {
-                  variant: 'menu',
-                  rimPreset: 'none',
-                  reducedTransparency: ctx.viewport.reducedTransparency,
-                }),
-                corners: corners(radius, 'superellipse', 1.4),
-                border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-                shadows: [{ offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') }],
-                opacity: morph,
-                transform: { scale: Number((0.86 + 0.14 * morph).toFixed(3)) },
-              },
-              ['overlay', 'surface'],
-            )
-      }
+      style={composeStyles(surfaceStyle, {
+        layout: {
+          maxHeight: px(Math.max(row, ctx.viewport.height - 16)),
+          overflow: 'auto',
+        },
+      })}
     >
       <MenuCardRows
         items={items}
@@ -183,12 +152,14 @@ export const KgxContextMenu = ContextMenu;
 
 export function MenuLayer({
   point,
+  closing = false,
   style,
   children,
   className,
   onOpenChange,
 }: {
   point: { x: number; y: number };
+  closing?: boolean;
   style: UiStyleSpec;
   className?: string;
   children: React.ReactNode;
@@ -196,11 +167,13 @@ export function MenuLayer({
 }) {
   const ctx = useKgxUi();
   const writing = useWritingStyle();
+  if (useShielded(!closing, onOpenChange)) return null;
   if (ctx.contentHost.renderPopover) {
     const surface = singleOutline({ style: composeStyles(writing, style), children }, ctx);
     return ctx.contentHost.renderPopover(
       {
         open: true,
+        closing,
         placement: 'bottom',
         anchorPoint: point,
         portal: ctx.portal,
@@ -216,7 +189,7 @@ export function MenuLayer({
   }
   const layer = (
     <Box
-      onBackdropPress={() => onOpenChange(false)}
+      onBackdropPress={closing ? undefined : () => onOpenChange(false)}
       stopPropagation
       style={{ layout: { position: 'fixed', inset: insets(0), zIndex: 720 } }}
     >

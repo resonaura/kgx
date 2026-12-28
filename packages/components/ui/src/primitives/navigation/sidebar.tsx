@@ -81,6 +81,7 @@ export interface NavigationSidebarProps {
   readonly ariaLabel?: string;
   readonly children?: React.ReactNode;
   readonly footer?: React.ReactNode;
+  readonly beforeItems?: React.ReactNode;
   readonly backdrop?: SidebarBackdrop | boolean;
   readonly sections?: readonly NavigationSidebarSection[];
   readonly selection?: string;
@@ -241,6 +242,7 @@ const Places = React.memo(function Places({
 
 export function NavigationSidebar({
   sections = NO_SECTIONS,
+  beforeItems,
   ariaLabel = 'Navigation',
   children,
   footer,
@@ -307,6 +309,7 @@ export function NavigationSidebar({
           },
         }}
       >
+        {beforeItems}
         <Places sections={sections} selection={selection} onMeasure={onMeasure} />
         {children}
       </ScrollShadow>

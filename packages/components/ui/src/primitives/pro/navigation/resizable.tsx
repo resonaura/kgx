@@ -248,6 +248,7 @@ export function ResizableHandle({
       dataKind="resizable-handle"
       onPointerDownEvent={(ev: HostSurfacePointerEvent) => {
         if (disabled) return;
+        ev.setPointerCapture();
         lastPosRef.current = horizontal ? ev.clientX : ev.clientY;
       }}
       onPointerMoveEvent={(ev: HostSurfacePointerEvent) => {

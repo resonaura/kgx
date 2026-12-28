@@ -21,6 +21,7 @@ import { Box, Pressable, Row, Text, TextInput } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
 import { useControllable } from '../kit/controllable.js';
 import { Glass } from '../kit/glass.js';
+import { themedEntranceTransform, useThemedPresence } from '../kit/popup/motion.js';
 
 export interface SpotlightState {
   readonly value: string;
@@ -80,7 +81,7 @@ export function Spotlight({
   children,
   ...input
 }: SpotlightProps) {
-  const { caret: global, theme } = useKgxUi();
+  const { caret: global, theme, viewport } = useKgxUi();
   const retro = useRetroLook();
   const dark = theme.mode === 'dark';
   const shape = fieldStyle?.corners ?? corners(33, 'round');
@@ -90,6 +91,29 @@ export function Spotlight({
     if (!input.disabled) onSubmit?.(value);
   };
   const content = typeof children === 'function' ? children({ value, setValue, submit }) : children;
+  const hasContent = content != null && content !== false;
+  const {
+    shown: showPanel,
+    progress: panelMorph,
+    profile: panelProfile,
+  } = useThemedPresence(hasContent, viewport.reducedMotion);
+  const lastContentRef = React.useRef<React.ReactNode>(content);
+  if (hasContent) lastContentRef.current = content;
+  const shownContent = hasContent ? content : lastContentRef.current;
+  const panelBlur =
+    !viewport.reducedMotion && panelProfile?.mode !== 'instant' && panelMorph < 0.995
+      ? Number(((1 - panelMorph) * 6).toFixed(2))
+      : undefined;
+  const panelMotionStyle: UiStyleSpec = {
+    opacity: panelProfile?.mode === 'instant' ? 1 : panelMorph,
+    transform: {
+      ...themedEntranceTransform(panelMorph, panelProfile, 0.95),
+      ...(!panelProfile ? { translateY: Number(((1 - panelMorph) * -8).toFixed(2)) } : {}),
+      originX: 0.5,
+      originY: 0,
+    },
+    ...(panelBlur ? { blur: panelBlur } : {}),
+  };
   // The accent is what every caret has; only another colour is a choice.
   const accented =
     typeof global?.color === 'object' &&
@@ -238,22 +262,25 @@ export function Spotlight({
                 )}
           </Row>
         </Box>
-        {content != null &&
-          content !== false &&
+        {showPanel &&
           (panel === 'custom' ? (
-            content
+            hasContent ? (
+              content
+            ) : null
           ) : (
             <Box
               dataKind="spotlight-panel"
+              dataAttrs={hasContent ? undefined : { 'data-closing': 'true' }}
               style={composeStyles(
                 {
                   layout: { padding: insets(isClassic ? 4 : 6) },
                   ...retro.menuSurface,
                 },
+                panelMotionStyle,
                 panelStyle,
               )}
             >
-              {content}
+              {shownContent}
             </Box>
           ))}
       </Box>
@@ -371,18 +398,20 @@ export function Spotlight({
         />
         {trailing === undefined ? voice : trailing}
       </Glass>
-      {content != null &&
-        content !== false &&
+      {showPanel &&
         (panel === 'custom' ? (
-          content
+          hasContent ? (
+            content
+          ) : null
         ) : (
           <Glass
             radiusPx={28}
             paddingPx={10}
             dataKind="spotlight-panel"
-            style={composeStyles({ border: noBorder }, panelStyle)}
+            dataAttrs={hasContent ? undefined : { 'data-closing': 'true' }}
+            style={composeStyles({ border: noBorder }, panelMotionStyle, panelStyle)}
           >
-            {content}
+            {shownContent}
           </Glass>
         ))}
     </Box>

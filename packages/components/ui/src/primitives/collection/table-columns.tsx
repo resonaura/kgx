@@ -103,6 +103,7 @@ export function TableColumnResizer({
       dataKind="table-column-resizer"
       onPointerDownEvent={(ev: HostSurfacePointerEvent) => {
         if (!col) return;
+        ev.setPointerCapture();
         startRef.current = { x: ev.clientX - ev.rect.left, w: col.width };
       }}
       onPointerMoveEvent={(ev: HostSurfacePointerEvent) => {

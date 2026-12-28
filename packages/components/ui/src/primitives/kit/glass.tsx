@@ -17,7 +17,7 @@ import { useInteractivePress } from './press.js';
 
 export interface GlassProps extends BoxProps {
   /** `regular` frosts backdrop for legibility; `clear` preserves backdrop clarity with rim refraction. */
-  readonly variant?: 'regular' | 'clear';
+  readonly variant?: 'regular' | 'clear' | 'menu';
   /** Responds to pointer/keyboard press with radial sheen, growth, and rubber-band pull. */
   readonly interactive?: boolean;
   /** Optional CSS color or structured `ColorValue` tinting the glass surface. */
@@ -64,7 +64,7 @@ export function Glass({
   const material = React.useMemo(
     () =>
       createGlassSurfaceMaterial(ctx.theme, {
-        variant: within ? 'within' : variant,
+        variant: within && variant !== 'menu' ? 'within' : variant,
         tint: resolvedTint,
         blurRadius: blurPx,
         refractionStrength,
@@ -175,7 +175,7 @@ export function Glass({
           }}
         />
         {children}
-        {!ctx.viewport.reducedTransparency && (
+        {variant !== 'menu' && !ctx.viewport.reducedTransparency && (
           <GlassRim
             preset={resolvedRadius >= 100 ? 'pill' : 'card'}
             continuous={resolvedStyle.corners?.shape === 'superellipse'}

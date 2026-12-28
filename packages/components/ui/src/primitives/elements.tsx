@@ -60,6 +60,7 @@ export interface BoxProps extends HostMirrorSource {
   readonly ariaLabelledBy?: string;
   readonly ariaDescribedBy?: string;
   readonly ariaModal?: boolean;
+  readonly layerFrame?: boolean;
   readonly ariaMultiSelectable?: boolean;
   readonly ariaHidden?: boolean;
   readonly ariaBusy?: boolean;
@@ -151,6 +152,36 @@ export interface StackProps extends BoxProps {
   readonly justify?: 'start' | 'center' | 'end' | 'between';
 }
 
+const MAX_FLEX_CACHE = 256;
+const flexSpecCache = new Map<string, UiStyleSpec>();
+
+function cachedFlexSpec(
+  direction: 'row' | 'column',
+  gapPx: number,
+  align: StackProps['align'],
+  justify: StackProps['justify'],
+  wrap: boolean | undefined,
+  paddingPx: number | undefined,
+): UiStyleSpec {
+  const key = `${direction}|${gapPx}|${align ?? ''}|${justify ?? ''}|${wrap ? 1 : 0}|${paddingPx ?? ''}`;
+  const hit = flexSpecCache.get(key);
+  if (hit) return hit;
+  const spec: UiStyleSpec = {
+    layout: {
+      display: 'flex',
+      direction,
+      gap: px(gapPx),
+      ...(align ? { alignItems: align } : {}),
+      ...(justify ? { justifyContent: justify } : {}),
+      ...(wrap ? { wrap: 'wrap' } : {}),
+      ...(paddingPx !== undefined ? { padding: insets(paddingPx) } : {}),
+    },
+  };
+  if (flexSpecCache.size >= MAX_FLEX_CACHE) flexSpecCache.clear();
+  flexSpecCache.set(key, spec);
+  return spec;
+}
+
 /** Vertical flex layout primitive. */
 export function Stack({
   gapPx = 8,
@@ -161,19 +192,8 @@ export function Stack({
   ...rest
 }: StackProps): React.ReactElement {
   const ctx = useKgxUi();
-  const merged = composeStyles(
-    {
-      layout: {
-        display: 'flex',
-        direction: 'column',
-        gap: px(gapPx),
-        ...(align ? { alignItems: align } : {}),
-        ...(justify ? { justifyContent: justify } : {}),
-        ...(paddingPx !== undefined ? { padding: insets(paddingPx) } : {}),
-      },
-    },
-    style,
-  );
+  const base = cachedFlexSpec('column', gapPx, align, justify, undefined, paddingPx);
+  const merged = style ? composeStyles(base, style) : base;
   return useContainer({ ...rest, style: merged, dataKind: 'stack' }, ctx);
 }
 
@@ -192,20 +212,8 @@ export function Row({
   ...rest
 }: RowProps): React.ReactElement {
   const ctx = useKgxUi();
-  const merged = composeStyles(
-    {
-      layout: {
-        display: 'flex',
-        direction: 'row',
-        alignItems: align,
-        gap: px(gapPx),
-        ...(justify ? { justifyContent: justify } : {}),
-        ...(wrap ? { wrap: 'wrap' } : {}),
-        ...(paddingPx !== undefined ? { padding: insets(paddingPx) } : {}),
-      },
-    },
-    style,
-  );
+  const base = cachedFlexSpec('row', gapPx, align, justify, wrap, paddingPx);
+  const merged = style ? composeStyles(base, style) : base;
   return useContainer({ ...rest, style: merged, dataKind: 'row' }, ctx);
 }
 

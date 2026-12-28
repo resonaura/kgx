@@ -2,6 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { rgba, SolidMaterial } from '@kgx/ir';
 import { createMemoryFileSystem } from '../../src/index.js';
 
 /** The generated description of every public component: `pnpm catalogue` writes it. */
@@ -139,6 +140,16 @@ const TYPESCRIPT_ONLY: Readonly<Record<string, Readonly<Record<string, unknown>>
     ],
     selectionMode: 'multiple',
   },
+  EditableTextBlock: {
+    block: {
+      type: 'paragraph',
+      text: 'Tea',
+      id: 'tea',
+      runs: [{ text: 'Tea', marks: {} }],
+      startLine: 1,
+      endLine: 1,
+    },
+  },
   FileChooser: { fileSystem },
   FileManager: { fileSystem },
   ForEach: { children: draws },
@@ -148,6 +159,14 @@ const TYPESCRIPT_ONLY: Readonly<Record<string, Readonly<Record<string, unknown>>
   PhaseAnimator: { children: draws },
   ScrollViewReader: { children: draws },
   TimelineView: { children: draws },
+  WallpaperSurface: {
+    wallpaper: {
+      fit: 'fill',
+      backdropMaterial: new SolidMaterial(rgba(20, 60, 120)),
+      primaryImage: { src: '/hills.png', opacity: 1 },
+      secondaryImage: { src: '/hills-at-night.png', opacity: 0.4 },
+    },
+  },
 };
 
 export function fixtureProps(component: CatalogueComponent): Record<string, unknown> {

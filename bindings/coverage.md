@@ -5,10 +5,10 @@ and what only TypeScript can. Counts use the flat compatibility view; union vari
 their full required fields and callback payloads in the catalogue.
 
 - Packages: @kgx/ui 0.1.0-alpha.0, @kgx/charts 0.1.0-alpha.0, @kgx/terminal 0.1.0-alpha.0, @kgx/app 0.1.0-alpha.0.
-- Components: 872; usable from other languages: 846.
-- Props, events and slots: 6427 cross; 288 are TypeScript-only.
+- Components: 898; usable from other languages: 870.
+- Props, events and slots: 6645 cross; 296 are TypeScript-only.
 - Services: 14; 51 values, calls and subscriptions cross; 0 are TypeScript-only.
-- Named types: 312.
+- Named types: 347.
 
 ## TypeScript-only components
 
@@ -40,8 +40,10 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | RangeCalendarCell | @kgx/ui | `date`: an instance of the class CalendarDate |
 | ScrollViewReader | @kgx/ui | `children`: a function that returns a value |
 | SkinRim | @kgx/ui | `skin`: design: source: spec: extends: spec: extends: spec: extends: spec: extends: a type nested too deeply |
+| SystemDialogHostProvider | @kgx/ui | `host`: upsert: the argument spec is render: a function that returns a value |
 | TimelineView | @kgx/ui | `children`: a function that returns a value |
 | TypingField | @kgx/ui | `handle`: a React Ref; `onKey`: a function that returns a value |
+| WallpaperSurface | @kgx/ui | `wallpaper`: backdropMaterial: an instance of the class GradientMaterial |
 
 ## TypeScript-only props
 
@@ -169,6 +171,8 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | DropdownMenu | `disabledKeys` | the platform type Iterable |
 | DropZone | `onSelect` | the argument files is the platform type FileList |
 | DropZone | `render` | a function that returns a value |
+| EmojiButton | `localize` | a function that returns a value |
+| EmojiPanel | `localize` | a function that returns a value |
 | EmojiPickerContent | `filter` | a function that returns a value |
 | EmojiPickerContent | `renderEmptyState` | a function that returns a value |
 | EmptyState | `render` | a function that returns a value |
@@ -236,8 +240,10 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | KgxUiProvider | `portal` | a function that returns a value |
 | KgxUiProvider | `haptics` | perform: a method |
 | KgxUiProvider | `router` | an instance of the class KgxRouter |
+| KgxUiProvider | `wallpaperManager` | an instance of the class WallpaperManager |
 | KgxUiThemeScope | `theme` | an instance of the class Theme |
 | KgxUiThemeScope | `selection` | overrides: tokens: the type TokenPatch<T> |
+| KgxWallpaperProvider | `manager` | an instance of the class WallpaperManager |
 | KgxXtermTerminal | `terminalRef` | a React Ref |
 | LensOverlay | `controller` | an instance of the class LensController |
 | Link | `render` | a function that returns a value |
@@ -245,6 +251,8 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | ListBox | `renderEmptyState` | a function that returns a value |
 | ListView | `disabledKeys` | the platform type Iterable |
 | ListView | `renderEmptyState` | a function that returns a value |
+| MarkdownPreview | `scrollSync` | an instance of the class ScrollSyncController |
+| MarkdownPreview | `onInsertAfter` | a function that returns a value |
 | MediaComposition | `picture` | a function that returns a value |
 | Meter | `formatOptions` | the platform type NumberFormatOptions |
 | ModalClose | `render` | a function that returns a value |
@@ -302,6 +310,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | Spotlight | `inputRef` | a React RefObject |
 | Stack | `motionLayerRef` | a React Ref |
 | Stack | `boxRef` | a React Ref |
+| SystemDialogHostProvider | `host` | upsert: the argument spec is render: a function that returns a value |
 | Table | `disabledKeys` | the platform type Iterable |
 | TableBody | `renderEmptyState` | a function that returns a value |
 | Tabs | `render` | a function that returns a value |
@@ -336,6 +345,7 @@ A required TypeScript-only prop in any variant prevents full cross-language avai
 | VideoSurface | `composer` | a function that returns a value |
 | VideoSurface | `videoRef` | a React Ref |
 | VideoSurface | `frameSource` | a result that is the platform type AsyncIterable |
+| WallpaperSurface | `wallpaper` | backdropMaterial: an instance of the class GradientMaterial |
 | Window | `controls` | zoomMenu: a function that returns a value |
 | WindowControls | `zoomMenu` | a function that returns a value |
 | WindowTitleBar | `controls` | zoomMenu: a function that returns a value |

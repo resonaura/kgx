@@ -13,7 +13,7 @@ import type {
   ImperativeLayerValues,
 } from '@kgx/host';
 import { nowMs } from './controllable.js';
-import { createSpring, type Spring } from './spring.js';
+import { createSpring, scheduleAfterSpringTick, type Spring } from './spring.js';
 
 interface PressFeel {
   readonly grow: number;
@@ -105,7 +105,7 @@ export function useInteractivePress(options: {
         POINTER_FEEL.release[1],
         (next) => {
           valuesRef.current[index] = next;
-          syncLayer();
+          scheduleAfterSpringTick(syncLayer);
         },
         () => reducedRef.current,
       ),
@@ -195,7 +195,7 @@ export function useInteractivePress(options: {
         feel: event.pointerType === 'mouse' ? POINTER_FEEL : TOUCH_FEEL,
       };
       pressedRef.current = true;
-      event.setPointerCapture();
+      event.setPointerCapture({ shared: true });
       trackPointer(event);
     },
     [active, disabled, trackPointer],

@@ -19,6 +19,7 @@ import type {
   HostMirrorProps,
   HostTextAreaProps,
   HostTextInputProps,
+  HostVariableBlurProps,
   HostVectorProps,
   HostVideoProps,
 } from '@kgx/host';
@@ -51,6 +52,45 @@ export function ProgressiveBlur({
     style,
   };
   return ctx.contentHost.renderProgressiveBlur?.(props, ctx) ?? null;
+}
+
+/**
+ * macOS-style feathered variable backdrop blur (`CAFilter` `variableBlur` / backdrop halo).
+ * Progressively ramps blur from 0 outside the container across a smooth SDF rounded-rect bleed
+ * to full blur underneath and between floating glass surfaces. Respects `reducedTransparency`.
+ */
+export function VariableBlur({
+  maxRadius,
+  spread,
+  cornerRadius = 28,
+  bleed,
+  scrimOpacity = 0,
+  saturation = 1.08,
+  style,
+}: HostVariableBlurProps): React.ReactElement | null {
+  const ctx = useKgxUi();
+  if (ctx.viewport.reducedTransparency || !Number.isFinite(maxRadius) || maxRadius <= 0)
+    return null;
+  const clampedSpread = Number.isFinite(spread) ? Math.max(4, Math.min(160, spread)) : 44;
+  const props: HostVariableBlurProps = {
+    maxRadius: Math.min(48, maxRadius),
+    spread: clampedSpread,
+    cornerRadius: Number.isFinite(cornerRadius) ? Math.max(0, cornerRadius) : 28,
+    bleed: {
+      left: Math.max(0, bleed?.left ?? clampedSpread),
+      top: Math.max(0, bleed?.top ?? clampedSpread),
+      right: Math.max(0, bleed?.right ?? clampedSpread),
+      bottom: Math.max(0, bleed?.bottom ?? clampedSpread),
+    },
+    scrimOpacity: Number.isFinite(scrimOpacity) ? Math.max(0, Math.min(0.6, scrimOpacity)) : 0,
+    saturation: Number.isFinite(saturation) ? Math.max(0.5, Math.min(2, saturation)) : 1.08,
+    style,
+  };
+  return (
+    ctx.contentHost.renderVariableBlur?.(props, ctx) ??
+    ctx.host.renderVariableBlur?.(props, ctx) ??
+    null
+  );
 }
 
 /** Platform-neutral range input leaf delegated strictly to `UiHostAdapter`. */

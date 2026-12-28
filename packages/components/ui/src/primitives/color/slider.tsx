@@ -246,6 +246,7 @@ export function ColorSliderTrack({
       }}
       onPointerDownEvent={(ev) => {
         if (ctx?.isDisabled) return;
+        ev.setPointerCapture();
         draggingRef.current = true;
         ctx?.updateRatio(ratioFromEvent(ev), false);
       }}

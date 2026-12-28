@@ -553,6 +553,20 @@
           "default": false
         },
         {
+          "name": "placement",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "top",
+              "bottom",
+              "left",
+              "right"
+            ]
+          },
+          "optional": true,
+          "default": "bottom"
+        },
+        {
           "name": "align",
           "type": {
             "kind": "enum",
@@ -872,6 +886,13 @@
         },
         {
           "name": "ariaModal",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "layerFrame",
           "type": {
             "kind": "boolean"
           },
@@ -9765,6 +9786,91 @@
       "available": true
     },
     {
+      "name": "BlockMicroToolbar",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Smoothly animated compact inline toolbar shown on the currently edited Markdown block.",
+      "props": [
+        {
+          "name": "block",
+          "type": {
+            "kind": "ref",
+            "name": "EditableTextualBlock"
+          },
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "listNumber",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onPatch",
+          "payload": [
+            {
+              "name": "lines",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "typing",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onInsertAfter",
+          "payload": [
+            {
+              "name": "lines",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onDelete",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onDeactivate",
+          "payload": [],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "Box",
       "package": "@kgx/ui",
       "aliases": [],
@@ -9935,6 +10041,13 @@
         },
         {
           "name": "ariaModal",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "layerFrame",
           "type": {
             "kind": "boolean"
           },
@@ -12315,6 +12428,13 @@
         },
         {
           "name": "ariaModal",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "layerFrame",
           "type": {
             "kind": "boolean"
           },
@@ -16635,6 +16755,116 @@
           "optional": true
         }
       ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "CodeEditor",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Reusable classic code editor combining theme-backed `CodeHighlight`, synced line numbers,\nsmart indent preservation on Tab, and an optional header bar with language & copy controls.",
+      "props": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "language",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "ts"
+        },
+        {
+          "name": "fileName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "lineNumbers",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "fontSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 13
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 320
+        },
+        {
+          "name": "placeholder",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "// Write code…"
+        },
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Code editor"
+        }
+      ],
+      "events": [
+        {
+          "name": "onChange",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onCopy",
+          "payload": [
+            {
+              "name": "text",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
       "methods": [],
       "typescriptOnly": [],
       "available": true
@@ -21837,6 +22067,54 @@
       "available": true
     },
     {
+      "name": "DialogDragFrame",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Persistent wrapper that keeps drag translation alive across dialog content re-renders.",
+      "props": [
+        {
+          "name": "handle",
+          "type": {
+            "kind": "ref",
+            "name": "SystemDialogHandle"
+          },
+          "optional": true
+        },
+        {
+          "name": "maxWidthPx",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "maxHeightPct",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": false
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "DialogHeading",
       "package": "@kgx/ui",
       "aliases": [],
@@ -22274,6 +22552,60 @@
           "optional": true
         }
       ],
+      "available": true
+    },
+    {
+      "name": "DocumentPieces",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Renders styled inline document pieces with Notes-grade typography and theme-backed highlights.",
+      "props": [
+        {
+          "name": "pieces",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DocPiece"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "base",
+          "type": {
+            "kind": "ref",
+            "name": "TypographyStyle"
+          },
+          "optional": false
+        },
+        {
+          "name": "dark",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "link",
+          "type": {
+            "kind": "ref",
+            "name": "ColorValue"
+          },
+          "optional": false
+        },
+        {
+          "name": "hidden",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
       "available": true
     },
     {
@@ -23867,6 +24199,453 @@
       "available": true
     },
     {
+      "name": "EditableCodeBlock",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Editable fenced code block with theme-backed CodeHighlight, Copy, language tag, and Diagram mode.",
+      "props": [
+        {
+          "name": "block",
+          "type": {
+            "kind": "ref",
+            "name": "MdCodeBlock"
+          },
+          "optional": false
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "editing",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onActivate",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onDeactivate",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onPatch",
+          "payload": [
+            {
+              "name": "lines",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "typing",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onCopy",
+          "payload": [
+            {
+              "name": "text",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onDelete",
+          "payload": [],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "EditableImageBlock",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Editable standalone Markdown image block with inline Alt/URL editor.",
+      "props": [
+        {
+          "name": "block",
+          "type": {
+            "kind": "ref",
+            "name": "MdImageBlock"
+          },
+          "optional": false
+        },
+        {
+          "name": "editing",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onActivate",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onDeactivate",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onPatch",
+          "payload": [
+            {
+              "name": "lines",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "typing",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onDelete",
+          "payload": [],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "EditableMarkdownTable",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Inline editable GFM table with Tab cell navigation, column alignment, and row/column controls.",
+      "props": [
+        {
+          "name": "block",
+          "type": {
+            "kind": "ref",
+            "name": "MdTableBlock"
+          },
+          "optional": false
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onPatch",
+          "payload": [
+            {
+              "name": "lines",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "typing",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onDelete",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onActivate",
+          "payload": [],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "EditableRuleBlock",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Selectable horizontal rule block with quick delete or insert-below controls.",
+      "props": [
+        {
+          "name": "block",
+          "type": {
+            "kind": "ref",
+            "name": "MdRuleBlock"
+          },
+          "optional": false
+        },
+        {
+          "name": "editing",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onActivate",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onInsertAfter",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onDelete",
+          "payload": [],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "EditableTextBlock",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Notes-styled in-place Markdown block editor for headings, paragraphs, circular checklists,\nlists, quotes, GitHub alerts, and footnotes.",
+      "props": [
+        {
+          "name": "block",
+          "type": {
+            "kind": "ref",
+            "name": "EditableTextualBlock"
+          },
+          "optional": false
+        },
+        {
+          "name": "listNumber",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "editing",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "highlighted",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onActivate",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onDeactivate",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onPatch",
+          "payload": [
+            {
+              "name": "lines",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "typing",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onToggleCheck",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onInsertAfter",
+          "payload": [
+            {
+              "name": "lines",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onDelete",
+          "payload": [],
+          "optional": false
+        },
+        {
+          "name": "onStepBlock",
+          "payload": [
+            {
+              "name": "by",
+              "type": {
+                "kind": "enum",
+                "values": [
+                  -1,
+                  1
+                ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onLink",
+          "payload": [
+            {
+              "name": "url",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        },
+        {
+          "name": "onFootnote",
+          "payload": [
+            {
+              "name": "label",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "EditButton",
       "package": "@kgx/ui",
       "aliases": [],
@@ -24327,6 +25106,301 @@
       "slots": [],
       "methods": [],
       "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "EmojiButton",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Button trigger opening `EmojiPanel` in a popover, matching `ColorPicker` & `DatePicker`.",
+      "props": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "😀"
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Pick emoji"
+        },
+        {
+          "name": "open",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "recents",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true,
+          "doc": "Recently used emoji characters; uncontrolled internal recents are tracked when omitted."
+        },
+        {
+          "name": "defaultCategory",
+          "type": {
+            "kind": "ref",
+            "name": "EmojiCategoryId"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultSkinTone",
+          "type": {
+            "kind": "ref",
+            "name": "SkinToneId"
+          },
+          "optional": true
+        },
+        {
+          "name": "emojiFontFamily",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Optional explicit emoji font family override (defaults to active theme `emoji` font)."
+        },
+        {
+          "name": "columns",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "showPreview",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "showSkinTones",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "searchPlaceholder",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onOpenChange",
+          "payload": [
+            {
+              "name": "open",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onSelect",
+          "payload": [
+            {
+              "name": "emoji",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "EmojiItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "localize",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
+      "name": "EmojiPanel",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "props": [
+        {
+          "name": "recents",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": true,
+          "doc": "Recently used emoji characters; uncontrolled internal recents are tracked when omitted."
+        },
+        {
+          "name": "defaultCategory",
+          "type": {
+            "kind": "ref",
+            "name": "EmojiCategoryId"
+          },
+          "optional": true,
+          "default": "smileys"
+        },
+        {
+          "name": "defaultSkinTone",
+          "type": {
+            "kind": "ref",
+            "name": "SkinToneId"
+          },
+          "optional": true,
+          "default": "none"
+        },
+        {
+          "name": "emojiFontFamily",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Optional explicit emoji font family override (defaults to active theme `emoji` font)."
+        },
+        {
+          "name": "columns",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 8
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 344
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 396
+        },
+        {
+          "name": "showPreview",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "showSkinTones",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "searchPlaceholder",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Search emoji…"
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onSelect",
+          "payload": [
+            {
+              "name": "emoji",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "item",
+              "type": {
+                "kind": "ref",
+                "name": "EmojiItem"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "localize",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
       "available": true
     },
     {
@@ -25419,6 +26493,14 @@
           "doc": "The way to what is chosen, below the list."
         },
         {
+          "name": "chooserToolbar",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "macOS NSOpenPanel / NSSavePanel toolbar layout with a centered folder popup."
+        },
+        {
           "name": "root",
           "type": {
             "kind": "ref",
@@ -25615,6 +26697,14 @@
           },
           "optional": true,
           "doc": "The side of an icon in the view of icons."
+        },
+        {
+          "name": "showItemInfo",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Shows item count / file size subtitles beneath grid labels, as in macOS Open/Save panels."
         },
         {
           "name": "endings",
@@ -26021,6 +27111,15 @@
           "default": ""
         },
         {
+          "name": "defaultMode",
+          "type": {
+            "kind": "ref",
+            "name": "FileViewMode"
+          },
+          "optional": true,
+          "default": "icons"
+        },
+        {
           "name": "defaultFilter",
           "type": {
             "kind": "number"
@@ -26042,7 +27141,7 @@
             "kind": "number"
           },
           "optional": true,
-          "default": 460
+          "default": 500
         },
         {
           "name": "backdrop",
@@ -26080,6 +27179,20 @@
       ],
       "events": [
         {
+          "name": "onLocationChange",
+          "payload": [
+            {
+              "name": "directoryId",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Notifies when the user navigates to another directory inside the chooser."
+        },
+        {
           "name": "onDone",
           "payload": [
             {
@@ -26103,7 +27216,13 @@
           "doc": "Null when the person thinks better of it."
         }
       ],
-      "slots": [],
+      "slots": [
+        {
+          "name": "leadingActions",
+          "optional": true,
+          "doc": "Optional extra control placed at the left of the bottom action bar (e.g. simulator host import)."
+        }
+      ],
       "methods": [],
       "typescriptOnly": [
         {
@@ -28435,6 +29554,10 @@
           "optional": true
         },
         {
+          "name": "beforeItems",
+          "optional": true
+        },
+        {
           "name": "header",
           "optional": true
         }
@@ -28488,6 +29611,491 @@
         },
         {
           "name": "actions",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "MenuEntry"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "chooserMode",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "macOS NSOpenPanel / NSSavePanel toolbar layout with a centered folder popup.",
+          "default": false
+        },
+        {
+          "name": "locationIcon",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "literal",
+                "value": "app-window"
+              },
+              {
+                "kind": "literal",
+                "value": "archive"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-down"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-left"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-right"
+              },
+              {
+                "kind": "literal",
+                "value": "arrow-up"
+              },
+              {
+                "kind": "literal",
+                "value": "bell"
+              },
+              {
+                "kind": "literal",
+                "value": "bluetooth"
+              },
+              {
+                "kind": "literal",
+                "value": "book-open"
+              },
+              {
+                "kind": "literal",
+                "value": "bot"
+              },
+              {
+                "kind": "literal",
+                "value": "calculator"
+              },
+              {
+                "kind": "literal",
+                "value": "calendar"
+              },
+              {
+                "kind": "literal",
+                "value": "chart-column"
+              },
+              {
+                "kind": "literal",
+                "value": "check"
+              },
+              {
+                "kind": "literal",
+                "value": "checklist"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-down"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-left"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-right"
+              },
+              {
+                "kind": "literal",
+                "value": "chevron-up"
+              },
+              {
+                "kind": "literal",
+                "value": "chevrons-up-down"
+              },
+              {
+                "kind": "literal",
+                "value": "circle"
+              },
+              {
+                "kind": "literal",
+                "value": "clipboard"
+              },
+              {
+                "kind": "literal",
+                "value": "clock"
+              },
+              {
+                "kind": "literal",
+                "value": "close"
+              },
+              {
+                "kind": "literal",
+                "value": "cloud"
+              },
+              {
+                "kind": "literal",
+                "value": "columns"
+              },
+              {
+                "kind": "literal",
+                "value": "command"
+              },
+              {
+                "kind": "literal",
+                "value": "compass"
+              },
+              {
+                "kind": "literal",
+                "value": "compose"
+              },
+              {
+                "kind": "literal",
+                "value": "copy"
+              },
+              {
+                "kind": "literal",
+                "value": "danger"
+              },
+              {
+                "kind": "literal",
+                "value": "download"
+              },
+              {
+                "kind": "literal",
+                "value": "external-link"
+              },
+              {
+                "kind": "literal",
+                "value": "eye"
+              },
+              {
+                "kind": "literal",
+                "value": "eye-off"
+              },
+              {
+                "kind": "literal",
+                "value": "file"
+              },
+              {
+                "kind": "literal",
+                "value": "film"
+              },
+              {
+                "kind": "literal",
+                "value": "filter"
+              },
+              {
+                "kind": "literal",
+                "value": "flame"
+              },
+              {
+                "kind": "literal",
+                "value": "folder"
+              },
+              {
+                "kind": "literal",
+                "value": "folder-plus"
+              },
+              {
+                "kind": "literal",
+                "value": "gallery"
+              },
+              {
+                "kind": "literal",
+                "value": "globe"
+              },
+              {
+                "kind": "literal",
+                "value": "grip-vertical"
+              },
+              {
+                "kind": "literal",
+                "value": "hard-drive"
+              },
+              {
+                "kind": "literal",
+                "value": "highlighter"
+              },
+              {
+                "kind": "literal",
+                "value": "home"
+              },
+              {
+                "kind": "literal",
+                "value": "image"
+              },
+              {
+                "kind": "literal",
+                "value": "info"
+              },
+              {
+                "kind": "literal",
+                "value": "keyboard"
+              },
+              {
+                "kind": "literal",
+                "value": "laptop"
+              },
+              {
+                "kind": "literal",
+                "value": "layers"
+              },
+              {
+                "kind": "literal",
+                "value": "layout-grid"
+              },
+              {
+                "kind": "literal",
+                "value": "link"
+              },
+              {
+                "kind": "literal",
+                "value": "list"
+              },
+              {
+                "kind": "literal",
+                "value": "list-filter"
+              },
+              {
+                "kind": "literal",
+                "value": "loader"
+              },
+              {
+                "kind": "literal",
+                "value": "lock"
+              },
+              {
+                "kind": "literal",
+                "value": "mail"
+              },
+              {
+                "kind": "literal",
+                "value": "menu"
+              },
+              {
+                "kind": "literal",
+                "value": "mic"
+              },
+              {
+                "kind": "literal",
+                "value": "mic-off"
+              },
+              {
+                "kind": "literal",
+                "value": "minus"
+              },
+              {
+                "kind": "literal",
+                "value": "monitor"
+              },
+              {
+                "kind": "literal",
+                "value": "moon"
+              },
+              {
+                "kind": "literal",
+                "value": "more-horizontal"
+              },
+              {
+                "kind": "literal",
+                "value": "music"
+              },
+              {
+                "kind": "literal",
+                "value": "network"
+              },
+              {
+                "kind": "literal",
+                "value": "package"
+              },
+              {
+                "kind": "literal",
+                "value": "paintbrush"
+              },
+              {
+                "kind": "literal",
+                "value": "palette"
+              },
+              {
+                "kind": "literal",
+                "value": "panel-left"
+              },
+              {
+                "kind": "literal",
+                "value": "paperclip"
+              },
+              {
+                "kind": "literal",
+                "value": "pause"
+              },
+              {
+                "kind": "literal",
+                "value": "pencil"
+              },
+              {
+                "kind": "literal",
+                "value": "pin"
+              },
+              {
+                "kind": "literal",
+                "value": "play"
+              },
+              {
+                "kind": "literal",
+                "value": "plus"
+              },
+              {
+                "kind": "literal",
+                "value": "radio"
+              },
+              {
+                "kind": "literal",
+                "value": "refresh"
+              },
+              {
+                "kind": "literal",
+                "value": "search"
+              },
+              {
+                "kind": "literal",
+                "value": "send"
+              },
+              {
+                "kind": "literal",
+                "value": "settings"
+              },
+              {
+                "kind": "literal",
+                "value": "share"
+              },
+              {
+                "kind": "literal",
+                "value": "shield-alert"
+              },
+              {
+                "kind": "literal",
+                "value": "shield-check"
+              },
+              {
+                "kind": "literal",
+                "value": "sliders"
+              },
+              {
+                "kind": "literal",
+                "value": "sparkles"
+              },
+              {
+                "kind": "literal",
+                "value": "star"
+              },
+              {
+                "kind": "literal",
+                "value": "stop"
+              },
+              {
+                "kind": "literal",
+                "value": "success"
+              },
+              {
+                "kind": "literal",
+                "value": "sun"
+              },
+              {
+                "kind": "literal",
+                "value": "table"
+              },
+              {
+                "kind": "literal",
+                "value": "tags"
+              },
+              {
+                "kind": "literal",
+                "value": "terminal"
+              },
+              {
+                "kind": "literal",
+                "value": "thumbs-down"
+              },
+              {
+                "kind": "literal",
+                "value": "thumbs-up"
+              },
+              {
+                "kind": "literal",
+                "value": "trash"
+              },
+              {
+                "kind": "literal",
+                "value": "trending-down"
+              },
+              {
+                "kind": "literal",
+                "value": "trending-up"
+              },
+              {
+                "kind": "literal",
+                "value": "unlock"
+              },
+              {
+                "kind": "literal",
+                "value": "upload"
+              },
+              {
+                "kind": "literal",
+                "value": "user"
+              },
+              {
+                "kind": "literal",
+                "value": "users"
+              },
+              {
+                "kind": "literal",
+                "value": "volume-1"
+              },
+              {
+                "kind": "literal",
+                "value": "volume-2"
+              },
+              {
+                "kind": "literal",
+                "value": "volume-x"
+              },
+              {
+                "kind": "literal",
+                "value": "warning"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi-low"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi-medium"
+              },
+              {
+                "kind": "literal",
+                "value": "wifi-off"
+              },
+              {
+                "kind": "literal",
+                "value": "wrench"
+              },
+              {
+                "kind": "ref",
+                "name": "IconifyIconData"
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "locationMenu",
           "type": {
             "kind": "list",
             "item": {
@@ -28961,6 +30569,14 @@
           },
           "optional": true,
           "doc": "The side of an icon in the view of icons."
+        },
+        {
+          "name": "showItemInfo",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Shows item count / file size subtitles beneath grid labels, as in macOS Open/Save panels."
         },
         {
           "name": "endings",
@@ -29604,6 +31220,42 @@
       "available": true
     },
     {
+      "name": "FlowchartDiagram",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Theme-backed vector flowchart renderer for Mermaid and ASCII diagrams across DOM & WASM.",
+      "props": [
+        {
+          "name": "graph",
+          "type": {
+            "kind": "ref",
+            "name": "DiagramGraph"
+          },
+          "optional": true,
+          "doc": "Pre-parsed graph or raw Mermaid / ASCII flowchart source string."
+        },
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "language",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "FolderIcon",
       "package": "@kgx/ui",
       "aliases": [],
@@ -29649,6 +31301,194 @@
           "doc": "A custom mark centered on the front cover."
         }
       ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "FontSpecimen",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Interactive live typographic specimen card rendered in any named font family.",
+      "props": [
+        {
+          "name": "fontFamily",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "fontSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultFontSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 28
+        },
+        {
+          "name": "weight",
+          "type": {
+            "kind": "enum",
+            "values": [
+              400,
+              500,
+              600,
+              700
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "italic",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultText",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "editable",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "showControls",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onFontSizeChange",
+          "payload": [
+            {
+              "name": "size",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onTextChange",
+          "payload": [
+            {
+              "name": "text",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "FontWaterfall",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Typographic size waterfall previewing legibility from caption size to display scale.",
+      "props": [
+        {
+          "name": "fontFamily",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Sphinx of black quartz, judge my vow. Съешь ещё мягких булок."
+        },
+        {
+          "name": "sizes",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "number"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "weight",
+          "type": {
+            "kind": "enum",
+            "values": [
+              400,
+              500,
+              600,
+              700
+            ]
+          },
+          "optional": true,
+          "default": 400
+        },
+        {
+          "name": "italic",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
       "methods": [],
       "typescriptOnly": [],
       "available": true
@@ -30062,12 +31902,20 @@
       "doc": "Unified Liquid Glass surface container powered by `LiquidGlassMaterial` (`haus.liquid-glass.v1`)\nand `<GlassRim />`, with optional interactive press response and nested glass-within context.",
       "props": [
         {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
           "name": "variant",
           "type": {
             "kind": "enum",
             "values": [
               "regular",
-              "clear"
+              "clear",
+              "menu"
             ]
           },
           "optional": true,
@@ -30128,13 +31976,6 @@
           },
           "optional": true,
           "doc": "Mirrors find the box by this name, which one box of a window has at a time."
-        },
-        {
-          "name": "id",
-          "type": {
-            "kind": "string"
-          },
-          "optional": true
         },
         {
           "name": "className",
@@ -30295,6 +32136,13 @@
         },
         {
           "name": "ariaModal",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "layerFrame",
           "type": {
             "kind": "boolean"
           },
@@ -31485,6 +33333,64 @@
       "available": true
     },
     {
+      "name": "GlyphRepertoire",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Unicode glyph repertoire grid with block selector and scalar codepoint inspector.",
+      "props": [
+        {
+          "name": "fontFamily",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "defaultBlock",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "latin"
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 300
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onCopyGlyph",
+          "payload": [
+            {
+              "name": "glyph",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "Grid",
       "package": "@kgx/ui",
       "aliases": [],
@@ -31680,6 +33586,13 @@
         },
         {
           "name": "ariaModal",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "layerFrame",
           "type": {
             "kind": "boolean"
           },
@@ -33070,6 +34983,72 @@
                     "name": "HostPixelSample"
                   }
                 ]
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "InlineRuns",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Renders rich inline Markdown runs with Notes-grade spacing, links, wikilinks, and footnotes.",
+      "props": [
+        {
+          "name": "runs",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DocRun"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "ref",
+            "name": "DocBlockKind"
+          },
+          "optional": false
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        }
+      ],
+      "events": [
+        {
+          "name": "onLink",
+          "payload": [
+            {
+              "name": "url",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onFootnote",
+          "payload": [
+            {
+              "name": "label",
+              "type": {
+                "kind": "string"
               },
               "optional": false
             }
@@ -35657,6 +37636,19 @@
           "name": "defaultOpen",
           "type": {
             "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "placement",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "top",
+              "bottom",
+              "left",
+              "right"
+            ]
           },
           "optional": true
         },
@@ -44453,6 +46445,44 @@
           "doc": "UI color contrast from `0` (standard) to `1` (maximum, pitch-black dark / crisp-white light)."
         },
         {
+          "name": "fontFamilies",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "sans",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              },
+              {
+                "name": "mono",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              },
+              {
+                "name": "display",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              },
+              {
+                "name": "emoji",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Runtime font-family overrides (`sans`, `display`, `mono`, `emoji`)."
+        },
+        {
           "name": "mode",
           "type": {
             "kind": "union",
@@ -44998,6 +47028,11 @@
           "name": "router",
           "reason": "an instance of the class KgxRouter",
           "optional": true
+        },
+        {
+          "name": "wallpaperManager",
+          "reason": "an instance of the class WallpaperManager",
+          "optional": true
         }
       ],
       "available": true
@@ -45039,6 +47074,66 @@
           },
           "optional": true,
           "doc": "How frosted glass is, from 0 to 1, here and in the scopes inside."
+        },
+        {
+          "name": "reducedMotion",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "reducedTransparency",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "selectionColor",
+          "type": {
+            "kind": "ref",
+            "name": "ColorValue"
+          },
+          "optional": true
+        },
+        {
+          "name": "fontFamilies",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "sans",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              },
+              {
+                "name": "mono",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              },
+              {
+                "name": "display",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              },
+              {
+                "name": "emoji",
+                "type": {
+                  "kind": "string"
+                },
+                "optional": true
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Runtime font-family overrides (`sans`, `display`, `mono`, `emoji`)."
         },
         {
           "name": "caret",
@@ -45210,6 +47305,29 @@
       "slots": [],
       "methods": [],
       "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "KgxWallpaperProvider",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Provides a global reactive `WallpaperManager` to all descendants, parallel to themes and styles.",
+      "props": [],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "manager",
+          "reason": "an instance of the class WallpaperManager",
+          "optional": true
+        }
+      ],
       "available": true
     },
     {
@@ -49036,6 +51154,339 @@
       "available": true
     },
     {
+      "name": "MarkdownEditor",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Classic reusable split Markdown Editor component with Notes-grade live Editable Preview,\nbidirectional WASM + DOM block-level Scroll Sync, resizable split pane, formatting ribbon,\nMermaid/ASCII diagrams, and fluid `motion` transitions.",
+      "props": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "mode",
+          "type": {
+            "kind": "ref",
+            "name": "MarkdownEditorMode"
+          },
+          "optional": true
+        },
+        {
+          "name": "defaultMode",
+          "type": {
+            "kind": "ref",
+            "name": "MarkdownEditorMode"
+          },
+          "optional": true,
+          "default": "split"
+        },
+        {
+          "name": "defaultSyncScroll",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 480
+        },
+        {
+          "name": "fontSize",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 14
+        },
+        {
+          "name": "showToolbar",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "showStatusBar",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": true
+        },
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Markdown editor"
+        }
+      ],
+      "events": [
+        {
+          "name": "onChange",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onModeChange",
+          "payload": [
+            {
+              "name": "mode",
+              "type": {
+                "kind": "ref",
+                "name": "MarkdownEditorMode"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onCopy",
+          "payload": [
+            {
+              "name": "text",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onLink",
+          "payload": [
+            {
+              "name": "url",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "MarkdownPreview",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Reusable Notes-styled live editable Markdown Preview supporting GitHub Alerts, interactive\ncircular checklists, aligned GFM tables, theme-backed CodeHighlight, ASCII/Mermaid diagrams,\nfootnotes, wikilinks, emoji shortcodes, and WASM + DOM bidirectional scroll sync.",
+      "props": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 14
+        },
+        {
+          "name": "readOnly",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "activeSourceLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onChange",
+          "payload": [
+            {
+              "name": "nextSource",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            },
+            {
+              "name": "typing",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Called whenever a block is edited in place (receives updated full Markdown string)."
+        },
+        {
+          "name": "onPatchLines",
+          "payload": [
+            {
+              "name": "startLine",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "endLine",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "lines",
+              "type": {
+                "kind": "list",
+                "item": {
+                  "kind": "string"
+                }
+              },
+              "optional": false
+            },
+            {
+              "name": "typing",
+              "type": {
+                "kind": "boolean"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true,
+          "doc": "Optional lower-level surgical callbacks used by EditorWriter-backed hosts."
+        },
+        {
+          "name": "onToggleTask",
+          "payload": [
+            {
+              "name": "line",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onDeleteLines",
+          "payload": [
+            {
+              "name": "startLine",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            },
+            {
+              "name": "endLine",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onCopy",
+          "payload": [
+            {
+              "name": "text",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onLink",
+          "payload": [
+            {
+              "name": "url",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        },
+        {
+          "name": "onSelectSourceLine",
+          "payload": [
+            {
+              "name": "line",
+              "type": {
+                "kind": "number"
+              },
+              "optional": false
+            }
+          ],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "scrollSync",
+          "reason": "an instance of the class ScrollSyncController",
+          "optional": true
+        },
+        {
+          "name": "onInsertAfter",
+          "reason": "a function that returns a value",
+          "optional": true
+        }
+      ],
+      "available": true
+    },
+    {
       "name": "MaterialSurface",
       "package": "@kgx/ui",
       "aliases": [],
@@ -50076,6 +52527,51 @@
         }
       ],
       "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "MicroButton",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "props": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "active",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "icon",
+          "type": {
+            "kind": "ref",
+            "name": "SemanticIconName"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onClick",
+          "payload": [],
+          "optional": false
+        }
+      ],
       "slots": [
         {
           "name": "children",
@@ -51935,6 +54431,10 @@
         },
         {
           "name": "footer",
+          "optional": true
+        },
+        {
+          "name": "beforeItems",
           "optional": true
         },
         {
@@ -54681,6 +57181,31 @@
             "name": "UiStyleSpec"
           },
           "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "PopoverShield",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Says that something lies over the whole tree below, such as a lock screen. Popovers are drawn\nabove everything else, so the ones of a covered tree close and are not drawn at all.",
+      "props": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "json"
+          },
+          "optional": false
         }
       ],
       "events": [],
@@ -60737,6 +63262,13 @@
         },
         {
           "name": "ariaModal",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "layerFrame",
           "type": {
             "kind": "boolean"
           },
@@ -68437,6 +70969,13 @@
           "optional": true
         },
         {
+          "name": "layerFrame",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
           "name": "ariaMultiSelectable",
           "type": {
             "kind": "boolean"
@@ -70143,6 +72682,29 @@
       "methods": [],
       "typescriptOnly": [],
       "available": true
+    },
+    {
+      "name": "SystemDialogHostProvider",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Provides the shell/OS floating dialog host so dialogs break free of calling app windows.",
+      "props": [],
+      "events": [],
+      "slots": [
+        {
+          "name": "children",
+          "optional": true
+        }
+      ],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "host",
+          "reason": "upsert: the argument spec is render: a function that returns a value",
+          "optional": false
+        }
+      ],
+      "available": false
     },
     {
       "name": "TabBar",
@@ -72061,6 +74623,26 @@
           "name": "mono",
           "type": {
             "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "fontFamily",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "sans",
+              "mono",
+              "display",
+              "emoji"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "fontFamilyName",
+          "type": {
+            "kind": "string"
           },
           "optional": true
         },
@@ -75180,6 +77762,15 @@
       "aliases": [],
       "props": [
         {
+          "name": "placement",
+          "type": {
+            "kind": "ref",
+            "name": "TooltipPlacement"
+          },
+          "optional": true,
+          "default": "top"
+        },
+        {
           "name": "className",
           "type": {
             "kind": "string"
@@ -75858,6 +78449,108 @@
           "optional": true
         }
       ],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "VariableBlur",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "macOS-style feathered variable backdrop blur (`CAFilter` `variableBlur` / backdrop halo).\nProgressively ramps blur from 0 outside the container across a smooth SDF rounded-rect bleed\nto full blur underneath and between floating glass surfaces. Respects `reducedTransparency`.",
+      "props": [
+        {
+          "name": "maxRadius",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "Maximum blur radius in logical pixels in the interior (clamped to 48)."
+        },
+        {
+          "name": "spread",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "Soft feather bleed width in logical pixels outside the core container."
+        },
+        {
+          "name": "cornerRadius",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Corner radius of the inner core rounded-rect SDF in logical pixels.",
+          "default": 28
+        },
+        {
+          "name": "bleed",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "left",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "top",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "right",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              },
+              {
+                "name": "bottom",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": true
+              }
+            ]
+          },
+          "optional": true,
+          "doc": "Inset distances (px) from the outer halo box to the core container per side.\nSides with `0` stay at full blur flush to the viewport edge; positive sides feather to 0."
+        },
+        {
+          "name": "scrimOpacity",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Optional subtle legibility scrim opacity inside the blurred core (0..0.6).",
+          "default": 0
+        },
+        {
+          "name": "saturation",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Optional backdrop saturation multiplier (default 1.08).",
+          "default": 1.08
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": false
+        }
+      ],
+      "events": [],
+      "slots": [],
       "methods": [],
       "typescriptOnly": [],
       "available": true
@@ -76929,6 +79622,51 @@
       "available": true
     },
     {
+      "name": "WallpaperSurface",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Renderer-neutral wallpaper painter supporting gradients, solids, high-resolution images,\nall five macOS fit modes, smooth GPU crossfades, and dynamic solar twilight blending.",
+      "props": [
+        {
+          "name": "thumbnail",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "Use lightweight thumbnail sources when available (for Settings cards and Mission Control).",
+          "default": false
+        },
+        {
+          "name": "transitionMs",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "doc": "Crossfade duration in ms when switching wallpaper images (0 disables crossfade).",
+          "default": 380
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [
+        {
+          "name": "wallpaper",
+          "reason": "backdropMaterial: an instance of the class GradientMaterial",
+          "optional": false
+        }
+      ],
+      "available": false
+    },
+    {
       "name": "Waveform",
       "package": "@kgx/ui",
       "aliases": [],
@@ -77020,6 +79758,332 @@
             }
           ],
           "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "WheelPicker",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Unified multi-column 3D cylindrical wheel picker with a single subtle frameless capsule\nselection pill spanning all columns together, inline stationary units, circular wrap-around,\nsmooth spring wheel/trackpad scrolling, flick inertia, tap-to-roll, and keyboard typeahead.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "ariaLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "columns",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "kind": "list",
+                    "item": {
+                      "kind": "record",
+                      "fields": [
+                        {
+                          "name": "value",
+                          "type": {
+                            "kind": "string"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "label",
+                          "type": {
+                            "kind": "string"
+                          },
+                          "optional": false
+                        },
+                        {
+                          "name": "icon",
+                          "type": {
+                            "kind": "ref",
+                            "name": "IconSource"
+                          },
+                          "optional": true
+                        },
+                        {
+                          "name": "disabled",
+                          "type": {
+                            "kind": "boolean"
+                          },
+                          "optional": true
+                        }
+                      ]
+                    }
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "onChange",
+                  "type": {
+                    "kind": "event",
+                    "payload": [
+                      {
+                        "name": "value",
+                        "type": {
+                          "kind": "string"
+                        },
+                        "optional": false
+                      }
+                    ]
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "unit",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true,
+                  "doc": "Stationary inline unit label pinned inside the center pill next to scrolling values."
+                },
+                {
+                  "name": "unitWidthPx",
+                  "type": {
+                    "kind": "number"
+                  },
+                  "optional": true,
+                  "doc": "Reserved pixel width for the unit label so column alignment stays locked when pluralizing."
+                },
+                {
+                  "name": "loop",
+                  "type": {
+                    "kind": "boolean"
+                  },
+                  "optional": true,
+                  "doc": "Enables seamless circular wrap-around scrolling on this column."
+                },
+                {
+                  "name": "align",
+                  "type": {
+                    "kind": "enum",
+                    "values": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  "optional": true,
+                  "doc": "Horizontal alignment of scrolling items (`right` by default when `unit` is set)."
+                },
+                {
+                  "name": "widthPx",
+                  "type": {
+                    "kind": "number"
+                  },
+                  "optional": true,
+                  "doc": "Fixed pixel width for this column (defaults to equal flex share)."
+                },
+                {
+                  "name": "separatorAfter",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": true,
+                  "doc": "Optional static separator symbol rendered inside the center pill right after this column (e.g. `:`)."
+                },
+                {
+                  "name": "disabled",
+                  "type": {
+                    "kind": "boolean"
+                  },
+                  "optional": true
+                }
+              ]
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
+      "name": "WheelPickerView",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "Single-column 3D cylindrical wheel picker view used by `<Picker pickerStyle=\"wheel\" />`.",
+      "props": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "record",
+              "fields": [
+                {
+                  "name": "value",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "kind": "string"
+                  },
+                  "optional": false
+                },
+                {
+                  "name": "icon",
+                  "type": {
+                    "kind": "ref",
+                    "name": "IconSource"
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "disabled",
+                  "type": {
+                    "kind": "boolean"
+                  },
+                  "optional": true
+                }
+              ]
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "unit",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "loop",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "default": false
+        },
+        {
+          "name": "className",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ref",
+            "name": "UiStyleSpec"
+          },
+          "optional": true
+        }
+      ],
+      "events": [
+        {
+          "name": "onChange",
+          "payload": [
+            {
+              "name": "value",
+              "type": {
+                "kind": "string"
+              },
+              "optional": false
+            }
+          ],
+          "optional": false
         }
       ],
       "slots": [],
@@ -82215,6 +85279,14 @@
         }
       ]
     },
+    "ColumnAlign": {
+      "kind": "enum",
+      "values": [
+        "center",
+        "left",
+        "right"
+      ]
+    },
     "ConfirmationAction": {
       "kind": "record",
       "fields": [
@@ -82616,6 +85688,122 @@
         "off",
         "on",
         "unlock"
+      ]
+    },
+    "DiagramEdge": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "from",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "dashed",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "bidirectional",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        }
+      ]
+    },
+    "DiagramGraph": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "direction",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "TD",
+              "LR"
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "nodes",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DiagramNode"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "edges",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DiagramEdge"
+            }
+          },
+          "optional": false
+        }
+      ]
+    },
+    "DiagramNode": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "shape",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "rect",
+              "round",
+              "diamond"
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "colorIndex",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        }
       ]
     },
     "DialogMotionPreset": {
@@ -84123,6 +87311,179 @@
         }
       ]
     },
+    "DocBlockKind": {
+      "kind": "enum",
+      "values": [
+        "body",
+        "bullet",
+        "check",
+        "dash",
+        "h3",
+        "heading",
+        "mono",
+        "number",
+        "subheading",
+        "title"
+      ]
+    },
+    "DocMarks": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "bold",
+          "type": {
+            "kind": "literal",
+            "value": true
+          },
+          "optional": true
+        },
+        {
+          "name": "italic",
+          "type": {
+            "kind": "literal",
+            "value": true
+          },
+          "optional": true
+        },
+        {
+          "name": "underline",
+          "type": {
+            "kind": "literal",
+            "value": true
+          },
+          "optional": true
+        },
+        {
+          "name": "strike",
+          "type": {
+            "kind": "literal",
+            "value": true
+          },
+          "optional": true
+        },
+        {
+          "name": "code",
+          "type": {
+            "kind": "literal",
+            "value": true
+          },
+          "optional": true
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "amber",
+              "blue",
+              "default",
+              "green",
+              "muted",
+              "orange",
+              "pink",
+              "red",
+              "teal",
+              "violet"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "customColor",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "highlight",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "blue",
+              "gold",
+              "mint",
+              "orange",
+              "pink"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "font",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "display",
+              "mono",
+              "sans"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "link",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        }
+      ]
+    },
+    "DocPiece": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "marks",
+          "type": {
+            "kind": "ref",
+            "name": "DocMarks"
+          },
+          "optional": false
+        },
+        {
+          "name": "display",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        }
+      ]
+    },
+    "DocRun": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "marks",
+          "type": {
+            "kind": "ref",
+            "name": "DocMarks"
+          },
+          "optional": false
+        }
+      ]
+    },
     "DrawerPlacement": {
       "kind": "enum",
       "values": [
@@ -84219,11 +87580,109 @@
         }
       ]
     },
+    "EditableTextualBlock": {
+      "kind": "union",
+      "members": [
+        {
+          "kind": "ref",
+          "name": "MdAlertBlock"
+        },
+        {
+          "kind": "ref",
+          "name": "MdBlockquoteBlock"
+        },
+        {
+          "kind": "ref",
+          "name": "MdFootnoteBlock"
+        },
+        {
+          "kind": "ref",
+          "name": "MdHeadingBlock"
+        },
+        {
+          "kind": "ref",
+          "name": "MdListItemBlock"
+        },
+        {
+          "kind": "ref",
+          "name": "MdParagraphBlock"
+        }
+      ]
+    },
     "EditModeState": {
       "kind": "enum",
       "values": [
         "active",
         "inactive"
+      ]
+    },
+    "EmojiCategoryId": {
+      "kind": "enum",
+      "values": [
+        "activities",
+        "animals",
+        "flags",
+        "food",
+        "objects",
+        "people",
+        "recent",
+        "smileys",
+        "symbols",
+        "travel"
+      ]
+    },
+    "EmojiItem": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "emoji",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "category",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "activities",
+              "animals",
+              "flags",
+              "food",
+              "objects",
+              "people",
+              "smileys",
+              "symbols",
+              "travel"
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "keywords",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "hasTone",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        }
       ]
     },
     "FeedbackColor": {
@@ -89435,6 +92894,38 @@
         }
       ]
     },
+    "ImageMaskIR": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "literal",
+            "value": "image"
+          },
+          "optional": false
+        },
+        {
+          "name": "src",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "fit",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "contain",
+              "cover",
+              "stretch"
+            ]
+          },
+          "optional": true
+        }
+      ]
+    },
     "ImperativeLayerValues": {
       "kind": "record",
       "fields": [
@@ -90651,6 +94142,23 @@
         }
       ]
     },
+    "MarkdownEditorMode": {
+      "kind": "enum",
+      "values": [
+        "edit",
+        "preview",
+        "split"
+      ]
+    },
+    "MarkdownListKind": {
+      "kind": "enum",
+      "values": [
+        "bullet",
+        "check",
+        "dash",
+        "number"
+      ]
+    },
     "MaskDesc": {
       "kind": "record",
       "fields": [
@@ -90690,6 +94198,10 @@
         {
           "kind": "ref",
           "name": "EdgeMaskIR"
+        },
+        {
+          "kind": "ref",
+          "name": "ImageMaskIR"
         },
         {
           "kind": "ref",
@@ -90755,6 +94267,618 @@
         "thin",
         "ultraThick",
         "ultraThin"
+      ]
+    },
+    "MdAlertBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "alert"
+          },
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "caution",
+              "important",
+              "note",
+              "tip",
+              "warning"
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "lines",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "runs",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DocRun"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
+      ]
+    },
+    "MdBlockquoteBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "blockquote"
+          },
+          "optional": false
+        },
+        {
+          "name": "lines",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "string"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "runs",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DocRun"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
+      ]
+    },
+    "MdCodeBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "code"
+          },
+          "optional": false
+        },
+        {
+          "name": "language",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "fence",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "code",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
+      ]
+    },
+    "MdFootnoteBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "footnote"
+          },
+          "optional": false
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "runs",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DocRun"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
+      ]
+    },
+    "MdHeadingBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "heading"
+          },
+          "optional": false
+        },
+        {
+          "name": "level",
+          "type": {
+            "kind": "enum",
+            "values": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "runs",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DocRun"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
+      ]
+    },
+    "MdImageBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "image"
+          },
+          "optional": false
+        },
+        {
+          "name": "alt",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
+      ]
+    },
+    "MdListItemBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "list-item"
+          },
+          "optional": false
+        },
+        {
+          "name": "listKind",
+          "type": {
+            "kind": "ref",
+            "name": "MarkdownListKind"
+          },
+          "optional": false
+        },
+        {
+          "name": "indent",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "marker",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "checked",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "runs",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DocRun"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
+      ]
+    },
+    "MdParagraphBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "paragraph"
+          },
+          "optional": false
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "runs",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "DocRun"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
+      ]
+    },
+    "MdRuleBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "rule"
+          },
+          "optional": false
+        },
+        {
+          "name": "raw",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
+      ]
+    },
+    "MdTableBlock": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "type",
+          "type": {
+            "kind": "literal",
+            "value": "table"
+          },
+          "optional": false
+        },
+        {
+          "name": "rows",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "list",
+              "item": {
+                "kind": "string"
+              }
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "alignments",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "ColumnAlign"
+            }
+          },
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "startLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive starting line in the canonical Markdown source."
+        },
+        {
+          "name": "endLine",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "1-based inclusive ending line in the canonical Markdown source."
+        }
       ]
     },
     "MediaCompositionOptions": {
@@ -91195,6 +95319,13 @@
         },
         {
           "name": "footer",
+          "type": {
+            "kind": "node"
+          },
+          "optional": true
+        },
+        {
+          "name": "beforeItems",
           "type": {
             "kind": "node"
           },
@@ -92945,6 +97076,14 @@
           "optional": false
         },
         {
+          "name": "customShapeAlpha",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "When true, the shader outputs its own shape coverage alpha instead of rounded-rect clipping."
+        },
+        {
           "name": "uniforms",
           "type": {
             "kind": "map",
@@ -93277,6 +97416,17 @@
         "none",
         "pulse",
         "shimmer"
+      ]
+    },
+    "SkinToneId": {
+      "kind": "enum",
+      "values": [
+        "dark",
+        "light",
+        "medium",
+        "medium-dark",
+        "medium-light",
+        "none"
       ]
     },
     "SliderTick": {
@@ -95602,6 +99752,45 @@
         }
       ]
     },
+    "SystemDialogHandle": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "independent",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": false,
+          "doc": "True when the dialog owns an independent OS/compositor window (no desktop overlay wrapper)."
+        },
+        {
+          "name": "compositorBackdrop",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true,
+          "doc": "True when the OS compositor window already renders the vibrancy backdrop, clip, and shadow."
+        },
+        {
+          "name": "startMove",
+          "type": {
+            "kind": "event",
+            "payload": []
+          },
+          "optional": true,
+          "doc": "Starts a compositor-managed window move when running in an independent native window."
+        },
+        {
+          "name": "raise",
+          "type": {
+            "kind": "event",
+            "payload": []
+          },
+          "optional": true,
+          "doc": "Raises this dialog above sibling floating system dialogs on an in-process desktop layer."
+        }
+      ]
+    },
     "TabViewItem": {
       "kind": "record",
       "fields": [
@@ -96513,10 +100702,19 @@
             "values": [
               "sans",
               "mono",
-              "display"
+              "display",
+              "emoji"
             ]
           },
           "optional": true
+        },
+        {
+          "name": "fontFamilyName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Explicit font family name or stack (e.g. font specimens, user-installed fonts)."
         },
         {
           "name": "size",
@@ -97623,6 +101821,13 @@
           "optional": true
         },
         {
+          "name": "blur",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true
+        },
+        {
           "name": "cursor",
           "type": {
             "kind": "ref",
@@ -97762,6 +101967,10 @@
                           },
                           {
                             "kind": "ref",
+                            "name": "ImageMaskIR"
+                          },
+                          {
+                            "kind": "ref",
                             "name": "LinearMaskIR"
                           },
                           {
@@ -97841,6 +102050,13 @@
                     },
                     {
                       "name": "opacity",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": true
+                    },
+                    {
+                      "name": "blur",
                       "type": {
                         "kind": "number"
                       },
@@ -97995,6 +102211,10 @@
                           },
                           {
                             "kind": "ref",
+                            "name": "ImageMaskIR"
+                          },
+                          {
+                            "kind": "ref",
                             "name": "LinearMaskIR"
                           },
                           {
@@ -98074,6 +102294,13 @@
                     },
                     {
                       "name": "opacity",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": true
+                    },
+                    {
+                      "name": "blur",
                       "type": {
                         "kind": "number"
                       },
@@ -98228,6 +102455,10 @@
                           },
                           {
                             "kind": "ref",
+                            "name": "ImageMaskIR"
+                          },
+                          {
+                            "kind": "ref",
                             "name": "LinearMaskIR"
                           },
                           {
@@ -98307,6 +102538,13 @@
                     },
                     {
                       "name": "opacity",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": true
+                    },
+                    {
+                      "name": "blur",
                       "type": {
                         "kind": "number"
                       },
@@ -98461,6 +102699,10 @@
                           },
                           {
                             "kind": "ref",
+                            "name": "ImageMaskIR"
+                          },
+                          {
+                            "kind": "ref",
                             "name": "LinearMaskIR"
                           },
                           {
@@ -98540,6 +102782,13 @@
                     },
                     {
                       "name": "opacity",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": true
+                    },
+                    {
+                      "name": "blur",
                       "type": {
                         "kind": "number"
                       },
@@ -98694,6 +102943,10 @@
                           },
                           {
                             "kind": "ref",
+                            "name": "ImageMaskIR"
+                          },
+                          {
+                            "kind": "ref",
                             "name": "LinearMaskIR"
                           },
                           {
@@ -98773,6 +103026,13 @@
                     },
                     {
                       "name": "opacity",
+                      "type": {
+                        "kind": "number"
+                      },
+                      "optional": true
+                    },
+                    {
+                      "name": "blur",
                       "type": {
                         "kind": "number"
                       },
@@ -98899,6 +103159,355 @@
         "thick",
         "thin",
         "ultra-thin"
+      ]
+    },
+    "WallpaperCategory": {
+      "kind": "enum",
+      "values": [
+        "collections",
+        "colors",
+        "custom",
+        "dynamic",
+        "gradients",
+        "pictures"
+      ]
+    },
+    "WallpaperFamily": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "subtitle",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "category",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperCategory"
+          },
+          "optional": false
+        },
+        {
+          "name": "defaultVariantId",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "variants",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "WallpaperVariant"
+            }
+          },
+          "optional": false
+        }
+      ]
+    },
+    "WallpaperGradientSpec": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "angle",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false
+        },
+        {
+          "name": "stops",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "WallpaperRgb"
+            }
+          },
+          "optional": false
+        }
+      ]
+    },
+    "WallpaperImageSpec": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "src",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false,
+          "doc": "Full-resolution URI or filesystem path."
+        },
+        {
+          "name": "thumb",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Lightweight preview URI or filesystem path for grids and Mission Control."
+        },
+        {
+          "name": "fallback",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperGradientSpec"
+          },
+          "optional": false,
+          "doc": "Instant gradient backing rendered beneath the image while decoding."
+        }
+      ]
+    },
+    "WallpaperOrigin": {
+      "kind": "enum",
+      "values": [
+        "builtin",
+        "system",
+        "user"
+      ]
+    },
+    "WallpaperRgb": {
+      "kind": "tuple",
+      "items": [
+        {
+          "kind": "number"
+        },
+        {
+          "kind": "number"
+        },
+        {
+          "kind": "number"
+        }
+      ]
+    },
+    "WallpaperSolarKeyframe": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "phase",
+          "type": {
+            "kind": "number"
+          },
+          "optional": false,
+          "doc": "Progress around the 24h solar day (`0` = midnight, `0.25` = sunrise, `0.5` = noon, `0.75` = sunset)."
+        },
+        {
+          "name": "gradient",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperGradientSpec"
+          },
+          "optional": false
+        },
+        {
+          "name": "tint",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperRgb"
+          },
+          "optional": false
+        }
+      ]
+    },
+    "WallpaperTintPair": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "light",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperRgb"
+          },
+          "optional": false
+        },
+        {
+          "name": "dark",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperRgb"
+          },
+          "optional": false
+        }
+      ]
+    },
+    "WallpaperVariant": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "familyId",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "optional": false
+        },
+        {
+          "name": "fullName",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
+          "name": "category",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperCategory"
+          },
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "gradient",
+              "image",
+              "solid"
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "swatch",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperRgb"
+          },
+          "optional": true,
+          "doc": "Representative swatch dot when grouped inside a multi-color family (e.g. Glide)."
+        },
+        {
+          "name": "supportsDynamic",
+          "type": {
+            "kind": "boolean"
+          },
+          "optional": true
+        },
+        {
+          "name": "light",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "ref",
+                "name": "WallpaperGradientSpec"
+              },
+              {
+                "kind": "ref",
+                "name": "WallpaperImageSpec"
+              }
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "dark",
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "ref",
+                "name": "WallpaperGradientSpec"
+              },
+              {
+                "kind": "ref",
+                "name": "WallpaperImageSpec"
+              }
+            ]
+          },
+          "optional": false
+        },
+        {
+          "name": "solar",
+          "type": {
+            "kind": "list",
+            "item": {
+              "kind": "ref",
+              "name": "WallpaperSolarKeyframe"
+            }
+          },
+          "optional": true
+        },
+        {
+          "name": "tint",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperTintPair"
+          },
+          "optional": false
+        },
+        {
+          "name": "topLuminance",
+          "type": {
+            "kind": "record",
+            "fields": [
+              {
+                "name": "light",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": false
+              },
+              {
+                "name": "dark",
+                "type": {
+                  "kind": "number"
+                },
+                "optional": false
+              }
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "origin",
+          "type": {
+            "kind": "ref",
+            "name": "WallpaperOrigin"
+          },
+          "optional": true
+        },
+        {
+          "name": "diskPath",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "doc": "Optional path on Linux/VFS disk for discovered system or user wallpapers."
+        }
       ]
     },
     "WeekdayName": {

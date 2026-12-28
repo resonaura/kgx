@@ -100,7 +100,10 @@ async function press(key: string, held: KeyboardEventInit = {}) {
   });
 }
 async function command(name: string) {
-  const node = [...document.querySelectorAll<HTMLElement>('button')].find((button) =>
+  // With nested submenus, all open levels stay in the DOM; click in the innermost menu first.
+  const menus = [...document.querySelectorAll('[role="menu"]')];
+  const scope = menus.at(-1) ?? document;
+  const node = [...scope.querySelectorAll<HTMLElement>('button')].find((button) =>
     button.textContent?.startsWith(name),
   );
   if (!node) throw new Error(`Missing command ${name}`);

@@ -6,12 +6,11 @@
  */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px } from '@kgx/ir';
-import { SolidMaterial } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px, SolidMaterial, transparentColor } from '@kgx/ir';
 import type { UiStyleSpec } from '@kgx/ir';
-import { DEFAULT_SCROLL_SHADOW_SIZE_PX } from '@kgx/host';
+import { DEFAULT_SCROLL_SHADOW_SIZE_PX, type SystemDialogHandle } from '@kgx/host';
 import { composeStyles } from '../../styles/sheet.js';
-import { createGlassSurfaceMaterial, type ControlSize } from '../../tokens/controls.js';
+import { type ControlSize } from '../../tokens/controls.js';
 import { useKgxUi } from '../context.js';
 import { Box, Heading, Row, ScrollView, Stack } from '../elements.js';
 import { KgxIcon } from '../icons/lucide.js';
@@ -25,6 +24,13 @@ import { DecorationLayer } from '../../design/layer.js';
 import { useModalSpringPresence } from './alert.js';
 import { Button, type ButtonProps } from './button.js';
 import { GlassWithinContext, ModalControlSizeContext, useControllable } from './controllable.js';
+import {
+  createDialogVibrancyMaterial,
+  DialogDragFrame,
+  readDialogMaxWidthPx,
+  useSystemDialogHost,
+  useSystemDialogPortal,
+} from './popup/dialog-surface.js';
 
 interface ModalWithinValue {
   readonly titleId: string;
@@ -224,6 +230,7 @@ function ModalRoot({
   children,
 }: ModalProps): React.ReactElement | null {
   const ctx = useKgxUi();
+  const systemHost = useSystemDialogHost();
   const windowSkin = useSkin(windowContract.name);
   const autoId = React.useId();
   const baseId = id ?? autoId;
@@ -231,13 +238,21 @@ function ModalRoot({
   const { shown, progress } = useModalSpringPresence(open, ctx.viewport.reducedMotion);
 
   React.useEffect(() => {
-    if (!shown || !open || !dismissible) return undefined;
+    if (systemHost !== null || !shown || !open || !dismissible) return undefined;
     return ctx.host.subscribeEscape?.(() => setOpen(false));
-  }, [ctx.host, dismissible, open, setOpen, shown]);
+  }, [ctx.host, dismissible, open, setOpen, shown, systemHost]);
 
-  if (!shown) return null;
+  const maxWidthPx = readDialogMaxWidthPx(style, 520);
+  const vibrancyMaterial = createDialogVibrancyMaterial(
+    ctx.theme,
+    ctx.viewport.reducedTransparency,
+  );
+  const motionBlur =
+    !ctx.viewport.reducedMotion && progress < 0.995
+      ? Number(((1 - progress) * 5).toFixed(2))
+      : undefined;
 
-  const list = React.Children.toArray(children);
+  const list = shown ? React.Children.toArray(children) : [];
   const customHeader = list.find((n) => isPart(n, ModalHeader));
   const customFooter = list.find((n) => isPart(n, ModalFooter));
   const customBody = list.find((n) => isPart(n, ModalBody));
@@ -282,53 +297,165 @@ function ModalRoot({
   };
 
   const panelCorners = corners(30, 'superellipse', 1.4);
-  const designed = ctx.design
-    ? designDialog({
-        design: ctx.design,
-        progress,
-        backdropStructure: {
-          layout: {
-            position: 'fixed',
-            inset: insets(0),
-            zIndex: 80,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: insets(20),
+  const designed =
+    shown && ctx.design
+      ? designDialog({
+          design: ctx.design,
+          progress,
+          backdropStructure: {
+            layout: {
+              position: 'fixed',
+              inset: insets(0),
+              zIndex: 80,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: insets(20),
+            },
           },
-        },
-        kitBackdrop: {
-          material: new SolidMaterial(colorToken('backdrop', Number((0.48 * progress).toFixed(3)))),
-        },
-        structure: {
-          layout: {
-            position: 'relative',
-            zIndex: 0,
-            display: 'flex',
-            direction: 'column',
-            width: pct(100),
-            maxWidth: px(520),
-            maxHeight: pct(88),
-            overflow: 'hidden',
+          kitBackdrop: {
+            material: new SolidMaterial(
+              colorToken('backdrop', Number((0.48 * progress).toFixed(3))),
+            ),
           },
-          opacity: Math.min(1, progress / 0.6),
-          transform: { scale: Number((0.92 + 0.08 * progress).toFixed(3)) },
-        },
-        kitLook: {
-          corners: panelCorners,
-          border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-          shadows: [{ offsetX: 0, offsetY: 22, blurRadius: 56, color: colorToken('shadow') }],
-        },
-        kitMaterial: createGlassSurfaceMaterial(ctx.theme, {
-          variant: 'regular',
-          rimPreset: 'none',
-          reducedTransparency: ctx.viewport.reducedTransparency,
-        }),
-        kitRim: ctx.viewport.reducedTransparency
-          ? null
-          : { preset: 'panel', radiusPx: 30, opacity: 0.74 },
-      })
-    : undefined;
+          structure: {
+            layout: {
+              position: 'relative',
+              zIndex: 0,
+              display: 'flex',
+              direction: 'column',
+              width: pct(100),
+              maxWidth: px(maxWidthPx),
+              maxHeight: pct(88),
+              overflow: 'hidden',
+            },
+            opacity: Math.min(1, progress / 0.6),
+            transform: { scale: Number((0.92 + 0.08 * progress).toFixed(3)) },
+            ...(motionBlur !== undefined ? { blur: motionBlur } : {}),
+          },
+          kitLook: {
+            corners: panelCorners,
+            border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+            shadows: [{ offsetX: 0, offsetY: 22, blurRadius: 56, color: colorToken('shadow') }],
+          },
+          kitMaterial: vibrancyMaterial,
+          kitRim: ctx.viewport.reducedTransparency
+            ? null
+            : { preset: 'panel', radiusPx: 30, opacity: 0.74 },
+        })
+      : undefined;
+
+  const renderPanel = (handle?: SystemDialogHandle): React.ReactElement => {
+    const compositorBacked = handle?.compositorBackdrop === true;
+    const independent = handle?.independent === true;
+    return (
+      <DialogDragFrame handle={handle} maxWidthPx={maxWidthPx} maxHeightPct={88}>
+        <GlassWithinContext.Provider value={true}>
+          <ModalControlSizeContext.Provider value={size}>
+            <ModalWithinContext.Provider value={within}>
+              <Box
+                id={baseId}
+                role="dialog"
+                ariaModal
+                ariaLabel={ariaLabel}
+                ariaLabelledBy={ariaLabel == null && title != null ? within.titleId : undefined}
+                className={className}
+                stopPropagation
+                style={composeStyles(
+                  compositorBacked
+                    ? {
+                        layout: {
+                          position: 'relative',
+                          zIndex: 0,
+                          display: 'flex',
+                          direction: 'column',
+                          width: pct(100),
+                          overflow: 'hidden',
+                        },
+                      }
+                    : (designed?.panel ?? {
+                        layout: {
+                          position: 'relative',
+                          zIndex: 0,
+                          display: 'flex',
+                          direction: 'column',
+                          width: pct(100),
+                          ...(!independent ? { maxWidth: px(maxWidthPx), maxHeight: pct(88) } : {}),
+                          overflow: 'hidden',
+                        },
+                        corners: panelCorners,
+                        border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
+                        shadows: [
+                          { offsetX: 0, offsetY: 22, blurRadius: 56, color: colorToken('shadow') },
+                        ],
+                        opacity: independent ? 1 : Math.min(1, progress / 0.6),
+                        ...(independent
+                          ? {}
+                          : {
+                              transform: { scale: Number((0.92 + 0.08 * progress).toFixed(3)) },
+                              ...(motionBlur !== undefined ? { blur: motionBlur } : {}),
+                            }),
+                      }),
+                  style,
+                )}
+              >
+                <Box
+                  ariaHidden
+                  style={{
+                    layout: {
+                      position: 'absolute',
+                      inset: insets(0),
+                      zIndex: -1,
+                      overflow: 'hidden',
+                    },
+                    corners: compositorBacked
+                      ? corners(0)
+                      : (style?.corners ??
+                        (designed ? (designed.panel.corners ?? corners(0)) : panelCorners)),
+                    material: compositorBacked
+                      ? new SolidMaterial(transparentColor)
+                      : designed
+                        ? designed.material
+                        : vibrancyMaterial,
+                    pointerEvents: 'none',
+                  }}
+                />
+                {header}
+                {body}
+                {foot}
+                {!compositorBacked &&
+                  (designed ? (
+                    <DecorationLayer decoration={designed.decoration} />
+                  ) : (
+                    !ctx.viewport.reducedTransparency && (
+                      <GlassRim preset="panel" radiusPx={30} opacity={0.74} />
+                    )
+                  ))}
+              </Box>
+            </ModalWithinContext.Provider>
+          </ModalControlSizeContext.Provider>
+        </GlassWithinContext.Provider>
+      </DialogDragFrame>
+    );
+  };
+
+  const hosted = useSystemDialogPortal(
+    shown
+      ? {
+          id: baseId,
+          kind: 'modal',
+          title: typeof title === 'string' ? title : ariaLabel,
+          dismissible,
+          maxWidth: maxWidthPx,
+          onClose: () => {
+            if (open) setOpen(false);
+          },
+          render: renderPanel,
+        }
+      : null,
+  );
+
+  if (!shown || hosted) return null;
 
   const modalNode = (
     <Box
@@ -351,76 +478,7 @@ function ModalRoot({
       }}
       stopPropagation
     >
-      <GlassWithinContext.Provider value={true}>
-        <ModalControlSizeContext.Provider value={size}>
-          <ModalWithinContext.Provider value={within}>
-            <Box
-              id={baseId}
-              role="dialog"
-              ariaModal
-              ariaLabel={ariaLabel}
-              ariaLabelledBy={ariaLabel == null && title != null ? within.titleId : undefined}
-              className={className}
-              stopPropagation
-              style={composeStyles(
-                designed?.panel ?? {
-                  layout: {
-                    position: 'relative',
-                    zIndex: 0,
-                    display: 'flex',
-                    direction: 'column',
-                    width: pct(100),
-                    maxWidth: px(520),
-                    maxHeight: pct(88),
-                    overflow: 'hidden',
-                  },
-                  corners: corners(30, 'superellipse', 1.4),
-                  border: { width: 0.5, style: 'solid', color: colorToken('materialEdge') },
-                  shadows: [
-                    { offsetX: 0, offsetY: 22, blurRadius: 56, color: colorToken('shadow') },
-                  ],
-                  opacity: Math.min(1, progress / 0.6),
-                  transform: { scale: Number((0.92 + 0.08 * progress).toFixed(3)) },
-                },
-                style,
-              )}
-            >
-              <Box
-                ariaHidden
-                style={{
-                  layout: {
-                    position: 'absolute',
-                    inset: insets(0),
-                    zIndex: -1,
-                    overflow: 'hidden',
-                  },
-                  corners:
-                    style?.corners ??
-                    (designed ? (designed.panel.corners ?? corners(0)) : panelCorners),
-                  material: designed
-                    ? designed.material
-                    : createGlassSurfaceMaterial(ctx.theme, {
-                        variant: 'regular',
-                        rimPreset: 'none',
-                        reducedTransparency: ctx.viewport.reducedTransparency,
-                      }),
-                  pointerEvents: 'none',
-                }}
-              />
-              {header}
-              {body}
-              {foot}
-              {designed ? (
-                <DecorationLayer decoration={designed.decoration} />
-              ) : (
-                !ctx.viewport.reducedTransparency && (
-                  <GlassRim preset="panel" radiusPx={30} opacity={0.74} />
-                )
-              )}
-            </Box>
-          </ModalWithinContext.Provider>
-        </ModalControlSizeContext.Provider>
-      </GlassWithinContext.Provider>
+      {renderPanel()}
     </Box>
   );
 

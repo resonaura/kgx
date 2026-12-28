@@ -6,7 +6,8 @@
  */
 
 import { clampLength, colorToken, corners, insets, pct, px, rgba, vw } from '@kgx/ir';
-import { BackdropMaterial, LiquidGlassMaterial, SolidMaterial } from '@kgx/ir';
+import { LiquidGlassMaterial, SolidMaterial } from '@kgx/ir';
+import { createGlassSurfaceMaterial } from '../tokens/controls.js';
 import type { UiStyleSpec, UiTheme } from '@kgx/ir';
 import { defineStyleSheet } from './sheet.js';
 
@@ -104,14 +105,7 @@ export const toastStyles = defineStyleSheet('toast', (theme, tone: KgxToastTone)
 export const layerSurface = (
   theme: UiTheme,
 ): Required<Pick<UiStyleSpec, 'material' | 'corners' | 'border'>> => ({
-  material: new BackdropMaterial(
-    {
-      blurRadius: theme.palette.blur.lg,
-      saturation: 1.35,
-      tintColor: theme.color('surfaceElevated'),
-    },
-    { fallbackColor: theme.color('surfaceElevated') },
-  ),
+  material: createGlassSurfaceMaterial(theme, { variant: 'menu' }),
   corners: corners(14, 'superellipse', 1.4),
   border: { width: 1, style: 'solid', color: colorToken('materialEdge') },
 });

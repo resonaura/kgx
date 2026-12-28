@@ -10,6 +10,7 @@ import {
   mergeCaretStyle,
   Theme,
   type CaretStyleSpec,
+  type ColorValue,
   type ThemeMode,
   type ThemePalette,
   type UiNode,
@@ -30,6 +31,9 @@ export function KgxUiThemeScope({
   windowTint,
   contrast,
   glassStrength,
+  reducedMotion,
+  reducedTransparency,
+  selectionColor,
   fontFamilies,
   selection,
   caret,
@@ -43,6 +47,9 @@ export function KgxUiThemeScope({
   readonly contrast?: number;
   /** How frosted glass is, from 0 to 1, here and in the scopes inside. */
   readonly glassStrength?: number;
+  readonly reducedMotion?: boolean;
+  readonly reducedTransparency?: boolean;
+  readonly selectionColor?: ColorValue;
   /** Runtime font-family overrides (`sans`, `display`, `mono`, `emoji`). */
   readonly fontFamilies?: Partial<ThemePalette['fontFamilies']>;
   /** Of the design, in place of that of the provider: another accent, for one. Keep its identity. */
@@ -53,18 +60,37 @@ export function KgxUiThemeScope({
 }): React.ReactElement {
   const parent = useKgxUi();
   const value = React.useMemo(() => {
+    const viewport =
+      reducedMotion || reducedTransparency
+        ? {
+            ...parent.viewport,
+            reducedMotion: !!reducedMotion || parent.viewport.reducedMotion,
+            reducedTransparency: !!reducedTransparency || parent.viewport.reducedTransparency,
+          }
+        : parent.viewport;
+    // Controls built by recipes and controls built directly by the kit share one profile.
+    const inherited = parent.liquidGlass ?? parent.design?.liquidGlass;
+    const liquidGlass =
+      glassStrength === undefined
+        ? inherited
+        : { enabled: true, ...inherited, blurPx: undefined, sliderMode: glassStrength };
     const tint = parent.viewport.highContrast ? undefined : windowTint;
     const effectiveContrast = contrast ?? parent.design?.contrast;
     const contrastChanged = (effectiveContrast ?? 0) !== (parent.design?.contrast ?? 0);
     const design =
       parent.design &&
-      (tint || contrastChanged || selection || parent.design.resolved.appearance !== mode)
+      (viewport !== parent.viewport ||
+        liquidGlass !== inherited ||
+        tint ||
+        contrastChanged ||
+        selection ||
+        parent.design.resolved.appearance !== mode)
         ? resolveDesign(
             parent.design.source,
             selection ?? parent.design.selection,
             mode,
-            parent.viewport,
-            parent.design.liquidGlass,
+            viewport,
+            liquidGlass,
             tint,
             effectiveContrast,
           )
@@ -83,7 +109,15 @@ export function KgxUiThemeScope({
       withBlur,
       fontFamilies ?? parent.themeDefinition.definition.fontFamilies,
     );
-    if (!caret && parent.theme.mode === mode && activeDefinition === parent.themeDefinition)
+    if (
+      liquidGlass === inherited &&
+      !caret &&
+      !selectionColor &&
+      !reducedMotion &&
+      !reducedTransparency &&
+      parent.theme.mode === mode &&
+      activeDefinition === parent.themeDefinition
+    )
       return parent;
     const shownCaret = caret ? mergeCaretStyle(parent.caret, caret) : parent.caret;
     const theme =
@@ -94,14 +128,19 @@ export function KgxUiThemeScope({
         : createKgxUiTheme(mode, activeDefinition);
     const context: RenderContext = {
       theme,
-      viewport: parent.viewport,
+      viewport,
       shaderRegistry: parent.shaderRegistry,
       ...(shownCaret ? { caret: shownCaret } : {}),
-      ...(parent.selectionColor !== undefined ? { selectionColor: parent.selectionColor } : {}),
+      ...(selectionColor
+        ? { selectionColor }
+        : parent.selectionColor !== undefined
+          ? { selectionColor: parent.selectionColor }
+          : {}),
     };
     return {
       ...parent,
       ...context,
+      liquidGlass,
       themeDefinition: activeDefinition,
       design,
       compileToNativeIR: (node: UiNode) => parent.nativeRenderer.render(node, context),
@@ -114,6 +153,9 @@ export function KgxUiThemeScope({
     windowTint,
     contrast,
     glassStrength,
+    reducedMotion,
+    reducedTransparency,
+    selectionColor,
     fontFamilies,
     selection,
     caret,

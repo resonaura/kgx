@@ -1,11 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
-import { colorToken, corners, insets, px, SolidMaterial, type UiStyleSpec } from '@kgx/ir';
+import { resolveColorToCss } from '@kgx/host';
+import { colorToken, corners, insets, px, type UiStyleSpec } from '@kgx/ir';
 import { useRtl } from '../../adaptive/direction.js';
 import { composeStyles } from '../../styles/sheet.js';
 import { useKgxUi } from '../context.js';
 import { useRetroLook } from '../../tokens/retro.js';
-import { Box, Text } from '../elements.js';
+import { createGlassSurfaceMaterial } from '../../tokens/controls.js';
+import { Box, Text, VectorGraphic } from '../elements.js';
+import { GlassRim } from '../glass-rim.js';
 import { useControllable } from '../kit/controllable.js';
 
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
@@ -145,13 +148,21 @@ export function TooltipTrigger({
   );
 }
 
+const TOOLTIP_TAIL_PATH = 'M 0 0 C 3.8 0 6.2 3.2 7.8 5.4 Q 9 6.8 10.2 5.4 C 11.8 3.2 14.2 0 18 0 Z';
+
 export function TooltipArrow({
+  placement = 'top',
   className,
   style,
 }: {
+  readonly placement?: TooltipPlacement;
   readonly className?: string;
   readonly style?: UiStyleSpec;
 }): React.ReactElement {
+  const { theme } = useKgxUi();
+  const fill = resolveColorToCss(theme.color('surfaceElevated'), theme, false);
+  const rotateDeg =
+    placement === 'bottom' ? 180 : placement === 'left' ? -90 : placement === 'right' ? 90 : 0;
   return (
     <Box
       ariaHidden
@@ -159,14 +170,23 @@ export function TooltipArrow({
       dataKind="tooltip-arrow"
       style={composeStyles(
         {
-          layout: { width: px(7), height: px(7) },
-          material: new SolidMaterial(colorToken('surfaceElevated')),
-          transform: { rotateDeg: 45 },
+          layout: { width: px(18), height: px(7), flexShrink: 0 },
+          ...(rotateDeg !== 0 ? { transform: { rotateDeg } } : {}),
           pointerEvents: 'none',
         },
         style,
       )}
-    />
+    >
+      <VectorGraphic
+        ariaHidden
+        viewWidth={18}
+        viewHeight={7}
+        width={18}
+        height={7}
+        fill={fill}
+        paths={[{ d: TOOLTIP_TAIL_PATH }]}
+      />
+    </Box>
   );
 }
 
@@ -187,7 +207,7 @@ export function TooltipContent({
   style,
   children,
 }: TooltipContentProps): React.ReactElement | null {
-  const { theme } = useKgxUi();
+  const { theme, viewport } = useKgxUi();
   const retro = useRetroLook();
   const rtl = useRtl();
   const tip = React.useContext(TooltipContext);
@@ -233,12 +253,15 @@ export function TooltipContent({
                 display: 'inline-flex',
                 direction: 'column',
                 alignItems: 'center',
-                padding: insets(6, 10),
+                padding: insets(6, 14),
                 maxWidth: px(280),
               },
-              material: new SolidMaterial(colorToken('surfaceElevated')),
-              corners: corners(Math.min(10, theme.palette.radii.control)),
-              border: { width: 1, style: 'solid', color: colorToken('border') },
+              material: createGlassSurfaceMaterial(theme, {
+                variant: 'regular',
+                rimPreset: 'none',
+                reducedTransparency: viewport.reducedTransparency,
+              }),
+              corners: corners(999, 'round'),
               typography: {
                 size: 12,
                 weight: 500,
@@ -260,7 +283,10 @@ export function TooltipContent({
       ) : (
         children
       )}
-      {showArrow && <TooltipArrow />}
+      {!retro && !viewport.reducedTransparency && (
+        <GlassRim preset="pill" radiusPx={14} continuous={false} opacity={0.76} />
+      )}
+      {showArrow && <TooltipArrow placement={placement} />}
     </Box>
   );
 }

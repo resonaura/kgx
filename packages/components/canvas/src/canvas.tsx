@@ -442,7 +442,15 @@ export function Canvas({
       onLayout={handleLayout}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
-      onPointerDownEvent={onPointerDown ? (ev) => onPointerDown(toPointerInfo(ev)) : undefined}
+      onPointerDownEvent={
+        onPointerDown
+          ? (ev) => {
+              // Whoever hears the moves too draws or drags on the canvas.
+              if (onPointerMove) ev.setPointerCapture();
+              onPointerDown(toPointerInfo(ev));
+            }
+          : undefined
+      }
       onPointerMoveEvent={onPointerMove ? (ev) => onPointerMove(toPointerInfo(ev)) : undefined}
       onPointerUpEvent={onPointerUp ? (ev) => onPointerUp(toPointerInfo(ev)) : undefined}
       onPointerCancel={onPointerCancel}

@@ -52,6 +52,20 @@ export {
   type MenuActionItem,
   type MenuEntry,
 } from './menu.js';
+export { PopoverShield } from './popup/shield.js';
+export { useMenuSurfaceStyle } from './popup/submenu.js';
+export { themedEntranceTransform, useThemedPresence } from './popup/motion.js';
+export {
+  createDialogVibrancyMaterial,
+  DialogDragFrame,
+  SystemDialogHostProvider,
+  useDialogDrag,
+  useSystemDialogHost,
+  useSystemDialogPortal,
+  type DialogDragFrameProps,
+  type DialogDragOptions,
+  type SystemDialogHostProviderProps,
+} from './popup/dialog-surface.js';
 export {
   ModalAction,
   ModalBody,
