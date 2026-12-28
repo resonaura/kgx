@@ -39,7 +39,15 @@ const rankOf = (name: string, group: string): number => PACKAGE_RANK[name] ?? LA
 // Assembled so this file does not match its own scan.
 const FORBIDDEN = [['as unknown', 'as'].join(' '), ['@ts', 'ignore'].join('-')];
 const SOURCE_EXT = /\.(ts|tsx|mts|mjs|js)$/;
-const IGNORED_DIRS = new Set(['node_modules', 'dist', 'generated', 'fixtures', 'target', '.turbo']);
+const IGNORED_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'generated',
+  'fixtures',
+  'target',
+  '.turbo',
+  '.cache',
+]);
 
 interface Manifest {
   readonly name: string;
