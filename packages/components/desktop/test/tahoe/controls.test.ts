@@ -33,6 +33,9 @@ describe('Tahoe ControlCenterStore & 4-column grid packer', () => {
     expect(ids.has('background-sounds')).toBe(true);
     expect(ids.has('reduce-motion')).toBe(true);
     expect(ids.has('invert-colors')).toBe(true);
+    // What nothing stands behind is not offered.
+    expect(ids.has('voice-control')).toBe(false);
+    expect(ids.has('true-tone')).toBe(false);
   });
 
   it('supports adding, resizing, reordering, removing, pinning to Menu Bar, and JSON persistence', () => {
@@ -69,8 +72,8 @@ describe('Tahoe ControlCenterStore & 4-column grid packer', () => {
 
   it('toggles Display effects, Accessibility flags, and Now Playing cleanly', () => {
     const cc = new ControlCenterStore();
-    cc.setDisplayEffect('nightShift', true);
-    expect(cc.state().display.nightShift).toBe(true);
+    cc.setDisplayEffect('screenSaverActive', true);
+    expect(cc.state().display.screenSaverActive).toBe(true);
 
     cc.cycleAirDrop();
     expect(cc.state().display.airdrop).toBe('everyone');
@@ -79,8 +82,8 @@ describe('Tahoe ControlCenterStore & 4-column grid packer', () => {
     expect(cc.state().nowPlaying.playing).toBe(true);
     expect(cc.state().nowPlaying.title).not.toBe('Not Playing');
 
-    expect(cc.toggleAccessibility('invertColors')).toBe(true);
-    expect(cc.state().accessibility.invertColors).toBe(true);
+    expect(cc.toggleAccessibility('accessibilityKeyboard')).toBe(true);
+    expect(cc.state().accessibility.accessibilityKeyboard).toBe(true);
     cc.dispose();
   });
 });

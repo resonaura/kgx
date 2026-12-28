@@ -1067,7 +1067,15 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   On Linux from `/proc` and `/sys` in a thread; on a page only what the page can measure of itself, with
   nothing made up (`docs/architecture/monitor.md`, which has the limits). Checks: `desktop/test/monitor`,
   `yuzu/monitor/test` with a system of files, and by hand in the engine. Not tried on a real Linux desktop.
-- [ ] K11.23 System features that the settings lack, none of them a switch without an effect.
+- [~] K11.23 System features that the settings lack, none of them a switch without an effect.
+  Done: Night Shift with a schedule, colour filters, inversion and dimming of the whole screen (`system/sight.ts`,
+  `settings/sight.tsx`), hot corners with a key, the press on the wallpaper, programs at login (`system/desk.ts`,
+  `settings/desk.tsx`), the battery and the brightness of a page (`mocks/battery.ts`, `mocks/colors.ts`), the
+  history buttons of Files in the settings. Switches that nothing read are gone (VPN, Sharing, Software Update,
+  Mouse, Trackpad and others). Checks: `desktop/test/system`, and by hand in the engine. Limits: the colours of
+  the screen need `DisplayPort.setColors`, which the Linux session does not have yet; a browser without
+  `getBattery` shows no battery. Next: a Dock at the sides, sounds, Focus schedules, Screen Time, clipboard
+  history, text replacements, Stage Manager.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as
       Toshy) ask it which window has the keyboard, and know no program without it.
 - [ ] K11.14 The selection of a text field from outside in the engine (`setSelectionRange`), so that

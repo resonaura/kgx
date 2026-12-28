@@ -19,6 +19,29 @@ const modes: readonly (readonly [FileViewMode, string, SemanticIconName])[] = [
   ['gallery', 'Gallery', 'gallery'],
 ];
 
+/** The way back and forward through the places a window has shown. Without an action, one is dim. */
+export function HistoryButtons({
+  onBack,
+  onForward,
+  backLabel = 'Back',
+  forwardLabel = 'Forward',
+  width = 30,
+}: {
+  readonly onBack?: () => void;
+  readonly onForward?: () => void;
+  readonly backLabel?: string;
+  readonly forwardLabel?: string;
+  readonly width?: number;
+}): React.ReactElement {
+  return (
+    <Pill>
+      <Tool label={backLabel} icon="chevron-left" action={onBack} width={width} />
+      <Rule />
+      <Tool label={forwardLabel} icon="chevron-right" action={onForward} width={width} />
+    </Pill>
+  );
+}
+
 function Tool({
   label,
   icon,
@@ -273,11 +296,7 @@ export function FileToolbar({
       {leading}
       {!expand && chooserMode && (
         <>
-          <Pill>
-            <Tool label="Back" icon="chevron-left" action={onBack} width={28} />
-            <Rule />
-            <Tool label="Forward" icon="chevron-right" action={onForward} width={28} />
-          </Pill>
+          <HistoryButtons onBack={onBack} onForward={onForward} width={28} />
           <Pill>
             <Popup
               label="View"
@@ -309,11 +328,7 @@ export function FileToolbar({
       )}
       {!expand && !chooserMode && (
         <>
-          <Pill>
-            <Tool label="Back" icon="chevron-left" action={onBack} width={30} />
-            <Rule />
-            <Tool label="Forward" icon="chevron-right" action={onForward} width={30} />
-          </Pill>
+          <HistoryButtons onBack={onBack} onForward={onForward} />
           <Text
             size={15}
             weight={600}

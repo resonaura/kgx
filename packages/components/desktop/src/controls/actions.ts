@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { DesktopShell } from '../core/shell.js';
+import { linkTo } from '../programs/links.js';
+import { nightNow, switchNight, type SightWishes } from '../system/sight.js';
 import type { AccessibilityControlsState, ControlCenterState } from './types.js';
 
 export interface ControlLiveStatus {
@@ -9,32 +11,14 @@ export interface ControlLiveStatus {
 }
 
 const ACCESSIBILITY_ID_TO_KEY: Readonly<Record<string, keyof AccessibilityControlsState>> = {
-  'vocal-shortcuts': 'vocalShortcuts',
-  'live-speech': 'liveSpeech',
   'background-sounds': 'backgroundSounds',
-  hearing: 'hearing',
-  'live-captions': 'liveCaptions',
   'accessibility-keyboard': 'accessibilityKeyboard',
-  'alternate-pointer': 'alternatePointer',
-  'full-keyboard-access': 'fullKeyboardAccess',
-  'head-pointer': 'headPointer',
-  'mouse-keys': 'mouseKeys',
-  'slow-keys': 'slowKeys',
-  'sticky-keys': 'stickyKeys',
-  'switch-control': 'switchControl',
-  'voice-control': 'voiceControl',
-  'dim-flashing-lights': 'dimFlashingLights',
-  'color-filters': 'colorFilters',
-  'hover-text': 'hoverText',
-  'hover-typing': 'hoverTyping',
-  'increase-contrast': 'increaseContrast',
-  'invert-colors': 'invertColors',
-  'reduce-motion': 'reduceMotion',
-  'reduce-transparency': 'reduceTransparency',
-  'show-borders': 'showBorders',
-  'smart-invert': 'smartInvert',
-  voiceover: 'voiceOver',
-  zoom: 'zoom',
+};
+
+const page = (shell: DesktopShell, name: string): void => {
+  const installed = shell.ports.apps.state().installed;
+  const app = installed.find(({ id }) => id === 'settings' || id.endsWith('.settings'))?.id;
+  shell.openWith(app ?? 'settings', [linkTo('page', name)]);
 };
 
 /** Computes live active highlight and subtitle detail for any Control Center tile. */
@@ -49,6 +33,9 @@ export function resolveControlStatus(
   const battery = shell.ports.battery.state();
   const sound = shell.ports.sound.state();
   const display = shell.ports.display.state();
+
+  const { sight, solar } = wishes;
+  const night = nightNow(sight.night, solar, new Date()).on;
 
   switch (controlId) {
     case 'wifi': {
@@ -80,16 +67,7 @@ export function resolveControlStatus(
     case 'dark-mode':
       return { active: wishes.dark, detail: wishes.dark ? 'Dark' : 'Light' };
     case 'night-shift':
-      return { active: cc.display.nightShift, detail: cc.display.nightShift ? 'On' : 'Off' };
-    case 'true-tone':
-      return { active: cc.display.trueTone, detail: cc.display.trueTone ? 'On' : 'Off' };
-    case 'stage-manager':
-      return { active: cc.display.stageManager, detail: cc.display.stageManager ? 'On' : 'Off' };
-    case 'screen-mirroring':
-      return {
-        active: cc.display.screenMirroring,
-        detail: cc.display.screenMirroring ? 'Active' : 'Off',
-      };
+      return { active: night, detail: night ? 'On' : 'Off' };
     case 'dock-autohide':
       return { active: wishes.dock.autoHide, detail: wishes.dock.autoHide ? 'On' : 'Off' };
     case 'battery':
@@ -123,11 +101,19 @@ export function resolveControlStatus(
             : 'Ready',
       };
     case 'reduce-motion':
-      return { active: wishes.lock.reducedMotion || cc.accessibility.reduceMotion };
+      return { active: wishes.lock.reducedMotion };
     case 'reduce-transparency':
-      return { active: wishes.lock.opaque || cc.accessibility.reduceTransparency };
+      return { active: wishes.lock.opaque };
     case 'increase-contrast':
-      return { active: wishes.lock.contrast || cc.accessibility.increaseContrast };
+      return { active: wishes.lock.contrast };
+    case 'invert-colors':
+      return { active: sight.invert === 'classic' };
+    case 'smart-invert':
+      return { active: sight.invert === 'smart' };
+    case 'color-filters':
+      return { active: sight.filter.kind !== 'none' };
+    case 'dim-flashing-lights':
+      return { active: sight.dim };
     case 'background-sounds':
       return {
         active: cc.accessibility.backgroundSounds,
@@ -152,6 +138,9 @@ export function runControlAction(
 ): void {
   const { ports, controls, capture } = shell;
   const wishes = shell.state().wishes;
+  const { sight, solar } = wishes;
+  const see = (change: Partial<SightWishes>): void =>
+    shell.wish({ sight: { ...sight, ...change } });
   const closeBar = (): void => {
     openStatusPanel?.(null);
     shell.set({ bar: null });
@@ -174,16 +163,23 @@ export function runControlAction(
       shell.wish({ autoAppearance: false, dark: !wishes.dark });
       return;
     case 'night-shift':
-      controls.setDisplayEffect('nightShift', !controls.state().display.nightShift);
+      see({
+        night: switchNight(sight.night, solar, !nightNow(sight.night, solar, new Date()).on),
+      });
       return;
-    case 'true-tone':
-      controls.setDisplayEffect('trueTone', !controls.state().display.trueTone);
+    case 'invert-colors':
+      see({ invert: sight.invert === 'classic' ? 'off' : 'classic' });
       return;
-    case 'stage-manager':
-      controls.setDisplayEffect('stageManager', !controls.state().display.stageManager);
+    case 'smart-invert':
+      see({ invert: sight.invert === 'smart' ? 'off' : 'smart' });
       return;
-    case 'screen-mirroring':
-      controls.setDisplayEffect('screenMirroring', !controls.state().display.screenMirroring);
+    case 'color-filters':
+      see({
+        filter: { ...sight.filter, kind: sight.filter.kind === 'none' ? 'grayscale' : 'none' },
+      });
+      return;
+    case 'dim-flashing-lights':
+      see({ dim: !sight.dim });
       return;
     case 'battery':
       openStatusPanel?.('battery');
@@ -240,7 +236,7 @@ export function runControlAction(
       return;
     case 'print-centre':
       closeBar();
-      shell.openWith('settings', ['yuzu://page/General']);
+      page(shell, 'General');
       return;
     case 'fast-user-switching':
     case 'lock-screen':
@@ -290,27 +286,27 @@ export function runControlAction(
     case 'run-shortcut':
     case 'menubar-collection':
       closeBar();
-      shell.openWith('settings', ['yuzu://page/Keyboard']);
+      page(shell, 'Keyboard');
       return;
     case 'voice-memo':
       void controls.toggleVoiceMemo();
       return;
     case 'accessibility-shortcuts':
       closeBar();
-      shell.openWith('settings', ['yuzu://page/Accessibility']);
+      page(shell, 'Accessibility');
       return;
     case 'reduce-motion': {
-      const next = controls.toggleAccessibility('reduceMotion');
+      const next = !wishes.lock.reducedMotion;
       shell.wish({ lock: { ...wishes.lock, reducedMotion: next } });
       return;
     }
     case 'reduce-transparency': {
-      const next = controls.toggleAccessibility('reduceTransparency');
+      const next = !wishes.lock.opaque;
       shell.wish({ lock: { ...wishes.lock, opaque: next } });
       return;
     }
     case 'increase-contrast': {
-      const next = controls.toggleAccessibility('increaseContrast');
+      const next = !wishes.lock.contrast;
       shell.wish({ lock: { ...wishes.lock, contrast: next }, contrast: next ? 1 : 0 });
       return;
     }

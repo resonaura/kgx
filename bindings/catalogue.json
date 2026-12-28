@@ -34258,6 +34258,54 @@
       "available": true
     },
     {
+      "name": "HistoryButtons",
+      "package": "@kgx/ui",
+      "aliases": [],
+      "doc": "The way back and forward through the places a window has shown. Without an action, one is dim.",
+      "props": [
+        {
+          "name": "backLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Back"
+        },
+        {
+          "name": "forwardLabel",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true,
+          "default": "Forward"
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "number"
+          },
+          "optional": true,
+          "default": 30
+        }
+      ],
+      "events": [
+        {
+          "name": "onBack",
+          "payload": [],
+          "optional": true
+        },
+        {
+          "name": "onForward",
+          "payload": [],
+          "optional": true
+        }
+      ],
+      "slots": [],
+      "methods": [],
+      "typescriptOnly": [],
+      "available": true
+    },
+    {
       "name": "HoloCard",
       "package": "@kgx/ui",
       "aliases": [],

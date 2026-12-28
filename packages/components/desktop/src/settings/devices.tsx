@@ -45,15 +45,13 @@ function Levels({ value }: { value: number }) {
     </Row>
   );
 }
-export function DevicePage({ ports, page, state, change }: Props & { ports: DesktopPorts }) {
+export function DevicePage({ ports, page }: Props & { ports: DesktopPorts }) {
   const t = useTranslation();
   const wifi = usePort(ports.wifi),
     bt = usePort(ports.bluetooth),
     battery = usePort(ports.battery),
     sound = usePort(ports.sound),
     display = usePort(ports.display);
-  const o = state.wishes.options;
-  const set = (patch: Partial<typeof o>) => change({ wishes: { options: { ...o, ...patch } } });
   if (page === 'Wi-Fi')
     return (
       <>
@@ -136,7 +134,6 @@ export function DevicePage({ ports, page, state, change }: Props & { ports: Desk
               : t('off')
           }
         />
-        <Info label="VPN" value={t(o.vpn ? 'connected' : 'off')} />
       </Section>
     );
   if (page === 'Battery')
@@ -144,6 +141,18 @@ export function DevicePage({ ports, page, state, change }: Props & { ports: Desk
       <>
         <Section header={t('history')}>
           <Info label="battery" value={Math.round(battery.level) + '%'} />
+          <Info
+            label="powerSource"
+            value={t(battery.plugged || battery.charging ? 'powerAdapter' : 'battery')}
+          />
+          {(battery.plugged || battery.charging) && (
+            <Info
+              label="powerState"
+              value={t(
+                battery.charging ? 'charging' : battery.level >= 100 ? 'charged' : 'notCharging',
+              )}
+            />
+          )}
           <Levels value={battery.level} />
         </Section>
         <Section>
@@ -161,14 +170,7 @@ export function DevicePage({ ports, page, state, change }: Props & { ports: Desk
     );
   if (page === 'Displays')
     return (
-      <Section footer={t('model')}>
-        <Choice
-          label={t('scale')}
-          value={o.resolution}
-          items={['small', 'normal', 'large']}
-          name={(v) => t(v === 'large' ? 'large' : v === 'small' ? 'small' : 'normal')}
-          select={(resolution) => set({ resolution })}
-        />
+      <Section>
         <Slider
           label={t('brightness')}
           min={0}
@@ -176,7 +178,6 @@ export function DevicePage({ ports, page, state, change }: Props & { ports: Desk
           value={display.brightness ?? 0}
           onChange={ports.display.setBrightness}
         />
-        <Toggle label={t('night')} isOn={o.night} onIsOnChange={(night) => set({ night })} />
       </Section>
     );
   return (
@@ -195,22 +196,6 @@ export function DevicePage({ ports, page, state, change }: Props & { ports: Desk
           min={0}
           max={100}
           onChange={ports.sound.setVolume}
-        />
-      </Section>
-      <Section footer={t('model')}>
-        <Choice
-          label={t('alert')}
-          value={o.alert}
-          items={['chime', 'bell']}
-          name={(v) => t(v === 'bell' ? 'bell' : 'chime')}
-          select={(alert) => set({ alert })}
-        />
-        <Choice
-          label={t('microphone')}
-          value={o.microphone}
-          items={['default', 'off']}
-          name={(v) => t(v === 'off' ? 'off' : 'normal')}
-          select={(microphone) => set({ microphone })}
         />
       </Section>
     </>
@@ -253,10 +238,6 @@ export function Other({ page, state: { wishes: w }, change, go }: Props) {
           unit: 'megabyte',
           maximumFractionDigits: 1,
         });
-  const flag = (
-    key: 'checkUpdates' | 'loginItems' | 'sharing' | 'vpn' | 'natural' | 'click',
-    label: Message,
-  ) => <Toggle label={t(label)} isOn={o[key]} onIsOnChange={(v) => set({ [key]: v })} />;
   const access = (key: 'opaque' | 'reducedMotion' | 'contrast' | 'accessibility' | 'keyboard') => (
     <Toggle
       label={t(key === 'accessibility' ? 'accessMenu' : key)}
@@ -280,32 +261,6 @@ export function Other({ page, state: { wishes: w }, change, go }: Props) {
           items={['small', 'medium', 'large']}
           select={(sidebar) => set({ sidebar })}
           name={(v) => t(v === 'small' ? 'small' : v === 'medium' ? 'medium' : 'large')}
-        />
-        <Choice
-          label={t('scroll')}
-          value={o.scroll}
-          items={['auto', 'scrolling', 'always']}
-          name={(v) => t(v === 'auto' ? 'auto' : v === 'always' ? 'always' : 'scrolling')}
-          select={(scroll) => set({ scroll })}
-        />
-      </Section>
-    );
-  if (page === 'Dock')
-    return (
-      <Section footer={t('model')}>
-        <Choice
-          label={t('dockPosition')}
-          value={o.dockPosition}
-          items={['left', 'bottom', 'right']}
-          name={(v) => t(v === 'left' ? 'left' : v === 'right' ? 'right' : 'bottom')}
-          select={(dockPosition) => set({ dockPosition })}
-        />
-        <Choice
-          label={t('effect')}
-          value={o.effect}
-          items={['scale', 'genie']}
-          name={(v) => t(v === 'scale' ? 'scaleEffect' : 'genie')}
-          select={(effect) => set({ effect })}
         />
       </Section>
     );
@@ -377,14 +332,6 @@ export function Other({ page, state: { wishes: w }, change, go }: Props) {
           {access('reducedMotion')}
           {access('opaque')}
           {access('contrast')}
-          <Slider
-            label={t('textSize')}
-            min={11}
-            max={20}
-            step={1}
-            value={o.textSize}
-            onChange={(textSize) => set({ textSize })}
-          />
         </Section>
         <Section header={t('motor')}>
           {access('keyboard')}
@@ -401,31 +348,6 @@ export function Other({ page, state: { wishes: w }, change, go }: Props) {
           isOn={w.quiet}
           onIsOnChange={(quiet) => change({ wishes: { quiet } })}
         />
-      </Section>
-    );
-  if (page === 'VPN') return <Section footer={t('vpnHint')}>{flag('vpn', 'VPN')}</Section>;
-  if (page === 'Mouse' || page === 'Trackpad')
-    return (
-      <Section footer={t('model')}>
-        <Slider
-          label={t('tracking')}
-          min={1}
-          max={10}
-          value={o.tracking}
-          onChange={(tracking) => set({ tracking })}
-        />
-        {flag('natural', 'natural')}
-        {page === 'Trackpad' && flag('click', 'click')}
-      </Section>
-    );
-  if (['Sharing', 'Software Update', 'Login Items & Extensions'].includes(page))
-    return (
-      <Section footer={t('model')}>
-        {page === 'Sharing'
-          ? flag('sharing', 'sharing')
-          : page === 'Software Update'
-            ? flag('checkUpdates', 'updates')
-            : flag('loginItems', 'items')}
       </Section>
     );
   return (

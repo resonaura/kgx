@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { pageDisplay } from './colors.js';
 import type { ReactNode } from 'react';
 import type {
   BarMenu,
@@ -27,7 +28,7 @@ import { APP_ART } from '../programs/art.js';
 import { PROGRAMS } from '../programs/catalogue.js';
 import { LayeredIcons } from '../programs/icons.js';
 import { LIVE, type LivePart } from '../programs/live.js';
-import { createValue } from '../core/value.js';
+import { createValue, type Value } from '../core/value.js';
 import { LAYOUTS } from '../settings/preferences.js';
 import { EXTRA_ART, EXTRAS } from './extras.js';
 
@@ -66,6 +67,8 @@ export interface MockOptions {
   readonly captureBackend?: import('../capture/types.js').CaptureBackend;
   readonly captureStore?: StorePort;
   readonly controlsStore?: StorePort;
+  /** The battery of the computer itself; without it there is one that only looks like one. */
+  readonly battery?: Value<BatteryState>;
   /** What icons show of this moment, beside those that always do. */
   readonly liveIcons?: Readonly<Record<string, LivePart>>;
 }
@@ -149,14 +152,16 @@ export function createMockSystem({
   captureBackend,
   captureStore,
   controlsStore,
+  battery: given,
   liveIcons,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
   const wifi = createValue(WIFI);
   const bluetooth = createValue(BLUETOOTH);
   const sound = createValue(SOUND);
-  const battery = createValue(BATTERY);
-  const display = createValue<DisplayState>({ brightness: 80 });
+  const battery = given ?? createValue(BATTERY);
+  const display = createValue<DisplayState>({ brightness: 100 });
+  const lamp = pageDisplay();
   const input = createValue(SOURCES);
   const notes = createValue<readonly ShellNotification[]>([]);
   const apps = createValue<AppsState>({ installed: ALL, running: [HOME] });
@@ -319,11 +324,16 @@ export function createMockSystem({
       },
       battery: {
         ...battery,
-        setLowPower: (lowPower) => battery.set((state) => ({ ...state, lowPower })),
+        setLowPower: (lowPower) =>
+          battery.set((state) => (state.lowPower === undefined ? state : { ...state, lowPower })),
       },
       display: {
         ...display,
-        setBrightness: (brightness) => display.set(() => ({ brightness })),
+        setBrightness: (brightness) => {
+          display.set(() => ({ brightness }));
+          lamp.setBrightness(brightness);
+        },
+        setColors: lamp.setColors,
       },
       input: {
         ...input,

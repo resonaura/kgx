@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { insets, pct, px, colorToken, corners, SolidMaterial } from '@kgx/ir';
+import { insets, pct, px } from '@kgx/ir';
 import { DockPage, Windows, Notifications } from '../settings/workspace.js';
 import {
   Box,
-  KgxIcon,
+  HistoryButtons,
   SearchField,
   Pressable,
   Stack,
@@ -44,6 +44,8 @@ import {
   Tile,
 } from '../settings/navigation.js';
 import { MenuSettings, Sources } from '../settings/menu.js';
+import { DeskGestures, LoginItems } from '../settings/desk.js';
+import { ColorFilters, NightShift } from '../settings/sight.js';
 import { DevicePage, Other } from '../settings/devices.js';
 import { PrivacySecurityPage } from '../settings/privacy/index.js';
 import { useTranslation, isMessage } from '../locale/i18n.js';
@@ -261,25 +263,12 @@ function SettingsWindow({
         >
           {trigger && controls && <WindowControls {...controls} />}
           {trigger}
-          <Row
-            gapPx={0}
-            style={{
-              corners: corners(18, 'round'),
-              material: new SolidMaterial(colorToken('glassWithin')),
-              glassRim: { preset: 'pill' },
-            }}
-          >
-            {([-1, 1] as const).map((n) => (
-              <Button
-                key={n}
-                aria-label={t(n < 0 ? 'back' : 'forward')}
-                disabled={!history.items[history.index + n]}
-                onClick={() => travel(n)}
-                variant="ghost"
-                icon={<KgxIcon name={n < 0 ? 'chevron-left' : 'chevron-right'} size={16} />}
-              />
-            ))}
-          </Row>
+          <HistoryButtons
+            backLabel={t('back')}
+            forwardLabel={t('forward')}
+            onBack={history.index > 0 ? () => travel(-1) : undefined}
+            onForward={history.index < history.items.length - 1 ? () => travel(1) : undefined}
+          />
           <Text weight={600} size={15}>
             {title(active === 'General' ? page : active)}
           </Text>
@@ -366,7 +355,17 @@ function SettingsWindow({
               <KeyboardPage {...props} shortcuts={shortcuts} apps={ports?.apps.state().installed} />
             </>
           )}
-          {page === 'Dock' && <DockPage {...props} />}
+          {page === 'Dock' && (
+            <>
+              <DockPage {...props} />
+              <DeskGestures {...props} />
+            </>
+          )}
+          {page === 'Displays' && <NightShift {...props} can={state.canColor === true} />}
+          {page === 'Accessibility' && <ColorFilters {...props} can={state.canColor === true} />}
+          {page === 'Login Items & Extensions' && (
+            <LoginItems {...props} apps={state.apps ?? ports?.apps.state().installed ?? []} />
+          )}
           {page === 'Windows' && <Windows {...props} />}
           {page === 'Notifications' && <Notifications {...props} notify={notify} />}
           {page === 'Search' && <SearchPage {...props} keepKey={keepKey} />}
@@ -376,17 +375,10 @@ function SettingsWindow({
             (page === 'Privacy' && !ports?.privacy) ||
             [
               'Appearance',
-              'Dock',
-              'VPN',
               'Accessibility',
               'Focus',
-              'Mouse',
-              'Trackpad',
               'About',
               'Storage',
-              'Sharing',
-              'Login Items & Extensions',
-              'Software Update',
               'Transfer or Reset',
             ].includes(page) ||
             (!extra && (page === 'Biometrics' || page === 'Users & Groups'))) && (

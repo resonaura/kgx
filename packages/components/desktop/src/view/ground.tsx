@@ -75,7 +75,11 @@ export const Ground = React.memo(function Ground({
     (a, b) => a.version === b.version && sameGround(a, b),
   );
   const activeWallpaper = allSpaces ? wallpaper : (here?.wallpaper ?? wallpaper);
-  const pressDesktop = React.useCallback(() => shell.pressDesktop(), [shell]);
+  const pressDesktop = React.useCallback(() => {
+    // Windows that have gone aside come back in any case.
+    const { desktop, wishes } = shell.state();
+    if (wishes.desk.reveal || desktop.bare) shell.pressDesktop();
+  }, [shell]);
   const menuItems = React.useMemo(() => {
     const openWallpaperSettings = (): void => {
       const installed = shell.ports.apps.state().installed;

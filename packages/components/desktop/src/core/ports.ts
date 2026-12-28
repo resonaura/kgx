@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { ColorMatrix } from '../system/colors.js';
 import type { ReactNode } from 'react';
 import type { FileDialogsPort } from './dialogs.js';
 import type { SearchPort } from './search.js';
@@ -149,6 +150,8 @@ export interface BatteryPort extends Port<BatteryState> {
 }
 
 export interface DisplayPort extends Port<DisplayState> {
+  /** Colours that all of the screen goes through, or null for its own. Not every system can. */
+  readonly setColors?: (colors: ColorMatrix | null) => void;
   readonly setBrightness: (brightness: number) => void;
 }
 

@@ -13,15 +13,15 @@ import { Box, KgxIcon, Pressable, Row, Section, Stack, Text, type SemanticIconNa
 import { translate, useTranslation } from '../locale/i18n.js';
 
 export const groups = [
-  ['Wi-Fi', 'Bluetooth', 'Network', 'VPN', 'Battery'],
+  ['Wi-Fi', 'Bluetooth', 'Network', 'Battery'],
   ['General', 'Accessibility', 'Appearance', 'Dock', 'Displays', 'Menu Bar', 'Search', 'Wallpaper'],
   ['Notifications', 'Sound', 'Focus'],
   ['Lock Screen', 'Privacy', 'Biometrics', 'Users & Groups'],
-  ['Keyboard', 'Mouse', 'Trackpad'],
+  ['Keyboard'],
 ] as const;
 export const general = [
-  ['About', 'Software Update', 'Storage'],
-  ['Date & Time', 'Language & Region', 'Login Items & Extensions', 'Sharing'],
+  ['About', 'Storage'],
+  ['Date & Time', 'Language & Region', 'Login Items & Extensions'],
   ['Transfer or Reset'],
 ] as const;
 export const nested = [
@@ -49,7 +49,6 @@ const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
   'Wi-Fi': ['wifi', 'hueBlue'],
   Bluetooth: ['bluetooth', 'hueBlue'],
   Network: ['network', 'hueBlue'],
-  VPN: ['globe', 'hueBlue'],
   Battery: ['flame', 'hueGreen'],
   General: ['settings', 'textMuted'],
   Accessibility: ['user', 'hueBlue'],
@@ -67,15 +66,11 @@ const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
   Biometrics: ['unlock', 'hueRose'],
   'Users & Groups': ['users', 'textMuted'],
   Keyboard: ['keyboard', 'textMuted'],
-  Mouse: ['radio', 'textMuted'],
-  Trackpad: ['app-window', 'textMuted'],
   About: ['laptop', 'textMuted'],
-  'Software Update': ['refresh', 'textMuted'],
   Storage: ['hard-drive', 'textMuted'],
   'Date & Time': ['clock', 'hueBlue'],
   'Language & Region': ['globe', 'hueBlue'],
   'Login Items & Extensions': ['layers', 'textMuted'],
-  Sharing: ['share', 'hueBlue'],
   'Transfer or Reset': ['arrow-left', 'textMuted'],
   Glass: ['layers', 'hueCyan'],
   Windows: ['app-window', 'hueBlue'],
@@ -99,10 +94,13 @@ const synonyms: Partial<Record<Route, string>> = {
   batteryOptions: 'percentage percent проценты заряд',
   clockAppearance: 'clock font tint depth часы шрифт цвет глубина',
   Appearance: 'liquid glass жидкое стекло размытие light dark accent светлое тёмное акцент цвет',
-  Accessibility: 'reduce transparency motion contrast движение прозрачность контраст',
+  Accessibility:
+    'color filters invert daltonism grayscale colour blind дальтонизм фильтры инверсия reduce transparency motion contrast движение прозрачность контраст',
   Search: 'spotlight',
   'Lock Screen': 'login hint sleep password message вход пароль подсказка сон сообщение',
-  Dock: 'widgets size magnification виджеты размер увеличение',
+  Dock: 'widgets size magnification hot corners reveal виджеты размер увеличение горячие углы',
+  Displays: 'night shift warm brightness ночной режим тёплые цвета яркость',
+  'Login Items & Extensions': 'autostart startup автозапуск автозагрузка',
   Privacy: 'camera security камера безопасность',
 };
 const normalize = (s: string) => s.toLocaleLowerCase().replaceAll('ё', 'е').replace(/[‑–-]/g, ' ');

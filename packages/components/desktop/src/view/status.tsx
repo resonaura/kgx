@@ -18,6 +18,7 @@ import {
   WifiIcon,
   WifiPanel,
   type BarStatus,
+  type BatteryState,
 } from '@kgx/shell';
 import { Box, KgxIcon, Text, Row, Canvas, Stack, Toggle, useKgxUi } from '@kgx/ui';
 import { useMediaPrivacyStatus } from '../privacy/indicators.js';
@@ -240,14 +241,17 @@ export function useStatus(
               {menu.percent && <Text size={12}>{Math.round(battery.level)}%</Text>}
               <BatteryIcon
                 level={battery.level}
-                charging={battery.charging}
+                charging={battery.charging || battery.plugged}
                 lowPower={battery.lowPower}
               />
             </Row>
           ),
           panel:
             open === 'battery' ? (
-              <BatteryPanel state={battery} onLowPower={ports.battery.setLowPower} />
+              <BatteryPanel
+                state={{ ...battery, ...batteryDetail(t, battery) }}
+                onLowPower={ports.battery.setLowPower}
+              />
             ) : null,
         },
       wifi.available &&
@@ -343,6 +347,22 @@ import {
 } from '../locale/system.js';
 import { wallDate } from '../locale/zones.js';
 import { resolveColorToCss } from '@kgx/host';
+
+/** What the battery does, and for how long, in the words of the person. */
+function batteryDetail(
+  t: ReturnType<typeof useTranslation>,
+  { minutes, charging, plugged, level, detail }: BatteryState,
+): Pick<BatteryState, 'detail'> {
+  if (minutes === undefined) {
+    if (detail !== undefined || (!plugged && !charging)) return {};
+    return { detail: t(charging ? 'charging' : level >= 100 ? 'charged' : 'notCharging') };
+  }
+  const time = t(minutes < 60 ? 'inMinutes' : 'inHours', {
+    hours: Math.floor(minutes / 60),
+    minutes: minutes % 60,
+  });
+  return { detail: t(charging ? 'untilFull' : 'untilEmpty', { time }) };
+}
 
 function AccessPanel() {
   const shell = useShell();

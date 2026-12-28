@@ -87,35 +87,15 @@ export function readMenu(value: unknown, base: MenuPreferences, legacy: unknown)
   return JSON.stringify(result) === JSON.stringify(base) ? base : result;
 }
 export const OPTIONS = {
-  vpn: false,
-  checkUpdates: true,
-  loginItems: true,
-  sharing: false,
-  night: false,
-  natural: true,
-  click: false,
-  dockPosition: 'bottom',
-  effect: 'scale',
   sidebar: 'medium',
-  scroll: 'auto',
   highlight: 'accent',
-  alert: 'chime',
-  microphone: 'default',
-  resolution: 'normal',
-  textSize: 13,
-  tracking: 5,
 };
 export function readOptions(value: unknown, base: typeof OPTIONS) {
   const result = { ...base };
   for (const [k, v] of Object.entries(fields(value))) {
     if (!Object.hasOwn(OPTIONS, k)) continue;
     const fallback = Object.getOwnPropertyDescriptor(OPTIONS, k)?.value;
-    if (
-      typeof v === typeof fallback &&
-      (typeof v === 'boolean' ||
-        (typeof v === 'string' && /^[a-zA-Z0-9-]{1,32}$/.test(v)) ||
-        (typeof v === 'number' && v >= 0 && v <= 24))
-    )
+    if (typeof v === typeof fallback && typeof v === 'string' && /^[a-zA-Z0-9-]{1,32}$/.test(v))
       Object.assign(result, { [k]: v });
   }
   return result;

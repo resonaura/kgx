@@ -17,8 +17,10 @@ import { weather } from './weather.js';
 import { widgets } from './widgets.js';
 import { menus } from './menus.js';
 import { monitor } from './monitor.js';
+import { sight } from './sight.js';
 const messages = {
   ...monitor,
+  ...sight,
   ...cities,
   ...weather,
   ...clock,

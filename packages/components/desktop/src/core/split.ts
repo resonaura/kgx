@@ -49,6 +49,8 @@ export function splitWishesConfig(wishes: Wishes): SplitSystemConfig {
     desktop: {
       schemaVersion: 1,
       dock: wishes.dock,
+      desk: wishes.desk,
+      sight: wishes.sight,
       launchpad: wishes.launchpad,
       keyboard: wishes.keyboard,
       keys: wishes.keys,

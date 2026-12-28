@@ -68,10 +68,6 @@ export type AirDropMode = 'off' | 'contacts' | 'everyone';
 export type BackgroundSoundKind = 'rain' | 'ocean' | 'stream' | 'balanced-noise' | 'dark-noise';
 
 export interface DisplayEffectsState {
-  readonly nightShift: boolean;
-  readonly trueTone: boolean;
-  readonly screenMirroring: boolean;
-  readonly stageManager: boolean;
   readonly airdrop: AirDropMode;
   readonly keyboardBrightness: number;
   readonly displaySleeping: boolean;
@@ -79,33 +75,9 @@ export interface DisplayEffectsState {
 }
 
 export interface AccessibilityControlsState {
-  readonly reduceMotion: boolean;
-  readonly reduceTransparency: boolean;
-  readonly increaseContrast: boolean;
-  readonly invertColors: boolean;
-  readonly smartInvert: boolean;
-  readonly colorFilters: boolean;
-  readonly dimFlashingLights: boolean;
-  readonly showBorders: boolean;
-  readonly hoverText: boolean;
-  readonly hoverTyping: boolean;
-  readonly zoom: boolean;
-  readonly voiceOver: boolean;
-  readonly liveCaptions: boolean;
-  readonly hearing: boolean;
   readonly backgroundSounds: boolean;
   readonly backgroundSoundKind: BackgroundSoundKind;
   readonly accessibilityKeyboard: boolean;
-  readonly alternatePointer: boolean;
-  readonly fullKeyboardAccess: boolean;
-  readonly headPointer: boolean;
-  readonly mouseKeys: boolean;
-  readonly slowKeys: boolean;
-  readonly stickyKeys: boolean;
-  readonly switchControl: boolean;
-  readonly voiceControl: boolean;
-  readonly vocalShortcuts: boolean;
-  readonly liveSpeech: boolean;
 }
 
 export interface NowPlayingState {

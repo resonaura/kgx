@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
-import { Box, Button, Glass, KgxIcon, Pressable, Row, Stack, Text } from '@kgx/ui';
+import { Box, Button, Glass, Pressable, Row, Stack, Text } from '@kgx/ui';
 import { useShell } from '../view/context.js';
 import { useTranslation } from '../locale/i18n.js';
 import { formatSystemTime, useSystemNow, useSystemTimeLocale } from '../locale/system.js';
@@ -13,13 +13,7 @@ const KEYBOARD_ROWS = [
   ['Z', 'X', 'C', 'V', 'B', 'N', 'M', 'Space'],
 ] as const;
 
-/**
- * Live visual & accessibility overlay powered by Control Center:
- * - Night Shift warm color temperature & True Tone adaptive warmth
- * - Display Sleep (click/key to wake) & Screen Saver
- * - Invert Colors / Smart Invert / Color Filters / Dim Flashing Lights / Zoom (CSS filter in browser)
- * - Accessibility On-Screen Keyboard & Live Captions floating HUDs.
- */
+/** What the Control Center puts over the desktop: the keyboard for the pointer, a recording, a saver. */
 export const DesktopEffectsOverlay = React.memo(
   function DesktopEffectsOverlay(): React.ReactElement | null {
     const t = useTranslation();
@@ -32,87 +26,17 @@ export const DesktopEffectsOverlay = React.memo(
     const system = useSystemTimeLocale();
     const now = useSystemNow();
 
-    // Apply real CSS display filters in browser host when Vision Accessibility toggles are active.
-    React.useEffect(() => {
-      if (typeof document === 'undefined') return;
-      const acc = cc.accessibility;
-      const filters: string[] = [];
-      if (acc.invertColors || acc.smartInvert) filters.push('invert(1) hue-rotate(180deg)');
-      if (acc.colorFilters) filters.push('saturate(0.35) contrast(1.12)');
-      if (acc.dimFlashingLights) filters.push('brightness(0.86)');
-      const rootEl = document.documentElement;
-      rootEl.style.filter = filters.join(' ');
-      return () => {
-        rootEl.style.filter = '';
-      };
-    }, [
-      cc.accessibility.invertColors,
-      cc.accessibility.smartInvert,
-      cc.accessibility.colorFilters,
-      cc.accessibility.dimFlashingLights,
-    ]);
-
     const { display, accessibility, voiceMemo } = cc;
     const hasAny =
-      display.nightShift ||
-      display.trueTone ||
       display.displaySleeping ||
       display.screenSaverActive ||
       accessibility.accessibilityKeyboard ||
-      accessibility.liveCaptions ||
-      accessibility.backgroundSounds ||
       voiceMemo.recording;
 
     if (!hasAny) return null;
 
     return (
       <>
-        {/* Warm color temperature overlays (Night Shift / True Tone) */}
-        {(display.nightShift || display.trueTone) && (
-          <Box
-            ariaHidden
-            dataKind="display-color-temp-overlay"
-            style={{
-              layout: { position: 'absolute', inset: insets(0), zIndex: 7800 },
-              material: new SolidMaterial(
-                display.nightShift ? rgba(255, 162, 66, 0.14) : rgba(255, 224, 184, 0.045),
-              ),
-              pointerEvents: 'none',
-            }}
-          />
-        )}
-
-        {/* Live Captions floating pill */}
-        {accessibility.liveCaptions && (
-          <Box
-            dataKind="live-captions-hud"
-            style={{
-              layout: {
-                position: 'absolute',
-                inset: { left: px(24), bottom: px(108) },
-                zIndex: 7200,
-              },
-              pointerEvents: 'auto',
-            }}
-          >
-            <Glass paddingPx={12} radiusPx={16}>
-              <Row align="center" gapPx={10}>
-                <KgxIcon name="compose" size={16} color={colorToken('accent')} />
-                <Text size={13} tone="primary">
-                  Live Captions listening…
-                </Text>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => shell.controls.toggleAccessibility('liveCaptions')}
-                >
-                  Off
-                </Button>
-              </Row>
-            </Glass>
-          </Box>
-        )}
-
         {/* Voice Memo active recording HUD */}
         {voiceMemo.recording && (
           <Box

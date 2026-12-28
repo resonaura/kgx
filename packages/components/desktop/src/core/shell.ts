@@ -12,7 +12,6 @@ import {
   resizeWindow,
   runCommand,
   saveDesktop,
-  savedApps,
   setScreens,
   startApp,
   type DesktopState,
@@ -22,6 +21,7 @@ import {
 } from '@kgx/spaces';
 import { WindowBridge } from './bridge.js';
 import { calmState, initialShellState, readSavedShell, WindowSubscribers } from './calm.js';
+import { firstApps, startSystem } from '../system/start.js';
 import { ShellEnvironmentClock } from './clock.js';
 import { changedKeys, shownKeys, type KeyMap } from './keys.js';
 import type { DesktopPorts, SessionEnd } from './ports.js';
@@ -126,6 +126,7 @@ export class DesktopShell {
       this.envClock.start(),
       attachGlobalShortcutManager(this.shortcuts),
       this.capture.bindShortcuts(this.shortcuts),
+      startSystem(this),
       this.shortcuts.subscribe(() => {
         this.keys = shownKeys(this.current.wishes, this.shortcuts);
         this.listen();
@@ -136,10 +137,7 @@ export class DesktopShell {
     this.pull();
     if (!this.restored) {
       this.restored = true;
-      const { installed } = apps.state();
-      for (const app of savedApps(this.current.desktop)) {
-        if (installed.some(({ id }) => id === app)) this.launch(app);
-      }
+      for (const app of firstApps(this)) this.launch(app);
     }
     return () => {
       if (this.timers.has('save')) this.save();

@@ -22,10 +22,6 @@ export const CONTROL_GRID = {
 } as const;
 
 const DEFAULT_DISPLAY: DisplayEffectsState = {
-  nightShift: false,
-  trueTone: true,
-  screenMirroring: false,
-  stageManager: false,
   airdrop: 'contacts',
   keyboardBrightness: 65,
   displaySleeping: false,
@@ -33,33 +29,9 @@ const DEFAULT_DISPLAY: DisplayEffectsState = {
 };
 
 const DEFAULT_ACCESSIBILITY: AccessibilityControlsState = {
-  reduceMotion: false,
-  reduceTransparency: false,
-  increaseContrast: false,
-  invertColors: false,
-  smartInvert: false,
-  colorFilters: false,
-  dimFlashingLights: false,
-  showBorders: false,
-  hoverText: false,
-  hoverTyping: false,
-  zoom: false,
-  voiceOver: false,
-  liveCaptions: false,
-  hearing: false,
   backgroundSounds: false,
   backgroundSoundKind: 'rain',
   accessibilityKeyboard: false,
-  alternatePointer: false,
-  fullKeyboardAccess: false,
-  headPointer: false,
-  mouseKeys: false,
-  slowKeys: false,
-  stickyKeys: false,
-  switchControl: false,
-  voiceControl: false,
-  vocalShortcuts: false,
-  liveSpeech: false,
 };
 
 const DEMO_TRACKS = [
@@ -192,9 +164,6 @@ function loadPersistedLayout(store?: StorePort): {
     const disp = (parsed.display ?? {}) as Record<string, unknown>;
     const display: DisplayEffectsState = {
       ...DEFAULT_DISPLAY,
-      nightShift: disp.nightShift === true,
-      trueTone: disp.trueTone !== false,
-      stageManager: disp.stageManager === true,
       airdrop:
         disp.airdrop === 'off' || disp.airdrop === 'contacts' || disp.airdrop === 'everyone'
           ? disp.airdrop

@@ -18,6 +18,7 @@ import type { View } from '../core/shell.js';
 import { isWallpaper, wallpaperTop } from '../core/wallpapers.js';
 import { ScreenBar } from './bar.js';
 import { useApps, usePort, useShell, useShellSelector } from './context.js';
+import { HotCorners } from '../system/corners.js';
 import { ScreenDock } from './dock.js';
 import { useOverviewLayer, useLaunchpadLayer } from '../gestures/motion.js';
 import { ScreenLaunchpad } from './launchpad.js';
@@ -406,6 +407,7 @@ export const Above = React.memo(function Above({
       {active && <ScreenSwitcher width={frame.width} />}
       {active && <ScreenCaptureLayer screen={screen} />}
       {active && <DesktopEffectsOverlay />}
+      <HotCorners screen={screen} />
       {main && (
         <Box
           style={{

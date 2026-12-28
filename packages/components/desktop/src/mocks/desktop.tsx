@@ -15,6 +15,7 @@ import { FIRST_PAGE, type SettingsPage } from '../programs/settings.js';
 import { Desktop, type ScreenLayout } from '../view/desktop.js';
 import { useDesktopBindings } from './bindings.js';
 import { FIRST } from './first.js';
+import { followBattery, NO_BATTERY } from './battery.js';
 import { createPageMonitor, monitorIn } from './monitor.js';
 import { editorMenus, EditorSession, type EditorDisk } from '../programs/editor/index.js';
 import { filesMenus, FilesSession } from '../programs/explorer/index.js';
@@ -328,6 +329,8 @@ export function MockDesktop({
       ...(wallpapers?.pickFolder ? { pickFolder: wallpapers.pickFolder } : {}),
     };
   });
+  const [power] = React.useState(() => createValue(NO_BATTERY));
+  React.useEffect(() => followBattery(power), [power]);
   const [system] = React.useState(() => {
     const made: MockSystem = createMockSystem({
       content: createPrograms(
@@ -381,6 +384,7 @@ export function MockDesktop({
         getShell: () => shell.current,
       }),
       liveIcons: machine.icons,
+      battery: power,
       startMs,
       onOpen: (app, what) => {
         const { links, files: paths } = splitLinks(what);

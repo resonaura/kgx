@@ -43,6 +43,8 @@ import {
 } from '../settings/preferences.js';
 import { TIME_LOCALE, readTimeLocale, type TimeLocale } from '../locale/state.js';
 import { LOCK, readLock, type LockPreferences } from '../lock/preferences.js';
+import { DESK, readDesk, type DeskWishes } from '../system/desk.js';
+import { readSight, SIGHT, type SightWishes } from '../system/sight.js';
 import { readWidgetWishes, WIDGET_WISHES, type WidgetWishes } from '../widgets/core/wishes.js';
 import {
   isWallpaper,
@@ -155,6 +157,8 @@ export interface Wishes {
     readonly magnification: number;
     readonly autoHide: boolean;
   };
+  readonly desk: DeskWishes;
+  readonly sight: SightWishes;
   readonly launchpad: LaunchpadPages;
   readonly keyboard: Keyboard;
   /** The keys that differ from those the shell comes with, by command. */
@@ -198,6 +202,8 @@ export const WISHES: Wishes = {
   contrast: 0.5,
   tintWindows: true,
   dock: { apps: [], tile: 56, magnification: 1.5, autoHide: false },
+  desk: DESK,
+  sight: SIGHT,
   launchpad: [],
   keyboard: 'auto',
   keys: {},
@@ -411,6 +417,8 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
       magnification: number(dock.magnification, or.dock.magnification, 1, 3),
       autoHide: flag(dock.autoHide, or.dock.autoHide),
     },
+    desk: readDesk(value.desk, or.desk),
+    sight: readSight(value.sight, or.sight),
     launchpad: Array.isArray(value.launchpad)
       ? value.launchpad.map((page) => (Array.isArray(page) ? page.flatMap(cellOf) : []))
       : or.launchpad,

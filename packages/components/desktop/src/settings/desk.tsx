@@ -1,0 +1,113 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { px } from '@kgx/ir';
+import { Picker, Row, Section, Toggle, LabeledContent } from '@kgx/ui';
+import type { AppEntry } from '../core/ports.js';
+import { useTranslation, type Message } from '../locale/i18n.js';
+import type { PageProps } from '../programs/settings.js';
+import {
+  CORNER_ACTIONS,
+  CORNER_KEYS,
+  CORNERS,
+  type Corner,
+  type CornerAction,
+  type CornerKey,
+  type CornerWish,
+  type DeskWishes,
+} from '../system/desk.js';
+
+const PLACES: Readonly<Record<Corner, Message>> = {
+  topLeft: 'cornerTopLeft',
+  topRight: 'cornerTopRight',
+  bottomLeft: 'cornerBottomLeft',
+  bottomRight: 'cornerBottomRight',
+};
+const ACTIONS: Readonly<Record<CornerAction, Message>> = {
+  none: 'cornerNone',
+  overview: 'cornerOverview',
+  'app-windows': 'cornerWindows',
+  'show-desktop': 'cornerDesktop',
+  notifications: 'cornerNotifications',
+  launchpad: 'cornerLaunchpad',
+  'quick-note': 'cornerNote',
+  'screen-saver': 'cornerSaver',
+  lock: 'cornerLock',
+  'display-sleep': 'cornerSleep',
+};
+const SIGNS = { super: '⌘', shift: '⇧', alt: '⌥', ctrl: '⌃' } as const;
+
+const deskOf = ({ state, change }: PageProps) => ({
+  desk: state.wishes.desk,
+  set: (next: Partial<DeskWishes>): void =>
+    change({ wishes: { desk: { ...state.wishes.desk, ...next } } }),
+});
+
+/** What a press on the wallpaper and the corners of the screen do. */
+export function DeskGestures(props: PageProps) {
+  const t = useTranslation();
+  const { desk, set } = deskOf(props);
+  const corner = (at: Corner, next: Partial<CornerWish>): void =>
+    set({ corners: { ...desk.corners, [at]: { ...desk.corners[at], ...next } } });
+  return (
+    <>
+      <Section>
+        <Toggle
+          label={t('revealDesktop')}
+          isOn={desk.reveal}
+          onIsOnChange={(reveal) => set({ reveal })}
+        />
+      </Section>
+      <Section header={t('hotCorners')} footer={t('cornersHint')}>
+        {CORNERS.map((at) => (
+          <LabeledContent key={at} label={t(PLACES[at])}>
+            <Row gapPx={8}>
+              {desk.corners[at].action !== 'none' && (
+                <Picker<CornerKey>
+                  aria-label={`${t(PLACES[at])}: ${t('cornerKey')}`}
+                  selection={desk.corners[at].key}
+                  options={CORNER_KEYS.map((key) => ({
+                    value: key,
+                    label: key === 'none' ? t('keyNone') : SIGNS[key],
+                  }))}
+                  onSelectionChange={(key) => corner(at, { key })}
+                  style={{ layout: { width: px(118) } }}
+                />
+              )}
+              <Picker<CornerAction>
+                aria-label={t(PLACES[at])}
+                selection={desk.corners[at].action}
+                options={CORNER_ACTIONS.map((action) => ({
+                  value: action,
+                  label: t(ACTIONS[action]),
+                }))}
+                onSelectionChange={(action) => corner(at, { action })}
+                style={{ layout: { width: px(200) } }}
+              />
+            </Row>
+          </LabeledContent>
+        ))}
+      </Section>
+    </>
+  );
+}
+
+/** The programs that open with the desktop. */
+export function LoginItems({ apps, ...props }: PageProps & { readonly apps: readonly AppEntry[] }) {
+  const t = useTranslation();
+  const { desk, set } = deskOf(props);
+  return (
+    <Section header={t('items')} footer={t('loginHint')}>
+      {apps.map(({ id, name }) => (
+        <Toggle
+          key={id}
+          label={name}
+          isOn={desk.login.includes(id)}
+          onIsOnChange={(on) =>
+            set({ login: on ? [...desk.login, id] : desk.login.filter((other) => other !== id) })
+          }
+        />
+      ))}
+    </Section>
+  );
+}

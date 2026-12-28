@@ -59,6 +59,8 @@ export interface BatteryState {
   readonly lowPower?: boolean;
   /** One line about the time that is left, as the service says it. */
   readonly detail?: string;
+  /** The same as a number, where it is known: until it is full, or until it is empty. */
+  readonly minutes?: number;
 }
 
 export interface InputSource {

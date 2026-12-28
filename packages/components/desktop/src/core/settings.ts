@@ -8,13 +8,17 @@ import {
   type DesktopSettings,
   type DesktopState,
 } from '@kgx/spaces';
-import type { Port } from './ports.js';
+import type { AppEntry, Port } from './ports.js';
 import type { DesktopShell } from './shell.js';
 import { readWishes, WISHES, type Wishes } from './wishes.js';
 
 /** What the person can set, for a program that may be another process than the shell. */
 export interface SettingsState {
   readonly canLock?: boolean;
+  /** The colours of the whole screen can be changed. */
+  readonly canColor?: boolean;
+  /** The programs there are, by name. */
+  readonly apps?: readonly { readonly id: string; readonly name: string }[];
   readonly wishes: Wishes;
   readonly spaces: DesktopSettings;
   /** The desktop that the person is on. */
@@ -67,12 +71,19 @@ function readDesktop(value: unknown): NonNullable<SettingsChange['desktop']> {
   };
 }
 
+function readApp(value: unknown): NonNullable<SettingsState['apps']> {
+  const { id, name } = fields(value);
+  return typeof id === 'string' && typeof name === 'string' ? [{ id, name }] : [];
+}
+
 /** The whole state from what another process sent, with `or` for all that is not good. */
 export function readSettings(value: unknown, or: SettingsState): SettingsState {
-  const { wishes, spaces, desktop, canLock } = fields(value);
+  const { wishes, spaces, desktop, canLock, canColor, apps } = fields(value);
   const full = fields(desktop).full;
   return {
     ...(canLock === true ? { canLock: true } : {}),
+    ...(canColor === true ? { canColor: true } : {}),
+    ...(Array.isArray(apps) ? { apps: apps.flatMap(readApp) } : {}),
     wishes: readWishes(wishes, or.wishes),
     spaces: readSpaces(spaces, or.spaces),
     desktop: {
@@ -100,15 +111,27 @@ export const SETTINGS: SettingsState = {
 
 /** The settings of a shell. Changes may come from another process, so nothing bad gets in. */
 export function settingsOf(shell: DesktopShell): SettingsPort {
-  let from: { readonly wishes: Wishes; readonly desktop: DesktopState } | undefined;
+  let from:
+    | {
+        readonly wishes: Wishes;
+        readonly desktop: DesktopState;
+        readonly installed: readonly AppEntry[];
+      }
+    | undefined;
+  let apps: SettingsState['apps'] = [];
   let last = SETTINGS;
   const state = (): SettingsState => {
     const { wishes, desktop } = shell.calm();
-    if (from?.wishes === wishes && from.desktop === desktop) return last;
-    from = { wishes, desktop };
+    const { installed } = shell.ports.apps.state();
+    if (from?.wishes === wishes && from.desktop === desktop && from.installed === installed)
+      return last;
+    if (from?.installed !== installed) apps = installed.map(({ id, name }) => ({ id, name }));
+    from = { wishes, desktop, installed };
     const space = spaceOn(desktop, desktop.screen);
     const next: SettingsState = {
       ...(shell.ports.session.can.includes('lock') ? { canLock: true } : {}),
+      ...(shell.ports.display.setColors ? { canColor: true } : {}),
+      apps,
       wishes,
       spaces: desktop.settings,
       desktop: {
@@ -119,6 +142,7 @@ export function settingsOf(shell: DesktopShell): SettingsPort {
     };
     const same =
       last.wishes === next.wishes &&
+      last.apps === next.apps &&
       last.spaces === next.spaces &&
       last.desktop.name === next.desktop.name &&
       last.desktop.tiled === next.desktop.tiled &&
