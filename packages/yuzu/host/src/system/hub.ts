@@ -1,15 +1,19 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { parseAppMenu, type AppMenuEntry, type ApplicationMenuService } from '@kgx/app';
-import type {
-  AppInfo,
-  AssociationsService,
-  DockService,
-  IpcMessage,
-  IpcService,
-  Plain,
-  RegistryService,
-  YuzuHost,
+import {
+  MissingServiceError,
+  type AppInfo,
+  type AssociationsService,
+  type DockService,
+  type IpcMessage,
+  type IpcService,
+  type Plain,
+  type RegistryService,
+  type SystemDialogRequest,
+  type SystemDialogResponse,
+  type SystemDialogService,
+  type YuzuHost,
 } from '../port/services.js';
 import { SettingsBook, type TextStore } from './settings.js';
 import { kindOf, takes } from './types.js';
@@ -28,7 +32,7 @@ const SHELL = 'shell';
 /** The services that the shell has for its programs, wherever they run. */
 export type ShellServices = Pick<
   YuzuHost,
-  'settings' | 'applicationMenu' | 'dock' | 'ipc' | 'registry' | 'associations'
+  'settings' | 'applicationMenu' | 'dock' | 'ipc' | 'registry' | 'associations' | 'systemDialogs'
 >;
 
 export interface HubOptions {
@@ -38,6 +42,11 @@ export interface HubOptions {
   readonly launch: (app: string, files: readonly string[]) => void;
   /** Asks the person whether a program goes. Left out where none can be removed. */
   readonly remove?: (app: string) => void;
+  /** Presents a shell-owned floating vibrancy dialog for an app. */
+  readonly presentDialog?: (
+    app: string,
+    request: SystemDialogRequest,
+  ) => Promise<SystemDialogResponse>;
 }
 
 /**
@@ -69,6 +78,7 @@ export class Hub {
       ipc: this.ipcOf(app),
       registry: this.registry,
       associations: this.associations,
+      systemDialogs: this.dialogsOf(app),
     };
   }
 
@@ -137,6 +147,21 @@ export class Hub {
           return Promise.reject(new RangeError('Progress goes from 0 to 1.'));
         return this.change(app, { progress: part });
       },
+    };
+  }
+
+  private dialogsOf(app: string): SystemDialogService {
+    const presenter = this.options.presentDialog;
+    if (!presenter) {
+      const reason = 'This shell does not present system dialogs.';
+      return {
+        support: { supported: false, reason },
+        present: () => Promise.reject(new MissingServiceError('systemDialogs', reason)),
+      };
+    }
+    return {
+      ...HERE,
+      present: (request) => presenter(app, request),
     };
   }
 

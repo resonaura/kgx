@@ -52,6 +52,8 @@ export interface Manifest {
   readonly many: boolean;
   /** It runs on when its last window is closed. */
   readonly stays: boolean;
+  /** Optional macOS-style usage descriptions shown in TCC permission prompts. */
+  readonly privacy?: Readonly<Record<string, string>>;
   readonly window: WindowSize;
 }
 
@@ -163,6 +165,18 @@ export function parseManifest(source: string): Manifest {
   if (stays && !single) return wrong('stays', 'needs "single": nobody could open it again');
   const window = fields.window ?? {};
   if (!isTable(window)) return wrong('window', 'has to be a table');
+  const rawPrivacy = fields.privacy;
+  let privacy: Record<string, string> | undefined;
+  if (rawPrivacy !== undefined) {
+    if (!isTable(rawPrivacy)) return wrong('privacy', 'has to be a table');
+    privacy = {};
+    for (const [key, val] of Object.entries(rawPrivacy)) {
+      if (typeof val !== 'string' || val.trim() === '' || val.length > 400) {
+        return wrong(`privacy.${key}`, 'has to be a usage description of 1 to 400 letters');
+      }
+      privacy[key] = val.trim();
+    }
+  }
   const icon = text(fields, 'icon');
   return {
     id: matching(ID, 'id', needed('id', text(fields, 'id'))),
@@ -179,6 +193,7 @@ export function parseManifest(source: string): Manifest {
     single,
     many,
     stays,
+    ...(privacy && Object.keys(privacy).length > 0 ? { privacy } : {}),
     window: sizeOf(window),
   };
 }

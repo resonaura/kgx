@@ -1,7 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { encodeFrame, FrameDecoder } from '@kgx/runtime/frame';
-import type { Plain } from '../port/services.js';
+import type {
+  Plain,
+  SystemDialogAction,
+  SystemDialogField,
+  SystemDialogRequest,
+  SystemDialogResponse,
+} from '../port/services.js';
 
 /** The version of what a shell and a program say to each other. */
 export const LINK_VERSION = 1;
@@ -26,6 +32,7 @@ export const CALLS = [
   'desktop.change',
   'desktop.key',
   'search.found',
+  'dialog.present',
 ] as const;
 export type CallName = (typeof CALLS)[number];
 
@@ -139,6 +146,89 @@ export function toProgram(value: unknown): ToProgram {
 
 export const encode = (message: ToShell | ToProgram): Uint8Array =>
   encodeFrame(message, LONGEST_FRAME);
+
+const MAX_DIALOG_FIELDS = 16;
+const MAX_DIALOG_ACTIONS = 8;
+
+/** Strictly validates an untrusted IPC system dialog request payload. */
+export function parseSystemDialogRequest(value: unknown): SystemDialogRequest {
+  const fields = fieldsOf(value);
+  const title = textOf(fields.title);
+  const description = fields.description === undefined ? undefined : textOf(fields.description);
+  const dismissible =
+    fields.dismissible === undefined
+      ? undefined
+      : typeof fields.dismissible === 'boolean'
+        ? fields.dismissible
+        : (() => {
+            throw new LinkError('Dialog dismissible flag must be a boolean.');
+          })();
+  let parsedFields: SystemDialogField[] | undefined;
+  if (fields.fields !== undefined) {
+    if (!Array.isArray(fields.fields) || fields.fields.length > MAX_DIALOG_FIELDS) {
+      throw new LinkError('Dialog fields must be a bounded list.');
+    }
+    parsedFields = fields.fields.map((entry): SystemDialogField => {
+      const f = fieldsOf(entry);
+      const kind =
+        f.kind === undefined
+          ? undefined
+          : f.kind === 'text' || f.kind === 'password'
+            ? f.kind
+            : (() => {
+                throw new LinkError('Dialog field kind must be text or password.');
+              })();
+      return {
+        id: textOf(f.id),
+        ...(f.label === undefined ? {} : { label: textOf(f.label) }),
+        ...(f.placeholder === undefined ? {} : { placeholder: textOf(f.placeholder) }),
+        ...(kind === undefined ? {} : { kind }),
+        ...(f.defaultValue === undefined ? {} : { defaultValue: textOf(f.defaultValue) }),
+      };
+    });
+  }
+  let parsedActions: SystemDialogAction[] | undefined;
+  if (fields.actions !== undefined) {
+    if (!Array.isArray(fields.actions) || fields.actions.length > MAX_DIALOG_ACTIONS) {
+      throw new LinkError('Dialog actions must be a bounded list.');
+    }
+    parsedActions = fields.actions.map((entry): SystemDialogAction => {
+      const a = fieldsOf(entry);
+      const variant =
+        a.variant === undefined
+          ? undefined
+          : a.variant === 'primary' || a.variant === 'secondary' || a.variant === 'destructive'
+            ? a.variant
+            : (() => {
+                throw new LinkError('Dialog action variant is not valid.');
+              })();
+      return {
+        id: textOf(a.id),
+        label: textOf(a.label),
+        ...(variant === undefined ? {} : { variant }),
+      };
+    });
+  }
+  return {
+    title,
+    ...(description === undefined ? {} : { description }),
+    ...(parsedFields === undefined ? {} : { fields: parsedFields }),
+    ...(parsedActions === undefined ? {} : { actions: parsedActions }),
+    ...(dismissible === undefined ? {} : { dismissible }),
+  };
+}
+
+/** Validates an IPC system dialog response from the shell. */
+export function parseSystemDialogResponse(value: unknown): SystemDialogResponse {
+  const fields = fieldsOf(value);
+  const action = fields.action === null ? null : textOf(fields.action);
+  const rawValues = fieldsOf(fields.values);
+  const values: Record<string, string> = {};
+  for (const [k, v] of Object.entries(rawValues)) {
+    values[k] = textOf(v);
+  }
+  return { action, values };
+}
 
 /** Cuts what comes into messages, each of them checked. */
 export function reader<Message>(

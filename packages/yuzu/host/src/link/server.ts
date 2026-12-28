@@ -12,6 +12,7 @@ import {
   isPlain,
   LINK_VERSION,
   LinkError,
+  parseSystemDialogRequest,
   reader,
   toShell,
   type EventName,
@@ -190,7 +191,8 @@ class Client {
     name: (ToShell & { type: 'call' })['name'],
     [first, second, third]: readonly Plain[],
   ): unknown {
-    const { settings, applicationMenu, dock, ipc, registry, associations } = services;
+    const { settings, applicationMenu, dock, ipc, registry, associations, systemDialogs } =
+      services;
     switch (name) {
       case 'settings.get':
         return settings.get(text(first));
@@ -231,6 +233,8 @@ class Client {
       case 'desktop.key':
         this.need('desktop');
         return this.options.desktop.keepKey(first === null ? null : text(first));
+      case 'dialog.present':
+        return systemDialogs.present(parseSystemDialogRequest(first));
     }
   }
 

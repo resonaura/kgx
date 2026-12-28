@@ -37,8 +37,20 @@ interface Shell {
   };
 }
 
-async function shell(may: (app: string, what: string) => boolean = () => true): Promise<Shell> {
-  const hub = new Hub({ texts: memoryTexts(), apps: APPS, launch, remove });
+async function shell(
+  may: (app: string, what: string) => boolean = () => true,
+  presentDialog?: (
+    app: string,
+    request: import('../src/index.js').SystemDialogRequest,
+  ) => Promise<import('../src/index.js').SystemDialogResponse>,
+): Promise<Shell> {
+  const hub = new Hub({
+    texts: memoryTexts(),
+    apps: APPS,
+    launch,
+    remove,
+    ...(presentDialog ? { presentDialog } : {}),
+  });
   const listeners = new Set<() => void>();
   const desktop = {
     look: { dark: false } as Plain,
@@ -265,5 +277,33 @@ describe('the socket of the shell', () => {
     ).rejects.toThrow();
     await services.registry.open('files', ['/a']);
     expect(launch).toHaveBeenLastCalledWith('files', ['/a']);
+  });
+
+  it('presents floating system dialogs over the shell link IPC', async () => {
+    const presenter = vi.fn(
+      async (app: string, request: import('../src/index.js').SystemDialogRequest) => ({
+        action: 'unlock',
+        values: { app, password: `${request.title}:ok` },
+      }),
+    );
+    const { link } = await shell(() => true, presenter);
+    const { services } = await program(link, 'files');
+    const result = await services.systemDialogs.present({
+      title: 'Unlock “Backup”',
+      description: 'Enter password.',
+      fields: [{ id: 'password', kind: 'password', placeholder: 'Password' }],
+      actions: [
+        { id: 'cancel', label: 'Cancel', variant: 'secondary' },
+        { id: 'unlock', label: 'Unlock', variant: 'primary' },
+      ],
+    });
+    expect(presenter).toHaveBeenCalledWith(
+      'files',
+      expect.objectContaining({ title: 'Unlock “Backup”' }),
+    );
+    expect(result).toEqual({
+      action: 'unlock',
+      values: { app: 'files', password: 'Unlock “Backup”:ok' },
+    });
   });
 });

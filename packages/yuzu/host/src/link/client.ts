@@ -2,13 +2,14 @@
 
 import { connect, type Socket } from 'node:net';
 import type { AppMenuEntry } from '@kgx/app';
-import type { AppInfo, IpcMessage, Plain } from '../port/services.js';
+import type { AppInfo, IpcMessage, Plain, SystemDialogRequest } from '../port/services.js';
 import type { ShellServices } from '../system/hub.js';
 import {
   encode,
   isFields,
   LINK_VERSION,
   LinkError,
+  parseSystemDialogResponse,
   reader,
   toProgram,
   type CallName,
@@ -341,12 +342,22 @@ function servicesOf(program: Program): ShellServices {
       choose: (kind, app) =>
         nothing(program.call('associations.choose', kind, ...(app === undefined ? [] : [app]))),
     },
+    systemDialogs: {
+      ...HERE,
+      present: async (request) =>
+        parseSystemDialogResponse(await program.call('dialog.present', plainDialog(request))),
+    },
   };
 }
 
 /** What is left out in a menu is not sent. */
 const plainMenu = (menus: readonly AppMenuEntry[]): Plain => {
   const copy: Plain = JSON.parse(JSON.stringify(menus));
+  return copy;
+};
+
+const plainDialog = (request: SystemDialogRequest): Plain => {
+  const copy: Plain = JSON.parse(JSON.stringify(request));
   return copy;
 };
 

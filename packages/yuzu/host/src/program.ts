@@ -18,9 +18,33 @@ export interface DesktopLook {
   readonly keepKey: (key: string | null) => Promise<void>;
 }
 
+export interface SpaceRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Window control callbacks for a program that draws its own titlebar (CSD). */
+export interface SpaceControls {
+  readonly active?: boolean;
+  readonly closeOnly?: boolean;
+  readonly onClose?: () => void;
+  readonly onMinimize?: () => void;
+  readonly onZoom?: () => void;
+  readonly zoomed?: boolean;
+  readonly zoomMenu?: (close: () => void) => ReactNode;
+}
+
 export interface Space {
   readonly width: number;
   readonly height: number;
+  /** Left out where the shell draws a title bar with the buttons around the program. */
+  readonly controls?: SpaceControls;
+  /** Asks for another size of what the program draws. */
+  readonly resize?: (size: { readonly width: number; readonly height: number }) => void;
+  /** Asks for compositor glass behind these parts of the window. */
+  readonly backdrop?: (parts: readonly SpaceRect[], look?: 'glass' | 'vibrancy') => void;
 }
 
 export interface ShownWindow {
@@ -37,6 +61,8 @@ export interface WindowWish {
   readonly title?: string;
   readonly width?: number;
   readonly height?: number;
+  /** Overrides whether the program draws its own titlebar (`client`) or leaves it to the shell (`server`). */
+  readonly frame?: 'client' | 'server';
   readonly render: (space: Space) => ReactNode;
 }
 

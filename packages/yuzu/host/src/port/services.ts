@@ -87,6 +87,42 @@ export interface AssociationsService {
   choose(type: string, app: string | undefined): Promise<void>;
 }
 
+export interface SystemDialogField {
+  readonly id: string;
+  readonly label?: string;
+  readonly placeholder?: string;
+  readonly kind?: 'text' | 'password';
+  readonly defaultValue?: string;
+}
+
+export interface SystemDialogAction {
+  readonly id: string;
+  readonly label: string;
+  readonly variant?: 'primary' | 'secondary' | 'destructive';
+}
+
+/** Floating system dialog presented by the shell independently of any calling app window. */
+export interface SystemDialogRequest {
+  readonly title: string;
+  readonly description?: string;
+  readonly fields?: readonly SystemDialogField[];
+  readonly actions?: readonly SystemDialogAction[];
+  readonly dismissible?: boolean;
+}
+
+export interface SystemDialogResponse {
+  /** Chosen action id, or `null` when dismissed or cancelled. */
+  readonly action: string | null;
+  /** Final values of each requested field keyed by `field.id`. */
+  readonly values: Readonly<Record<string, string>>;
+}
+
+/** OS-level system dialog service presented by the shell outside app window bounds. */
+export interface SystemDialogService {
+  readonly support: Support;
+  present(request: SystemDialogRequest): Promise<SystemDialogResponse>;
+}
+
 /** All that a program of the system gets from outside. */
 export interface YuzuHost extends AppHost {
   readonly appId: string;
@@ -96,6 +132,7 @@ export interface YuzuHost extends AppHost {
   readonly ipc: IpcService;
   readonly registry: RegistryService;
   readonly associations: AssociationsService;
+  readonly systemDialogs: SystemDialogService;
 }
 
 export type YuzuServiceName = Exclude<keyof YuzuHost, keyof AppHost | 'appId'>;
@@ -107,4 +144,5 @@ export const YUZU_SERVICE_NAMES: readonly YuzuServiceName[] = [
   'ipc',
   'registry',
   'associations',
+  'systemDialogs',
 ];
