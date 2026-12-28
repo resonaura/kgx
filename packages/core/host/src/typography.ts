@@ -35,3 +35,13 @@ export interface HostHeadingProps {
   readonly dataAttrs?: HostDataAttrs;
   readonly children?: React.ReactNode;
 }
+
+/**
+ * A font chosen by its name, with those of the theme behind it. A browser that has no such font
+ * would otherwise take its own default, which has serifs. A stack stays as it is.
+ */
+export function namedFontStack(name: string, fallback: string): string {
+  if (name.includes(',')) return name;
+  const bare = name.trim().replace(/^(["'])(.*)\1$/, '$2');
+  return `"${bare.replaceAll('"', '')}", ${fallback}`;
+}

@@ -186,7 +186,7 @@ function applyDirectTypography(
   if (typography.lineHeight !== undefined) {
     target.lineHeight =
       typography.lineHeight <= 4
-        ? Math.round((target.fontSize ?? 14) * typography.lineHeight)
+        ? (target.fontSize ?? 14) * typography.lineHeight
         : typography.lineHeight;
   }
   if (typography.weight !== undefined) {

@@ -11,17 +11,15 @@ import {
   resolveCaretCssColor,
   resolveColorToCss,
   resolveSelectionCssColor,
+  type HostCheckboxProps,
+  type HostFileInputProps,
+  type HostRangeInputProps,
+  type HostSelectProps,
+  type HostTextAreaProps,
+  type HostTextInputProps,
   type RenderContext,
 } from '@kgx/host';
 import type { ColorValue } from '@kgx/ir';
-import type {
-  HostCheckboxProps,
-  HostFileInputProps,
-  HostRangeInputProps,
-  HostSelectProps,
-  HostTextAreaProps,
-  HostTextInputProps,
-} from '@kgx/host';
 import { mergeSurfaceStyle } from './dom-helpers.js';
 import { DomCaret } from './dom-caret.js';
 import { compileStyleToReactCss } from './react-dom.js';
@@ -192,7 +190,13 @@ export function DomTextArea({
   const placeholder = placeholderOf(
     props.placeholderColor,
     context,
-    inputAdaptiveStyle(context, { outline: 'none', boxSizing: 'border-box', ...style }),
+    inputAdaptiveStyle(context, {
+      outline: 'none',
+      boxSizing: 'border-box',
+      // The corner to pull is the browser's own, and no other renderer has one.
+      resize: 'none',
+      ...style,
+    }),
   );
   return (
     <>

@@ -111,6 +111,7 @@ impl TextSystem {
 
     /// Add a font's data to the text system.
     pub fn add_fonts(&self, fonts: Vec<Cow<'static, [u8]>>) -> Result<()> {
+        crate::register_svg_fonts(&fonts);
         self.platform_text_system.add_fonts(fonts)?;
         // Drop cached font resolutions so newly registered families, weights, and
         // fallback faces (such as CJK or color emoji) take effect on the next frame.

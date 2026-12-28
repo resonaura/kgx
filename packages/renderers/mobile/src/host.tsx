@@ -32,6 +32,7 @@ import { NativeVector } from './host/vector.js';
 export {
   registerReactNativePorts,
   type NativeBackdropProps,
+  type NativeScrollFadeProps,
   type NativeBackdropSourceProps,
   type NativeFile,
   type NativePorts,

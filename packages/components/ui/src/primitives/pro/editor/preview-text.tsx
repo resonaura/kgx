@@ -379,7 +379,12 @@ export function EditableTextBlock({
           <Box
             ariaHidden
             style={{
-              layout: { width: px(3), alignSelf: 'stretch', margin: insets(2, 12, 2, 2) },
+              layout: {
+                width: px(3),
+                flexShrink: 0,
+                alignSelf: 'stretch',
+                margin: insets(2, 12, 2, 2),
+              },
               corners: corners(1.5, 'round'),
               material: new SolidMaterial(colorToken('textMuted', 0.6)),
             }}

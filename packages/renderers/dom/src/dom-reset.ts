@@ -160,9 +160,8 @@ export const KGX_DOM_NORMALIZE_CSS = `
   line-height: 1.4;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  font-synthesis: none;
-  font-synthesis-weight: none;
-  font-synthesis-style: none;
+  /* Weights are drawn by the font. A font without italics is slanted, or emphasis would be lost. */
+  font-synthesis: style;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

@@ -32,6 +32,8 @@ struct WindowInitOptions {
     fullscreen: Option<bool>,
     transparent: Option<bool>,
     titlebar_transparent: Option<bool>,
+    /// `"client"` or `"server"`: who draws the frame of the window on Linux.
+    decorations: Option<String>,
     window_background: Option<String>,
     focus: Option<bool>,
     show: Option<bool>,
@@ -54,6 +56,7 @@ impl WindowInitOptions {
             fullscreen: self.fullscreen,
             transparent: self.transparent,
             titlebar_transparent: self.titlebar_transparent,
+            decorations: self.decorations,
             window_background: self.window_background,
             traffic_light_x: None,
             traffic_light_y: None,

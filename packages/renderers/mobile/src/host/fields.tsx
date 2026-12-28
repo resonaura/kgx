@@ -148,6 +148,8 @@ export function NativeTextArea({
       aria-disabled={props.disabled}
       accessibilityHint={props.customValidity || undefined}
       multiline
+      // A page gives it two rows when nothing is said. On a phone its least height is enough.
+      {...(typeof document === 'undefined' ? {} : { rows: props.rows ?? 4 })}
       value={props.value}
       placeholder={props.placeholder}
       {...useColors(props, context)}

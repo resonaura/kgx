@@ -159,7 +159,9 @@ function BoxView({
     gap: numeric(box.columnGap ?? box.gap),
     around: numeric(box.paddingLeft) + numeric(box.paddingRight) + 2 * numeric(box.borderWidth),
   });
-  useKeepsWidth(inFlow && !shrink?.flexShrink ? fixed : undefined);
+  // One that may be no wider than what it is in, such as a dialog, gives way like that.
+  const yields = typeof box.maxWidth === 'string';
+  useKeepsWidth(inFlow && !shrink?.flexShrink && !yields ? fixed : undefined);
   const { reducedMotion } = context.viewport;
   const moved = useTransition(animated ? undefined : props.motion, box, reducedMotion);
   const sticky = useSticky(props.style?.layout, context);

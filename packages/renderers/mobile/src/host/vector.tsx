@@ -21,7 +21,8 @@ export function NativeVector({
   const painted = stroke && stroke !== 'currentColor' && stroke !== 'none';
   const color = toSrgbCss(String(painted ? stroke : inherited.color));
   // The shared source paints `currentColor` black, for renderers that tint the finished shape.
-  const source = buildKgxSvgSource(props) ?? props.rawSvgMarkup ?? null;
+  const source =
+    buildKgxSvgSource(props, undefined, String(inherited.fontFamily)) ?? props.rawSvgMarkup ?? null;
   const drawn = props.preserveColors ? source : source?.replaceAll('"#000"', `"${color}"`);
   const xml = drawn ? toSrgbCss(drawn) : null;
   return (

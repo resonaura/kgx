@@ -1259,7 +1259,9 @@ mod tests {
         // The space at the end of a line hangs, and what follows a word stays with it.
         assert_eq!(longest("a kitchen, "), px(80.));
         // Where `compute_wrap_boundaries` may break, the pieces are apart.
-        assert_eq!(longest("rooms/kitchen"), px(80.));
+        assert_eq!(longest("rooms?kitchen"), px(70.));
+        // A path is one word, as in a browser.
+        assert_eq!(longest("rooms/kitchen"), px(130.));
         assert_eq!(longest("Кухня и зал"), px(50.));
         // A hyphen in a word ends a line, and a minus stays with its number.
         assert_eq!(longest("volume-2"), px(70.));
@@ -1282,7 +1284,7 @@ mod tests {
                 let index = layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index;
                 let before = text[..index].chars().next_back().unwrap_or(' ');
                 assert!(
-                    before == ' ' || before == '-' || text[index..].starts_with('/'),
+                    matches!(before, ' ' | '-'),
                     "{text} at {index}"
                 );
             }

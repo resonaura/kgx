@@ -152,7 +152,6 @@ export function FlowchartDiagram({
           justifyContent: 'center',
           width: pct(100),
           padding: insets(12, 10),
-          overflowX: 'auto',
         },
       }}
     >
@@ -162,12 +161,11 @@ export function FlowchartDiagram({
         ariaLabel={`Flowchart diagram with ${layout.nodes.length} nodes`}
         viewWidth={layout.width}
         viewHeight={layout.height}
-        width={layout.width}
-        height={layout.height}
+        width="100%"
         rects={shapes.rects}
         paths={shapes.paths}
         texts={shapes.texts}
-        style={{ layout: { maxWidth: pct(100), height: px(layout.height) } }}
+        style={{ layout: { maxWidth: px(layout.width), height: px(layout.height) } }}
       />
     </Box>
   );

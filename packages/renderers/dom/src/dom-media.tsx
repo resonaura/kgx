@@ -350,6 +350,8 @@ export function DomVector({
           x={t.x}
           y={t.y}
           className={t.className}
+          // The name of a picture says what it is; its letters would be read once more.
+          aria-hidden={props.role === 'img' && props.ariaLabel ? true : undefined}
           fontSize={t.size}
           fontWeight={t.weight}
           textAnchor={t.anchor}

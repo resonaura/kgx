@@ -61,4 +61,7 @@ it('goes up and down between groups of any length', () => {
   expect(lineAway(groups, 3, 7, 1)).toBe(7);
   expect(gridOf(580)).toEqual({ count: 5, width: 114, height: 116 });
   expect(gridOf(580, 160).count).toBe(2);
+  // Larger type makes rows higher by two lines of a name, and never lower.
+  expect(gridOf(580, 60, false, 2).height).toBe(151);
+  expect(gridOf(580, 60, false, 0.8).height).toBe(116);
 });

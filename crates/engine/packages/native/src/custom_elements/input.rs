@@ -480,7 +480,9 @@ impl CustomElement for TextEditorElement {
                     overscroll: OverscrollHandle::default(),
                     displacement: 0.0,
                     scroll_left: 0.0,
-                    follow_cursor: true,
+                    // Its beginning is what a person sees first, as in a browser. The caret waits
+                    // at the end and is followed once it moves.
+                    follow_cursor: false,
                     last_lines: Vec::new(),
                     line_starts: vec![0],
                     last_bounds: None,
@@ -914,7 +916,7 @@ impl TextEditorState {
         self.scroll_top = 0.0;
         self.overscroll.cancel();
         self.scroll_left = 0.0;
-        self.follow_cursor = true;
+        self.follow_cursor = self.caret_was_active;
         self.reset_blink(cx);
         self.undo_stack.clear();
         self.redo_stack.clear();

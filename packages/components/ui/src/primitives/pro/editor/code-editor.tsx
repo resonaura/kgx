@@ -8,6 +8,9 @@ import { ScrollView, TextArea } from '../../media.js';
 import { CodeHighlight } from '../../syntax/highlight.js';
 import { DOC_CLEAR, docCodeTypography } from './look.js';
 
+/** Height of the bar with the name of the file. */
+const HEADER = 34;
+
 export interface CodeEditorProps {
   readonly value: string;
   readonly onChange?: (value: string) => void;
@@ -94,7 +97,8 @@ export function CodeEditor({
             direction: 'row',
             alignItems: 'center',
             justifyContent: 'between',
-            height: px(34),
+            minHeight: px(HEADER),
+            gap: px(8),
             padding: insets(0, 12),
             flexShrink: 0,
           },
@@ -201,7 +205,8 @@ export function CodeEditor({
               direction: 'row',
               alignItems: 'stretch',
               width: pct(100),
-              minHeight: pct(100),
+              // Of the list, whose own height a percentage does not find in every renderer.
+              minHeight: px(height - HEADER - 2),
               padding: insets(10, 0),
             },
           }}
@@ -257,7 +262,7 @@ export function CodeEditor({
                 onKeyDown={handleKeyDown}
                 rows={Math.max(8, lines.length + 1)}
                 style={{
-                  layout: { width: pct(100), flexGrow: 1 },
+                  layout: { width: pct(100), flexGrow: 1, flexShrink: 0 },
                   material: new SolidMaterial(DOC_CLEAR),
                   typography: { ...docCodeTypography(fontSize), lineHeight: 1.5 },
                 }}

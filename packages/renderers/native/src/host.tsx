@@ -437,7 +437,11 @@ export const KGX_CONTENT_HOST: UiContentHost = {
       onKeyDown={props.disabled ? undefined : kgxKeyHandler(props.onKeyDown)}
       onFocus={props.disabled ? undefined : props.onFocus}
       onBlur={props.disabled ? undefined : props.onBlur}
-      style={{ lineHeight: fieldLine(props.style), ...styleFor(props.style, context) }}
+      style={{
+        color: resolveColorToCss(colorToken('textPrimary'), context.theme, false),
+        lineHeight: fieldLine(props.style),
+        ...styleFor(props.style, context),
+      }}
     />
   ),
   renderCaret: ({ fontSize, lineHeight, beat, caretRef }, context) => (

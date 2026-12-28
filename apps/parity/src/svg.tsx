@@ -39,12 +39,14 @@ export function SvgXml({
   ].filter(Boolean);
   const markup = xml?.replace('<svg', ['<svg', ...root].join(' '));
   // On a phone a view that has a name is one element, and nothing inside it is another. A name
-  // on something with a role that holds others, such as a list, does not make it one.
+  // on something that holds others, such as a list or a scroller, does not make it one.
   const hide = (element: HTMLSpanElement | null) => {
     const named = element?.parentElement?.closest('[aria-label]');
     const role = named?.getAttribute('role');
-    if (element && named && (!role || SINGLE.has(role)))
-      element.setAttribute('aria-hidden', 'true');
+    const single = role
+      ? SINGLE.has(role)
+      : named && !named.querySelector('[role=button],[role=textbox],button,input,textarea');
+    if (single) element?.setAttribute('aria-hidden', 'true');
   };
   return (
     <span

@@ -103,8 +103,22 @@ export function lineAway(
 
 export const ICON_SIZES = { least: 32, usual: 60, most: 160 } as const;
 
+/** The most that a name takes: two lines. */
+export const NAME_HEIGHT = 35;
+
 /** How an icon and its name fill a field of such a width. */
-export function gridOf(width: number, icon: number = ICON_SIZES.usual, withInfo = false) {
+export function gridOf(
+  width: number,
+  icon: number = ICON_SIZES.usual,
+  withInfo = false,
+  textScale = 1,
+) {
   const count = Math.max(1, Math.floor((width - 10) / (icon + 54)));
-  return { count, width: Math.floor((width - 10) / count), height: icon + (withInfo ? 72 : 56) };
+  // Larger type gets the room of its two lines, and of the line under them.
+  const more = Math.max(0, textScale - 1) * (NAME_HEIGHT + (withInfo ? 13 : 0));
+  return {
+    count,
+    width: Math.floor((width - 10) / count),
+    height: Math.ceil(icon + (withInfo ? 72 : 56) + more),
+  };
 }

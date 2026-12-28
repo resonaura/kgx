@@ -17,6 +17,7 @@ import {
   type NativeBackdropProps,
 } from '@kgx/renderer-mobile';
 import { categories } from '../../studio/src/gallery/index.js';
+import { ScrollFade } from './fade.js';
 import { doubleOutlines } from './outlines.js';
 import { spilledTexts } from './spills.js';
 import { setTextScale } from './views.js';
@@ -37,7 +38,7 @@ function Backdrop({ radius, cornerRadius, tint }: NativeBackdropProps): ReactNod
     },
   });
 }
-registerReactNativePorts({ Backdrop, pickFile: async () => null });
+registerReactNativePorts({ Backdrop, ScrollFade, pickFile: async () => null });
 
 /** The gallery, and parts of components that it does not take apart. */
 const specimens = new Map<string, Specimen>(

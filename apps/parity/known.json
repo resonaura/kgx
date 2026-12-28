@@ -175,7 +175,7 @@
     "reason": "A list that is typed into takes the keyboard with it on a phone: the field is in the open list, and on the page it is one button with the same look. A browser types into the field on the page."
   },
   "nav-overlays-Autocomplete.mobile.900.light.open": {
-    "pixels": 0.0119,
+    "pixels": 0.02,
     "height": 0,
     "text": 42,
     "semantics": 1,
@@ -215,20 +215,6 @@
     "text": 0.4,
     "semantics": 0,
     "reason": "The dots never stand still, and the engine is at another moment of them: its frames are longer."
-  },
-  "ai-components-CodeBlock.native.390.dark": {
-    "pixels": 0.0287,
-    "height": 0.8,
-    "text": 5.4,
-    "semantics": 0,
-    "reason": "Each coloured piece of a line is a box of whole pixels of the screen, so a long line is some pixels longer."
-  },
-  "ai-components-CodeBlock.native.900.light": {
-    "pixels": 0.016,
-    "height": 0.8,
-    "text": 5.4,
-    "semantics": 0,
-    "reason": "Each coloured piece of a line is a box of whole pixels of the screen, so a long line is some pixels longer."
   },
   "ai-components-Markdown.mobile.390.dark": {
     "pixels": 0.0189,

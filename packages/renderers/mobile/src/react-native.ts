@@ -21,6 +21,7 @@ import {
   type UiNodeKind,
 } from '@kgx/ir';
 import {
+  namedFontStack,
   resolveColorToCss,
   resolveColorToSrgb,
   resolveLengthToPx,
@@ -235,7 +236,11 @@ function applyNativeTypography(
 ): void {
   const { theme } = context;
   if (typography.fontFamilyName) {
-    target.fontFamily = typography.fontFamilyName;
+    // A phone looks a font up by its one name. In a page the name needs others behind it.
+    target.fontFamily =
+      typeof document === 'undefined'
+        ? typography.fontFamilyName
+        : namedFontStack(typography.fontFamilyName, theme.palette.fontFamilies.sans);
   } else if (typography.fontFamily) {
     target.fontFamily =
       typography.fontFamily === 'emoji'
@@ -248,7 +253,7 @@ function applyNativeTypography(
   if (typography.lineHeight !== undefined) {
     target.lineHeight =
       typography.lineHeight <= 4
-        ? Math.round((target.fontSize ?? 14) * typography.lineHeight)
+        ? (target.fontSize ?? 14) * typography.lineHeight
         : typography.lineHeight;
   }
   if (typography.weight !== undefined) {

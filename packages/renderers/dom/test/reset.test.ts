@@ -33,7 +33,7 @@ describe('DOM reset stylesheet', () => {
     expect(KGX_DOM_NORMALIZE_CSS).toContain('-webkit-tap-highlight-color: transparent');
     expect(KGX_DOM_NORMALIZE_CSS).toContain('appearance: none');
     expect(KGX_DOM_NORMALIZE_CSS).toContain('-moz-focus-inner');
-    expect(KGX_DOM_NORMALIZE_CSS).toContain('font-synthesis: none');
+    expect(KGX_DOM_NORMALIZE_CSS).toContain('font-synthesis: style;');
     expect(KGX_DOM_NORMALIZE_CSS).toContain(':where(th, td, caption)');
     expect(KGX_DOM_NORMALIZE_CSS).toContain(':where(dialog)');
     expect(KGX_DOM_NORMALIZE_CSS).toContain(':where(code, kbd, samp, pre)');

@@ -6,9 +6,36 @@ use image::Frame;
 use resvg::tiny_skia::Pixmap;
 use smallvec::SmallVec;
 use std::{
+    borrow::Cow,
     hash::Hash,
-    sync::{Arc, LazyLock, OnceLock},
+    sync::{Arc, LazyLock, Mutex},
 };
+
+/// Fonts for the letters of drawings, next to those of the system. A browser has none of its own.
+static APP_FONTS: LazyLock<Mutex<AppFonts>> = LazyLock::new(Default::default);
+
+/// Sets for whole scripts and for emoji have tens of megabytes, and a drawing would keep a copy.
+const LARGEST_SVG_FONT: usize = 2 * 1024 * 1024;
+
+#[derive(Default)]
+struct AppFonts {
+    generation: usize,
+    sources: Vec<usvg::fontdb::Source>,
+}
+
+/// Lets the letters of SVG drawings use these fonts too. A text system that registers fonts by
+/// itself has to say so here; [`crate::TextSystem::add_fonts`] does.
+pub fn register_svg_fonts(fonts: &[Cow<'static, [u8]>]) {
+    let mut registered = APP_FONTS.lock().unwrap_or_else(|error| error.into_inner());
+    for font in fonts.iter().filter(|font| font.len() <= LARGEST_SVG_FONT) {
+        let source = match font {
+            Cow::Borrowed(bytes) => usvg::fontdb::Source::Binary(Arc::new(*bytes)),
+            Cow::Owned(bytes) => usvg::fontdb::Source::Binary(Arc::new(bytes.clone())),
+        };
+        registered.sources.push(source);
+        registered.generation += 1;
+    }
+}
 
 #[cfg(target_os = "macos")]
 const EMOJI_FONT_FAMILIES: &[&str] = &["Apple Color Emoji", ".AppleColorEmojiUI"];
@@ -132,20 +159,32 @@ impl SvgRenderer {
         // eagerly at construction time. This avoids the expensive deep-clone
         // of the system font database for code paths that never render SVGs
         // (e.g. tests).
-        let enriched_fontdb: Arc<OnceLock<Arc<usvg::fontdb::Database>>> = Arc::new(OnceLock::new());
+        // It is built again once the application has registered more fonts.
+        let enriched_fontdb: Mutex<Option<(usize, Arc<usvg::fontdb::Database>)>> = Mutex::new(None);
 
         let default_font_resolver = usvg::FontResolver::default_font_selector();
         let font_resolver = Box::new({
             let asset_source = asset_source.clone();
             move |font: &usvg::Font, db: &mut Arc<usvg::fontdb::Database>| {
                 if db.is_empty() {
-                    let fontdb = enriched_fontdb.get_or_init(|| {
-                        let mut db = (**SYSTEM_FONT_DB).clone();
-                        load_bundled_fonts(&*asset_source, &mut db);
-                        fix_generic_font_families(&mut db);
-                        Arc::new(db)
-                    });
-                    *db = fontdb.clone();
+                    let app_fonts = APP_FONTS.lock().unwrap_or_else(|error| error.into_inner());
+                    let mut enriched = enriched_fontdb
+                        .lock()
+                        .unwrap_or_else(|error| error.into_inner());
+                    let fontdb = match enriched.take() {
+                        Some((generation, fontdb)) if generation == app_fonts.generation => fontdb,
+                        _ => {
+                            let mut db = (**SYSTEM_FONT_DB).clone();
+                            load_bundled_fonts(&*asset_source, &mut db);
+                            for source in &app_fonts.sources {
+                                db.load_font_source(source.clone());
+                            }
+                            fix_generic_font_families(&mut db);
+                            Arc::new(db)
+                        }
+                    };
+                    *enriched = Some((app_fonts.generation, fontdb.clone()));
+                    *db = fontdb;
                 }
                 if let Some(id) = default_font_resolver(font, db) {
                     return Some(id);
@@ -363,6 +402,23 @@ mod tests {
     const IBM_PLEX_REGULAR: &[u8] =
         include_bytes!("../../../assets/fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf");
     const LILEX_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/lilex/Lilex-Regular.ttf");
+
+    #[test]
+    fn letters_use_the_fonts_that_the_application_registers() -> Result<()> {
+        register_svg_fonts(&[Cow::Borrowed(IBM_PLEX_REGULAR), Cow::Borrowed(LILEX_REGULAR)]);
+        let renderer = SvgRenderer::new(Arc::new(()));
+        let ink = |family: &str| -> Result<Vec<u8>> {
+            let source = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="24"><text x="2" y="18" font-family="{family}" font-size="16" fill="#000">Wi11</text></svg>"##
+            );
+            let image = renderer.render_single_frame(source.as_bytes(), 1.0)?;
+            Ok(image.as_bytes(0).unwrap_or_default().to_vec())
+        };
+        let plex = ink("IBM Plex Sans")?;
+        assert!(plex.iter().any(|channel| *channel != 0));
+        assert_ne!(plex, ink("Lilex")?);
+        Ok(())
+    }
 
     #[test]
     fn renders_parsed_svg_at_requested_size() -> Result<()> {

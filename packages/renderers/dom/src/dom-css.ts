@@ -16,7 +16,7 @@ import {
   type UiStyleSpec,
   type UiTheme,
 } from '@kgx/ir';
-import { resolveColorToCss, type RenderContext } from '@kgx/host';
+import { namedFontStack, resolveColorToCss, type RenderContext } from '@kgx/host';
 import type { ResolvedShaderBackdrop } from './shader/index.js';
 
 export const EMPTY_STYLE: UiStyleSpec = {};
@@ -59,7 +59,7 @@ export function applyTypographyCss(
   target: React.CSSProperties,
 ): void {
   if (typography.fontFamilyName) {
-    target.fontFamily = typography.fontFamilyName;
+    target.fontFamily = namedFontStack(typography.fontFamilyName, theme.palette.fontFamilies.sans);
   } else if (typography.fontFamily) {
     target.fontFamily =
       typography.fontFamily === 'emoji'

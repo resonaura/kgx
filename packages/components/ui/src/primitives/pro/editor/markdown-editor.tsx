@@ -252,6 +252,7 @@ export function MarkdownEditor({
                     direction: 'column',
                     width: pct(100),
                     minHeight: pct(100),
+                    flexShrink: 0,
                     padding: insets(16, 20, 64, 20),
                   },
                 }}
@@ -263,7 +264,7 @@ export function MarkdownEditor({
                   onChange={(next) => onChange?.(next)}
                   rows={Math.max(18, lines.length + 4)}
                   style={{
-                    layout: { width: pct(100), flexGrow: 1 },
+                    layout: { width: pct(100), flexGrow: 1, flexShrink: 0 },
                     material: new SolidMaterial(DOC_CLEAR),
                     typography: {
                       ...docCodeTypography(Math.max(12, fontSize - 1)),
@@ -367,7 +368,9 @@ export function MarkdownEditor({
               direction: 'row',
               alignItems: 'center',
               justifyContent: 'between',
-              height: px(24),
+              // Larger type needs a higher bar, and on a narrow one a second line.
+              minHeight: px(24),
+              gap: px(8),
               padding: insets(0, 12),
               flexShrink: 0,
             },

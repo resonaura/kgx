@@ -466,11 +466,27 @@ impl LineWrapper {
         match before {
             _ if c == ' ' => false,
             [_, ' '] => true,
-            // As in a browser a hyphen in a word ends a line, and a minus stays with its number.
-            [first, '-'] if first.is_alphanumeric() && c.is_alphanumeric() => true,
+            // The rest of ASCII goes by the pairs of a browser. A hyphen in a word ends a line, and a
+            // minus stays with its number. So does a question mark, unless something closes after it.
+            [first, '-'] if first.is_alphanumeric() => !Self::closes(c),
+            [_, '?'] => !Self::closes(c) && !matches!(c, '"' | '\''),
+            // A bracket opens a line after a sign and not after a letter: `value={x}`, but `f(x)`.
+            [_, last] if last.is_ascii_punctuation() && matches!(c, '(' | '<' | '[' | '{') => {
+                !matches!(last, '(' | '<' | '[' | '{' | '$' | '\'' | '/' | '@' | '^' | '_' | '`')
+            }
+            // Nothing else does: `a/b` stays whole, and a word longer than its line breaks anywhere.
+            [_, last] if last.is_ascii() && c.is_ascii() => false,
             // CJK may not be space separated, e.g.: `Hello world你好世界`
             _ => !Self::is_word_char(c),
         }
+    }
+
+    /// Signs that stay with a hyphen or a question mark before them.
+    fn closes(c: char) -> bool {
+        matches!(
+            c,
+            '!' | ')' | ',' | '.' | '/' | ':' | ';' | '?' | ']' | '}' | '…' | '”' | '’' | '»'
+        )
     }
 
     pub(crate) fn is_word_char(c: char) -> bool {
@@ -505,8 +521,7 @@ impl LineWrapper {
         // Closing punctuation never starts a line (UAX #14 LB13: no break
         // before `!`, `)`, `]`, `}`, closing quotes or an ellipsis) — `plz!`,
         // `see)`, `quoted”` wrap as one word instead of orphaning the mark on
-        // the next line. `/` and `?` stay break opportunities so long paths
-        // and URLs (`a/b`, `foo?b=2`) can wrap.
+        // the next line.
         matches!(c, '!' | ')' | ']' | '}' | '"' | '”' | '»' | '…') ||
         // `⋯` character is special used in Zed, to keep this at the end of the line.
         matches!(c, '⋯') ||

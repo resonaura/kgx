@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. */
 import * as React from 'react';
 import { colorToken, corners, px, insets, pct, SolidMaterial, transparentColor } from '@kgx/ir';
+import { useAdaptive } from '../../../adaptive/context.js';
 import { Box, Row, ScrollView, Stack, Text } from '../../elements.js';
 import { KgxIcon } from '../../icons/lucide.js';
 import { Entry, EntryName, fill, flexible, selection, type View } from './entry.js';
 import { Field } from './field.js';
-import { gridOf, ICON_SIZES } from './groups.js';
+import { gridOf, ICON_SIZES, NAME_HEIGHT } from './groups.js';
 import { filePath, formatSize, sortFiles, type FileItem } from './model.js';
 import { FileIcon, FilePreview, FileTagDots } from './preview.js';
 
@@ -23,7 +24,8 @@ function itemSubtitle(item: FileItem): string | undefined {
 export function Grid({ view }: { view: View }) {
   const icon = view.iconSize ?? ICON_SIZES.usual;
   const showInfo = view.showItemInfo === true;
-  const { count, width, height } = gridOf(view.width, icon, showInfo);
+  const textScale = useAdaptive((environment) => environment.textScale);
+  const { count, width, height } = gridOf(view.width, icon, showInfo, textScale);
   let top = 12;
   const places = view.groups.flatMap(({ label, items }) => {
     if (label !== undefined) top += HEADING;
@@ -102,7 +104,7 @@ export function Grid({ view }: { view: View }) {
                     style={{
                       layout: {
                         maxWidth: pct(100),
-                        maxHeight: px(35),
+                        maxHeight: px(NAME_HEIGHT * Math.max(1, textScale)),
                         padding: insets(1, 4),
                         overflow: 'hidden',
                       },

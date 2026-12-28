@@ -9,6 +9,7 @@
 import type { ReactNode } from 'react';
 import type { UiContentHost } from '@kgx/host';
 import type { TextBox } from './types.js';
+import emoji from '../../studio/public/fonts/YuzuColorEmoji.ttf?url';
 
 /** The box that the scene is in. */
 export const PAGE = 'parity-page';
@@ -50,6 +51,10 @@ export async function startEngine(frame: HTMLElement): Promise<Engine> {
       return document.querySelector('body > canvas') ?? undefined;
     }),
   );
+  const font = await fetch(emoji);
+  if (!font.ok) throw new Error('No emoji for the engine.');
+  // Its type names the bytes of Node; the build for a browser takes these.
+  Reflect.apply(renderer.registerFont, renderer, [new Uint8Array(await font.arrayBuffer())]);
   const root = createRoot(renderer);
   return {
     host: { ...KGX_CONTENT_HOST, ...KGX_WEB_CANVAS_HOST },

@@ -22,6 +22,8 @@ const MAX_RAW_SVG_CACHE = 512;
 export function buildKgxSvgSource(
   props: HostVectorProps,
   rasterSize?: { readonly width: number; readonly height: number },
+  /** Of the letters in it: those around the drawing. */
+  fontFamily = 'sans-serif',
 ): string | undefined {
   const rasterAttributes = rasterSize
     ? ` width="${Math.max(1, Math.ceil(rasterSize.width))}" height="${Math.max(1, Math.ceil(rasterSize.height))}"`
@@ -176,7 +178,7 @@ export function buildKgxSvgSource(
     const attrs = [
       `x="${text.x}"`,
       `y="${text.y}"`,
-      `font-family="sans-serif"`,
+      `font-family="${escapeAttr(fontFamily)}"`,
       `font-size="${text.size ?? 16}"`,
       text.weight ? `font-weight="${text.weight}"` : '',
       text.anchor ? `text-anchor="${text.anchor}"` : '',

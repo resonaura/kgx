@@ -36,6 +36,7 @@ export function KgxVector({
           height: rasterHeight * context.viewport.dpr,
         }
       : undefined,
+    context.theme.palette.fontFamilies.sans,
   );
   if (props.preserveColors && source)
     return (
