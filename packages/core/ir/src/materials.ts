@@ -271,6 +271,8 @@ export interface LiquidGlassOptions {
   readonly refractionStrength?: number;
   readonly chromaticDispersion?: number;
   readonly magnification?: number;
+  /** Flat panel with refraction rising to the outside edge. Lenses keep their curved lip. */
+  readonly perimeter?: boolean;
   readonly bevelWidth?: number;
   readonly ior?: number;
   readonly saturation?: number;
@@ -336,6 +338,7 @@ export class LiquidGlassMaterial implements SurfaceMaterial {
         refractionStrength: { type: 'f32', value: refractionStrength },
         dispersion: { type: 'f32', value: chromaticDispersion },
         magnification: { type: 'f32', value: magnification },
+        ...(options.perimeter ? { perimeter: { type: 'f32', value: 1 } } : {}),
         ...(bevelWidth !== undefined ? { bevelWidth: { type: 'f32', value: bevelWidth } } : {}),
         ...(ior !== undefined ? { ior: { type: 'f32', value: ior } } : {}),
         saturation: { type: 'f32', value: saturation },

@@ -49,7 +49,7 @@ export function familyFromPackManifest(
     id: entry.id,
     familyId: manifest.id,
     name: entry.name,
-    fullName: `${manifest.name} · ${entry.name}`,
+    fullName: entry.fullName ?? `${manifest.name} · ${entry.name}`,
     category,
     kind: 'image',
     ...(entry.swatch ? { swatch: entry.swatch } : {}),
@@ -372,7 +372,23 @@ export class WallpaperManager {
   }
 
   setSelection(patch: Partial<WallpaperSelection>): void {
-    this.selection = { ...this.selection, ...patch };
+    const prev = this.selection;
+    let changed = false;
+    for (const key of Object.keys(patch) as (keyof WallpaperSelection)[]) {
+      const nextVal = patch[key];
+      const prevVal = prev[key];
+      if (Array.isArray(nextVal) && Array.isArray(prevVal)) {
+        if (nextVal.length !== prevVal.length || nextVal.some((v, i) => v !== prevVal[i])) {
+          changed = true;
+          break;
+        }
+      } else if (!Object.is(prevVal, nextVal)) {
+        changed = true;
+        break;
+      }
+    }
+    if (!changed) return;
+    this.selection = { ...prev, ...patch };
     this.invalidate();
   }
 
@@ -383,11 +399,21 @@ export class WallpaperManager {
   }
 
   setSolarSchedule(patch: Partial<SolarSchedule>): void {
-    this.solarSchedule = { ...this.solarSchedule, ...patch };
+    const prev = this.solarSchedule;
+    let changed = false;
+    for (const key of Object.keys(patch) as (keyof SolarSchedule)[]) {
+      if (!Object.is(prev[key], patch[key])) {
+        changed = true;
+        break;
+      }
+    }
+    if (!changed) return;
+    this.solarSchedule = { ...prev, ...patch };
     this.invalidate();
   }
 
   setNow(now: Date): void {
+    if (this.clock.getTime() === now.getTime()) return;
     this.clock = now;
     this.invalidate();
   }

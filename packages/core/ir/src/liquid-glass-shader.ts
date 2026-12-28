@@ -289,6 +289,16 @@ export function glassMaterialControls(
   return { amount, blurRadius, frostAmount: 1.0 };
 }
 
+/** The GNOME dual Kawase radius describes a four-sigma span. KGX and CSS blur take
+ * standard deviation in logical points. Device scaling belongs to the renderer. */
+export function shellGlassControls(recipe: LiquidGlassRecipe, strength?: number, dark = false) {
+  const { amount, blurRadius } = glassMaterialControls(recipe, strength);
+  const tint = dark ? recipe.tintDark : recipe.tintLight;
+  const low = recipe.minTintOpacity ?? tint.a;
+  const high = recipe.maxTintOpacity ?? Math.min(dark ? 0.55 : 0.5, low * 1.8);
+  return { blurRadius: blurRadius / 4, tintOpacity: low + (high - low) * amount ** 1.3 };
+}
+
 /** Resolves shader uniforms from a `LiquidGlassSettings` profile and theme state. */
 export function uniformsFromLiquidGlassSettings(
   settings: LiquidGlassSettings,
@@ -428,13 +438,7 @@ export function resolvePersistentBarGlass(
     amount = Math.max(0, Math.min(1, blurRadius / 64));
   } else if (liquidGlass?.sliderMode !== undefined) {
     amount = Math.max(0, Math.min(1, liquidGlass.sliderMode));
-    const raw = glassMaterialControls(recipe, amount).blurRadius;
-    blurRadius =
-      amount <= 0.001
-        ? 0
-        : amount < 0.15
-          ? Number((raw * (amount / 0.15)).toFixed(2))
-          : Number(raw.toFixed(2));
+    blurRadius = shellGlassControls(recipe, amount, dark).blurRadius;
   }
 
   const progressiveBlurRadius = 18;

@@ -24,8 +24,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
       swatch: [88, 152, 204],
       supportsDynamic: true,
       light: {
-        file: 'ocean-light.webp',
-        thumb: 'thumbs/ocean-light.webp',
+        file: 'ocean-light.png',
+        thumb: 'thumbs/ocean-light.png',
         fallback: {
           angle: 145,
           stops: [
@@ -36,8 +36,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
         },
       },
       dark: {
-        file: 'ocean-dark.webp',
-        thumb: 'thumbs/ocean-dark.webp',
+        file: 'ocean-dark.png',
+        thumb: 'thumbs/ocean-dark.png',
         fallback: {
           angle: 145,
           stops: [
@@ -56,8 +56,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
       swatch: [218, 128, 82],
       supportsDynamic: true,
       light: {
-        file: 'copper-light.webp',
-        thumb: 'thumbs/copper-light.webp',
+        file: 'copper-light.png',
+        thumb: 'thumbs/copper-light.png',
         fallback: {
           angle: 145,
           stops: [
@@ -68,8 +68,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
         },
       },
       dark: {
-        file: 'copper-dark.webp',
-        thumb: 'thumbs/copper-dark.webp',
+        file: 'copper-dark.png',
+        thumb: 'thumbs/copper-dark.png',
         fallback: {
           angle: 145,
           stops: [
@@ -88,8 +88,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
       swatch: [108, 152, 114],
       supportsDynamic: true,
       light: {
-        file: 'forest-light.webp',
-        thumb: 'thumbs/forest-light.webp',
+        file: 'forest-light.png',
+        thumb: 'thumbs/forest-light.png',
         fallback: {
           angle: 145,
           stops: [
@@ -100,8 +100,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
         },
       },
       dark: {
-        file: 'forest-dark.webp',
-        thumb: 'thumbs/forest-dark.webp',
+        file: 'forest-dark.png',
+        thumb: 'thumbs/forest-dark.png',
         fallback: {
           angle: 145,
           stops: [
@@ -120,8 +120,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
       swatch: [148, 122, 188],
       supportsDynamic: true,
       light: {
-        file: 'iris-light.webp',
-        thumb: 'thumbs/iris-light.webp',
+        file: 'iris-light.png',
+        thumb: 'thumbs/iris-light.png',
         fallback: {
           angle: 145,
           stops: [
@@ -132,8 +132,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
         },
       },
       dark: {
-        file: 'iris-dark.webp',
-        thumb: 'thumbs/iris-dark.webp',
+        file: 'iris-dark.png',
+        thumb: 'thumbs/iris-dark.png',
         fallback: {
           angle: 145,
           stops: [
@@ -152,8 +152,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
       swatch: [78, 146, 154],
       supportsDynamic: true,
       light: {
-        file: 'petrol-light.webp',
-        thumb: 'thumbs/petrol-light.webp',
+        file: 'petrol-light.png',
+        thumb: 'thumbs/petrol-light.png',
         fallback: {
           angle: 145,
           stops: [
@@ -164,8 +164,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
         },
       },
       dark: {
-        file: 'petrol-dark.webp',
-        thumb: 'thumbs/petrol-dark.webp',
+        file: 'petrol-dark.png',
+        thumb: 'thumbs/petrol-dark.png',
         fallback: {
           angle: 145,
           stops: [
@@ -184,8 +184,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
       swatch: [122, 140, 168],
       supportsDynamic: true,
       light: {
-        file: 'slate-light.webp',
-        thumb: 'thumbs/slate-light.webp',
+        file: 'slate-light.png',
+        thumb: 'thumbs/slate-light.png',
         fallback: {
           angle: 145,
           stops: [
@@ -196,8 +196,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
         },
       },
       dark: {
-        file: 'slate-dark.webp',
-        thumb: 'thumbs/slate-dark.webp',
+        file: 'slate-dark.png',
+        thumb: 'thumbs/slate-dark.png',
         fallback: {
           angle: 145,
           stops: [
@@ -216,8 +216,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
       swatch: [116, 118, 124],
       supportsDynamic: true,
       light: {
-        file: 'graphite-light.webp',
-        thumb: 'thumbs/graphite-light.webp',
+        file: 'graphite-light.png',
+        thumb: 'thumbs/graphite-light.png',
         fallback: {
           angle: 145,
           stops: [
@@ -228,8 +228,8 @@ export const GLIDE_PACK_MANIFEST: WallpaperPackManifest = {
         },
       },
       dark: {
-        file: 'graphite-dark.webp',
-        thumb: 'thumbs/graphite-dark.webp',
+        file: 'graphite-dark.png',
+        thumb: 'thumbs/graphite-dark.png',
         fallback: {
           angle: 145,
           stops: [

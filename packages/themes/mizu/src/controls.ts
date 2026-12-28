@@ -10,6 +10,7 @@ import { resolvePersistentBarGlass, type PersistentBarGlassConfig } from '@kgx/i
 import {
   BackdropMaterial,
   glassMaterialControls,
+  shellGlassControls,
   LIQUID_GLASS_RECIPES,
   LiquidGlassMaterial,
   SolidMaterial,
@@ -192,6 +193,20 @@ export function createGlassSurfaceMaterial(
   } = {},
 ): SurfaceMaterial {
   const variant = options.variant ?? 'regular';
+  // Popup backgrounds use the same flat vibrancy as a window sidebar.
+  if (variant === 'menu') {
+    const fallbackColor = theme.color('surfaceSecondary');
+    if (options.reducedTransparency) return new SolidMaterial(fallbackColor);
+    return new BackdropMaterial(
+      {
+        blurRadius: options.blurRadius ?? 40,
+        saturation: 1.25,
+        vibrancy: 'regular',
+        tintColor: options.tint ?? theme.color('glassSidebar'),
+      },
+      { fallbackColor },
+    );
+  }
   const baseTint =
     options.tint ??
     (variant === 'clear'
@@ -208,18 +223,25 @@ export function createGlassSurfaceMaterial(
     return new SolidMaterial(variant === 'clear' ? theme.color('surfaceElevated') : baseTint);
   }
 
+  if (variant === 'sidebar' || variant === 'regular') {
+    const recipe = variant === 'sidebar' ? LIQUID_GLASS_RECIPES.sidebar : LIQUID_GLASS_RECIPES.hud;
+    const panel = shellGlassControls(recipe, theme.palette.blur.strength, theme.mode === 'dark');
+    return new LiquidGlassMaterial({
+      perimeter: true,
+      blurRadius: options.blurRadius ?? panel.blurRadius,
+      tintColor: baseTint,
+      tintOpacity: options.tint === undefined ? panel.tintOpacity : 0.86,
+      refractionStrength: options.refractionStrength ?? recipe.refractionStrength,
+      chromaticDispersion: options.chromaticDispersion ?? recipe.dispersion,
+      bevelWidth: recipe.edgeWidth,
+      ior: recipe.ior,
+      saturation: options.saturation ?? recipe.saturation,
+      rimPreset: options.rimPreset ?? 'none',
+      cornerExponent: 1.4,
+    });
+  }
   const strength = options.blurRadius === undefined ? theme.palette.blur.strength : undefined;
-  const fullBlur =
-    options.blurRadius ??
-    (variant === 'clear'
-      ? 2
-      : variant === 'menu'
-        ? theme.palette.blur.md
-        : variant === 'sidebar'
-          ? theme.palette.blur.glass
-          : variant === 'field'
-            ? 14
-            : 16);
+  const fullBlur = options.blurRadius ?? (variant === 'clear' ? 2 : 14);
   const saturation =
     options.saturation ?? (variant === 'field' ? (theme.mode === 'dark' ? 1.7 : 1.95) : 1.5);
   const fullTint =

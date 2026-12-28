@@ -154,6 +154,7 @@ export interface WallpaperPackManifest {
   readonly variants: readonly {
     readonly id: string;
     readonly name: string;
+    readonly fullName?: string;
     readonly swatch?: WallpaperRgb;
     readonly supportsDynamic?: boolean;
     readonly light: {

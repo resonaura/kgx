@@ -35,6 +35,7 @@ export interface CompiledShaders {
   readonly liquidGlassGlsl: string;
   readonly liquidGlassWgsl: string;
   readonly progressiveBlurWgsl: string;
+  readonly variableBlurWgsl: string;
 }
 
 export function compileShaders(): CompiledShaders {
@@ -46,6 +47,7 @@ export function compileShaders(): CompiledShaders {
     glassRimWgsl,
     glassRimGlsl: transpileKgxWgslToGlsl(glassRimWgsl),
     progressiveBlurWgsl: compileShaderWithIncludes(resolve(SRC, 'wgsl/progressive-blur.wgsl')),
+    variableBlurWgsl: compileShaderWithIncludes(resolve(SRC, 'wgsl/variable-blur.wgsl')),
     continuousCornerGlsl: compileShaderWithIncludes(resolve(SRC, 'glsl/continuous-corner.glsl')),
   };
 }
@@ -67,6 +69,7 @@ export const COMPILED_CONTINUOUS_CORNER_GLSL = ${JSON.stringify(shaders.continuo
 export const COMPILED_LIQUID_GLASS_GLSL = ${JSON.stringify(shaders.liquidGlassGlsl)};
 export const COMPILED_LIQUID_GLASS_WGSL = ${JSON.stringify(shaders.liquidGlassWgsl)};
 export const COMPILED_PROGRESSIVE_BLUR_WGSL = ${JSON.stringify(shaders.progressiveBlurWgsl)};
+export const COMPILED_VARIABLE_BLUR_WGSL = ${JSON.stringify(shaders.variableBlurWgsl)};
 `;
 }
 

@@ -7,6 +7,7 @@ import {
   createCustomImageVariant,
   formatSolarMinutes,
   GLIDE_PACK_MANIFEST,
+  PACIFIC_PACK_MANIFEST,
   resolveAppearanceMode,
   resolveWallpaper,
   WallpaperManager,
@@ -90,7 +91,7 @@ describe('global wallpaper registry and manager', () => {
       fit: 'fill',
       solar: twilightSolar,
     });
-    expect(autoLight.primaryImage?.src).toContain('ocean-light.webp');
+    expect(autoLight.primaryImage?.src).toContain('ocean-light.png');
     expect(autoLight.topTone).toBe('light');
 
     const autoDark = resolveWallpaper({
@@ -101,7 +102,7 @@ describe('global wallpaper registry and manager', () => {
       fit: 'fill',
       solar: twilightSolar,
     });
-    expect(autoDark.primaryImage?.src).toContain('ocean-dark.webp');
+    expect(autoDark.primaryImage?.src).toContain('ocean-dark.png');
     expect(autoDark.topTone).toBe('dark');
 
     const dynamicTwilight = resolveWallpaper({
@@ -112,8 +113,8 @@ describe('global wallpaper registry and manager', () => {
       fit: 'fill',
       solar: twilightSolar,
     });
-    expect(dynamicTwilight.primaryImage?.src).toContain('ocean-dark.webp');
-    expect(dynamicTwilight.secondaryImage?.src).toContain('ocean-light.webp');
+    expect(dynamicTwilight.primaryImage?.src).toContain('ocean-dark.png');
+    expect(dynamicTwilight.secondaryImage?.src).toContain('ocean-light.png');
     expect(dynamicTwilight.secondaryImage?.opacity).toBeGreaterThan(0.1);
     expect(dynamicTwilight.secondaryImage?.opacity).toBeLessThan(0.95);
     expect(dynamicTwilight.solarOverlay).toBeDefined();
@@ -140,5 +141,32 @@ describe('global wallpaper registry and manager', () => {
     expect(registry.removeVariant('user-alpine')).toBe(true);
     expect(registry.has('user-alpine')).toBe(false);
     manager.dispose();
+  });
+
+  it('registers the Pacific Northwest photo pack as full-resolution originals without webp', () => {
+    const registry = createBuiltinWallpaperRegistry({
+      resolvePacificAsset: (file) => `/wallpapers/pacific/${file}`,
+    });
+    const pacific = registry.getFamily('pacific-northwest');
+    expect(pacific?.category).toBe('pictures');
+    expect(pacific?.variants.length).toBe(PACIFIC_PACK_MANIFEST.variants.length);
+    expect(pacific?.variants.length).toBe(10);
+    for (const variant of pacific?.variants ?? []) {
+      expect(variant.kind).toBe('image');
+      expect(variant.supportsDynamic).toBe(false);
+      if ('src' in variant.light) {
+        expect(variant.light.src).toMatch(/\.jpg$/);
+        expect(variant.light.thumb).toMatch(/\.png$/);
+      }
+    }
+    const glide = registry.getFamily('glide');
+    for (const variant of glide?.variants ?? []) {
+      if ('src' in variant.light && 'src' in variant.dark) {
+        expect(variant.light.src).toMatch(/\.png$/);
+        expect(variant.dark.src).toMatch(/\.png$/);
+        expect(variant.light.thumb).toMatch(/\.png$/);
+        expect(variant.dark.thumb).toMatch(/\.png$/);
+      }
+    }
   });
 });

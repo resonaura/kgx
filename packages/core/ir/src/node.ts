@@ -84,6 +84,7 @@ export interface UiStyleSpec {
   readonly shadowPulse?: ShadowPulseSpec;
   readonly transform?: TransformSpec;
   readonly opacity?: number;
+  readonly blur?: number;
   readonly cursor?: UiCursor;
   readonly pointerEvents?: 'auto' | 'none';
   readonly selectNone?: boolean;
@@ -112,6 +113,7 @@ export interface SerializedStyleIR {
   readonly shadowPulse?: ShadowPulseSpec;
   readonly transform?: TransformSpec;
   readonly opacity?: number;
+  readonly blur?: number;
   readonly cursor?: UiStyleSpec['cursor'];
   readonly pointerEvents?: UiStyleSpec['pointerEvents'];
   readonly selectNone?: boolean;
@@ -142,6 +144,7 @@ export function mergeStyleSpecs(...specs: readonly (UiStyleSpec | undefined)[]):
   let shadowPulse: ShadowPulseSpec | undefined;
   let transform: TransformSpec | undefined;
   let opacity: number | undefined;
+  let blur: number | undefined;
   let cursor: UiStyleSpec['cursor'];
   let pointerEvents: UiStyleSpec['pointerEvents'];
   let selectNone: boolean | undefined;
@@ -174,6 +177,7 @@ export function mergeStyleSpecs(...specs: readonly (UiStyleSpec | undefined)[]):
     if (spec.shadowPulse) shadowPulse = spec.shadowPulse;
     if (spec.transform) transform = { ...transform, ...spec.transform };
     if (spec.opacity !== undefined) opacity = spec.opacity;
+    if (spec.blur !== undefined) blur = spec.blur;
     if (spec.cursor !== undefined) cursor = spec.cursor;
     if (spec.pointerEvents !== undefined) pointerEvents = spec.pointerEvents;
     if (spec.selectNone !== undefined) selectNone = spec.selectNone;
@@ -210,6 +214,7 @@ export function mergeStyleSpecs(...specs: readonly (UiStyleSpec | undefined)[]):
     ...(shadowPulse ? { shadowPulse } : {}),
     ...(transform ? { transform } : {}),
     ...(opacity !== undefined ? { opacity } : {}),
+    ...(blur !== undefined ? { blur } : {}),
     ...(cursor !== undefined ? { cursor } : {}),
     ...(pointerEvents !== undefined ? { pointerEvents } : {}),
     ...(selectNone !== undefined ? { selectNone } : {}),
@@ -367,6 +372,7 @@ export class UiNode {
         ...(resolved.shadowPulse ? { shadowPulse: resolved.shadowPulse } : {}),
         ...(resolved.transform ? { transform: resolved.transform } : {}),
         ...(resolved.opacity !== undefined ? { opacity: resolved.opacity } : {}),
+        ...(resolved.blur !== undefined ? { blur: resolved.blur } : {}),
         ...(resolved.cursor ? { cursor: resolved.cursor } : {}),
         ...(resolved.pointerEvents ? { pointerEvents: resolved.pointerEvents } : {}),
         ...(resolved.selectNone !== undefined ? { selectNone: resolved.selectNone } : {}),

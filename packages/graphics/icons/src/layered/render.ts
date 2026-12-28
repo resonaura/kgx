@@ -264,7 +264,7 @@ export function renderLayeredIcon(icon: LayeredIcon, look: LayeredIconLook): str
     `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="${icon.viewBox?.join(' ') ?? '0 0 1024 1024'}">` +
     `<defs>${defs.join('')}</defs>` +
     (icon.unframed ? '' : `<path d="${UNIFIED_ICON_SQUIRCLE_PATH}" fill="url(#ground)"/>`) +
-    `<g${icon.unframed ? '' : ' clip-path="url(#tile)\"'}>${groups.join('')}` +
+    `<g${icon.unframed ? '' : ' clip-path="url(#tile)"'}>${groups.join('')}` +
     (icon.unframed || look.glass || look.rim === false
       ? ''
       : `<path d="${UNIFIED_ICON_SQUIRCLE_PATH}" fill="none" stroke="url(#rim)" stroke-width="10"/>`) +

@@ -11,5 +11,6 @@ export {
   COMPILED_LIQUID_GLASS_GLSL,
   COMPILED_LIQUID_GLASS_WGSL,
   COMPILED_PROGRESSIVE_BLUR_WGSL,
+  COMPILED_VARIABLE_BLUR_WGSL,
 } from './generated/compiled.js';
 export { SHADER_IDS, type ShaderId } from './ids.js';

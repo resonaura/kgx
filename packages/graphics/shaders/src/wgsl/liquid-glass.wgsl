@@ -84,7 +84,12 @@ fn haus_glass_rim_composite(material: vec3<f32>, intensity: f32, is_dark: f32) -
     return mix(material, light, intensity);
 }
 
-fn haus_bevel_disp(inside_px: f32, z_r: f32, ior: f32) -> f32 {
+fn haus_bevel_disp(inside_px: f32, z_r: f32, ior: f32, perimeter: bool) -> f32 {
+    if perimeter {
+        let incident = clamp((z_r - inside_px) / z_r, 0.0, 1.0) * 0.98;
+        let bend = asin(incident) - asin(incident / ior);
+        return smoothstep(0.0, 1.5, z_r - inside_px) * (1.29253 * tan(bend));
+    }
     let u = clamp(1.0 - (inside_px / z_r), 0.0, 1.0);
     // Smooth C1/C2 Hermite dome profile + meniscus lip taper so 1px lines bend
     // continuously across the rim instead of snapping across a 1px cliff.
@@ -129,6 +134,8 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     let tint_opacity = clamp(input.params[2].z, 0.0, 1.0);
     let is_dark = clamp(input.params[2].w, 0.0, 1.0);
     let raw_mag = input.params[3].x;
+    let perimeter = input.params[3].y > 0.5;
+    let prism = select(3.8, 3.5, perimeter);
     let magnification = select(1.0, clamp(raw_mag, 0.5, 2.5), raw_mag > 0.01);
 
     let z_r = max(bevel_width, 4.0);
@@ -147,7 +154,7 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     );
     let norm_p = clamp(p / max(half_size, vec2<f32>(1.0)), vec2<f32>(-1.0), vec2<f32>(1.0));
     let n_corner = normalize(norm_p + vec2<f32>(0.0001));
-    let n_out = normalize(n_edge * 0.88 + n_corner * 0.12);
+    let n_out = normalize(mix(n_edge, n_corner, select(0.12, 0.15, perimeter)));
 
     let zoom_factor = 1.0 - (1.0 / magnification);
     let edge_amount = min(z_r * 1.25, 20.0) * refraction_dial;
@@ -173,10 +180,10 @@ fn shade(input: ShaderInput) -> vec4<f32> {
             let sub_delta = rook_offsets[i];
             let p_sub = p + sub_delta;
             let inside_sub = max(inside - dot(sub_delta, n_edge), 0.0);
-            let disp_sub = haus_bevel_disp(inside_sub, z_r, ior);
+            let disp_sub = haus_bevel_disp(inside_sub, z_r, ior, perimeter);
             let zoom_sub = -p_sub * zoom_factor;
             let refr_sub = zoom_sub - n_out * (disp_sub * edge_amount);
-            let chroma_sub = -n_out * (refr_sign * disp_sub * 3.8 * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);
+            let chroma_sub = -n_out * (refr_sign * disp_sub * prism * dispersion) - p_sub * (zoom_factor * 0.08 * dispersion);
             let base_sub = p_sub + half_size + refr_sub;
             let uv_r = clamp((base_sub + chroma_sub) / sz, vec2<f32>(0.0), vec2<f32>(1.0));
             let uv_g = clamp(base_sub / sz, vec2<f32>(0.0), vec2<f32>(1.0));
@@ -193,10 +200,10 @@ fn shade(input: ShaderInput) -> vec4<f32> {
             acc.a > 0.001,
         );
     } else {
-        let disp_edge = haus_bevel_disp(inside, z_r, ior);
+        let disp_edge = haus_bevel_disp(inside, z_r, ior, perimeter);
         let zoom_disp = -p * zoom_factor;
         let refr = zoom_disp - n_out * (disp_edge * edge_amount);
-        let chroma = -n_out * (refr_sign * disp_edge * 3.8 * dispersion) - p * (zoom_factor * 0.08 * dispersion);
+        let chroma = -n_out * (refr_sign * disp_edge * prism * dispersion) - p * (zoom_factor * 0.08 * dispersion);
         let uv_r = clamp((p + half_size + refr + chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));
         let uv_g = clamp((p + half_size + refr) / sz, vec2<f32>(0.0), vec2<f32>(1.0));
         let uv_b = clamp((p + half_size + refr - chroma) / sz, vec2<f32>(0.0), vec2<f32>(1.0));

@@ -61,9 +61,11 @@ export {
   createBuiltinWallpaperFamilies,
   createBuiltinWallpaperRegistry,
   createGlideFamily,
+  createPacificFamily,
   getGlobalWallpaperManager,
   getGlobalWallpaperRegistry,
   GLIDE_PACK_MANIFEST,
+  PACIFIC_PACK_MANIFEST,
   resolveWebAssetUrl,
   type BuiltinWallpaperOptions,
 } from './catalog.js';

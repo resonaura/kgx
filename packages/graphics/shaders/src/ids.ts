@@ -7,6 +7,7 @@ export const SHADER_IDS = {
   liquidGlass: 'haus.liquid-glass.v1',
   glassRim: 'haus.glass-rim.v1',
   progressiveBlur: 'haus.progressive-blur.v1',
+  variableBlur: 'haus.variable-blur.v1',
   gradient: 'haus.gradient.v1',
 } as const;
 
