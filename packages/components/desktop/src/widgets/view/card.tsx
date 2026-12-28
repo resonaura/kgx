@@ -27,6 +27,7 @@ import {
   type WidgetSurface,
 } from '../sdk/types.js';
 import { WidgetErrorBoundary } from './controls.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 /**
  * Resolves effective monochrome vs. fullColor rendering mode for desktop dimming rules:
@@ -98,7 +99,7 @@ function WidgetRenderSlot({
  * - Full-color widgets use crisp opaque/vibrant surfaces with edge-to-edge bleed support.
  * - Monochrome widgets transition into translucent wallpaper-tinted frosted glass.
  */
-export function WidgetCard({
+export const WidgetCard = React.memo(function WidgetCard({
   port,
   provider,
   instanceId,
@@ -122,6 +123,8 @@ export function WidgetCard({
   onMoveSurface,
   surfaceMoveLabel,
 }: WidgetCardProps): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const still = useKgxUi().viewport.reducedMotion;
   const { manifest } = provider;
   const tintColor = wallpaperWash(wallpaper) ?? (dark ? '#1c2432' : '#dfe7f2');
@@ -164,39 +167,63 @@ export function WidgetCard({
   );
 
   const hasConfig = (manifest.configurationSchema?.fields.length ?? 0) > 0;
-  const allowedSizes =
-    surface === 'notificationCenter'
-      ? manifest.supportedFamilies.filter((f) => WIDGET_FAMILY_METRICS[f].allowsNotificationCenter)
-      : manifest.supportedFamilies;
-
-  const menuItems: MenuEntry[] = [];
-  if (hasConfig && onEditConfig) {
-    menuItems.push({ label: `Edit “${manifest.displayName}”`, onSelect: onEditConfig });
-  }
-  if (onResize && allowedSizes.length > 0) {
-    if (menuItems.length > 0) menuItems.push('separator');
-    for (const size of allowedSizes) {
-      menuItems.push({
-        label: WIDGET_FAMILY_METRICS[size].label,
-        checked: size === family,
-        onSelect: () => onResize(size),
+  const menuItems = React.useMemo<readonly MenuEntry[]>(() => {
+    const allowedSizes =
+      surface === 'notificationCenter'
+        ? manifest.supportedFamilies.filter(
+            (f) => WIDGET_FAMILY_METRICS[f].allowsNotificationCenter,
+          )
+        : manifest.supportedFamilies;
+    const entries: MenuEntry[] = [];
+    if (hasConfig && onEditConfig) {
+      entries.push({
+        label: t('Edit “{name}”', { name: localize(manifest.displayName) }),
+        onSelect: onEditConfig,
       });
     }
-  }
-  if (onMoveSurface && surfaceMoveLabel) {
-    if (menuItems.length > 0) menuItems.push('separator');
-    menuItems.push({ label: surfaceMoveLabel, onSelect: onMoveSurface });
-  }
-  if (onRemove) {
-    if (menuItems.length > 0) menuItems.push('separator');
-    menuItems.push({ label: 'Remove Widget', destructive: true, onSelect: onRemove });
-  }
+    if (onResize && allowedSizes.length > 0) {
+      if (entries.length > 0) entries.push('separator');
+      for (const size of allowedSizes) {
+        entries.push({
+          label: localize(WIDGET_FAMILY_METRICS[size].label),
+          checked: size === family,
+          onSelect: () => onResize(size),
+        });
+      }
+    }
+    if (onMoveSurface && surfaceMoveLabel) {
+      if (entries.length > 0) entries.push('separator');
+      entries.push({ label: surfaceMoveLabel, onSelect: onMoveSurface });
+    }
+    if (onRemove) {
+      if (entries.length > 0) entries.push('separator');
+      entries.push({ label: t('Remove Widget'), destructive: true, onSelect: onRemove });
+    }
+    return entries;
+  }, [
+    surface,
+    manifest.supportedFamilies,
+    manifest.displayName,
+    localize,
+    t,
+    hasConfig,
+    onEditConfig,
+    onResize,
+    family,
+    onMoveSurface,
+    surfaceMoveLabel,
+    onRemove,
+  ]);
 
-  const cardSurface = isMono
-    ? undefined
-    : manifest.edgeToEdge
-      ? new SolidMaterial(dark ? rgba(28, 28, 30, 0.96) : rgba(255, 255, 255, 0.96))
-      : new SolidMaterial(dark ? rgba(30, 30, 34, 0.94) : rgba(255, 255, 255, 0.95));
+  const cardSurface = React.useMemo(
+    () =>
+      isMono
+        ? undefined
+        : manifest.edgeToEdge
+          ? new SolidMaterial(dark ? rgba(28, 28, 30, 0.96) : rgba(255, 255, 255, 0.96))
+          : new SolidMaterial(dark ? rgba(30, 30, 34, 0.94) : rgba(255, 255, 255, 0.95)),
+    [isMono, manifest.edgeToEdge, dark],
+  );
 
   const borderColor = isMono
     ? dark
@@ -206,20 +233,28 @@ export function WidgetCard({
       ? rgba(255, 255, 255, 0.16)
       : rgba(0, 0, 0, 0.08);
 
-  const shadowSpec = [
-    {
-      offsetX: 0,
-      offsetY: dragging ? 18 : 10,
-      blurRadius: dragging ? 38 : 26,
-      color: rgba(0, 0, 0, dragging ? 0.34 : dark ? 0.38 : 0.18),
-    },
-    {
-      offsetX: 0,
-      offsetY: 1,
-      blurRadius: 3,
-      color: rgba(0, 0, 0, dark ? 0.24 : 0.08),
-    },
-  ];
+  const shadowSpec = React.useMemo(
+    () => [
+      {
+        offsetX: 0,
+        offsetY: dragging ? 18 : 10,
+        blurRadius: dragging ? 38 : 26,
+        color: rgba(0, 0, 0, dragging ? 0.34 : dark ? 0.38 : 0.18),
+      },
+      {
+        offsetX: 0,
+        offsetY: 1,
+        blurRadius: 3,
+        color: rgba(0, 0, 0, dark ? 0.24 : 0.08),
+      },
+    ],
+    [dragging, dark],
+  );
+
+  const resetKey = React.useMemo(
+    () => `${instanceId}:${family}:${JSON.stringify(config)}`,
+    [instanceId, family, config],
+  );
 
   const innerContent = (
     <Box
@@ -236,10 +271,7 @@ export function WidgetCard({
         },
       }}
     >
-      <WidgetErrorBoundary
-        widgetName={manifest.displayName}
-        resetKey={`${instanceId}:${family}:${JSON.stringify(config)}`}
-      >
+      <WidgetErrorBoundary widgetName={manifest.displayName} resetKey={resetKey}>
         <WidgetRenderSlot provider={provider} context={context} />
       </WidgetErrorBoundary>
     </Box>
@@ -292,15 +324,15 @@ export function WidgetCard({
           }}
         >
           {isMono && !clear && (
-          <Box
-            ariaHidden
-            dataKind="widget-monochrome-wash"
-            style={{
-              layout: { position: 'absolute', inset: insets(0), zIndex: 0 },
-              material: new SolidMaterial(parseHexTint(tintColor, dark ? 0.36 : 0.28)),
-              pointerEvents: 'none',
-            }}
-          />
+            <Box
+              ariaHidden
+              dataKind="widget-monochrome-wash"
+              style={{
+                layout: { position: 'absolute', inset: insets(0), zIndex: 0 },
+                material: new SolidMaterial(parseHexTint(tintColor, dark ? 0.36 : 0.28)),
+                pointerEvents: 'none',
+              }}
+            />
           )}
           {innerContent}
         </Glass>
@@ -336,7 +368,7 @@ export function WidgetCard({
           }}
         >
           <Pressable
-            ariaLabel={`Remove ${manifest.displayName}`}
+            ariaLabel={t('Remove {name}', { name: localize(manifest.displayName) })}
             dataKind="widget-remove-badge"
             stopPropagation
             onActivate={onRemove}
@@ -367,11 +399,11 @@ export function WidgetCard({
   if (surface === 'gallery' || menuItems.length === 0) return cardBody;
 
   return (
-    <ContextMenu aria-label={manifest.displayName} items={menuItems}>
+    <ContextMenu aria-label={localize(manifest.displayName)} items={menuItems}>
       {cardBody}
     </ContextMenu>
   );
-}
+});
 
 /** Shared helper for reading an instance's active runtime data safely. */
 export function widgetDataOf(

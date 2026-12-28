@@ -5,6 +5,7 @@ import { corners, insets, pct, px, rgba } from '@kgx/ir';
 import { Box, Canvas, Image } from '@kgx/ui';
 import type { Rgb } from './palette.js';
 import type { WeatherSceneKind } from './types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 export interface MoonTint {
   /** Multiply color applied across the monochrome NASA LRO photograph. */
@@ -351,6 +352,7 @@ export function MoonDisc({
   readonly rotationDeg?: number;
   readonly tint?: MoonTint;
 }): React.ReactElement {
+  const t = useTranslation();
   const quantizedPhase = Math.round(phase * 360) / 360;
   const resolvedTint = customTint ?? moonTintForScene(scene);
   const decodedMoon = useDecodedMoonImage();
@@ -395,7 +397,7 @@ export function MoonDisc({
         >
           <Image
             src={NASA_MOON_DATA_URL}
-            alt="Moon phase"
+            alt={t('Moon phase')}
             objectFit="cover"
             style={{
               layout: { position: 'absolute', inset: insets(0), width: pct(100), height: pct(100) },
@@ -411,7 +413,7 @@ export function MoonDisc({
           pointerEvents: 'none',
         }}
       >
-        <Canvas width={size} height={size} onDraw={draw} aria-label="Moon phase" />
+        <Canvas width={size} height={size} onDraw={draw} aria-label={t('Moon phase')} />
       </Box>
     </Box>
   );

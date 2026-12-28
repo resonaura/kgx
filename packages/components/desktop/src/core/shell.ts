@@ -21,10 +21,14 @@ import {
   type Screen,
 } from '@kgx/spaces';
 import { WindowBridge } from './bridge.js';
-import { calmState, readSavedShell } from './calm.js';
+import { calmState, initialShellState, readSavedShell, WindowSubscribers } from './calm.js';
 import { ShellEnvironmentClock } from './clock.js';
-import { keyMap, type KeyMap } from './keys.js';
+import { changedKeys, shownKeys, type KeyMap } from './keys.js';
 import type { DesktopPorts, SessionEnd } from './ports.js';
+import { listenKeys, stepApp } from './switcher.js';
+import { attachGlobalShortcutManager, ShortcutManager } from '../shortcuts/manager.js';
+import { CaptureController } from '../capture/controller.js';
+import { ControlCenterStore } from '../controls/store.js';
 import { DropTiles } from './tiles.js';
 import { readWishes, WISHES, type Wishes } from './wishes.js';
 
@@ -57,16 +61,13 @@ export interface ShellState {
 const LEVEL_MS = 1400;
 const START_MS = 8000;
 const SAVE_MS = 400;
-/** How long a window rests at the side of the screen before it goes to the next desktop. */
 const EDGE_MS = 900;
 
-/**
- * The shell without a picture: it owns the state, listens to the ports and carries out commands.
- * What draws it only shows the state and says what the person did.
- */
 export class DesktopShell {
-  /** Where files that are in the hand may go. */
   readonly tiles = new DropTiles();
+  readonly shortcuts: ShortcutManager;
+  readonly capture: CaptureController;
+  readonly controls: ControlCenterStore;
   private current: ShellState;
   private resting: ShellState;
   private keys: KeyMap;
@@ -74,6 +75,7 @@ export class DesktopShell {
   private readonly envClock: ShellEnvironmentClock;
   private readonly listeners = new Set<() => void>();
   private readonly calmListeners = new Set<() => void>();
+  private readonly windowSubs = new WindowSubscribers();
   private readonly leave: (() => void)[] = [];
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private leaveKeys: (() => void) | undefined;
@@ -89,24 +91,23 @@ export class DesktopShell {
     const saved = ports.store.load();
     const read = readSavedShell(saved);
     const all = readWishes(read?.wishes, { ...WISHES, ...wishes });
-    this.keys = keyMap(all);
+    ports.input.configure?.(all.menu.sources);
+    this.shortcuts = new ShortcutManager(
+      ports.shortcutsStore ? { store: ports.shortcutsStore } : {},
+    );
+    this.shortcuts.setBase(changedKeys(all));
+    this.keys = shownKeys(all, this.shortcuts);
+    this.capture = new CaptureController({
+      ...(ports.captureBackend ? { backend: ports.captureBackend } : {}),
+      ...(ports.captureStore ? { store: ports.captureStore } : {}),
+    });
+    this.controls = new ControlCenterStore(ports.controlsStore);
     this.bridge = new WindowBridge(ports.windows, ports.apps);
     this.seen = new Set(ports.notifications.state().map(({ id }) => id));
-    this.current = {
-      desktop: read ? loadDesktop(read.desktop, screens) : createDesktop(screens),
-      wishes: all,
-      view: 'desk',
-      search: false,
-      emojiPicker: false,
-      widgetGallery: null,
-      bar: null,
-      switching: null,
-      held: null,
-      level: null,
-      starting: [],
-      asking: null,
-      banners: [],
-    };
+    this.current = initialShellState(
+      read ? loadDesktop(read.desktop, screens) : createDesktop(screens),
+      all,
+    );
     this.resting = this.current;
     this.envClock = new ShellEnvironmentClock(
       () => this.current.wishes,
@@ -123,6 +124,12 @@ export class DesktopShell {
       apps.subscribe(() => this.follow()),
       notifications.subscribe(() => this.notify()),
       this.envClock.start(),
+      attachGlobalShortcutManager(this.shortcuts),
+      this.capture.bindShortcuts(this.shortcuts),
+      this.shortcuts.subscribe(() => {
+        this.keys = shownKeys(this.current.wishes, this.shortcuts);
+        this.listen();
+      }),
     );
     this.listen();
     this.follow();
@@ -139,25 +146,25 @@ export class DesktopShell {
       for (const timer of this.timers.values()) clearTimeout(timer);
       this.timers.clear();
       for (const leave of this.leave.splice(0)) leave();
+      this.capture.dispose();
+      this.controls.dispose();
       this.leaveKeys?.();
       this.leaveKeys = undefined;
     };
   }
 
   readonly state = (): ShellState => this.current;
-
-  /** The state without each step of a window in the hand, for all that does not follow it. */
   readonly calm = (): ShellState => this.resting;
-
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
-
   readonly subscribeCalm = (listener: () => void): (() => void) => {
     this.calmListeners.add(listener);
     return () => this.calmListeners.delete(listener);
   };
+  readonly subscribeWindow = (id: number, listener: () => void): (() => void) =>
+    this.windowSubs.subscribe(id, listener);
 
   get keyMap(): KeyMap {
     return this.keys;
@@ -171,14 +178,18 @@ export class DesktopShell {
     const { desktop, wishes } = this.current;
     if (desktop !== before.desktop) this.bridge.push(before.desktop, desktop);
     if (wishes.keys !== before.wishes.keys || wishes.keyboard !== before.wishes.keyboard) {
-      this.keys = keyMap(wishes);
+      this.shortcuts.setBase(changedKeys(wishes));
+      this.keys = shownKeys(wishes, this.shortcuts);
       this.listen();
-    }
+    } else if ((before.switching === null) !== (this.current.switching === null)) this.listen();
+    if (wishes.menu.sources !== before.wishes.menu.sources)
+      this.ports.input.configure?.(wishes.menu.sources);
     if (wishes !== before.wishes) this.envClock.sync();
     if (desktop !== before.desktop || wishes !== before.wishes) {
       if (!this.timers.has('save')) this.after('save', SAVE_MS, () => this.save());
     }
     for (const listener of this.listeners) listener();
+    this.windowSubs.notifyChanged(before.desktop.windows, desktop.windows);
     if (resting !== this.resting) for (const listener of this.calmListeners) listener();
   }
 
@@ -207,8 +218,9 @@ export class DesktopShell {
 
   /** Runs a command by its name: one of `KEYS`, or one of `runCommand` of `@kgx/spaces`. */
   command(name: string): void {
-    const { desktop, view, search, switching } = this.current;
+    const { desktop, view, search } = this.current;
     const [front] = desktop.apps;
+    if (name === 'lock') return this.leaveSession('lock');
     switch (name) {
       case 'overview':
       case 'app-windows':
@@ -230,14 +242,8 @@ export class DesktopShell {
         if (front !== undefined) this.launch(front);
         return;
       case 'switch-app':
-      case 'switch-app-back': {
-        const { apps } = desktop;
-        if (apps.length === 0) return;
-        const at = Math.max(0, switching === null ? 0 : apps.indexOf(switching));
-        const by = name === 'switch-app' ? 1 : -1;
-        this.set({ switching: apps[(at + by + apps.length) % apps.length] ?? null, bar: null });
-        return;
-      }
+      case 'switch-app-back':
+        return stepApp(this, name === 'switch-app' ? 1 : -1);
       case 'louder':
       case 'quieter':
         this.stepLevel('volume', name === 'louder' ? 6 : -6);
@@ -269,7 +275,7 @@ export class DesktopShell {
     const switching = app;
     if (switching === null || this.current.switching === null) return;
     this.set({ switching: null, view: 'desk' });
-    this.act((desktop) => activateApp(desktop, switching));
+    if (this.current.desktop.apps.includes(switching)) this.open(switching);
   }
 
   /** A press on the bare desktop: the windows go aside, and its own program comes to the front. */
@@ -407,15 +413,18 @@ export class DesktopShell {
   private follow(): void {
     if (this.gesture) return;
     const { running } = this.ports.apps.state();
+    const before = this.current.desktop;
     this.act((desktop) => {
       let next = desktop;
       for (const app of running) if (!next.apps.includes(app)) next = startApp(next, app);
       for (const app of next.apps) if (!running.includes(app)) next = endApp(next, app);
       return next;
     });
-    // The state of the port itself has changed, with or without the desktop.
-    for (const listener of this.listeners) listener();
-    for (const listener of this.calmListeners) listener();
+    // The state of the port itself has changed without mutating the desktop; avoid double-notifying.
+    if (this.current.desktop === before) {
+      for (const listener of this.listeners) listener();
+      for (const listener of this.calmListeners) listener();
+    }
   }
 
   private notify(): void {
@@ -429,13 +438,7 @@ export class DesktopShell {
 
   private listen(): void {
     this.leaveKeys?.();
-    this.leaveKeys = this.ports.windows.shortcuts(this.keys.all, (event) => {
-      if (event.type === 'released') this.release();
-      else {
-        const command = this.keys.command(event.shortcut);
-        if (command !== undefined) this.command(command);
-      }
-    });
+    this.leaveKeys = listenKeys(this);
   }
 
   private take(): void {
@@ -457,10 +460,7 @@ export class DesktopShell {
       ({ frame: f }) => to.y >= f.y && to.y < f.y + f.height,
     )?.frame;
     const side = !frame ? 0 : to.x <= frame.x + 1 ? -1 : to.x >= frame.x + frame.width - 2 ? 1 : 0;
-    if (side === 0) {
-      this.cancel('edge');
-      return;
-    }
+    if (side === 0) return this.cancel('edge');
     if (this.timers.has('edge')) return;
     this.after('edge', EDGE_MS, () => {
       const gesture = this.gesture;

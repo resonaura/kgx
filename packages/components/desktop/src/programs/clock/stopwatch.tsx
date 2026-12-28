@@ -16,6 +16,7 @@ import {
 } from '@kgx/ui';
 import { formatStopwatchMs, type ClockSession } from './session.js';
 import type { StopwatchDisplayMode } from './types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const CHRONO_SIZE = 228;
 
@@ -157,6 +158,7 @@ function drawChronographDial(
 
 /** Stopwatch tab: zero-drift monotonic Digital & Analog Chronograph with live lap ranking. */
 export function StopwatchTab({ session }: { readonly session: ClockSession }): React.ReactElement {
+  const t = useTranslation();
   const { theme } = useKgxUi();
   const state = React.useSyncExternalStore(
     session.state.subscribe,
@@ -228,12 +230,12 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
     >
       <Row justify="center" style={{ layout: { width: pct(100), flexShrink: 0 } }}>
         <SegmentedControl<StopwatchDisplayMode>
-          aria-label="Stopwatch display mode"
+          aria-label={t('Stopwatch display mode')}
           size="sm"
           value={sw.displayMode}
           items={[
-            { value: 'digital', label: 'Digital' },
-            { value: 'analog', label: 'Analog' },
+            { value: 'digital', label: t('Digital') },
+            { value: 'analog', label: t('Analog') },
           ]}
           onChange={(mode) => session.setStopwatchMode(mode)}
         />
@@ -254,7 +256,7 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
             width={CHRONO_SIZE}
             height={CHRONO_SIZE}
             onDraw={drawChrono}
-            aria-label={`Stopwatch chronograph ${formatStopwatchMs(elapsedMs)}`}
+            aria-label={t('Stopwatch chronograph {time}', { time: formatStopwatchMs(elapsedMs) })}
           />
         </Box>
       ) : (
@@ -274,7 +276,10 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
           </Text>
           {sw.laps.length > 0 && (
             <Text size={14} tone="secondary" style={{ typography: { tabularNums: true } }}>
-              {`Lap ${sw.laps.length + 1} · ${formatStopwatchMs(currentLapMs)}`}
+              {t('Lap {number} · {time}', {
+                number: sw.laps.length + 1,
+                time: formatStopwatchMs(currentLapMs),
+              })}
             </Text>
           )}
         </Stack>
@@ -288,7 +293,7 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
         style={{ layout: { width: pct(100), flexShrink: 0 } }}
       >
         <Button
-          aria-label={sw.running ? 'Lap' : 'Reset'}
+          aria-label={sw.running ? t('Lap') : t('Reset')}
           variant="secondary"
           disabled={!canLapOrReset}
           onClick={() => (sw.running ? session.recordLap() : session.resetStopwatch())}
@@ -297,11 +302,11 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
             corners: corners(38, 'round'),
           }}
         >
-          {sw.running ? 'Lap' : 'Reset'}
+          {sw.running ? t('Lap') : t('Reset')}
         </Button>
 
         <Button
-          aria-label={sw.running ? 'Stop' : 'Start'}
+          aria-label={sw.running ? t('Stop') : t('Start')}
           variant="secondary"
           onClick={() => session.toggleStopwatch()}
           style={{
@@ -321,7 +326,7 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
             },
           }}
         >
-          {sw.running ? 'Stop' : 'Start'}
+          {sw.running ? t('Stop') : t('Start')}
         </Button>
       </Row>
 
@@ -347,7 +352,7 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
           style={{ layout: { padding: insets(8, 16), flexShrink: 0, width: pct(100) } }}
         >
           <Text size={11.5} weight={600} tone="secondary" style={{ layout: { width: px(90) } }}>
-            Lap
+            {t('Lap')}
           </Text>
           <Text
             size={11.5}
@@ -355,7 +360,7 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
             tone="secondary"
             style={{ layout: { flexGrow: 1 }, typography: { align: 'right' } }}
           >
-            Lap Time
+            {t('Lap Time')}
           </Text>
           <Text
             size={11.5}
@@ -363,7 +368,7 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
             tone="secondary"
             style={{ layout: { width: px(120) }, typography: { align: 'right' } }}
           >
-            Total Time
+            {t('Total Time')}
           </Text>
         </Row>
         <Box
@@ -378,7 +383,7 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
             {!showLiveLapRow && sw.laps.length === 0 ? (
               <Box style={{ layout: { padding: insets(24, 16) } }}>
                 <Text size={13} tone="secondary" style={{ typography: { align: 'center' } }}>
-                  Press Start or Space to begin timing.
+                  {t('Press Start or Space to begin timing.')}
                 </Text>
               </Box>
             ) : (
@@ -391,7 +396,7 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
                       style={{ layout: { padding: insets(9, 16), width: pct(100) } }}
                     >
                       <Text size={13.5} weight={500} style={{ layout: { width: px(90) } }}>
-                        {`Lap ${sw.laps.length + 1}`}
+                        {t('Lap {number}', { number: sw.laps.length + 1 })}
                       </Text>
                       <Text
                         size={13.5}
@@ -449,7 +454,7 @@ export function StopwatchTab({ session }: { readonly session: ClockSession }): R
                           weight={isFastest || isSlowest ? 600 : 400}
                           style={{ layout: { width: px(90) }, typography: { color: rowColor } }}
                         >
-                          {`Lap ${lap.number}`}
+                          {t('Lap {number}', { number: lap.number })}
                         </Text>
                         <Text
                           size={13.5}

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useTranslation } from '../locale/i18n.js';
 import * as React from 'react';
 import { px } from '@kgx/ir';
 import { Button, Input, LabeledContent, Section, SecureField, Text, Toggle } from '@kgx/ui';
@@ -42,23 +43,25 @@ function Line({
 }
 
 function Key({ keepKey }: { readonly keepKey: Secret['set'] }) {
+  const t = useTranslation();
+
   const [typed, setTyped] = React.useState('');
   const [state, setState] = React.useState('');
   const keep = (key: string | null): void => {
     keepKey(key).then(
       () => {
         setTyped('');
-        setState(key === null ? 'There is no key.' : 'The key is kept.');
+        setState(key === null ? t('There is no key.') : t('The key is kept.'));
       },
       (error: unknown) => setState(error instanceof Error ? error.message : String(error)),
     );
   };
   return (
     <>
-      <LabeledContent label="Key">
+      <LabeledContent label={t('Key')}>
         <SecureField
-          aria-label="Key"
-          placeholder="Only where the server wants one"
+          aria-label={t('Key')}
+          placeholder={t('Only where the server wants one')}
           autoComplete="off"
           value={typed}
           onChange={setTyped}
@@ -68,10 +71,10 @@ function Key({ keepKey }: { readonly keepKey: Secret['set'] }) {
       </LabeledContent>
       <LabeledContent label={<Text tone="secondary">{state}</Text>}>
         <Button size="sm" isDisabled={typed === ''} onPress={() => keep(typed)}>
-          Keep
+          {t('Keep')}
         </Button>
         <Button size="sm" onPress={() => keep(null)}>
-          Forget
+          {t('Forget')}
         </Button>
       </LabeledContent>
     </>
@@ -83,19 +86,23 @@ export function SearchPage({
   change,
   keepKey,
 }: PageProps & { readonly keepKey: Secret['set'] | undefined }): React.ReactElement {
+  const t = useTranslation();
+
   const { search } = state.wishes;
   const set = (next: Partial<SearchWishes>): void =>
     change({ wishes: { search: { ...search, ...next } } });
   return (
     <>
       <Section
-        header="Files"
-        footer="Paths, or names that a folder may have anywhere, with commas between them. What is hidden is never looked into."
+        header={t('Files')}
+        footer={t(
+          'Paths, or names that a folder may have anywhere, with commas between them. What is hidden is never looked into.',
+        )}
       >
         <Line
-          label="Leave out"
+          label={t('Leave out')}
           value={search.without.join(', ')}
-          placeholder="Archive, /home/me/Private"
+          placeholder={t('Archive, /home/me/Private')}
           onDone={(text) =>
             set({
               without: text
@@ -106,19 +113,25 @@ export function SearchPage({
           }
         />
       </Section>
-      <Section footer="All rates are fetched once a day from exchangerate-api.com. What you look for is not sent.">
+      <Section
+        footer={t(
+          'All rates are fetched once a day from exchangerate-api.com. What you look for is not sent.',
+        )}
+      >
         <Toggle
-          label="Convert currencies"
+          label={t('Convert currencies')}
           isOn={search.rates}
           onIsOnChange={(rates) => set({ rates })}
         />
       </Section>
       <Section
-        header="Assistant"
-        footer="A server that speaks as those of OpenAI do, on this computer or elsewhere. It gets a question only when you press Enter on it. Locked notes are never sent."
+        header={t('Assistant')}
+        footer={t(
+          'A server that speaks as those of OpenAI do, on this computer or elsewhere. It gets a question only when you press Enter on it. Locked notes are never sent.',
+        )}
       >
         <Line
-          label="Address"
+          label={t('Address')}
           value={search.address}
           placeholder="http://localhost:11434/v1"
           onDone={(address) => {
@@ -128,14 +141,14 @@ export function SearchPage({
           }}
         />
         <Line
-          label="Model"
+          label={t('Model')}
           value={search.model}
-          placeholder="The name that the server knows"
+          placeholder={t('The name that the server knows')}
           onDone={(model) => set({ model })}
         />
         {keepKey && <Key keepKey={keepKey} />}
         <Toggle
-          label="Send notes that may help to this address"
+          label={t('Send notes that may help to this address')}
           isDisabled={search.address === ''}
           isOn={search.address !== '' && search.notesTo === search.address}
           onIsOnChange={(yes) => set({ notesTo: yes ? search.address : '' })}

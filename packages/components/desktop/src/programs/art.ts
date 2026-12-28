@@ -18,7 +18,6 @@ import { viewer } from './viewer/icon.js';
 const CENTER = [512, 512] as const;
 const WHITE = '#ffffff';
 const GRAPHITE: IconPaint = ['#3a3b40', '#141416'];
-const SILVER: IconPaint = ['#fbfbfd', '#dfe1e6'];
 
 /** Paths of the same kind at every place of a grid. */
 const grid = (

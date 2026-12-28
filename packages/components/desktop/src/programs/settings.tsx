@@ -1,276 +1,398 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { insets, pct, px } from '@kgx/ir';
-import type { DesktopSettings } from '@kgx/spaces';
+import { insets, pct, px, colorToken, corners, SolidMaterial } from '@kgx/ir';
+import { DockPage, Windows, Notifications } from '../settings/workspace.js';
 import {
   Box,
+  KgxIcon,
+  SearchField,
+  Pressable,
+  Stack,
+  Modal,
+  type SemanticIconName,
   Button,
   Form,
-  LabeledContent,
   Picker,
   Row,
-  Section,
   SidebarLayout,
-  Slider,
   Text,
-  TextInput,
-  Toggle,
   WindowControls,
   WINDOW_HEADER_HEIGHT,
   WINDOW_LIGHTS_INSET,
 } from '@kgx/ui';
-import type { WidgetStyleMode } from '../widgets/sdk/types.js';
+
 import type { SettingsPort, SettingsState } from '../core/settings.js';
 import { createValue, type Value } from '../core/value.js';
 import { BARE, useBackdrop } from './files.js';
 import { SearchPage } from './finding.js';
 import type { ProgramWindow, SettingsHost } from './host.js';
+import { LockScreenSettings } from '../lock/settings.js';
 import { KeyboardPage } from './keyboard.js';
-import { Appearance, CaretPage, GlassPage } from './looks.js';
+import { Appearance, CaretPage } from './looks.js';
 import { WallpaperPage } from './wallpaper/index.js';
 
-const PAGES = [
-  { id: 'Appearance', label: 'Appearance', icon: 'palette' },
-  { id: 'Wallpaper', label: 'Wallpaper', icon: 'image' },
-  { id: 'Glass', label: 'Liquid Glass', icon: 'layers' },
-  { id: 'Caret', label: 'Text Caret', icon: 'pencil' },
-  { id: 'Keyboard', label: 'Keyboard', icon: 'keyboard' },
-  { id: 'Dock', label: 'Desktop & Dock', icon: 'layout-grid' },
-  { id: 'Windows', label: 'Desktops & Windows', icon: 'app-window' },
-  { id: 'Notifications', label: 'Notifications', icon: 'info' },
-  { id: 'Search', label: 'Search', icon: 'search' },
-] as const;
-
-export const FIRST_PAGE = 'Appearance';
-const SIDEBAR = 210;
-
-/** A page that whoever runs the shell adds to its settings. */
+import { DateTime, LanguageRegion } from '../settings/time.js';
+import {
+  General,
+  groups,
+  isRoute,
+  matches,
+  nested,
+  parent,
+  routes,
+  Tile,
+} from '../settings/navigation.js';
+import { MenuSettings, Sources } from '../settings/menu.js';
+import { DevicePage, Other } from '../settings/devices.js';
+import { PrivacySecurityPage } from '../settings/privacy/index.js';
+import { useTranslation, isMessage } from '../locale/i18n.js';
+import { SystemTimeLocaleProvider } from '../locale/system.js';
+import { ClockAppearanceCustomizer, useTimeLabel } from '../lock/settings.js';
+import { TIMES } from '../lock/preferences.js';
+import { UserAvatar } from '../lock/avatar.js';
+import { AvatarPickerModal } from '../lock/picker.js';
+import type { Account, UserProfileAdapter } from '../lock/ports.js';
+import type { DesktopPorts } from '../core/ports.js';
+export const FIRST_PAGE = 'General';
 export interface SettingsPage {
   readonly id: string;
   readonly label: string;
-  readonly icon: (typeof PAGES)[number]['icon'] | 'monitor';
+  readonly icon: SemanticIconName;
   readonly content: React.ReactNode;
+  readonly profile?: UserProfileAdapter;
 }
-
 export interface PageProps {
   readonly state: SettingsState;
   readonly change: SettingsPort['change'];
+  readonly applyTimeLocale?: SettingsPort['applyTimeLocale'];
 }
 
-function DockPage({ state, change }: PageProps) {
-  const { dock, widgets } = state.wishes;
-  const set = (next: Partial<typeof dock>): void =>
-    change({ wishes: { dock: { ...dock, ...next } } });
-  const setWidgets = (next: Partial<typeof widgets>): void =>
-    change({ wishes: { widgets: { ...widgets, ...next } } });
+function Profile({ profile, go }: { profile?: UserProfileAdapter; go: (id: string) => void }) {
+  const t = useTranslation();
+  const [editing, edit] = React.useState(false),
+    [error, fail] = React.useState(false);
+  const account = React.useSyncExternalStore(
+    profile?.subscribe ?? noSubscribe,
+    profile?.state ?? defaultAccount,
+    profile?.state ?? defaultAccount,
+  );
   return (
     <>
-      <Section header="Dock">
-        <Slider
-          label="Size"
-          min={32}
-          max={88}
-          value={dock.tile}
-          onChange={(tile) => set({ tile: Math.round(tile) })}
-        />
-        <Slider
-          label="Magnification"
-          min={1}
-          max={2.4}
-          step={0.1}
-          value={dock.magnification}
-          onChange={(magnification) => set({ magnification })}
-        />
-        <Toggle
-          label="Automatically hide and show the Dock"
-          isOn={dock.autoHide}
-          onIsOnChange={(autoHide) => set({ autoHide })}
-        />
-      </Section>
-      <Section
-        header="Widgets"
-        footer="In Automatic mode, desktop widgets fade into a wallpaper-tinted monochrome glass look while an app window is focused."
+      <Pressable
+        ariaLabel={t('chooseAvatar')}
+        onActivate={() => (profile?.update ? edit(true) : go('Users & Groups'))}
+        style={{ layout: { padding: insets(6, 5) } }}
       >
-        <Toggle
-          label="Show Widgets on Desktop"
-          isOn={widgets.showOnDesktop}
-          onIsOnChange={(showOnDesktop) => setWidgets({ showOnDesktop })}
+        <Row gapPx={8}>
+          <UserAvatar account={account} size="profile" />
+          <Stack gapPx={1} style={{ layout: { flexShrink: 1, minWidth: px(0) } }}>
+            <Text weight={600} size={13} style={{ typography: { truncate: true } }}>
+              {account.name}
+            </Text>
+            <Text tone="secondary" size={11}>
+              {t('account')}
+            </Text>
+          </Stack>
+        </Row>
+      </Pressable>
+      {editing && (
+        <AvatarPickerModal
+          user={account}
+          close={() => edit(false)}
+          save={(next) => {
+            try {
+              profile?.update?.(next);
+              fail(false);
+              edit(false);
+            } catch {
+              fail(true);
+              edit(false);
+            }
+          }}
         />
-        <Toggle
-          label="Show Widgets in Stage Manager / Windowed Mode"
-          isOn={widgets.showInWindowedMode}
-          isDisabled={!widgets.showOnDesktop}
-          onIsOnChange={(showInWindowedMode) => setWidgets({ showInWindowedMode })}
-        />
-        <Picker<WidgetStyleMode>
-          label="Dim widgets on desktop"
-          selection={widgets.style}
-          options={[
-            { value: 'automatic', label: 'Automatically' },
-            { value: 'monochrome', label: 'Always' },
-            { value: 'fullColor', label: 'Never' },
-          ]}
-          onSelectionChange={(style) => setWidgets({ style })}
-        />
-      </Section>
+      )}
+      {error && <Text role="alert">{t('unavailable')}</Text>}
     </>
   );
 }
+const noSubscribe = () => () => undefined;
+const yuzu: Account = { name: 'Yuzu', id: 'yuzu' };
+const defaultAccount = () => yuzu;
 
-function Windows({ state: { spaces: settings, desktop }, change }: PageProps) {
-  const set = (next: Partial<DesktopSettings>): void => change({ spaces: next });
+type HostProps = SettingsHost & {
+  window: ProgramWindow;
+  page?: Value<string>;
+  more?: readonly SettingsPage[];
+  ports?: DesktopPorts;
+};
+export function SettingsApp(props: HostProps) {
+  const state = React.useSyncExternalStore(
+    props.settings.subscribe,
+    props.settings.state,
+    props.settings.state,
+  );
   return (
-    <>
-      <Section header="Windows">
-        <Toggle
-          label="Drag windows to the sides of the screen to arrange them"
-          isOn={settings.edges}
-          onIsOnChange={(edges) => set({ edges })}
-        />
-        <Toggle
-          label="Windows stop at others and at the sides"
-          isOn={settings.magnetic}
-          onIsOnChange={(magnetic) => set({ magnetic })}
-        />
-        <Slider
-          label="Margin of arranged windows"
-          min={0}
-          max={24}
-          step={2}
-          value={settings.gap}
-          onChange={(gap) => set({ gap })}
-        />
-      </Section>
-      <Section header="This Desktop">
-        <Toggle
-          label="Tile the windows"
-          isOn={desktop.tiled}
-          isDisabled={desktop.full}
-          onIsOnChange={(tiled) => change({ desktop: { tiled } })}
-        />
-        <LabeledContent label="Name">
-          <TextInput
-            ariaLabel="Name of This Desktop"
-            value={desktop.name}
-            placeholder="Desktop"
-            onChange={(name) => change({ desktop: { name } })}
-            style={{ layout: { width: px(160) } }}
-          />
-        </LabeledContent>
-      </Section>
-      <Section header="Desktops">
-        <Toggle
-          label="Each screen has its own desktops"
-          isOn={settings.separate}
-          onIsOnChange={(separate) => set({ separate })}
-        />
-        <Toggle
-          label="Go to the desktop of a program with its windows"
-          isOn={settings.follow}
-          onIsOnChange={(follow) => set({ follow })}
-        />
-      </Section>
-    </>
+    <SystemTimeLocaleProvider value={state.wishes.timeLocale}>
+      <SettingsWindow {...props} state={state} />
+    </SystemTimeLocaleProvider>
   );
 }
-
-function Notifications({ state, change, notify }: PageProps & Pick<SettingsHost, 'notify'>) {
-  return (
-    <Section>
-      <Toggle
-        label="Focus"
-        description="Notifications wait in the Notification Center."
-        isOn={state.wishes.quiet}
-        onIsOnChange={(quiet) => change({ wishes: { quiet } })}
-      />
-      <LabeledContent label="Try one">
-        <Button size="sm" onClick={notify}>
-          Send
-        </Button>
-      </LabeledContent>
-    </Section>
-  );
-}
-
-/** The settings of the shell. It may run in the shell's page or in a process of its own. */
-export function SettingsApp({
+function SettingsWindow({
   window,
   settings,
   notify,
   keepKey,
   wallpapers,
+  shortcuts,
   more = [],
   page: shown,
-}: SettingsHost & {
-  readonly window: ProgramWindow;
-  /** The page that is open, for one who can ask for another from outside. */
-  readonly page?: Value<string>;
-  readonly more?: readonly SettingsPage[];
-}): React.ReactElement {
+  ports,
+  state,
+}: HostProps & { state: SettingsState }) {
+  const t = useTranslation();
+  const timeLabel = useTimeLabel();
   const { controls } = window;
-  useBackdrop(window, SIDEBAR);
-  const state = React.useSyncExternalStore(settings.subscribe, settings.state, settings.state);
-  const props: PageProps = { state, change: settings.change };
+  const { wishes: w } = state;
+  const sidebar = w.options.sidebar === 'large' ? 249 : w.options.sidebar === 'small' ? 190 : 210;
+  useBackdrop(window, sidebar);
+  const props: PageProps = {
+    state,
+    change: settings.change,
+    applyTimeLocale: settings.applyTimeLocale,
+  };
   const [own] = React.useState(() => createValue<string>(FIRST_PAGE));
   const at = shown ?? own;
   const wanted = React.useSyncExternalStore(at.subscribe, at.state, at.state);
-  const pages = [...PAGES, ...more.map(({ id, label, icon }) => ({ id, label, icon }))];
-  const page = pages.some(({ id }) => id === wanted) ? wanted : FIRST_PAGE;
-  const title = pages.find((entry) => entry.id === page)?.label ?? page;
+  const [query, search] = React.useState('');
+  const [history, remember] = React.useState({ items: [wanted], index: 0 });
+  const [sheet, show] = React.useState<string>();
+  const go = (id: string) => {
+    search('');
+    show(nested.some((n) => n === id) ? id : undefined);
+    at.set(() => id);
+  };
+  if (history.items[history.index] !== wanted)
+    remember({
+      items: [...history.items.slice(0, history.index + 1), wanted],
+      index: history.index + 1,
+    });
+  const travel = (n: number) => {
+    const index = history.index + n;
+    const id = history.items[index];
+    if (id) {
+      remember({ ...history, index });
+      go(id);
+    }
+  };
+  const extra = more.find((p) => p.id === wanted);
+  const page = isRoute(wanted) ? wanted : extra ? wanted : FIRST_PAGE;
+  const active = parent(page);
+  const title = (id: string) =>
+    isMessage(id) ? t(id) : (more.find((p) => p.id === id)?.label ?? id);
+  const all = [...routes, ...more.filter((p) => !isRoute(p.id)).map((p) => p.id)];
+  const item = (id: string) => ({
+    id,
+    label: title(id),
+    icon: isRoute(id) ? <Tile id={id} /> : more.find((p) => p.id === id)?.icon,
+  });
+  const results = all.filter((id) =>
+    isRoute(id)
+      ? matches(id, query)
+      : title(id).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+  );
+  const sections = query.trim()
+    ? [{ items: results.map(item) }]
+    : [
+        ...groups.map((g) => ({ items: g.map(item) })),
+        {
+          items: ['Caret', 'Windows', ...more.filter((p) => !isRoute(p.id)).map((p) => p.id)].map(
+            item,
+          ),
+        },
+      ];
+  const details = { ...props, go, page };
+  const lock = w.lock;
+  const update = (patch: Partial<typeof lock>) =>
+    settings.change({ wishes: { lock: { ...lock, ...patch } } });
+  const preview = state.canLock ? () => settings.change({ previewLock: true }) : undefined;
+  const device = ['Wi-Fi', 'Bluetooth', 'Network', 'Battery', 'Sound', 'Displays'].includes(page);
   return (
     <SidebarLayout
       style={BARE}
       sidebar={{
-        width: SIDEBAR,
+        width: sidebar,
         backdrop: window.backdrop !== undefined,
+        ariaLabel: t('settings'),
         header: controls ? <WindowControls {...controls} /> : <Box />,
-        sections: [{ items: pages }],
-        selection: page,
-        onSelectionChange: (next) => at.set(() => next),
+        beforeItems: (
+          <Stack gapPx={6} style={{ layout: { margin: insets(6, 0, 12, 0), flexShrink: 0 } }}>
+            <SearchField
+              fullWidth
+              aria-label={t('search')}
+              value={query}
+              placeholder={t('search')}
+              onChange={search}
+              onSubmit={() => {
+                if (query.trim() && results[0]) go(results[0]);
+              }}
+            />
+            {!query.trim() ? (
+              <Profile profile={more.find((p) => p.profile)?.profile} go={go} />
+            ) : !results.length ? (
+              <Text tone="secondary">{t('noResults')}</Text>
+            ) : null}
+          </Stack>
+        ),
+        sections,
+        selection: active,
+        onSelectionChange: go,
       }}
       toolbar={(trigger) => (
         <Row
-          gapPx={8}
+          gapPx={12}
           style={{
             layout: {
               height: px(WINDOW_HEADER_HEIGHT),
-              padding: insets(0, 20, 0, WINDOW_LIGHTS_INSET),
+              padding: insets(0, 16, 0, WINDOW_LIGHTS_INSET),
               flexShrink: 0,
             },
           }}
         >
           {trigger && controls && <WindowControls {...controls} />}
           {trigger}
-          <Text tone="primary" size={15} weight={600}>
-            {title}
+          <Row
+            gapPx={0}
+            style={{
+              corners: corners(18, 'round'),
+              material: new SolidMaterial(colorToken('glassWithin')),
+              glassRim: { preset: 'pill' },
+            }}
+          >
+            {([-1, 1] as const).map((n) => (
+              <Button
+                key={n}
+                aria-label={t(n < 0 ? 'back' : 'forward')}
+                disabled={!history.items[history.index + n]}
+                onClick={() => travel(n)}
+                variant="ghost"
+                icon={<KgxIcon name={n < 0 ? 'chevron-left' : 'chevron-right'} size={16} />}
+              />
+            ))}
+          </Row>
+          <Text weight={600} size={15}>
+            {title(active === 'General' ? page : active)}
           </Text>
         </Row>
       )}
     >
       <Box
+        key={page}
+        dataKind="settings-pane"
+        dataAttrs={{ 'data-page': page }}
         style={{
           layout: {
             flexGrow: 1,
             minHeight: px(0),
             overflow: 'auto',
-            padding: insets(0, 20, 20, 20),
+            padding: insets(10, 20, 22, 20),
           },
         }}
       >
         <Form formStyle="grouped" style={{ layout: { width: pct(100), gap: px(10) } }}>
-          {page === 'Appearance' && (
-            <Appearance {...props} onOpenPage={(next) => at.set(() => next)} />
+          {page === 'General' && <General go={go} />}
+          {page === 'Date & Time' && <DateTime {...props} />}
+          {page === 'Language & Region' && <LanguageRegion {...props} />}
+          {active === 'Menu Bar' && (
+            <MenuSettings
+              {...props}
+              initial={page === 'clockOptions' || page === 'batteryOptions' ? page : undefined}
+            />
           )}
-          {page === 'Wallpaper' && <WallpaperPage {...props} wallpapers={wallpapers} />}
-          {page === 'Glass' && <GlassPage {...props} />}
+          {active === 'Appearance' && <Appearance {...props} onOpenPage={go} />}
+          {active === 'Wallpaper' && (
+            <>
+              <WallpaperPage
+                {...props}
+                wallpapers={wallpapers}
+                actions={
+                  <Row justify="end" gapPx={8}>
+                    <Button size="sm" onClick={() => show('screenSaver')}>
+                      {t('screenSaver')}
+                    </Button>
+                    <Button size="sm" onClick={() => show('clockAppearance')}>
+                      {t('clockAppearance')}
+                    </Button>
+                  </Row>
+                }
+              />
+              {sheet === 'clockAppearance' && (
+                <ClockAppearanceCustomizer
+                  prefs={lock}
+                  set={update}
+                  wallpaper={w.wallpaper}
+                  close={() => show(undefined)}
+                />
+              )}
+              {sheet === 'screenSaver' && (
+                <Modal
+                  open
+                  title={t('screenSaver')}
+                  onOpenChange={() => show(undefined)}
+                  footer={<Button onClick={() => show(undefined)}>{t('done')}</Button>}
+                >
+                  <Picker
+                    label={t('saver')}
+                    selection={String(lock.saver)}
+                    options={TIMES.map((v) => ({ value: String(v), label: timeLabel(v) }))}
+                    onSelectionChange={(v) => update({ saver: Number(v) })}
+                  />
+                </Modal>
+              )}
+            </>
+          )}
+
+          {page === 'Lock Screen' && (
+            <LockScreenSettings
+              {...props}
+              preview={preview}
+              customize={() => go('clockAppearance')}
+            />
+          )}
           {page === 'Caret' && <CaretPage {...props} />}
-          {page === 'Keyboard' && <KeyboardPage {...props} />}
+          {active === 'Keyboard' && (
+            <>
+              <Sources {...props} />
+              <KeyboardPage {...props} shortcuts={shortcuts} apps={ports?.apps.state().installed} />
+            </>
+          )}
           {page === 'Dock' && <DockPage {...props} />}
           {page === 'Windows' && <Windows {...props} />}
           {page === 'Notifications' && <Notifications {...props} notify={notify} />}
           {page === 'Search' && <SearchPage {...props} keepKey={keepKey} />}
-          {more.find((entry) => entry.id === page)?.content}
+          {page === 'Privacy' && ports?.privacy && <PrivacySecurityPage ports={ports} go={go} />}
+          {device && ports && <DevicePage {...details} ports={ports} />}
+          {((device && !ports) ||
+            (page === 'Privacy' && !ports?.privacy) ||
+            [
+              'Appearance',
+              'Dock',
+              'VPN',
+              'Accessibility',
+              'Focus',
+              'Mouse',
+              'Trackpad',
+              'About',
+              'Storage',
+              'Sharing',
+              'Login Items & Extensions',
+              'Software Update',
+              'Transfer or Reset',
+            ].includes(page) ||
+            (!extra && (page === 'Biometrics' || page === 'Users & Groups'))) && (
+            <Other {...details} />
+          )}
+          {extra?.content}
         </Form>
       </Box>
     </SidebarLayout>

@@ -16,6 +16,7 @@ import {
   type WidgetNoteSummary,
   type WidgetTaskItem,
 } from './notes-data.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 export type { NotesWidgetConfig } from './notes-data.js';
 
@@ -32,6 +33,7 @@ function TaskRow({
   readonly showRule: boolean;
   readonly showSource: boolean;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <Row
       gapPx={8}
@@ -59,13 +61,13 @@ function TaskRow({
         checked={task.checked}
         intentId="toggle-task"
         payload={{ noteId: task.noteId, blockId: task.blockId }}
-        label={`${task.checked ? 'Uncheck' : 'Check'} ${task.text}`}
+        label={t(task.checked ? 'Uncheck {name}' : 'Check {name}', { name: task.text })}
         accentColor={NOTES_AMBER}
       />
       <WidgetLink
         context={context}
         uri={linkTo('note', task.noteId)}
-        label={`Open note ${task.noteTitle}`}
+        label={t('Open note {name}', { name: task.noteTitle })}
         style={{
           layout: {
             flexGrow: 1,
@@ -115,11 +117,12 @@ function NoteSummaryRow({
   readonly context: WidgetRenderContext<NotesWidgetData, NotesWidgetConfig>;
   readonly showRule: boolean;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <WidgetLink
       context={context}
       uri={linkTo('note', note.id)}
-      label={`Open note ${note.title}`}
+      label={t('Open note {name}', { name: note.title })}
       style={{
         layout: {
           width: pct(100),
@@ -164,6 +167,8 @@ function NotesWidgetView({
 }: {
   readonly context: WidgetRenderContext<NotesWidgetData, NotesWidgetConfig>;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const { data, family } = context;
   const mono = context.renderingMode === 'monochrome';
 
@@ -189,7 +194,7 @@ function NotesWidgetView({
       {/* Full-bleed warm golden top header bar. */}
       <WidgetLink
         context={context}
-        label={`Open Notes (${data.folderName})`}
+        label={t('Open Notes ({name})', { name: localize(data.folderName) })}
         style={{
           layout: {
             width: pct(100),
@@ -218,7 +223,7 @@ function NotesWidgetView({
         <Row gapPx={6} align="center" style={{ layout: { minWidth: px(0) } }}>
           <KgxIcon name="folder" size={13} color={headerInk} />
           <Text size={13} weight={700} style={{ typography: { color: headerInk, truncate: true } }}>
-            {data.folderName}
+            {localize(data.folderName)}
           </Text>
         </Row>
         <Text
@@ -314,7 +319,7 @@ function NotesWidgetView({
                     typography: { letterSpacing: 0.5 },
                   }}
                 >
-                  RECENT NOTES
+                  {t('RECENT NOTES')}
                 </Text>
                 {notes.slice(0, 3).map((note, idx) => (
                   <NoteSummaryRow key={note.id} note={note} context={context} showRule={idx > 0} />

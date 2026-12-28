@@ -45,7 +45,7 @@ const sameControlSlice = (a: ControlSlice, b: ControlSlice): boolean =>
 /** The buttons of a window: for its frame, or for a program that draws its title itself. */
 export function useWindowControls(id: number): WindowControlsProps {
   const shell = useShell();
-  const { active, zoomed, resizable, hasZone, keys, keyboard } = useShellSelector<ControlSlice>(
+  const { active, zoomed, resizable, hasZone } = useShellSelector<ControlSlice>(
     ({ desktop, wishes }) => {
       const window = desktop.windows[id];
       return {
@@ -59,29 +59,39 @@ export function useWindowControls(id: number): WindowControlsProps {
     },
     sameControlSlice,
   );
-  return React.useMemo<WindowControlsProps>(() => {
-    const choose = (command: string): void =>
-      shell.act((state) => runCommand(focusWindow(state, id), command));
-    const shortcuts = Object.fromEntries(
-      SHORTCUTS.map((command) => [command, shell.keyMap.label(command)]),
-    );
-    const disabled = hasZone ? [] : ['back'];
-    return {
-      active,
-      zoomed,
-      onClose: () => shell.ports.windows.close(id),
-      onMinimize: () => shell.act((state) => minimizeWindow(state, id)),
-      onZoom: resizable ? () => choose('full-screen') : undefined,
-      zoomMenu: (close) => (
-        <LayoutMenu
-          shortcuts={shortcuts}
-          disabled={disabled}
-          onChoose={(layout) => {
-            close();
-            choose(layout);
-          }}
-        />
-      ),
-    };
-  }, [shell, id, active, zoomed, resizable, hasZone, keys, keyboard]);
+  const { keyMap } = shell;
+  const shortcuts = React.useMemo(
+    () => Object.fromEntries(SHORTCUTS.map((command) => [command, keyMap.label(command)])),
+    [keyMap],
+  );
+  const choose = React.useCallback(
+    (command: string): void => shell.act((state) => runCommand(focusWindow(state, id), command)),
+    [shell, id],
+  );
+  const onClose = React.useCallback(() => shell.ports.windows.close(id), [shell, id]);
+  const onMinimize = React.useCallback(
+    () => shell.act((state) => minimizeWindow(state, id)),
+    [shell, id],
+  );
+  const onZoom = React.useMemo(
+    () => (resizable ? () => choose('full-screen') : undefined),
+    [resizable, choose],
+  );
+  const zoomMenu = React.useCallback(
+    (close: () => void) => (
+      <LayoutMenu
+        shortcuts={shortcuts}
+        disabled={hasZone ? [] : ['back']}
+        onChoose={(layout) => {
+          close();
+          choose(layout);
+        }}
+      />
+    ),
+    [shortcuts, hasZone, choose],
+  );
+  return React.useMemo<WindowControlsProps>(
+    () => ({ active, zoomed, onClose, onMinimize, onZoom, zoomMenu }),
+    [active, zoomed, onClose, onMinimize, onZoom, zoomMenu],
+  );
 }

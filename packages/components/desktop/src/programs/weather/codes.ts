@@ -267,6 +267,9 @@ const WMO_TABLE: Readonly<Record<number, WmoDescriptor>> = {
   },
 };
 
+/** The codes of the World Meteorological Organization that have a name here. */
+export const WMO_CODES: readonly number[] = Object.keys(WMO_TABLE).map(Number);
+
 const FALLBACK_WMO: WmoDescriptor = WMO_TABLE[2]!;
 
 export function describeWmo(code: number): WmoDescriptor {

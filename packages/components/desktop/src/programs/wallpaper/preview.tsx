@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 import * as React from 'react';
-import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
+import { colorToken, corners, insets, px, SolidMaterial } from '@kgx/ir';
 import {
   Box,
   Picker,
@@ -16,6 +17,7 @@ import {
   type WallpaperFamily,
   type WallpaperFit,
 } from '@kgx/ui';
+import { LiquidGlassClock } from '../../lock/clock.js';
 import type { Wishes } from '../../core/wishes.js';
 
 const BEHAVIOR_OPTIONS: readonly { readonly value: WallpaperBehavior; readonly label: string }[] = [
@@ -42,13 +44,23 @@ export interface WallpaperHeroProps {
 }
 
 /** Miniature macOS display preview frame with adaptive menu bar and floating glass dock. */
-function DisplayMonitor({ resolved }: { readonly resolved: ResolvedWallpaper }) {
-  const barInk = resolved.topTone === 'light' ? rgba(18, 22, 30, 0.72) : rgba(255, 255, 255, 0.82);
-  const barBg = resolved.topTone === 'light' ? rgba(255, 255, 255, 0.32) : rgba(12, 14, 22, 0.32);
+function DisplayMonitor({
+  resolved,
+  lock,
+}: {
+  lock: Wishes['lock'];
+  readonly resolved: ResolvedWallpaper;
+}) {
+  const t = useTranslation();
+
+  const barInk =
+    resolved.topTone === 'light' ? colorToken('shadow', 0.72) : colorToken('infoForeground', 0.82);
+  const barBg =
+    resolved.topTone === 'light' ? colorToken('infoForeground', 0.32) : colorToken('shadow', 0.32);
   return (
     <Box
       role="img"
-      ariaLabel={`Preview of ${resolved.variant.fullName ?? resolved.variant.name}`}
+      ariaLabel={t('previewOf', { name: resolved.variant.fullName ?? resolved.variant.name })}
       style={{
         layout: {
           position: 'relative',
@@ -59,10 +71,28 @@ function DisplayMonitor({ resolved }: { readonly resolved: ResolvedWallpaper }) 
         },
         corners: corners(12, 'round'),
         border: { width: 2, style: 'solid', color: colorToken('border') },
-        shadows: [{ offsetX: 0, offsetY: 8, blurRadius: 20, color: rgba(0, 0, 0, 0.24) }],
+        shadows: [{ offsetX: 0, offsetY: 8, blurRadius: 20, color: colorToken('shadow', 0.24) }],
       }}
     >
       <WallpaperSurface wallpaper={resolved} transitionMs={260} />
+      {lock.clock !== 'never' && (
+        <Box
+          style={{
+            layout: {
+              position: 'absolute',
+              inset: { top: px(22), left: px(0), right: px(0) },
+              alignItems: 'center',
+            },
+          }}
+        >
+          <LiquidGlassClock
+            size={32}
+            prefs={lock}
+            wallpaper={resolved}
+            surface={{ width: 228, height: 142, top: 22 }}
+          />
+        </Box>
+      )}
       {/* Miniature top menu bar */}
       <Row
         style={{
@@ -129,17 +159,17 @@ function DisplayMonitor({ resolved }: { readonly resolved: ResolvedWallpaper }) 
               justifyContent: 'center',
             },
             corners: corners(6, 'round'),
-            material: new SolidMaterial(rgba(255, 255, 255, 0.28)),
-            border: { width: 0.75, style: 'solid', color: rgba(255, 255, 255, 0.38) },
+            material: new SolidMaterial(colorToken('infoForeground', 0.28)),
+            border: { width: 0.75, style: 'solid', color: colorToken('infoForeground', 0.38) },
           }}
         >
           {[
-            rgba(78, 166, 255),
-            rgba(255, 206, 84),
-            rgba(124, 134, 240),
-            rgba(88, 204, 152),
-            rgba(244, 128, 108),
-            rgba(182, 188, 202),
+            colorToken('hueBlue'),
+            colorToken('hueYellow'),
+            colorToken('hueViolet'),
+            colorToken('hueGreen'),
+            colorToken('hueRed'),
+            colorToken('textMuted'),
           ].map((dot, idx) => (
             <Box
               key={idx}
@@ -164,6 +194,9 @@ export function WallpaperHero({
   onWish,
   onPickVariant,
 }: WallpaperHeroProps): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
+
   const { variant } = resolved;
   const title = variant.fullName ?? variant.name;
   const hasSwatches = Boolean(
@@ -194,7 +227,7 @@ export function WallpaperHero({
         border: { width: 1, style: 'solid', color: colorToken('border') },
       }}
     >
-      <DisplayMonitor resolved={resolved} />
+      <DisplayMonitor lock={wishes.lock} resolved={resolved} />
 
       <Stack gapPx={10} style={{ layout: { flexGrow: 1, minWidth: px(230) } }}>
         <Stack gapPx={2}>
@@ -204,7 +237,7 @@ export function WallpaperHero({
           <Text tone="secondary" size={12}>
             {family?.subtitle ??
               (variant.kind === 'image'
-                ? 'High-resolution desktop picture'
+                ? t('High-resolution desktop picture')
                 : 'Adaptive procedural desktop')}
           </Text>
         </Stack>
@@ -232,11 +265,11 @@ export function WallpaperHero({
                       justifyContent: 'center',
                     },
                     corners: corners(12, 'round'),
-                    material: new SolidMaterial(rgba(0, 0, 0, 0)),
+                    material: new SolidMaterial(colorToken('shadow', 0)),
                     border: {
                       width: 2,
                       style: 'solid',
-                      color: selected ? colorToken('accent') : rgba(0, 0, 0, 0),
+                      color: selected ? colorToken('accent') : colorToken('shadow', 0),
                     },
                   }}
                 >
@@ -245,8 +278,12 @@ export function WallpaperHero({
                     style={{
                       layout: { width: px(16), height: px(16) },
                       corners: corners(8, 'round'),
-                      material: new SolidMaterial(rgba(r, g, b)),
-                      border: { width: 0.75, style: 'solid', color: rgba(255, 255, 255, 0.35) },
+                      material: new SolidMaterial({ kind: 'rgba', r, g, b, a: 1 }),
+                      border: {
+                        width: 0.75,
+                        style: 'solid',
+                        color: colorToken('infoForeground', 0.35),
+                      },
                     }}
                   />
                 </Pressable>
@@ -257,21 +294,21 @@ export function WallpaperHero({
 
         <Stack gapPx={6}>
           <Picker<WallpaperBehavior>
-            label="Mode"
+            label={t('Mode')}
             selection={currentBehavior}
-            options={behaviorOptions}
+            options={behaviorOptions.map((opt) => ({ ...opt, label: localize(opt.label) }))}
             onSelectionChange={(wallpaperBehavior) => onWish({ wallpaperBehavior })}
           />
           {variant.kind === 'image' && (
             <Picker<WallpaperFit>
-              label="Placement"
+              label={t('Placement')}
               selection={wishes.wallpaperFit}
-              options={FIT_OPTIONS}
+              options={FIT_OPTIONS.map((opt) => ({ ...opt, label: localize(opt.label) }))}
               onSelectionChange={(wallpaperFit) => onWish({ wallpaperFit })}
             />
           )}
           <Toggle
-            label="Show on all Spaces"
+            label={t('Show on all Spaces')}
             isOn={wishes.wallpaperAllSpaces}
             onIsOnChange={(wallpaperAllSpaces) => onWish({ wallpaperAllSpaces })}
           />

@@ -1,13 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, px, rgba } from '@kgx/ir';
-import { Dock, DOCK, type DockItem } from '@kgx/shell';
+import { px } from '@kgx/ir';
+import { Dock, DOCK, type DockItem, type DockSlot } from '@kgx/shell';
 import { assignApp, EVERYWHERE, focusWindow, hideApp, spaceOn, type Screen } from '@kgx/spaces';
-import { Box, Mirror, type MenuEntry } from '@kgx/ui';
+import { Box, type MenuEntry } from '@kgx/ui';
 import type { IconLook, TrashState } from '../core/ports.js';
+import { allowsTrashWallpaperTint, isWallpaper } from '../core/wallpapers.js';
 import { iconLook, type Wishes } from '../core/wishes.js';
-import { mirrorOf } from './backstage.js';
+import { adaptiveTrashIconPicture, createTrashAnchor } from '../programs/trash/adaptive.js';
+import { trashTileRect } from '../programs/trash/overlap.js';
+import { WindowPreview } from './backstage.js';
 import { useApps, usePort, usePortSelector, useShell, useShellSelector } from './context.js';
 
 const LAUNCHPAD = 'launchpad';
@@ -29,6 +32,7 @@ interface DockSlice {
   readonly strength: number;
   readonly starting: readonly string[];
   readonly look: IconLook;
+  readonly tintTrash: boolean;
   readonly minimizedKey: string;
   readonly minimized: readonly MinimizedView[];
 }
@@ -41,6 +45,7 @@ const sameDockSlice = (a: DockSlice, b: DockSlice): boolean =>
   a.look.tint === b.look.tint &&
   a.look.dark === b.look.dark &&
   a.look.wash === b.look.wash &&
+  a.tintTrash === b.tintTrash &&
   a.minimizedKey === b.minimizedKey;
 
 interface BadgeCounts {
@@ -51,47 +56,21 @@ interface BadgeCounts {
 const EMPTY_TRASH: TrashState = { count: 0 };
 const readEmptyTrash = (): TrashState => EMPTY_TRASH;
 const noopSubscribe = (): (() => void) => () => undefined;
+const SEP_RUNNING: DockItem = { id: 'sep:running', kind: 'separator', label: '' };
+const SEP_SHELF: DockItem = { id: 'sep:shelf', kind: 'separator', label: '' };
+const DOCK_STYLE = { pointerEvents: 'auto' } as const;
 
-/** Live aspect-ratio miniature preview of a minimised window rendered via `<Mirror>`. */
-function WindowPreview({
-  id,
-  width,
-  height,
-  box,
-}: {
-  readonly id: number;
-  readonly width: number;
-  readonly height: number;
-  readonly box: number;
-}) {
-  const aspect = width > 0 && height > 0 ? width / height : 4 / 3;
-  const thumbW = aspect >= 1 ? box : Math.max(20, Math.round(box * aspect));
-  const thumbH = aspect >= 1 ? Math.max(18, Math.round(box / aspect)) : box;
-  return (
-    <Box
-      ariaHidden
-      style={{
-        layout: {
-          width: px(thumbW),
-          height: px(thumbH),
-          overflow: 'hidden',
-          position: 'relative',
-        },
-        corners: corners(6, 'superellipse', 1.4),
-        border: { width: 0.5, style: 'solid', color: colorToken('materialRim') },
-        shadows: [{ offsetX: 0, offsetY: 2, blurRadius: 6, color: rgba(0, 0, 0, 0.32) }],
-      }}
-    >
-      <Mirror
-        source={mirrorOf(id)}
-        style={{
-          layout: { width: px(thumbW), height: px(thumbH) },
-          pointerEvents: 'none',
-        }}
-      />
-    </Box>
-  );
-}
+const sameDockItem = (a: DockItem, b: DockItem): boolean =>
+  a.id === b.id &&
+  a.kind === b.kind &&
+  a.label === b.label &&
+  a.icon === b.icon &&
+  a.preview === b.preview &&
+  a.running === b.running &&
+  a.bouncing === b.bouncing &&
+  a.movable === b.movable &&
+  a.badge === b.badge &&
+  a.progress === b.progress;
 
 export const ScreenDock = React.memo(function ScreenDock({
   screen,
@@ -102,7 +81,7 @@ export const ScreenDock = React.memo(function ScreenDock({
 }): React.ReactElement {
   const shell = useShell();
   const { ports } = shell;
-  const { dock, strength, starting, look, minimized } = useShellSelector<DockSlice>(
+  const { dock, strength, starting, look, tintTrash, minimized } = useShellSelector<DockSlice>(
     ({ desktop, wishes, starting: currentStarting }) => {
       const list = desktop.order.flatMap((id) => {
         const window = desktop.windows[id];
@@ -118,11 +97,17 @@ export const ScreenDock = React.memo(function ScreenDock({
             ]
           : [];
       });
+      const space = spaceOn(desktop, screen.id);
+      const activeWallpaper =
+        !wishes.wallpaperAllSpaces && isWallpaper(space?.wallpaper)
+          ? space.wallpaper
+          : wishes.wallpaper;
       return {
         dock: wishes.dock,
         strength: wishes.strength,
         starting: currentStarting,
         look: iconLook(wishes),
+        tintTrash: allowsTrashWallpaperTint(activeWallpaper),
         minimizedKey: list
           .map(({ id, title, app, width, height }) => `${id}:${app}:${title}:${width}x${height}`)
           .join('\0'),
@@ -160,8 +145,13 @@ export const ScreenDock = React.memo(function ScreenDock({
   const others = running.filter((id) => !kept.includes(id));
   const launchpad = ports.apps.icon(LAUNCHPAD, look);
   const hasTrash = ports.trash !== undefined;
-  const trashIcon = hasTrash
-    ? ports.apps.icon(trash.count > 0 ? 'trash-full' : 'trash-empty', look)
+  const trashFull = trash.count > 0;
+  const trashLook = React.useMemo<IconLook>(
+    () => (tintTrash ? look : { appearance: look.appearance, tint: look.tint, dark: look.dark }),
+    [tintTrash, look],
+  );
+  const baseTrashIcon = hasTrash
+    ? ports.apps.icon(trashFull ? 'trash-full' : 'trash-empty', trashLook)
     : undefined;
 
   const toAppItem = (id: string, movable: boolean): DockItem => {
@@ -192,113 +182,276 @@ export const ScreenDock = React.memo(function ScreenDock({
     (others.length > 0 ? 1 : 0) +
     (minimized.length > 0 || hasTrash ? 1 : 0);
   const wide = rawCount * (DOCK.tile + DOCK.gap) + DOCK.paddingX * 2;
-  const tile = Math.min(dock.tile, Math.floor(((screen.frame.width - 24) / wide) * DOCK.tile));
-  const previewBox = Math.round(tile * 0.94);
+  const maxFitTile = Math.floor(((screen.frame.width - 24) / wide) * DOCK.tile);
+  const tile = Math.min(dock.tile, maxFitTile);
+  const tileRange = React.useMemo<readonly [number, number]>(
+    () => [32, Math.max(32, Math.min(88, maxFitTile))],
+    [maxFitTile],
+  );
+
+  const part = tile / DOCK.tile;
+  const sepWidth = DOCK.separator * part;
+  const dockSlots: DockSlot[] = [
+    { id: LAUNCHPAD, width: tile },
+    ...kept.map((id) => ({ id, width: tile })),
+    ...(others.length > 0 ? [{ id: 'sep:running', width: sepWidth, fixed: true }] : []),
+    ...others.map((id) => ({ id, width: tile })),
+    ...(minimized.length > 0 || hasTrash
+      ? [{ id: 'sep:shelf', width: sepWidth, fixed: true }]
+      : []),
+    ...minimized.map(({ id }) => ({ id: `${WINDOW}${id}`, width: tile })),
+    ...(hasTrash ? [{ id: TRASH, width: tile }] : []),
+  ];
+  const {
+    x: trashX,
+    y: trashY,
+    width: trashW,
+    height: trashH,
+  } = trashTileRect(screen.frame, tile, dockSlots, DOCK_MARGIN);
+  const [trashAnchor] = React.useState(() =>
+    createTrashAnchor({ x: trashX, y: trashY, width: trashW, height: trashH }),
+  );
+  const trashRestRef = React.useRef({ x: trashX, y: trashY, tile });
+  trashRestRef.current = { x: trashX, y: trashY, tile };
+  const liveTrashOffsetRef = React.useRef<{ x: number; y: number; size: number } | null>(null);
+  const watchTrash = React.useMemo(
+    () => ({
+      id: TRASH,
+      onChange: (offset: { readonly x: number; readonly y: number; readonly size: number }) => {
+        liveTrashOffsetRef.current = { x: offset.x, y: offset.y, size: offset.size };
+        const rest = trashRestRef.current;
+        const liveX = rest.x + rest.tile / 2 + offset.x - offset.size / 2;
+        const liveY = rest.y + rest.tile / 2 + offset.y - offset.size / 2;
+        trashAnchor.update(liveX, liveY, offset.size, offset.size);
+      },
+    }),
+    [trashAnchor],
+  );
+  React.useLayoutEffect(() => {
+    const offset = liveTrashOffsetRef.current;
+    if (offset) {
+      trashAnchor.update(
+        trashX + tile / 2 + offset.x - offset.size / 2,
+        trashY + tile / 2 + offset.y - offset.size / 2,
+        offset.size,
+        offset.size,
+      );
+    } else {
+      trashAnchor.update(trashX, trashY, trashW, trashH);
+    }
+  }, [trashAnchor, trashX, trashY, trashW, trashH, tile]);
+  const trashIcon = React.useMemo(() => {
+    if (!hasTrash || baseTrashIcon === undefined) return undefined;
+    if (
+      tintTrash &&
+      typeof baseTrashIcon === 'object' &&
+      'src' in baseTrashIcon &&
+      trashLook.appearance === 'clear' &&
+      trashLook.dark &&
+      trashLook.wash
+    ) {
+      return adaptiveTrashIconPicture(
+        trashFull,
+        {
+          appearance: trashLook.appearance,
+          tint: trashLook.tint,
+          dark: trashLook.dark,
+          wash: trashLook.wash,
+        },
+        screen.id,
+        trashAnchor,
+        baseTrashIcon,
+      );
+    }
+    return baseTrashIcon;
+  }, [
+    hasTrash,
+    baseTrashIcon,
+    tintTrash,
+    trashFull,
+    trashLook.appearance,
+    trashLook.tint,
+    trashLook.dark,
+    trashLook.wash,
+    screen.id,
+    trashAnchor,
+  ]);
+
+  const itemCacheRef = React.useRef(new Map<string, DockItem>());
+  const stableItem = (next: DockItem): DockItem => {
+    const prev = itemCacheRef.current.get(next.id);
+    if (prev && sameDockItem(prev, next)) return prev;
+    itemCacheRef.current.set(next.id, next);
+    return next;
+  };
+
+  const previewCacheRef = React.useRef(
+    new Map<number, { readonly key: string; readonly render: (size: number) => React.ReactNode }>(),
+  );
+  const previewOf = (
+    id: number,
+    width: number,
+    height: number,
+  ): ((size: number) => React.ReactNode) => {
+    const key = `${width}x${height}`;
+    const prev = previewCacheRef.current.get(id);
+    if (prev && prev.key === key) return prev.render;
+    const render = (size: number) => (
+      <WindowPreview id={id} width={width} height={height} box={size} />
+    );
+    previewCacheRef.current.set(id, { key, render });
+    return render;
+  };
 
   const items: readonly DockItem[] = [
-    { id: LAUNCHPAD, label: 'Launchpad', icon: launchpad },
-    ...kept.map((id) => toAppItem(id, id !== home)),
-    ...(others.length > 0 ? [{ id: 'sep:running', kind: 'separator' as const, label: '' }] : []),
-    ...others.map((id) => toAppItem(id, false)),
-    ...(minimized.length > 0 || hasTrash
-      ? [{ id: 'sep:shelf', kind: 'separator' as const, label: '' }]
-      : []),
+    stableItem({ id: LAUNCHPAD, label: 'Launchpad', icon: launchpad }),
+    ...kept.map((id) => stableItem(toAppItem(id, id !== home))),
+    ...(others.length > 0 ? [SEP_RUNNING] : []),
+    ...others.map((id) => stableItem(toAppItem(id, false))),
+    ...(minimized.length > 0 || hasTrash ? [SEP_SHELF] : []),
     ...minimized.map(({ id, title, app, width, height }): DockItem => {
       const { name, icon } = apps.of(app);
-      return {
+      return stableItem({
         id: `${WINDOW}${id}`,
         kind: 'window',
         label: title || name,
         icon,
-        preview: <WindowPreview id={id} width={width} height={height} box={previewBox} />,
-      };
+        preview: previewOf(id, width, height),
+      });
     }),
     ...(hasTrash
       ? [
-          {
+          stableItem({
             id: TRASH,
             label: trash.count > 0 ? `Trash (${trash.count})` : 'Trash',
             icon: trashIcon,
             movable: false,
-          },
+          }),
         ]
       : []),
   ];
 
-  const keep = (list: readonly string[]): void => shell.wish({ dock: { ...dock, apps: list } });
-  const menu = (id: string): readonly MenuEntry[] => {
-    if (id === LAUNCHPAD) return [];
-    if (id === TRASH) {
+  const liveRef = React.useRef({ dock, kept, running, trash, apps, screenId: screen.id });
+  liveRef.current = { dock, kept, running, trash, apps, screenId: screen.id };
+
+  const keep = React.useCallback(
+    (list: readonly string[]): void =>
+      shell.wish({ dock: { ...liveRef.current.dock, apps: list } }),
+    [shell],
+  );
+  const onActivate = React.useCallback(
+    (id: string) => {
+      if (id === LAUNCHPAD) shell.command('launchpad');
+      else if (id === TRASH) ports.trash?.open();
+      else if (id.startsWith(WINDOW)) {
+        shell.act((state) => focusWindow(state, Number(id.slice(WINDOW.length))));
+      } else shell.open(id);
+    },
+    [shell, ports.trash],
+  );
+  const onReorder = React.useCallback(
+    (ids: readonly string[]) => {
+      // Only pinned apps participate in reordering; separators, running-only, minimized & Trash stay fixed.
+      const pinned = ids.filter((id) => liveRef.current.kept.includes(id));
+      keep(pinned);
+    },
+    [keep],
+  );
+  const onRemove = React.useCallback(
+    (id: string) => keep(liveRef.current.kept.filter((other) => other !== id)),
+    [keep],
+  );
+  const onTileResize = React.useCallback(
+    (nextTile: number) => shell.wish({ dock: { ...liveRef.current.dock, tile: nextTile } }),
+    [shell],
+  );
+  const menu = React.useCallback(
+    (id: string): readonly MenuEntry[] => {
+      const {
+        kept: currentKept,
+        running: currentRunning,
+        trash: currentTrash,
+        apps: currentApps,
+        screenId,
+      } = liveRef.current;
+      if (id === LAUNCHPAD) return [];
+      if (id === TRASH) {
+        return [
+          { label: 'Open', onSelect: () => ports.trash?.open() },
+          'separator',
+          {
+            label: 'Empty Trash…',
+            disabled: currentTrash.count === 0,
+            onSelect: () => void ports.trash?.empty(),
+          },
+        ];
+      }
+      if (id.startsWith(WINDOW)) {
+        const windowId = Number(id.slice(WINDOW.length));
+        return [
+          { label: 'Restore', onSelect: () => shell.act((state) => focusWindow(state, windowId)) },
+          { label: 'Close', onSelect: () => ports.windows.close(windowId) },
+        ];
+      }
+      const { desktop } = shell.state();
+      const mine = Object.values(desktop.windows).filter((window) => window.app === id);
+      const here = spaceOn(desktop, screenId);
+      const assigned = desktop.assigned[id] ?? null;
+      const runs = currentRunning.includes(id);
+      const assign = (label: string, to: string | null): MenuEntry => ({
+        label,
+        checked: assigned === to,
+        disabled: to === undefined,
+        onSelect: () => shell.act((state) => assignApp(state, id, to)),
+      });
       return [
-        { label: 'Open', onSelect: () => ports.trash?.open() },
+        ...mine.map(({ id: window, title, minimized: down }): MenuEntry => ({
+          label: `${down ? '◆ ' : ''}${title || currentApps.of(id).name}`,
+          checked: desktop.focused === window,
+          onSelect: () => shell.act((state) => focusWindow(state, window)),
+        })),
+        ...(mine.length > 0 ? ['separator' as const] : []),
+        { label: 'New Window', onSelect: () => shell.launch(id) },
         'separator',
         {
-          label: 'Empty Trash…',
-          disabled: trash.count === 0,
-          onSelect: () => void ports.trash?.empty(),
-        },
-      ];
-    }
-    if (id.startsWith(WINDOW)) {
-      const windowId = Number(id.slice(WINDOW.length));
-      return [
-        { label: 'Restore', onSelect: () => shell.act((state) => focusWindow(state, windowId)) },
-        { label: 'Close', onSelect: () => ports.windows.close(windowId) },
-      ];
-    }
-    const { desktop } = shell.state();
-    const mine = Object.values(desktop.windows).filter((window) => window.app === id);
-    const here = spaceOn(desktop, screen.id);
-    const assigned = desktop.assigned[id] ?? null;
-    const runs = running.includes(id);
-    const assign = (label: string, to: string | null): MenuEntry => ({
-      label,
-      checked: assigned === to,
-      disabled: to === undefined,
-      onSelect: () => shell.act((state) => assignApp(state, id, to)),
-    });
-    return [
-      ...mine.map(({ id: window, title, minimized: down }): MenuEntry => ({
-        label: `${down ? '◆ ' : ''}${title || apps.of(id).name}`,
-        checked: desktop.focused === window,
-        onSelect: () => shell.act((state) => focusWindow(state, window)),
-      })),
-      ...(mine.length > 0 ? ['separator' as const] : []),
-      { label: 'New Window', onSelect: () => shell.launch(id) },
-      'separator',
-      {
-        label: 'Options',
-        submenu: [
-          {
-            label: 'Keep in Dock',
-            checked: kept.includes(id),
-            disabled: id === home,
-            onSelect: () =>
-              keep(kept.includes(id) ? kept.filter((other) => other !== id) : [...kept, id]),
-          },
-          'separator',
-          { type: 'label', label: 'Assign To' },
-          assign('All Desktops', EVERYWHERE),
-          ...(here?.kind === 'desktop' ? [assign('This Desktop', here.id)] : []),
-          assign('None', null),
-        ],
-      },
-      ...(runs
-        ? [
+          label: 'Options',
+          submenu: [
             {
-              label: 'Show All Windows',
-              disabled: mine.length === 0,
-              onSelect: () => {
-                shell.open(id);
-                shell.set({ view: 'app-windows' });
-              },
+              label: 'Keep in Dock',
+              checked: currentKept.includes(id),
+              disabled: id === home,
+              onSelect: () =>
+                keep(
+                  currentKept.includes(id)
+                    ? currentKept.filter((other) => other !== id)
+                    : [...currentKept, id],
+                ),
             },
-            { label: 'Hide', onSelect: () => shell.act((state) => hideApp(state, id)) },
-            ...(id === home ? [] : [{ label: 'Quit', onSelect: () => ports.apps.quit(id) }]),
-          ]
-        : [{ label: 'Open', onSelect: () => shell.open(id) }]),
-    ];
-  };
+            'separator',
+            { type: 'label', label: 'Assign To' },
+            assign('All Desktops', EVERYWHERE),
+            ...(here?.kind === 'desktop' ? [assign('This Desktop', here.id)] : []),
+            assign('None', null),
+          ],
+        },
+        ...(runs
+          ? [
+              {
+                label: 'Show All Windows',
+                disabled: mine.length === 0,
+                onSelect: () => {
+                  shell.open(id);
+                  shell.set({ view: 'app-windows' });
+                },
+              },
+              { label: 'Hide', onSelect: () => shell.act((state) => hideApp(state, id)) },
+              ...(id === home ? [] : [{ label: 'Quit', onSelect: () => ports.apps.quit(id) }]),
+            ]
+          : [{ label: 'Open', onSelect: () => shell.open(id) }]),
+      ];
+    },
+    [shell, ports, home, keep],
+  );
 
   return (
     <Box
@@ -320,23 +473,18 @@ export const ScreenDock = React.memo(function ScreenDock({
         magnification={dock.magnification}
         strength={strength}
         autoHide={dock.autoHide || full}
-        style={{ pointerEvents: 'auto' }}
-        onActivate={(id) => {
-          if (id === LAUNCHPAD) shell.command('launchpad');
-          else if (id === TRASH) ports.trash?.open();
-          else if (id.startsWith(WINDOW)) {
-            shell.act((state) => focusWindow(state, Number(id.slice(WINDOW.length))));
-          } else shell.open(id);
-        }}
+        edgeInset={DOCK_MARGIN}
+        edgeWidth={screen.frame.width}
+        style={DOCK_STYLE}
+        onActivate={onActivate}
         menu={menu}
         target={target}
         tileAt={shell.tiles.add}
-        onReorder={(ids) => {
-          // Only pinned apps participate in reordering; separators, running-only, minimized & Trash stay fixed.
-          const pinned = ids.filter((id) => kept.includes(id));
-          keep(pinned);
-        }}
-        onRemove={(id) => keep(kept.filter((other) => other !== id))}
+        watchPlace={hasTrash ? watchTrash : undefined}
+        onTileResize={onTileResize}
+        tileRange={tileRange}
+        onReorder={onReorder}
+        onRemove={onRemove}
       />
     </Box>
   );

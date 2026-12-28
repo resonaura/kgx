@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { useTranslation } from '../locale/i18n.js';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
 import {
   addSpace,
@@ -306,6 +307,7 @@ export function SpaceStrip({
   readonly target: string | null;
   readonly onOpen: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const shell = useShell();
   const { desktop } = useShellState();
   const apps = useApps();
@@ -401,7 +403,7 @@ export function SpaceStrip({
       >
         <RoundButton
           icon="plus"
-          label="Add Desktop"
+          label={t('addDesktop')}
           size={36}
           onPress={() => shell.act((state) => addSpace(state, row))}
         />

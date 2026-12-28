@@ -13,6 +13,7 @@ import type {
 } from '@kgx/shell';
 import { createFakeCompositor, type FakeCompositor } from '@kgx/spaces/fake';
 import type { FileDialogsPort } from '../core/dialogs.js';
+import { createSystemDialogs, type SystemDialogsPort } from '../core/system-dialogs.js';
 import type { WidgetsPort } from '../widgets/core/types.js';
 import type {
   AppQuestion,
@@ -26,6 +27,7 @@ import { APP_ART } from '../programs/art.js';
 import { PROGRAMS } from '../programs/catalogue.js';
 import { LayeredIcons } from '../programs/icons.js';
 import { createValue } from '../core/value.js';
+import { LAYOUTS } from '../settings/preferences.js';
 import { EXTRA_ART, EXTRAS } from './extras.js';
 
 const ALL = [...PROGRAMS, ...EXTRAS];
@@ -53,7 +55,16 @@ export interface MockOptions {
   readonly search?: DesktopPorts['search'];
   readonly trash?: TrashPort;
   readonly dialogs?: FileDialogsPort;
+  readonly systemDialogs?: SystemDialogsPort;
   readonly widgets?: WidgetsPort;
+  readonly privacy?: DesktopPorts['privacy'];
+  readonly mediaPrivacy?: DesktopPorts['mediaPrivacy'];
+  readonly audioFx?: DesktopPorts['audioFx'];
+  readonly cameraFx?: DesktopPorts['cameraFx'];
+  readonly shortcutsStore?: StorePort;
+  readonly captureBackend?: import('../capture/types.js').CaptureBackend;
+  readonly captureStore?: StorePort;
+  readonly controlsStore?: StorePort;
 }
 
 const WIFI: WifiState = {
@@ -125,7 +136,16 @@ export function createMockSystem({
   search,
   trash,
   dialogs,
+  systemDialogs = createSystemDialogs(),
   widgets,
+  privacy,
+  mediaPrivacy,
+  audioFx,
+  cameraFx,
+  shortcutsStore,
+  captureBackend,
+  captureStore,
+  controlsStore,
 }: MockOptions): MockSystem {
   const compositor = createFakeCompositor({ width: 1440, height: 900 });
   const wifi = createValue(WIFI);
@@ -301,7 +321,16 @@ export function createMockSystem({
         ...display,
         setBrightness: (brightness) => display.set(() => ({ brightness })),
       },
-      input: { ...input, select: (id) => input.set((state) => pick(state, id)) },
+      input: {
+        ...input,
+        configure: (ids) =>
+          input.set((state) => {
+            const active = ids.find((id) => state.some((s) => s.id === id && s.selected)) ?? ids[0];
+            return ids.map((id) => ({ id, name: id, short: LAYOUTS[id], selected: id === active }));
+          }),
+        select: (id) =>
+          input.set((state) => (state.some((s) => s.id === id) ? pick(state, id) : state)),
+      },
       notifications: {
         ...notes,
         open: (id) => {
@@ -323,8 +352,17 @@ export function createMockSystem({
       store,
       ...(trash ? { trash } : {}),
       ...(dialogs ? { dialogs } : {}),
+      systemDialogs,
       ...(search ? { search } : {}),
       ...(widgets ? { widgets } : {}),
+      ...(privacy ? { privacy } : {}),
+      ...(mediaPrivacy ? { mediaPrivacy } : {}),
+      ...(audioFx ? { audioFx } : {}),
+      ...(cameraFx ? { cameraFx } : {}),
+      ...(shortcutsStore ? { shortcutsStore } : {}),
+      ...(captureBackend ? { captureBackend } : {}),
+      ...(captureStore ? { captureStore } : {}),
+      ...(controlsStore ? { controlsStore } : {}),
     },
   };
   return system;

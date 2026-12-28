@@ -21,8 +21,7 @@ export function useWindowMaterial(name: WindowMaterial): SurfaceMaterial {
   const plain = name === 'solid' || viewport.reducedTransparency;
   return React.useMemo(() => {
     if (plain) return new SolidMaterial(colorToken('surfaceSecondary'));
-    if (name === 'glass')
-      return createGlassSurfaceMaterial(theme, { variant: 'sidebar', saturation: SATURATION });
+    if (name === 'glass') return createGlassSurfaceMaterial(theme, { variant: 'sidebar' });
     return new BackdropMaterial(
       {
         blurRadius: VIBRANCY,

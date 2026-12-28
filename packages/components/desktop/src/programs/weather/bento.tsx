@@ -1,30 +1,26 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale } from '../../locale/system.js';
 import * as React from 'react';
 import { insets, pct, px, rgba } from '@kgx/ir';
 import { Box, Grid, KgxIcon, Row, Stack, Text } from '@kgx/ui';
 import { compassDirection, describeWmo, formatSpeed, formatTemp } from './codes.js';
 import { INK_MUTED, INK_PRIMARY, INK_SECONDARY } from './card.js';
 import { TenDayCard } from './daily.js';
-import {
-  AveragesCard,
-  MoonPhaseCard,
-  PressureCard,
-  SunriseCard,
-  WindCompassCard,
-} from './dials.js';
+import { MoonPhaseCard, PressureCard, SunriseCard, WindCompassCard } from './dials.js';
 import { HourlyConditionsCard, NextHourCard } from './hourly.js';
 import {
   AirQualityCard,
-  AlertCard,
   FeelsLikeCard,
   HumidityCard,
   PrecipTotalCard,
   UvIndexCard,
   VisibilityCard,
 } from './metrics.js';
+import { AlertCard, AveragesCard } from './cards/summary.js';
 import { WeatherRadarCard } from './radar.js';
 import type { MapLayerKind, TempUnit, WeatherMode, WeatherSnapshot } from './types.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 export const HERO_TEXT_SHADOW = [
   { offsetX: 0, offsetY: 2, blurRadius: 12, color: rgba(4, 10, 22, 0.42) },
@@ -54,6 +50,11 @@ export const WeatherBento = React.memo(function WeatherBento({
   readonly onModeChange: (mode: WeatherMode) => void;
   readonly onMapLayerChange: (layer: MapLayerKind) => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
+  const systemUnits = useSystemTimeLocale();
+  const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
+
   const [measuredGridW, setMeasuredGridW] = React.useState(0);
   const wide = contentWidth >= 820;
   const medium = contentWidth >= 560;
@@ -105,7 +106,7 @@ export const WeatherBento = React.memo(function WeatherBento({
               },
             }}
           >
-            {snapshot.location.isHome ? `HOME · ${localClock}` : localClock}
+            {snapshot.location.isHome ? t('HOME · {time}', { time: localClock }) : localClock}
           </Text>
         </Row>
 
@@ -121,7 +122,7 @@ export const WeatherBento = React.memo(function WeatherBento({
             },
           }}
         >
-          {snapshot.location.name}
+          {localize(snapshot.location.name)}
         </Text>
 
         <Text
@@ -147,7 +148,7 @@ export const WeatherBento = React.memo(function WeatherBento({
           weight={600}
           style={{ typography: { color: INK_PRIMARY, shadows: HERO_TEXT_SHADOW } }}
         >
-          {wmo.label}
+          {localize(wmo.label)}
         </Text>
 
         {today && (
@@ -158,7 +159,10 @@ export const WeatherBento = React.memo(function WeatherBento({
               typography: { color: INK_PRIMARY, tabularNums: true, shadows: HERO_TEXT_SHADOW },
             }}
           >
-            {`H:${formatTemp(today.tempMax, unit)}  L:${formatTemp(today.tempMin, unit)}`}
+            {t('H:{high}  L:{low}', {
+              high: formatTemp(today.tempMax, unit),
+              low: formatTemp(today.tempMin, unit),
+            })}
           </Text>
         )}
 
@@ -169,7 +173,7 @@ export const WeatherBento = React.memo(function WeatherBento({
             typography: { color: INK_SECONDARY, shadows: HERO_TEXT_SHADOW, align: 'center' },
           }}
         >
-          {`Feels like ${formatTemp(snapshot.current.apparentTemperature, unit)} · Wind ${formatSpeed(snapshot.current.windSpeed, unit)} ${compassDirection(snapshot.current.windDirection)} · ${snapshot.source === 'live' ? 'Open-Meteo' : 'Example, not a forecast'}`}
+          {`${t('Feels like {temperature}', { temperature: formatTemp(snapshot.current.apparentTemperature, unit) })} · ${t('Wind {speed} {direction}', { speed: formatSpeed(snapshot.current.windSpeed, windUnit), direction: compassDirection(snapshot.current.windDirection) })} · ${snapshot.source === 'live' ? 'Open-Meteo' : t('Example, not a forecast')}`}
         </Text>
       </Stack>
 
@@ -340,7 +344,9 @@ export const WeatherBento = React.memo(function WeatherBento({
       {/* Footer attribution */}
       <Stack align="center" gapPx={2} style={{ layout: { padding: insets(8, 0, 12, 0) } }}>
         <Text size={12} weight={600} style={{ typography: { color: INK_SECONDARY } }}>
-          {`Weather for ${snapshot.location.name}${snapshot.location.region ? `, ${snapshot.location.region}` : ''}`}
+          {t('Weather for {place}', {
+            place: `${localize(snapshot.location.name)}${snapshot.location.region ? `, ${snapshot.location.region}` : ''}`,
+          })}
         </Text>
         <Text size={11} style={{ typography: { color: INK_MUTED, tabularNums: true } }}>
           {`${snapshot.location.latitude.toFixed(3)}°, ${snapshot.location.longitude.toFixed(3)}° · ${snapshot.timezone} · Open-Meteo (No API Key)`}

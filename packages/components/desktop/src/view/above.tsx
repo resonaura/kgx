@@ -4,17 +4,29 @@ import * as React from 'react';
 import { insets, px } from '@kgx/ir';
 import { BAR, LevelDisplay, NotificationBanners, Switcher } from '@kgx/shell';
 import { mainScreen, spaceOn, type ModelWindow, type Screen, type Spread } from '@kgx/spaces';
-import { Box, EmojiPanel, Glass, KgxUiThemeScope, Text } from '@kgx/ui';
+import {
+  Box,
+  EmojiPanel,
+  Glass,
+  KgxUiThemeScope,
+  Text,
+  themedEntranceTransform,
+  useKgxUi,
+  useThemedPresence,
+} from '@kgx/ui';
 import type { View } from '../core/shell.js';
 import { isWallpaper, wallpaperTop } from '../core/wallpapers.js';
 import { ScreenBar } from './bar.js';
 import { useApps, usePort, useShell, useShellSelector } from './context.js';
 import { ScreenDock } from './dock.js';
+import { useOverviewLayer, useLaunchpadLayer } from '../gestures/motion.js';
 import { ScreenLaunchpad } from './launchpad.js';
 import { Overview, type OverviewState } from './overview.js';
 import { Search } from './search/search.js';
 import { Divider } from './split.js';
 import { WidgetGallery } from '../widgets/view/gallery.js';
+import { CaptureOverlay, CapturePreviewModal, FloatingThumbnails } from '../capture/index.js';
+import { ControlCenterGallery, DesktopEffectsOverlay } from '../controls/index.js';
 
 const MIDDLE = {
   position: 'absolute',
@@ -56,17 +68,25 @@ const ScreenSwitcher = React.memo(function ScreenSwitcher({ width }: { readonly 
   );
 });
 
-const ScreenBanners = React.memo(function ScreenBanners() {
+const ActiveBanners = React.memo(function ActiveBanners({
+  banners,
+}: {
+  readonly banners: readonly string[];
+}) {
   const shell = useShell();
-  const banners = useShellSelector((state) => state.banners);
   const notifications = usePort(shell.ports.notifications);
   const apps = useApps();
+  const shown = React.useMemo(
+    () =>
+      notifications
+        .filter(({ id }) => banners.includes(id))
+        .map((note) => ({ ...note, icon: note.icon ?? apps.of(note.appId).icon })),
+    [notifications, banners, apps],
+  );
   return (
     <Box style={{ pointerEvents: 'auto' }}>
       <NotificationBanners
-        notifications={notifications
-          .filter(({ id }) => banners.includes(id))
-          .map((note) => ({ ...note, icon: note.icon ?? apps.of(note.appId).icon }))}
+        notifications={shown}
         onOpen={(id) => {
           shell.dropBanner(id);
           shell.ports.notifications.open(id);
@@ -79,19 +99,131 @@ const ScreenBanners = React.memo(function ScreenBanners() {
   );
 });
 
-const ScreenLevel = React.memo(function ScreenLevel() {
+const ScreenBanners = React.memo(function ScreenBanners() {
+  const banners = useShellSelector((state) => state.banners);
+  if (banners.length === 0) return null;
+  return <ActiveBanners banners={banners} />;
+});
+
+const ScreenCaptureLayer = React.memo(function ScreenCaptureLayer({
+  screen,
+}: {
+  readonly screen: Screen;
+}): React.ReactElement {
   const shell = useShell();
-  const level = useShellSelector((state) => state.level);
-  const sound = usePort(shell.ports.sound);
-  const display = usePort(shell.ports.display);
+  const desktop = useShellSelector((state) => state.desktop);
+  const orderedWindows = React.useMemo(
+    () =>
+      desktop.order
+        .map((id) => desktop.windows[id])
+        .filter((w): w is ModelWindow => w !== undefined && !w.minimized),
+    [desktop.order, desktop.windows],
+  );
+  const handleDropAt = React.useCallback(
+    (
+      item: import('../capture/types.js').FloatingThumbnailItem,
+      clientX: number,
+      clientY: number,
+    ): boolean => {
+      const targetWin = [...orderedWindows]
+        .reverse()
+        .find(
+          (w) =>
+            clientX >= w.rect.x &&
+            clientX <= w.rect.x + w.rect.width &&
+            clientY >= w.rect.y &&
+            clientY <= w.rect.y + w.rect.height,
+        );
+      if (!targetWin) return false;
+      void shell.capture.saveArtifactToDesktop(item.artifact.id).then((savedPath) => {
+        if (savedPath) shell.openWith(targetWin.app, [savedPath]);
+      });
+      return true;
+    },
+    [orderedWindows, shell],
+  );
+  return (
+    <>
+      <CaptureOverlay controller={shell.capture} screen={screen} windows={orderedWindows} />
+      <FloatingThumbnails controller={shell.capture} onDropAt={handleDropAt} />
+      <CapturePreviewModal controller={shell.capture} />
+    </>
+  );
+});
+
+const LEVEL_FADE_MS = 280;
+
+const ActiveLevel = React.memo(function ActiveLevel({
+  kind,
+  open,
+}: {
+  readonly kind: 'volume' | 'brightness';
+  readonly open: boolean;
+}) {
+  const { sound: soundPort, display: displayPort } = useShell().ports;
+  const sound = usePort(soundPort);
+  const display = usePort(displayPort);
   return (
     <LevelDisplay
-      kind={level ?? 'volume'}
-      value={level === 'brightness' ? (display.brightness ?? 0) : sound.volume}
+      kind={kind}
+      value={kind === 'brightness' ? (display.brightness ?? 0) : sound.volume}
       muted={sound.muted}
-      open={level !== null}
+      open={open}
     />
   );
+});
+
+const ScreenSearch = React.memo(function ScreenSearch({
+  open,
+  width,
+  height,
+}: {
+  readonly open: boolean;
+  readonly width: number;
+  readonly height: number;
+}): React.ReactElement | null {
+  const { viewport } = useKgxUi();
+  const { shown, progress, profile } = useThemedPresence(open, viewport.reducedMotion);
+  const genRef = React.useRef(0);
+  const prevOpenRef = React.useRef(open);
+  if (open && !prevOpenRef.current) genRef.current += 1;
+  prevOpenRef.current = open;
+  if (!shown) return null;
+  const blur =
+    !viewport.reducedMotion && profile?.mode !== 'instant' && progress < 0.995
+      ? Number(((1 - progress) * 6).toFixed(2))
+      : undefined;
+  return (
+    <Box
+      dataKind="search-layer"
+      dataAttrs={open ? undefined : { 'data-closing': 'true' }}
+      style={{
+        layout: { position: 'absolute', inset: insets(0), zIndex: 7000 },
+        opacity: profile?.mode === 'instant' ? 1 : progress,
+        transform: {
+          ...themedEntranceTransform(progress, profile, 0.94),
+          ...(!profile ? { translateY: Number(((1 - progress) * -10).toFixed(2)) } : {}),
+        },
+        ...(blur ? { blur } : {}),
+        pointerEvents: open ? 'auto' : 'none',
+      }}
+    >
+      <Search key={genRef.current} open={open} width={width} height={height} />
+    </Box>
+  );
+});
+
+const ScreenLevel = React.memo(function ScreenLevel() {
+  const level = useShellSelector((state) => state.level);
+  const [kept, setKept] = React.useState<'volume' | 'brightness' | null>(level);
+  if (level !== null && kept !== level) setKept(level);
+  React.useEffect(() => {
+    if (level !== null || kept === null) return undefined;
+    const timer = setTimeout(() => setKept(null), LEVEL_FADE_MS);
+    return () => clearTimeout(timer);
+  }, [level, kept]);
+  if (kept === null) return null;
+  return <ActiveLevel kind={kept} open={level !== null} />;
 });
 
 const ScreenEmojiPicker = React.memo(function ScreenEmojiPicker() {
@@ -140,6 +272,7 @@ interface AboveSlice {
   readonly view: View;
   readonly search: boolean;
   readonly emojiPicker: boolean;
+  readonly galleryOpen: boolean;
   readonly full: boolean;
   readonly main: boolean;
   readonly active: boolean;
@@ -150,6 +283,7 @@ const sameAbove = (a: AboveSlice, b: AboveSlice): boolean =>
   a.view === b.view &&
   a.search === b.search &&
   a.emojiPicker === b.emojiPicker &&
+  a.galleryOpen === b.galleryOpen &&
   a.full === b.full &&
   a.main === b.main &&
   a.active === b.active &&
@@ -169,29 +303,40 @@ export const Above = React.memo(function Above({
   readonly spreads: readonly Spread[];
   readonly onOverview: (change: Partial<OverviewState>) => void;
 }) {
-  const { view, search, emojiPicker, full, main, active, barMode } = useShellSelector<AboveSlice>(
-    ({ desktop, wishes, view: currentView, search: currentSearch, emojiPicker: currentEmoji }) => {
-      const space = spaceOn(desktop, screen.id);
-      const isFull = space?.kind === 'full';
-      const wallpaper = isWallpaper(space?.wallpaper) ? space.wallpaper : wishes.wallpaper;
-      return {
+  const { view, search, emojiPicker, galleryOpen, full, main, active, barMode } =
+    useShellSelector<AboveSlice>(
+      ({
+        desktop,
+        wishes,
         view: currentView,
         search: currentSearch,
         emojiPicker: currentEmoji,
-        full: isFull,
-        main: mainScreen(desktop).id === screen.id,
-        active: desktop.screen === screen.id,
-        barMode:
-          isFull || wishes.bar !== 'none'
-            ? wishes.dark
-              ? 'dark'
-              : 'light'
-            : wallpaperTop(wallpaper, wishes.dark),
-      };
-    },
-    sameAbove,
-  );
+        widgetGallery,
+      }) => {
+        const space = spaceOn(desktop, screen.id);
+        const isFull = space?.kind === 'full';
+        const wallpaper = isWallpaper(space?.wallpaper) ? space.wallpaper : wishes.wallpaper;
+        return {
+          view: currentView,
+          search: currentSearch,
+          emojiPicker: currentEmoji,
+          galleryOpen: widgetGallery !== null,
+          full: isFull,
+          main: mainScreen(desktop).id === screen.id,
+          active: desktop.screen === screen.id,
+          barMode:
+            isFull || wishes.bar !== 'none'
+              ? wishes.dark
+                ? 'dark'
+                : 'light'
+              : wallpaperTop(wallpaper, wishes.dark),
+        };
+      },
+      sameAbove,
+    );
   const { frame } = screen;
+  const overlayLayer = useOverviewLayer(view === 'overview' || view === 'app-windows');
+  const launch = useLaunchpadLayer(view === 'launchpad');
   const spread = view === 'overview' || view === 'app-windows';
   return (
     <Box
@@ -215,7 +360,10 @@ export const Above = React.memo(function Above({
         </Box>
       )}
       {spread && (
-        <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'auto' }}>
+        <Box
+          {...overlayLayer}
+          style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'auto' }}
+        >
           <Overview
             screen={screen}
             windows={windows}
@@ -228,12 +376,14 @@ export const Above = React.memo(function Above({
       )}
       {main && (
         <Box
+          {...launch}
           style={{
             layout: { position: 'absolute', inset: insets(0) },
             pointerEvents: view === 'launchpad' ? 'auto' : 'none',
           }}
         >
           <ScreenLaunchpad
+            controlled
             open={view === 'launchpad'}
             width={frame.width}
             height={frame.height}
@@ -249,14 +399,13 @@ export const Above = React.memo(function Above({
         </KgxUiThemeScope>
       )}
       {main && <ScreenDock screen={screen} full={full} />}
-      {active && search && (
-        <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'auto' }}>
-          <Search width={frame.width} height={frame.height} />
-        </Box>
-      )}
+      {active && <ScreenSearch open={search} width={frame.width} height={frame.height} />}
       {active && emojiPicker && <ScreenEmojiPicker />}
-      {active && <WidgetGallery screen={screen} />}
+      {active && galleryOpen && <WidgetGallery screen={screen} />}
+      {active && <ControlCenterGallery screen={screen} />}
       {active && <ScreenSwitcher width={frame.width} />}
+      {active && <ScreenCaptureLayer screen={screen} />}
+      {active && <DesktopEffectsOverlay />}
       {main && (
         <Box
           style={{

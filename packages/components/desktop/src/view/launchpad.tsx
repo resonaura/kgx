@@ -9,6 +9,7 @@ import { useApps, useShell, useShellSelector } from './context.js';
 /** All programs of the computer, in the order that the person gave them. */
 export const ScreenLaunchpad = React.memo(function ScreenLaunchpad(size: {
   readonly open: boolean;
+  readonly controlled: boolean;
   readonly width: number;
   readonly height: number;
   readonly bottom: number;

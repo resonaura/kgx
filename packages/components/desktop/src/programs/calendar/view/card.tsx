@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale } from '../../../locale/system.js';
 import type * as React from 'react';
 import { colorToken, corners, insets, mixColor, px, SolidMaterial } from '@kgx/ir';
 import { Box, Button, KgxIcon, Pressable, Row, Text } from '@kgx/ui';
@@ -33,6 +34,7 @@ export function EventCard({
   /** Where it does not lie over the event. */
   readonly side: 'left' | 'right';
 }) {
+  const system = useSystemTimeLocale();
   const library = useCalendar(session);
   const { event, what } = one;
   const list = listOf(library, event.calendar);
@@ -77,11 +79,11 @@ export function EventCard({
         </Text>
         <Tool label="Close" icon="close" action={() => session.set({ picked: null })} />
       </Row>
-      <Fact icon="clock">{line(spanWords(one.start, one.end, what))}</Fact>
+      <Fact icon="clock">{line(spanWords(one.start, one.end, what, system))}</Fact>
       {event.zone !== null && event.zone !== session.zone && (
         <Fact icon="globe">{line(event.zone.replaceAll('_', ' '))}</Fact>
       )}
-      {event.rule && <Fact icon="refresh">{line(ruleWords(event.rule))}</Fact>}
+      {event.rule && <Fact icon="refresh">{line(ruleWords(event.rule, system))}</Fact>}
       {what.place !== '' && <Fact icon="compass">{line(what.place)}</Fact>}
       {what.alarms.length > 0 && (
         <Fact icon="bell">{line(what.alarms.map(alarmWords).join(', '))}</Fact>

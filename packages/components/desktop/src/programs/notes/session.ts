@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { TimeLocale } from '../../locale/state.js';
 import { createValue } from '../../core/value.js';
 import { hitsIn, type Hit } from './editor/find.js';
 import { dataText, textData, type NotesHost, type OpenedFile } from './host.js';
@@ -141,10 +142,10 @@ export class NotesSession {
     return note.sealed !== undefined && this.opened.has(note.id);
   }
 
-  groups(): readonly Group[] {
+  groups(system?: TimeLocale): readonly Group[] {
     const { place, query } = this.view.state();
     const all = notesIn(this.library, place, this.now());
-    return groupsOf(search(all, query, this.library), this.library, this.now());
+    return groupsOf(search(all, query, this.library), this.library, this.now(), system);
   }
 
   listed(): readonly Note[] {

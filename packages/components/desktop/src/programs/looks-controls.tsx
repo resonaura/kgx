@@ -1,16 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useTranslation, useLocalize } from '../locale/i18n.js';
 import * as React from 'react';
-import {
-  colorToken,
-  corners,
-  GradientMaterial,
-  insets,
-  pct,
-  px,
-  rgba,
-  SolidMaterial,
-} from '@kgx/ir';
+import { colorToken, corners, GradientMaterial, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { systemColor } from '@kgx/theme-mizu';
 import { Box, Pressable, Row, Stack, Text, type AppearanceMode } from '@kgx/ui';
 import { ACCENTS, type Accent } from '../core/wishes.js';
@@ -23,15 +15,17 @@ export function AppearanceCards({
   readonly mode: AppearanceMode;
   readonly onSelect: (mode: AppearanceMode) => void;
 }): React.ReactElement {
+  const t = useTranslation();
+
   const cards: readonly { readonly value: AppearanceMode; readonly label: string }[] = [
-    { value: 'light', label: 'Light' },
-    { value: 'dark', label: 'Dark' },
-    { value: 'auto', label: 'Auto' },
+    { value: 'light', label: t('Light') },
+    { value: 'dark', label: t('Dark') },
+    { value: 'auto', label: t('Auto') },
   ];
   return (
     <Row
       role="radiogroup"
-      ariaLabel="Appearance"
+      ariaLabel={t('Appearance')}
       gapPx={12}
       style={{ layout: { alignItems: 'center' } }}
     >
@@ -39,15 +33,15 @@ export function AppearanceCards({
         const selected = mode === value;
         const lightBg = new GradientMaterial(
           [
-            { offset: 0, color: rgba(180, 212, 246) },
-            { offset: 1, color: rgba(236, 226, 244) },
+            { offset: 0, color: colorToken('hueCyan') },
+            { offset: 1, color: colorToken('hueRose') },
           ],
           145,
         );
         const darkBg = new GradientMaterial(
           [
-            { offset: 0, color: rgba(24, 34, 62) },
-            { offset: 1, color: rgba(54, 42, 82) },
+            { offset: 0, color: colorToken('shadow', 1) },
+            { offset: 1, color: colorToken('hueViolet') },
           ],
           145,
         );
@@ -97,12 +91,17 @@ export function AppearanceCards({
                   },
                   corners: corners(4, 'round'),
                   material: new SolidMaterial(
-                    value === 'dark' ? rgba(36, 38, 46, 0.94) : rgba(252, 253, 255, 0.94),
+                    value === 'dark'
+                      ? colorToken('shadow', 0.94)
+                      : colorToken('infoForeground', 0.94),
                   ),
                   border: {
                     width: 0.75,
                     style: 'solid',
-                    color: value === 'dark' ? rgba(255, 255, 255, 0.16) : rgba(0, 0, 0, 0.12),
+                    color:
+                      value === 'dark'
+                        ? colorToken('infoForeground', 0.16)
+                        : colorToken('shadow', 0.12),
                   },
                 }}
               >
@@ -114,7 +113,7 @@ export function AppearanceCards({
                         position: 'absolute',
                         inset: { left: pct(50), top: px(0), right: px(0), bottom: px(0) },
                       },
-                      material: new SolidMaterial(rgba(36, 38, 46, 0.94)),
+                      material: new SolidMaterial(colorToken('shadow', 0.94)),
                     }}
                   />
                 )}
@@ -140,14 +139,17 @@ export function Accents({
   readonly dark: boolean;
   readonly onChoose: (accent: Accent) => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
+
   return (
     <Box
       role="radiogroup"
-      ariaLabel="Accent"
+      ariaLabel={t('Accent')}
       style={{ layout: { display: 'flex', direction: 'row', gap: px(4) } }}
     >
       {ACCENTS.map((name) => {
-        const label = name === 'theme' ? 'Of the theme' : name;
+        const label = name === 'theme' ? t('Of the theme') : localize(name);
         return (
           <Pressable
             key={name}
@@ -166,11 +168,11 @@ export function Accents({
                 padding: insets(0),
               },
               corners: corners(11, 'round'),
-              material: new SolidMaterial(rgba(0, 0, 0, 0)),
+              material: new SolidMaterial(colorToken('shadow', 0)),
               border: {
                 width: 2,
                 style: 'solid',
-                color: name === chosen ? colorToken('textSecondary') : rgba(0, 0, 0, 0),
+                color: name === chosen ? colorToken('textSecondary') : colorToken('shadow', 0),
               },
             }}
           >

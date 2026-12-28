@@ -6,8 +6,11 @@ import * as React from 'react';
 import { act, Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { focusWindow } from '@kgx/spaces';
+import { getGlobalWallpaperManager } from '@kgx/ui';
 import { Desktop, type DesktopShell } from '../src/index.js';
 import { createMemoryStore, createMockSystem, MockDesktop } from '../src/mocks/index.js';
+import { openClock } from '../src/programs/clock/index.js';
+import { useLiveWindow } from '../src/view/context.js';
 import { screen } from './fixtures/screen.js';
 
 const FRAME = { x: 0, y: 0, width: 1280, height: 800 };
@@ -152,6 +155,107 @@ describe('DOM desktop StrictMode and re-render isolation', () => {
     act(() => shell!.act((state) => focusWindow(state, photosWin.id)));
     act(() => shell!.act((state) => focusWindow(state, settingsWin.id)));
     expect(commits.get('calculator') ?? 0).toBe(0);
+
+    page.close();
+  });
+
+  it('isolates live window subscriptions, wallpaper invalidations, level OSD, and idle ClockSession', () => {
+    const liveReads = new Map<string, number>();
+    function LiveProbe({ id, app }: { readonly id: number; readonly app: string }) {
+      const width = useLiveWindow(id, (w) => {
+        liveReads.set(app, (liveReads.get(app) ?? 0) + 1);
+        return w?.rect.width ?? 0;
+      });
+      return <div data-probe={app}>{width}</div>;
+    }
+
+    const system = createMockSystem({
+      startMs: 0,
+      content: (id, app) => <LiveProbe id={id} app={app} />,
+    });
+    let shell: DesktopShell | null = null;
+    const page = screen(
+      <Desktop
+        ports={system.ports}
+        screens={[{ id: 'main', frame: { ...FRAME }, scale: 1 }]}
+        onShell={(next) => {
+          shell = next;
+        }}
+      />,
+    );
+    act(() => {
+      shell!.open('photos');
+      shell!.open('settings');
+      shell!.open('calculator');
+      vi.advanceTimersByTime(50);
+    });
+
+    // 1. Idle desktop mounts zero LevelDisplay OSD status nodes until volume/brightness changes.
+    expect(page.all('[role="status"]')).toHaveLength(0);
+    act(() => shell!.stepLevel('volume', 6));
+    expect(page.all('[role="status"]')).toHaveLength(1);
+    act(() => void vi.advanceTimersByTime(1_500));
+    act(() => void vi.advanceTimersByTime(350));
+    expect(page.all('[role="status"]')).toHaveLength(0);
+
+    // 2. Unrelated wish updates (quiet, dock) must trigger zero WallpaperManager invalidations.
+    let wallpaperNotifies = 0;
+    const unsubWp = getGlobalWallpaperManager().subscribe(() => {
+      wallpaperNotifies += 1;
+    });
+    act(() => shell!.wish({ quiet: true }));
+    act(() => shell!.wish({ dock: { ...shell!.state().wishes.dock, magnification: 1.4 } }));
+    unsubWp();
+    expect(wallpaperNotifies).toBe(0);
+
+    // 3. Dragging one window must not even invoke useLiveWindow readers on untouched windows.
+    const photosWin = Object.values(shell!.state().desktop.windows).find(
+      (w) => w.app === 'photos',
+    )!;
+    liveReads.clear();
+    const from = { x: 400, y: 120 };
+    act(() =>
+      shell!.drag(photosWin.id, { phase: 'start', from, to: from, alt: false, free: false }),
+    );
+    for (let i = 1; i <= 15; i += 1) {
+      act(() =>
+        shell!.drag(photosWin.id, {
+          phase: 'move',
+          from,
+          to: { x: 400 + i * 4, y: 120 + i * 2 },
+          alt: false,
+          free: false,
+        }),
+      );
+    }
+    act(() =>
+      shell!.drag(photosWin.id, {
+        phase: 'end',
+        from,
+        to: { x: 460, y: 150 },
+        alt: false,
+        free: false,
+      }),
+    );
+    expect(liveReads.get('settings') ?? 0).toBe(0);
+    expect(liveReads.get('calculator') ?? 0).toBe(0);
+
+    // 4. Idle ClockSession schedules zero timers when no alarms are enabled and no timers run.
+    const clock = openClock(createMemoryStore());
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    const setIntervalSpy = vi.spyOn(globalThis, 'setInterval');
+    try {
+      const stopClock = clock.start();
+      expect(setTimeoutSpy).not.toHaveBeenCalled();
+      expect(setIntervalSpy).not.toHaveBeenCalled();
+      clock.startTimer(5_000, 'Tea');
+      expect(setTimeoutSpy).toHaveBeenCalledTimes(1);
+      stopClock();
+    } finally {
+      setTimeoutSpy.mockRestore();
+      setIntervalSpy.mockRestore();
+      clock.dispose();
+    }
 
     page.close();
   });

@@ -14,6 +14,7 @@ import { readWishes, WISHES, type Wishes } from './wishes.js';
 
 /** What the person can set, for a program that may be another process than the shell. */
 export interface SettingsState {
+  readonly canLock?: boolean;
   readonly wishes: Wishes;
   readonly spaces: DesktopSettings;
   /** The desktop that the person is on. */
@@ -21,12 +22,17 @@ export interface SettingsState {
 }
 
 export interface SettingsChange {
+  readonly previewLock?: boolean;
   readonly wishes?: Partial<Wishes>;
   readonly spaces?: Partial<DesktopSettings>;
   readonly desktop?: { readonly name?: string; readonly tiled?: boolean };
 }
 
 export interface SettingsPort extends Port<SettingsState> {
+  readonly applyTimeLocale?: (
+    before: Wishes['timeLocale'],
+    next: Wishes['timeLocale'],
+  ) => Promise<Wishes['timeLocale']>;
   readonly change: (change: SettingsChange) => void;
 }
 
@@ -61,9 +67,10 @@ function readDesktop(value: unknown): NonNullable<SettingsChange['desktop']> {
 
 /** The whole state from what another process sent, with `or` for all that is not good. */
 export function readSettings(value: unknown, or: SettingsState): SettingsState {
-  const { wishes, spaces, desktop } = fields(value);
+  const { wishes, spaces, desktop, canLock } = fields(value);
   const full = fields(desktop).full;
   return {
+    ...(canLock === true ? { canLock: true } : {}),
     wishes: readWishes(wishes, or.wishes),
     spaces: readSpaces(spaces, or.spaces),
     desktop: {
@@ -86,11 +93,12 @@ export function settingsOf(shell: DesktopShell): SettingsPort {
   let from: { readonly wishes: Wishes; readonly desktop: DesktopState } | undefined;
   let last = SETTINGS;
   const state = (): SettingsState => {
-    const { wishes, desktop } = shell.state();
+    const { wishes, desktop } = shell.calm();
     if (from?.wishes === wishes && from.desktop === desktop) return last;
     from = { wishes, desktop };
     const space = spaceOn(desktop, desktop.screen);
     const next: SettingsState = {
+      ...(shell.ports.session.can.includes('lock') ? { canLock: true } : {}),
       wishes,
       spaces: desktop.settings,
       desktop: {
@@ -110,8 +118,10 @@ export function settingsOf(shell: DesktopShell): SettingsPort {
   };
   return {
     state,
-    subscribe: shell.subscribe,
-    change: ({ wishes, spaces, desktop }) => {
+    subscribe: shell.subscribeCalm,
+    change: ({ wishes, spaces, desktop, previewLock }) => {
+      if (previewLock === true && shell.ports.session.can.includes('lock'))
+        shell.leaveSession('lock');
       if (wishes) {
         const now = shell.state().wishes;
         shell.wish(readWishes({ ...now, ...wishes }, now));

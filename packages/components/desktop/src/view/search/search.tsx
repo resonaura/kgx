@@ -1,14 +1,17 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { useTranslation } from '../../locale/i18n.js';
 import { colorToken, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { Box, Spotlight } from '@kgx/ui';
+import { Box, Spotlight, useKgxUi, useThemedPresence } from '@kgx/ui';
 import type { HostKeyEvent } from '@kgx/host';
+import { useWindowMaterial } from '../material.js';
 import { Actions, Footer, FOOTER } from './actions.js';
 import { listHeight, Results } from './list.js';
 import { Preview } from './preview.js';
 import { usePreview, useSearch } from './state.js';
 
+const COMPACT = 420;
 const NARROW = 640;
 const WIDE = 780;
 const TOP = 110;
@@ -18,12 +21,17 @@ const PADDING = 10;
 
 /** Finds programs, files, notes and answers, and does what a person writes. */
 export function Search({
+  open = true,
   width,
   height,
 }: {
+  readonly open?: boolean;
   readonly width: number;
   readonly height: number;
 }): React.ReactElement {
+  const t = useTranslation();
+  const { viewport } = useKgxUi();
+  const vibrancy = useWindowMaterial('vibrancy');
   const { state, write, choose, run, close, setAction, step } = useSearch();
   const { query, hits, chosen, action, problem } = state;
   const preview = usePreview(chosen);
@@ -32,7 +40,15 @@ export function Search({
   const room = Math.max(140, height - TOP - FIELD - FOOTER - PADDING * 2 - 90);
   const inside = Math.min(room, 430, Math.max(300, listHeight(hits)));
   const both = width >= 720;
-  const whole = Math.min(hits.length > 0 && both ? WIDE : NARROW, width - 32);
+  const hasResults = hits.length > 0;
+  const compactWidth = Math.min(COMPACT, width - 32);
+  const expandedWidth = Math.min(both ? WIDE : NARROW, width - 32);
+  const { progress: expandProgress, profile: expandProfile } = useThemedPresence(
+    hasResults,
+    viewport.reducedMotion,
+  );
+  const expand = expandProfile?.mode === 'instant' ? (hasResults ? 1 : 0) : expandProgress;
+  const whole = Math.round(compactWidth + (expandedWidth - compactWidth) * expand);
 
   const keys = (event: HostKeyEvent): void => {
     const { key } = event;
@@ -53,7 +69,7 @@ export function Search({
 
   return (
     <Box
-      onBackdropPress={close}
+      onBackdropPress={open ? close : undefined}
       style={{ layout: { position: 'absolute', inset: insets(0), zIndex: 7000 } }}
     >
       <Box
@@ -69,9 +85,10 @@ export function Search({
       >
         <Spotlight
           autoFocus
-          aria-label="Search"
-          placeholder="Search"
+          aria-label={t('Search')}
+          placeholder={t('Search')}
           style={{ layout: { width: pct(100), maxWidth: px(whole) } }}
+          panelStyle={{ layout: { overflow: 'hidden' }, material: vibrancy }}
           value={query}
           onChange={write}
           onDismiss={() => (action === null ? close() : setAction(null))}

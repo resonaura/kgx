@@ -323,13 +323,32 @@ describe('WidgetManager persistence, per-instance configs, timelines, and intent
     await Promise.resolve();
     expect(fetches).toBe(3);
 
+    // Malicious or mismatched app cannot trigger reload or spoof snapshot for another app's widget.
+    ipc.emit('other.app', WIDGET_IPC_TOPICS.reloadTimelines, { widgetId: 'com.test.timeline' });
+    await Promise.resolve();
+    expect(fetches).toBe(3);
+
     // IPC pushSnapshot updates the live runtime entry directly.
+    ipc.emit('other.app', WIDGET_IPC_TOPICS.pushSnapshot, {
+      widgetId: 'com.test.timeline',
+      instanceId: inst.instanceId,
+      data: { step: 666 },
+    });
+    expect(stepOf()).not.toBe(666);
+
     ipc.emit('test.app', WIDGET_IPC_TOPICS.pushSnapshot, {
       widgetId: 'com.test.timeline',
       instanceId: inst.instanceId,
       data: { step: 999 },
     });
     expect(stepOf()).toBe(999);
+
+    // Unregistering with purgeInstances removes both catalog entry and placed instances & persists.
+    manager.unregisterApp('test.app', { purgeInstances: true });
+    expect(manager.providerOf('com.test.timeline')).toBeUndefined();
+    expect(manager.state().manifests).toEqual([]);
+    expect(manager.state().instances).toEqual([]);
+    expect(manager.state().runtime[inst.instanceId]).toBeUndefined();
     manager.dispose();
   });
 

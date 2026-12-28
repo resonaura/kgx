@@ -215,11 +215,13 @@ const Settings = React.memo(function Settings({
     <SettingsApp
       window={useProgramWindow(props)}
       settings={settings}
+      ports={shell.ports}
       notify={notify}
       more={more}
       page={page}
       keepKey={secret?.set}
       wallpapers={wallpapers}
+      shortcuts={shell.shortcuts}
     />
   );
 });

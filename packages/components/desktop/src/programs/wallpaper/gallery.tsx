@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useTranslation } from '../../locale/i18n.js';
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import {
   Box,
   KgxIcon,
@@ -36,6 +37,8 @@ export function WallpaperTile({
   readonly onSelect: () => void;
   readonly onRemove?: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
+
   const showSplit =
     variant.kind !== 'solid' &&
     (variant.category === 'collections' || variant.category === 'dynamic');
@@ -76,7 +79,9 @@ export function WallpaperTile({
             },
             ...(selected
               ? {
-                  shadows: [{ offsetX: 0, offsetY: 4, blurRadius: 12, color: rgba(0, 0, 0, 0.24) }],
+                  shadows: [
+                    { offsetX: 0, offsetY: 4, blurRadius: 12, color: colorToken('shadow', 0.24) },
+                  ],
                 }
               : {}),
           }}
@@ -127,18 +132,18 @@ export function WallpaperTile({
                   justifyContent: 'center',
                 },
                 corners: corners(9, 'round'),
-                material: new SolidMaterial(rgba(0, 0, 0, 0.45)),
+                material: new SolidMaterial(colorToken('shadow', 0.45)),
               }}
             >
-              <KgxIcon name="sun" size={11} color={rgba(255, 255, 255)} />
+              <KgxIcon name="sun" size={11} color={colorToken('infoForeground')} />
             </Box>
           )}
         </Pressable>
 
         {onRemove && (
           <Pressable
-            ariaLabel={`Remove ${variant.name}`}
-            title="Remove custom wallpaper"
+            ariaLabel={t('removeNamed', { name: variant.name })}
+            title={t('removeNamed', { name: variant.name })}
             onActivate={onRemove}
             style={{
               layout: {
@@ -152,10 +157,10 @@ export function WallpaperTile({
                 justifyContent: 'center',
               },
               corners: corners(10, 'round'),
-              material: new SolidMaterial(rgba(16, 18, 24, 0.68)),
+              material: new SolidMaterial(colorToken('shadow', 0.68)),
             }}
           >
-            <KgxIcon name="trash" size={11} color={rgba(255, 255, 255)} />
+            <KgxIcon name="trash" size={11} color={colorToken('infoForeground')} />
           </Pressable>
         )}
       </Box>
@@ -167,9 +172,13 @@ export function WallpaperTile({
             style={{
               layout: { width: px(8), height: px(8), flexShrink: 0 },
               corners: corners(4, 'round'),
-              material: new SolidMaterial(
-                rgba(variant.swatch[0], variant.swatch[1], variant.swatch[2]),
-              ),
+              material: new SolidMaterial({
+                kind: 'rgba',
+                r: variant.swatch[0],
+                g: variant.swatch[1],
+                b: variant.swatch[2],
+                a: 1,
+              }),
             }}
           />
         )}

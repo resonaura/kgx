@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, formatMoment } from '../../../locale/system.js';
+import { TIME_LOCALE, type TimeLocale } from '../../../locale/state.js';
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial, transparentColor } from '@kgx/ir';
 import {
@@ -24,7 +26,7 @@ import { HISTORY } from './layout.js';
 const DAY = 86_400_000;
 
 /** Under which heading a time is: the days near by have names of their own. */
-export function dayName(at: number, now: number): string {
+export function dayName(at: number, now: number, system: TimeLocale = TIME_LOCALE): string {
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   if (at >= midnight) return 'Today';
   // A day of a change of the clock is not 24 hours long.
@@ -32,7 +34,7 @@ export function dayName(at: number, now: number): string {
   if (at >= midnight - 7 * DAY) return 'Previous 7 Days';
   const [then, today] = [new Date(at), new Date(now)];
   if (then.getFullYear() !== today.getFullYear()) return String(then.getFullYear());
-  return then.toLocaleDateString(undefined, { month: 'long' });
+  return formatMoment(system, at, { month: 'long' });
 }
 
 function Line({ session, sum }: { readonly session: CalculatorSession; readonly sum: PastSum }) {
@@ -87,6 +89,7 @@ export function Past({
   readonly window: ProgramWindow;
   readonly session: CalculatorSession;
 }) {
+  const system = useSystemTimeLocale();
   const { past } = session.state;
   const { theme } = useKgxUi();
   const vibrancy = useWindowMaterial('vibrancy');
@@ -129,9 +132,9 @@ export function Past({
             }}
           >
             {past.map((sum, index) => {
-              const day = dayName(sum.at, now);
+              const day = dayName(sum.at, now, system);
               const before = past[index - 1];
-              const first = !before || dayName(before.at, now) !== day;
+              const first = !before || dayName(before.at, now, system) !== day;
               return (
                 <React.Fragment key={sum.id}>
                   {first && (

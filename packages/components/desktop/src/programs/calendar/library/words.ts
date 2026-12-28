@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { TIME_LOCALE, type TimeLocale } from '../../../locale/state.js';
+import { wallFormat } from '../../../locale/system.js';
 import { DAY, readWall } from '../time/zone.js';
 import { lastOf, type Frequency, type Rule } from '../time/rule.js';
 import type { Happening } from './types.js';
@@ -33,11 +35,14 @@ export const DAY_NAMES = [
 ] as const;
 
 /** The words of a time on a wall, in the language of the person. */
-export const say = (wall: number, options: Intl.DateTimeFormatOptions): string =>
-  new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(wall);
+export const say = (
+  wall: number,
+  options: Intl.DateTimeFormatOptions,
+  system: TimeLocale = TIME_LOCALE,
+): string => wallFormat(system, options).format(wall);
 
 /** A rule in words: "Every 2 weeks on Monday, Thursday". */
-export function ruleWords(rule: Rule): string {
+export function ruleWords(rule: Rule, system?: TimeLocale): string {
   const { every, interval, days, monthDays, count, until } = rule;
   const unit = UNITS[every];
   const parts = [interval === 1 ? `Every ${unit}` : `Every ${interval} ${unit}s`];
@@ -53,7 +58,8 @@ export function ruleWords(rule: Rule): string {
   if (monthDays)
     parts.push(`on day ${monthDays.map((day) => (day === -1 ? 'last' : day)).join(', ')}`);
   if (count !== undefined) parts.push(count === 1 ? 'once' : `${count} times`);
-  if (until !== undefined) parts.push(`until ${say(lastOf(until), { dateStyle: 'medium' })}`);
+  if (until !== undefined)
+    parts.push(`until ${say(lastOf(until), { dateStyle: 'medium' }, system)}`);
   return parts.join(' ');
 }
 
@@ -62,16 +68,16 @@ export function spanWords(
   start: number,
   end: number,
   { allDay }: Pick<Happening, 'allDay'>,
+  system: TimeLocale = TIME_LOCALE,
 ): string {
   const last = allDay ? end - DAY : end;
   const options: Intl.DateTimeFormatOptions = {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    timeZone: 'UTC',
     ...(allDay ? {} : { hour: 'numeric', minute: '2-digit' }),
   };
-  const format = new Intl.DateTimeFormat(undefined, options);
+  const format = wallFormat(system, options);
   return last > start ? format.formatRange(start, last) : format.format(start);
 }
 

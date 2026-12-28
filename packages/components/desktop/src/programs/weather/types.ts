@@ -157,7 +157,13 @@ export interface WeatherAlert {
   readonly id: string;
   readonly severity: 'advisory' | 'watch' | 'warning';
   readonly headline: string;
+  /** May hold `{amount}`, which is written in the units of the person when it is shown. */
   readonly description: string;
+  readonly amount?: {
+    readonly kind: 'rain' | 'speed' | 'distance';
+    /** In millimetres, kilometres per hour or kilometres. */
+    readonly value: number;
+  };
   readonly source: string;
 }
 

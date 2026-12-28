@@ -15,27 +15,25 @@ import {
   type WidgetSelectOption,
 } from '../sdk/types.js';
 import {
-  WIDGET_IPC_TOPICS,
-  type WidgetReloadIpcPayload,
-  type WidgetSnapshotPushIpcPayload,
-} from '../sdk/ipc.js';
-import {
   findNearestFreeSlot,
   gridSpecForScreen,
   resolveMagneticDrop,
   type GridPlacement,
 } from './grid.js';
+import { bindWidgetManagerIpc } from './ipc-bind.js';
 import {
   applyDesktopRelocations,
   makeInstanceId,
+  moveInstanceToNotificationCenter,
   readPersistedInstances,
+  reorderNotificationInstances,
   snapshotWidgetInstances,
+  sortWidgetManifests,
 } from './persist.js';
 import { WidgetTimelineRunner } from './timeline.js';
 import {
   DEFAULT_WIDGET_SCREEN,
   type DesktopWidgetInstance,
-  type NotificationWidgetInstance,
   type WidgetInstance,
   type WidgetManagerOptions,
   type WidgetsPort,
@@ -89,29 +87,15 @@ export class WidgetManager implements WidgetsPort {
 
     if (options.ipc) {
       this.ipcUnsubs.push(
-        options.ipc.on(WIDGET_IPC_TOPICS.reloadTimelines, (msg) => {
-          const data = msg.data as WidgetReloadIpcPayload | null;
-          if (typeof data?.widgetId === 'string' && data.widgetId.length > 0) {
-            this.reloadTimelines(data.widgetId);
-          } else {
-            for (const provider of this.providers.values()) {
-              if (provider.manifest.appId === msg.from) this.reloadTimelines(provider.manifest.id);
-            }
-          }
-        }),
-        options.ipc.on(WIDGET_IPC_TOPICS.pushSnapshot, (msg) => {
-          const data = msg.data as Partial<WidgetSnapshotPushIpcPayload> | null;
-          if (!data || typeof data.widgetId !== 'string') return;
-          const now = this.now();
-          const nextRuntime = { ...this.current.runtime };
-          let changed = false;
-          for (const inst of this.current.instances) {
-            if (inst.widgetId !== data.widgetId) continue;
-            if (data.instanceId !== undefined && inst.instanceId !== data.instanceId) continue;
-            nextRuntime[inst.instanceId] = { data: data.data, updatedAt: now, loading: false };
-            changed = true;
-          }
-          if (changed) this.emit({ runtime: nextRuntime });
+        ...bindWidgetManagerIpc({
+          ipc: options.ipc,
+          now: this.now,
+          getProvider: (id) => this.providers.get(id),
+          allProviders: () => this.providers.values(),
+          getInstances: () => this.current.instances,
+          getRuntime: () => this.current.runtime,
+          reloadTimelines: (id) => this.reloadTimelines(id),
+          setRuntime: (runtime) => this.emit({ runtime }),
         }),
       );
     }
@@ -145,11 +129,7 @@ export class WidgetManager implements WidgetsPort {
       );
     }
 
-    const manifests = [...this.providers.values()]
-      .map((p) => p.manifest)
-      .sort(
-        (a, b) => a.appName.localeCompare(b.appName) || a.displayName.localeCompare(b.displayName),
-      );
+    const manifests = sortWidgetManifests(this.providers.values());
 
     const nextRuntime = { ...this.current.runtime };
     const nextInstances = this.current.instances.map((inst) => {
@@ -169,12 +149,66 @@ export class WidgetManager implements WidgetsPort {
     }
 
     return () => {
+      if (this.providers.get(id) === provider) {
+        this.unregister(id);
+      }
+    };
+  }
+
+  unregister(widgetId: string, options?: { readonly purgeInstances?: boolean }): void {
+    this.removeWidgetsById(new Set([widgetId]), options?.purgeInstances === true);
+  }
+
+  unregisterApp(appId: string, options?: { readonly purgeInstances?: boolean }): void {
+    const ids = new Set<string>();
+    for (const [widgetId, provider] of this.providers) {
+      if (provider.manifest.appId === appId) ids.add(widgetId);
+    }
+    const prefix = `${appId}.`;
+    const purge = options?.purgeInstances === true;
+    if (purge) {
+      for (const inst of this.current.instances) {
+        if (inst.widgetId.startsWith(prefix)) ids.add(inst.widgetId);
+      }
+    }
+    this.removeWidgetsById(ids, purge);
+  }
+
+  private removeWidgetsById(widgetIds: ReadonlySet<string>, purgeInstances: boolean): void {
+    if (widgetIds.size === 0) return;
+    let providersChanged = false;
+    for (const id of widgetIds) {
       this.providerUnsubs.get(id)?.();
       this.providerUnsubs.delete(id);
-      this.providers.delete(id);
-      const rest = [...this.providers.values()].map((p) => p.manifest);
-      this.emit({ manifests: rest });
-    };
+      if (this.providers.delete(id)) providersChanged = true;
+    }
+
+    const manifests = sortWidgetManifests(this.providers.values());
+
+    if (!purgeInstances) {
+      if (providersChanged) this.emit({ manifests });
+      return;
+    }
+
+    let instancesChanged = false;
+    const nextRuntime = { ...this.current.runtime };
+    const nextInstances = this.current.instances.filter((inst) => {
+      if (!widgetIds.has(inst.widgetId)) return true;
+      this.runner.forget(inst.instanceId);
+      delete nextRuntime[inst.instanceId];
+      instancesChanged = true;
+      return false;
+    });
+
+    if (providersChanged || instancesChanged) {
+      this.emit(
+        {
+          manifests,
+          ...(instancesChanged ? { instances: nextInstances, runtime: nextRuntime } : {}),
+        },
+        instancesChanged,
+      );
+    }
   }
 
   getCurrentConfigurations(): readonly WidgetInstanceSnapshot[] {
@@ -326,55 +360,20 @@ export class WidgetManager implements WidgetsPort {
   moveToNotificationCenter(instanceId: string, insertIndex?: number): void {
     const inst = this.current.instances.find((i) => i.instanceId === instanceId);
     if (!inst) return;
-    const provider = this.providers.get(inst.widgetId);
-    const family: 'small' | 'medium' | 'large' =
-      inst.family === 'extraLarge'
-        ? (provider?.manifest.supportedFamilies.find(
-            (f): f is 'small' | 'medium' | 'large' => f !== 'extraLarge',
-          ) ?? 'large')
-        : inst.family;
-
-    const existingNc = this.current.instances
-      .filter(
-        (i): i is NotificationWidgetInstance =>
-          i.surface === 'notificationCenter' && i.instanceId !== instanceId,
-      )
-      .sort((a, b) => a.order - b.order);
-
-    const moved: NotificationWidgetInstance = {
-      instanceId: inst.instanceId,
-      widgetId: inst.widgetId,
-      surface: 'notificationCenter',
-      family,
-      order: 0,
-      config: inst.config,
-    };
-    const at =
-      insertIndex === undefined ? 0 : Math.max(0, Math.min(existingNc.length, insertIndex));
-    const orderedNc = [...existingNc.slice(0, at), moved, ...existingNc.slice(at)].map(
-      (item, idx) => ({ ...item, order: idx }),
+    const instances = moveInstanceToNotificationCenter(
+      this.current.instances,
+      inst,
+      this.providers.get(inst.widgetId),
+      insertIndex,
     );
-    const desktopOnly = this.current.instances.filter(
-      (i) => i.surface === 'desktop' && i.instanceId !== instanceId,
-    );
-    this.emit({ instances: [...desktopOnly, ...orderedNc] }, true);
+    this.emit({ instances }, true);
     void this.runner.refresh(instanceId);
   }
 
   reorderNotificationCenter(instanceId: string, targetIndex: number): void {
-    const nc = this.current.instances
-      .filter((i): i is NotificationWidgetInstance => i.surface === 'notificationCenter')
-      .sort((a, b) => a.order - b.order);
-    const from = nc.findIndex((i) => i.instanceId === instanceId);
-    if (from < 0) return;
-    const [picked] = nc.splice(from, 1);
-    if (!picked) return;
-    nc.splice(Math.max(0, Math.min(nc.length, targetIndex)), 0, picked);
-    const desktopOnly = this.current.instances.filter((i) => i.surface === 'desktop');
-    this.emit(
-      { instances: [...desktopOnly, ...nc.map((item, idx) => ({ ...item, order: idx }))] },
-      true,
-    );
+    const instances = reorderNotificationInstances(this.current.instances, instanceId, targetIndex);
+    if (!instances) return;
+    this.emit({ instances }, true);
   }
 
   resizeWidget(instanceId: string, family: WidgetFamily, screen?: Screen): void {

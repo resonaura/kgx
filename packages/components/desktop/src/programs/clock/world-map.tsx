@@ -17,6 +17,7 @@ import {
   type MapViewport,
   type SubsolarPoint,
 } from './world-map-data.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 const RAD = Math.PI / 180;
 const TWILIGHT_GRID_W = 240;
@@ -42,6 +43,9 @@ function createTwilightSurface(): OffscreenSurface | null {
  * Renders a continuous per-pixel astronomical twilight & night shadow gradient (zero stepped
  * bands / zero posterization) into a reusable offscreen surface and upscales smoothly.
  */
+const TWILIGHT_COS_HA = new Float32Array(TWILIGHT_GRID_W);
+let cachedTwilightImg: ImageData | null = null;
+
 function drawSmoothTwilightShadow(
   ctx: CanvasRenderingContext2D,
   vp: MapViewport,
@@ -57,7 +61,10 @@ function drawSmoothTwilightShadow(
     CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
   if (!off || typeof off.createImageData !== 'function') return;
 
-  const img = off.createImageData(TWILIGHT_GRID_W, TWILIGHT_GRID_H);
+  if (!cachedTwilightImg) {
+    cachedTwilightImg = off.createImageData(TWILIGHT_GRID_W, TWILIGHT_GRID_H);
+  }
+  const img = cachedTwilightImg;
   const data = img.data;
   const decRad = sun.latitude * RAD;
   const sinDec = Math.sin(decRad);
@@ -65,10 +72,9 @@ function drawSmoothTwilightShadow(
   const [r, g, b] = rgb;
   const alphaScale = maxAlpha * 255;
 
-  const cosHa = new Float32Array(TWILIGHT_GRID_W);
   for (let x = 0; x < TWILIGHT_GRID_W; x++) {
     const lon = -180 + ((x + 0.5) / TWILIGHT_GRID_W) * 360;
-    cosHa[x] = Math.cos((lon - sun.longitude) * RAD);
+    TWILIGHT_COS_HA[x] = Math.cos((lon - sun.longitude) * RAD);
   }
 
   let offset = 0;
@@ -80,7 +86,7 @@ function drawSmoothTwilightShadow(
     const bayerRow = (y & 1) << 1;
 
     for (let x = 0; x < TWILIGHT_GRID_W; x++) {
-      const sinElev = termA + termB * cosHa[x]!;
+      const sinElev = termA + termB * TWILIGHT_COS_HA[x]!;
       const night = solarNightOpacity(sinElev);
       const dither = BAYER_2X2[bayerRow | (x & 1)]!;
       const alpha =
@@ -136,7 +142,7 @@ export interface WorldDayNightMapProps {
  * Renders the accurate Natural Earth 110m World Clock map with a continuous smooth per-pixel
  * solar twilight/night gradient and theme-derived palette colors.
  */
-export function WorldDayNightMap({
+export const WorldDayNightMap = React.memo(function WorldDayNightMap({
   cities,
   now,
   use24Hour,
@@ -146,6 +152,8 @@ export function WorldDayNightMap({
   mono = false,
   selectedCityId,
 }: WorldDayNightMapProps): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const { theme } = useKgxUi();
   const dark = theme.mode === 'dark';
   const twilightSurfaceRef = React.useRef<OffscreenSurface | null>(null);
@@ -263,7 +271,7 @@ export function WorldDayNightMap({
         ctx.stroke();
 
         const timeStr = info.period ? `${info.digital} ${info.period}` : info.digital;
-        const labelText = compact ? city.code : `${city.name}  ${timeStr}`;
+        const labelText = compact ? city.code : `${localize(city.name)}  ${timeStr}`;
         ctx.font = compact
           ? '600 9px Inter, system-ui, sans-serif'
           : '600 10.5px Inter, system-ui, sans-serif';
@@ -332,8 +340,8 @@ export function WorldDayNightMap({
         width={width}
         height={height}
         onDraw={draw}
-        aria-label="World Clock solar day and night map"
+        aria-label={t('World Clock solar day and night map')}
       />
     </Box>
   );
-}
+});

@@ -163,8 +163,7 @@ export function detectLocalTimeZone(): string {
   }
 }
 
-export function detectLocalCity(): WorldCityEntry {
-  const tz = detectLocalTimeZone();
+export function detectLocalCity(tz = detectLocalTimeZone()): WorldCityEntry {
   const matched = WORLD_CITIES.find((entry) => entry.timezone === tz);
   if (matched) return { ...matched, isLocal: true };
   const rawName = tz.split('/').at(-1)?.replaceAll('_', ' ') ?? 'Local';
@@ -227,32 +226,25 @@ export function formatClockDigits(
   return { digital: `${h12}:${mm}`, period };
 }
 
-function readZoneParts(date: Date, timezone: string) {
-  const opts: Intl.DateTimeFormatOptions = {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-    ...(timezone !== 'local' ? { timeZone: timezone } : {}),
-  };
-  const parts = new Intl.DateTimeFormat('en-GB', opts).formatToParts(date);
-  const read = (type: string): number =>
-    Number.parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10) || 0;
+import { wallDate } from '../../locale/zones.js';
+export function readZoneParts(date: Date, timezone: string) {
+  const wall = wallDate(date, timezone);
   return {
-    year: read('year'),
-    month: read('month'),
-    day: read('day'),
-    hour: read('hour') % 24,
-    minute: read('minute'),
-    second: read('second'),
+    year: wall.getUTCFullYear(),
+    month: wall.getUTCMonth() + 1,
+    day: wall.getUTCDate(),
+    hour: wall.getUTCHours(),
+    minute: wall.getUTCMinutes(),
+    second: wall.getUTCSeconds(),
   };
 }
-
 /** Computes complete time, day/night flag, and relative Today/Tomorrow/Yesterday offset for a zone. */
-export function zoneTimeInfo(date: Date, timezone: string, use24Hour: boolean): ZoneTimeInfo {
+export function zoneTimeInfo(
+  date: Date,
+  timezone: string,
+  use24Hour: boolean,
+  localZone = 'local',
+): ZoneTimeInfo {
   const ms = date.getMilliseconds();
   try {
     const target = readZoneParts(date, timezone);
@@ -272,17 +264,12 @@ export function zoneTimeInfo(date: Date, timezone: string, use24Hour: boolean): 
     );
     const utcOffsetMinutes = Math.round((targetUtcWall - actualUtcMinute) / MIN_MS);
 
-    const localUtcWall = Date.UTC(
-      date.getFullYear(),
-      date.getMonth(),
-      date.getDate(),
-      date.getHours(),
-      date.getMinutes(),
-    );
+    const local = readZoneParts(date, localZone);
+    const localUtcWall = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute);
     const diffMinutes = Math.round((targetUtcWall - localUtcWall) / MIN_MS);
 
     const targetDayUtc = Date.UTC(target.year, target.month - 1, target.day);
-    const localDayUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const localDayUtc = Date.UTC(local.year, local.month - 1, local.day);
     const dayDiff = Math.round((targetDayUtc - localDayUtc) / 86_400_000);
     const dayWord = dayDiff > 0 ? 'Tomorrow' : dayDiff < 0 ? 'Yesterday' : 'Today';
 

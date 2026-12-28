@@ -118,9 +118,12 @@ export class WindowBridge {
 
   /** Tells the compositor what the model has decided. */
   push(before: DesktopState, state: DesktopState): void {
+    const sameSpaces = before.spaces === state.spaces;
     for (const [id, known] of this.known) {
       const window = state.windows[id];
       if (!window) continue;
+      const prevWindow = before.windows[id];
+      if (sameSpaces && window === prevWindow) continue;
       const full = state.spaces.some(
         ({ id: space, kind }) => space === window.space && kind === 'full',
       );
@@ -140,7 +143,7 @@ export class WindowBridge {
         if (!placed) this.windows.place(id, want.x, want.y);
         if (!sized) this.windows.resize(id, want.width, want.height);
       }
-      if (window.minimized && before.windows[id]?.minimized === false) this.windows.minimize(id);
+      if (window.minimized && prevWindow?.minimized === false) this.windows.minimize(id);
     }
     if (state.focused === before.focused) return;
     if (state.focused !== null) this.windows.focus(state.focused);

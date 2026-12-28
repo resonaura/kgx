@@ -11,6 +11,7 @@ import type {
   WidgetManifest,
   WidgetSelectOption,
 } from '../sdk/types.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 function DynamicPickerField({
   port,
@@ -25,6 +26,8 @@ function DynamicPickerField({
   readonly value: string;
   readonly onChange: (next: string) => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const [options, setOptions] = React.useState<readonly WidgetSelectOption[] | null>(null);
 
   React.useEffect(() => {
@@ -41,10 +44,10 @@ function DynamicPickerField({
     return (
       <Row justify="between" align="center">
         <Text size={12} tone="primary">
-          {field.label}
+          {localize(field.label)}
         </Text>
         <Text size={11.5} tone="muted">
-          Loading…
+          {t('Loading…')}
         </Text>
       </Row>
     );
@@ -53,14 +56,14 @@ function DynamicPickerField({
   const list =
     options.length > 0
       ? options
-      : [{ value: field.defaultValue, label: field.emptyLabel ?? 'Default' }];
+      : [{ value: field.defaultValue, label: field.emptyLabel ?? t('Default') }];
   const selected = list.some((opt) => opt.value === value) ? value : list[0]!.value;
 
   return (
     <Picker
-      label={field.label}
+      label={localize(field.label)}
       selection={selected}
-      options={list.map((opt) => ({ value: opt.value, label: opt.label }))}
+      options={list.map((opt) => ({ value: opt.value, label: localize(opt.label) }))}
       onSelectionChange={onChange}
     />
   );
@@ -83,6 +86,8 @@ export function WidgetConfigPopover({
   readonly config: WidgetConfig;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const fields = manifest.configurationSchema?.fields ?? [];
 
   const renderField = (field: WidgetConfigField): React.ReactElement => {
@@ -92,7 +97,7 @@ export function WidgetConfigPopover({
         return (
           <Toggle
             key={field.key}
-            label={field.label}
+            label={localize(field.label)}
             {...(field.description ? { description: field.description } : {})}
             isOn={Boolean(current)}
             onIsOnChange={(next) => port.updateConfig(instanceId, { [field.key]: next })}
@@ -102,7 +107,7 @@ export function WidgetConfigPopover({
         return (
           <Slider
             key={field.key}
-            label={field.label}
+            label={localize(field.label)}
             min={field.min ?? 0}
             max={field.max ?? 100}
             step={field.step ?? 1}
@@ -114,10 +119,10 @@ export function WidgetConfigPopover({
         return (
           <Stack key={field.key} gapPx={4} align="stretch">
             <Text size={12} weight={500} tone="primary">
-              {field.label}
+              {localize(field.label)}
             </Text>
             <TextInput
-              ariaLabel={field.label}
+              ariaLabel={localize(field.label)}
               value={typeof current === 'string' ? current : field.defaultValue}
               placeholder={field.placeholder ?? ''}
               onChange={(next) => port.updateConfig(instanceId, { [field.key]: next })}
@@ -129,9 +134,9 @@ export function WidgetConfigPopover({
         return (
           <Picker
             key={field.key}
-            label={field.label}
+            label={localize(field.label)}
             selection={typeof current === 'string' ? current : field.defaultValue}
-            options={field.options.map((opt) => ({ value: opt.value, label: opt.label }))}
+            options={field.options.map((opt) => ({ value: opt.value, label: localize(opt.label) }))}
             onSelectionChange={(next) => port.updateConfig(instanceId, { [field.key]: next })}
           />
         );
@@ -152,7 +157,7 @@ export function WidgetConfigPopover({
   return (
     <Box
       role="dialog"
-      ariaLabel={`Edit ${manifest.displayName}`}
+      ariaLabel={t('Edit {name}', { name: localize(manifest.displayName) })}
       dataKind="widget-config-popover"
       motion={{
         initial: { opacity: 0, scale: 0.95, y: -4 },
@@ -186,14 +191,14 @@ export function WidgetConfigPopover({
           <Row justify="between" align="center">
             <Stack gapPx={1}>
               <Text size={13} weight={600} tone="primary">
-                {manifest.displayName}
+                {localize(manifest.displayName)}
               </Text>
               <Text size={11} tone="secondary">
-                {manifest.appName}
+                {localize(manifest.appName)}
               </Text>
             </Stack>
             <Button size="sm" variant="primary" onClick={onClose}>
-              Done
+              {t('Done')}
             </Button>
           </Row>
           <Box

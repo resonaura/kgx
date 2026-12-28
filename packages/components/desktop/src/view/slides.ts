@@ -45,14 +45,13 @@ class Slide {
     this.width = width;
     if (current === this.current) return;
     const [a, b] = [this.ids.indexOf(this.current), this.ids.indexOf(current)];
+    const previous = this.current;
+    this.current = current;
     if (this.move?.to !== current) {
       this.move =
-        a < 0 || b < 0 || this.still()
-          ? null
-          : { from: this.current, to: current, by: b > a ? 1 : -1 };
+        a < 0 || b < 0 || this.still() ? null : { from: previous, to: current, by: b > a ? 1 : -1 };
       this.spring.set(0, true);
     }
-    this.current = current;
     if (this.move) this.spring.set(1);
     this.paint();
     this.changed();
@@ -71,30 +70,43 @@ class Slide {
     };
   }
 
-  wheel(event: HostSurfaceWheelEvent): void {
-    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
-    event.preventDefault();
+  pan(dx: number, wheel = false): void {
+    if (!dx) return;
+    clearTimeout(this.rest);
+    this.rest = undefined;
     if (!this.move) {
-      const by = event.deltaX > 0 ? 1 : -1;
+      const by = dx > 0 ? 1 : -1;
       const to = this.ids[this.ids.indexOf(this.current) + by];
       if (to === undefined) return;
+      // A completed transition leaves the spring at one. Start the next contact at rest.
+      this.spring.set(0, true);
       this.move = { from: this.current, to, by };
       this.changed();
     }
     const { move } = this;
     // What still rolls after the desktop has changed is not a new swipe.
     if (move.to === this.current) return;
-    const progress = this.spring.value + (event.deltaX * move.by) / this.width;
+    const progress = this.spring.value + (dx * move.by) / this.width;
     this.spring.set(Math.max(0, Math.min(1, progress)), true);
+    if (wheel) this.rest = setTimeout(() => this.finish(false), REST_MS);
+  }
+
+  finish(cancelled: boolean): void {
     clearTimeout(this.rest);
-    this.rest = setTimeout(() => {
-      if (this.spring.value > ENOUGH) this.shell.act((state) => switchSpace(state, move.to));
-      else this.spring.set(0);
-    }, REST_MS);
+    this.rest = undefined;
+    const { move } = this;
+    if (!move || move.to === this.current) return;
+    if (!cancelled && this.spring.value > ENOUGH)
+      this.shell.act((state) => switchSpace(state, move.to));
+    else {
+      this.spring.set(0);
+      this.paint();
+    }
   }
 
   stop(): void {
     clearTimeout(this.rest);
+    this.spring.stop();
   }
 
   private offset(space: string): number {
@@ -163,7 +175,17 @@ export class Slides {
   }
 
   wheel(screen: string, event: HostSurfaceWheelEvent): void {
-    this.slide(screen).wheel(event);
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    this.slide(screen).pan(event.deltaX, true);
+  }
+
+  pan(screen: string, dx: number): void {
+    this.slide(screen).pan(dx);
+  }
+
+  finish(screen: string, cancelled: boolean): void {
+    this.slide(screen).finish(cancelled);
   }
 
   stop(): void {

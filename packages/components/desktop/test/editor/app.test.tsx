@@ -103,7 +103,9 @@ describe('Editor in YuzuOS Desktop', () => {
     part('code-highlight');
 
     // Toggle task checkbox directly in Markdown Preview and verify source updates live
-    const checkbox = page.root.querySelector<HTMLElement>('[role="checkbox"]');
+    const checkbox = page.root.querySelector<HTMLElement>(
+      '[role="checkbox"][aria-label="Editable task"]',
+    );
     if (!checkbox) throw new Error('missing preview checkbox');
     page.click(checkbox);
     expect(blocksToSource(editor.activeTab().writer.state().draft.blocks)).toContain(

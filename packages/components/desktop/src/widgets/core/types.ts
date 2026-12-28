@@ -55,6 +55,8 @@ export interface WidgetsState {
 export interface WidgetsPort extends Port<WidgetsState>, WidgetCenter {
   providerOf(widgetId: string): WidgetProvider | undefined;
   register(provider: WidgetProvider): () => void;
+  unregister(widgetId: string, options?: { readonly purgeInstances?: boolean }): void;
+  unregisterApp(appId: string, options?: { readonly purgeInstances?: boolean }): void;
   addWidget(params: {
     readonly widgetId: string;
     readonly family: WidgetFamily;

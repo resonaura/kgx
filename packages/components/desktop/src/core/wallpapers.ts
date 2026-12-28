@@ -47,6 +47,16 @@ export const WALLPAPERS: readonly { readonly id: WallpaperName; readonly name: s
   { id: 'glide-petrol', name: 'Glide · Petrol' },
   { id: 'glide-slate', name: 'Glide · Slate' },
   { id: 'glide-graphite', name: 'Glide · Graphite' },
+  { id: 'pacific-moraine-lake', name: 'Moraine Lake' },
+  { id: 'pacific-lake-louise', name: 'Lake Louise' },
+  { id: 'pacific-sunset-pass', name: 'Sunset Pass' },
+  { id: 'pacific-wedgemount-lake', name: 'Wedgemount Lake' },
+  { id: 'pacific-the-lions', name: 'The Lions' },
+  { id: 'pacific-point-atkinson', name: 'Point Atkinson' },
+  { id: 'pacific-vancouver-island', name: 'Vancouver Island' },
+  { id: 'pacific-cascade-falls', name: 'Cascade Falls' },
+  { id: 'pacific-helmcken-falls', name: 'Helmcken Falls' },
+  { id: 'pacific-whale-fluke', name: 'Pacific Whale' },
   { id: 'dawn', name: 'Dawn' },
   { id: 'solstice', name: 'Solstice' },
   { id: 'dune', name: 'Dune' },
@@ -169,6 +179,28 @@ export const wallpaperHue = (name: WallpaperName): SwatchTint => variantOf(name)
 
 /** The colour that dark icons take on over a wallpaper, as a hex colour. */
 export const wallpaperWash = (name: WallpaperName): string => rgbToHex(variantOf(name).tint.dark);
+
+const TRASH_TINT_MIN_SAT = 0.45;
+const TRASH_TINT_MIN_CHROMA = 0.115;
+const GLIDE_TINT_MIN_CHROMA = 0.04;
+
+/**
+ * Returns `true` when Trash may take on the wallpaper's colour in Clear Dark mode:
+ * structured colour collections such as Glide (excluding neutral monochrome variants),
+ * or vivid gradients / solid colours — never photographic wallpapers (`pictures` / `custom`).
+ */
+export function allowsTrashWallpaperTint(name: WallpaperName): boolean {
+  const variant = variantOf(name);
+  if (variant.category === 'pictures' || variant.category === 'custom') return false;
+  const [r, g, b] = variant.tint.dark;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max === 0) return false;
+  const sat = (max - min) / max;
+  const chroma = (max - min) / 255;
+  if (variant.category === 'collections') return chroma >= GLIDE_TINT_MIN_CHROMA;
+  return sat >= TRASH_TINT_MIN_SAT && chroma >= TRASH_TINT_MIN_CHROMA;
+}
 
 /** The mode in which text reads on the top of a wallpaper, for the menu bar. */
 export function wallpaperTop(

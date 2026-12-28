@@ -17,12 +17,13 @@ import {
 import type { HostBounds } from '@kgx/host';
 import { Box, CanvasSurface, GlassRim, KgxIcon, Pressable, Row, Text, useKgxUi } from '@kgx/ui';
 import { isRainyScene, isSnowyScene } from './codes.js';
-import { startFrames, useLively } from './live/frames.js';
+import { startFrames, useLively, usePaused } from './live/frames.js';
 import { removeCardBounds, setCardBounds, type WeatherBoundsRegistry } from './scene.js';
 import { SkyRenderer } from './sky.js';
 import { MetricGlyph } from './symbols.js';
 import { radarBarFillPercent, type RadarTimelineChannel } from './tiles.js';
 import type { WeatherSceneKind } from './types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 export const INK_PRIMARY = rgba(255, 255, 255, 0.96);
 export const INK_SECONDARY = rgba(236, 245, 255, 0.8);
@@ -228,18 +229,11 @@ export function SpectrumBar({
   );
 }
 
-const HAIRLINE_MAT = new SolidMaterial(HAIRLINE);
-
-/** Hairline horizontal rule inside atmospheric glass cards. */
-export const CardRule = (): React.ReactElement => (
-  <Box
-    ariaHidden
-    style={{
-      layout: { width: pct(100), height: px(1), margin: insets(2, 0) },
-      material: HAIRLINE_MAT,
-    }}
-  />
-);
+const CARD_RULE_STYLE = {
+  layout: { width: pct(100), height: px(1), margin: insets(2, 0) },
+  material: new SolidMaterial(HAIRLINE),
+} as const;
+export const CardRule = (): React.ReactElement => <Box ariaHidden style={CARD_RULE_STYLE} />;
 
 interface MiniSurfaceCanvas extends HTMLCanvasElement {
   present?: () => void;
@@ -261,6 +255,7 @@ export const WeatherMiniSky = React.memo(function WeatherMiniSky({
 }): React.ReactElement {
   const { viewport } = useKgxUi();
   const lively = useLively();
+  const paused = usePaused();
   const canvasRef = React.useRef<MiniSurfaceCanvas | null>(null);
   const skyRef = React.useRef<SkyRenderer | null>(null);
   if (!skyRef.current)
@@ -325,11 +320,16 @@ export const WeatherMiniSky = React.memo(function WeatherMiniSky({
       paint(Date.now());
       return undefined;
     }
-    return startFrames((nowMs) => {
-      paint(nowMs);
-      return interval;
-    }, lively);
-  }, [readyTick, seed, lively, viewport.reducedMotion]);
+    return startFrames(
+      (nowMs) => {
+        if (!lively.current) return 500;
+        paint(nowMs);
+        return interval;
+      },
+      lively,
+      paused,
+    );
+  }, [readyTick, seed, lively, paused, viewport.reducedMotion]);
 
   return (
     <Box
@@ -375,6 +375,7 @@ export const RadarTimeline = React.memo(function RadarTimeline({
   readonly onTogglePlay: () => void;
   readonly onSeek: (step: number) => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const [displayHour, setDisplayHour] = React.useState(() =>
     Math.round(Math.min(6, channel.progress) * 2),
   );
@@ -431,7 +432,7 @@ export const RadarTimeline = React.memo(function RadarTimeline({
       }}
     >
       <Pressable
-        ariaLabel={playing ? 'Pause forecast map' : 'Play forecast map'}
+        ariaLabel={playing ? t('Pause forecast map') : t('Play forecast map')}
         onActivate={onTogglePlay}
         style={{
           layout: {
@@ -455,7 +456,7 @@ export const RadarTimeline = React.memo(function RadarTimeline({
           return (
             <Pressable
               key={step}
-              ariaLabel={`Forecast +${step * 2} hours`}
+              ariaLabel={t('Forecast +{hours} hours', { hours: step * 2 })}
               onActivate={() => onSeek(step)}
               style={{
                 layout: {
@@ -492,7 +493,7 @@ export const RadarTimeline = React.memo(function RadarTimeline({
           typography: { color: INK_MUTED, align: 'right', tabularNums: true },
         }}
       >
-        {displayHour === 0 ? 'Now' : `+${displayHour}h`}
+        {displayHour === 0 ? t('Now') : t('+{hours}h', { hours: displayHour })}
       </Text>
     </Row>
   );

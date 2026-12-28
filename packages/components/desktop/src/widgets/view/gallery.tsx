@@ -4,8 +4,10 @@ import * as React from 'react';
 import type { HostSurfacePointerEvent } from '@kgx/host';
 import { colorToken, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import type { Rect, Screen } from '@kgx/spaces';
+import { usePointerHandlers } from '@kgx/shell';
 import { Box, Button, Glass, ScrollView, Text } from '@kgx/ui';
 import { useShell, useShellSelector } from '../../view/context.js';
+import { useWindowMaterial } from '../../view/material.js';
 import { gridSpecForScreen, resolveMagneticDrop, type GridPlacement } from '../core/grid.js';
 import type { DesktopWidgetInstance } from '../core/store.js';
 import {
@@ -18,6 +20,7 @@ import {
 import { WidgetCard } from './card.js';
 import { WidgetSnapOutline } from './desktop-layer.js';
 import { GallerySidebar, GalleryWidgetItem } from './gallery-item.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 interface GalleryDrag {
   readonly widgetId: string;
@@ -32,12 +35,41 @@ interface GalleryDrag {
   readonly previewRect: Rect | null;
 }
 
+const NOOP_SUB = (): (() => void) => () => undefined;
+const READ_NULL = (): null => null;
+
+/** A widget is pressed in the tray, and the whole screen follows it from there. */
+function DragSurface({
+  onDragMove,
+  onDragEnd,
+  onDragCancel,
+  ...box
+}: React.ComponentProps<typeof Box> & {
+  readonly onDragMove: (event: HostSurfacePointerEvent) => void;
+  readonly onDragEnd: () => void;
+  readonly onDragCancel: () => void;
+}): React.ReactElement {
+  const handlers = usePointerHandlers({
+    down: () => undefined,
+    move: onDragMove,
+    up: onDragEnd,
+    cancel: onDragCancel,
+  });
+  return <Box {...box} {...handlers} />;
+}
+
 /**
  * Floating frosted-glass "Edit Widgets" gallery sliding smoothly from the bottom of the screen
  * with live search, app category sidebar, size selectors, click-to-add, and drag-out to Desktop.
  */
-export function WidgetGallery({ screen }: { readonly screen: Screen }): React.ReactElement | null {
+export const WidgetGallery = React.memo(function WidgetGallery({
+  screen,
+}: {
+  readonly screen: Screen;
+}): React.ReactElement | null {
+  const t = useTranslation();
   const shell = useShell();
+  const vibrancy = useWindowMaterial('vibrancy');
   const widgetsPort = shell.ports.widgets;
 
   const { target, dark, wallpaper, clear } = useShellSelector(
@@ -47,13 +79,17 @@ export function WidgetGallery({ screen }: { readonly screen: Screen }): React.Re
       wallpaper: wishes.wallpaper,
       clear: wishes.icons === 'clear',
     }),
-    (a, b) => a.target === b.target && a.dark === b.dark && a.wallpaper === b.wallpaper && a.clear === b.clear,
+    (a, b) =>
+      a.target === b.target &&
+      a.dark === b.dark &&
+      a.wallpaper === b.wallpaper &&
+      a.clear === b.clear,
   );
 
   const widgetState = React.useSyncExternalStore(
-    widgetsPort?.subscribe ?? (() => () => undefined),
-    widgetsPort?.state ?? (() => null),
-    widgetsPort?.state ?? (() => null),
+    widgetsPort?.subscribe ?? NOOP_SUB,
+    widgetsPort?.state ?? READ_NULL,
+    widgetsPort?.state ?? READ_NULL,
   );
 
   const [query, setQuery] = React.useState('');
@@ -182,9 +218,9 @@ export function WidgetGallery({ screen }: { readonly screen: Screen }): React.Re
   const dragMetrics = drag?.active ? WIDGET_FAMILY_METRICS[drag.family] : undefined;
 
   return (
-    <Box
+    <DragSurface
       role="dialog"
-      ariaLabel="Edit Widgets"
+      ariaLabel={t('Edit Widgets')}
       dataKind="widget-gallery"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
@@ -192,9 +228,9 @@ export function WidgetGallery({ screen }: { readonly screen: Screen }): React.Re
           close();
         }
       }}
-      onPointerMoveEvent={handleDragMove}
-      onPointerUpEvent={handleDragEnd}
-      onPointerCancel={() => setDrag(null)}
+      onDragMove={handleDragMove}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setDrag(null)}
       style={{
         layout: { position: 'absolute', inset: insets(0), zIndex: 6700 },
         pointerEvents: 'none',
@@ -244,7 +280,7 @@ export function WidgetGallery({ screen }: { readonly screen: Screen }): React.Re
             renderingMode="fullColor"
             wallpaper={wallpaper}
             dark={dark}
-                      clear={clear}
+            clear={clear}
             editMode={false}
             dragging
             onOpenApp={() => undefined}
@@ -283,6 +319,7 @@ export function WidgetGallery({ screen }: { readonly screen: Screen }): React.Re
               height: px(trayHeight),
               overflow: 'hidden',
             },
+            material: vibrancy,
             shadows: [{ offsetX: 0, offsetY: 18, blurRadius: 48, color: colorToken('shadow') }],
             border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.24) },
             pointerEvents: 'auto',
@@ -308,7 +345,7 @@ export function WidgetGallery({ screen }: { readonly screen: Screen }): React.Re
             }}
           >
             <ScrollView
-              ariaLabel="Widget Previews"
+              ariaLabel={t('Widget Previews')}
               style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
             >
               <Box
@@ -337,7 +374,7 @@ export function WidgetGallery({ screen }: { readonly screen: Screen }): React.Re
                     }}
                   >
                     <Text size={13} tone="secondary">
-                      No matching widgets
+                      {t('No matching widgets')}
                     </Text>
                   </Box>
                 ) : (
@@ -351,7 +388,7 @@ export function WidgetGallery({ screen }: { readonly screen: Screen }): React.Re
                         target={target}
                         wallpaper={wallpaper}
                         dark={dark}
-                      clear={clear}
+                        clear={clear}
                         onAdd={handleAdd}
                         onStartDrag={handleStartDrag}
                       />
@@ -382,16 +419,16 @@ export function WidgetGallery({ screen }: { readonly screen: Screen }): React.Re
             >
               <Text size={11.5} tone="secondary">
                 {target === 'notificationCenter'
-                  ? 'Click a widget to add to Notification Center, or drag onto Desktop.'
-                  : 'Click a widget to add, or drag anywhere onto the Desktop.'}
+                  ? t('Click a widget to add to Notification Center, or drag onto Desktop.')
+                  : t('Click a widget to add, or drag anywhere onto the Desktop.')}
               </Text>
               <Button size="sm" variant="primary" onClick={close}>
-                Done
+                {t('Done')}
               </Button>
             </Box>
           </Box>
         </Glass>
       </Box>
-    </Box>
+    </DragSurface>
   );
-}
+});

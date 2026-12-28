@@ -439,6 +439,9 @@ export function resolveDialSpec(
     default: {
       const light = isDay;
       const bg = light ? '#FFFFFF' : '#2C2C2E';
+      // The card of the squircle is glass, and the wallpaper shows through its face.
+      const glass = light ? 'rgba(255,255,255,0.72)' : 'rgba(44,44,46,0.62)';
+      const ground = face === 'mac-iii' ? glass : bg;
       return {
         shape: face === 'mac-iii' ? 'squircle' : 'circle',
         texture: 'matte',
@@ -465,9 +468,9 @@ export function resolveDialSpec(
           tailStyle: 'needle',
         },
         canvas: {
-          bgTop: bg,
-          bgBottom: bg,
-          bgEdge: bg,
+          bgTop: ground,
+          bgBottom: ground,
+          bgEdge: ground,
           tickMajor: light ? '#141416' : '#F4F4F6',
           tickMinor: light ? 'rgba(20,20,22,0.32)' : 'rgba(244,244,246,0.34)',
           numeralColor: light ? '#141416' : '#F5F5F7',

@@ -208,9 +208,14 @@ describe('YuzuOS Desktop & Notification Center Widget System UI', () => {
     wait(20);
     const typoDial = clockEl?.querySelector('[data-clock-face="typograph"]');
     expect(typoDial?.getAttribute('data-clock-shape')).toBe('squircle');
-    act(() => parts.widgets.updateConfig(clockInst!.instanceId, { face: 'digital', showDigital: false }));
+    act(() =>
+      parts.widgets.updateConfig(clockInst!.instanceId, { face: 'digital', showDigital: false }),
+    );
     wait(20);
-    expect(clockEl?.textContent).toMatch(/\d{1,2}:\d{2}/);
+    // The digits are drawn on a canvas, which says them in its name.
+    expect(
+      clockEl?.querySelector('[aria-label^="Digital clock"]')?.getAttribute('aria-label'),
+    ).toMatch(/\d{1,2}:\d{2}/);
     expect(clockEl?.querySelector('[data-kgx-kind="clock-widget-hand"]')).toBeNull();
   });
 });

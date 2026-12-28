@@ -1,13 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import { colorToken, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
-import { useClock } from '@kgx/shell';
+import { useSystemTimeLocale, useSystemNow, formatSystemTime } from '../../locale/system.js';
+import type { TimeLocale } from '../../locale/state.js';
 import { Row, Stack, Text } from '@kgx/ui';
 import * as React from 'react';
-import {
-  WORLD_CITIES as CLOCK_WORLD_CITIES,
-  type ClockSession,
-} from '../../programs/clock/index.js';
+import { readZoneParts, WORLD_CITIES as CLOCK_WORLD_CITIES } from '../../programs/clock/cities.js';
+import type { ClockSession } from '../../programs/clock/index.js';
 import { WorldDayNightMap } from '../../programs/clock/world-map.js';
 import type { WorldCityEntry } from '../../programs/clock/types.js';
 import { computeMoonInfo } from '../../programs/weather/astro.js';
@@ -16,6 +15,7 @@ import { WidgetLink } from '../view/controls.js';
 import { CLOCK_FACES, ClockDial, type ClockFaceId, type ZoneClockState } from './clock-dials.js';
 import { DigitalClock } from './clock-digital.js';
 import { resolveDialSpec } from './clock-faces.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 export type { ClockFaceId } from './clock-dials.js';
 
@@ -64,44 +64,29 @@ function cityMetaOf(tz: string): { readonly city: string; readonly code: string 
   return { city: part, code: part.slice(0, 3).toUpperCase() };
 }
 
-function zoneClockAt(date: Date, timezone: string): ZoneClockState {
+const NOOP_SUB = (): (() => void) => () => undefined;
+const READ_NULL = (): null => null;
+
+function zoneClockAt(date: Date, timezone: string, system: TimeLocale): ZoneClockState {
   const ms = date.getMilliseconds();
   try {
-    const opts: Intl.DateTimeFormatOptions = {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-      ...(timezone !== 'local' ? { timeZone: timezone } : {}),
-    };
-    const parts = new Intl.DateTimeFormat('en-GB', opts).formatToParts(date);
-    const read = (type: string): number =>
-      Number.parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10) || 0;
-    const year = read('year');
-    const month = read('month');
-    const day = read('day');
-    const hour = read('hour') % 24;
-    const minute = read('minute');
-    const second = read('second');
-    const digital = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    const zone = timezone === 'local' ? system.timeZone : timezone;
+    const { year, month, day, hour, minute, second } = readZoneParts(date, zone);
+    const digital = formatSystemTime(system, date, { zone, period: false });
     const wallMs = hour * 3_600_000 + minute * 60_000 + second * 1_000 + ms;
 
-    let offsetLabel = 'Today';
+    let offsetHours = 0;
     if (timezone !== 'local') {
       const targetWallUtc = Date.UTC(year, month - 1, day, hour, minute);
+      const local = readZoneParts(date, system.timeZone);
       const localWallUtc = Date.UTC(
-        date.getFullYear(),
-        date.getMonth(),
-        date.getDate(),
-        date.getHours(),
-        date.getMinutes(),
+        local.year,
+        local.month - 1,
+        local.day,
+        local.hour,
+        local.minute,
       );
-      const diffHours = Math.round((targetWallUtc - localWallUtc) / 3_600_000);
-      const sign = diffHours >= 0 ? '+' : '';
-      offsetLabel = diffHours === 0 ? 'Today' : `${sign}${diffHours}HRS`;
+      offsetHours = Math.round((targetWallUtc - localWallUtc) / 3_600_000);
     }
 
     return {
@@ -113,7 +98,7 @@ function zoneClockAt(date: Date, timezone: string): ZoneClockState {
       dayOfMonth: day || date.getDate(),
       digital,
       isDay: hour >= 6 && hour < 18,
-      offsetLabel,
+      offsetHours,
     };
   } catch {
     const hour = date.getHours();
@@ -128,28 +113,36 @@ function zoneClockAt(date: Date, timezone: string): ZoneClockState {
       dayOfMonth: date.getDate(),
       digital: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
       isDay: hour >= 6 && hour < 18,
-      offsetLabel: 'Today',
+      offsetHours: 0,
     };
   }
 }
 
-function ClockWidgetView({
+const ClockWidgetView = React.memo(function ClockWidgetView({
   context,
   clock,
 }: {
   readonly context: WidgetRenderContext<ClockEntryData, ClockWidgetConfig>;
   readonly clock?: ClockSession;
 }): React.ReactElement {
-  const now = useClock();
+  const translate = useTranslation();
+  const offsetText = (hours: number) =>
+    hours === 0
+      ? translate('Today')
+      : translate('{hours}HRS', { hours: `${hours > 0 ? '+' : ''}${hours}` });
+  const localize = useLocalize();
+  const now = useSystemNow();
+  const system = useSystemTimeLocale();
+  const readClock = React.useCallback(() => clock?.state.state() ?? null, [clock]);
   const clockState = React.useSyncExternalStore(
-    clock ? clock.state.subscribe : () => () => undefined,
-    () => clock?.state.state() ?? null,
-    () => clock?.state.state() ?? null,
+    clock ? clock.state.subscribe : NOOP_SUB,
+    clock ? readClock : READ_NULL,
+    clock ? readClock : READ_NULL,
   );
   const mono = context.renderingMode === 'monochrome';
   const primaryTz = context.config.timezone || 'local';
   const face = normalizeFace(context.config.face);
-  const primary = zoneClockAt(now, primaryTz);
+  const primary = zoneClockAt(now, primaryTz, system);
   const primaryMeta = cityMetaOf(primaryTz);
   const moon = React.useMemo(() => computeMoonInfo(now), [now]);
   const primarySpec = resolveDialSpec(face === 'digital' ? 'mac-iii' : face, {
@@ -183,7 +176,10 @@ function ClockWidgetView({
     return (
       <WidgetLink
         context={context}
-        label={`Open Clock (${primaryMeta.city} ${primary.digital})`}
+        label={translate('Open Clock ({city} {time})', {
+          city: localize(primaryMeta.city),
+          time: primary.digital,
+        })}
         style={{
           layout: {
             width: pct(100),
@@ -250,13 +246,13 @@ function ClockWidgetView({
           .map((tz) => CLOCK_WORLD_CITIES.find((c) => c.timezone === tz))
           .filter((c): c is WorldCityEntry => c !== undefined);
 
-  const use24Hour = clockState?.use24Hour ?? true;
+  const use24Hour = system.is24HourTime;
 
   if (context.family === 'large') {
     return (
       <WidgetLink
         context={context}
-        label="Open World Clock"
+        label={translate('Open World Clock')}
         style={{
           layout: {
             width: pct(100),
@@ -286,7 +282,7 @@ function ClockWidgetView({
           style={{ layout: { width: pct(100), flexGrow: 1 } }}
         >
           {displayCities.map((entry) => {
-            const t = zoneClockAt(now, entry.timezone);
+            const t = zoneClockAt(now, entry.timezone, system);
             return (
               <Stack
                 key={entry.id}
@@ -312,7 +308,7 @@ function ClockWidgetView({
                     weight={600}
                     style={{ typography: { color: labelInk, truncate: true, align: 'center' } }}
                   >
-                    {entry.name}
+                    {localize(entry.name)}
                   </Text>
                   <Text
                     size={11}
@@ -326,7 +322,7 @@ function ClockWidgetView({
                     weight={500}
                     style={{ typography: { color: subInk, tabularNums: true, align: 'center' } }}
                   >
-                    {t.offsetLabel}
+                    {offsetText(t.offsetHours)}
                   </Text>
                 </Stack>
               </Stack>
@@ -340,7 +336,7 @@ function ClockWidgetView({
   return (
     <WidgetLink
       context={context}
-      label={`Open World Clock (${primaryMeta.city})`}
+      label={translate('Open World Clock ({city})', { city: localize(primaryMeta.city) })}
       style={{
         layout: {
           width: pct(100),
@@ -356,7 +352,7 @@ function ClockWidgetView({
       }}
     >
       {displayCities.map((entry) => {
-        const t = zoneClockAt(now, entry.timezone);
+        const t = zoneClockAt(now, entry.timezone, system);
         return (
           <Stack
             key={entry.id}
@@ -392,7 +388,7 @@ function ClockWidgetView({
                 weight={600}
                 style={{ typography: { color: labelInk, truncate: true, align: 'center' } }}
               >
-                {entry.name}
+                {localize(entry.name)}
               </Text>
               <Text
                 size={10.5}
@@ -400,10 +396,10 @@ function ClockWidgetView({
                 style={{ typography: { color: subInk, tabularNums: true, align: 'center' } }}
               >
                 {face === 'digital'
-                  ? t.offsetLabel
+                  ? offsetText(t.offsetHours)
                   : context.config.showDigital
                     ? t.digital
-                    : t.offsetLabel}
+                    : t.offsetHours}
               </Text>
               <Text
                 size={9.5}
@@ -411,10 +407,10 @@ function ClockWidgetView({
                 style={{ typography: { color: subInk, tabularNums: true, align: 'center' } }}
               >
                 {face !== 'digital' && context.config.showDigital
-                  ? t.offsetLabel
+                  ? offsetText(t.offsetHours)
                   : t.isDay
-                    ? 'Day'
-                    : 'Night'}
+                    ? translate('Day')
+                    : translate('Night')}
               </Text>
             </Stack>
           </Stack>
@@ -422,7 +418,7 @@ function ClockWidgetView({
       })}
     </WidgetLink>
   );
-}
+});
 
 /** Reference built-in Clock widget supporting City (small), World (medium), and Map + World (large). */
 export function createClockWidgetProvider(
@@ -470,11 +466,10 @@ export function createClockWidgetProvider(
         ],
       },
     },
-    placeholder: () => ({ generatedAt: Date.now() }),
+    placeholder: () => ({ generatedAt: 0 }),
     getTimeline: ({ now }) => ({
       entries: [{ date: now, data: { generatedAt: now } }],
-      policy: 'after',
-      reloadAfter: now + 60_000,
+      policy: 'never',
     }),
     render: (context) => <ClockWidgetView context={context} clock={clock} />,
   };

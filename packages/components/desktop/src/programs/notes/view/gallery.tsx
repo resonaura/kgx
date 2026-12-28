@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale } from '../../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, ContextMenu, Image, KgxIcon, Pressable, ScrollView, Text } from '@kgx/ui';
@@ -89,6 +90,7 @@ function Miniature({ note, library }: { readonly note: Note; readonly library: L
 }
 
 function Sheet({ note, session }: { readonly note: Note; readonly session: NotesSession }) {
+  const system = useSystemTimeLocale();
   const library = session.store.state();
   const { note: current, writing } = useView(session);
   const picked = note.id === current;
@@ -156,7 +158,7 @@ function Sheet({ note, session }: { readonly note: Note; readonly session: Notes
           {title}
         </Text>
         <Text size={11} tone="muted">
-          {shortTime(note.edited, session.now())}
+          {shortTime(note.edited, session.now(), system)}
         </Text>
       </Pressable>
     </ContextMenu>
@@ -173,11 +175,12 @@ const grid = {
 } as const;
 
 export function Gallery({ session }: { readonly session: NotesSession }) {
+  const system = useSystemTimeLocale();
   useLibrary(session);
   const { query } = useView(session);
   const [across, setAcross] = React.useState(4);
   const keys = useListKeys(session, across);
-  const groups = session.groups();
+  const groups = session.groups(system);
   if (groups.length === 0) return <Nothing>{query ? 'No Results' : 'No Notes'}</Nothing>;
   return (
     <ScrollView

@@ -2,6 +2,8 @@
 // @vitest-environment happy-dom
 
 import * as React from 'react';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { KgxUiProvider } from '@kgx/ui';
@@ -21,7 +23,9 @@ import {
   openClock,
   searchWorldCities,
   solarNightOpacity,
+  ClockSoundPlayer,
   SoundPickerPanel,
+  SoundTriggerButton,
   terminatorLatAtLon,
   WORLD_CITIES,
   zoneTimeInfo,
@@ -303,5 +307,105 @@ describe('Clock app: cartography, cities, alarms, stopwatch, timers, and widgets
     );
     expect(largeHtml).toContain('World Clock solar day and night map');
     session.dispose();
+  });
+
+  it('plays short previews from the speaker button and full tracks inside the ringtone list', async () => {
+    const stops: number[] = [];
+    const origAudioCtx = (globalThis as { AudioContext?: unknown }).AudioContext;
+    const origFetch = globalThis.fetch;
+
+    class FakeAudioContext {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      resume = vi.fn(async () => undefined);
+      close = vi.fn(async () => undefined);
+      decodeAudioData = vi.fn(async () => ({ duration: 22.0 }) as AudioBuffer);
+      createGain = () => ({
+        gain: {
+          value: 1,
+          setValueAtTime: vi.fn(),
+          linearRampToValueAtTime: vi.fn(),
+          cancelScheduledValues: vi.fn(),
+        },
+        connect: vi.fn(),
+      });
+      createBufferSource = () => ({
+        buffer: null,
+        connect: vi.fn(),
+        start: vi.fn(),
+        stop: vi.fn((when: number) => stops.push(when)),
+      });
+    }
+
+    (globalThis as { AudioContext?: unknown }).AudioContext = FakeAudioContext;
+    globalThis.fetch = vi.fn(
+      async () =>
+        ({
+          ok: true,
+          arrayBuffer: async () => new ArrayBuffer(8),
+        }) as Response,
+    );
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+
+    try {
+      const player = new ClockSoundPlayer('/sounds/alarms');
+
+      // Default preview / speaker button caps melody playback at 6.8s (+0.02 start + 0.05 pad).
+      player.togglePreview('faded-down');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(stops[stops.length - 1]).toBeCloseTo(6.87, 2);
+
+      // Full playback inside the list runs for the entire 22s buffer duration.
+      player.preview('faded-down', { full: true });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(stops[stops.length - 1]).toBeCloseTo(22.07, 2);
+      player.stop();
+
+      // Verify UI wiring: speaker button uses short preview, list row uses `{ full: true }`.
+      const previewSpy = vi.spyOn(player, 'preview');
+      const host = document.createElement('div');
+      document.body.append(host);
+      const root = createRoot(host);
+
+      await act(async () => {
+        root.render(
+          <KgxUiProvider design={mizu} mode="dark">
+            <SoundTriggerButton value="faded-down" sounds={player} onOpen={() => undefined} />
+            <SoundPickerPanel value="faded-down" sounds={player} onSelect={() => undefined} />
+          </KgxUiProvider>,
+        );
+      });
+
+      const speakerBtn = [...host.querySelectorAll('button')].find(
+        (b) => b.getAttribute('aria-label') === 'Preview Faded Down',
+      );
+      expect(speakerBtn).toBeDefined();
+      await act(async () => {
+        speakerBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      expect(previewSpy).toHaveBeenLastCalledWith('faded-down');
+
+      await act(async () => {
+        player.stop();
+      });
+      const rowBtn = [...host.querySelectorAll('[role="button"], button')].find(
+        (b) => b.getAttribute('aria-label') === 'Select Faded Down',
+      );
+      expect(rowBtn).toBeDefined();
+      await act(async () => {
+        rowBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      expect(previewSpy).toHaveBeenLastCalledWith('faded-down', { full: true });
+
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+      player.dispose();
+    } finally {
+      (globalThis as { AudioContext?: unknown }).AudioContext = origAudioCtx;
+      globalThis.fetch = origFetch;
+    }
   });
 });

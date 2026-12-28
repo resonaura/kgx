@@ -49,6 +49,8 @@ export type {
   WidgetIpcTransport,
   WidgetOptionsQueryIpcPayload,
   WidgetOptionsResultIpcPayload,
+  WidgetRegisterIpcPayload,
   WidgetReloadIpcPayload,
   WidgetSnapshotPushIpcPayload,
+  WidgetUnregisterIpcPayload,
 } from './ipc.js';

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useTranslation, useLocalize } from '../../locale/i18n.js';
 import * as React from 'react';
 import { colorToken, insets } from '@kgx/ir';
 import {
@@ -49,7 +50,14 @@ export function WallpaperPage({
   state: { wishes },
   change,
   wallpapers,
-}: PageProps & { readonly wallpapers?: WallpaperHostPort }): React.ReactElement {
+  actions,
+}: PageProps & {
+  readonly actions?: React.ReactNode;
+  readonly wallpapers?: WallpaperHostPort;
+}): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
+
   const manager = useKgxWallpaperManager();
   const snapshot = useKgxWallpaper();
   const [busy, setBusy] = React.useState(false);
@@ -147,6 +155,7 @@ export function WallpaperPage({
         onPickVariant={(id) => wish({ wallpaper: id })}
       />
 
+      {actions}
       {showSolarBar && (
         <SolarPreviewBar
           solar={wishes.solar}
@@ -154,33 +163,33 @@ export function WallpaperPage({
         />
       )}
 
-      <Section header="Rotation & Colour Adaptation">
+      <Section header={t('Rotation & Colour Adaptation')}>
         <Picker<WallpaperShuffleInterval>
-          label="Change picture"
+          label={t('Change picture')}
           selection={wishes.wallpaperShuffle}
-          options={SHUFFLE_LABELS}
+          options={SHUFFLE_LABELS.map((opt) => ({ ...opt, label: localize(opt.label) }))}
           onSelectionChange={(wallpaperShuffle) => wish({ wallpaperShuffle })}
         />
         {wishes.wallpaperShuffle !== 'off' && (
           <Picker<WallpaperShuffleScope>
-            label="Shuffle from"
+            label={t('Shuffle from')}
             selection={wishes.wallpaperShuffleScope}
-            options={SCOPE_LABELS}
+            options={SCOPE_LABELS.map((opt) => ({ ...opt, label: localize(opt.label) }))}
             onSelectionChange={(wallpaperShuffleScope) => wish({ wallpaperShuffleScope })}
           />
         )}
-        <LabeledContent label="Shuffle now">
+        <LabeledContent label={t('Shuffle now')}>
           <Button size="sm" variant="secondary" onClick={handleNextShuffle}>
-            Next Wallpaper
+            {t('Next Wallpaper')}
           </Button>
         </LabeledContent>
         <Toggle
-          label="Tint windows with wallpaper colour"
+          label={t('Tint windows with wallpaper colour')}
           isOn={wishes.tintWindows}
           onIsOnChange={(tintWindows) => wish({ tintWindows })}
         />
         <Toggle
-          label="Adapt accent & tag hues to wallpaper"
+          label={t('Adapt accent & tag hues to wallpaper')}
           isOn={wishes.tintColors}
           onIsOnChange={(tintColors) => wish({ tintColors })}
         />
@@ -273,8 +282,10 @@ export function WallpaperPage({
       ))}
 
       <Section
-        header="Your Photos & Folders"
-        footer="On Linux, YuzuOS discovers wallpaper packs and photos in ~/.local/share/yuzuos/wallpapers, ~/Pictures/Wallpapers, and /usr/share/yuzuos/wallpapers."
+        header={t('Your Photos & Folders')}
+        footer={t(
+          'On Linux, YuzuOS discovers wallpaper packs and photos in ~/.local/share/yuzuos/wallpapers, ~/Pictures/Wallpapers, and /usr/share/yuzuos/wallpapers.',
+        )}
       >
         <Stack gapPx={10} style={{ layout: { padding: insets(10, 12) } }}>
           <Row gapPx={8} style={{ layout: { wrap: 'wrap' } }}>
@@ -285,7 +296,7 @@ export function WallpaperPage({
                 disabled={busy}
                 onClick={() => void handleAddPhotos()}
               >
-                Add Photo…
+                {t('Add Photo…')}
               </Button>
             )}
             {wallpapers?.pickFolder && (
@@ -295,7 +306,7 @@ export function WallpaperPage({
                 disabled={busy}
                 onClick={() => void handleAddFolder()}
               >
-                Add Folder…
+                {t('Add Folder…')}
               </Button>
             )}
           </Row>
@@ -303,7 +314,7 @@ export function WallpaperPage({
           {customFamily && customFamily.variants.length > 0 ? (
             <Row
               role="radiogroup"
-              ariaLabel="Your Photos"
+              ariaLabel={t('Your Photos')}
               gapPx={10}
               style={{ layout: { wrap: 'wrap', alignItems: 'start' } }}
             >
@@ -330,7 +341,7 @@ export function WallpaperPage({
           {wishes.wallpaperFolders.length > 0 && (
             <Stack gapPx={4}>
               <Text tone="secondary" size={11} weight={600}>
-                Added Folders
+                {t('Added Folders')}
               </Text>
               {wishes.wallpaperFolders.map((folder) => (
                 <Row
@@ -352,7 +363,7 @@ export function WallpaperPage({
                       })
                     }
                   >
-                    Remove
+                    {t('Remove')}
                   </Button>
                 </Row>
               ))}
@@ -362,7 +373,7 @@ export function WallpaperPage({
           {wallpapers?.searchPaths && wallpapers.searchPaths.length > 0 && (
             <Stack gapPx={2}>
               <Text tone="secondary" size={11} weight={600}>
-                System & User Wallpaper Paths
+                {t('System & User Wallpaper Paths')}
               </Text>
               {wallpapers.searchPaths.map((dir) => (
                 <Text key={dir} tone="secondary" size={11}>

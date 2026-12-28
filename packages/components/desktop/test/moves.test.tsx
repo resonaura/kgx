@@ -53,9 +53,14 @@ it('takes the window along with the hand without a render', () => {
   commits.mockClear();
   for (let step = 1; step <= 20; step += 1) drag('move', 610 + step, 200 + step);
   expect(commits).not.toHaveBeenCalled();
-  expect(box().style.transform).toBe(`translate3d(${place().x}px, ${place().y}px, 0)`);
+  // The frame's inset is committed only on drop. While held, the layer translates the difference.
+  const dx = place().x - parseFloat(box().style.left);
+  const dy = place().y - parseFloat(box().style.top);
+  expect(box().style.transform).toBe(`translate3d(${dx}px, ${dy}px, 0)`);
   drag('end', 630, 220);
-  expect(box().style.transform).toBe(`translate3d(${place().x}px, ${place().y}px, 0)`);
+  expect(box().style.left).toBe(`${place().x}px`);
+  expect(box().style.top).toBe(`${place().y}px`);
+  expect(box().style.transform).toBe('');
   page.close();
 });
 

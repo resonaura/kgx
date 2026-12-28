@@ -13,6 +13,7 @@ import { createWeatherWidgetProvider } from './weather.js';
 export { createCalendarWidgetProvider } from './calendar.js';
 export { createClockWidgetProvider } from './clock.js';
 export { createNotesWidgetProvider } from './notes.js';
+export { toggleNoteChecklistInBackground } from './notes-data.js';
 export { createWeatherWidgetProvider } from './weather.js';
 
 /** Default starter widgets placed cleanly on a fresh YuzuOS desktop & Notification Center. */

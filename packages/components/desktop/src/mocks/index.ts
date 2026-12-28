@@ -31,4 +31,14 @@ export { createPageFontsHost, type PageFontsOptions } from './fonts.js';
 export { createPrograms, type ProgramFiles } from './programs.js';
 export type { SettingsPage } from '../programs/settings.js';
 export { bindKeyboard, PAGE_KEYS } from './keyboard.js';
+export {
+  CAPTURED_KEY_CODES,
+  installBrowserCapture,
+  shouldBlockBrowserKey,
+  type BrowserCaptureHandle,
+  type BrowserCaptureOptions,
+} from './capture.js';
 export { createPageTerminal, type ShellDisk } from './shell/index.js';
+export { WebPlatformLockAdapter } from '../lock/web.js';
+export { UserAvatarSettings } from '../lock/profile.js';
+export { BiometricsSettings } from '../lock/biometrics.js';

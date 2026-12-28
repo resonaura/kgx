@@ -199,7 +199,8 @@ const PROFILES: Readonly<Record<string, SeedProfile>> = {
       severity: 'watch',
       headline: 'North Atlantic Gust Watch',
       description:
-        'Strong southwest gusts up to 52 km/h accompanied by squally showers and rapid pressure drop.',
+        'Strong southwest gusts up to {amount} accompanied by squally showers and rapid pressure drop.',
+      amount: { kind: 'speed', value: 52 },
       source: 'Yuzu Atmospheric Telemetry',
     },
   },

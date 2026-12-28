@@ -1,0 +1,184 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import {
+  colorToken,
+  corners,
+  GradientMaterial,
+  insets,
+  px,
+  type SemanticColorToken,
+} from '@kgx/ir';
+import { Box, KgxIcon, Pressable, Row, Section, Stack, Text, type SemanticIconName } from '@kgx/ui';
+import { translate, useTranslation } from '../locale/i18n.js';
+
+export const groups = [
+  ['Wi-Fi', 'Bluetooth', 'Network', 'VPN', 'Battery'],
+  ['General', 'Accessibility', 'Appearance', 'Dock', 'Displays', 'Menu Bar', 'Search', 'Wallpaper'],
+  ['Notifications', 'Sound', 'Focus'],
+  ['Lock Screen', 'Privacy', 'Biometrics', 'Users & Groups'],
+  ['Keyboard', 'Mouse', 'Trackpad'],
+] as const;
+export const general = [
+  ['About', 'Software Update', 'Storage'],
+  ['Date & Time', 'Language & Region', 'Login Items & Extensions', 'Sharing'],
+  ['Transfer or Reset'],
+] as const;
+export const nested = [
+  'Glass',
+  'Windows',
+  'Caret',
+  'input',
+  'clockOptions',
+  'batteryOptions',
+  'clockAppearance',
+  'screenSaver',
+] as const;
+export const routes = [...groups.flat(), ...general.flat(), ...nested];
+export type Route = (typeof routes)[number];
+export const isRoute = (id: string): id is Route => routes.some((r) => r === id);
+export function parent(id: string) {
+  if (general.flat().some((v) => v === id)) return 'General';
+  if (id === 'clockAppearance' || id === 'screenSaver') return 'Wallpaper';
+  if (id === 'batteryOptions' || id === 'clockOptions') return 'Menu Bar';
+  if (id === 'Glass') return 'Appearance';
+  if (id === 'input') return 'Keyboard';
+  return id;
+}
+const icons: Record<Route, [SemanticIconName, SemanticColorToken]> = {
+  'Wi-Fi': ['wifi', 'hueBlue'],
+  Bluetooth: ['bluetooth', 'hueBlue'],
+  Network: ['network', 'hueBlue'],
+  VPN: ['globe', 'hueBlue'],
+  Battery: ['flame', 'hueGreen'],
+  General: ['settings', 'textMuted'],
+  Accessibility: ['user', 'hueBlue'],
+  Appearance: ['palette', 'textSecondary'],
+  Dock: ['layout-grid', 'hueBlue'],
+  Displays: ['monitor', 'hueCyan'],
+  'Menu Bar': ['sliders', 'textMuted'],
+  Search: ['search', 'hueBlue'],
+  Wallpaper: ['image', 'hueTeal'],
+  Notifications: ['bell', 'hueRed'],
+  Sound: ['volume-2', 'hueRed'],
+  Focus: ['moon', 'hueViolet'],
+  'Lock Screen': ['lock', 'textMuted'],
+  Privacy: ['shield-check', 'hueBlue'],
+  Biometrics: ['unlock', 'hueRose'],
+  'Users & Groups': ['users', 'textMuted'],
+  Keyboard: ['keyboard', 'textMuted'],
+  Mouse: ['radio', 'textMuted'],
+  Trackpad: ['app-window', 'textMuted'],
+  About: ['laptop', 'textMuted'],
+  'Software Update': ['refresh', 'textMuted'],
+  Storage: ['hard-drive', 'textMuted'],
+  'Date & Time': ['clock', 'hueBlue'],
+  'Language & Region': ['globe', 'hueBlue'],
+  'Login Items & Extensions': ['layers', 'textMuted'],
+  Sharing: ['share', 'hueBlue'],
+  'Transfer or Reset': ['arrow-left', 'textMuted'],
+  Glass: ['layers', 'hueCyan'],
+  Windows: ['app-window', 'hueBlue'],
+  Caret: ['pencil', 'hueViolet'],
+  input: ['keyboard', 'textMuted'],
+  clockOptions: ['clock', 'textMuted'],
+  batteryOptions: ['flame', 'hueGreen'],
+  clockAppearance: ['clock', 'hueTeal'],
+  screenSaver: ['image', 'hueBlue'],
+};
+const synonyms: Partial<Record<Route, string>> = {
+  'Date & Time':
+    'time zone timezone vancouver ntp 12h 24h 24-hour часовой пояс ванкувер часы время сервер формат',
+  'Language & Region':
+    'temperature celsius fahrenheit region measurement units metric imperial currency calendar date number language locale week язык регион единицы измерения температура цельсий фаренгейт календарь валюта неделя числа',
+  'Users & Groups':
+    'avatar profile password emoji user picture аватар пароль фото эмодзи имя профиль',
+  Biometrics: 'fingerprint face unlock отпечаток лицо биометрия камера',
+  input: 'keyboard layout раскладка клавиатура',
+  clockOptions: 'clock time am pm seconds часы секунды',
+  batteryOptions: 'percentage percent проценты заряд',
+  clockAppearance: 'clock font tint depth часы шрифт цвет глубина',
+  Appearance: 'liquid glass жидкое стекло размытие light dark accent светлое тёмное акцент цвет',
+  Accessibility: 'reduce transparency motion contrast движение прозрачность контраст',
+  Search: 'spotlight',
+  'Lock Screen': 'login hint sleep password message вход пароль подсказка сон сообщение',
+  Dock: 'widgets size magnification виджеты размер увеличение',
+  Privacy: 'camera security камера безопасность',
+};
+const normalize = (s: string) => s.toLocaleLowerCase().replaceAll('ё', 'е').replace(/[‑–-]/g, ' ');
+export function matches(id: Route, q: string) {
+  const terms = normalize([translate('en', id), translate('ru', id), synonyms[id]].join(' '));
+  return normalize(q.trim())
+    .split(/\s+/)
+    .every((part) => terms.includes(part));
+}
+export function Tile({ id, size = 20 }: { id: Route; size?: number }) {
+  const [name, tone] = icons[id];
+  return (
+    <Box
+      style={{
+        layout: {
+          width: px(size),
+          height: px(size),
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        },
+        corners: corners(size * 0.27, 'superellipse'),
+        glassRim: { preset: 'control' },
+        material: new GradientMaterial(
+          [
+            { offset: 0, color: colorToken(tone) },
+            { offset: 1, color: colorToken(tone, 0.72) },
+          ],
+          175,
+        ),
+      }}
+    >
+      <KgxIcon name={name} color={colorToken('infoForeground')} size={size * 0.72} />
+    </Box>
+  );
+}
+export function NavRow({ id, go }: { id: Route; go: (id: string) => void }) {
+  const t = useTranslation();
+  return (
+    <Pressable
+      ariaLabel={t(id)}
+      onActivate={() => go(id)}
+      style={{ layout: { padding: insets(6, 0) } }}
+    >
+      <Row gapPx={10}>
+        <Tile id={id} size={23} />
+        <Box style={{ layout: { flexGrow: 1 } }}>
+          <Text size={13}>{t(id)}</Text>
+        </Box>
+        <KgxIcon name="chevron-right" size={14} color={colorToken('textMuted')} />
+      </Row>
+    </Pressable>
+  );
+}
+export function General({ go }: { go: (id: string) => void }) {
+  const t = useTranslation();
+  return (
+    <>
+      <Section>
+        <Stack align="center" gapPx={7} paddingPx={10}>
+          <Tile id="General" size={48} />
+          <Text size={21} weight={700}>
+            {t('General')}
+          </Text>
+          <Text size={13} tone="secondary" style={{ typography: { align: 'center' } }}>
+            {t('summary')}
+          </Text>
+        </Stack>
+      </Section>
+      {general.map((g) => (
+        <Section key={g[0]}>
+          {g.map((id) => (
+            <NavRow id={id} key={id} go={go} />
+          ))}
+        </Section>
+      ))}
+    </>
+  );
+}

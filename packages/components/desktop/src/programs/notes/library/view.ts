@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { TIME_LOCALE, type TimeLocale } from '../../../locale/state.js';
+import { formatMoment, formatSystemDate, formatSystemTime } from '../../../locale/system.js';
 import { blockText } from '../text/runs.js';
 import {
   ALL,
@@ -131,7 +133,7 @@ export interface Group {
 const startOfDay = (time: number): number => new Date(time).setHours(0, 0, 0, 0);
 
 /** The heading that a day comes under. */
-export function dayGroup(time: number, now: number): string {
+export function dayGroup(time: number, now: number, system: TimeLocale = TIME_LOCALE): string {
   const days = Math.round((startOfDay(now) - startOfDay(time)) / 86_400_000);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
@@ -139,19 +141,24 @@ export function dayGroup(time: number, now: number): string {
   if (days < 30) return 'Previous 30 Days';
   const date = new Date(time);
   return date.getFullYear() === new Date(now).getFullYear()
-    ? date.toLocaleDateString(undefined, { month: 'long' })
+    ? formatMoment(system, time, { month: 'long' })
     : String(date.getFullYear());
 }
 
 /** Notes under their headings: pinned ones first, then by day where that is wanted. */
-export function groupsOf(notes: readonly Note[], library: Library, now: number): readonly Group[] {
+export function groupsOf(
+  notes: readonly Note[],
+  library: Library,
+  now: number,
+  system?: TimeLocale,
+): readonly Group[] {
   const { sort, grouped } = library.preferences;
   const inOrder = sorted(notes, sort);
   const pinned = inOrder.filter((note) => note.pinned);
   const rest = inOrder.filter((note) => !note.pinned);
   const groups: { label: string; notes: Note[] }[] = [];
   for (const note of rest) {
-    const label = grouped && sort !== 'title' ? dayGroup(note[sort], now) : '';
+    const label = grouped && sort !== 'title' ? dayGroup(note[sort], now, system) : '';
     const last = groups.at(-1);
     if (last?.label === label) last.notes.push(note);
     else groups.push({ label, notes: [note] });
@@ -163,11 +170,10 @@ export function groupsOf(notes: readonly Note[], library: Library, now: number):
 }
 
 /** The time of a note in a list: an hour today, a day of the last week, or a date. */
-export function shortTime(time: number, now: number): string {
-  const date = new Date(time);
+export function shortTime(time: number, now: number, system: TimeLocale = TIME_LOCALE): string {
   const days = Math.round((startOfDay(now) - startOfDay(time)) / 86_400_000);
-  if (days <= 0) return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  if (days <= 0) return formatSystemTime(system, new Date(time));
   if (days === 1) return 'Yesterday';
-  if (days < 7) return date.toLocaleDateString(undefined, { weekday: 'long' });
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'numeric', year: '2-digit' });
+  if (days < 7) return formatMoment(system, time, { weekday: 'long' });
+  return formatSystemDate(system, new Date(time));
 }

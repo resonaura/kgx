@@ -16,13 +16,13 @@ const QUESTIONS = {
 export const Question = React.memo(function Question() {
   const shell = useShell();
   const asking = useShellSelector((state) => state.asking);
+  if (asking === null) return null;
   const close = (): void => shell.set({ asking: null });
-  const question =
-    asking !== null && asking in QUESTIONS ? (asking as keyof typeof QUESTIONS) : null;
+  const question = asking in QUESTIONS ? (asking as keyof typeof QUESTIONS) : null;
   const [title, description, action] = question ? QUESTIONS[question] : [undefined, undefined, ''];
   return (
     <AlertDialog
-      open={asking !== null}
+      open
       onOpenChange={(open) => {
         if (!open) close();
       }}
@@ -48,19 +48,20 @@ export const Question = React.memo(function Question() {
 export const AppQuestions = React.memo(function AppQuestions() {
   const { apps } = useShell().ports;
   const question = usePortSelector(apps, (state) => state.question);
+  if (question === undefined) return null;
   const answer = (yes: boolean): void => apps.answer?.(yes);
   return (
     <AlertDialog
-      open={question !== undefined}
+      open
       onOpenChange={(open) => {
         if (!open) answer(false);
       }}
-      title={question?.title ?? ''}
-      description={question?.text ?? ''}
+      title={question.title}
+      description={question.text}
       actions={
         <Row justify="end">
-          <Button onClick={() => answer(false)}>{question?.action ? 'Cancel' : 'OK'}</Button>
-          {question?.action && (
+          <Button onClick={() => answer(false)}>{question.action ? 'Cancel' : 'OK'}</Button>
+          {question.action && (
             <Button variant="primary" onClick={() => answer(true)}>
               {question.action}
             </Button>

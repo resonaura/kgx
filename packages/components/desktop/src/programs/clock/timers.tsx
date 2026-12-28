@@ -18,11 +18,12 @@ import {
   useKgxUi,
   WheelPicker,
 } from '@kgx/ui';
-import { formatClockDigits } from './cities.js';
+import { useSystemTimeLocale, formatSystemTime, offsetMs } from '../../locale/system.js';
 import { formatTimerDurationCompact, formatTimerRemaining, type ClockSession } from './session.js';
 import { SoundPickerSheet, SoundTriggerButton } from './sound-picker.js';
 import { soundLabelOf } from './sounds.js';
 import type { ActiveTimer, ClockSoundId } from './types.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 const numOpts = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ value: String(i), label: String(i) }));
@@ -76,26 +77,25 @@ function drawTimerRing(
 function ActiveTimerCard({
   timer,
   remainingMs,
-  use24Hour,
   theme,
   onTogglePause,
   onCancel,
 }: {
   readonly timer: ActiveTimer;
   readonly remainingMs: number;
-  readonly use24Hour: boolean;
+
   readonly theme: UiTheme;
   readonly onTogglePause: () => void;
   readonly onCancel: () => void;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const progress = timer.durationMs > 0 ? remainingMs / timer.durationMs : 0;
-  const endDate = new Date(timer.endsAt ?? Date.now() + remainingMs);
-  const { digital, period } = formatClockDigits(
-    endDate.getHours(),
-    endDate.getMinutes(),
-    use24Hour,
+  const system = useSystemTimeLocale();
+  const endLabel = formatSystemTime(
+    system,
+    new Date((timer.endsAt ?? Date.now() + remainingMs) + offsetMs(system)),
   );
-  const endLabel = period ? `${digital} ${period}` : digital;
 
   const draw = React.useCallback(
     (ctx: CanvasRenderingContext2D, dim: { readonly width: number; readonly height: number }) => {
@@ -134,7 +134,7 @@ function ActiveTimerCard({
         }}
       >
         <Box style={{ layout: { position: 'absolute', inset: insets(0) }, pointerEvents: 'none' }}>
-          <Canvas width={108} height={108} onDraw={draw} aria-label="Timer progress ring" />
+          <Canvas width={108} height={108} onDraw={draw} aria-label={t('Timer progress ring')} />
         </Box>
         <Stack gapPx={2} align="center">
           <Text size={18} weight={500} style={{ typography: { tabularNums: true } }}>
@@ -155,7 +155,7 @@ function ActiveTimerCard({
             {timer.label || formatTimerDurationCompact(timer.durationMs)}
           </Text>
           <Text size={12} tone="secondary" style={{ typography: { truncate: true } }}>
-            {`${formatTimerDurationCompact(timer.durationMs)} · ${soundLabelOf(timer.sound)}`}
+            {`${formatTimerDurationCompact(timer.durationMs)} · ${localize(soundLabelOf(timer.sound))}`}
           </Text>
         </Stack>
 
@@ -166,12 +166,12 @@ function ActiveTimerCard({
             icon={<KgxIcon name={timer.running ? 'pause' : 'play'} size={13} />}
             onClick={onTogglePause}
           >
-            {timer.running ? 'Pause' : 'Resume'}
+            {timer.running ? t('Pause') : t('Resume')}
           </Button>
           <CloseButton
             size="sm"
             variant="secondary"
-            aria-label={`Cancel ${timer.label || 'timer'}`}
+            aria-label={t('Cancel {name}', { name: timer.label || t('Timer') })}
             onPress={onCancel}
           />
         </Row>
@@ -190,6 +190,8 @@ export function TimersTab({
   readonly windowWidth: number;
   readonly windowHeight?: number;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const { theme } = useKgxUi();
   const state = React.useSyncExternalStore(
     session.state.subscribe,
@@ -280,11 +282,11 @@ export function TimersTab({
             <Stack gapPx={14}>
               <Box style={{ layout: { width: pct(100), maxWidth: px(420), alignSelf: 'center' } }}>
                 <WheelPicker
-                  ariaLabel="Timer duration"
+                  ariaLabel={t('Timer duration')}
                   columns={[
                     {
                       id: 'timer-hours',
-                      label: 'Hours',
+                      label: t('Hours'),
                       options: HOURS_OPTIONS,
                       value: String(hours),
                       unit: hours === 1 ? 'hour' : 'hours',
@@ -296,7 +298,7 @@ export function TimersTab({
                     },
                     {
                       id: 'timer-minutes',
-                      label: 'Minutes',
+                      label: t('Minutes'),
                       options: MINUTES_OPTIONS,
                       value: String(minutes),
                       unit: 'min',
@@ -308,7 +310,7 @@ export function TimersTab({
                     },
                     {
                       id: 'timer-seconds',
-                      label: 'Seconds',
+                      label: t('Seconds'),
                       options: SECONDS_OPTIONS,
                       value: String(seconds),
                       unit: 'sec',
@@ -338,15 +340,15 @@ export function TimersTab({
               <Row align="end" gapPx={10} style={{ layout: { width: pct(100), wrap: 'wrap' } }}>
                 <Stack gapPx={6} style={{ layout: { flexGrow: 1, minWidth: px(160) } }}>
                   <Text size={12.5} weight={600} tone="muted">
-                    Label
+                    {t('Label')}
                   </Text>
                   <Input
                     key={view.timerDraftFocusToken}
                     autoFocus={view.timerDraftFocusToken > 0}
                     fullWidth
                     size="sm"
-                    aria-label="Timer label"
-                    placeholder="Optional (e.g. Tea, Focus)"
+                    aria-label={t('Timer label')}
+                    placeholder={t('Optional (e.g. Tea, Focus)')}
                     value={label}
                     onChange={setLabel}
                     onSubmit={startDraft}
@@ -355,7 +357,7 @@ export function TimersTab({
 
                 <Stack gapPx={6} style={{ layout: { width: px(232), flexShrink: 0 } }}>
                   <Text size={12.5} weight={600} tone="muted">
-                    When Timer Ends
+                    {t('When Timer Ends')}
                   </Text>
                   <SoundTriggerButton
                     value={sound}
@@ -371,7 +373,7 @@ export function TimersTab({
                   icon={<KgxIcon name="play" size={14} />}
                   onClick={startDraft}
                 >
-                  Start
+                  {t('Start')}
                 </Button>
               </Row>
             </Stack>
@@ -381,7 +383,7 @@ export function TimersTab({
           {state.timers.length > 0 && (
             <Stack gapPx={10}>
               <Text size={12.5} weight={600} tone="secondary">
-                {`Active Timers (${state.timers.length})`}
+                {t('Active Timers ({count})', { count: state.timers.length })}
               </Text>
               <Box
                 dataKind="clock-active-timers"
@@ -399,7 +401,7 @@ export function TimersTab({
                     key={timer.id}
                     timer={timer}
                     remainingMs={session.timerRemainingMs(timer)}
-                    use24Hour={state.use24Hour}
+
                     theme={theme}
                     onTogglePause={() => session.toggleTimerPause(timer.id)}
                     onCancel={() => session.cancelTimer(timer.id)}
@@ -413,7 +415,7 @@ export function TimersTab({
           {state.recentTimers.length > 0 && (
             <Stack gapPx={10}>
               <Text size={12.5} weight={600} tone="secondary">
-                Recents
+                {t('Recents')}
               </Text>
               <Box
                 dataKind="clock-recent-timers"
@@ -447,7 +449,7 @@ export function TimersTab({
                         {formatTimerDurationCompact(recent.durationMs)}
                       </Text>
                       <Text size={12} tone="secondary" style={{ typography: { truncate: true } }}>
-                        {`${recent.label || 'Timer'} · ${soundLabelOf(recent.sound)}`}
+                        {`${recent.label || t('Timer')} · ${localize(soundLabelOf(recent.sound))}`}
                       </Text>
                     </Stack>
 
@@ -455,7 +457,9 @@ export function TimersTab({
                       <Button
                         size="sm"
                         variant="secondary"
-                        aria-label={`Start ${recent.label || formatTimerDurationCompact(recent.durationMs)} timer`}
+                        aria-label={t('Start {name} timer', {
+                          name: recent.label || formatTimerDurationCompact(recent.durationMs),
+                        })}
                         icon={<KgxIcon name="play" size={13} />}
                         onClick={() =>
                           session.startTimer(recent.durationMs, recent.label, recent.sound)
@@ -468,7 +472,7 @@ export function TimersTab({
                       />
                       <CloseButton
                         size="sm"
-                        aria-label={`Remove ${recent.label || 'recent timer'}`}
+                        aria-label={t('Remove {name}', { name: recent.label || t('Timer') })}
                         onPress={() => session.deleteRecentTimer(recent.id)}
                       />
                     </Row>

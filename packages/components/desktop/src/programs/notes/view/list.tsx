@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale } from '../../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, ContextMenu, Image, KgxIcon, Pressable, ScrollView, Text } from '@kgx/ui';
@@ -46,11 +47,12 @@ function Row({
   readonly session: NotesSession;
   readonly onHere: () => void;
 }) {
+  const system = useSystemTimeLocale();
   const library = session.store.state();
   const { sort } = library.preferences;
   const colors = usePicked(here);
   const title = titleOf(note);
-  const time = shortTime(sort === 'created' ? note.created : note.edited, session.now());
+  const time = shortTime(sort === 'created' ? note.created : note.edited, session.now(), system);
   const picture = pictureOf(note, library);
   return (
     <ContextMenu
@@ -202,9 +204,10 @@ export function NoteList({
   readonly here: boolean;
   readonly onHere: () => void;
 }) {
+  const system = useSystemTimeLocale();
   useLibrary(session);
   const { note, query } = useView(session);
-  const groups = session.groups();
+  const groups = session.groups(system);
   const keys = useListKeys(session);
   if (groups.length === 0) return <Nothing>{query ? 'No Results' : 'No Notes'}</Nothing>;
   return (

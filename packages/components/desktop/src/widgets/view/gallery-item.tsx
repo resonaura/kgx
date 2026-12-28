@@ -15,6 +15,7 @@ import {
   type WidgetSelectField,
 } from '../sdk/types.js';
 import { WidgetCard } from './card.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 export interface GalleryCategory {
   readonly appId: string;
@@ -22,7 +23,7 @@ export interface GalleryCategory {
 }
 
 /** Left category sidebar inside the Edit Widgets gallery with live search + app list. */
-export function GallerySidebar({
+export const GallerySidebar = React.memo(function GallerySidebar({
   query,
   onQueryChange,
   selectedApp,
@@ -35,6 +36,7 @@ export function GallerySidebar({
   readonly onSelectApp: (appId: string) => void;
   readonly categories: readonly GalleryCategory[];
 }): React.ReactElement {
+  const t = useTranslation();
   const apps = useApps();
   return (
     <Box
@@ -58,19 +60,19 @@ export function GallerySidebar({
     >
       <Input
         clearable
-        aria-label="Search widgets"
-        placeholder="Search Widgets"
+        aria-label={t('Search widgets')}
+        placeholder={t('Search Widgets')}
         icon={<KgxIcon name="search" size={13} />}
         value={query}
         onChange={onQueryChange}
       />
       <ScrollView
-        ariaLabel="Widget Categories"
+        ariaLabel={t('Widget Categories')}
         style={{ layout: { flexGrow: 1, minHeight: px(0), width: pct(100) } }}
       >
         <Stack gapPx={3} align="stretch">
           <Pressable
-            ariaLabel="All Widgets"
+            ariaLabel={t('All Widgets')}
             ariaSelected={selectedApp === 'all'}
             onActivate={() => onSelectApp('all')}
             style={{
@@ -98,7 +100,7 @@ export function GallerySidebar({
               weight={selectedApp === 'all' ? 600 : 500}
               tone={selectedApp === 'all' ? 'accent' : 'primary'}
             >
-              All Widgets
+              {t('All Widgets')}
             </Text>
           </Pressable>
 
@@ -142,7 +144,7 @@ export function GallerySidebar({
       </ScrollView>
     </Box>
   );
-}
+});
 
 const PREVIEW_MAX_WIDTH = 340;
 const PREVIEW_MAX_HEIGHT = 205;
@@ -153,7 +155,7 @@ function previewScaleOf(family: WidgetFamily): number {
 }
 
 /** Single widget card preview inside the Edit Widgets gallery with size switcher & green `+` add. */
-export function GalleryWidgetItem({
+export const GalleryWidgetItem = React.memo(function GalleryWidgetItem({
   provider,
   target,
   wallpaper,
@@ -175,6 +177,8 @@ export function GalleryWidgetItem({
     config?: WidgetConfig,
   ) => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const shell = useShell();
   const widgetsPort = shell.ports.widgets!;
   const { manifest } = provider;
@@ -264,7 +268,10 @@ export function GalleryWidgetItem({
         onPointerDownEvent={(e) => onStartDrag(manifest.id, family, e, config)}
       >
         <Pressable
-          ariaLabel={`Add ${manifest.displayName} (${metrics.label})`}
+          ariaLabel={t('Add {name} ({size})', {
+            name: localize(manifest.displayName),
+            size: localize(metrics.label),
+          })}
           onActivate={() => onAdd(manifest.id, family, config)}
           style={{
             layout: {
@@ -317,7 +324,7 @@ export function GalleryWidgetItem({
             }}
           >
             <Pressable
-              ariaLabel={`Quick add ${manifest.displayName}`}
+              ariaLabel={t('Quick add {name}', { name: localize(manifest.displayName) })}
               dataKind="gallery-add-badge"
               stopPropagation
               onActivate={() => onAdd(manifest.id, family, config)}
@@ -343,10 +350,10 @@ export function GalleryWidgetItem({
 
       <Stack gapPx={3} align="center" style={{ layout: { width: pct(100) } }}>
         <Text size={13} weight={600} tone="primary">
-          {manifest.displayName}
+          {localize(manifest.displayName)}
         </Text>
         <Text size={11.5} tone="secondary" style={{ typography: { align: 'center', maxLines: 2 } }}>
-          {manifest.description}
+          {localize(manifest.description)}
         </Text>
       </Stack>
 
@@ -361,7 +368,7 @@ export function GalleryWidgetItem({
           }}
         >
           <Pressable
-            ariaLabel={`Previous ${styleField.label}`}
+            ariaLabel={t('Previous {name}', { name: localize(styleField.label) })}
             onActivate={() => cycleStyle(-1)}
             style={{
               layout: {
@@ -389,7 +396,7 @@ export function GalleryWidgetItem({
             {currentStyleLabel}
           </Text>
           <Pressable
-            ariaLabel={`Next ${styleField.label}`}
+            ariaLabel={t('Next {name}', { name: localize(styleField.label) })}
             onActivate={() => cycleStyle(1)}
             style={{
               layout: {
@@ -422,7 +429,10 @@ export function GalleryWidgetItem({
             return (
               <Pressable
                 key={size}
-                ariaLabel={`${WIDGET_FAMILY_METRICS[size].label} size for ${manifest.displayName}`}
+                ariaLabel={t('{size} size for {name}', {
+                  size: localize(WIDGET_FAMILY_METRICS[size].label),
+                  name: localize(manifest.displayName),
+                })}
                 ariaPressed={active}
                 onActivate={() => setSelectedFamily(size)}
                 style={{
@@ -448,4 +458,4 @@ export function GalleryWidgetItem({
       )}
     </Box>
   );
-}
+});

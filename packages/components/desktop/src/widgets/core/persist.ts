@@ -1,9 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import type { StorePort } from '../../core/ports.js';
-import { normalizeWidgetConfig, type WidgetInstanceSnapshot } from '../sdk/types.js';
+import {
+  normalizeWidgetConfig,
+  type WidgetInstanceSnapshot,
+  type WidgetManifest,
+  type WidgetProvider,
+} from '../sdk/types.js';
 import type { GridPlacement } from './grid.js';
-import type { WidgetInstance } from './types.js';
+import type { NotificationWidgetInstance, WidgetInstance } from './types.js';
 
 let instanceSeq = 0;
 
@@ -114,4 +119,69 @@ export function snapshotWidgetInstances(
           config: inst.config,
         },
   );
+}
+
+export function sortWidgetManifests(
+  providers: Iterable<WidgetProvider>,
+): readonly WidgetManifest[] {
+  return [...providers]
+    .map((p) => p.manifest)
+    .sort(
+      (a, b) => a.appName.localeCompare(b.appName) || a.displayName.localeCompare(b.displayName),
+    );
+}
+
+export function moveInstanceToNotificationCenter(
+  instances: readonly WidgetInstance[],
+  inst: WidgetInstance,
+  provider: WidgetProvider | undefined,
+  insertIndex?: number,
+): readonly WidgetInstance[] {
+  const family: 'small' | 'medium' | 'large' =
+    inst.family === 'extraLarge'
+      ? (provider?.manifest.supportedFamilies.find(
+          (f): f is 'small' | 'medium' | 'large' => f !== 'extraLarge',
+        ) ?? 'large')
+      : inst.family;
+
+  const existingNc = instances
+    .filter(
+      (i): i is NotificationWidgetInstance =>
+        i.surface === 'notificationCenter' && i.instanceId !== inst.instanceId,
+    )
+    .sort((a, b) => a.order - b.order);
+
+  const moved: NotificationWidgetInstance = {
+    instanceId: inst.instanceId,
+    widgetId: inst.widgetId,
+    surface: 'notificationCenter',
+    family,
+    order: 0,
+    config: inst.config,
+  };
+  const at = insertIndex === undefined ? 0 : Math.max(0, Math.min(existingNc.length, insertIndex));
+  const orderedNc = [...existingNc.slice(0, at), moved, ...existingNc.slice(at)].map(
+    (item, idx) => ({ ...item, order: idx }),
+  );
+  const desktopOnly = instances.filter(
+    (i) => i.surface === 'desktop' && i.instanceId !== inst.instanceId,
+  );
+  return [...desktopOnly, ...orderedNc];
+}
+
+export function reorderNotificationInstances(
+  instances: readonly WidgetInstance[],
+  instanceId: string,
+  targetIndex: number,
+): readonly WidgetInstance[] | null {
+  const nc = instances
+    .filter((i): i is NotificationWidgetInstance => i.surface === 'notificationCenter')
+    .sort((a, b) => a.order - b.order);
+  const from = nc.findIndex((i) => i.instanceId === instanceId);
+  if (from < 0) return null;
+  const [picked] = nc.splice(from, 1);
+  if (!picked) return null;
+  nc.splice(Math.max(0, Math.min(nc.length, targetIndex)), 0, picked);
+  const desktopOnly = instances.filter((i) => i.surface === 'desktop');
+  return [...desktopOnly, ...nc.map((item, idx) => ({ ...item, order: idx }))];
 }

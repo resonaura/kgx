@@ -49,6 +49,8 @@
     "@kgx/spaces": "workspace:*",
     "@kgx/theme-mizu": "workspace:*",
     "@kgx/ui": "workspace:*",
+    "cldr-core": "48.2.0",
+    "moment-timezone": "0.6.6",
     "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {

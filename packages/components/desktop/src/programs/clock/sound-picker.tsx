@@ -22,6 +22,7 @@ import {
   type ClockSoundPlayer,
 } from './sounds.js';
 import type { ClockSoundId, ClockSoundOption } from './types.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 type SoundPickerTab = 'melody' | 'chime' | 'classic';
 
@@ -46,6 +47,8 @@ function SoundOptionRow({
   readonly onSelect: () => void;
   readonly onStop: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const iconName = iconForSound(option, playing);
 
   return (
@@ -60,7 +63,7 @@ function SoundOptionRow({
       }}
     >
       <Pressable
-        ariaLabel={`Select ${option.label}`}
+        ariaLabel={t('Select {name}', { name: option.label })}
         onActivate={onSelect}
         style={{
           layout: {
@@ -110,10 +113,10 @@ function SoundOptionRow({
             tone={playing ? 'accent' : 'primary'}
             style={{ typography: { truncate: true } }}
           >
-            {option.label}
+            {localize(option.label)}
           </Text>
           <Text size={11.5} tone="secondary" style={{ typography: { truncate: true } }}>
-            {playing ? 'Playing preview…' : option.subtitle}
+            {playing ? t('Playing…') : option.subtitle}
           </Text>
         </Stack>
 
@@ -128,7 +131,7 @@ function SoundOptionRow({
         <Button
           size="sm"
           variant="secondary"
-          aria-label={`Stop ${option.label} preview`}
+          aria-label={t('Stop {name} preview', { name: option.label })}
           icon={<KgxIcon name="square" size={11} />}
           onClick={onStop}
         />
@@ -154,6 +157,7 @@ export function SoundPickerPanel({
   readonly maxListHeight?: number;
   readonly onSelect: (sound: ClockSoundId) => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const cat = soundOptionOf(value).category;
   const initialTab: SoundPickerTab = cat === 'chime' || cat === 'classic' ? cat : 'melody';
   const [tab, setTab] = React.useState<SoundPickerTab>(initialTab);
@@ -169,20 +173,20 @@ export function SoundPickerPanel({
   const choose = (id: ClockSoundId): void => {
     onSelect(id);
     if (id === 'stop-playing' || playing === id) sounds.stop();
-    else sounds.preview(id);
+    else sounds.preview(id, { full: true });
   };
 
   return (
     <Stack gapPx={10} style={{ layout: { width: pct(100) } }}>
       <Row justify="center" style={{ layout: { width: pct(100) } }}>
         <SegmentedControl<SoundPickerTab>
-          aria-label="Sound category"
+          aria-label={t('Sound category')}
           size="sm"
           value={tab}
           items={[
-            { value: 'melody', label: `Melodies (${MELODY_SOUNDS.length})` },
-            { value: 'chime', label: `Studio (${CHIME_SOUNDS.length})` },
-            { value: 'classic', label: `Classic (${CLASSIC_SOUNDS.length})` },
+            { value: 'melody', label: t('Melodies ({count})', { count: MELODY_SOUNDS.length }) },
+            { value: 'chime', label: t('Studio ({count})', { count: CHIME_SOUNDS.length }) },
+            { value: 'classic', label: t('Classic ({count})', { count: CLASSIC_SOUNDS.length }) },
           ]}
           onChange={setTab}
         />
@@ -245,6 +249,7 @@ export function SoundPickerSheet({
   readonly onSelect: (sound: ClockSoundId) => void;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
   const finish = (): void => {
     sounds.stop();
     onClose();
@@ -252,7 +257,7 @@ export function SoundPickerSheet({
   return (
     <Ask
       title={title}
-      confirm="Done"
+      confirm={t('Done')}
       width={430}
       within={Math.max(360, windowHeight - 56)}
       onConfirm={finish}
@@ -281,6 +286,8 @@ export function SoundTriggerButton({
   readonly sounds: ClockSoundPlayer;
   readonly onOpen: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const option = soundOptionOf(value);
   const playing = React.useSyncExternalStore(
     sounds.subscribe,
@@ -293,7 +300,7 @@ export function SoundTriggerButton({
   return (
     <Row align="center" justify="between" gapPx={8} style={{ layout: { width: pct(100) } }}>
       <Pressable
-        ariaLabel={`Choose sound (${option.label})`}
+        ariaLabel={t('Choose sound ({name})', { name: localize(option.label) })}
         onActivate={onOpen}
         style={{
           layout: {
@@ -334,7 +341,7 @@ export function SoundTriggerButton({
             tone={label ? 'secondary' : 'primary'}
             style={{ typography: { truncate: true } }}
           >
-            {option.label}
+            {localize(option.label)}
           </Text>
           <KgxIcon name="chevron-right" size={14} color={colorToken('textMuted')} />
         </Row>
@@ -344,7 +351,11 @@ export function SoundTriggerButton({
         <Button
           size="sm"
           variant="secondary"
-          aria-label={isPlayingThis ? `Stop ${option.label}` : `Preview ${option.label}`}
+          aria-label={
+            isPlayingThis
+              ? t('Stop {name}', { name: option.label })
+              : t('Preview {name}', { name: option.label })
+          }
           icon={<KgxIcon name={isPlayingThis ? 'square' : 'volume-2'} size={13} />}
           onClick={() => sounds.togglePreview(value)}
         />

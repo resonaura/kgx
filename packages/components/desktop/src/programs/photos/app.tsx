@@ -25,6 +25,9 @@ export interface PhotosAppProps {
 export function PhotosApp({ session: given }: PhotosAppProps): React.ReactElement {
   const [fallbackSession] = React.useState(() => new PhotosSession());
   const session = given ?? fallbackSession;
+  React.useEffect(() => {
+    void session.ensureLocalLoaded();
+  }, [session]);
   const state = React.useSyncExternalStore(
     session.state.subscribe,
     session.state.state,

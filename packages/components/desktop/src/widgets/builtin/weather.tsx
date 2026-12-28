@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, wallFormat } from '../../locale/system.js';
 import * as React from 'react';
 import {
   colorToken,
@@ -28,6 +29,7 @@ import type {
 } from '../../programs/weather/types.js';
 import type { WidgetConfig, WidgetProvider, WidgetRenderContext } from '../sdk/types.js';
 import { WidgetLink } from '../view/controls.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 export interface WeatherWidgetConfig extends WidgetConfig {
   readonly locationId: string;
@@ -88,10 +90,7 @@ function snapshotToData(snapshot: WeatherSnapshot, unit: TempUnit): WeatherWidge
   }));
 
   const daily = snapshot.daily.slice(0, 5).map((d, idx) => ({
-    day:
-      idx === 0
-        ? 'Today'
-        : new Date(`${d.date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short' }),
+    day: idx === 0 ? 'Today' : d.date,
     low: fmtTemp(d.tempMin, unit),
     high: fmtTemp(d.tempMax, unit),
     lowC: d.tempMin,
@@ -128,7 +127,7 @@ function readWeatherData(
   const loc =
     st.locations.find((l) => l.id === wantedId) ?? st.locations[0] ?? DEFAULT_WEATHER_LOCATIONS[0]!;
   const snapshot = st.snapshots[loc.id] ?? buildFallbackSnapshot(loc);
-  return snapshotToData(snapshot, st.unit);
+  return snapshotToData(snapshot, 'c');
 }
 
 function WeatherGlyph({
@@ -167,7 +166,32 @@ function WeatherWidgetView({
 }: {
   readonly context: WidgetRenderContext<WeatherWidgetData, WeatherWidgetConfig>;
 }): React.ReactElement {
-  const { data, family } = context;
+  const t = useTranslation();
+  const localize = useLocalize();
+  const { data: raw, family } = context;
+  const system = useSystemTimeLocale();
+  const unit = system.temperatureUnit === 'fahrenheit' ? 'f' : 'c';
+  // The data come from elsewhere: a day is a date there, and gets its name here.
+  const named = (day: string) =>
+    /^\d{4}-\d\d-\d\d$/.test(day)
+      ? wallFormat(system, { weekday: 'short' }).format(new Date(`${day}T12:00:00Z`))
+      : localize(day);
+  const convert = (n: number) => fmtTemp(raw.unit === 'f' ? (n - 32) / 1.8 : n, unit);
+  const data =
+    unit === raw.unit
+      ? raw
+      : {
+          ...raw,
+          temp: convert(raw.temp),
+          high: convert(raw.high),
+          low: convert(raw.low),
+          hourly: raw.hourly.map((h) => ({ ...h, temp: convert(h.temp) })),
+          daily: raw.daily.map((d) => ({
+            ...d,
+            low: fmtTemp(d.lowC, unit),
+            high: fmtTemp(d.highC, unit),
+          })),
+        };
   const mono = context.renderingMode === 'monochrome';
   const ink = mono ? colorToken('textPrimary') : rgba(255, 255, 255, 0.98);
   const subInk = mono ? colorToken('textSecondary') : rgba(255, 255, 255, 0.8);
@@ -187,7 +211,7 @@ function WeatherWidgetView({
     return (
       <WidgetLink
         context={context}
-        label={`Open Weather for ${data.city}`}
+        label={t('Open Weather for {city}', { city: localize(data.city) })}
         style={{
           layout: {
             width: pct(100),
@@ -204,7 +228,7 @@ function WeatherWidgetView({
         <Stack gapPx={0} align="start" style={{ layout: { width: pct(100) } }}>
           <Row gapPx={4} align="center" style={{ layout: { width: pct(100) } }}>
             <Text size={14} weight={600} style={{ typography: { color: ink, truncate: true } }}>
-              {data.city}
+              {localize(data.city)}
             </Text>
           </Row>
           <Text
@@ -219,14 +243,14 @@ function WeatherWidgetView({
         <Stack gapPx={2} align="start" style={{ layout: { width: pct(100) } }}>
           <WeatherGlyph glyph={data.glyph} size={22} mono={mono} ink={ink} />
           <Text size={12} weight={600} style={{ typography: { color: ink, truncate: true } }}>
-            {data.condition}
+            {localize(data.condition)}
           </Text>
           <Text
             size={11.5}
             weight={500}
             style={{ typography: { color: subInk, tabularNums: true } }}
           >
-            {`H:${data.high}°  L:${data.low}°`}
+            {t('H:{high}  L:{low}', { high: `${data.high}°`, low: `${data.low}°` })}
           </Text>
         </Stack>
       </WidgetLink>
@@ -240,7 +264,7 @@ function WeatherWidgetView({
   return (
     <WidgetLink
       context={context}
-      label={`Open Weather for ${data.city}`}
+      label={t('Open Weather for {city}', { city: localize(data.city) })}
       style={{
         layout: {
           width: pct(100),
@@ -256,7 +280,7 @@ function WeatherWidgetView({
       <Row justify="between" align="start" style={{ layout: { width: pct(100) } }}>
         <Stack gapPx={0}>
           <Text size={14} weight={600} style={{ typography: { color: ink } }}>
-            {data.city}
+            {localize(data.city)}
           </Text>
           <Text
             size={36}
@@ -269,14 +293,14 @@ function WeatherWidgetView({
         <Stack gapPx={2} align="end">
           <WeatherGlyph glyph={data.glyph} size={21} mono={mono} ink={ink} />
           <Text size={12} weight={600} style={{ typography: { color: ink } }}>
-            {data.condition}
+            {localize(data.condition)}
           </Text>
           <Text
             size={11.5}
             weight={500}
             style={{ typography: { color: subInk, tabularNums: true } }}
           >
-            {`H:${data.high}°  L:${data.low}°`}
+            {t('H:{high}  L:{low}', { high: `${data.high}°`, low: `${data.low}°` })}
           </Text>
         </Stack>
       </Row>
@@ -297,7 +321,7 @@ function WeatherWidgetView({
         {data.hourly.map((slot) => (
           <Stack key={slot.label} gapPx={4} align="center" style={{ layout: { flexGrow: 1 } }}>
             <Text size={10.5} weight={600} style={{ typography: { color: subInk } }}>
-              {slot.label}
+              {localize(slot.label)}
             </Text>
             <WeatherGlyph glyph={slot.glyph} size={18} mono={mono} ink={ink} />
             <Text
@@ -344,7 +368,7 @@ function WeatherWidgetView({
                   weight={600}
                   style={{ layout: { width: px(46), flexShrink: 0 }, typography: { color: ink } }}
                 >
-                  {day.day}
+                  {named(day.day)}
                 </Text>
                 <WeatherGlyph glyph={day.glyph} size={18} mono={mono} ink={ink} />
                 <Row gapPx={8} align="center" style={{ layout: { flexGrow: 1 } }}>

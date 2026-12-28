@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import type { TimeLocale } from '../../locale/state.js';
+import { formatMeasurement, formatRain } from '../../locale/system.js';
 import type { AirQuality, CurrentWeather, DailyPoint, WeatherAlert } from './types.js';
 
 /** Derives actionable meteorological advisories from live Open-Meteo telemetry. */
@@ -24,7 +26,9 @@ export function deriveWeatherAlerts(
       id: 'heavy-rain',
       severity: 'watch',
       headline: 'Heavy Rainfall Watch',
-      description: `Up to ${Math.round(current.precipNext24h)} mm of rainfall expected over the next 24 hours. Expect slick roads and pooling.`,
+      description:
+        'Up to {amount} of rainfall expected over the next 24 hours. Expect slick roads and pooling.',
+      amount: { kind: 'rain', value: current.precipNext24h },
       source: 'Open-Meteo Live Telemetry',
     });
   }
@@ -34,7 +38,8 @@ export function deriveWeatherAlerts(
       id: 'wind-advisory',
       severity: peak >= 75 ? 'warning' : 'advisory',
       headline: 'Strong Wind Advisory',
-      description: `Gusts reaching ${Math.round(peak)} km/h expected. Secure loose outdoor objects.`,
+      description: 'Gusts reaching {amount} expected. Secure loose outdoor objects.',
+      amount: { kind: 'speed', value: peak },
       source: 'Open-Meteo Live Telemetry',
     });
   }
@@ -62,9 +67,26 @@ export function deriveWeatherAlerts(
       id: 'dense-fog',
       severity: 'advisory',
       headline: 'Dense Fog Advisory',
-      description: `Visibility has dropped below ${Math.max(100, Math.round(current.visibilityMeters))} m. Use caution when travelling.`,
+      description: 'Visibility has dropped below {amount}. Use caution when travelling.',
+      amount: { kind: 'distance', value: Math.max(100, current.visibilityMeters) / 1000 },
       source: 'Open-Meteo Live Telemetry',
     });
   }
   return alerts;
+}
+
+/** What an alert says, with its amount in the units of the region. */
+export function describeAlert(
+  alert: WeatherAlert,
+  system: TimeLocale,
+  localize: (value: string) => string = (value) => value,
+): string {
+  const { amount } = alert;
+  const description = localize(alert.description);
+  if (!amount) return description;
+  const text =
+    amount.kind === 'rain'
+      ? formatRain(system, amount.value)
+      : formatMeasurement(system, amount.value, amount.kind, amount.kind === 'speed' ? 0 : 1);
+  return description.replace('{amount}', text);
 }

@@ -2,107 +2,28 @@
 
 import * as React from 'react';
 import { insets, pct } from '@kgx/ir';
-import type { HostBounds } from '@kgx/host';
 import { Box, CanvasSurface, useKgxUi } from '@kgx/ui';
 import { isRainyScene, isSnowyScene } from './codes.js';
-import { startFrames, useLively } from './live/frames.js';
+import type { WeatherBoundsRegistry } from './live/bounds.js';
+import { startFrames, useLively, usePaused } from './live/frames.js';
+import { SkyWorkerClient } from './live/sky-client.js';
 import { PrecipitationPhysics } from './particles.js';
 import { SkyRenderer, skyGradientMaterial, skyPaletteOf } from './sky.js';
-import type { CardCollisionRect, WeatherSceneKind } from './types.js';
+import type { WeatherSceneKind } from './types.js';
+
+export {
+  createBoundsRegistry,
+  isCardSeen,
+  removeCardBounds,
+  setCardBounds,
+  setViewportBounds,
+  type WeatherBoundsRegistry,
+} from './live/bounds.js';
 
 interface SurfaceCanvas extends HTMLCanvasElement {
   present?: () => void;
+  presentPixels?: (width: number, height: number, pixels: Uint8Array) => void;
   flush?: () => void;
-}
-
-interface RawCardEntry {
-  readonly id: string;
-  screenX: number;
-  screenY: number;
-  readonly scrollAtMeasure: number;
-  readonly width: number;
-  readonly height: number;
-  readonly radius: number;
-}
-
-export interface WeatherBoundsRegistry {
-  readonly viewport: { x: number; y: number; width: number; height: number };
-  viewportReady: boolean;
-  scrollTop: number;
-  readonly rawCards: Map<string, RawCardEntry>;
-  readonly cards: Map<string, CardCollisionRect>;
-}
-
-export function createBoundsRegistry(): WeatherBoundsRegistry {
-  return {
-    viewport: { x: 0, y: 0, width: 960, height: 640 },
-    viewportReady: false,
-    scrollTop: 0,
-    rawCards: new Map(),
-    cards: new Map(),
-  };
-}
-
-function projectRawCard(reg: WeatherBoundsRegistry, raw: RawCardEntry): CardCollisionRect {
-  return {
-    id: raw.id,
-    x: raw.screenX - reg.viewport.x,
-    contentY: raw.screenY - reg.viewport.y + raw.scrollAtMeasure,
-    width: raw.width,
-    height: raw.height,
-    radius: raw.radius,
-  };
-}
-
-/**
- * Updates the Weather viewport bounds and immediately re-projects all already-registered
- * cards so raindrop impacts align accurately on frame 1 even when child cards mount before parent.
- */
-export function setViewportBounds(reg: WeatherBoundsRegistry, bounds: HostBounds): void {
-  reg.viewport.x = bounds.x;
-  reg.viewport.y = bounds.y;
-  reg.viewport.width = bounds.width;
-  reg.viewport.height = bounds.height;
-  reg.viewportReady = true;
-
-  for (const raw of reg.rawCards.values()) {
-    reg.cards.set(raw.id, projectRawCard(reg, raw));
-  }
-}
-
-export function setCardBounds(
-  reg: WeatherBoundsRegistry,
-  id: string,
-  bounds: HostBounds,
-  radius: number,
-): void {
-  if (bounds.width <= 0 || bounds.height <= 0) return;
-  const raw: RawCardEntry = {
-    id,
-    screenX: bounds.x,
-    screenY: bounds.y,
-    scrollAtMeasure: reg.scrollTop,
-    width: bounds.width,
-    height: bounds.height,
-    radius,
-  };
-  reg.rawCards.set(id, raw);
-  if (reg.viewportReady) {
-    reg.cards.set(id, projectRawCard(reg, raw));
-  }
-}
-
-export function removeCardBounds(reg: WeatherBoundsRegistry, id: string): void {
-  reg.rawCards.delete(id);
-  reg.cards.delete(id);
-}
-
-/** Whether any part of a card that is followed is in view. One that was not measured yet counts. */
-export function isCardSeen(reg: WeatherBoundsRegistry | undefined, id: string): boolean {
-  const card = reg?.cards.get(id);
-  if (!reg || !card) return true;
-  const top = card.contentY - reg.scrollTop;
-  return top < reg.viewport.height && top + card.height > 0;
 }
 
 function presentSurface(node: SurfaceCanvas): void {
@@ -128,7 +49,9 @@ export const WeatherSkyBackdrop = React.memo(function WeatherSkyBackdrop({
 }): React.ReactElement {
   const { viewport } = useKgxUi();
   const lively = useLively();
+  const paused = usePaused();
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
+  const workerRef = React.useRef<SkyWorkerClient | null>(null);
   const [readyTick, setReadyTick] = React.useState(0);
   const [size, setSize] = React.useState({ width: 960, height: 640 });
   const liveProps = React.useRef({
@@ -140,42 +63,135 @@ export const WeatherSkyBackdrop = React.memo(function WeatherSkyBackdrop({
   liveProps.current = { scene, windSpeed, locationId, reducedMotion: viewport.reducedMotion };
 
   const aspect = Math.max(0.4, Math.min(3, size.width / Math.max(1, size.height)));
-  const pixelWidth = Math.max(120, Math.min(264, Math.round(size.width * 0.28)));
+  const pixelWidth = Math.max(120, Math.min(200, Math.round(size.width * 0.24)));
   const pixelHeight = Math.max(80, Math.round(pixelWidth / aspect));
   const material = React.useMemo(() => skyGradientMaterial(scene), [scene]);
+
+  React.useEffect(() => {
+    const client = new SkyWorkerClient();
+    workerRef.current = client.available ? client : null;
+    return () => {
+      client.dispose();
+      if (workerRef.current === client) workerRef.current = null;
+    };
+  }, []);
 
   React.useEffect(() => {
     let lastMs = 0;
     const startMs = Date.now();
 
+    const presentBuffer = (w: number, h: number, pixels: Uint8ClampedArray): void => {
+      const node = canvasRef.current;
+      if (!node) return;
+      if (typeof node.presentPixels === 'function') {
+        node.presentPixels(
+          w,
+          h,
+          new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength),
+        );
+        return;
+      }
+      const ctx = typeof node.getContext === 'function' ? node.getContext('2d') : null;
+      if (!ctx || typeof ImageData === 'undefined') return;
+      if (node.width !== w) node.width = w;
+      if (node.height !== h) node.height = h;
+      ctx.putImageData(
+        new ImageData(
+          new Uint8ClampedArray(pixels.buffer as ArrayBuffer, pixels.byteOffset, pixels.byteLength),
+          w,
+          h,
+        ),
+        0,
+        0,
+      );
+      presentSurface(node);
+    };
+
+    const worker = workerRef.current;
+    worker?.setFrameHandler(presentBuffer);
+
     const renderOnce = (nowMs: number): void => {
       const node = canvasRef.current;
-      if (!node || typeof node.getContext !== 'function') return;
-      if (node.width !== pixelWidth) node.width = pixelWidth;
-      if (node.height !== pixelHeight) node.height = pixelHeight;
-      const ctx = node.getContext('2d');
-      if (!ctx) return;
-
+      if (!node) return;
       const dt = lastMs === 0 ? 0.05 : Math.min(0.12, Math.max(0, (nowMs - lastMs) / 1000));
       lastMs = nowMs;
       const elapsedSec = (nowMs - startMs) / 1000;
       const { scene: s, windSpeed: w, locationId: loc, reducedMotion } = liveProps.current;
-
       if (!reducedMotion) skyRef.current.step(dt, pixelWidth, pixelHeight, s, w, loc);
-      skyRef.current.draw(ctx, pixelWidth, pixelHeight, s, reducedMotion ? 1.5 : elapsedSec, w);
-      presentSurface(node);
+
+      if (
+        worker?.available &&
+        worker.request({
+          width: pixelWidth,
+          height: pixelHeight,
+          dt,
+          scene: s,
+          elapsedSec,
+          windSpeed: w,
+          ...(loc === undefined ? {} : { locationId: loc }),
+          reducedMotion,
+        })
+      ) {
+        return;
+      }
+
+      const direct = typeof node.presentPixels === 'function';
+      const ctx = direct
+        ? null
+        : typeof node.getContext === 'function'
+          ? node.getContext('2d')
+          : null;
+      if (!direct) {
+        if (!ctx) return;
+        if (node.width !== pixelWidth) node.width = pixelWidth;
+        if (node.height !== pixelHeight) node.height = pixelHeight;
+      }
+      skyRef.current.draw(
+        ctx,
+        pixelWidth,
+        pixelHeight,
+        s,
+        reducedMotion ? 1.5 : elapsedSec,
+        w,
+        direct,
+      );
+      const buf = direct ? skyRef.current.lastImageBuffer : null;
+      if (direct && buf) {
+        node.presentPixels!(
+          buf.width,
+          buf.height,
+          new Uint8Array(buf.data.buffer, buf.data.byteOffset, buf.data.byteLength),
+        );
+      } else {
+        presentSurface(node);
+      }
     };
 
     if (viewport.reducedMotion) {
       renderOnce(Date.now());
-      return undefined;
+      return () => {
+        worker?.setFrameHandler(null);
+      };
     }
 
-    return startFrames((nowMs) => {
-      renderOnce(nowMs);
-      return skyRef.current.flashIntensity > 0.02 || skyRef.current.isTransitioning ? 34 : 72;
-    }, lively);
-  }, [pixelHeight, pixelWidth, readyTick, skyRef, lively, viewport.reducedMotion]);
+    const stopFrames = startFrames(
+      (nowMs) => {
+        if (!lively.current) {
+          // Keep background sky gently drifting without burning CPU/GPU every frame.
+          renderOnce(nowMs);
+          return 1200;
+        }
+        renderOnce(nowMs);
+        return skyRef.current.flashIntensity > 0.02 || skyRef.current.isTransitioning ? 34 : 72;
+      },
+      lively,
+      paused,
+    );
+    return () => {
+      stopFrames();
+      worker?.setFrameHandler(null);
+    };
+  }, [pixelHeight, pixelWidth, readyTick, skyRef, lively, paused, viewport.reducedMotion]);
 
   return (
     <Box
@@ -223,6 +239,7 @@ export const WeatherSkyDetailOverlay = React.memo(function WeatherSkyDetailOverl
 }): React.ReactElement | null {
   const { viewport } = useKgxUi();
   const lively = useLively();
+  const paused = usePaused();
   const wantsCrisp = skyPaletteOf(scene).starOpacity > 0.01 || scene === 'thunderstorm';
   const [mounted, setMounted] = React.useState(wantsCrisp);
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
@@ -275,10 +292,15 @@ export const WeatherSkyDetailOverlay = React.memo(function WeatherSkyDetailOverl
       return undefined;
     }
 
-    return startFrames((nowMs) => {
-      paint(nowMs);
-      return skyRef.current.flashIntensity > 0.02 ? 32 : 52;
-    }, lively);
+    return startFrames(
+      (nowMs) => {
+        if (!lively.current) return 500;
+        paint(nowMs);
+        return skyRef.current.flashIntensity > 0.02 ? 32 : 52;
+      },
+      lively,
+      paused,
+    );
   }, [
     mounted,
     pixelHeight,
@@ -289,6 +311,7 @@ export const WeatherSkyDetailOverlay = React.memo(function WeatherSkyDetailOverl
     size.width,
     skyRef,
     lively,
+    paused,
     viewport.reducedMotion,
   ]);
 
@@ -338,6 +361,7 @@ export const WeatherPrecipitationOverlay = React.memo(function WeatherPrecipitat
 }): React.ReactElement | null {
   const { viewport } = useKgxUi();
   const lively = useLively();
+  const paused = usePaused();
   const active = isRainyScene(scene) || isSnowyScene(scene);
   const [mounted, setMounted] = React.useState(active);
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
@@ -408,10 +432,15 @@ export const WeatherPrecipitationOverlay = React.memo(function WeatherPrecipitat
       return undefined;
     }
 
-    return startFrames((nowMs) => {
-      renderOnce(nowMs);
-      return 32;
-    }, lively);
+    return startFrames(
+      (nowMs) => {
+        if (!lively.current) return 400;
+        renderOnce(nowMs);
+        return 32;
+      },
+      lively,
+      paused,
+    );
   }, [
     mounted,
     pixelHeight,
@@ -423,6 +452,7 @@ export const WeatherPrecipitationOverlay = React.memo(function WeatherPrecipitat
     size.width,
     skyRef,
     lively,
+    paused,
     viewport.reducedMotion,
   ]);
 

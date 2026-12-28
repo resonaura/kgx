@@ -78,8 +78,9 @@ describe('windows between the shell and the compositor', () => {
 
   it('takes a size that the program chose by itself, but not an answer that is on its way', () => {
     const id = open('photos');
+    expect(model(id)?.rect.width).toBe(960);
     system.compositor.change(id, { width: 620 });
-    expect(model(id)?.rect.width).toBe(600);
+    expect(model(id)?.rect.width).toBe(960);
     vi.advanceTimersByTime(1000);
     system.compositor.change(id, { width: 630 });
     expect(model(id)?.rect.width).toBe(630);
@@ -205,4 +206,26 @@ describe('the next session', () => {
     expect(shell.state().desktop.spaces).toHaveLength(1);
     expect(shell.state().wishes.dock.tile).toBe(56);
   });
+});
+
+it('captures navigation only inside Command-Tab, cancels and restores minimized windows', () => {
+  const notes = open('notes');
+  shell.command('minimize');
+  open('files');
+  const { press, release } = system.compositor;
+  expect(press('super-right')).toBe(false);
+  press('super-tab');
+  expect(shell.state().switching).toBe('notes');
+  press('super-right');
+  expect(shell.state().switching).toBe('files');
+  press('shift-super-tab');
+  expect(shell.state().switching).toBe('notes');
+  expect(press('super-escape')).toBe(true);
+  release();
+  expect(model(notes)?.minimized).toBe(true);
+  expect(press('super-right')).toBe(false);
+  press('super-tab');
+  release();
+  expect(shell.state().desktop.focused).toBe(notes);
+  expect(model(notes)?.minimized).toBe(false);
 });

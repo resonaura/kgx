@@ -16,7 +16,7 @@ const TAB_LABELS: readonly (readonly [ClockTab, string])[] = [
 /** Menu bar commands for the Clock application. */
 export function clockMenus(session: ClockSession): readonly BarMenu[] {
   const { tab } = session.view.state();
-  const { stopwatch, use24Hour } = session.state.state();
+  const { stopwatch } = session.state.state();
   const hasElapsed = session.stopwatchElapsedMs() > 0;
   return [
     {
@@ -51,12 +51,6 @@ export function clockMenus(session: ClockSession): readonly BarMenu[] {
           label: 'Analog Stopwatch',
           checked: stopwatch.displayMode === 'analog',
           onSelect: () => session.setStopwatchMode('analog'),
-        },
-        RULE,
-        {
-          label: 'Use 24-Hour Time',
-          checked: use24Hour,
-          onSelect: () => session.setUse24Hour(!use24Hour),
         },
       ],
     },

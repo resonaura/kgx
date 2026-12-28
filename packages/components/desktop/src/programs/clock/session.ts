@@ -7,14 +7,13 @@ import { ClockSoundPlayer } from './sounds.js';
 import {
   buildAlarmNotification,
   buildTimerNotification,
-  DEFAULT_ALARMS,
-  DEFAULT_RECENTS,
-  detectDefault24Hour,
   evaluateClockTick,
   formatAlarmSchedule,
   formatStopwatchMs,
   formatTimerDurationCompact,
   formatTimerRemaining,
+  initialClockState,
+  nextClockSchedulerDelayMs,
   parsePersistedClock,
   upsertRecentTimer,
 } from './storage.js';
@@ -44,6 +43,10 @@ const SNOOZE_MS = 9 * 60_000;
  * multi-timer scheduler, background alarm watcher, and notification/audio coordinator.
  */
 export class ClockSession {
+  private system?: import('../../locale/state.js').TimeLocale;
+  syncTimeLocale(system: import('../../locale/state.js').TimeLocale) {
+    this.system = system;
+  }
   readonly state: Value<ClockState>;
   readonly view: Value<ClockViewState>;
   readonly sounds: ClockSoundPlayer;
@@ -51,7 +54,8 @@ export class ClockSession {
   private readonly host: ClockHost;
   private readonly now: () => number;
   private readonly perfNow: () => number;
-  private scheduler: ReturnType<typeof setInterval> | null = null;
+  private scheduler: ReturnType<typeof setTimeout> | null = null;
+  private started = false;
   private seq = 0;
 
   constructor(store: StorePort, host: ClockHost = {}) {
@@ -62,22 +66,7 @@ export class ClockSession {
     this.perfNow = host.perfNow ?? (() => performance.now());
 
     const saved = parsePersistedClock(store.load());
-    this.state = createValue<ClockState>({
-      cities: saved?.cities ?? defaultWorldCities(),
-      alarms: saved?.alarms ?? DEFAULT_ALARMS,
-      stopwatch: {
-        running: false,
-        accumulatedMs: 0,
-        startedPerfMs: null,
-        currentLapOriginMs: 0,
-        laps: [],
-        displayMode: saved?.stopwatchDisplayMode ?? 'digital',
-      },
-      timers: saved?.timers ?? [],
-      recentTimers: saved?.recentTimers ?? DEFAULT_RECENTS,
-      ringing: [],
-      use24Hour: saved?.use24Hour ?? detectDefault24Hour(),
-    });
+    this.state = createValue<ClockState>(initialClockState(saved, defaultWorldCities()));
     this.view = createValue<ClockViewState>({
       tab: 'world',
       modal: null,
@@ -107,6 +96,7 @@ export class ClockSession {
   private commit(change: (prev: ClockState) => ClockState, persist = true): void {
     this.state.set(change);
     if (persist) this.save();
+    if (this.started) this.syncScheduler();
   }
 
   // ---- Navigation & Preferences ----
@@ -377,7 +367,7 @@ export class ClockSession {
   /** Evaluates due alarms and expired timers at the current timestamp. */
   tick(): void {
     const s = this.state.state();
-    const res = evaluateClockTick(s.alarms, s.timers, this.now());
+    const res = evaluateClockTick(s.alarms, s.timers, this.now(), this.system);
     if (!res.changed) return;
     this.commit((prev) => ({ ...prev, alarms: res.alarms, timers: res.timers }));
     for (const alarm of res.firedAlarms) this.fireAlarm(alarm);
@@ -385,7 +375,10 @@ export class ClockSession {
   }
 
   private fireAlarm(alarm: ClockAlarm): void {
-    const spec = buildAlarmNotification(alarm, this.state.state().use24Hour);
+    const spec = buildAlarmNotification(
+      alarm,
+      this.system?.is24HourTime ?? this.state.state().use24Hour,
+    );
     const notificationId = this.host.notify?.(spec);
     this.pushRingingAlert({
       id: this.nextId('ring'),
@@ -458,34 +451,41 @@ export class ClockSession {
   handleNotificationAction(notificationId: string, actionId: string): boolean {
     const alert = this.state.state().ringing.find((r) => r.notificationId === notificationId);
     if (!alert) return false;
-    if (actionId === 'snooze' && alert.kind === 'alarm') {
-      this.snoozeAlert(alert.id);
-      return true;
-    }
-    if (actionId === 'repeat' && alert.kind === 'timer') {
-      this.repeatTimerAlert(alert.id);
-      return true;
-    }
-    if (actionId === 'stop') {
-      this.stopAlert(alert.id);
-      return true;
-    }
+    if (actionId === 'snooze' && alert.kind === 'alarm') return (this.snoozeAlert(alert.id), true);
+    if (actionId === 'repeat' && alert.kind === 'timer')
+      return (this.repeatTimerAlert(alert.id), true);
+    if (actionId === 'stop') return (this.stopAlert(alert.id), true);
     return false;
   }
 
-  /** Starts the background 1-second alarm & timer daemon (runs even when Clock window is closed). */
+  private syncScheduler(): void {
+    if (this.scheduler !== null) clearTimeout(this.scheduler);
+    this.scheduler = null;
+    if (!this.started) return;
+    const s = this.state.state();
+    const delayMs = nextClockSchedulerDelayMs(s.alarms, s.timers, this.now());
+    if (delayMs === null) return;
+    this.scheduler = setTimeout(() => {
+      this.scheduler = null;
+      if (!this.started) return;
+      this.tick();
+      this.syncScheduler();
+    }, delayMs);
+  }
+
+  /** Starts the demand-driven alarm & timer daemon (zero idle wakeups when nothing is armed). */
   start(): () => void {
-    if (this.scheduler !== null) return () => this.stop();
+    if (this.started) return () => this.stop();
+    this.started = true;
     this.tick();
-    this.scheduler = setInterval(() => this.tick(), 1_000);
+    this.syncScheduler();
     return () => this.stop();
   }
 
   stop(): void {
-    if (this.scheduler !== null) {
-      clearInterval(this.scheduler);
-      this.scheduler = null;
-    }
+    this.started = false;
+    if (this.scheduler !== null) clearTimeout(this.scheduler);
+    this.scheduler = null;
     this.sounds.stop();
   }
 

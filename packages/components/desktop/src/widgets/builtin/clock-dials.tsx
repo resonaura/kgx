@@ -2,10 +2,11 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
-import { turnOf, useClock } from '@kgx/shell';
+import { turnOf, useClock, useClockEpoch } from '@kgx/shell';
 import { Box, Canvas, Text, useKgxUi, VectorGraphic } from '@kgx/ui';
 import type { MoonInfo } from '../../programs/weather/astro.js';
 import { MoonDisc } from '../../programs/weather/moon.js';
+import { useWindowVisible } from '../../view/occlusion.js';
 import { resolveDialSpec } from './clock-faces.js';
 import { SweepingVectorHand } from './clock-hands.js';
 import { drawClockDialCanvas } from './clock-textures.js';
@@ -26,33 +27,93 @@ const LUNAR_SILVER_TINT = {
   shadowOpacity: 0.86,
 };
 
-function liveZoneWallMs(timezone: string): number {
-  const now = new Date();
-  const ms = now.getMilliseconds();
-  if (timezone === 'local') {
-    return now.getHours() * HOUR + now.getMinutes() * MINUTE + now.getSeconds() * SECOND + ms;
-  }
-  try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-      timeZone: timezone,
-    }).formatToParts(now);
-    const read = (type: string): number =>
-      Number.parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10) || 0;
-    return (read('hour') % 24) * HOUR + read('minute') * MINUTE + read('second') * SECOND + ms;
-  } catch {
-    return now.getHours() * HOUR + now.getMinutes() * MINUTE + now.getSeconds() * SECOND + ms;
-  }
-}
+import { useSystemTimeLocale, offsetMs } from '../../locale/system.js';
+import { zoneOffset } from '../../locale/zones.js';
+const DialHands = React.memo(function DialHands({
+  face,
+  timezone,
+  time,
+  spec,
+  size,
+  compact,
+  showSeconds,
+  still,
+}: {
+  readonly face: ClockFaceId;
+  readonly timezone: string;
+  readonly time: ZoneClockState;
+  readonly spec: ReturnType<typeof resolveDialSpec>;
+  readonly size: number;
+  readonly compact: boolean;
+  readonly showSeconds: boolean;
+  readonly still: boolean;
+}): React.ReactElement {
+  const epoch = useClockEpoch(!still);
+  const system = useSystemTimeLocale();
+  const now = Date.now() + offsetMs(system);
+  const delta = zoneOffset(now, timezone === 'local' ? system.timeZone : timezone);
+  const wallMs = still
+    ? (time.hour * HOUR + time.minute * MINUTE + time.second * SECOND) % (24 * HOUR)
+    : (now + delta) % (24 * HOUR);
+  const hourStart = turnOf(wallMs, 12 * HOUR);
+  const minStart = turnOf(wallMs, HOUR);
+  const secStart = turnOf(wallMs, MINUTE);
+  const handKey = `${timezone}:${face}:${epoch}:${delta}:${offsetMs(system)}`;
+  return (
+    <>
+      <SweepingVectorHand
+        role="hour"
+        style={spec.handStyle}
+        palette={spec.hands}
+        size={size}
+        compact={compact}
+        startAngle={hourStart}
+        periodMs={12 * HOUR}
+        reducedMotion
+      />
+      <SweepingVectorHand
+        role="minute"
+        style={spec.handStyle}
+        palette={spec.hands}
+        size={size}
+        compact={compact}
+        startAngle={minStart}
+        periodMs={HOUR}
+        reducedMotion
+      />
+      {showSeconds && (
+        <SweepingVectorHand
+          key={`s:${handKey}`}
+          role="second"
+          style={spec.handStyle}
+          palette={spec.hands}
+          size={size}
+          compact={compact}
+          startAngle={secStart}
+          periodMs={MINUTE}
+          reducedMotion={still}
+        />
+      )}
+    </>
+  );
+});
+
+const SteppedDialHands = React.memo(function SteppedDialHands(
+  props: Omit<React.ComponentProps<typeof DialHands>, 'still'>,
+): React.ReactElement {
+  const tickedNow = useClock(true);
+  const syncedTime = React.useMemo(
+    () => ({ ...props.time, second: tickedNow.getSeconds() }),
+    [props.time, tickedNow],
+  );
+  return <DialHands {...props} time={syncedTime} still />;
+});
 
 /**
  * Renders one modern squircle or circular horological clock dial with retina canvas textures,
  * optional photorealistic astronomical lunar phase complication, and GPU-sweeping vector hands.
  */
-export function ClockDial({
+export const ClockDial = React.memo(function ClockDial({
   face,
   timezone,
   time,
@@ -78,8 +139,8 @@ export function ClockDial({
   readonly mono: boolean;
 }): React.ReactElement {
   const { viewport } = useKgxUi();
-  const still = viewport.reducedMotion;
-  const tickedNow = useClock(still);
+  const visible = useWindowVisible();
+  const still = viewport.reducedMotion || !visible;
 
   const spec = React.useMemo(
     () =>
@@ -108,29 +169,6 @@ export function ClockDial({
     },
     [face, spec, time.dayOfMonth, code, digital, compact, mono, size],
   );
-
-  const [epoch, setEpoch] = React.useState(0);
-  React.useEffect(() => {
-    if (still) return undefined;
-    let baseline = Date.now() - performance.now();
-    const timer = setInterval(() => {
-      const drift = Math.abs(Date.now() - performance.now() - baseline);
-      if (drift > 350) {
-        baseline = Date.now() - performance.now();
-        setEpoch((n) => n + 1);
-      }
-    }, 2_000);
-    return () => clearInterval(timer);
-  }, [still]);
-
-  const effectiveWallMs = still
-    ? (time.hour * HOUR + time.minute * MINUTE + tickedNow.getSeconds() * SECOND) % (24 * HOUR)
-    : liveZoneWallMs(timezone);
-
-  const hourStart = turnOf(effectiveWallMs, 12 * HOUR);
-  const minStart = turnOf(effectiveWallMs, HOUR);
-  const secStart = turnOf(effectiveWallMs, MINUTE);
-  const handKey = `${timezone}:${face}:${epoch}`;
 
   const isSquircle = spec.shape === 'squircle';
   const radius = isSquircle ? (compact ? Math.round(size * 0.24) : 24) : size / 2;
@@ -253,39 +291,37 @@ export function ClockDial({
       )}
 
       {/* Razor-sharp GPU-animated vector hands */}
-      <SweepingVectorHand
-        key={`h:${handKey}`}
-        role="hour"
-        style={spec.handStyle}
-        palette={spec.hands}
-        size={handSize}
-        compact={compact}
-        startAngle={hourStart}
-        periodMs={12 * HOUR}
-        reducedMotion={still}
-      />
-      <SweepingVectorHand
-        key={`m:${handKey}`}
-        role="minute"
-        style={spec.handStyle}
-        palette={spec.hands}
-        size={handSize}
-        compact={compact}
-        startAngle={minStart}
-        periodMs={HOUR}
-        reducedMotion={still}
-      />
-      {showSeconds && (
-        <SweepingVectorHand
-          key={`s:${handKey}`}
-          role="second"
-          style={spec.handStyle}
-          palette={spec.hands}
+      {!visible ? (
+        <DialHands
+          face={face}
+          timezone={timezone}
+          time={time}
+          spec={spec}
           size={handSize}
           compact={compact}
-          startAngle={secStart}
-          periodMs={MINUTE}
-          reducedMotion={still}
+          showSeconds={showSeconds}
+          still
+        />
+      ) : still ? (
+        <SteppedDialHands
+          face={face}
+          timezone={timezone}
+          time={time}
+          spec={spec}
+          size={handSize}
+          compact={compact}
+          showSeconds={showSeconds}
+        />
+      ) : (
+        <DialHands
+          face={face}
+          timezone={timezone}
+          time={time}
+          spec={spec}
+          size={handSize}
+          compact={compact}
+          showSeconds={showSeconds}
+          still={false}
         />
       )}
 
@@ -328,4 +364,4 @@ export function ClockDial({
       </Box>
     </Box>
   );
-}
+});

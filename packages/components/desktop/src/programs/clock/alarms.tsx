@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale } from '../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import {
@@ -27,15 +28,16 @@ import { formatAlarmSchedule, type ClockSession } from './session.js';
 import { SoundPickerPanel, SoundTriggerButton } from './sound-picker.js';
 import { soundLabelOf } from './sounds.js';
 import type { ClockAlarm, ClockSoundId } from './types.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 const WEEKDAYS = [
-  { day: 0, short: 'S', full: 'Sunday' },
-  { day: 1, short: 'M', full: 'Monday' },
-  { day: 2, short: 'T', full: 'Tuesday' },
-  { day: 3, short: 'W', full: 'Wednesday' },
-  { day: 4, short: 'T', full: 'Thursday' },
-  { day: 5, short: 'F', full: 'Friday' },
-  { day: 6, short: 'S', full: 'Saturday' },
+  { day: 0, full: 'Sunday' },
+  { day: 1, full: 'Monday' },
+  { day: 2, full: 'Tuesday' },
+  { day: 3, full: 'Wednesday' },
+  { day: 4, full: 'Thursday' },
+  { day: 5, full: 'Friday' },
+  { day: 6, full: 'Saturday' },
 ] as const;
 
 const HOURS_24 = Array.from({ length: 24 }, (_, i) => ({
@@ -71,9 +73,11 @@ function AlarmCard({
   readonly onEdit: () => void;
   readonly onDelete: () => void;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const [hovered, setHovered] = React.useState(false);
   const { digital, period } = formatClockDigits(alarm.hour, alarm.minute, use24Hour);
-  const schedule = formatAlarmSchedule(alarm.repeatDays);
+  const schedule = formatAlarmSchedule(alarm.repeatDays).split(', ').map(localize).join(', ');
   const dimmed = !alarm.enabled;
 
   return (
@@ -100,7 +104,7 @@ function AlarmCard({
         <Box style={{ layout: { position: 'absolute', inset: { top: px(8), left: px(8) } } }}>
           <CloseButton
             size="sm"
-            aria-label={`Delete ${alarm.label || 'Alarm'}`}
+            aria-label={t('Delete {name}', { name: alarm.label || t('Alarm') })}
             onPress={onDelete}
           />
         </Box>
@@ -108,7 +112,7 @@ function AlarmCard({
 
       <Row align="center" justify="between" gapPx={12} style={{ layout: { width: pct(100) } }}>
         <Pressable
-          ariaLabel={`Edit ${alarm.label || digital} alarm`}
+          ariaLabel={t('Edit {name} alarm', { name: alarm.label || digital })}
           onActivate={onEdit}
           style={{
             layout: {
@@ -142,14 +146,14 @@ function AlarmCard({
         </Pressable>
 
         <KgxSwitch
-          aria-label={`Toggle ${alarm.label || digital} alarm`}
+          aria-label={t('Toggle {name} alarm', { name: alarm.label || digital })}
           checked={alarm.enabled}
           onCheckedChange={onToggle}
         />
       </Row>
 
       <Pressable
-        ariaLabel={`Edit ${alarm.label || digital} schedule`}
+        ariaLabel={t('Edit {name} schedule', { name: alarm.label || digital })}
         onActivate={onEdit}
         style={{
           layout: { display: 'flex', direction: 'column', gap: px(3), width: pct(100) },
@@ -158,7 +162,7 @@ function AlarmCard({
       >
         <Row align="center" gapPx={6}>
           <Text size={14} weight={600} style={{ typography: { truncate: true } }}>
-            {alarm.label.trim() || 'Alarm'}
+            {alarm.label.trim() || t('Alarm')}
           </Text>
           {alarm.snoozedUntil !== undefined && (
             <Box
@@ -169,13 +173,13 @@ function AlarmCard({
               }}
             >
               <Text size={10.5} weight={600} tone="accent">
-                Snoozed
+                {t('Snoozed')}
               </Text>
             </Box>
           )}
         </Row>
         <Text size={12.5} tone="secondary" style={{ typography: { truncate: true } }}>
-          {`${schedule} · ${soundLabelOf(alarm.sound)}`}
+          {`${schedule} · ${localize(soundLabelOf(alarm.sound))}`}
         </Text>
       </Pressable>
     </Card>
@@ -192,6 +196,9 @@ export function AlarmEditorModal({
   readonly alarmId: string | null;
   readonly windowHeight: number;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
+  const system = useSystemTimeLocale();
   const state = React.useSyncExternalStore(
     session.state.subscribe,
     session.state.state,
@@ -201,7 +208,7 @@ export function AlarmEditorModal({
 
   const [hour24, setHour24] = React.useState(existing?.hour ?? 7);
   const [minute, setMinute] = React.useState(existing?.minute ?? 0);
-  const [label, setLabel] = React.useState(existing?.label ?? 'Alarm');
+  const [label, setLabel] = React.useState(existing?.label ?? t('Alarm'));
   const [repeatDays, setRepeatDays] = React.useState<readonly number[]>(existing?.repeatDays ?? []);
   const [sound, setSound] = React.useState<Exclude<ClockSoundId, 'stop-playing'>>(
     existing?.sound ?? 'sunrise',
@@ -217,7 +224,7 @@ export function AlarmEditorModal({
   const selectHourWheel = (val: string): void => {
     const parsed = Number.parseInt(val, 10);
     if (!Number.isFinite(parsed)) return;
-    if (state.use24Hour) {
+    if (system.is24HourTime) {
       setHour24(Math.max(0, Math.min(23, parsed)));
       return;
     }
@@ -242,7 +249,7 @@ export function AlarmEditorModal({
       {
         hour: hour24,
         minute,
-        label: label.trim() || 'Alarm',
+        label: label.trim() || t('Alarm'),
         repeatDays,
         sound,
         snooze,
@@ -258,8 +265,8 @@ export function AlarmEditorModal({
     };
     return (
       <Ask
-        title="Alarm Sound"
-        confirm="Done"
+        title={t('Alarm Sound')}
+        confirm={t('Done')}
         width={440}
         within={windowHeight}
         onConfirm={finishSoundPick}
@@ -279,8 +286,8 @@ export function AlarmEditorModal({
 
   return (
     <Ask
-      title={existing ? 'Edit Alarm' : 'Add Alarm'}
-      confirm="Save"
+      title={existing ? t('Edit Alarm') : t('Add Alarm')}
+      confirm={t('Save')}
       width={440}
       within={windowHeight}
       onConfirm={save}
@@ -293,20 +300,20 @@ export function AlarmEditorModal({
         {/* Unified multi-column 3D Cylindrical Wheel Time Picker */}
         <Box style={{ layout: { width: pct(100), maxWidth: px(320), alignSelf: 'center' } }}>
           <WheelPicker
-            ariaLabel="Alarm time"
+            ariaLabel={t('Alarm time')}
             columns={[
               {
                 id: 'alarm-hour',
-                label: 'Hour',
-                options: state.use24Hour ? HOURS_24 : HOURS_12,
-                value: String(state.use24Hour ? hour24 : displayHour12),
+                label: t('Hour'),
+                options: system.is24HourTime ? HOURS_24 : HOURS_12,
+                value: String(system.is24HourTime ? hour24 : displayHour12),
                 loop: true,
                 separatorAfter: ':',
                 onChange: selectHourWheel,
               },
               {
                 id: 'alarm-minute',
-                label: 'Minute',
+                label: t('Minute'),
                 options: MINUTES_60,
                 value: String(minute),
                 loop: true,
@@ -315,11 +322,11 @@ export function AlarmEditorModal({
                   if (Number.isFinite(m)) setMinute(m);
                 },
               },
-              ...(!state.use24Hour
+              ...(!system.is24HourTime
                 ? [
                     {
                       id: 'alarm-period',
-                      label: 'Period',
+                      label: t('Period'),
                       options: PERIODS,
                       value: isPm ? 'PM' : 'AM',
                       widthPx: 86,
@@ -333,8 +340,8 @@ export function AlarmEditorModal({
 
         <Input
           fullWidth
-          aria-label="Alarm label"
-          placeholder="Alarm"
+          aria-label={t('Alarm label')}
+          placeholder={t('Alarm')}
           value={label}
           onChange={setLabel}
           onSubmit={save}
@@ -344,20 +351,20 @@ export function AlarmEditorModal({
         <Stack gapPx={6}>
           <Row justify="between" align="center">
             <Text size={12} weight={600} tone="secondary">
-              Repeat
+              {t('Repeat')}
             </Text>
             <Text size={12} tone="secondary">
-              {formatAlarmSchedule(repeatDays)}
+              {formatAlarmSchedule(repeatDays).split(', ').map(localize).join(', ')}
             </Text>
           </Row>
           <Row gapPx={6} justify="between" style={{ layout: { width: pct(100) } }}>
-            {WEEKDAYS.map(({ day, short, full }) => {
+            {WEEKDAYS.map(({ day, full }) => {
               const selected = repeatDays.includes(day);
               return (
                 <ToggleButton
                   key={day}
                   size="sm"
-                  aria-label={full}
+                  aria-label={localize(full)}
                   isSelected={selected}
                   variant={selected ? 'primary' : 'secondary'}
                   onChange={() => toggleDay(day)}
@@ -366,7 +373,7 @@ export function AlarmEditorModal({
                     corners: corners(18, 'round'),
                   }}
                 >
-                  {short}
+                  {localize(`initial ${full}`)}
                 </ToggleButton>
               );
             })}
@@ -376,12 +383,12 @@ export function AlarmEditorModal({
         <Form formStyle="grouped">
           <Section>
             <SoundTriggerButton
-              label="Sound"
+              label={t('Sound')}
               value={sound}
               sounds={session.sounds}
               onOpen={() => setPickingSound(true)}
             />
-            <Toggle label="Snooze (9 min)" isOn={snooze} onIsOnChange={setSnooze} />
+            <Toggle label={t('Snooze (9 min)')} isOn={snooze} onIsOnChange={setSnooze} />
           </Section>
         </Form>
       </Stack>
@@ -397,6 +404,8 @@ export function AlarmsTab({
   readonly session: ClockSession;
   readonly windowWidth: number;
 }): React.ReactElement {
+  const t = useTranslation();
+  const system = useSystemTimeLocale();
   const state = React.useSyncExternalStore(
     session.state.subscribe,
     session.state.state,
@@ -414,15 +423,17 @@ export function AlarmsTab({
       <Stack gapPx={16} style={{ layout: { padding: insets(12, 20, 24, 20), width: pct(100) } }}>
         {sorted.length === 0 ? (
           <ContentUnavailableView
-            title="No Alarms"
+            title={t('No Alarms')}
             systemImage="bell"
-            description="Create an alarm to receive repeating alerts even when Clock is closed."
+            description={t(
+              'Create an alarm to receive repeating alerts even when Clock is closed.',
+            )}
             actions={
               <Button
                 variant="primary"
                 onClick={() => session.setModal({ kind: 'edit-alarm', alarmId: null })}
               >
-                Add Alarm
+                {t('Add Alarm')}
               </Button>
             }
           />
@@ -442,7 +453,7 @@ export function AlarmsTab({
               <AlarmCard
                 key={alarm.id}
                 alarm={alarm}
-                use24Hour={state.use24Hour}
+                use24Hour={system.is24HourTime}
                 onToggle={(enabled) => session.toggleAlarm(alarm.id, enabled)}
                 onEdit={() => session.setModal({ kind: 'edit-alarm', alarmId: alarm.id })}
                 onDelete={() => session.deleteAlarm(alarm.id)}

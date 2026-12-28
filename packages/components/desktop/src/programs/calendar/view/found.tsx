@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale } from '../../../locale/system.js';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, Pressable, Text } from '@kgx/ui';
 import { listOf } from '../library/change.js';
@@ -10,6 +11,7 @@ import { Swatch, useCalendar, useLook } from './parts.js';
 
 /** What a search found. A press goes to the day of it. */
 export function Found({ session }: { readonly session: CalendarSession }) {
+  const system = useSystemTimeLocale();
   const library = useCalendar(session);
   useLook(session);
   const found = session.found();
@@ -63,7 +65,7 @@ export function Found({ session }: { readonly session: CalendarSession }) {
               {one.what.title}
             </Text>
             <Text size={12} tone="muted">
-              {[spanWords(one.start, one.end, one.what), one.what.place]
+              {[spanWords(one.start, one.end, one.what, system), one.what.place]
                 .filter(Boolean)
                 .join(' · ')}
             </Text>

@@ -12,6 +12,7 @@ type Modifier = (typeof MODIFIERS)[number];
  * several keys.
  */
 export const KEYS: Readonly<Record<string, readonly string[]>> = {
+  lock: ['ctrl-super-q', 'super-l', 'alt-l'],
   overview: ['ctrl-up'],
   'app-windows': ['ctrl-down'],
   'space-left': ['ctrl-left'],
@@ -69,6 +70,8 @@ export const KEYS: Readonly<Record<string, readonly string[]>> = {
 
 /** What people with a Ctrl keyboard press as well. Programs that change keys send these too. */
 const CONTROL_KEYS: Readonly<Record<string, readonly string[]>> = {
+  'switch-app': ['alt-tab', 'super-tab'],
+  'switch-app-back': ['alt-shift-tab', 'shift-super-tab'],
   close: ['alt-f4', 'super-w'],
   search: ['super-space', 'alt-f2'],
   launchpad: ['super-a', 'f4', 'alt-f1'],
@@ -168,6 +171,20 @@ export class KeyMap {
   }
 }
 
+/** What differs from `KEYS`: the keys of the keyboard, then those that the person has set. */
+export const changedKeys = (
+  wishes: Pick<Wishes, 'keys' | 'keyboard'>,
+): Readonly<Record<string, readonly string[]>> => ({
+  ...((keyStyle(wishes) ?? detectKeyStyle()) === 'control' ? CONTROL_KEYS : {}),
+  ...wishes.keys,
+});
+
 /** The keys as the person has set them, on the keyboard that they have. */
 export const keyMap = (wishes: Pick<Wishes, 'keys' | 'keyboard'>): KeyMap =>
   new KeyMap(wishes.keys, keyStyle(wishes) ?? detectKeyStyle());
+
+/** What the menus show and the compositor keeps: the keys of the shortcuts, then the others. */
+export const shownKeys = (
+  { keys, keyboard }: Pick<Wishes, 'keys' | 'keyboard'>,
+  shortcuts: { readonly toLegacyKeyOverrides: () => Readonly<Record<string, readonly string[]>> },
+): KeyMap => keyMap({ keys: { ...keys, ...shortcuts.toLegacyKeyOverrides() }, keyboard });

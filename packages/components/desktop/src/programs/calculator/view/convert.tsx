@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, formatSystemDate } from '../../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, px, rgba, SolidMaterial } from '@kgx/ir';
 import { ActionMenu, Box, KgxIcon, Pressable, Text } from '@kgx/ui';
@@ -148,6 +149,7 @@ export function Converter({
   readonly session: CalculatorSession;
   readonly width: number;
 }) {
+  const system = useSystemTimeLocale();
   const [open, setOpen] = React.useState(false);
   const { exchange } = session.state;
   const { problem, loading, rates } = session.shown.state();
@@ -227,7 +229,7 @@ export function Converter({
           <Text size={10} tone="muted">
             {loading || !rates
               ? 'The rates are coming…'
-              : `Rates of ${new Date(rates.at).toLocaleDateString()}`}
+              : `Rates of ${formatSystemDate(system, new Date(rates.at))}`}
           </Text>
         )}
       </Box>

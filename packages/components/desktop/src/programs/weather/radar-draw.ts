@@ -320,33 +320,43 @@ function paintSmoothFieldOverlay(
   const advV = Math.sin(windRad) * advShift;
   const tempShift = layer === 'temperature' ? hourlyTempDelta(snapshot, hourOffset) : 0;
 
-  let ptr = 0;
+  // Separable Web Mercator projection: longitude depends only on x, latitude only on y.
+  const uByX = new Float32Array(ow);
+  const vByY = new Float32Array(oh);
+  for (let px = 0; px < ow; px++) {
+    const cx = ((px + 0.5) / ow) * width;
+    uByX[px] = gridUvAtCanvas(cx, 0, snapshot, zoom, width, height)[0];
+  }
   for (let py = 0; py < oh; py++) {
     const cy = ((py + 0.5) / oh) * height;
+    vByY[py] = gridUvAtCanvas(0, cy, snapshot, zoom, width, height)[1];
+  }
+
+  let ptr = 0;
+  for (let py = 0; py < oh; py++) {
+    const v0 = vByY[py]!;
+    const vClamped = Math.max(0, Math.min(1, layer === 'radar' ? v0 - advV : v0));
     for (let px = 0; px < ow; px++) {
-      const cx = ((px + 0.5) / ow) * width;
-      const [u0, v0] = gridUvAtCanvas(cx, cy, snapshot, zoom, width, height);
+      const u0 = uByX[px]!;
       let rgba: readonly [number, number, number, number];
       if (layer === 'radar') {
         const uA = Math.max(0, Math.min(1, u0 - advU));
-        const vA = Math.max(0, Math.min(1, v0 - advV));
         const p0 = sampleBilinear(
           grid,
           uA,
-          vA,
+          vClamped,
           (cell) => cell.futurePrecip[s0] ?? cell.precipitation,
         );
         const p1 = sampleBilinear(
           grid,
           uA,
-          vA,
+          vClamped,
           (cell) => cell.futurePrecip[s1] ?? cell.precipitation,
         );
         rgba = radarRgba(p0 * (1 - t) + p1 * t);
       } else {
         const gu = Math.max(0, Math.min(1, u0));
-        const gv = Math.max(0, Math.min(1, v0));
-        const temp = sampleBilinear(grid, gu, gv, (cell) => cell.temperature) + tempShift;
+        const temp = sampleBilinear(grid, gu, vClamped, (cell) => cell.temperature) + tempShift;
         rgba = thermalRgba(temp);
       }
       data[ptr++] = rgba[0];

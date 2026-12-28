@@ -120,6 +120,6 @@ describe('global wallpaper manager, solar auto appearance, and config split', ()
       behavior: 'dark',
     });
     expect(resolved.appearance).toBe('dark');
-    expect(resolved.primaryImage?.src).toContain('petrol-dark.webp');
+    expect(resolved.primaryImage?.src).toContain('petrol-dark.png');
   });
 });

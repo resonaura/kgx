@@ -16,6 +16,15 @@ export {
   type SaveFileDialogOptions,
 } from './core/dialogs.js';
 export {
+  createSystemDialogs,
+  type ActiveSystemPrompt,
+  type SystemDialogsPort,
+  type SystemPromptAction,
+  type SystemPromptField,
+  type SystemPromptOptions,
+  type SystemPromptResult,
+} from './core/system-dialogs.js';
+export {
   buildFontStacks,
   DEFAULT_FONT_ROLES,
   YUZU_SCRIPT_FALLBACKS,
@@ -74,3 +83,58 @@ export {
   type WidgetWishes,
 } from './widgets/core/index.js';
 export { DEFAULT_WIDGET_INSTANCES, registerBuiltinWidgets } from './widgets/builtin/index.js';
+export { LockScreenController, type LockSnapshot, type LockState } from './lock/controller.js';
+export type * from './lock/ports.js';
+export { LOCK, readLock, idlePhase, type LockPreferences } from './lock/preferences.js';
+export {
+  SystemTimeLocaleProvider,
+  systemTimeLocaleStore,
+  useSystemTimeLocale,
+  formatSystemTime,
+  formatSystemDate,
+  formatSystemNumber,
+  formatTemperature,
+  formatMeasurement,
+  offsetMs,
+} from './locale/system.js';
+export { TIME_LOCALE, readTimeLocale, updateTimeLocale, type TimeLocale } from './locale/state.js';
+export { emojiArt, keepEmojiArtIn, SUGGESTED as SUGGESTED_EMOJI } from './lock/emoji.js';
+export { UserAvatar } from './lock/avatar.js';
+export { LockSurfaceView } from './lock/screen.js';
+export * from './privacy/types.js';
+export * from './privacy/media-types.js';
+export type * from './privacy/ports.js';
+export { createBrowserPrivacyPort, type BrowserPrivacyOptions } from './privacy/browser/tcc.js';
+export {
+  createBrowserMediaPrivacyMonitor,
+  type BrowserMediaMonitorHandle,
+  type BrowserMediaMonitorOptions,
+} from './privacy/browser/monitor.js';
+export {
+  createBrowserAudioFxPort,
+  type BrowserAudioFxHandle,
+  type BrowserAudioFxOptions,
+} from './privacy/browser/audiofx.js';
+export {
+  createBrowserCameraFxPort,
+  type BrowserCameraFxHandle,
+  type BrowserCameraFxOptions,
+} from './privacy/browser/camfx.js';
+export { createBrowserPrivacyStack, type BrowserPrivacyStack } from './privacy/browser/stack.js';
+export {
+  createSharedOnnxMediaEngine,
+  MEDIA_FX_MODEL_DIGESTS,
+  type SharedOnnxMediaEngine,
+} from './privacy/browser/onnx-runtime.js';
+export * from './privacy/camfx-math.js';
+export {
+  DesktopPrivacyOverlays,
+  EdgeLightOverlay,
+  PresenterBubbleOverlay,
+} from './privacy/overlays.js';
+export { registerPrivacyPopoverRenderers } from './privacy/indicators.js';
+export { PermissionPromptOverlay, QuitAndReopenSheet } from './privacy/prompt.js';
+export { SensitiveAuthSheet } from './privacy/auth-gate.js';
+export * from './shortcuts/index.js';
+export * from './capture/index.js';
+export * from './controls/index.js';

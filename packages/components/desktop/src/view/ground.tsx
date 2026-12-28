@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { useTranslation } from '../locale/i18n.js';
 import { insets, pct, px } from '@kgx/ir';
 import {
   addSpace,
@@ -15,6 +16,7 @@ import {
 import { Box, computeSolarState, ContextMenu, Glass, useKgxUi } from '@kgx/ui';
 import { WALLPAPERS, type WallpaperName } from '../core/wallpapers.js';
 import type { Wishes } from '../core/wishes.js';
+import { usePlacement } from '../gestures/motion.js';
 import { linkTo } from '../programs/links.js';
 import { useShell, useShellSelector } from './context.js';
 import type { Slides } from './slides.js';
@@ -50,6 +52,7 @@ export const Ground = React.memo(function Ground({
   readonly screen: Screen;
   readonly slides: Slides;
 }) {
+  const t = useTranslation();
   const shell = useShell();
   const slideVersion = React.useSyncExternalStore(
     slides.subscribe,
@@ -72,12 +75,76 @@ export const Ground = React.memo(function Ground({
     (a, b) => a.version === b.version && sameGround(a, b),
   );
   const activeWallpaper = allSpaces ? wallpaper : (here?.wallpaper ?? wallpaper);
-  const openWallpaperSettings = (): void => {
-    const installed = shell.ports.apps.state().installed;
-    const settingsApp =
-      installed.find(({ id }) => id === 'settings' || id.endsWith('.settings'))?.id ?? 'settings';
-    shell.openWith(settingsApp, [linkTo('page', 'Wallpaper')]);
-  };
+  const pressDesktop = React.useCallback(() => shell.pressDesktop(), [shell]);
+  const menuItems = React.useMemo(() => {
+    const openWallpaperSettings = (): void => {
+      const installed = shell.ports.apps.state().installed;
+      const settingsApp =
+        installed.find(({ id }) => id === 'settings' || id.endsWith('.settings'))?.id ?? 'settings';
+      shell.openWith(settingsApp, [linkTo('page', 'Wallpaper')]);
+    };
+    return [
+      {
+        label: 'Change Wallpaper…',
+        onSelect: openWallpaperSettings,
+      },
+      ...(shell.ports.widgets
+        ? [
+            {
+              label: 'Edit Widgets…',
+              onSelect: () => shell.set({ widgetGallery: 'desktop', bar: null }),
+            },
+          ]
+        : []),
+      {
+        label: 'Quick Switch Wallpaper',
+        submenu: WALLPAPERS.slice(0, 12).map(({ id, name }) => ({
+          label: name,
+          checked: activeWallpaper === id,
+          onSelect: () => {
+            if (allSpaces) {
+              shell.wish({ wallpaper: id });
+            } else if (here) {
+              shell.act((state) => updateSpace(state, here.id, { wallpaper: id }));
+            }
+          },
+        })),
+      },
+      {
+        label: 'Appearance',
+        submenu: [
+          {
+            label: 'Light',
+            checked: !autoAppearance && !dark,
+            onSelect: () => shell.wish({ autoAppearance: false, dark: false }),
+          },
+          {
+            label: 'Dark',
+            checked: !autoAppearance && dark,
+            onSelect: () => shell.wish({ autoAppearance: false, dark: true }),
+          },
+          {
+            label: 'Auto (Sunrise to Sunset)',
+            checked: autoAppearance,
+            onSelect: () => {
+              const isDark = computeSolarState(new Date(), solar).isDark;
+              shell.wish({ autoAppearance: true, dark: isDark });
+            },
+          },
+        ],
+      },
+      'separator' as const,
+      {
+        label: 'New Desktop',
+        onSelect: () => shell.act((state) => addSpace(state, rowOf(state, screen.id))),
+      },
+      {
+        label: 'Tile Windows of This Desktop',
+        checked: here?.tiled === true,
+        onSelect: () => shell.command('tile'),
+      },
+    ];
+  }, [shell, screen.id, activeWallpaper, allSpaces, here, autoAppearance, dark, solar]);
   const { frame } = screen;
   return (
     <Box
@@ -93,73 +160,13 @@ export const Ground = React.memo(function Ground({
       }}
     >
       <ContextMenu
-        aria-label="Desktop"
+        aria-label={t('Desktop')}
         style={{ layout: { position: 'absolute', inset: insets(0) } }}
-        items={[
-          {
-            label: 'Change Wallpaper…',
-            onSelect: openWallpaperSettings,
-          },
-          ...(shell.ports.widgets
-            ? [
-                {
-                  label: 'Edit Widgets…',
-                  onSelect: () => shell.set({ widgetGallery: 'desktop', bar: null }),
-                },
-              ]
-            : []),
-          {
-            label: 'Quick Switch Wallpaper',
-            submenu: WALLPAPERS.slice(0, 12).map(({ id, name }) => ({
-              label: name,
-              checked: activeWallpaper === id,
-              onSelect: () => {
-                if (allSpaces) {
-                  shell.wish({ wallpaper: id });
-                } else if (here) {
-                  shell.act((state) => updateSpace(state, here.id, { wallpaper: id }));
-                }
-              },
-            })),
-          },
-          {
-            label: 'Appearance',
-            submenu: [
-              {
-                label: 'Light',
-                checked: !autoAppearance && !dark,
-                onSelect: () => shell.wish({ autoAppearance: false, dark: false }),
-              },
-              {
-                label: 'Dark',
-                checked: !autoAppearance && dark,
-                onSelect: () => shell.wish({ autoAppearance: false, dark: true }),
-              },
-              {
-                label: 'Auto (Sunrise to Sunset)',
-                checked: autoAppearance,
-                onSelect: () => {
-                  const isDark = computeSolarState(new Date(), solar).isDark;
-                  shell.wish({ autoAppearance: true, dark: isDark });
-                },
-              },
-            ],
-          },
-          'separator',
-          {
-            label: 'New Desktop',
-            onSelect: () => shell.act((state) => addSpace(state, rowOf(state, screen.id))),
-          },
-          {
-            label: 'Tile Windows of This Desktop',
-            checked: here?.tiled === true,
-            onSelect: () => shell.command('tile'),
-          },
-        ]}
+        items={menuItems}
       >
         <Box
           dataKind="desktop-ground"
-          onPress={() => shell.pressDesktop()}
+          onPress={pressDesktop}
           style={{ layout: { position: 'absolute', inset: insets(0) }, cursor: 'default' }}
         >
           {shown.map(({ id, space }) => (
@@ -181,27 +188,36 @@ export const Ground = React.memo(function Ground({
 /** Where a window in the hand would go. */
 export function Preview({ rect }: { readonly rect: Rect }) {
   const still = useKgxUi().viewport.reducedMotion;
+  const placement = usePlacement(rect, true);
   const gap = 6;
   return (
     <Box
-      ariaHidden
-      dataKind="snap-preview"
-      motion={{
-        initial: { opacity: 0, ...(still ? {} : { scale: 0.96 }) },
-        animate: { opacity: 1, scale: 1 },
-        durationMs: 160,
-      }}
+      {...placement}
       style={{
-        layout: {
-          position: 'absolute',
-          inset: { left: px(rect.x + gap), top: px(rect.y + gap) },
-          width: px(rect.width - gap * 2),
-          height: px(rect.height - gap * 2),
-        },
+        layout: { position: 'absolute', inset: { left: px(0), top: px(0) } },
         pointerEvents: 'none',
       }}
     >
-      <Glass paddingPx={0} radiusPx={18} style={{ layout: { height: pct(100) } }} />
+      <Box
+        ariaHidden
+        dataKind="snap-preview"
+        motion={{
+          initial: { opacity: 0, ...(still ? {} : { scale: 0.96 }) },
+          animate: { opacity: 1, scale: 1 },
+          durationMs: 160,
+        }}
+        style={{
+          layout: {
+            position: 'absolute',
+            inset: { left: px(rect.x + gap), top: px(rect.y + gap) },
+            width: px(rect.width - gap * 2),
+            height: px(rect.height - gap * 2),
+          },
+          pointerEvents: 'none',
+        }}
+      >
+        <Glass paddingPx={0} radiusPx={18} style={{ layout: { height: pct(100) } }} />
+      </Box>
     </Box>
   );
 }

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, formatMoment } from '../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import { Box, Button, Image, KgxIcon, Pressable, Text } from '@kgx/ui';
@@ -36,6 +37,7 @@ export function PhotoLightbox({
   readonly photo: UnifiedPhoto;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const system = useSystemTimeLocale();
   const index = photos.findIndex((p) => p.id === photo.id);
   const [resolvedUrl, setResolvedUrl] = React.useState<string | undefined>(
     photo.primaryOriginalUrl ?? photo.primaryThumbnailUrl,
@@ -286,7 +288,7 @@ export function PhotoLightbox({
       >
         <Text size={11.5} tone="secondary">
           {[
-            new Date(photo.takenAt).toLocaleString(undefined, {
+            formatMoment(system, photo.takenAt, {
               dateStyle: 'medium',
               timeStyle: 'short',
             }),

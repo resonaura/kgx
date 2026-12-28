@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, formatRain } from '../../locale/system.js';
 import * as React from 'react';
 import {
   corners,
@@ -20,8 +21,9 @@ import {
   formatDistance,
   formatTemp,
 } from './codes.js';
-import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, SpectrumBar, WeatherCard } from './card.js';
+import { INK_PRIMARY, INK_SECONDARY, SpectrumBar, WeatherCard } from './card.js';
 import type { TempUnit, WeatherSnapshot } from './types.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 const UV_STOPS: readonly GradientStop[] = [
   { offset: 0, color: rgba(96, 224, 134) },
@@ -44,12 +46,14 @@ export function UvIndexCard({
 }: {
   readonly snapshot: WeatherSnapshot;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const uv = Math.round(snapshot.current.uvIndex);
   const info = assessUv(uv);
   return (
     <WeatherCard
       id="uv-index"
-      title="UV Index"
+      title={t('UV Index')}
       glyph="uv"
       style={{ layout: { minHeight: px(136) } }}
     >
@@ -63,12 +67,15 @@ export function UvIndexCard({
             {String(uv)}
           </Text>
           <Text size={14} weight={600} style={{ typography: { color: INK_PRIMARY } }}>
-            {info.label}
+            {localize(`UV ${info.label}`)}
           </Text>
         </Stack>
         <SpectrumBar ratio={info.ratio} stops={UV_STOPS} />
         <Text size={12} style={{ typography: { color: INK_SECONDARY } }}>
-          {info.advice}
+          {info.advice
+            .split(/(?<=\.) /)
+            .map(localize)
+            .join(' ')}
         </Text>
       </Stack>
     </WeatherCard>
@@ -82,6 +89,8 @@ export function FeelsLikeCard({
   readonly snapshot: WeatherSnapshot;
   readonly unit: TempUnit;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const { temperature, apparentTemperature, windSpeed, humidity } = snapshot.current;
   const dispTemp = unit === 'f' ? Math.round((temperature * 9) / 5 + 32) : Math.round(temperature);
   const dispFeels =
@@ -93,15 +102,15 @@ export function FeelsLikeCard({
   const warmer = delta > 0;
   const note =
     colder && windSpeed >= 10
-      ? 'Wind is making it feel colder.'
+      ? t('Wind is making it feel colder.')
       : warmer && humidity >= 65
-        ? 'Humidity is making it feel warmer.'
-        : describeFeelsLike(temperature, apparentTemperature);
+        ? t('Humidity is making it feel warmer.')
+        : localize(describeFeelsLike(temperature, apparentTemperature));
 
   return (
     <WeatherCard
       id="feels-like"
-      title="Feels Like"
+      title={t('Feels Like')}
       glyph="thermometer"
       style={{ layout: { minHeight: px(136) } }}
     >
@@ -119,7 +128,7 @@ export function FeelsLikeCard({
             weight={600}
             style={{ typography: { color: INK_PRIMARY, tabularNums: true } }}
           >
-            {`Actual: ${formatTemp(temperature, unit)}`}
+            {t('Actual: {temperature}', { temperature: formatTemp(temperature, unit) })}
           </Text>
         </Stack>
 
@@ -259,11 +268,13 @@ export function PrecipTotalCard({
 }: {
   readonly snapshot: WeatherSnapshot;
 }): React.ReactElement {
+  const t = useTranslation();
+  const system = useSystemTimeLocale();
   const { precipLast24h, precipNext24h } = snapshot.current;
   return (
     <WeatherCard
       id="precipitation-24h"
-      title="Precipitation"
+      title={t('Precipitation')}
       glyph="droplet"
       style={{ layout: { minHeight: px(136) } }}
     >
@@ -274,7 +285,7 @@ export function PrecipTotalCard({
             weight={500}
             style={{ typography: { color: INK_PRIMARY, lineHeight: 1.05, tabularNums: true } }}
           >
-            {`${Math.round(precipLast24h)} mm`}
+            {formatRain(system, precipLast24h)}
           </Text>
           <Text size={14} weight={600} style={{ typography: { color: INK_PRIMARY } }}>
             in last 24h
@@ -282,8 +293,8 @@ export function PrecipTotalCard({
         </Stack>
         <Text size={12.5} style={{ typography: { color: INK_SECONDARY } }}>
           {precipNext24h > 0.2
-            ? `${Math.round(precipNext24h)} mm expected in next 24h.`
-            : 'Dry conditions expected over the next 24h.'}
+            ? t('{amount} expected in next 24h.', { amount: formatRain(system, precipNext24h) })
+            : t('Dry conditions expected over the next 24h.')}
         </Text>
       </Stack>
     </WeatherCard>
@@ -295,12 +306,14 @@ export function AirQualityCard({
 }: {
   readonly snapshot: WeatherSnapshot;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
   const { airQuality } = snapshot;
   const info = assessAirQuality(airQuality.usAqi, airQuality.yesterdayUsAqi);
   return (
     <WeatherCard
       id="air-quality"
-      title="Air Quality"
+      title={t('Air Quality')}
       glyph="aqi"
       trailing={
         <Row gapPx={4}>
@@ -339,12 +352,15 @@ export function AirQualityCard({
             {String(airQuality.usAqi)}
           </Text>
           <Text size={14} weight={600} style={{ typography: { color: INK_PRIMARY } }}>
-            {info.label}
+            {localize(info.label === 'Moderate' ? 'Air Moderate' : info.label)}
           </Text>
         </Row>
         <SpectrumBar ratio={info.ratio} stops={AQI_STOPS} />
         <Text size={12.5} style={{ typography: { color: INK_SECONDARY } }}>
-          {info.advice}
+          {info.advice
+            .split(/(?<=\.) /)
+            .map(localize)
+            .join(' ')}
         </Text>
       </Stack>
     </WeatherCard>
@@ -353,23 +369,27 @@ export function AirQualityCard({
 
 export function VisibilityCard({
   snapshot,
-  unit,
 }: {
   readonly snapshot: WeatherSnapshot;
   readonly unit: TempUnit;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
+  const systemUnits = useSystemTimeLocale();
+  const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
+
   return (
-    <WeatherCard id="visibility" title="Visibility" glyph="eye">
+    <WeatherCard id="visibility" title={t('Visibility')} glyph="eye">
       <Stack justify="between" gapPx={8} style={{ layout: { flexGrow: 1 } }}>
         <Text
           size={28}
           weight={500}
           style={{ typography: { color: INK_PRIMARY, lineHeight: 1.05, tabularNums: true } }}
         >
-          {formatDistance(snapshot.current.visibilityMeters, unit)}
+          {formatDistance(snapshot.current.visibilityMeters, windUnit)}
         </Text>
         <Text size={12.5} style={{ typography: { color: INK_SECONDARY } }}>
-          {describeVisibility(snapshot.current.visibilityMeters)}
+          {localize(describeVisibility(snapshot.current.visibilityMeters))}
         </Text>
       </Stack>
     </WeatherCard>
@@ -383,8 +403,9 @@ export function HumidityCard({
   readonly snapshot: WeatherSnapshot;
   readonly unit: TempUnit;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
-    <WeatherCard id="humidity" title="Humidity" glyph="humidity">
+    <WeatherCard id="humidity" title={t('Humidity')} glyph="humidity">
       <Stack justify="between" gapPx={8} style={{ layout: { flexGrow: 1 } }}>
         <Text
           size={28}
@@ -394,94 +415,9 @@ export function HumidityCard({
           {`${snapshot.current.humidity}%`}
         </Text>
         <Text size={12.5} style={{ typography: { color: INK_SECONDARY } }}>
-          {`The dew point is ${formatTemp(snapshot.current.dewPoint, unit)} right now.`}
-        </Text>
-      </Stack>
-    </WeatherCard>
-  );
-}
-
-/** Weather Advisory / Alert banner card or calm atmospheric summary when clear. */
-export function AlertCard({
-  snapshot,
-}: {
-  readonly snapshot: WeatherSnapshot;
-}): React.ReactElement {
-  const alert = snapshot.alerts[0];
-  if (!alert) {
-    const today = snapshot.daily[0];
-    return (
-      <WeatherCard
-        id="weather-alert"
-        title="Atmospheric Outlook"
-        glyph="alert"
-        style={{ layout: { minHeight: px(136) } }}
-      >
-        <Stack justify="between" gapPx={6} style={{ layout: { flexGrow: 1 } }}>
-          <Stack gapPx={4}>
-            <Text size={16} weight={600} style={{ typography: { color: INK_PRIMARY } }}>
-              No Severe Advisories
-            </Text>
-            <Text size={12.5} style={{ typography: { color: INK_SECONDARY } }}>
-              {`Cloud cover ${snapshot.current.cloudCover}%, pressure ${snapshot.current.pressureMsl} hPa (${snapshot.current.pressureTrend}), peak UV ${Math.round(today?.uvIndexMax ?? snapshot.current.uvIndex)}.`}
-            </Text>
-          </Stack>
-          <Text size={11} style={{ typography: { color: INK_MUTED } }}>
-            Open-Meteo Continuous Forecast
-          </Text>
-        </Stack>
-      </WeatherCard>
-    );
-  }
-
-  const badgeColor =
-    alert.severity === 'warning'
-      ? rgba(255, 102, 92, 0.28)
-      : alert.severity === 'watch'
-        ? rgba(255, 186, 74, 0.26)
-        : rgba(114, 210, 255, 0.24);
-  const badgeText =
-    alert.severity === 'warning'
-      ? rgba(255, 180, 174)
-      : alert.severity === 'watch'
-        ? rgba(255, 222, 146)
-        : rgba(176, 232, 255);
-
-  return (
-    <WeatherCard
-      id="weather-alert"
-      title="Weather Alert"
-      glyph="alert"
-      style={{ layout: { minHeight: px(136) } }}
-      trailing={
-        <Box
-          style={{
-            layout: { padding: insets(2, 8) },
-            corners: corners(999, 'round'),
-            material: new SolidMaterial(badgeColor),
-          }}
-        >
-          <Text
-            size={10}
-            weight={700}
-            style={{ typography: { color: badgeText, uppercase: true } }}
-          >
-            {alert.severity}
-          </Text>
-        </Box>
-      }
-    >
-      <Stack justify="between" gapPx={6} style={{ layout: { flexGrow: 1 } }}>
-        <Stack gapPx={5}>
-          <Text size={17} weight={600} style={{ typography: { color: INK_PRIMARY } }}>
-            {alert.headline}
-          </Text>
-          <Text size={12.5} style={{ typography: { color: INK_SECONDARY, lineHeight: 1.4 } }}>
-            {alert.description}
-          </Text>
-        </Stack>
-        <Text size={11} style={{ typography: { color: INK_MUTED } }}>
-          {alert.source}
+          {t('The dew point is {temperature} right now.', {
+            temperature: formatTemp(snapshot.current.dewPoint, unit),
+          })}
         </Text>
       </Stack>
     </WeatherCard>

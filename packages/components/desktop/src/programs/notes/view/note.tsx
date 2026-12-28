@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, formatMoment } from '../../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, Button, Input, KgxIcon, KgxUiThemeScope, SecureField, Text } from '@kgx/ui';
@@ -133,6 +134,7 @@ function Locked({ session, note }: { readonly session: NotesSession; readonly no
 }
 
 function Above({ session, note }: { readonly session: NotesSession; readonly note: Note }) {
+  const system = useSystemTimeLocale();
   return (
     <Box
       style={{
@@ -147,7 +149,7 @@ function Above({ session, note }: { readonly session: NotesSession; readonly not
       }}
     >
       <Text size={11} tone="muted" weight={500}>
-        {new Date(note.edited).toLocaleString(undefined, {
+        {formatMoment(system, note.edited, {
           day: 'numeric',
           month: 'long',
           year: 'numeric',

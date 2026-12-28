@@ -45,7 +45,8 @@ export interface ZoneClockState {
   readonly dayOfMonth: number;
   readonly digital: string;
   readonly isDay: boolean;
-  readonly offsetLabel: string;
+  /** Hours from the time here. */
+  readonly offsetHours: number;
 }
 
 export interface DialHandPalette {

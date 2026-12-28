@@ -4,7 +4,7 @@ import * as React from 'react';
 import { insets } from '@kgx/ir';
 import { Box } from '@kgx/ui';
 import { createFileDialogs } from '../core/dialogs.js';
-import { settingsOf, type SettingsPort } from '../core/settings.js';
+import { settingsOf } from '../core/settings.js';
 import type { SearchPort } from '../core/search.js';
 import type { DesktopShell } from '../core/shell.js';
 import type { Wishes } from '../core/wishes.js';
@@ -13,7 +13,8 @@ import type { Secret, WallpaperHostPort } from '../programs/host.js';
 import { splitLinks } from '../programs/links.js';
 import { FIRST_PAGE, type SettingsPage } from '../programs/settings.js';
 import { Desktop, type ScreenLayout } from '../view/desktop.js';
-import { bindKeyboard, PAGE_KEYS } from './keyboard.js';
+import { useDesktopBindings } from './bindings.js';
+import { PAGE_KEYS } from './keyboard.js';
 import { editorMenus, EditorSession, type EditorDisk } from '../programs/editor/index.js';
 import { filesMenus, FilesSession } from '../programs/explorer/index.js';
 import { mediaKindOf } from '../programs/media/types.js';
@@ -48,6 +49,7 @@ import {
   followCalendar,
   openCalendar,
 } from '../programs/calendar/index.js';
+import { TIME_LOCALE } from '../locale/state.js';
 import { watchAlarms } from '../programs/calendar/library/alarms.js';
 import {
   createBrowserHostImporter,
@@ -67,7 +69,9 @@ import { createPageTerminal } from './shell/index.js';
 import { createPrograms, withNewWindowMenu, type ProgramFiles } from './programs.js';
 import { createMemoryStore, createMockSystem, type MockSystem } from './system.js';
 import { WidgetManager, type WidgetsPort } from '../widgets/core/index.js';
+import { createMockCaptureBackend } from './capture-vfs.js';
 import { DEFAULT_WIDGET_INSTANCES, registerBuiltinWidgets } from '../widgets/builtin/index.js';
+import { createBrowserPrivacyStack } from '../privacy/browser/stack.js';
 
 /** What of the mock a search looks into. */
 export interface MockParts {
@@ -82,50 +86,33 @@ export interface MockParts {
 }
 
 export interface MockDesktopProps {
+  readonly webLock?: import('../lock/controller.js').LockScreenController;
   readonly screens: readonly ScreenLayout[];
   readonly wishes?: Partial<Wishes>;
   readonly startMs?: number;
-  /** Pages that the settings show below their own. */
   readonly pages?: readonly SettingsPage[];
-  /** Keeps the settings and which windows are open; they begin anew where it is left out. */
   readonly store?: StorePort;
-  /** Keeps the notes; they are gone with the page where it is left out. */
   readonly notes?: StorePort;
-  /** Keeps the events in the same way. */
   readonly calendar?: StorePort;
-  /** Keeps how the person wants the editor. */
   readonly editor?: StorePort;
-  /** Keeps the places of the weather. */
   readonly weather?: StorePort;
-  /** Keeps what the calculator has counted. */
   readonly calculator?: StorePort;
-  /** Keeps World Clock cities, alarms, and timers across sessions. */
   readonly clock?: StorePort;
-  /** Keeps user fonts and active typography roles. */
   readonly fonts?: StorePort;
-  /** Keeps placed desktop and Notification Center widgets and their per-instance configs. */
   readonly widgetsStore?: StorePort;
-  /** Optional custom FontsHost (e.g., hooked into KGX WASM engine font registration). */
+  readonly shortcutsStore?: StorePort;
+  readonly captureStore?: StorePort;
+  readonly controlsStore?: StorePort;
   readonly fontsHost?: FontsHost;
-  /** Optional callback invoked when user installs a font file in the browser. */
   readonly onRegisterFontBytes?: (bytes: Uint8Array) => void;
-  /** What currencies are worth; the calculator converts none where it is left out. */
   readonly rates?: CalculatorHost['rates'];
-  /** Where the editor opens documents and saves them; it has only the page where it is left out. */
   readonly editorDisk?: EditorDisk;
-  /** What the file manager shows; a disk in memory where it is left out. */
   readonly files?: ProgramFiles;
-  /** The terminal; one whose shell knows no disk where it is left out. */
   readonly terminal?: TerminalSession;
-  /** Where keys come from when the shell is not made of elements of the page. */
   readonly keyboard?: HTMLElement;
-  /** Answers the search; programs are found by name where it is left out. */
   readonly search?: (shell: DesktopShell, parts: MockParts) => SearchPort;
-  /** Where the settings keep the key of the assistant. */
   readonly secret?: Secret;
-  /** Optional photo/folder import and Linux XDG path reporting for the Wallpaper Manager. */
   readonly wallpapers?: WallpaperHostPort;
-  /** The person ends the session, which here does nothing by itself. */
   readonly onEnd?: (how: SessionEnd) => void;
   readonly onReady?: (shell: DesktopShell, system: MockSystem, parts: MockParts) => void;
 }
@@ -155,6 +142,7 @@ const FIRST: Partial<Wishes> = {
 
 /** The shell of YuzuOS itself, over a system that is not there, for any page. */
 export function MockDesktop({
+  webLock,
   screens,
   wishes,
   startMs,
@@ -168,6 +156,9 @@ export function MockDesktop({
   clock,
   fonts,
   widgetsStore,
+  shortcutsStore,
+  captureStore,
+  controlsStore,
   fontsHost,
   onRegisterFontBytes,
   rates,
@@ -328,6 +319,12 @@ export function MockDesktop({
   });
   React.useEffect(() => () => widgets.dispose(), [widgets]);
   const [page] = React.useState(() => createValue(FIRST_PAGE));
+  const [privacyStack] = React.useState(() =>
+    createBrowserPrivacyStack({
+      onOpenCategoryInSettings: () => page.set(() => 'Privacy'),
+    }),
+  );
+  React.useEffect(() => () => privacyStack.dispose(), [privacyStack]);
   const [parts] = React.useState(() => ({
     notes: session,
     calendar: events,
@@ -385,6 +382,20 @@ export function MockDesktop({
       trash: trashBridge.port,
       dialogs: fileDialogs,
       widgets,
+      privacy: privacyStack.privacy,
+      mediaPrivacy: privacyStack.mediaPrivacy,
+      audioFx: privacyStack.audioFx,
+      cameraFx: privacyStack.cameraFx,
+      ...(shortcutsStore ? { shortcutsStore } : {}),
+      ...(captureStore ? { captureStore } : {}),
+      ...(controlsStore ? { controlsStore } : {}),
+      captureBackend: createMockCaptureBackend({
+        vfsIo,
+        fileDialogs,
+        homePath: editorDisk?.places.find((p) => p.id === 'home')?.path ?? '/home/yuzu',
+        ...(baseFiles.session ? { filesSession: baseFiles.session } : {}),
+        getShell: () => shell.current,
+      }),
       startMs,
       onOpen: (app, what) => {
         const { links, files: paths } = splitLinks(what);
@@ -392,6 +403,13 @@ export function MockDesktop({
         if (app === 'viewer' && paths[0] !== undefined) void pictures.openById(paths[0]);
         if (app === 'notes') followNotes(session, links);
         if (app === 'calendar') followCalendar(events, links);
+        if (app === 'clock') {
+          const hit = what.find((u) => u.startsWith('yuzu://clock/'));
+          const tab = hit?.slice('yuzu://clock/'.length);
+          if (tab === 'world' || tab === 'alarms' || tab === 'stopwatch' || tab === 'timers') {
+            clockSession.setTab(tab);
+          }
+        }
         const asked = links.findLast(({ kind }) => kind === 'page');
         if (app === 'settings' && asked) page.set(() => asked.name);
       },
@@ -435,28 +453,13 @@ export function MockDesktop({
     () =>
       watchAlarms({
         events: () => events.store.state().events,
+        system: () => shell.current?.state().wishes.timeLocale ?? TIME_LOCALE,
         ring: ({ title, body }) => void system.notify({ appId: 'calendar', title, body }),
       }),
     [system, events],
   );
   const [first] = React.useState(() => ({ ...FIRST, ...wishes }));
-  const root = React.useRef<unknown>(null);
-  React.useEffect(() => {
-    const node = keyboard ?? root.current;
-    if (typeof HTMLElement === 'undefined' || !(node instanceof HTMLElement)) return undefined;
-    return bindKeyboard(node, system.compositor);
-  }, [system, keyboard]);
-  /** Scroll bars and other parts of the browser take the look of the desktop, not of the page. */
-  const [look, setLook] = React.useState<SettingsPort | null>(null);
-  React.useEffect(() => {
-    const node = root.current;
-    if (!look || typeof HTMLElement === 'undefined' || !(node instanceof HTMLElement)) return;
-    const paint = (): void => {
-      node.style.colorScheme = look.state().wishes.dark ? 'dark' : 'light';
-    };
-    paint();
-    return look.subscribe(paint);
-  }, [look]);
+  const { root, setLook } = useDesktopBindings(system, parts.clock, keyboard, webLock);
   const ready = React.useRef(onReady);
   const tell = React.useCallback(
     (next: DesktopShell) => {
@@ -474,7 +477,13 @@ export function MockDesktop({
   );
   return (
     <Box boxRef={root} style={{ layout: { position: 'absolute', inset: insets(0) } }}>
-      <Desktop ports={system.ports} screens={screens} wishes={first} onShell={tell} />
+      <Desktop
+        webLock={webLock}
+        ports={system.ports}
+        screens={screens}
+        wishes={first}
+        onShell={tell}
+      />
     </Box>
   );
 }

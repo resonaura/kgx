@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { TIME_LOCALE, type TimeLocale } from '../../../locale/state.js';
 import { ownZone } from '../time/zone.js';
 import { alarmsBetween } from './occur.js';
 import type { CalendarEvent } from './types.js';
@@ -21,6 +22,8 @@ export interface AlarmsOptions {
   readonly everyMs?: number;
   readonly now?: () => number;
   readonly zone?: () => string;
+  /** The language and the hours that the message is written in. */
+  readonly system?: () => TimeLocale;
 }
 
 /** Looks at the clock and tells of events in time. After a sleep it tells of what was missed. */
@@ -31,6 +34,7 @@ export function watchAlarms({
   everyMs = 15_000,
   now = Date.now,
   zone = ownZone,
+  system = () => TIME_LOCALE,
 }: AlarmsOptions): () => void {
   let before = now();
   let busy = false;
@@ -48,7 +52,7 @@ export function watchAlarms({
         ring({
           name: `${event.id}\n${at}`,
           title: what.title || 'New Event',
-          body: [spanWords(start, end, what), what.place].filter(Boolean).join('\n'),
+          body: [spanWords(start, end, what, system()), what.place].filter(Boolean).join('\n'),
         });
     } catch (error) {
       onError?.(error);
@@ -56,6 +60,34 @@ export function watchAlarms({
       busy = false;
     }
   };
-  const timer = setInterval(() => void look(), everyMs);
-  return () => clearInterval(timer);
+  const isHidden = (): boolean => typeof document !== 'undefined' && Boolean(document.hidden);
+  let timer: ReturnType<typeof setInterval> | null = null;
+  const startTimer = (): void => {
+    if (timer !== null || isHidden()) return;
+    timer = setInterval(() => void look(), everyMs);
+  };
+  const stopTimer = (): void => {
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+  const onVisibility = (): void => {
+    if (isHidden()) {
+      stopTimer();
+    } else {
+      void look();
+      startTimer();
+    }
+  };
+  startTimer();
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', onVisibility);
+  }
+  return () => {
+    stopTimer();
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+      document.removeEventListener('visibilitychange', onVisibility);
+    }
+  };
 }

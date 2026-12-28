@@ -246,25 +246,49 @@ export class ClockSoundPlayer {
     this.activeTrack = { source: src, gain, endTimer };
   }
 
-  /** Plays a short, smooth fade-in / fade-out audition preview (~6.8s for melodies, one phrase for chimes). */
-  preview(sound: ClockSoundId): void {
+  /**
+   * Plays an audition of `sound`. Defaults to a short preview (~6.8s for melodies, one trimmed
+   * phrase for studio chimes); pass `{ full: true }` to listen to the entire track or phrase.
+   */
+  preview(sound: ClockSoundId, options?: { readonly full?: boolean }): void {
     this.stop();
     if (sound === 'stop-playing') return;
+    const full = options?.full === true;
     const token = ++this.playbackToken;
     this.setCurrentSound(sound);
 
     const option = soundOptionOf(sound);
     if (isMelodySound(option)) {
-      const previewSec = 6.8;
+      const maxPlaySec = full ? null : 6.8;
+      const fadeInSec = full ? 0.25 : 0.75;
+      const tailFadeSec = full ? 0.8 : 1.85;
+      const fallbackFadeOutSec = full ? 0.8 : 1.8;
       const ctx = this.ensureContext();
       if (!ctx) {
-        this.playHtmlFallback(option.asset, false, 0.75, 1.8, previewSec, token);
+        this.playHtmlFallback(
+          option.asset,
+          false,
+          fadeInSec,
+          fallbackFadeOutSec,
+          maxPlaySec,
+          token,
+        );
         return;
       }
       void this.loadBuffer(ctx, option.asset).then((buffer) => {
         if (token !== this.playbackToken) return;
-        if (buffer) this.startDecodedBuffer(ctx, buffer, false, 0.75, 1.85, previewSec, token);
-        else this.playHtmlFallback(option.asset, false, 0.75, 1.8, previewSec, token);
+        if (buffer) {
+          this.startDecodedBuffer(ctx, buffer, false, fadeInSec, tailFadeSec, maxPlaySec, token);
+        } else {
+          this.playHtmlFallback(
+            option.asset,
+            false,
+            fadeInSec,
+            fallbackFadeOutSec,
+            maxPlaySec,
+            token,
+          );
+        }
       });
       return;
     }
@@ -286,14 +310,17 @@ export class ClockSoundPlayer {
       chimeId,
       1.0,
       0.24,
-      Math.max(1.3, presetMs / 1000 - 0.5),
+      full ? undefined : Math.max(1.3, presetMs / 1000 - 0.5),
     );
-    this.previewEndTimer = setTimeout(() => {
-      if (token === this.playbackToken) this.setCurrentSound(null);
-    }, interval + 280);
+    this.previewEndTimer = setTimeout(
+      () => {
+        if (token === this.playbackToken) this.setCurrentSound(null);
+      },
+      interval + (full ? 900 : 280),
+    );
   }
 
-  /** Toggles audition preview for `sound`: stops smoothly if already playing, otherwise starts it. */
+  /** Toggles short audition preview for `sound`: stops smoothly if already playing, otherwise starts it. */
   togglePreview(sound: ClockSoundId): void {
     if (this.currentSound === sound) this.stop();
     else this.preview(sound);

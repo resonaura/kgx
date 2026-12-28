@@ -18,6 +18,10 @@ export const WIDGET_IPC_TOPICS = {
   reloadTimelines: 'yuzu.widget.timeline.reload',
   /** App -> Shell: push a fresh serializable snapshot directly to active widget instances. */
   pushSnapshot: 'yuzu.widget.snapshot.push',
+  /** App -> Shell: dynamically register or update a widget manifest owned by the sending app. */
+  registerWidget: 'yuzu.widget.registry.register',
+  /** App -> Shell: dynamically unregister a widget owned by the sending app. */
+  unregisterWidget: 'yuzu.widget.registry.unregister',
   /** Shell -> App: execute an interactive Action Intent in the background without opening UI. */
   runIntent: 'yuzu.widget.intent.run',
   /** App -> Shell: completion response for a background Action Intent request. */
@@ -37,6 +41,15 @@ export interface WidgetSnapshotPushIpcPayload {
   readonly widgetId: string;
   readonly instanceId?: string;
   readonly data: unknown;
+}
+
+export interface WidgetRegisterIpcPayload {
+  readonly manifest: WidgetManifest;
+}
+
+export interface WidgetUnregisterIpcPayload {
+  readonly widgetId: string;
+  readonly purgeInstances?: boolean;
 }
 
 export interface WidgetIntentIpcPayload {
@@ -89,6 +102,12 @@ export function createAppWidgetBridge(params: {
   ) => Promise<readonly WidgetSelectOption[]> | readonly WidgetSelectOption[];
 }): {
   readonly reloadTimelines: (widgetId?: string) => Promise<boolean>;
+  readonly pushSnapshot: (widgetId: string, data: unknown, instanceId?: string) => Promise<boolean>;
+  readonly registerWidget: (manifest: WidgetManifest) => Promise<boolean>;
+  readonly unregisterWidget: (
+    widgetId: string,
+    options?: { readonly purgeInstances?: boolean },
+  ) => Promise<boolean>;
   readonly dispose: () => void;
 } {
   const shellId = params.shellAppId ?? 'yuzuos.shell';
@@ -145,6 +164,21 @@ export function createAppWidgetBridge(params: {
       params.ipc.send(shellId, WIDGET_IPC_TOPICS.reloadTimelines, {
         widgetId: widgetId ?? null,
       } satisfies WidgetReloadIpcPayload),
+    pushSnapshot: (widgetId: string, data: unknown, instanceId?: string) =>
+      params.ipc.send(shellId, WIDGET_IPC_TOPICS.pushSnapshot, {
+        widgetId,
+        ...(instanceId === undefined ? {} : { instanceId }),
+        data,
+      } satisfies WidgetSnapshotPushIpcPayload),
+    registerWidget: (manifest: WidgetManifest) =>
+      params.ipc.send(shellId, WIDGET_IPC_TOPICS.registerWidget, {
+        manifest,
+      } satisfies WidgetRegisterIpcPayload),
+    unregisterWidget: (widgetId: string, options?: { readonly purgeInstances?: boolean }) =>
+      params.ipc.send(shellId, WIDGET_IPC_TOPICS.unregisterWidget, {
+        widgetId,
+        ...(options?.purgeInstances ? { purgeInstances: true } : {}),
+      } satisfies WidgetUnregisterIpcPayload),
     dispose: () => {
       for (const stop of stops.splice(0)) stop();
     },

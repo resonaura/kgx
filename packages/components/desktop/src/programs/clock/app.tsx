@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale } from '../../locale/system.js';
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import type { HostKeyEvent } from '@kgx/host';
@@ -24,6 +25,7 @@ import { StopwatchTab } from './stopwatch.js';
 import { TimersTab } from './timers.js';
 import type { ClockTab, RingingAlert } from './types.js';
 import { AddCityModal, WorldClockTab } from './world-clock.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const TABS: readonly { readonly value: ClockTab; readonly label: string }[] = [
   { value: 'world', label: 'World Clock' },
@@ -80,6 +82,7 @@ function RingingBanner({
   readonly alert: RingingAlert;
   readonly session: ClockSession;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <Row
       dataKind="clock-ringing-banner"
@@ -111,16 +114,16 @@ function RingingBanner({
       <Row gapPx={8} align="center">
         {alert.kind === 'alarm' && alert.snoozeAllowed && (
           <Button size="sm" variant="secondary" onClick={() => session.snoozeAlert(alert.id)}>
-            Snooze
+            {t('Snooze')}
           </Button>
         )}
         {alert.kind === 'timer' && (
           <Button size="sm" variant="secondary" onClick={() => session.repeatTimerAlert(alert.id)}>
-            Repeat
+            {t('Repeat')}
           </Button>
         )}
         <Button size="sm" variant="primary" onClick={() => session.stopAlert(alert.id)}>
-          Stop
+          {t('Stop')}
         </Button>
       </Row>
     </Row>
@@ -135,6 +138,9 @@ export function ClockApp({
   readonly window: ProgramWindow;
   readonly session: ClockSession;
 }): React.ReactElement {
+  const t = useTranslation();
+  const system = useSystemTimeLocale();
+  React.useLayoutEffect(() => session.syncTimeLocale(system), [system, session]);
   const ground = useWindowKeys(window);
   const view = React.useSyncExternalStore(
     session.view.subscribe,
@@ -151,7 +157,7 @@ export function ClockApp({
   const height = window.height > 0 ? window.height : 620;
   const showAdd = view.tab !== 'stopwatch';
   const addLabel =
-    view.tab === 'world' ? 'Add City' : view.tab === 'alarms' ? 'Add Alarm' : 'New Timer';
+    view.tab === 'world' ? t('Add City') : view.tab === 'alarms' ? t('Add Alarm') : t('New Timer');
 
   return (
     <Box
@@ -202,7 +208,7 @@ export function ClockApp({
         </Box>
 
         <SegmentedControl<ClockTab>
-          aria-label="Clock sections"
+          aria-label={t('Clock sections')}
           size="sm"
           value={view.tab}
           items={TABS}

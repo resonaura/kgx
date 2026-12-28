@@ -1,14 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, rgba } from '@kgx/ir';
+import { colorToken } from '@kgx/ir';
 import { mizuAccentSelection, type SwatchTint } from '@kgx/theme-mizu';
 import { KeyStyleScope, KgxUiThemeScope, useKgxUi, useKgxWallpaper } from '@kgx/ui';
 import { buildFontStacks, DEFAULT_FONT_ROLES } from '../core/fonts.js';
 import { wallpaperHue, wallpaperTint, type WallpaperName } from '../core/wallpapers.js';
+import { swatch } from '../lock/colors.js';
+import { SystemTimeLocaleProvider } from '../locale/system.js';
 import { keyStyle, type Wishes } from '../core/wishes.js';
 
-const INKS = { white: rgba(255, 255, 255), black: rgba(0, 0, 0) } as const;
+const INKS = { white: colorToken('infoForeground'), black: colorToken('shadow', 1) } as const;
 
 const Tint = React.createContext<SwatchTint | undefined>(undefined);
 
@@ -29,7 +31,12 @@ export interface ThemedProps {
     | 'wallpaper'
     | 'wallpaperBehavior'
     | 'keyboard'
-  > & { readonly fonts?: Wishes['fonts'] };
+  > & {
+    readonly fonts?: Wishes['fonts'];
+    readonly timeLocale?: Wishes['timeLocale'];
+    readonly lock?: Wishes['lock'];
+    readonly options?: Wishes['options'];
+  };
   /** The one on the desktop in front, where that is not the same everywhere. */
   readonly wallpaper?: WallpaperName;
   readonly children: React.ReactNode;
@@ -49,6 +56,11 @@ export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: Theme
     wallpaperBehavior,
     fonts,
   } = wishes;
+  const highlight = wishes.options?.highlight;
+  const selectionColor = React.useMemo(
+    () => (highlight ? colorToken(swatch(highlight), 0.36) : undefined),
+    [highlight],
+  );
   const activeFonts = fonts ?? DEFAULT_FONT_ROLES;
   const fontFamilies = React.useMemo(
     () => buildFontStacks(activeFonts),
@@ -85,18 +97,33 @@ export function Themed({ wishes, wallpaper = wishes.wallpaper, children }: Theme
     () => (tintWindows ? wallpaperTint(wallpaper, dark, wallpaperBehavior, solar) : undefined),
     [tintWindows, wallpaper, dark, wallpaperBehavior, solar],
   );
+  const resolvedKeyStyle = React.useMemo(
+    () => keyStyle({ keyboard: wishes.keyboard }),
+    [wishes.keyboard],
+  );
   return (
     <KgxUiThemeScope
       mode={dark ? 'dark' : 'light'}
       glassStrength={strength}
-      contrast={contrast}
+      selectionColor={selectionColor}
+      reducedMotion={wishes.lock?.reducedMotion}
+      reducedTransparency={wishes.lock?.opaque}
+      contrast={wishes.lock?.contrast ? 1 : contrast}
       fontFamilies={fontFamilies}
       windowTint={windowTint}
       selection={selection}
       caret={shown}
     >
       <Tint value={tint}>
-        <KeyStyleScope style={keyStyle(wishes)}>{children}</KeyStyleScope>
+        <KeyStyleScope style={resolvedKeyStyle}>
+          {wishes.timeLocale ? (
+            <SystemTimeLocaleProvider value={wishes.timeLocale}>
+              {children}
+            </SystemTimeLocaleProvider>
+          ) : (
+            children
+          )}
+        </KeyStyleScope>
       </Tint>
     </KgxUiThemeScope>
   );

@@ -1,0 +1,168 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import * as React from 'react';
+import { useClock, PanelLanguage } from '@kgx/shell';
+import { languageOf, isMessage, translate } from './messages.js';
+import { TIME_LOCALE, updateTimeLocale, type TimeLocale } from './state.js';
+import { wallDate } from './zones.js';
+import type { SettingsPort } from '../core/settings.js';
+
+// Project the persisted shell store. No second copy in the Clock app or lock preferences.
+export const systemTimeLocaleStore = React.createContext(TIME_LOCALE);
+export const useSystemTimeLocale = () => React.useContext(systemTimeLocaleStore);
+export function SystemTimeLocaleProvider({
+  value,
+  children,
+}: {
+  value: TimeLocale;
+  children: React.ReactNode;
+}) {
+  const language = languageOf(value.preferredLanguages);
+  const localize = React.useCallback(
+    (text: string) => (isMessage(text) ? translate(language, text) : text),
+    [language],
+  );
+  return React.createElement(
+    systemTimeLocaleStore.Provider,
+    { value },
+    React.createElement(PanelLanguage.Provider, { value: localize }, children),
+  );
+}
+export const changeTime = (
+  change: SettingsPort['change'],
+  base: TimeLocale,
+  patch: Partial<TimeLocale>,
+) => change({ wishes: { timeLocale: updateTimeLocale(base, patch) } });
+export const systemLocale = (s: TimeLocale) => s.preferredLanguages[0] + '-' + s.region;
+export const offsetMs = (s: TimeLocale) => (s.autoTime ? 0 : s.manualDateTimeOffsetMs);
+export function useSystemNow(seconds = false) {
+  const s = useSystemTimeLocale();
+  const offset = offsetMs(s);
+  const tick = useClock(seconds || offset % 60000 !== 0);
+  return React.useMemo(() => new Date(tick.getTime() + offset), [tick, offset]);
+}
+export function formatSystemTime(
+  s: TimeLocale,
+  now: Date,
+  options: {
+    lock?: boolean;
+    period?: boolean;
+    seconds?: boolean;
+    zone?: string;
+    flash?: boolean;
+  } = {},
+) {
+  const full = options.lock ? s.show24HourOnLockScreen : s.is24HourTime;
+  return new Intl.DateTimeFormat(systemLocale(s), {
+    timeZone: 'UTC',
+    hour: full ? '2-digit' : 'numeric',
+    minute: '2-digit',
+    second: options.seconds ? '2-digit' : undefined,
+    hourCycle: full ? 'h23' : 'h12',
+  })
+    .formatToParts(wallDate(now, options.zone ?? s.timeZone))
+    .filter((p) => p.type !== 'dayPeriod' || options.period !== false)
+    .map((p) =>
+      options.flash && now.getSeconds() % 2 && p.type === 'literal'
+        ? p.value.replaceAll(':', '\u2008')
+        : p.value,
+    )
+    .join('')
+    .trim();
+}
+export function formatSystemDate(s: TimeLocale, now: Date, options?: Intl.DateTimeFormatOptions) {
+  const date = wallDate(now, s.timeZone);
+  const common = { timeZone: 'UTC', calendar: s.calendar };
+  if (!options && s.dateFormat !== 'regional') {
+    const parts = new Intl.DateTimeFormat(systemLocale(s), {
+      ...common,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const value = (key: string) => parts.find((p) => p.type === key)?.value;
+    const [y, m, d] = ['year', 'month', 'day'].map(value);
+    const fields =
+      s.dateFormat === 'iso'
+        ? [y, m, d].join('-')
+        : s.dateFormat === 'dmy'
+          ? [d, m, y].join('.')
+          : [m, d, y].join('/');
+    return [value('era'), fields].filter(Boolean).join(' ');
+  }
+  return new Intl.DateTimeFormat(systemLocale(s), {
+    ...(options ?? { dateStyle: 'short' }),
+    ...common,
+  }).format(date);
+}
+/** Formats a time on a wall, which is kept as if it were UTC, with the hours of the person. */
+export const wallFormat = (s: TimeLocale, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(systemLocale(s), {
+    ...options,
+    ...(options.hour || options.timeStyle
+      ? { hourCycle: s.is24HourTime ? ('h23' as const) : ('h12' as const) }
+      : {}),
+    calendar: s.calendar,
+    timeZone: 'UTC',
+  });
+/** A moment in the zone, the calendar and the hours of the person. */
+export const formatMoment = (s: TimeLocale, at: number, options: Intl.DateTimeFormatOptions) =>
+  wallFormat(s, options).format(wallDate(new Date(at), s.timeZone));
+export function formatSystemNumber(
+  s: TimeLocale,
+  n: number,
+  options: Intl.NumberFormatOptions = {},
+) {
+  const f = new Intl.NumberFormat(systemLocale(s), options);
+  if (s.numberFormat === 'regional') return f.format(n);
+  const [decimal, group] =
+    s.numberFormat === 'decimal'
+      ? ['.', ',']
+      : s.numberFormat === 'comma'
+        ? [',', '.']
+        : [',', '\u00a0'];
+  return f
+    .formatToParts(n)
+    .map((p) => (p.type === 'group' ? group : p.type === 'decimal' ? decimal : p.value))
+    .join('');
+}
+export const formatTemperature = (s: TimeLocale, celsius: number) =>
+  formatSystemNumber(s, s.temperatureUnit === 'fahrenheit' ? celsius * 1.8 + 32 : celsius, {
+    style: 'unit',
+    unit: s.temperatureUnit,
+    maximumFractionDigits: 0,
+  });
+export function formatMeasurement(
+  s: TimeLocale,
+  value: number,
+  kind: 'distance' | 'speed' | 'rain' | 'mass' | 'pressure',
+  digits = kind === 'rain' ? 2 : 1,
+) {
+  // Intl has no name for the units of a barometer.
+  if (kind === 'pressure')
+    return s.measurementSystem === 'us'
+      ? formatSystemNumber(s, value / 33.8638866667, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }) + ' inHg'
+      : formatSystemNumber(s, value, { maximumFractionDigits: 0 }) +
+          (languageOf(s.preferredLanguages) === 'ru' ? ' гПа' : ' hPa');
+  const metric = s.measurementSystem === 'metric',
+    us = s.measurementSystem === 'us';
+  const [unit, n] = {
+    distance: metric ? ['kilometer', value] : ['mile', value / 1.609344],
+    speed: metric ? ['kilometer-per-hour', value] : ['mile-per-hour', value / 1.609344],
+    rain: us ? ['inch', value / 25.4] : ['millimeter', value],
+    mass: metric ? ['kilogram', value] : ['pound', value / 0.45359237],
+  }[kind] as [string, number];
+  return formatSystemNumber(s, n, {
+    style: 'unit',
+    unit,
+    maximumFractionDigits: digits,
+  });
+}
+/** Rain without needless digits: whole millimetres, or hundredths of an inch. */
+export const formatRain = (s: TimeLocale, mm: number) =>
+  formatMeasurement(s, mm, 'rain', s.measurementSystem === 'us' ? 2 : 0);
+export const relativeTime = (s: TimeLocale, n: number, unit: Intl.RelativeTimeFormatUnit) =>
+  new Intl.RelativeTimeFormat(systemLocale(s), { numeric: 'auto' }).format(n, unit);

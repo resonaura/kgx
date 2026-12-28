@@ -1,41 +1,86 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { DesktopState } from '@kgx/spaces';
+import type { DesktopState, ModelWindow, Rect } from '@kgx/spaces';
 import type { ShellState } from './shell.js';
+
+function sameRect(a: Rect | null, b: Rect | null): boolean {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
 
 /** The same value, or lists and records whose entries are the same. */
 function alike(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i += 1) {
+      if (!Object.is(a[i], b[i])) return false;
+    }
+    return true;
+  }
   const left = Object.keys(a);
+  if (left.length !== Object.keys(b).length) return false;
+  for (let i = 0; i < left.length; i += 1) {
+    const key = left[i]!;
+    if (!Object.hasOwn(b, key) || !Object.is(Reflect.get(a, key), Reflect.get(b, key))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sameWindowIgnoringGeometry(a: ModelWindow, b: ModelWindow): boolean {
   return (
-    left.length === Object.keys(b).length &&
-    left.every(
-      (key) => Object.hasOwn(b, key) && Object.is(Reflect.get(a, key), Reflect.get(b, key)),
-    )
+    a.id === b.id &&
+    a.app === b.app &&
+    a.title === b.title &&
+    a.space === b.space &&
+    a.minimized === b.minimized &&
+    a.resizable === b.resizable &&
+    a.floating === b.floating &&
+    a.zone === b.zone &&
+    a.parent === b.parent &&
+    a.home === b.home &&
+    a.away === b.away
   );
 }
 
 /** Where the window in the hand is does not count here, only what else has changed. */
 function sameDesktop(a: DesktopState, b: DesktopState, held: number): boolean {
   if (a === b) return true;
-  for (const key of Object.keys(a)) {
-    if (key !== 'windows' && !alike(Reflect.get(a, key), Reflect.get(b, key))) return false;
+  if (
+    a.focused !== b.focused ||
+    a.screen !== b.screen ||
+    a.bare !== b.bare ||
+    !alike(a.screens, b.screens) ||
+    !alike(a.spaces, b.spaces) ||
+    !alike(a.current, b.current) ||
+    !alike(a.order, b.order) ||
+    !alike(a.apps, b.apps) ||
+    !alike(a.hidden, b.hidden) ||
+    !alike(a.assigned, b.assigned) ||
+    !alike(a.settings, b.settings)
+  ) {
+    return false;
   }
   if (a.windows === b.windows) return true;
-  const [before, after] = [Object.values(a.windows), b.windows];
-  return (
-    before.length === Object.keys(after).length &&
-    before.every((window) => {
-      const other = after[window.id];
-      if (window.id !== held || !other) return window === other;
-      return alike(
-        { ...window, rect: null, free: null, limits: null },
-        { ...other, rect: null, free: null, limits: null },
-      );
-    })
-  );
+  let aCount = 0;
+  for (const key in a.windows) {
+    if (!Object.hasOwn(a.windows, key)) continue;
+    aCount += 1;
+    const window = a.windows[Number(key)];
+    if (!window) continue;
+    const other = b.windows[window.id];
+    if (window === other) continue;
+    if (!other || window.id !== held || !sameWindowIgnoringGeometry(window, other)) return false;
+  }
+  let bCount = 0;
+  for (const key in b.windows) {
+    if (Object.hasOwn(b.windows, key)) bCount += 1;
+  }
+  return aCount === bCount;
 }
 
 /**
@@ -46,12 +91,23 @@ function sameDesktop(a: DesktopState, b: DesktopState, held: number): boolean {
 export function calmState(before: ShellState, now: ShellState): ShellState {
   const { held } = now;
   if (held === null || before.held?.window !== held.window) return now;
-  if (!alike(before.held.preview, held.preview)) return now;
-  const parts = { held: null, desktop: null };
-  const same =
-    alike({ ...before, ...parts }, { ...now, ...parts }) &&
-    sameDesktop(before.desktop, now.desktop, held.window);
-  return same ? before : now;
+  if (!sameRect(before.held.preview, held.preview)) return now;
+  if (
+    before.wishes !== now.wishes ||
+    before.view !== now.view ||
+    before.search !== now.search ||
+    before.emojiPicker !== now.emojiPicker ||
+    before.widgetGallery !== now.widgetGallery ||
+    before.bar !== now.bar ||
+    before.switching !== now.switching ||
+    before.level !== now.level ||
+    before.starting !== now.starting ||
+    before.asking !== now.asking ||
+    before.banners !== now.banners
+  ) {
+    return now;
+  }
+  return sameDesktop(before.desktop, now.desktop, held.window) ? before : now;
 }
 
 /** Reads the saved shell layout + wishes JSON safely. */
@@ -64,5 +120,52 @@ export function readSavedShell(text: string | null): { desktop: string; wishes: 
     return { desktop: value.desktop, wishes: 'wishes' in value ? value.wishes : undefined };
   } catch {
     return null;
+  }
+}
+
+export function initialShellState(desktop: DesktopState, wishes: ShellState['wishes']): ShellState {
+  return {
+    desktop,
+    wishes,
+    view: 'desk',
+    search: false,
+    emojiPicker: false,
+    widgetGallery: null,
+    bar: null,
+    switching: null,
+    held: null,
+    level: null,
+    starting: [],
+    asking: null,
+    banners: [],
+  };
+}
+
+/** Per-window live listener registry so dragging one window never wakes untouched windows. */
+export class WindowSubscribers {
+  private readonly buckets = new Map<number, Set<() => void>>();
+
+  readonly subscribe = (id: number, listener: () => void): (() => void) => {
+    let bucket = this.buckets.get(id);
+    if (!bucket) {
+      bucket = new Set();
+      this.buckets.set(id, bucket);
+    }
+    bucket.add(listener);
+    return () => {
+      const current = this.buckets.get(id);
+      if (!current) return;
+      current.delete(listener);
+      if (current.size === 0) this.buckets.delete(id);
+    };
+  };
+
+  notifyChanged(before: DesktopState['windows'], after: DesktopState['windows']): void {
+    if (before === after || this.buckets.size === 0) return;
+    for (const [id, bucket] of this.buckets) {
+      if (after[id] !== before[id]) {
+        for (const listener of bucket) listener();
+      }
+    }
   }
 }

@@ -14,21 +14,33 @@ import {
 } from '@kgx/spaces';
 import { Box, KgxWallpaperProvider, useKgxUi } from '@kgx/ui';
 import type { DesktopPorts } from '../core/ports.js';
-import { DesktopShell } from '../core/shell.js';
+import { DesktopShell, type ShellState } from '../core/shell.js';
 import { globalWallpaperManager, isWallpaper, type WallpaperName } from '../core/wallpapers.js';
+import { useAutomaticZone } from '../locale/automatic.js';
 import { WISHES, type Wishes } from '../core/wishes.js';
+import type { LockScreenController } from '../lock/controller.js';
+import { WebLockGate } from '../lock/screen.js';
+import { travelOf } from '../gestures/travel.js';
 import { Above } from './above.js';
 import { Backstage, MinimizedBackstage } from './backstage.js';
-import { ShellProvider, useShell, useShellSelector } from './context.js';
+import { ShellProvider, usePortSelector, useShell, useShellSelector } from './context.js';
 import { DOCK_MARGIN } from './dock.js';
 import { Ground, Preview } from './ground.js';
+import { useLeaving, useRestoringFromDock } from './leaving.js';
+import { computeDesktopOcclusion, NO_OCCLUSION } from './occlusion.js';
 import { OVERVIEW, overviewSpread, overviewWindows, type OverviewState } from './overview.js';
 import { AppQuestions, Question } from './question.js';
 import { SystemFileDialog } from './file-dialog.js';
+import {
+  ActiveSystemPrompts,
+  DesktopDialogOutlet,
+  DesktopSystemDialogProvider,
+} from './system-dialogs.js';
 import { RESTING, Slides } from './slides.js';
 import { Themed } from './themed.js';
 import { DesktopWindow } from './window.js';
 import { DesktopWidgetLayer } from '../widgets/view/desktop-layer.js';
+import { DesktopPrivacyOverlays } from '../privacy/overlays.js';
 
 /** A screen as the system knows it. What the bar and the dock take of it is for the shell. */
 export type ScreenLayout = Omit<Screen, 'insets'>;
@@ -46,35 +58,133 @@ function withInsets(screens: readonly ScreenLayout[], dock: Wishes['dock']): rea
   }));
 }
 
-/** How long a minimised window is still drawn, on its way to the dock. */
-const LEAVE_MS = 320;
 const NO_WINDOWS: readonly ModelWindow[] = [];
 const NO_SPREADS: readonly Spread[] = [];
+const EMPTY_RECTS: readonly import('@kgx/spaces').Rect[] = [];
 
-/** The windows that have just been minimised or hidden. */
-function useLeaving(windows: Readonly<Record<number, ModelWindow>>): ReadonlySet<number> {
-  const [leaving, setLeaving] = React.useState<ReadonlySet<number>>(new Set());
-  const [seen, setSeen] = React.useState(windows);
-  if (seen !== windows) {
-    setSeen(windows);
-    const gone = Object.values(windows).filter(
-      ({ id, minimized }) => minimized && seen[id]?.minimized === false,
-    );
-    if (gone.length > 0) setLeaving(new Set([...leaving, ...gone.map(({ id }) => id)]));
-  }
-  React.useEffect(() => {
-    if (leaving.size === 0) return undefined;
-    const timer = setTimeout(() => setLeaving(new Set()), LEAVE_MS);
-    return () => clearTimeout(timer);
-  }, [leaving]);
-  return leaving;
+interface SurfaceSlice {
+  readonly desktop: ShellState['desktop'];
+  readonly view: ShellState['view'];
+  readonly heldId: number | null;
 }
+
+function sameWindowExceptPosition(a: ModelWindow | undefined, b: ModelWindow | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.app === b.app &&
+    a.title === b.title &&
+    a.space === b.space &&
+    a.minimized === b.minimized &&
+    a.resizable === b.resizable &&
+    a.zone === b.zone &&
+    a.rect.width === b.rect.width &&
+    a.rect.height === b.rect.height
+  );
+}
+
+function sameDesktopWhileDragging(a: SurfaceSlice, b: SurfaceSlice): boolean {
+  if (a.view !== b.view || a.heldId !== b.heldId) return false;
+  if (a.desktop === b.desktop) return true;
+  const heldId = a.heldId;
+  if (heldId === null) return false;
+  const da = a.desktop;
+  const db = b.desktop;
+  if (
+    da.order !== db.order ||
+    da.apps !== db.apps ||
+    da.focused !== db.focused ||
+    da.current !== db.current ||
+    da.screen !== db.screen ||
+    da.screens !== db.screens ||
+    da.spaces !== db.spaces ||
+    da.bare !== db.bare
+  ) {
+    return false;
+  }
+  const wa = da.windows;
+  const wb = db.windows;
+  if (wa === wb) return true;
+  const keysA = Object.keys(wa);
+  if (keysA.length !== Object.keys(wb).length) return false;
+  for (const key of keysA) {
+    const id = Number(key);
+    if (id === heldId) {
+      if (!sameWindowExceptPosition(wa[id], wb[id])) return false;
+    } else if (wa[id] !== wb[id]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sameClientLooks(
+  a: readonly import('@kgx/spaces').ClientWindowState[],
+  b: readonly import('@kgx/spaces').ClientWindowState[],
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const wa = a[i]!;
+    const wb = b[i]!;
+    if (wa === wb) continue;
+    if (wa.id !== wb.id || wa.wantsFrame !== wb.wantsFrame || wa.fullscreen !== wb.fullscreen) {
+      return false;
+    }
+    const ba = wa.backdrop;
+    const bb = wb.backdrop;
+    if (ba === bb) continue;
+    if ((ba?.length ?? 0) !== (bb?.length ?? 0)) return false;
+    if (ba && bb) {
+      for (let j = 0; j < ba.length; j += 1) {
+        const ra = ba[j]!;
+        const rb = bb[j]!;
+        if (ra.x !== rb.x || ra.y !== rb.y || ra.width !== rb.width || ra.height !== rb.height) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+const HeldPreview = React.memo(function HeldPreview({
+  order,
+}: {
+  readonly order: readonly number[];
+}): React.ReactElement | null {
+  const held = useShellSelector(
+    (state) => state.held,
+    (a, b) =>
+      a?.window === b?.window &&
+      a?.preview?.x === b?.preview?.x &&
+      a?.preview?.y === b?.preview?.y &&
+      a?.preview?.width === b?.preview?.width &&
+      a?.preview?.height === b?.preview?.height,
+  );
+  if (!held?.preview) return null;
+  return (
+    <Box
+      style={{
+        layout: {
+          position: 'absolute',
+          inset: insets(0),
+          zIndex: Math.max(1, order.indexOf(held.window) * 2 + 1),
+        },
+        pointerEvents: 'none',
+      }}
+    >
+      <Preview rect={held.preview} />
+    </Box>
+  );
+});
 
 const Surface = React.memo(function Surface({ slides }: { readonly slides: Slides }) {
   const shell = useShell();
-  const { desktop, view, held } = useShellSelector(
-    (state) => ({ desktop: state.desktop, view: state.view, held: state.held }),
-    (a, b) => a.desktop === b.desktop && a.view === b.view && a.held === b.held,
+  const { desktop, view, heldId } = useShellSelector<SurfaceSlice>(
+    (state) => ({ desktop: state.desktop, view: state.view, heldId: state.held?.window ?? null }),
+    sameDesktopWhileDragging,
   );
   const { viewport, host, contentHost } = useKgxUi();
   React.useSyncExternalStore(slides.subscribe, slides.snapshot, slides.snapshot);
@@ -96,9 +206,19 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
   React.useEffect(() => {
     if (view === 'desk') focusNode(root.current);
   }, [view]);
-  const leaving = useLeaving(desktop.windows);
+  const leaving = useLeaving(desktop.windows, desktop.order);
+  const restoring = useRestoringFromDock(desktop.windows);
   const { screens } = desktop;
   const spread = view === 'overview' || view === 'app-windows';
+  const clientWindows = usePortSelector(
+    shell.ports.windows,
+    ({ windows }) => windows,
+    sameClientLooks,
+  );
+  const clientMap = React.useMemo(
+    () => new Map(clientWindows.map((w) => [w.id, w])),
+    [clientWindows],
+  );
   const appNames = spread
     ? new Map(shell.ports.apps.state().installed.map(({ id, name }) => [id, name]))
     : null;
@@ -128,20 +248,47 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
       if (window) shown.set(place.id, { window, screen, spread: place });
     }
   }
-  for (const id of leaving) {
-    const window = desktop.windows[id];
-    if (window && !shown.has(id)) shown.set(id, { window, screen: screenOf(desktop, window) });
+  for (const [id, entry] of leaving) {
+    const window = desktop.windows[id] ?? entry.window;
+    if (!shown.has(id)) shown.set(id, { window, screen: screenOf(desktop, window) });
   }
   // A page keeps the elements where they are and stacks them by index; the engine paints in order.
-  const stacked = desktop.order.flatMap((id, index) => {
+  const inOrder = desktop.order.flatMap((id, index) => {
     const entry = shown.get(id);
     return entry ? [{ ...entry, z: (index + 1) * 2 }] : [];
   });
+  const closingOnly: typeof inOrder = [];
+  for (const [id, leave] of leaving) {
+    if (leave.kind !== 'close' || desktop.order.includes(id)) continue;
+    const entry = shown.get(id);
+    if (entry) closingOnly.push({ ...entry, z: leave.z });
+  }
+  const stacked = closingOnly.length > 0 ? [...inOrder, ...closingOnly] : inOrder;
   const drawn =
     contentHost === host && host.target === 'react-dom'
       ? stacked.toSorted((a, b) => a.window.id - b.window.id)
       : stacked;
+  const occlusionByScreen = React.useMemo(() => {
+    if (view !== 'desk' || leaving.size > 0 || desktop.bare) {
+      return null;
+    }
+    const result = new Map<string, ReturnType<typeof computeDesktopOcclusion>>();
+    for (const screen of screens) {
+      const visibleFrontToBack: ModelWindow[] = [];
+      for (let i = stacked.length - 1; i >= 0; i -= 1) {
+        const entry = stacked[i]!;
+        if (entry.screen.id !== screen.id || entry.window.minimized || entry.spread) continue;
+        visibleFrontToBack.push(entry.window);
+      }
+      result.set(
+        screen.id,
+        computeDesktopOcclusion(visibleFrontToBack, clientMap, undefined, heldId),
+      );
+    }
+    return result;
+  }, [view, heldId, leaving.size, desktop.bare, screens, stacked, clientMap]);
   const awayOf = (window: ModelWindow, screen: Screen, place: Spread | undefined) => {
+    if (leaving.get(window.id)?.kind === 'close') return 'closing';
     if (place) return undefined;
     if (window.minimized) return 'dock';
     if (spread || view === 'launchpad') return 'faded';
@@ -150,88 +297,105 @@ const Surface = React.memo(function Surface({ slides }: { readonly slides: Slide
     return middle < screen.frame.x + screen.frame.width / 2 ? 'left' : 'right';
   };
 
+  const travel = travelOf(shell);
+  React.useEffect(() => travel.bind(slides), [travel, slides]);
+  const onWheelEvent = React.useCallback(
+    (event: Parameters<Slides['wheel']>[1]) => {
+      const state = shell.state();
+      if (event.zooms && (state.view === 'desk' || state.view === 'launchpad')) {
+        if (travel.zoom(event.deltaY)) event.preventDefault();
+      } else if (state.view === 'desk') slides.wheel(state.desktop.screen, event);
+    },
+    [shell, slides, travel],
+  );
+
   return (
-    <Box
-      boxRef={root}
-      role="application"
-      ariaLabel="Desktop"
-      dataKind="desktop"
-      dataAttrs={{ 'data-view': view }}
-      tabIndex={-1}
-      onWheelEvent={(event) => {
-        const { screen } = shell.state().desktop;
-        if (view === 'desk') slides.wheel(screen, event);
-      }}
-      style={{
-        // The layers of the shell count among themselves: menus and tips of the page lie over all.
-        layout: { position: 'absolute', inset: insets(0), overflow: 'hidden', zIndex: 0 },
-        // Text without a colour takes that of the page around, which may be of the other mode.
-        typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
-        selectNone: true,
-      }}
-    >
-      {view === 'overview' &&
-        overview.open &&
-        screens.map((screen) => <Backstage key={screen.id} screen={screen} />)}
-      {screens.map((screen) => (
-        <MinimizedBackstage key={`min-${screen.id}`} screen={screen} />
-      ))}
-      {screens.map((screen) => (
-        <Ground key={screen.id} screen={screen} slides={slides} />
-      ))}
-      {screens.map((screen) => (
-        <DesktopWidgetLayer key={`widgets-${screen.id}`} screen={screen} />
-      ))}
-      {held?.preview && (
-        <Box
-          style={{
-            layout: {
-              position: 'absolute',
-              inset: insets(0),
-              zIndex: Math.max(1, desktop.order.indexOf(held.window) * 2 + 1),
-            },
-            pointerEvents: 'none',
-          }}
-        >
-          <Preview rect={held.preview} />
+    <DesktopSystemDialogProvider>
+      <Box
+        boxRef={root}
+        role="application"
+        ariaLabel="Desktop"
+        dataKind="desktop"
+        dataAttrs={{ 'data-view': view }}
+        tabIndex={-1}
+        onWheelEvent={onWheelEvent}
+        style={{
+          // The layers of the shell count among themselves: menus and tips of the page lie over all.
+          layout: { position: 'absolute', inset: insets(0), overflow: 'hidden', zIndex: 0 },
+          // Text without a colour takes that of the page around, which may be of the other mode.
+          typography: { fontFamily: 'sans', color: colorToken('textPrimary') },
+          selectNone: true,
+        }}
+      >
+        {view === 'overview' &&
+          overview.open &&
+          screens.map((screen) => <Backstage key={screen.id} screen={screen} />)}
+        {screens.map((screen) => (
+          <MinimizedBackstage key={`min-${screen.id}`} screen={screen} excluding={leaving} />
+        ))}
+        {screens.map((screen) => (
+          <Ground key={screen.id} screen={screen} slides={slides} />
+        ))}
+        {screens.map((screen) => (
+          <DesktopWidgetLayer
+            key={`widgets-${screen.id}`}
+            screen={screen}
+            occluders={occlusionByScreen?.get(screen.id)?.occluders ?? EMPTY_RECTS}
+          />
+        ))}
+        <HeldPreview order={desktop.order} />
+        {drawn.map(({ window, screen, spread: place, z }) => {
+          const closing = leaving.get(window.id)?.kind === 'close';
+          const occluded =
+            !place &&
+            !closing &&
+            !window.minimized &&
+            window.id !== heldId &&
+            (occlusionByScreen?.get(screen.id) ?? NO_OCCLUSION).occludedIds.has(window.id);
+          return (
+            <DesktopWindow
+              key={window.id}
+              window={window}
+              frame={screen.frame}
+              z={z}
+              layer={
+                window.space === EVERYWHERE || heldId === window.id || closing
+                  ? RESTING
+                  : slides.layer(`window-${window.id}`, screen.id, window.space)
+              }
+              spread={place}
+              away={awayOf(window, screen, place)}
+              fromDock={restoring.has(window.id)}
+              inert={spread || view === 'launchpad' || window.minimized || closing}
+              occluded={occluded}
+            />
+          );
+        })}
+        {views.map(({ screen, windows, spreads }) => (
+          <Above
+            key={screen.id}
+            screen={screen}
+            windows={windows}
+            spreads={spreads}
+            overview={overview}
+            onOverview={handleOverview}
+          />
+        ))}
+        <SystemFileDialog />
+        <ActiveSystemPrompts />
+        <DesktopDialogOutlet />
+        <DesktopPrivacyOverlays />
+        <Box style={{ layout: { position: 'absolute', zIndex: 8000 } }}>
+          <Question />
+          <AppQuestions />
         </Box>
-      )}
-      {drawn.map(({ window, screen, spread: place, z }) => (
-        <DesktopWindow
-          key={window.id}
-          window={window}
-          frame={screen.frame}
-          z={z}
-          layer={
-            window.space === EVERYWHERE || held?.window === window.id
-              ? RESTING
-              : slides.layer(`window-${window.id}`, screen.id, window.space)
-          }
-          spread={place}
-          away={awayOf(window, screen, place)}
-          inert={spread || view === 'launchpad' || window.minimized}
-        />
-      ))}
-      {views.map(({ screen, windows, spreads }) => (
-        <Above
-          key={screen.id}
-          screen={screen}
-          windows={windows}
-          spreads={spreads}
-          overview={overview}
-          onOverview={handleOverview}
-        />
-      ))}
-      <SystemFileDialog />
-      <Box style={{ layout: { position: 'absolute', zIndex: 8000 } }}>
-        <Question />
-        <AppQuestions />
       </Box>
-    </Box>
+    </DesktopSystemDialogProvider>
   );
 });
 
 export interface DesktopProps {
+  readonly webLock?: LockScreenController;
   readonly ports: DesktopPorts;
   /** The first one has the dock. Their places count from the corner of this component. */
   readonly screens: readonly ScreenLayout[];
@@ -248,6 +412,9 @@ interface ThemeSlice {
 
 const sameThemeSlice = (a: ThemeSlice, b: ThemeSlice): boolean =>
   a.wallpaper === b.wallpaper &&
+  a.wishes.timeLocale === b.wishes.timeLocale &&
+  a.wishes.lock === b.wishes.lock &&
+  a.wishes.options === b.wishes.options &&
   a.wishes.dark === b.wishes.dark &&
   a.wishes.accent === b.wishes.accent &&
   a.wishes.onAccent === b.wishes.onAccent &&
@@ -283,7 +450,13 @@ function InFront({ children }: { readonly children: React.ReactNode }) {
 }
 
 /** The whole shell over its ports. It fills the box it is in. */
-export function Desktop({ ports, screens, wishes, onShell }: DesktopProps): React.ReactElement {
+export function Desktop({
+  webLock,
+  ports,
+  screens,
+  wishes,
+  onShell,
+}: DesktopProps): React.ReactElement {
   const [shell] = React.useState(
     () => new DesktopShell(ports, withInsets(screens, { ...WISHES.dock, ...wishes?.dock }), wishes),
   );
@@ -297,6 +470,7 @@ export function Desktop({ ports, screens, wishes, onShell }: DesktopProps): Reac
     return next;
   }, [shell]);
   const dock = React.useSyncExternalStore(shell.subscribeCalm, readDock, readDock);
+  useAutomaticZone(shell);
   const onShellRef = React.useRef(onShell);
   onShellRef.current = onShell;
   React.useEffect(() => {
@@ -312,7 +486,13 @@ export function Desktop({ ports, screens, wishes, onShell }: DesktopProps): Reac
     <KgxWallpaperProvider manager={globalWallpaperManager()}>
       <ShellProvider value={shell}>
         <InFront>
-          <Surface slides={slides} />
+          {webLock?.platform.env === 'web' ? (
+            <WebLockGate controller={webLock}>
+              <Surface slides={slides} />
+            </WebLockGate>
+          ) : (
+            <Surface slides={slides} />
+          )}
         </InFront>
       </ShellProvider>
     </KgxWallpaperProvider>

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { drawCrispSkyDetails } from './astro.js';
+import { cloudFields, sampleTile, smoothstep, TEX } from './live/noise.js';
+import { drawCrispSkyDetails } from './live/stars.js';
 import {
   blendCloudProfiles,
   blendSkyPalettes,
@@ -20,96 +21,6 @@ export {
   type CloudProfile,
   type SkyPalette,
 } from './palette.js';
-
-const TEX = 128;
-const TEX_MASK = TEX - 1;
-
-function hash2d(ix: number, iy: number, seed: number): number {
-  let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
-  n = (n ^ (n >>> 13)) * 1274126177;
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
-}
-
-function tileableValueNoise(x: number, y: number, period: number, seed: number): number {
-  const gx = x * period;
-  const gy = y * period;
-  const x0 = Math.floor(gx);
-  const y0 = Math.floor(gy);
-  const fx = gx - x0;
-  const fy = gy - y0;
-  const ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
-  const uy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
-  const ix0 = ((x0 % period) + period) % period;
-  const iy0 = ((y0 % period) + period) % period;
-  const ix1 = (ix0 + 1) % period;
-  const iy1 = (iy0 + 1) % period;
-  const a = hash2d(ix0, iy0, seed);
-  const b = hash2d(ix1, iy0, seed);
-  const c = hash2d(ix0, iy1, seed);
-  const d = hash2d(ix1, iy1, seed);
-  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
-}
-
-function bakeFbmField(seed: number, octaves: readonly (readonly [number, number])[]): Float32Array {
-  const out = new Float32Array(TEX * TEX);
-  const totalAmp = octaves.reduce((sum, [, amp]) => sum + amp, 0);
-  for (let y = 0; y < TEX; y++) {
-    for (let x = 0; x < TEX; x++) {
-      let sum = 0;
-      for (let o = 0; o < octaves.length; o++) {
-        const [freq, amp] = octaves[o]!;
-        sum += tileableValueNoise(x / TEX, y / TEX, freq, seed + o * 31) * amp;
-      }
-      out[y * TEX + x] = sum / totalAmp;
-    }
-  }
-  return out;
-}
-
-let cachedMacro: Float32Array | null = null;
-let cachedDetail: Float32Array | null = null;
-
-function cloudFields(): readonly [Float32Array, Float32Array] {
-  if (!cachedMacro) {
-    cachedMacro = bakeFbmField(17, [
-      [3, 0.5],
-      [6, 0.27],
-      [12, 0.14],
-      [24, 0.065],
-      [48, 0.025],
-    ]);
-    cachedDetail = bakeFbmField(89, [
-      [4, 0.48],
-      [8, 0.28],
-      [16, 0.15],
-      [32, 0.09],
-    ]);
-  }
-  return [cachedMacro, cachedDetail!];
-}
-
-function sampleTile(field: Float32Array, fx: number, fy: number): number {
-  const x = ((fx % TEX) + TEX) % TEX;
-  const y = ((fy % TEX) + TEX) % TEX;
-  const x0 = x | 0;
-  const y0 = y | 0;
-  const tx = x - x0;
-  const ty = y - y0;
-  const x1 = (x0 + 1) & TEX_MASK;
-  const y1 = (y0 + 1) & TEX_MASK;
-  const r0 = y0 * TEX;
-  const r1 = y1 * TEX;
-  const v00 = field[r0 + x0]!;
-  const v10 = field[r0 + x1]!;
-  const v01 = field[r1 + x0]!;
-  const v11 = field[r1 + x1]!;
-  return v00 + (v10 - v00) * tx + (v01 - v00) * ty + (v00 - v10 - v01 + v11) * tx * ty;
-}
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-5, edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
 
 function seeded(n: number): number {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -154,6 +65,8 @@ export class SkyRenderer {
   private imageBuffer: ImageData | null = null;
   private bufW = 0;
   private bufH = 0;
+  private xScratchW = 0;
+  private xScratch = new Float32Array(0);
 
   constructor(seed: number = Math.floor(Math.random() * 1_000_000)) {
     this.sessionSeed = seed;
@@ -186,6 +99,9 @@ export class SkyRenderer {
   }
   get isTransitioning(): boolean {
     return this.transitionRemaining > 0.01 || this.sweepVelocity > 0.15;
+  }
+  get lastImageBuffer(): ImageData | null {
+    return this.imageBuffer;
   }
   get needsCrispOverlay(): boolean {
     return (
@@ -321,21 +237,30 @@ export class SkyRenderer {
 
   /** Renders the volumetric FBM cloud & sky dome into the compact pixel buffer `(pw, ph)`. */
   draw(
-    ctx: CanvasRenderingContext2D,
+    ctx: CanvasRenderingContext2D | null,
     pw: number,
     ph: number,
     scene: WeatherSceneKind,
     timeSec: number,
     _windSpeed: number,
+    skipBlit = false,
+    targetPixels?: Uint8ClampedArray,
   ): void {
     const w = Math.max(16, Math.round(pw));
     const h = Math.max(16, Math.round(ph));
-    if (!this.imageBuffer || this.bufW !== w || this.bufH !== h) {
-      this.imageBuffer = ctx.createImageData(w, h);
-      this.bufW = w;
-      this.bufH = h;
+    let data: Uint8ClampedArray;
+    if (targetPixels && targetPixels.length === w * h * 4) {
+      data = targetPixels;
+    } else {
+      if (!this.imageBuffer || this.bufW !== w || this.bufH !== h) {
+        if (ctx) this.imageBuffer = ctx.createImageData(w, h);
+        else if (typeof ImageData !== 'undefined') this.imageBuffer = new ImageData(w, h);
+        else return;
+        this.bufW = w;
+        this.bufH = h;
+      }
+      data = this.imageBuffer.data;
     }
-    const data = this.imageBuffer.data;
     if (!this.blendedPalette) {
       this.blendedPalette = skyPaletteOf(scene);
       this.lastTargetScene = scene;
@@ -362,10 +287,29 @@ export class SkyRenderer {
     const driftY = this.driftDetailY;
     const driftW = this.driftWarpX;
     const macroMix = 1 - prof.detailMix;
+    const [invW, invH, pxScale] = [
+      1 / Math.max(1, w - 1),
+      1 / Math.max(1, h - 1),
+      118 * (aspect * 0.65) * prof.macroScale,
+    ];
+    if (this.xScratchW !== w) {
+      this.xScratchW = w;
+      this.xScratch = new Float32Array(w * 6);
+    }
+    const xs = this.xScratch;
+    for (let x = 0; x < w; x++) {
+      const u = x * invW;
+      xs[x] = u;
+      xs[w + x] = u * pxScale - drift1;
+      xs[2 * w + x] = u * 155 - drift2 + prof.detailOffsetX;
+      xs[3 * w + x] = u * 120 + 35 - driftW + prof.detailOffsetX;
+      xs[4 * w + x] = Math.max(0.45, Math.min(0.92, floor + (u - 0.5) * prof.canopyTilt));
+      xs[5 * w + x] = hasSun ? (sunU - u) * 7 : -3.5;
+    }
 
     let ptr = 0;
     for (let y = 0; y < h; y++) {
-      const v = y / Math.max(1, h - 1);
+      const v = y * invH;
       const [baseR, baseG, baseB] = sampleSkyStop(palette.skyRgb, v);
       const perspY = Math.pow(v, 0.78) * 96 * prof.macroScale;
       const detailY = Math.pow(v, 0.85) * 145 + driftY + prof.detailOffsetY;
@@ -375,15 +319,19 @@ export class SkyRenderer {
             (0.24 + 0.22 * Math.sin(v * 9.5 + timeSec * 0.25)) *
             smoothstep(0.08, 0.72, v)
           : 0;
+      const dv = v - sunV;
+      const oneMinusV = (1 - v) * 0.28 + 0.44 + flash * 0.55;
+      const ft = flash > 0.02 ? flash * (0.35 + (1 - v) * 0.45) : 0;
 
       for (let x = 0; x < w; x++) {
-        const u = x / Math.max(1, w - 1);
+        const u = xs[x]!;
         let r = baseR;
         let g = baseG;
         let b = baseB;
 
         if (hasSun || hasMoon) {
-          const dist = Math.hypot((u - sunU) * aspect, v - sunV);
+          const du = (u - sunU) * aspect;
+          const dist = Math.sqrt(du * du + dv * dv);
           if (hasSun) {
             const s = Math.min(
               1,
@@ -401,13 +349,12 @@ export class SkyRenderer {
           }
         }
 
-        const localFloor = Math.max(0.45, Math.min(0.92, floor + (u - 0.5) * prof.canopyTilt));
+        const localFloor = xs[4 * w + x]!;
         const canopyFade = 1 - smoothstep(localFloor * 0.42, localFloor, v);
         if (hasClouds && canopyFade > 0.004) {
-          const px = u * 118 * (aspect * 0.65) * prof.macroScale - drift1;
-          const dxS = sampleTile(detail, u * 155 - drift2 + prof.detailOffsetX, detailY);
-          const dyS = sampleTile(detail, u * 120 + 35 - driftW + prof.detailOffsetX, detailY + 23);
-          const wx = px + (dxS - 0.5) * prof.warpAmpX;
+          const dxS = sampleTile(detail, xs[2 * w + x]!, detailY);
+          const dyS = sampleTile(detail, xs[3 * w + x]!, detailY + 23);
+          const wx = xs[w + x]! + (dxS - 0.5) * prof.warpAmpX;
           const wy = perspY + (dyS - 0.5) * prof.warpAmpY;
           const mx = prof.originX + (prof.transpose ? wy : wx) * prof.flipX;
           const my = prof.originY + (prof.transpose ? wx : wy) * prof.flipY;
@@ -421,27 +368,33 @@ export class SkyRenderer {
               prof.detailMix;
           const cov = smoothstep(thresh, thresh + soft, rawDensity) * canopyFade;
           if (cov > 0.004) {
-            const lOff = hasSun ? (sunU - u) * 7 : -3.5;
+            const lOff = xs[5 * w + x]!;
             const lx = prof.originX + (prof.transpose ? wy - 4.5 : wx + lOff) * prof.flipX;
             const ly = prof.originY + (prof.transpose ? wx + lOff : wy - 4.5) * prof.flipY;
             const shade = Math.max(
               0,
               Math.min(
                 1,
-                0.44 +
-                  (rawDensity - sampleTile(macro, lx, ly)) * 3.1 +
-                  (1 - v) * 0.28 -
-                  (rawDensity - thresh) * 0.52 +
-                  flash * 0.55,
+                oneMinusV +
+                  (rawDensity - sampleTile(macro, lx, ly)) * 3.1 -
+                  (rawDensity - thresh) * 0.52,
               ),
             );
-            const [c0, c1, ct] =
-              shade < 0.5 ? [shd, mid, shade * 2] : [mid, lit, (shade - 0.5) * 2];
-            let cr = c0[0] + (c1[0] - c0[0]) * ct;
-            let cg = c0[1] + (c1[1] - c0[1]) * ct;
-            let cb = c0[2] + (c1[2] - c0[2]) * ct;
-            if (flash > 0.02) {
-              const ft = flash * (0.35 + (1 - v) * 0.45);
+            let cr: number;
+            let cg: number;
+            let cb: number;
+            if (shade < 0.5) {
+              const ct = shade * 2;
+              cr = shd[0] + (mid[0] - shd[0]) * ct;
+              cg = shd[1] + (mid[1] - shd[1]) * ct;
+              cb = shd[2] + (mid[2] - shd[2]) * ct;
+            } else {
+              const ct = (shade - 0.5) * 2;
+              cr = mid[0] + (lit[0] - mid[0]) * ct;
+              cg = mid[1] + (lit[1] - mid[1]) * ct;
+              cb = mid[2] + (lit[2] - mid[2]) * ct;
+            }
+            if (ft > 0) {
               cr += (226 - cr) * ft;
               cg += (236 - cg) * ft;
               cb += (255 - cb) * ft;
@@ -465,7 +418,9 @@ export class SkyRenderer {
       }
     }
 
-    ctx.putImageData(this.imageBuffer, 0, 0);
+    if (!skipBlit && !targetPixels && ctx && this.imageBuffer) {
+      ctx.putImageData(this.imageBuffer, 0, 0);
+    }
   }
 
   drawCrispOverlay(

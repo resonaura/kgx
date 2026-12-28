@@ -145,6 +145,7 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     let dispersion = input.params[0].w;
     let saturation = input.params[1].x;
     let tint_opacity = clamp(input.params[1].y, 0.0, 1.0);
+    let adaptive_chroma = clamp(input.params[1].z, 0.0, 1.0);
 
     let grad_eps = 0.75 / max(px_per_unit, 0.0001);
     let sdf_dx = yuzu_trash_sdf(vec2<f32>(abs(ux + grad_eps), uy))
@@ -220,10 +221,30 @@ fn shade(input: ShaderInput) -> vec4<f32> {
     }
 
     let sat_bg = yuzu_apply_saturation(frosted, saturation);
-    let glass_a = clamp(tint_opacity + bg_a * (1.0 - tint_opacity), 0.0, 1.0);
+
+    // Content-aware per-pixel glass tinting: over neutral/dark windows (including subtly
+    // wallpaper-tinted chrome) chroma stays below the floor and the bin settles into crisp
+    // monochrome smoked glass; over colorful wallpaper or vivid window content, each pixel
+    // lifts its own local hue organically across even half-overlapped window boundaries.
+    let raw_max = max(frosted.r, max(frosted.g, frosted.b));
+    let raw_min = min(frosted.r, min(frosted.g, frosted.b));
+    let raw_chroma = raw_max - raw_min;
+    let rel_chroma = raw_chroma / max(raw_max, 0.12);
+    let chroma_signal =
+        smoothstep(0.055, 0.18, raw_chroma) * smoothstep(0.18, 0.45, rel_chroma);
+    let sat_max = max(sat_bg.r, max(sat_bg.g, sat_bg.b));
+    let live_vivid = sat_bg / max(sat_max, 0.05);
+    let live_tint = mix(sat_bg, live_vivid, 0.50);
+    let neutral_smoke = vec3<f32>(0.08, 0.085, 0.10);
+    let adaptive_tint = mix(neutral_smoke, live_tint, chroma_signal);
+    let adaptive_opacity = mix(0.08, tint_opacity, chroma_signal);
+    let eff_tint = mix(input.colors[0].rgb, adaptive_tint, adaptive_chroma);
+    let eff_opacity = mix(tint_opacity, adaptive_opacity, adaptive_chroma);
+
+    let glass_a = clamp(eff_opacity + bg_a * (1.0 - eff_opacity), 0.0, 1.0);
     var fin = select(
         vec3<f32>(0.0),
-        (input.colors[0].rgb * tint_opacity + sat_bg * (bg_a * (1.0 - tint_opacity))) / max(glass_a, 0.001),
+        (eff_tint * eff_opacity + sat_bg * (bg_a * (1.0 - eff_opacity))) / max(glass_a, 0.001),
         glass_a > 0.001,
     );
 

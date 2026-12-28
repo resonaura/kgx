@@ -133,3 +133,20 @@ it('marks the words in a text, and cuts a long one around them', () => {
   expect(partOf(long, ['needle'])).toContain('needle');
   expect(partOf(long, ['needle']).length).toBeLessThan(1300);
 });
+
+it('starts compact and expands width smoothly when results appear', async () => {
+  const spotlight = (): HTMLElement => {
+    const el = document.querySelector<HTMLElement>('[data-kgx-kind="spotlight"]');
+    if (!el) throw new Error('missing spotlight');
+    return el;
+  };
+  expect(spotlight().style.maxWidth).toBe('420px');
+
+  type(field(), 'a');
+  await wait(400);
+  expect(spotlight().style.maxWidth).toBe('780px');
+
+  type(field(), '');
+  await wait(400);
+  expect(spotlight().style.maxWidth).toBe('420px');
+});

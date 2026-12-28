@@ -27,49 +27,24 @@ export const dayOf = (wall: number): number => Math.floor(wall / DAY) * DAY;
 /** From Sunday, which is 0. */
 export const weekdayOf = (wall: number): number => new Date(wall).getUTCDay();
 
-const clocks = new Map<string, Intl.DateTimeFormat>();
-function clockOf(zone: string): Intl.DateTimeFormat {
-  const known = clocks.get(zone);
-  if (known) return known;
-  const made = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    calendar: 'gregory',
-    numberingSystem: 'latn',
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  });
-  clocks.set(zone, made);
-  return made;
-}
+import { zoneOffset, validZone } from '../../../locale/zones.js';
+export const isZone = (zone: string): boolean => validZone(zone);
+let cachedOwnZone = '';
+let cachedOwnZoneAt = 0;
 
-export function isZone(zone: string): boolean {
-  try {
-    clockOf(zone);
-    return true;
-  } catch {
-    // This is how the runtime says that it does not know the name.
-    return false;
+export const ownZone = (): string => {
+  const now = Date.now();
+  if (!cachedOwnZone || now - cachedOwnZoneAt > 60_000) {
+    cachedOwnZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    cachedOwnZoneAt = now;
   }
-}
+  return cachedOwnZone;
+};
 
-export const ownZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-
-/** What the wall in this zone shows at a moment. */
 export function wallAt(moment: number, zone: string): number {
-  if (zone === 'UTC') return moment;
-  const parts: Record<string, number> = {};
-  for (const { type, value } of clockOf(zone).formatToParts(moment)) parts[type] = Number(value);
-  const { year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0 } = parts;
-  return Date.UTC(year, month - 1, day, hour, minute, second);
+  return moment + zoneOffset(moment, zone);
 }
-
-export const offsetAt = (moment: number, zone: string): number =>
-  wallAt(moment, zone) - Math.floor(moment / 1000) * 1000;
+export const offsetAt = (moment: number, zone: string): number => zoneOffset(moment, zone);
 
 /**
  * The moment when a wall in this zone shows the time. One that comes twice is the first of the two,

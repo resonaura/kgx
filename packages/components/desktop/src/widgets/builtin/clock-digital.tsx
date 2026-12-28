@@ -2,8 +2,11 @@
 import { corners, px } from '@kgx/ir';
 import { Box, Canvas, useKgxUi } from '@kgx/ui';
 import * as React from 'react';
+import { useTranslation } from '../../locale/i18n.js';
 
-export function DigitalClock({
+const isDocHidden = (): boolean => typeof document !== 'undefined' && Boolean(document.hidden);
+
+export const DigitalClock = React.memo(function DigitalClock({
   size,
   digital,
   code,
@@ -20,15 +23,43 @@ export function DigitalClock({
   readonly dark: boolean;
   readonly showSeconds: boolean;
 }): React.ReactElement {
+  const t = useTranslation();
   const { viewport } = useKgxUi();
   const [now, setNow] = React.useState(() => Date.now());
-  const timeText = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12
-    ? `${Number(digital.slice(0, 2)) % 12 || 12}:${digital.slice(3)}`
-    : digital;
+  const timeText = digital;
   React.useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), viewport.reducedMotion ? 1000 : 50);
-    return () => clearInterval(timer);
-  }, [viewport.reducedMotion]);
+    if (!showSeconds) return undefined;
+    const ms = viewport.reducedMotion ? 1000 : 50;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = (): void => {
+      if (timer !== null || isDocHidden()) return;
+      timer = setInterval(() => setNow(Date.now()), ms);
+    };
+    const stop = (): void => {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+    const onVisibility = (): void => {
+      if (isDocHidden()) {
+        stop();
+      } else {
+        setNow(Date.now());
+        start();
+      }
+    };
+    start();
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    return () => {
+      stop();
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+    };
+  }, [showSeconds, viewport.reducedMotion]);
   const draw = React.useCallback(
     (ctx: CanvasRenderingContext2D, dim: { readonly width: number; readonly height: number }) => {
       const s = Math.min(dim.width, dim.height) || size;
@@ -106,7 +137,12 @@ export function DigitalClock({
         corners: corners(32, 'superellipse', 1.6),
       }}
     >
-      <Canvas width={size} height={size} onDraw={draw} aria-label={`Digital clock ${digital}`} />
+      <Canvas
+        width={size}
+        height={size}
+        onDraw={draw}
+        aria-label={t('Digital clock {time}', { time: digital })}
+      />
     </Box>
   );
-}
+});

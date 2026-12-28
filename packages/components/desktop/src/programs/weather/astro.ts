@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import type { SkyLightningBolt, SkyShootingStar, SkyStarPoint } from './types.js';
+import type { TimeLocale } from '../../locale/state.js';
+import { wallFormat } from '../../locale/system.js';
 
 export interface MoonObserver {
   readonly latitude: number;
@@ -97,7 +98,7 @@ function solarLunarEphemeris(date: Date): {
  * Computes true lunar phase, illumination, local sky axis rotation (parallactic angle + limb tilt),
  * and real local moonset time for the observer's coordinates without external APIs.
  */
-export function computeMoonInfo(date: Date, observer?: MoonObserver): MoonInfo {
+export function computeMoonInfo(date: Date, observer?: MoonObserver, full = false): MoonInfo {
   const { sunLon, moonLon, moonRa, moonDec, gmstDeg } = solarLunarEphemeris(date);
   const elongationDeg = norm360(moonLon - sunLon);
   const phase = elongationDeg / 360;
@@ -165,7 +166,7 @@ export function computeMoonInfo(date: Date, observer?: MoonObserver): MoonInfo {
       cosH1 > -1 && cosH1 < 1
         ? firstGuess + ((Math.acos(cosH1) * DEG - setH) / 14.492) * 3_600_000
         : firstGuess;
-    nextMoonsetLabel = formatLocalTimeFromOffset(refinedMs, utcOffsetSec);
+    nextMoonsetLabel = formatLocalTimeFromOffset(refinedMs, utcOffsetSec, full);
   }
 
   return {
@@ -188,17 +189,20 @@ export function parseIsoLocalHour(iso: string): number {
   return Math.max(0, Math.min(24, h + (Number.isFinite(m) ? m : 0) / 60));
 }
 
-export function formatClockHour(decimalHour: number): string {
+/** `full` counts the hours to 24, as the person chose for the whole system. */
+export function formatClockHour(decimalHour: number, full = false): string {
   const wrapped = ((decimalHour % 24) + 24) % 24;
   const h24 = Math.floor(wrapped);
   const mins = Math.round((wrapped - h24) * 60) % 60;
+  if (full) return `${String(h24).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
   const period = h24 >= 12 ? 'PM' : 'AM';
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
 }
 
-export function formatHourShort(hour24: number): string {
+export function formatHourShort(hour24: number, full = false): string {
   const wrapped = ((Math.round(hour24) % 24) + 24) % 24;
+  if (full) return String(wrapped).padStart(2, '0');
   const period = wrapped >= 12 ? 'PM' : 'AM';
   const h12 = wrapped % 12 === 0 ? 12 : wrapped % 12;
   return `${h12}${period}`;
@@ -209,6 +213,7 @@ export function computeSolarArc(
   sunriseIso: string,
   sunsetIso: string,
   latitude: number,
+  full = false,
 ): SolarArcInfo {
   const currentHour = parseIsoLocalHour(localIsoTime);
   const sunriseHour = parseIsoLocalHour(sunriseIso);
@@ -231,10 +236,12 @@ export function computeSolarArc(
   }
 
   const nextLabel: 'SUNRISE' | 'SUNSET' = isDaylight ? 'SUNSET' : 'SUNRISE';
-  const nextTime = isDaylight ? formatClockHour(sunsetHour) : formatClockHour(sunriseHour);
+  const nextTime = isDaylight
+    ? formatClockHour(sunsetHour, full)
+    : formatClockHour(sunriseHour, full);
   const secondaryLabel = isDaylight
-    ? `Sunrise: ${formatClockHour(sunriseHour)}`
-    : `Sunset: ${formatClockHour(sunsetHour)}`;
+    ? `Sunrise: ${formatClockHour(sunriseHour, full)}`
+    : `Sunset: ${formatClockHour(sunsetHour, full)}`;
 
   return {
     sunriseHour,
@@ -259,20 +266,25 @@ export function dayOfYearFromIso(isoDate: string): number {
   return Math.max(1, Math.min(366, Math.round((current - start) / 86_400_000)));
 }
 
-export function formatWeekdayShort(isoDate: string, index: number): string {
+export function formatWeekdayShort(isoDate: string, index: number, system: TimeLocale): string {
   if (index === 0) return 'Today';
   const [y = 2026, m = 1, d = 1] = isoDate
     .slice(0, 10)
     .split('-')
     .map((part) => Number.parseInt(part, 10));
   const dt = new Date(Date.UTC(y, Math.max(0, m - 1), d, 12));
-  return dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+  return wallFormat(system, { weekday: 'short' }).format(dt);
 }
 
-export function formatLocalTimeFromOffset(nowMs: number, utcOffsetSeconds: number): string {
+export function formatLocalTimeFromOffset(
+  nowMs: number,
+  utcOffsetSeconds: number,
+  full = false,
+): string {
   const shifted = new Date(nowMs + utcOffsetSeconds * 1000);
   const h = shifted.getUTCHours();
   const m = shifted.getUTCMinutes();
+  if (full) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   const period = h >= 12 ? 'PM' : 'AM';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${String(m).padStart(2, '0')} ${period}`;
@@ -412,89 +424,4 @@ export function drawSolarArc(
     ctx.stroke();
   }
   ctx.restore();
-}
-
-/** Paints pinpoint twinkling stars, meteors, and fork lightning at full native resolution. */
-export function drawCrispSkyDetails(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  timeSec: number,
-  starOpacity: number,
-  stars: readonly SkyStarPoint[],
-  shootingStar: SkyShootingStar,
-  activeBolt: SkyLightningBolt | null,
-): void {
-  ctx.clearRect(0, 0, width, height);
-
-  if (starOpacity > 0.01) {
-    ctx.save();
-    for (const s of stars) {
-      const alpha =
-        starOpacity * s.brightness * (0.58 + 0.42 * Math.sin(timeSec * s.freq + s.phase));
-      if (alpha < 0.02) continue;
-      const x = s.u * width;
-      const y = s.v * height;
-      const rgb =
-        s.tint === 'warm' ? '255, 234, 202' : s.tint === 'cool' ? '206, 228, 255' : '242, 248, 255';
-      if (s.halo) {
-        const glow = ctx.createRadialGradient(x, y, 0.2, x, y, s.r * 3.4);
-        glow.addColorStop(0, `rgba(${rgb}, ${(alpha * 0.42).toFixed(3)})`);
-        glow.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(x, y, s.r * 3.4, 0, Math.PI * 2);
-        ctx.fill();
-        const sp = s.r * 2.8;
-        ctx.strokeStyle = `rgba(${rgb}, ${(alpha * 0.28).toFixed(3)})`;
-        ctx.lineWidth = 0.65;
-        ctx.beginPath();
-        ctx.moveTo(x - sp, y);
-        ctx.lineTo(x + sp, y);
-        ctx.moveTo(x, y - sp);
-        ctx.lineTo(x, y + sp);
-        ctx.stroke();
-      }
-      ctx.fillStyle = `rgba(${rgb}, ${Math.min(1, alpha).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(x, y, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (shootingStar.active) {
-      const fade = Math.sin((shootingStar.age / 0.62) * Math.PI);
-      const hx = shootingStar.u * width;
-      const hy = shootingStar.v * height;
-      const tx = (shootingStar.u - shootingStar.vu * 0.14) * width;
-      const ty = (shootingStar.v - shootingStar.vv * 0.14) * height;
-      const grad = ctx.createLinearGradient(hx, hy, tx, ty);
-      grad.addColorStop(0, `rgba(255, 252, 244, ${(fade * 0.92 * starOpacity).toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(180, 220, 255, 0)');
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = 1.25;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(hx, hy);
-      ctx.lineTo(tx, ty);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  if (activeBolt) {
-    const alpha = Math.max(0, 1 - activeBolt.age / activeBolt.duration);
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    activeBolt.segments.forEach(([u, v], idx) =>
-      idx === 0 ? ctx.moveTo(u * width, v * height) : ctx.lineTo(u * width, v * height),
-    );
-    ctx.strokeStyle = `rgba(176, 212, 255, ${(alpha * 0.34).toFixed(3)})`;
-    ctx.lineWidth = 4.5;
-    ctx.stroke();
-    ctx.strokeStyle = `rgba(242, 248, 255, ${(alpha * 0.94).toFixed(3)})`;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    ctx.restore();
-  }
 }

@@ -349,9 +349,13 @@ describe('WeatherSession persistence and WeatherApp UI', () => {
     expect(page.root.textContent).toContain('Pressure');
     expect(page.all('[data-kgx-kind="weather-precipitation"]').length).toBe(1);
 
-    // Switch temperature unit °C -> °F.
+    // The region decides until the person does: the United States read °F.
+    expect(session.state.state().unit).toBeUndefined();
     const unitBtn = page.root.querySelector('[aria-label="Switch temperature unit"]');
     if (!unitBtn) throw new Error('missing unit switch');
+    expect(unitBtn.textContent).toBe('°F');
+    page.click(unitBtn);
+    expect(session.state.state().unit).toBe('c');
     page.click(unitBtn);
     expect(session.state.state().unit).toBe('f');
     expect(page.root.textContent).toContain('°F');

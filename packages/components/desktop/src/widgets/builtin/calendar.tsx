@@ -1,8 +1,18 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import { Box, Row, Stack, Text } from '@kgx/ui';
+import {
+  formatSystemTime,
+  formatSystemDate,
+  systemLocale,
+  useSystemTimeLocale,
+  useSystemNow,
+} from '../../locale/system.js';
+import { weekdaysFor, buildMonthWeeks } from '../../locale/month.js';
+import { TIME_LOCALE, type TimeLocale } from '../../locale/state.js';
+import { wallDate } from '../../locale/zones.js';
 import { linkTo } from '../../programs/links.js';
 import { allOccurrences } from '../../programs/calendar/library/occur.js';
 import type { Color } from '../../programs/calendar/library/types.js';
@@ -10,13 +20,15 @@ import { nameOf, type CalendarSession } from '../../programs/calendar/session.js
 import { DAY, wallAt } from '../../programs/calendar/time/zone.js';
 import type { WidgetConfig, WidgetProvider, WidgetRenderContext } from '../sdk/types.js';
 import { WidgetLink } from '../view/controls.js';
+import { useTranslation } from '../../locale/i18n.js';
+import { SAMPLE_EVENTS } from './samples.js';
 
 export interface CalendarWidgetConfig extends WidgetConfig {
   readonly calendarId: string;
   readonly showAllDay: boolean;
 }
 
-interface UpcomingEventItem {
+export interface UpcomingEventItem {
   readonly key: string;
   readonly title: string;
   readonly timeLabel: string;
@@ -33,41 +45,24 @@ interface CalendarWidgetData {
   readonly events: readonly UpcomingEventItem[];
 }
 
-const WEEK_HEADERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
-
-function formatWallTime(wallMs: number): string {
-  const d = new Date(wallMs);
-  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-}
-
-function buildMonthWeeks(
-  year: number,
-  monthIndex: number,
-): readonly (readonly (number | null)[])[] {
-  const firstDow = new Date(year, monthIndex, 1).getDay();
-  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-  const cells: (number | null)[] = Array.from({ length: firstDow }, () => null);
-  for (let d = 1; d <= daysInMonth; d += 1) cells.push(d);
-  while (cells.length % 7 !== 0) cells.push(null);
-  const weeks: (readonly (number | null)[])[] = [];
-  for (let i = 0; i < cells.length; i += 7) {
-    weeks.push(cells.slice(i, i + 7));
-  }
-  return weeks;
-}
-
 function buildCalendarData(
   session: CalendarSession | undefined,
   config: CalendarWidgetConfig,
   nowMs: number,
+  system: TimeLocale = TIME_LOCALE,
 ): CalendarWidgetData {
-  const nowDate = new Date(nowMs);
-  const weekday = nowDate.toLocaleDateString(undefined, { weekday: 'long' }).toUpperCase();
-  const dayNumber = nowDate.getDate();
-  const monthLabel = nowDate.toLocaleDateString(undefined, { month: 'long' }).toUpperCase();
-  const year = nowDate.getFullYear();
-  const monthIndex = nowDate.getMonth();
-
+  const instant = new Date(nowMs);
+  const nowDate = wallDate(instant, system.timeZone);
+  const weekday = formatSystemDate(system, instant, { weekday: 'long' }).toLocaleUpperCase(
+    systemLocale(system),
+  );
+  const dayNumber = nowDate.getUTCDate();
+  const monthLabel = formatSystemDate({ ...system, calendar: 'gregory' }, instant, {
+    month: 'long',
+  }).toLocaleUpperCase(systemLocale(system));
+  const year = nowDate.getUTCFullYear(),
+    monthIndex = nowDate.getUTCMonth();
+  const formatWallTime = (ms: number) => formatSystemTime(system, new Date(ms), { zone: 'UTC' });
   if (!session) {
     return {
       weekday,
@@ -75,29 +70,19 @@ function buildCalendarData(
       monthLabel,
       year,
       monthIndex,
-      events: [
-        {
-          key: 'demo-evt-1',
-          title: 'Design Review',
-          timeLabel: '14:00 – 15:00',
-          color: 'hueBlue',
-          deepLink: '',
-        },
-        {
-          key: 'demo-evt-2',
-          title: 'Product Sync',
-          timeLabel: '16:30 – 17:00',
-          color: 'hueGreen',
-          deepLink: '',
-        },
-      ],
+      events: SAMPLE_EVENTS,
     };
   }
 
   const lib = session.store.state();
   const listById = new Map(lib.lists.map((l) => [l.id, l]));
-  const wallNow = wallAt(nowMs, session.zone);
-  const upcoming = allOccurrences(lib.events, wallNow - 3_600_000, wallNow + 7 * DAY, session.zone)
+  const wallNow = wallAt(nowMs, system.timeZone);
+  const upcoming = allOccurrences(
+    lib.events,
+    wallNow - 3_600_000,
+    wallNow + 7 * DAY,
+    system.timeZone,
+  )
     .filter((occ) => {
       if (occ.end < wallNow) return false;
       if (
@@ -137,14 +122,16 @@ function EventPill({
 }: {
   readonly event: UpcomingEventItem;
   readonly context: WidgetRenderContext<CalendarWidgetData, CalendarWidgetConfig>;
+  readonly session?: CalendarSession;
   readonly mono: boolean;
   readonly compact?: boolean;
 }): React.ReactElement {
+  const t = useTranslation();
   return (
     <WidgetLink
       context={context}
       uri={event.deepLink || undefined}
-      label={`Open event ${event.title}`}
+      label={t('Open event {name}', { name: event.title })}
       style={{
         layout: {
           width: pct(100),
@@ -201,8 +188,14 @@ function MiniMonthGrid({
   readonly monthLabel: string;
   readonly mono: boolean;
 }): React.ReactElement {
-  const weeks = React.useMemo(() => buildMonthWeeks(year, monthIndex), [year, monthIndex]);
-  const calendarRed = mono ? colorToken('textPrimary') : rgba(255, 59, 48);
+  const system = useSystemTimeLocale();
+  const first = system.firstDayOfWeek % 7;
+  const weeks = React.useMemo(
+    () => buildMonthWeeks(year, monthIndex, first),
+    [year, monthIndex, first],
+  );
+  const weekdays = React.useMemo(() => weekdaysFor(system, first), [first, system]);
+  const calendarRed = mono ? colorToken('textPrimary') : colorToken('hueRed');
   const compactRows = weeks.length >= 6;
   const cellH = compactRows ? 16 : 19;
 
@@ -217,7 +210,7 @@ function MiniMonthGrid({
       </Text>
 
       <Row justify="between" align="center" style={{ layout: { width: pct(100) } }}>
-        {WEEK_HEADERS.map((letter, idx) => (
+        {weekdays.map((letter, idx) => (
           <Box
             key={idx}
             style={{
@@ -245,7 +238,7 @@ function MiniMonthGrid({
           <Row key={wIdx} justify="between" align="center" style={{ layout: { width: pct(100) } }}>
             {week.map((day, dIdx) => {
               const isToday = day === today;
-              const isWeekend = dIdx === 0 || dIdx === 6;
+              const isWeekend = [0, 6].includes((dIdx + first) % 7);
               return (
                 <Box
                   key={dIdx}
@@ -285,7 +278,11 @@ function MiniMonthGrid({
                           typography: {
                             tabularNums: true,
                             ...(isToday
-                              ? { color: mono ? colorToken('surface') : rgba(255, 255, 255) }
+                              ? {
+                                  color: mono
+                                    ? colorToken('surface')
+                                    : colorToken('infoForeground'),
+                                }
                               : {}),
                           },
                         }}
@@ -306,12 +303,21 @@ function MiniMonthGrid({
 
 function CalendarWidgetView({
   context,
+  session,
 }: {
   readonly context: WidgetRenderContext<CalendarWidgetData, CalendarWidgetConfig>;
+  readonly session?: CalendarSession;
 }): React.ReactElement {
-  const { data, family } = context;
+  const t = useTranslation();
+  const { family, config } = context;
+  const system = useSystemTimeLocale();
+  const now = useSystemNow().getTime();
+  const data = React.useMemo(
+    () => buildCalendarData(session, config, now, system),
+    [session, config, now, system, context.data],
+  );
   const mono = context.renderingMode === 'monochrome';
-  const calendarRed = mono ? colorToken('textSecondary') : rgba(255, 59, 48);
+  const calendarRed = mono ? colorToken('textSecondary') : colorToken('hueRed');
 
   if (family === 'small') {
     const shown = data.events.slice(0, 2);
@@ -324,7 +330,10 @@ function CalendarWidgetView({
       >
         <WidgetLink
           context={context}
-          label={`Open Calendar (${data.monthLabel} ${data.dayNumber})`}
+          label={t('Open Calendar ({month} {day})', {
+            month: data.monthLabel,
+            day: data.dayNumber,
+          })}
         >
           <Text
             size={10.5}
@@ -361,7 +370,7 @@ function CalendarWidgetView({
             }}
           >
             <Text size={11.5} tone="muted">
-              No more events today
+              {t('No more events today')}
             </Text>
           </Box>
         )}
@@ -373,7 +382,7 @@ function CalendarWidgetView({
     <Row gapPx={12} align="stretch" style={{ layout: { width: pct(100), height: pct(100) } }}>
       <WidgetLink
         context={context}
-        label={`Open Calendar (${data.monthLabel} ${data.dayNumber})`}
+        label={t('Open Calendar ({month} {day})', { month: data.monthLabel, day: data.dayNumber })}
         style={{ layout: { width: px(152), height: pct(100), flexShrink: 0 } }}
       >
         <MiniMonthGrid
@@ -399,7 +408,7 @@ function CalendarWidgetView({
         style={{ layout: { flexGrow: 1, minWidth: px(0), height: pct(100) } }}
       >
         <Text size={10} weight={700} tone="muted" style={{ typography: { letterSpacing: 0.5 } }}>
-          UP NEXT
+          {t('UP NEXT')}
         </Text>
         {data.events.length === 0 ? (
           <Box
@@ -413,7 +422,7 @@ function CalendarWidgetView({
             }}
           >
             <Text size={12} tone="muted">
-              No upcoming events
+              {t('No upcoming events')}
             </Text>
           </Box>
         ) : (
@@ -477,6 +486,6 @@ export function createCalendarWidgetProvider(
         ...lists.map((l) => ({ value: l.id, label: l.name })),
       ];
     },
-    render: (context) => <CalendarWidgetView context={context} />,
+    render: (context) => <CalendarWidgetView session={session} context={context} />,
   };
 }

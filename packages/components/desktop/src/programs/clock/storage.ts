@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { TIME_LOCALE } from '../../locale/state.js';
+import { wallDate } from '../../locale/zones.js';
 import { formatClockDigits } from './cities.js';
 import { ALARM_SOUNDS, CLOCK_SOUNDS } from './sounds.js';
 import type {
@@ -8,6 +10,7 @@ import type {
   ClockNotificationSpec,
   ClockPersistedState,
   ClockSoundId,
+  ClockState,
   RecentTimer,
   WorldCityEntry,
 } from './types.js';
@@ -45,12 +48,44 @@ export const DEFAULT_RECENTS: readonly RecentTimer[] = [
 ];
 
 export function detectDefault24Hour(): boolean {
-  try {
-    const resolved = Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions();
-    return resolved.hour12 === false;
-  } catch {
-    return false;
+  return TIME_LOCALE.is24HourTime;
+}
+
+export function initialClockState(
+  saved: Partial<ClockPersistedState> | null,
+  fallbackCities: readonly WorldCityEntry[],
+): ClockState {
+  return {
+    cities: saved?.cities ?? fallbackCities,
+    alarms: saved?.alarms ?? DEFAULT_ALARMS,
+    stopwatch: {
+      running: false,
+      accumulatedMs: 0,
+      startedPerfMs: null,
+      currentLapOriginMs: 0,
+      laps: [],
+      displayMode: saved?.stopwatchDisplayMode ?? 'digital',
+    },
+    timers: saved?.timers ?? [],
+    recentTimers: saved?.recentTimers ?? DEFAULT_RECENTS,
+    ringing: [],
+    use24Hour: saved?.use24Hour ?? detectDefault24Hour(),
+  };
+}
+
+export function nextClockSchedulerDelayMs(
+  alarms: readonly ClockAlarm[],
+  timers: readonly ActiveTimer[],
+  nowMs: number,
+): number | null {
+  if (timers.some((t) => t.running)) return 1_000;
+  let hasEnabled = false;
+  for (const a of alarms) {
+    if (!a.enabled) continue;
+    if (a.snoozedUntil !== undefined) return 1_000;
+    hasEnabled = true;
   }
+  return hasEnabled ? Math.min(15_000, 60_000 - (nowMs % 60_000) + 25) : null;
 }
 
 export function minuteBucketOf(date: Date): string {
@@ -252,12 +287,21 @@ export function evaluateClockTick(
   alarms: readonly ClockAlarm[],
   timers: readonly ActiveTimer[],
   nowMs: number,
+  system?: import('../../locale/state.js').TimeLocale,
 ): ClockTickResult {
-  const nowDate = new Date(nowMs);
-  const bucket = minuteBucketOf(nowDate);
-  const dow = nowDate.getDay();
-  const curH = nowDate.getHours();
-  const curM = nowDate.getMinutes();
+  // Wall alarms follow the configured zone. Timers and snoozes measure elapsed time.
+  const nowDate = system
+    ? wallDate(
+        new Date(nowMs + (system.autoTime ? 0 : system.manualDateTimeOffsetMs)),
+        system.timeZone,
+      )
+    : new Date(nowMs);
+  const bucket = system
+    ? nowDate.toISOString().slice(0, 16).replace('T', ' ')
+    : minuteBucketOf(nowDate);
+  const dow = system ? nowDate.getUTCDay() : nowDate.getDay();
+  const curH = system ? nowDate.getUTCHours() : nowDate.getHours();
+  const curM = system ? nowDate.getUTCMinutes() : nowDate.getMinutes();
 
   let changed = false;
   const firedAlarms: ClockAlarm[] = [];

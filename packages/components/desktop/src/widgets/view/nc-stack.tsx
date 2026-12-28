@@ -11,9 +11,12 @@ import { packNotificationCenterRows } from '../core/grid.js';
 import type { NotificationWidgetInstance } from '../core/store.js';
 import { WidgetCard, widgetDataOf } from './card.js';
 import { WidgetConfigPopover } from './config-popover.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 const NC_GAP = 12;
 const NC_SMALL_W = Math.floor((NOTIFICATION_WIDTH - NC_GAP) / 2); // 166px
+const NOOP_SUB = (): (() => void) => () => undefined;
+const READ_NULL = (): null => null;
 
 interface NcDragState {
   readonly instanceId: string;
@@ -30,7 +33,12 @@ interface NcDragState {
  * Scrollable Notification Center right-sidebar widget stack supporting side-by-side Small pairs,
  * Medium & Large widgets, vertical drag-to-reorder, drag-out to Desktop, and Edit Widgets trigger.
  */
-export function NotificationCenterWidgets(): React.ReactElement | null {
+export const NotificationCenterWidgets = React.memo(function NotificationCenterWidgets({
+  hideEditButton = false,
+}: {
+  readonly hideEditButton?: boolean;
+} = {}): React.ReactElement | null {
+  const t = useTranslation();
   const shell = useShell();
   const widgetsPort = shell.ports.widgets;
 
@@ -51,9 +59,9 @@ export function NotificationCenterWidgets(): React.ReactElement | null {
   );
 
   const state = React.useSyncExternalStore(
-    widgetsPort?.subscribe ?? (() => () => undefined),
-    widgetsPort?.state ?? (() => null),
-    widgetsPort?.state ?? (() => null),
+    widgetsPort?.subscribe ?? NOOP_SUB,
+    widgetsPort?.state ?? READ_NULL,
+    widgetsPort?.state ?? READ_NULL,
   );
 
   const [drag, setDrag] = React.useState<NcDragState | null>(null);
@@ -163,7 +171,7 @@ export function NotificationCenterWidgets(): React.ReactElement | null {
             renderingMode="fullColor"
             wallpaper={wallpaper}
             dark={dark}
-                clear={clear}
+            clear={clear}
             editMode={editMode}
             dragging={isDragging}
             onOpenApp={openApp}
@@ -182,7 +190,7 @@ export function NotificationCenterWidgets(): React.ReactElement | null {
               });
               shell.set({ bar: null });
             }}
-            surfaceMoveLabel="Move to Desktop"
+            surfaceMoveLabel={t('Move to Desktop')}
           />
         </Box>
         {isConfig && (
@@ -221,34 +229,36 @@ export function NotificationCenterWidgets(): React.ReactElement | null {
         </Stack>
       )}
 
-      <Box
-        style={{
-          layout: {
-            display: 'flex',
-            direction: 'row',
-            justifyContent: 'center',
-            padding: insets(4, 0, 2, 0),
-            width: pct(100),
-          },
-        }}
-      >
-        <Button
-          size="sm"
-          onClick={() => shell.set({ bar: null, widgetGallery: 'notificationCenter' })}
+      {!hideEditButton && (
+        <Box
           style={{
-            corners: corners(16, 'superellipse', 1.4),
-            material: new SolidMaterial(colorToken('textPrimary', 0.1)),
-            border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.2) },
+            layout: {
+              display: 'flex',
+              direction: 'row',
+              justifyContent: 'center',
+              padding: insets(4, 0, 2, 0),
+              width: pct(100),
+            },
           }}
         >
-          <Row gapPx={6} align="center">
-            <KgxIcon name="layout-grid" size={12} color={colorToken('textPrimary')} />
-            <Text size={12} weight={600} tone="primary">
-              Edit Widgets
-            </Text>
-          </Row>
-        </Button>
-      </Box>
+          <Button
+            size="sm"
+            onClick={() => shell.set({ bar: null, widgetGallery: 'notificationCenter' })}
+            style={{
+              corners: corners(16, 'superellipse', 1.4),
+              material: new SolidMaterial(colorToken('textPrimary', 0.1)),
+              border: { width: 1, style: 'solid', color: rgba(255, 255, 255, 0.2) },
+            }}
+          >
+            <Row gapPx={6} align="center">
+              <KgxIcon name="layout-grid" size={12} color={colorToken('textPrimary')} />
+              <Text size={12} weight={600} tone="primary">
+                {t('Edit Widgets')}
+              </Text>
+            </Row>
+          </Button>
+        </Box>
+      )}
     </Stack>
   );
-}
+});

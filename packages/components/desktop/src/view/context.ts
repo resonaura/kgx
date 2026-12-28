@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { useLocalize } from '../locale/i18n.js';
 import type { ClientWindowState, ModelWindow } from '@kgx/spaces';
 import type { DesktopShell, ShellState } from '../core/shell.js';
 import type { IconLook, Port } from '../core/ports.js';
@@ -9,6 +10,7 @@ import type { AppEntry } from '../core/ports.js';
 import type { ShellIcon } from '@kgx/shell';
 
 const ShellContext = React.createContext<DesktopShell | null>(null);
+export const useOptionalShell = () => React.useContext(ShellContext);
 export const ShellProvider = ShellContext.Provider;
 
 export function useShell(): DesktopShell {
@@ -81,11 +83,15 @@ export function useLiveWindow<Part>(
   const shell = useShell();
   const pickRef = React.useRef(pick);
   pickRef.current = pick;
+  const subscribe = React.useCallback(
+    (listener: () => void) => shell.subscribeWindow(id, listener),
+    [shell, id],
+  );
   const read = React.useCallback(
     (): Part => pickRef.current(shell.state().desktop.windows[id]),
     [shell, id],
   );
-  return React.useSyncExternalStore(shell.subscribe, read, read);
+  return React.useSyncExternalStore(subscribe, read, read);
 }
 
 type ClientLook = Pick<
@@ -153,14 +159,19 @@ export function useApps(): {
   readonly of: (id: string) => AppView;
 } {
   const { ports } = useShell();
+  const localize = useLocalize();
   const installed = usePortSelector(ports.apps, (state) => state.installed);
   const look = useShellSelector((state) => iconLook(state.wishes), sameIconLook);
   return React.useMemo(() => {
-    const all = installed.map((app) => ({ ...app, icon: ports.apps.icon(app.id, look) }));
+    const all = installed.map((app) => ({
+      ...app,
+      name: localize(app.name),
+      icon: ports.apps.icon(app.id, look),
+    }));
     const byId = new Map(all.map((app) => [app.id, app]));
     return {
       all,
-      of: (id) => byId.get(id) ?? { id, name: id },
+      of: (id) => byId.get(id) ?? { id, name: id, icon: ports.apps.icon(id, look) },
     };
-  }, [installed, look, ports.apps]);
+  }, [installed, localize, look, ports.apps]);
 }

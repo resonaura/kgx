@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale } from '../../locale/system.js';
 import * as React from 'react';
 import { corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import {
@@ -22,7 +23,7 @@ import {
   WeatherCard,
   WeatherSurfaceContext,
 } from './card.js';
-import { startFrames, useLively } from './live/frames.js';
+import { startFrames, useLively, usePaused } from './live/frames.js';
 import {
   createRadarDrawCache,
   createStreamParticles,
@@ -34,6 +35,7 @@ import {
 import { isCardSeen } from './scene.js';
 import { createRadarTimelineChannel, subscribeMapTiles } from './tiles.js';
 import type { MapLayerKind, TempUnit, WeatherSnapshot } from './types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 interface SurfaceCanvas extends HTMLCanvasElement {
   present?: () => void;
@@ -58,8 +60,13 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
   readonly unit: TempUnit;
   readonly onLayerChange: (layer: MapLayerKind) => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const systemUnits = useSystemTimeLocale();
+  const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
+
   const { viewport } = useKgxUi();
   const lively = useLively();
+  const paused = usePaused();
   const registry = React.useContext(WeatherSurfaceContext)?.registry;
   const canvasRef = React.useRef<SurfaceCanvas | null>(null);
   const [readyTick, setReadyTick] = React.useState(0);
@@ -178,12 +185,17 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
       };
     }
 
-    const stop = startFrames((nowMs) => {
-      if (!isCardSeen(registry?.current, MAP)) return 300;
-      paint(nowMs);
-      const { playing: moves, layer: shown } = live.current;
-      return moves || shown === 'wind' || targetRef.current !== null ? 42 : 250;
-    }, lively);
+    const stop = startFrames(
+      (nowMs) => {
+        if (!lively.current) return 500;
+        if (!isCardSeen(registry?.current, MAP)) return 300;
+        paint(nowMs);
+        const { playing: moves, layer: shown } = live.current;
+        return moves || shown === 'wind' || targetRef.current !== null ? 42 : 250;
+      },
+      lively,
+      paused,
+    );
     return () => {
       stop();
       paintRef.current = null;
@@ -198,13 +210,14 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
     size.height,
     size.width,
     timeline,
+    paused,
     viewport.reducedMotion,
   ]);
 
   // Repaint immediately (0ms) on city switch, layer switch, zoom, or new tile arrival even when paused.
   React.useEffect(() => {
-    paintRef.current?.(Date.now());
-  }, [layer, snapshot, tileTick, zoom]);
+    if (!paused.current) paintRef.current?.(Date.now());
+  }, [layer, paused, snapshot, tileTick, zoom]);
 
   const handleTogglePlay = React.useCallback(() => {
     targetRef.current = null;
@@ -221,10 +234,14 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
 
   const badgeValue =
     layer === 'wind'
-      ? String(formatSpeedNumber(snapshot.current.windSpeed, unit))
+      ? String(formatSpeedNumber(snapshot.current.windSpeed, windUnit))
       : formatTemp(snapshot.current.temperature, unit).replace('°', '');
   const cardTitle =
-    layer === 'wind' ? 'Wind Map' : layer === 'temperature' ? 'Thermal Map' : 'Precipitation';
+    layer === 'wind'
+      ? t('Wind Map')
+      : layer === 'temperature'
+        ? t('Thermal Map')
+        : t('Precipitation');
 
   return (
     <WeatherCard
@@ -235,13 +252,13 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
       trailing={
         <SegmentedControl<MapLayerKind>
           size="sm"
-          aria-label="Map overlay layer"
+          aria-label={t('Map overlay layer')}
           value={layer}
           onChange={onLayerChange}
           items={[
-            { value: 'radar', label: 'Radar' },
-            { value: 'wind', label: 'Wind' },
-            { value: 'temperature', label: 'Temp' },
+            { value: 'radar', label: t('Radar') },
+            { value: 'wind', label: t('Wind') },
+            { value: 'temperature', label: t('Temp') },
           ]}
         />
       }
@@ -272,7 +289,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
           contextKind="2d"
           width={pixelWidth}
           height={pixelHeight}
-          ariaLabel={`${cardTitle} for ${snapshot.location.name}`}
+          ariaLabel={`${cardTitle}: ${snapshot.location.name}`}
           style={{ layout: { width: pct(100), height: pct(100) } }}
         />
 
@@ -366,7 +383,7 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
           {(['plus', 'minus'] as const).map((iconName) => (
             <Pressable
               key={iconName}
-              ariaLabel={iconName === 'plus' ? 'Zoom in map' : 'Zoom out map'}
+              ariaLabel={iconName === 'plus' ? t('Zoom in map') : t('Zoom out map')}
               onActivate={() =>
                 setZoom((z) => (iconName === 'plus' ? Math.min(11, z + 1) : Math.max(6, z - 1)))
               }
@@ -399,10 +416,10 @@ export const WeatherRadarCard = React.memo(function WeatherRadarCard({
       <Row justify="between" align="center" gapPx={8} style={{ layout: { width: pct(100) } }}>
         <Text size={11} style={{ typography: { color: INK_MUTED } }}>
           {layer === 'wind'
-            ? `Vector streamlines · ${speedUnitLabel(unit)} field`
+            ? t('Vector streamlines · {unit} field', { unit: speedUnitLabel(windUnit) })
             : layer === 'temperature'
-              ? 'Regional 5×5 surface isotherm blend'
-              : 'Live 5×5 Open-Meteo precipitation mesh'}
+              ? t('Regional 5×5 surface isotherm blend')
+              : t('Live 5×5 Open-Meteo precipitation mesh')}
         </Text>
         <Text size={10} style={{ typography: { color: INK_MUTED, whiteSpace: 'nowrap' } }}>
           © Esri · OSM

@@ -24,6 +24,8 @@ export class ShellEnvironmentClock {
   private shuffleTimer: ReturnType<typeof setTimeout> | undefined;
   private running = false;
   private lastShuffleKey = '';
+  private lastWishes: Wishes | null = null;
+  private lastCustomWallpapers: Wishes['customWallpapers'] | undefined;
 
   constructor(
     private readonly readWishes: () => Wishes,
@@ -32,12 +34,42 @@ export class ShellEnvironmentClock {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  private envChanged(prev: Wishes | null, next: Wishes): boolean {
+    if (prev === null) return true;
+    return (
+      prev.customWallpapers !== next.customWallpapers ||
+      prev.solar !== next.solar ||
+      prev.autoAppearance !== next.autoAppearance ||
+      prev.dark !== next.dark ||
+      prev.wallpaper !== next.wallpaper ||
+      prev.wallpaperBehavior !== next.wallpaperBehavior ||
+      prev.wallpaperFit !== next.wallpaperFit ||
+      prev.wallpaperAllSpaces !== next.wallpaperAllSpaces ||
+      prev.wallpaperShuffle !== next.wallpaperShuffle ||
+      prev.wallpaperShuffleScope !== next.wallpaperShuffleScope ||
+      prev.wallpaperFolders !== next.wallpaperFolders
+    );
+  }
+
   /** Pushes current shell wishes into the global `WallpaperManager` immediately. */
-  sync(): void {
+  sync(forceTime = false): void {
     const wishes = this.readWishes();
-    syncCustomWallpapers(wishes.customWallpapers, this.manager.registry);
+    const changed = this.envChanged(this.lastWishes, wishes);
+    if (!forceTime && !changed) return;
+    this.lastWishes = wishes;
+    if (this.lastCustomWallpapers !== wishes.customWallpapers) {
+      this.lastCustomWallpapers = wishes.customWallpapers;
+      syncCustomWallpapers(wishes.customWallpapers, this.manager.registry);
+    }
     const current = this.now();
-    this.manager.setNow(current);
+    if (
+      forceTime ||
+      wishes.wallpaperBehavior === 'dynamic' ||
+      wishes.autoAppearance ||
+      this.lastCustomWallpapers === undefined
+    ) {
+      this.manager.setNow(current);
+    }
     this.manager.setSolarSchedule(wishes.solar);
     this.manager.setAppearanceMode(wishes.autoAppearance ? 'auto' : wishes.dark ? 'dark' : 'light');
     this.manager.setSelection({
@@ -58,7 +90,7 @@ export class ShellEnvironmentClock {
 
   start(): () => void {
     this.running = true;
-    this.sync();
+    this.sync(true);
     return () => {
       this.running = false;
       this.clearTimers();
@@ -112,7 +144,7 @@ export class ShellEnvironmentClock {
     this.solarTimer = setTimeout(() => {
       this.solarTimer = undefined;
       if (!this.running) return;
-      this.sync();
+      this.sync(true);
     }, delay);
   }
 

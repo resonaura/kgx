@@ -16,7 +16,8 @@ const LAYERS: readonly (readonly [MapLayerKind, string])[] = [
   ['wind', 'Wind'],
   ['temperature', 'Temperature'],
 ];
-const UNITS: readonly (readonly [TempUnit, string])[] = [
+const UNITS: readonly (readonly [TempUnit | undefined, string])[] = [
+  [undefined, 'System Setting'],
   ['c', 'Celsius'],
   ['f', 'Fahrenheit'],
 ];

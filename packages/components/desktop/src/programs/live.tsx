@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, formatSystemDate } from '../locale/system.js';
 import { iconColor, type IconColors, type LayeredIconLook } from '@kgx/icons';
 import {
   corners,
@@ -19,25 +20,45 @@ export type LivePart = (look: LayeredIconLook) => (size: number) => React.ReactE
 
 const INK: IconColors = { light: '#1c1c1e', dark: '#f5f5f7', tintable: 1 };
 const RED: IconColors = { light: '#ff3b30', dark: '#ff453a', tintable: 0.86 };
-function ViewerLens({ size }: { readonly size: number }): React.ReactElement | null {
+const viewerLensCache = new WeakMap<object, Map<number, LiquidGlassMaterial>>();
+
+function cachedViewerLensMaterial(
+  theme: ReturnType<typeof useKgxUi>['theme'],
+  radius: number,
+): LiquidGlassMaterial {
+  const bucket = Math.round(radius * 2) / 2;
+  let byRadius = viewerLensCache.get(theme);
+  if (!byRadius) {
+    byRadius = new Map();
+    viewerLensCache.set(theme, byRadius);
+  }
+  let mat = byRadius.get(bucket);
+  if (!mat) {
+    const recipe = LIQUID_GLASS_RECIPES.appIcons;
+    mat = new LiquidGlassMaterial({
+      blurRadius: 0.4,
+      refractionStrength: recipe.refractionStrength,
+      chromaticDispersion: recipe.dispersion,
+      saturation: recipe.saturation,
+      ior: recipe.ior,
+      bevelWidth: Math.max(1, bucket * 0.24),
+      tintColor: theme.color('glassClear'),
+      tintOpacity: 0.04,
+      rimPreset: 'none',
+    });
+    byRadius.set(bucket, mat);
+  }
+  return mat;
+}
+
+const ViewerLens = React.memo(function ViewerLens({
+  size,
+}: {
+  readonly size: number;
+}): React.ReactElement | null {
   const { theme, viewport } = useKgxUi();
   const radius = (size * LOUPE_INNER_R) / 1024;
-  const recipe = LIQUID_GLASS_RECIPES.appIcons;
-  const material = React.useMemo(
-    () =>
-      new LiquidGlassMaterial({
-        blurRadius: 0.4,
-        refractionStrength: recipe.refractionStrength,
-        chromaticDispersion: recipe.dispersion,
-        saturation: recipe.saturation,
-        ior: recipe.ior,
-        bevelWidth: Math.max(1, radius * 0.24),
-        tintColor: theme.color('glassClear'),
-        tintOpacity: 0.04,
-        rimPreset: 'none',
-      }),
-    [theme, radius],
-  );
+  const material = React.useMemo(() => cachedViewerLensMaterial(theme, radius), [theme, radius]);
   if (viewport.reducedTransparency) return null;
   const scale = size / 1024;
   return (
@@ -58,7 +79,7 @@ function ViewerLens({ size }: { readonly size: number }): React.ReactElement | n
       }}
     />
   );
-}
+});
 function colorOf(colors: IconColors, look: LayeredIconLook): ColorValue {
   const { color, opacity } = iconColor(colors, look);
   const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((at) =>
@@ -67,7 +88,7 @@ function colorOf(colors: IconColors, look: LayeredIconLook): ColorValue {
   return rgba(red, green, blue, opacity);
 }
 
-function Leaf({
+const Leaf = React.memo(function Leaf({
   size,
   ink,
   accent,
@@ -76,6 +97,7 @@ function Leaf({
   readonly ink: ColorValue;
   readonly accent: ColorValue;
 }) {
+  const system = useSystemTimeLocale();
   const now = useClock();
   return (
     <Box
@@ -94,7 +116,7 @@ function Leaf({
       <Text
         style={{ typography: { size: size * 0.15, weight: 600, lineHeight: 1.1, color: accent } }}
       >
-        {now.toLocaleDateString(undefined, { weekday: 'short' })}
+        {formatSystemDate(system, now, { weekday: 'short' })}
       </Text>
       <Text
         style={{
@@ -106,8 +128,8 @@ function Leaf({
       </Text>
     </Box>
   );
-}
-function ClockNumerals({
+});
+const ClockNumerals = React.memo(function ClockNumerals({
   size,
   ink,
 }: {
@@ -143,7 +165,7 @@ function ClockNumerals({
       ))}
     </>
   );
-}
+});
 export const LIVE: Readonly<Record<string, LivePart>> = {
   viewer: () => (size) => <ViewerLens size={size} />,
   clock: (look) => {

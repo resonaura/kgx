@@ -28,7 +28,13 @@ const heightOf = ({ kind }: Line): number => (kind === 'title' ? TITLE : ROW);
 export const listHeight = (hits: readonly SearchHit[]): number =>
   linesOf(hits).reduce((sum, line) => sum + heightOf(line), 0);
 
-export function HitIcon({ icon, size }: { readonly icon: SearchIcon; readonly size: number }) {
+export const HitIcon = React.memo(function HitIcon({
+  icon,
+  size,
+}: {
+  readonly icon: SearchIcon;
+  readonly size: number;
+}) {
   const apps = useApps();
   if ('app' in icon) {
     const { icon: picture, name } = apps.of(icon.app);
@@ -66,7 +72,7 @@ export function HitIcon({ icon, size }: { readonly icon: SearchIcon; readonly si
       {inside}
     </Box>
   );
-}
+});
 
 export interface ResultsProps {
   readonly id: string;
@@ -79,8 +85,10 @@ export interface ResultsProps {
 
 /** What was found, by groups. The lines move under the frame, so that the chosen one is in it. */
 export function Results({ id, hits, chosen, height, onChoose, onRun }: ResultsProps) {
-  const lines = linesOf(hits);
-  const all = listHeight(hits);
+  const { lines, all } = React.useMemo(() => {
+    const next = linesOf(hits);
+    return { lines: next, all: next.reduce((sum, line) => sum + heightOf(line), 0) };
+  }, [hits]);
   const [top, setTop] = React.useState(0);
   let y = 0;
   let place = { from: 0, to: 0 };

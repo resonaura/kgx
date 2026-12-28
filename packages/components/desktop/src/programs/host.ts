@@ -4,6 +4,7 @@ import type { Rect } from '@kgx/spaces';
 import type { WindowControlsProps } from '@kgx/ui';
 import type { SettingsPort } from '../core/settings.js';
 import type { CustomWallpaperRecord } from '../core/wallpapers.js';
+import type { ShortcutManager } from '../shortcuts/manager.js';
 
 /**
  * A window as the program in it knows it. In a page the mock system stands behind it; on a
@@ -49,4 +50,6 @@ export interface SettingsHost {
   readonly keepKey?: Secret['set'] | undefined;
   /** Optional photo/folder import and Linux XDG path reporting for the Wallpaper pane. */
   readonly wallpapers?: WallpaperHostPort | undefined;
+  /** Optional Global Hotkey Manager bound to Settings -> Keyboard -> Keyboard Shortcuts. */
+  readonly shortcuts?: ShortcutManager | undefined;
 }

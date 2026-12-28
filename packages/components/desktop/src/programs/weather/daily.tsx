@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, formatRain } from '../../locale/system.js';
 import * as React from 'react';
 import {
   corners,
@@ -26,6 +27,7 @@ import {
 import { CardRule, INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherCard } from './card.js';
 import { MetricGlyph, WeatherSymbol } from './symbols.js';
 import type { DailyPoint, TempUnit, WeatherMode, WeatherSnapshot } from './types.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 function thermalColor(tempC: number): ColorValue {
   if (tempC <= -8) return rgba(98, 174, 255);
@@ -118,6 +120,11 @@ export function TenDayCard({
   readonly mode: WeatherMode;
   readonly unit: TempUnit;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const t = useTranslation();
+  const systemUnits = useSystemTimeLocale();
+  const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
+
   const days = snapshot.daily.slice(0, 10);
   const minAll = Math.min(...days.map((d) => d.tempMin));
   const maxAll = Math.max(...days.map((d) => d.tempMax));
@@ -151,7 +158,7 @@ export function TenDayCard({
             <React.Fragment key={day.date}>
               <CardRule />
               <Pressable
-                ariaLabel={`${formatWeekdayShort(day.date, idx)}: ${describeWmo(day.weatherCode).label}`}
+                ariaLabel={`${localize(formatWeekdayShort(day.date, idx, systemUnits))}: ${localize(describeWmo(day.weatherCode).label)}`}
                 ariaExpanded={isOpen}
                 onActivate={() => onDayChange(isOpen ? null : day.date)}
                 style={{
@@ -185,7 +192,7 @@ export function TenDayCard({
                       typography: { color: INK_PRIMARY },
                     }}
                   >
-                    {formatWeekdayShort(day.date, idx)}
+                    {localize(formatWeekdayShort(day.date, idx, systemUnits))}
                   </Text>
 
                   {mode === 'temperature' && (
@@ -321,11 +328,11 @@ export function TenDayCard({
                         size={12.5}
                         weight={500}
                         style={{
-                          layout: { width: px(46), flexShrink: 0 },
+                          layout: { width: px(52), flexShrink: 0 },
                           typography: { color: INK_SECONDARY, align: 'right', tabularNums: true },
                         }}
                       >
-                        {`${Math.round(day.precipitationSum)} mm`}
+                        {formatRain(systemUnits, day.precipitationSum)}
                       </Text>
                       <Row
                         align="center"
@@ -355,7 +362,7 @@ export function TenDayCard({
                           typography: { color: INK_SECONDARY, align: 'right', tabularNums: true },
                         }}
                       >
-                        {`${formatSpeedNumber(minWind, unit)} – ${formatSpeedNumber(maxWind, unit)} ${speedUnitLabel(unit)}`}
+                        {`${formatSpeedNumber(minWind, windUnit)} – ${formatSpeedNumber(maxWind, windUnit)} ${speedUnitLabel(windUnit)}`}
                       </Text>
                     </>
                   )}
@@ -369,13 +376,16 @@ export function TenDayCard({
                     style={{ layout: { width: pct(100), padding: insets(4, 2, 2, 2) } }}
                   >
                     <Text size={11.5} style={{ typography: { color: INK_SECONDARY } }}>
-                      {`${describeWmo(day.weatherCode).label} · UV ${Math.round(day.uvIndexMax)}`}
+                      {`${localize(describeWmo(day.weatherCode).label)} · UV ${Math.round(day.uvIndexMax)}`}
                     </Text>
                     <Text
                       size={11.5}
                       style={{ typography: { color: INK_MUTED, tabularNums: true } }}
                     >
-                      {`Wind ${formatSpeed(day.windSpeedMax, unit)} ${compassDirection(day.windDirectionDominant)}`}
+                      {t('Wind {speed} {direction}', {
+                        speed: formatSpeed(day.windSpeedMax, windUnit),
+                        direction: compassDirection(day.windDirectionDominant),
+                      })}
                     </Text>
                     <Text
                       size={11.5}

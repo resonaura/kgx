@@ -1,16 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useTranslation } from '../../locale/i18n.js';
 import * as React from 'react';
-import {
-  colorToken,
-  corners,
-  GradientMaterial,
-  insets,
-  pct,
-  px,
-  rgba,
-  SolidMaterial,
-} from '@kgx/ir';
+import { colorToken, corners, GradientMaterial, insets, pct, px, SolidMaterial } from '@kgx/ir';
 import {
   Box,
   Button,
@@ -36,13 +28,13 @@ export interface SolarPreviewBarProps {
 
 const SKY_TRACK = new GradientMaterial(
   [
-    { offset: 0, color: rgba(14, 22, 54) },
-    { offset: 0.22, color: rgba(68, 72, 134) },
-    { offset: 0.3, color: rgba(246, 178, 126) },
-    { offset: 0.5, color: rgba(108, 184, 246) },
-    { offset: 0.72, color: rgba(246, 152, 108) },
-    { offset: 0.82, color: rgba(58, 52, 114) },
-    { offset: 1, color: rgba(14, 22, 54) },
+    { offset: 0, color: colorToken('shadow', 1) },
+    { offset: 0.22, color: colorToken('hueViolet') },
+    { offset: 0.3, color: colorToken('hueOrange') },
+    { offset: 0.5, color: colorToken('hueBlue') },
+    { offset: 0.72, color: colorToken('hueOrange') },
+    { offset: 0.82, color: colorToken('hueViolet') },
+    { offset: 1, color: colorToken('shadow', 1) },
   ],
   90,
 );
@@ -64,6 +56,8 @@ export function SolarPreviewBar({
   onChange,
   subtitle,
 }: SolarPreviewBarProps): React.ReactElement {
+  const t = useTranslation();
+
   const state = React.useMemo(() => computeSolarState(new Date(), solar), [solar]);
   const previewing = typeof solar.previewMinutes === 'number';
   const progressPct = Math.max(2, Math.min(98, (state.minutes / 1440) * 100));
@@ -72,7 +66,7 @@ export function SolarPreviewBar({
 
   return (
     <Section
-      header="Solar Cycle"
+      header={t('Solar Cycle')}
       footer={
         subtitle ??
         'Scrubbing previews sunrise, daylight, golden hour, and night transitions live across your desktop.'
@@ -97,7 +91,11 @@ export function SolarPreviewBar({
                   material: new SolidMaterial(colorToken('accent')),
                 }}
               >
-                <Text size={10} weight={600} style={{ typography: { color: rgba(255, 255, 255) } }}>
+                <Text
+                  size={10}
+                  weight={600}
+                  style={{ typography: { color: colorToken('infoForeground') } }}
+                >
                   PREVIEW
                 </Text>
               </Box>
@@ -116,7 +114,7 @@ export function SolarPreviewBar({
             layout: { position: 'relative', height: px(12), width: pct(100) },
             corners: corners(6, 'round'),
             material: SKY_TRACK,
-            border: { width: 0.75, style: 'solid', color: rgba(255, 255, 255, 0.22) },
+            border: { width: 0.75, style: 'solid', color: colorToken('infoForeground', 0.22) },
           }}
         >
           <Box
@@ -126,7 +124,7 @@ export function SolarPreviewBar({
                 inset: { left: pct(sunrisePct), top: px(1), bottom: px(1) },
                 width: px(1.5),
               },
-              material: new SolidMaterial(rgba(255, 232, 168, 0.85)),
+              material: new SolidMaterial(colorToken('hueYellow', 0.85)),
             }}
           />
           <Box
@@ -136,7 +134,7 @@ export function SolarPreviewBar({
                 inset: { left: pct(sunsetPct), top: px(1), bottom: px(1) },
                 width: px(1.5),
               },
-              material: new SolidMaterial(rgba(255, 174, 128, 0.85)),
+              material: new SolidMaterial(colorToken('hueOrange', 0.85)),
             }}
           />
           <Box
@@ -149,15 +147,17 @@ export function SolarPreviewBar({
               },
               transform: { translateX: -8 },
               corners: corners(8, 'round'),
-              material: new SolidMaterial(rgba(255, 255, 255)),
+              material: new SolidMaterial(colorToken('infoForeground')),
               border: { width: 2, style: 'solid', color: colorToken('accent') },
-              shadows: [{ offsetX: 0, offsetY: 1, blurRadius: 4, color: rgba(0, 0, 0, 0.4) }],
+              shadows: [
+                { offsetX: 0, offsetY: 1, blurRadius: 4, color: colorToken('shadow', 0.4) },
+              ],
             }}
           />
         </Box>
 
         <Slider
-          label="Time of Day"
+          label={t('Time of Day')}
           min={0}
           max={1435}
           step={5}

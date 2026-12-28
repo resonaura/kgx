@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale } from '../../../locale/system.js';
 import * as React from 'react';
 import { px } from '@kgx/ir';
 import { DateField, Form, Input, Picker, Row, Section, Stack, Text, Toggle } from '@kgx/ui';
@@ -63,6 +64,7 @@ function RuleFields({
   readonly start: number;
   readonly onChange: (rule: Rule | undefined) => void;
 }) {
+  const system = useSystemTimeLocale();
   const plain = !rule || isPlain(rule);
   const choose = (value: string): void => {
     const every = FREQUENCIES.find((one) => one === value);
@@ -90,7 +92,7 @@ function RuleFields({
       />
       {rule && !plain && (
         <Text size={12} tone="muted">
-          {ruleWords(rule)}
+          {ruleWords(rule, system)}
         </Text>
       )}
       {rule && plain && (

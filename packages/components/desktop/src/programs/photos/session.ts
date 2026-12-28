@@ -2,6 +2,7 @@
 
 import { createValue } from '../../core/value.js';
 import { mediaKindOf, mimeOf, type MediaBridge } from '../media/types.js';
+import { bytesToDataUrl, EMPTY_STATS, filterPhotos, reasonOf } from './helpers.js';
 import {
   ICloudPhotosClient,
   ImmichClient,
@@ -60,26 +61,6 @@ export interface PhotosViewState {
   readonly icloud: ICloudConnectionState;
 }
 
-const EMPTY_STATS: DeduplicationStats = {
-  totalInput: 0,
-  uniqueCount: 0,
-  duplicatesRemoved: 0,
-  byReason: { checksum: 0, 'filename-time-dims': 0, 'exif-time-dims': 0 },
-  crossProviderDuplicates: 0,
-};
-
-function bytesToDataUrl(bytes: Uint8Array, mime: string): string {
-  let bin = '';
-  const step = 0x8000;
-  for (let i = 0; i < bytes.length; i += step) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + step));
-  }
-  return `data:${mime};base64,${btoa(bin)}`;
-}
-
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
 export interface PhotosSessionOptions {
   readonly media?: MediaBridge;
   readonly onOpenInViewer?: (path: string) => void;
@@ -114,6 +95,8 @@ export class PhotosSession {
   private localRecords: readonly PhotoRecord[] = [];
   private immichRecords: readonly PhotoRecord[] = [];
   private icloudRecords: readonly PhotoRecord[] = [];
+  private localLoaded = false;
+  private localLoading: Promise<void> | null = null;
   private readonly favoriteOverrides = new Map<string, boolean>();
   private readonly localUrlCache = new Map<string, string>();
   private readonly remoteUrlCache = new Map<string, string>();
@@ -122,7 +105,17 @@ export class PhotosSession {
     this.media = options.media;
     this.onOpenInViewer = options.onOpenInViewer;
     this.fetchFn = options.fetchFn;
-    if (this.media) void this.loadLocal();
+  }
+
+  /** Loads local `/Pictures` and `/Videos` once when the Photos app first opens. */
+  ensureLocalLoaded(): Promise<void> {
+    if (this.localLoaded) return Promise.resolve();
+    if (this.localLoading) return this.localLoading;
+    this.localLoading = this.loadLocal().finally(() => {
+      this.localLoaded = true;
+      this.localLoading = null;
+    });
+    return this.localLoading;
   }
 
   set(patch: Partial<PhotosViewState>): void {
@@ -148,6 +141,7 @@ export class PhotosSession {
 
   /** Loads images and videos from the system `MediaBridge` (`/Pictures` & `/Videos`). */
   async loadLocal(): Promise<void> {
+    this.localLoaded = true;
     const media = this.media;
     if (!media?.folders || !media.list) return;
     const folders = media.folders().filter((f) => /pictures|videos/i.test(f.label));
@@ -468,30 +462,6 @@ export class PhotosSession {
 
   filteredPhotos(): readonly UnifiedPhoto[] {
     const { photos, filter, query } = this.state.state();
-    const q = query.trim().toLowerCase();
-    return photos.filter((photo) => {
-      if (filter === 'favorites' && !photo.favorite) return false;
-      if (filter === 'videos' && photo.mediaType !== 'video') return false;
-      if (
-        filter === 'deduplicated' &&
-        photo.sources.length < 2 &&
-        photo.matchReasons.length === 0
-      ) {
-        return false;
-      }
-      if (filter === 'local' && !photo.sources.includes('local')) return false;
-      if (filter === 'immich' && !photo.sources.includes('immich')) return false;
-      if (filter === 'icloud' && !photo.sources.includes('icloud')) return false;
-      if (filter.startsWith('album:')) {
-        const album = filter.slice(6);
-        if (!photo.albums.includes(album)) return false;
-      }
-      if (q !== '') {
-        const hay =
-          `${photo.filename} ${photo.locationLabel ?? ''} ${photo.cameraModel ?? ''} ${photo.albums.join(' ')} ${photo.sources.join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    return filterPhotos(photos, filter, query);
   }
 }

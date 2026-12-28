@@ -15,10 +15,12 @@ import {
 } from '@kgx/spaces';
 import { Box, useKgxUi } from '@kgx/ui';
 import type { WindowsPort } from '../core/ports.js';
+import { usePlacement, usePose } from '../gestures/motion.js';
 import { mirrorOf } from './backstage.js';
 import { useClientLook, useLiveWindow, useShell, useShellSelector } from './context.js';
 import { useWindowControls } from './controls.js';
 import { useWindowMaterial } from './material.js';
+import { WindowVisibleContext } from './occlusion.js';
 
 export interface DesktopWindowProps {
   readonly window: ModelWindow;
@@ -28,9 +30,14 @@ export interface DesktopWindowProps {
   /** Moves it with its desktop while that comes or goes. */
   readonly layer: (handle: HostMotionLayerHandle | null) => void;
   readonly spread?: Spread;
-  /** Out of the way: in another view, or aside to show the desktop. */
-  readonly away?: 'faded' | 'left' | 'right' | 'dock';
+  /** Out of the way: in another view, closing, or aside to show the desktop. */
+  readonly away?: 'faded' | 'left' | 'right' | 'dock' | 'closing';
+  /** Screen-local target point inside the Dock shelf for minimize / restore flight. */
+  readonly dockTarget?: { readonly x: number; readonly y: number };
+  /** True on the mount render when restoring a previously minimised window from the Dock. */
+  readonly fromDock?: boolean;
   readonly inert: boolean;
+  readonly occluded?: boolean;
 }
 
 /** What the program draws. It is asked for again when its frame changes, not when it moves. */
@@ -77,7 +84,10 @@ const FramedWindow = React.memo(function FramedWindow({
   layer,
   spread,
   away,
+  dockTarget,
+  fromDock = false,
   inert,
+  occluded = false,
   mine,
 }: Omit<DesktopWindowProps, 'z'> & { readonly mine: boolean }): React.ReactElement {
   const shell = useShell();
@@ -92,7 +102,11 @@ const FramedWindow = React.memo(function FramedWindow({
     ) ?? resting;
   const { rect } = window;
   const { windows } = shell.ports;
-  const client = useClientLook(id);
+  const liveClient = useClientLook(id);
+  const lastClientRef = React.useRef(liveClient);
+  if (liveClient !== undefined) lastClientRef.current = liveClient;
+  // While closing, keep the last frame metadata so `Content` stays memoized instead of blanking.
+  const client = away === 'closing' ? (liveClient ?? lastClientRef.current) : liveClient;
   const focused = useShellSelector((state) => state.desktop.focused === id);
   const full = useShellSelector(
     (state) =>
@@ -102,46 +116,94 @@ const FramedWindow = React.memo(function FramedWindow({
   const mover = React.useRef<HostMotionLayerHandle>(null);
   React.useLayoutEffect(() => {
     if (!mine) return undefined;
+    const baseX = rect.x;
+    const baseY = rect.y;
     const follow = (): void => {
       const at = shell.state().desktop.windows[id]?.rect;
-      if (at) mover.current?.set({ left: at.x, top: at.y });
+      if (at) mover.current?.set({ x: at.x - baseX, y: at.y - baseY });
     };
     follow();
-    const stop = shell.subscribe(follow);
+    const stop = shell.subscribeWindow(id, follow);
     return () => {
       stop();
       // A drag that is given up ends where it began, and no render would tell.
-      follow();
+      if (shell.state().held?.window === id) follow();
+      else mover.current?.set({ x: 0, y: 0 });
     };
-  }, [mine, shell, id]);
+  }, [mine, shell, id, rect.x, rect.y]);
 
-  // All transforms count from the corner of the screen, which is where this box is.
-  const about = (scale: number, x: number, y: number) => ({
-    x: x - rect.x * scale + frame.x * scale,
-    y: y - rect.y * scale + frame.y * scale,
-    scale,
-  });
-  const centre = { x: rect.x - frame.x + rect.width / 2, y: rect.y - frame.y + rect.height / 2 };
-  const smaller = (scale: number, x = centre.x, y = centre.y) =>
-    about(scale, x - (rect.width * scale) / 2, y - (rect.height * scale) / 2);
-  const place = spread
-    ? { ...about(spread.scale, spread.rect.x, spread.rect.y), opacity: 1 }
-    : away === 'dock'
-      ? { ...smaller(still ? 1 : 0.08, frame.width / 2, frame.height - 30), opacity: 0 }
-      : away === 'faded'
-        ? { ...smaller(1), opacity: 0 }
-        : away === undefined
-          ? { x: 0, y: 0, scale: 1, opacity: 1 }
-          : {
-              x:
-                away === 'left'
-                  ? -rect.x + frame.x - rect.width + 6
-                  : frame.x + frame.width - rect.x - 6,
-              y: 0,
-              scale: 1,
-              opacity: still ? 0 : 1,
-            };
+  const { x: rectX, y: rectY, width: rectW, height: rectH } = rect;
+  const { x: frameX, y: frameY, width: frameW, height: frameH } = frame;
+  const spreadScale = spread?.scale;
+  const spreadX = spread?.rect.x;
+  const spreadY = spread?.rect.y;
+  const dockX = dockTarget?.x ?? Math.min(frameW - 64, frameW * 0.68);
+  const dockY = dockTarget?.y ?? frameH - 36;
+  const windowMotion = React.useMemo(() => {
+    // All transforms count from the corner of the screen, which is where this box is.
+    const about = (scale: number, x: number, y: number) => ({
+      x: x - rectX * scale + frameX * scale,
+      y: y - rectY * scale + frameY * scale,
+      scale,
+    });
+    const centreX = rectX - frameX + rectW / 2;
+    const centreY = rectY - frameY + rectH / 2;
+    const smaller = (scale: number, x = centreX, y = centreY) =>
+      about(scale, x - (rectW * scale) / 2, y - (rectH * scale) / 2);
+    const place =
+      spreadScale !== undefined && spreadX !== undefined && spreadY !== undefined
+        ? { ...about(spreadScale, spreadX, spreadY), opacity: 1 }
+        : away === 'dock'
+          ? { ...smaller(still ? 1 : 0.08, dockX, dockY), opacity: 0 }
+          : away === 'closing'
+            ? { ...smaller(still ? 1 : 0.92), opacity: 0 }
+            : away === 'faded'
+              ? { ...smaller(still ? 1 : 0.94), opacity: 0 }
+              : away === undefined
+                ? { x: 0, y: 0, scale: 1, opacity: 1 }
+                : {
+                    x: away === 'left' ? -rectX + frameX - rectW + 6 : frameX + frameW - rectX - 6,
+                    y: 0,
+                    scale: 1,
+                    opacity: still ? 0 : 1,
+                  };
+    return {
+      initial: fromDock
+        ? { ...smaller(still ? 1 : 0.08, dockX, dockY), opacity: 0 }
+        : { ...smaller(still ? 1 : 0.92), opacity: 0 },
+      animate: place,
+    };
+  }, [
+    rectX,
+    rectY,
+    rectW,
+    rectH,
+    frameX,
+    frameY,
+    frameW,
+    frameH,
+    spreadScale,
+    spreadX,
+    spreadY,
+    away,
+    dockX,
+    dockY,
+    fromDock,
+    still,
+  ]);
 
+  const pose = usePose(
+    windowMotion.initial,
+    windowMotion.animate,
+    undefined,
+    away !== 'dock' && away !== 'closing',
+  );
+  const held = shell.state().held !== null;
+  const grip = React.useMemo(
+    () => windows.gripOf?.(id),
+    [windows, id, focused, client?.wantsFrame, full],
+  );
+  const placement = usePlacement(rect, !held && !away && !spread, mine ? id : undefined);
   const controls = useWindowControls(id);
   const material = useWindowMaterial(client?.backdropLook ?? materialWish);
 
@@ -167,12 +229,7 @@ const FramedWindow = React.memo(function FramedWindow({
       <Box
         dataKind="desktop-window"
         dataAttrs={{ 'data-window': String(id), 'data-app': window.app }}
-        motion={{
-          initial: { ...smaller(still ? 1 : 0.92), opacity: 0 },
-          animate: place,
-          durationMs: still ? 120 : away === 'dock' ? 300 : 260,
-          ease: [0.2, 0.8, 0.2, 1],
-        }}
+        {...pose}
         inert={inert}
         style={{
           layout: { position: 'absolute', inset: { left: px(0), top: px(0) } },
@@ -180,6 +237,7 @@ const FramedWindow = React.memo(function FramedWindow({
         }}
       >
         <Box
+          {...placement}
           style={{
             layout: { position: 'absolute', inset: { left: px(-frame.x), top: px(-frame.y) } },
           }}
@@ -195,9 +253,10 @@ const FramedWindow = React.memo(function FramedWindow({
             bare={client?.wantsFrame === false}
             full={full}
             inert={inert}
+            occluded={occluded}
             backdrop={client?.backdrop}
             material={material}
-            grip={shell.ports.windows.gripOf?.(id)}
+            grip={grip}
             onFocus={onFocus}
             onDrag={onDrag}
             onResize={onResize}
@@ -207,12 +266,14 @@ const FramedWindow = React.memo(function FramedWindow({
             onZoom={controls.onZoom}
             zoomMenu={controls.zoomMenu}
           >
-            <Content
-              id={id}
-              windows={windows}
-              wantsFrame={client?.wantsFrame}
-              fullscreen={client?.fullscreen}
-            />
+            <WindowVisibleContext.Provider value={!occluded}>
+              <Content
+                id={id}
+                windows={windows}
+                wantsFrame={client?.wantsFrame}
+                fullscreen={client?.fullscreen}
+              />
+            </WindowVisibleContext.Provider>
             {mine && (
               // What is inside must not take the pointer from a window in the hand.
               <Box style={{ layout: { position: 'absolute', inset: insets(0) } }} />

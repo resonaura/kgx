@@ -34,6 +34,15 @@ import {
 import type { LaunchpadCell, LaunchpadPages } from '@kgx/shell';
 import { DEFAULT_FONT_ROLES, type FontRoles } from './fonts.js';
 import type { IconLook } from './ports.js';
+import {
+  MENU,
+  OPTIONS,
+  readMenu,
+  readOptions,
+  type MenuPreferences,
+} from '../settings/preferences.js';
+import { TIME_LOCALE, readTimeLocale, type TimeLocale } from '../locale/state.js';
+import { LOCK, readLock, type LockPreferences } from '../lock/preferences.js';
 import { readWidgetWishes, WIDGET_WISHES, type WidgetWishes } from '../widgets/core/wishes.js';
 import {
   isWallpaper,
@@ -53,6 +62,10 @@ export type WindowMaterial = (typeof WINDOW_MATERIALS)[number];
 /** What the menu bar lies on where no window is under it. */
 export const BAR_MATERIALS = ['none', 'glass', 'solid'] as const;
 export type BarMaterial = (typeof BAR_MATERIALS)[number];
+
+/** Whether third-party and CSD windows draw their own titlebar or use YuzuOS frames. */
+export const WINDOW_DECORATIONS = ['automatic', 'system'] as const;
+export type WindowDecorationsMode = (typeof WINDOW_DECORATIONS)[number];
 
 /** `theme` is the accent that the design itself has. */
 export const ACCENTS = ['theme', ...ACCENT_NAMES] as const;
@@ -122,6 +135,8 @@ export interface Wishes {
   readonly customWallpapers: readonly CustomWallpaperRecord[];
   readonly material: WindowMaterial;
   readonly bar: BarMaterial;
+  /** `automatic` honours client CSD (with synced traffic lights); `system` forces YuzuOS frames. */
+  readonly windowDecorations: WindowDecorationsMode;
   /** How frosted all glass of the shell is, from 0 to 1. */
   readonly strength: number;
   /** Interface colour contrast, from 0 (standard) to 1 (maximum, pitch-black dark surfaces). */
@@ -144,6 +159,10 @@ export interface Wishes {
   readonly fonts: FontRoles;
   readonly search: SearchWishes;
   /** Desktop & Notification Center widgets visibility and dimming preferences. */
+  readonly timeLocale: TimeLocale;
+  readonly menu: MenuPreferences;
+  readonly options: typeof OPTIONS;
+  readonly lock: LockPreferences;
   readonly widgets: WidgetWishes;
 }
 
@@ -168,6 +187,7 @@ export const WISHES: Wishes = {
   customWallpapers: [],
   material: 'vibrancy',
   bar: 'none',
+  windowDecorations: 'automatic',
   strength: DOCK_STRENGTH,
   contrast: 0.5,
   tintWindows: true,
@@ -178,6 +198,10 @@ export const WISHES: Wishes = {
   quiet: false,
   fonts: DEFAULT_FONT_ROLES,
   search: { without: [], rates: false, address: '', model: '', notesTo: '' },
+  timeLocale: TIME_LOCALE,
+  menu: MENU,
+  options: OPTIONS,
+  lock: LOCK,
   widgets: WIDGET_WISHES,
 };
 
@@ -221,31 +245,18 @@ function rgbOf(value: unknown): WallpaperRgb | undefined {
   return [Math.round(r), Math.round(g), Math.round(b)];
 }
 
+const inRange = (value: unknown, low: number, high: number): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= low && value <= high;
+
 function readLocation(value: unknown): SolarLocation | undefined {
   if (!isFields(value)) return undefined;
   const { latitude, longitude, label, utcOffsetMinutes } = value;
-  if (
-    typeof latitude !== 'number' ||
-    typeof longitude !== 'number' ||
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    latitude < -90 ||
-    latitude > 90 ||
-    longitude < -180 ||
-    longitude > 180
-  ) {
-    return undefined;
-  }
+  if (!inRange(latitude, -90, 90) || !inRange(longitude, -180, 180)) return undefined;
   return {
     latitude,
     longitude,
     ...(isText(label) && label.length > 0 ? { label: label.slice(0, 80) } : {}),
-    ...(typeof utcOffsetMinutes === 'number' &&
-    Number.isFinite(utcOffsetMinutes) &&
-    utcOffsetMinutes >= -720 &&
-    utcOffsetMinutes <= 840
-      ? { utcOffsetMinutes }
-      : {}),
+    ...(inRange(utcOffsetMinutes, -720, 840) ? { utcOffsetMinutes } : {}),
   };
 }
 
@@ -287,32 +298,28 @@ function readCustomWallpapers(
   if (!Array.isArray(value)) return or;
   const out: CustomWallpaperRecord[] = [];
   for (const item of value.slice(0, 64)) {
-    if (!isFields(item)) continue;
-    if (!isText(item.id) || !isText(item.name) || !isText(item.src)) continue;
-    const id = item.id.slice(0, 120);
-    const name = item.name.slice(0, 120);
-    const src = item.src;
-    if (id.length === 0 || name.length === 0 || src.length === 0) continue;
-    const tint = rgbOf(item.tint);
-    const darkTint = rgbOf(item.darkTint);
+    if (!isFields(item) || !isText(item.id) || !isText(item.name) || !isText(item.src)) continue;
+    const [id, name, src] = [item.id.slice(0, 120), item.name.slice(0, 120), item.src];
+    if (!id || !name || !src) continue;
+    const [tint, darkTint] = [rgbOf(item.tint), rgbOf(item.darkTint)];
+    const topLum =
+      typeof item.topLuminance === 'number' &&
+      Number.isFinite(item.topLuminance) &&
+      item.topLuminance >= 0 &&
+      item.topLuminance <= 255
+        ? item.topLuminance
+        : undefined;
     out.push({
       id,
       name,
       src,
-      ...(isText(item.thumb) && item.thumb.length > 0 ? { thumb: item.thumb } : {}),
-      ...(isText(item.darkSrc) && item.darkSrc.length > 0 ? { darkSrc: item.darkSrc } : {}),
-      ...(isText(item.darkThumb) && item.darkThumb.length > 0 ? { darkThumb: item.darkThumb } : {}),
+      ...(isText(item.thumb) && item.thumb ? { thumb: item.thumb } : {}),
+      ...(isText(item.darkSrc) && item.darkSrc ? { darkSrc: item.darkSrc } : {}),
+      ...(isText(item.darkThumb) && item.darkThumb ? { darkThumb: item.darkThumb } : {}),
       ...(tint ? { tint } : {}),
       ...(darkTint ? { darkTint } : {}),
-      ...(typeof item.topLuminance === 'number' &&
-      Number.isFinite(item.topLuminance) &&
-      item.topLuminance >= 0 &&
-      item.topLuminance <= 255
-        ? { topLuminance: item.topLuminance }
-        : {}),
-      ...(isText(item.diskPath) && item.diskPath.length > 0
-        ? { diskPath: item.diskPath.slice(0, 500) }
-        : {}),
+      ...(topLum !== undefined ? { topLuminance: topLum } : {}),
+      ...(isText(item.diskPath) && item.diskPath ? { diskPath: item.diskPath.slice(0, 500) } : {}),
     });
   }
   return out;
@@ -387,6 +394,8 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
     customWallpapers,
     material: WINDOW_MATERIALS.find((name) => name === value.material) ?? or.material,
     bar: BAR_MATERIALS.find((name) => name === value.bar) ?? or.bar,
+    windowDecorations:
+      WINDOW_DECORATIONS.find((name) => name === value.windowDecorations) ?? or.windowDecorations,
     strength: number(value.strength, or.strength, 0, 1),
     contrast: number(value.contrast, or.contrast, 0, 1),
     tintWindows: flag(value.tintWindows, or.tintWindows),
@@ -419,67 +428,22 @@ export function readWishes(value: unknown, or: Wishes = WISHES): Wishes {
       model: text(search.model, or.search.model),
       notesTo: text(search.notesTo, or.search.notesTo),
     },
+    timeLocale: readTimeLocale(
+      value.timeLocale ??
+        (isFields(value.lock) && typeof value.lock.hour24 === 'boolean'
+          ? { is24HourTime: value.lock.hour24, show24HourOnLockScreen: value.lock.hour24 }
+          : undefined),
+      or.timeLocale,
+    ),
+    menu: readMenu(value.menu, or.menu, value.lock),
+    options: readOptions(value.options, or.options),
+    lock: readLock(value.lock, or.lock),
     widgets: readWidgetWishes(value.widgets, or.widgets),
   };
 }
 
-/**
- * Splits `Wishes` into declarative domain config files matching Linux `~/.config/yuzuos/`:
- * - `appearance.json` (theme, solar sunrise/sunset, accent, glass, icons)
- * - `wallpaper.json` (active wallpaper, dynamic/auto/still mode, fit, shuffle, custom library)
- * - `desktop.json` (dock, launchpad, keyboard, notifications, search)
- */
-export interface SplitSystemConfig {
-  readonly appearance: Record<string, unknown>;
-  readonly wallpaper: Record<string, unknown>;
-  readonly desktop: Record<string, unknown>;
-}
-
-export function splitWishesConfig(wishes: Wishes): SplitSystemConfig {
-  return {
-    appearance: {
-      schemaVersion: 1,
-      dark: wishes.dark,
-      autoAppearance: wishes.autoAppearance,
-      solar: wishes.solar,
-      accent: wishes.accent,
-      onAccent: wishes.onAccent,
-      tintColors: wishes.tintColors,
-      caret: wishes.caret,
-      icons: wishes.icons,
-      tint: wishes.tint,
-      shade: wishes.shade,
-      material: wishes.material,
-      bar: wishes.bar,
-      strength: wishes.strength,
-      contrast: wishes.contrast,
-      tintWindows: wishes.tintWindows,
-      fonts: wishes.fonts,
-    },
-    wallpaper: {
-      schemaVersion: 1,
-      wallpaper: wishes.wallpaper,
-      wallpaperBehavior: wishes.wallpaperBehavior,
-      wallpaperFit: wishes.wallpaperFit,
-      wallpaperAllSpaces: wishes.wallpaperAllSpaces,
-      wallpaperShuffle: wishes.wallpaperShuffle,
-      wallpaperShuffleScope: wishes.wallpaperShuffleScope,
-      wallpaperFolders: wishes.wallpaperFolders,
-      customWallpapers: wishes.customWallpapers,
-    },
-    desktop: {
-      schemaVersion: 1,
-      dock: wishes.dock,
-      launchpad: wishes.launchpad,
-      keyboard: wishes.keyboard,
-      keys: wishes.keys,
-      quiet: wishes.quiet,
-      search: wishes.search,
-      widgets: wishes.widgets,
-    },
-  };
-}
-
+import type { SplitSystemConfig } from './split.js';
+export { splitWishesConfig, type SplitSystemConfig } from './split.js';
 /** Merges domain config files (`appearance`, `wallpaper`, `desktop`) back into a validated `Wishes`. */
 export function mergeWishesConfig(
   domains: Partial<Record<keyof SplitSystemConfig, unknown>>,

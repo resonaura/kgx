@@ -194,13 +194,15 @@ export function trashIconPicture(full: boolean, look: IconLook): IconPicture {
       };
     }
   } else if (look.appearance === 'clear' && look.dark && look.wash) {
-    // Rich luminous wallpaper wash through the shaped Liquid Glass behind smoked Clear Dark Trash.
+    // Content-aware optical glass behind smoked Clear Dark Trash: picks up local wallpaper or
+    // vivid window hues per pixel and falls back to crisp monochrome over neutral/dark windows.
     const wash = parseHexRgb(look.wash);
     const lifted = mixRgb(wash, vividRgb(wash), 0.5);
     glassShape = {
       ...TRASH_GLASS_SHAPE,
       tintColor: rgbToRgba(lifted),
       tintOpacity: 0.34,
+      adaptiveChroma: 1,
     };
   }
   return {
@@ -212,3 +214,11 @@ export function trashIconPicture(full: boolean, look: IconLook): IconPicture {
 }
 
 export { TRASH_GLASS_SHAPE } from './glass.js';
+export {
+  measureTrashCoverage,
+  sameTrashCoverage,
+  trashTileRect,
+  type TrashCoverage,
+  type TrashSplitCorner,
+  type TrashSplitSide,
+} from './overlap.js';

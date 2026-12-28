@@ -1,18 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, formatMeasurement } from '../../locale/system.js';
 import * as React from 'react';
 import type { HostVectorLine } from '@kgx/host';
-import { insets, pct, px } from '@kgx/ir';
+import { insets, px } from '@kgx/ir';
 import { Box, Row, Stack, Text, VectorGraphic } from '@kgx/ui';
 import { computeMoonInfo, computeSolarArc } from './astro.js';
-import {
-  compassDirection,
-  formatDeltaTemp,
-  formatSpeed,
-  formatSpeedNumber,
-  formatTemp,
-  speedUnitLabel,
-} from './codes.js';
+import { compassDirection, formatSpeed, formatSpeedNumber, speedUnitLabel } from './codes.js';
 import {
   INK_MUTED,
   INK_PRIMARY,
@@ -22,83 +16,24 @@ import {
 } from './card.js';
 import { MoonDisc, SolarArcCanvas } from './symbols.js';
 import type { TempUnit, WeatherSnapshot } from './types.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 function splitClockPeriod(label: string): readonly [string, string] {
   const match = label.trim().match(/^(.+?)\s*(AM|PM)$/i);
   return match ? [match[1]!, match[2]!.toUpperCase()] : [label, ''];
 }
 
-/** Seasonal temperature anomaly card (`+3° above average daily high`). */
-export function AveragesCard({
-  snapshot,
-  unit,
-}: {
-  readonly snapshot: WeatherSnapshot;
-  readonly unit: TempUnit;
-}): React.ReactElement {
-  const todayHigh = snapshot.daily[0]?.tempMax ?? snapshot.current.temperature;
-  const delta = Math.round(todayHigh - snapshot.seasonalAvgHigh);
-  const relation =
-    delta > 0
-      ? 'above average daily high'
-      : delta < 0
-        ? 'below average daily high'
-        : 'on seasonal average';
-
-  return (
-    <WeatherCard id="averages" title="Averages" glyph="chart">
-      <Stack gapPx={4} style={{ layout: { flexGrow: 1, justifyContent: 'between' } }}>
-        <Stack gapPx={2}>
-          <Text
-            size={28}
-            weight={500}
-            style={{ typography: { color: INK_PRIMARY, lineHeight: 1.05, tabularNums: true } }}
-          >
-            {formatDeltaTemp(delta, unit)}
-          </Text>
-          <Text size={12.5} weight={500} style={{ typography: { color: INK_SECONDARY } }}>
-            {relation}
-          </Text>
-        </Stack>
-        <Stack gapPx={3} style={{ layout: { padding: insets(6, 0, 0, 0) } }}>
-          <Row justify="between" style={{ layout: { width: pct(100) } }}>
-            <Text size={12} style={{ typography: { color: INK_MUTED } }}>
-              Today
-            </Text>
-            <Text
-              size={12}
-              weight={600}
-              style={{ typography: { color: INK_PRIMARY, tabularNums: true } }}
-            >
-              {`H:${formatTemp(todayHigh, unit)}`}
-            </Text>
-          </Row>
-          <Row justify="between" style={{ layout: { width: pct(100) } }}>
-            <Text size={12} style={{ typography: { color: INK_MUTED } }}>
-              Average
-            </Text>
-            <Text
-              size={12}
-              weight={600}
-              style={{ typography: { color: INK_SECONDARY, tabularNums: true } }}
-            >
-              {`H:${formatTemp(snapshot.seasonalAvgHigh, unit)}`}
-            </Text>
-          </Row>
-        </Stack>
-      </Stack>
-    </WeatherCard>
-  );
-}
-
 /** Open-center compass dial with dense tick ring, cardinal cutouts, and split white wind vector. */
 export function WindCompassCard({
   snapshot,
-  unit,
 }: {
   readonly snapshot: WeatherSnapshot;
   readonly unit: TempUnit;
 }): React.ReactElement {
+  const t = useTranslation();
+  const systemUnits = useSystemTimeLocale();
+  const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
+
   const { windSpeed, windDirection, windGusts } = snapshot.current;
   const cx = 62;
   const cy = 62;
@@ -145,7 +80,7 @@ export function WindCompassCard({
   const tailOutY = cy - sinA * 47;
 
   return (
-    <WeatherCard id="wind-compass" title="Wind" glyph="wind">
+    <WeatherCard id="wind-compass" title={t('Wind')} glyph="wind">
       <Stack align="center" justify="between" gapPx={6} style={{ layout: { flexGrow: 1 } }}>
         <Box
           style={{
@@ -213,10 +148,10 @@ export function WindCompassCard({
               weight={700}
               style={{ typography: { color: INK_PRIMARY, lineHeight: 1.05, tabularNums: true } }}
             >
-              {String(formatSpeedNumber(windSpeed, unit))}
+              {String(formatSpeedNumber(windSpeed, windUnit))}
             </Text>
             <Text size={11} weight={500} style={{ typography: { color: INK_SECONDARY } }}>
-              {speedUnitLabel(unit)}
+              {speedUnitLabel(windUnit)}
             </Text>
           </Box>
           {(
@@ -242,7 +177,10 @@ export function WindCompassCard({
           ))}
         </Box>
         <Text size={12} weight={500} style={{ typography: { color: INK_PRIMARY } }}>
-          {`Gusts: ${formatSpeed(windGusts, unit)} ${compassDirection(windDirection)}`}
+          {t('Gusts: {speed} {direction}', {
+            speed: formatSpeed(windGusts, windUnit),
+            direction: compassDirection(windDirection),
+          })}
         </Text>
       </Stack>
     </WeatherCard>
@@ -257,6 +195,9 @@ export function MoonPhaseCard({
   readonly snapshot?: WeatherSnapshot;
   readonly date?: Date;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
+  const system = useSystemTimeLocale();
   const surface = React.useContext(WeatherSurfaceContext);
   const [fallbackDate] = React.useState(() => new Date());
   const effectiveDate = date ?? fallbackDate;
@@ -270,11 +211,12 @@ export function MoonPhaseCard({
         lat !== undefined && lon !== undefined && utcOffset !== undefined
           ? { latitude: lat, longitude: lon, utcOffsetSeconds: utcOffset }
           : undefined,
+        system.is24HourTime,
       ),
-    [effectiveDate, lat, lon, utcOffset],
+    [effectiveDate, lat, lon, utcOffset, system.is24HourTime],
   );
   return (
-    <WeatherCard id="moon-phase" title={moon.name} glyph="moon">
+    <WeatherCard id="moon-phase" title={localize(moon.name)} glyph="moon">
       <Stack align="center" justify="between" gapPx={6} style={{ layout: { flexGrow: 1 } }}>
         <MoonDisc
           phase={moon.phase}
@@ -284,10 +226,14 @@ export function MoonPhaseCard({
         />
         <Stack align="center" gapPx={1}>
           <Text size={11.5} weight={500} style={{ typography: { color: INK_SECONDARY } }}>
-            {`Next Moonset: ${moon.nextMoonsetLabel}`}
+            {t('Next Moonset: {time}', { time: localize(moon.nextMoonsetLabel) })}
           </Text>
           <Text size={10.5} style={{ typography: { color: INK_MUTED, tabularNums: true } }}>
-            {`${moon.illumination}% lit · ${moon.nextEventLabel} in ${moon.nextEventDays}d`}
+            {t('{percent}% lit · {event} in {days}d', {
+              percent: moon.illumination,
+              event: localize(moon.nextEventLabel),
+              days: moon.nextEventDays,
+            })}
           </Text>
         </Stack>
       </Stack>
@@ -301,18 +247,21 @@ export function SunriseCard({
 }: {
   readonly snapshot: WeatherSnapshot;
 }): React.ReactElement {
+  const localize = useLocalize();
+  const system = useSystemTimeLocale();
   const today = snapshot.daily[0];
   const solar = computeSolarArc(
     snapshot.localIsoTime,
     today?.sunrise ?? '2026-12-24T07:30',
     today?.sunset ?? '2026-12-24T17:00',
     snapshot.location.latitude,
+    system.is24HourTime,
   );
   const [nextDigits, nextPeriod] = splitClockPeriod(solar.nextTime);
   const [secMain, secPeriod] = splitClockPeriod(solar.secondaryLabel);
 
   return (
-    <WeatherCard id="sunrise" title={solar.nextLabel} glyph="sunrise">
+    <WeatherCard id="sunrise" title={localize(solar.nextLabel)} glyph="sunrise">
       <Stack justify="between" gapPx={6} style={{ layout: { flexGrow: 1 } }}>
         <Row align="end" gapPx={1}>
           <Text
@@ -376,7 +325,13 @@ export function PressureCard({
 }: {
   readonly snapshot: WeatherSnapshot;
 }): React.ReactElement {
+  const t = useTranslation();
   const { pressureMsl, pressureTrend } = snapshot.current;
+  const [pressure, pressureUnit] = formatMeasurement(
+    useSystemTimeLocale(),
+    pressureMsl,
+    'pressure',
+  ).split(/ (?=\S+$)/);
   const ratio = Math.max(0, Math.min(1, (pressureMsl - 965) / 80));
   const startDeg = 135;
   const sweepDeg = 270;
@@ -402,7 +357,7 @@ export function PressureCard({
   const trendGlyph = pressureTrend === 'rising' ? '↑' : pressureTrend === 'falling' ? '↓' : '=';
 
   return (
-    <WeatherCard id="pressure" title="Pressure" glyph="pressure">
+    <WeatherCard id="pressure" title={t('Pressure')} glyph="pressure">
       <Stack align="center" gapPx={0} style={{ layout: { flexGrow: 1, justifyContent: 'center' } }}>
         <Box
           style={{
@@ -452,10 +407,10 @@ export function PressureCard({
               weight={700}
               style={{ typography: { color: INK_PRIMARY, lineHeight: 1.1, tabularNums: true } }}
             >
-              {pressureMsl.toLocaleString('en-US')}
+              {pressure}
             </Text>
             <Text size={10} weight={600} style={{ typography: { color: INK_MUTED } }}>
-              hPa
+              {pressureUnit}
             </Text>
           </Stack>
           <Row
@@ -469,10 +424,10 @@ export function PressureCard({
             }}
           >
             <Text size={10.5} style={{ typography: { color: INK_MUTED } }}>
-              Low
+              {t('Low')}
             </Text>
             <Text size={10.5} style={{ typography: { color: INK_MUTED } }}>
-              High
+              {t('High')}
             </Text>
           </Row>
         </Box>

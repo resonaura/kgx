@@ -20,7 +20,8 @@ export interface WeatherState {
   readonly locations: readonly WeatherLocation[];
   readonly selectedId: string;
   readonly snapshots: Readonly<Record<string, WeatherSnapshot>>;
-  readonly unit: TempUnit;
+  /** The choice for this program alone. Without one it follows the region of the person. */
+  readonly unit?: TempUnit;
   readonly mode: WeatherMode;
   readonly mapLayer: MapLayerKind;
   readonly atmosphere: AtmosphereOverride;
@@ -71,7 +72,8 @@ function readPersisted(store: StorePort | undefined): PersistedWeather {
       ? record.locations.filter(isLocation)
       : undefined;
     const selectedId = typeof record.selectedId === 'string' ? record.selectedId : undefined;
-    const unit = record.unit === 'c' || record.unit === 'f' ? record.unit : undefined;
+    // Older files hold `unit` also where nobody chose one, so the choice has a name of its own.
+    const unit = record.ownUnit === 'c' || record.ownUnit === 'f' ? record.ownUnit : undefined;
     return {
       ...(locations && locations.length > 0 ? { locations } : {}),
       ...(selectedId ? { selectedId } : {}),
@@ -114,7 +116,7 @@ export class WeatherSession {
       locations,
       selectedId,
       snapshots,
-      unit: persisted.unit ?? 'c',
+      unit: persisted.unit,
       mode: persisted.mode ?? 'temperature',
       mapLayer: persisted.mapLayer ?? 'radar',
       atmosphere: 'live',
@@ -133,7 +135,15 @@ export class WeatherSession {
       .map(({ id }) => snapshots[id])
       .filter((snapshot) => snapshot?.source === 'live');
     this.store.save(
-      JSON.stringify({ locations, selectedId, unit, mode, mapLayer, sidebarOpen, forecasts }),
+      JSON.stringify({
+        locations,
+        selectedId,
+        ownUnit: unit,
+        mode,
+        mapLayer,
+        sidebarOpen,
+        forecasts,
+      }),
     );
   }
 
@@ -196,7 +206,7 @@ export class WeatherSession {
     this.save();
   }
 
-  setUnit(unit: TempUnit): void {
+  setUnit(unit: TempUnit | undefined): void {
     this.state.set((prev) => ({ ...prev, unit }));
     this.save();
   }

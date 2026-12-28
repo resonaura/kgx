@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { colorToken, corners, insets, pct, px, SolidMaterial } from '@kgx/ir';
-import { useClock } from '@kgx/shell';
+import { useSystemTimeLocale, useSystemNow } from '../../locale/system.js';
 import {
   Box,
   Button,
@@ -20,14 +20,16 @@ import {
 import { ClockDial } from '../../widgets/builtin/clock-dials.js';
 import { computeMoonInfo } from '../weather/astro.js';
 import { Ask } from '../ask.js';
-import { searchWorldCities, zoneTimeInfo } from './cities.js';
+import { detectLocalCity, searchWorldCities, zoneTimeInfo } from './cities.js';
 import type { ClockSession } from './session.js';
 import type { WorldCityEntry } from './types.js';
 import { WORLD_MAP_ASPECT } from './world-map-data.js';
 import { WorldDayNightMap } from './world-map.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
-function CityCard({
+const CityCard = React.memo(function CityCard({
   city,
+  index,
   now,
   use24Hour,
   dark,
@@ -39,18 +41,45 @@ function CityCard({
   onDragHover,
 }: {
   readonly city: WorldCityEntry;
+  readonly index: number;
   readonly now: Date;
   readonly use24Hour: boolean;
   readonly dark: boolean;
   readonly moon: ReturnType<typeof computeMoonInfo>;
   readonly dragging: boolean;
   readonly dropTarget: boolean;
-  readonly onRemove: () => void;
-  readonly onDragStart: () => void;
-  readonly onDragHover: () => void;
+  readonly onRemove: (id: string) => void;
+  readonly onDragStart: (index: number) => void;
+  readonly onDragHover: (index: number) => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const [hovered, setHovered] = React.useState(false);
-  const info = zoneTimeInfo(now, city.timezone, use24Hour);
+  const info = zoneTimeInfo(now, city.timezone, use24Hour, useSystemTimeLocale().timeZone);
+  const dialTime = React.useMemo(
+    () => ({
+      hour: info.hour,
+      minute: info.minute,
+      second: info.second,
+      ms: info.ms,
+      wallMs: info.wallMs,
+      dayOfMonth: info.dayOfMonth,
+      digital: info.digital,
+      isDay: info.isDay,
+      offsetHours: 0,
+    }),
+    [
+      info.hour,
+      info.minute,
+      info.second,
+      info.ms,
+      info.wallMs,
+      info.dayOfMonth,
+      info.digital,
+      info.isDay,
+      info.shortOffset,
+    ],
+  );
 
   return (
     <Card
@@ -60,10 +89,10 @@ function CityCard({
       dataKind="clock-city-card"
       onPointerEnter={() => {
         setHovered(true);
-        onDragHover();
+        onDragHover(index);
       }}
       onPointerLeave={() => setHovered(false)}
-      onPointerDown={onDragStart}
+      onPointerDown={() => onDragStart(index)}
       style={{
         layout: {
           position: 'relative',
@@ -84,7 +113,11 @@ function CityCard({
     >
       {hovered && (
         <Box style={{ layout: { position: 'absolute', inset: { top: px(8), left: px(8) } } }}>
-          <CloseButton size="sm" aria-label={`Remove ${city.name}`} onPress={onRemove} />
+          <CloseButton
+            size="sm"
+            aria-label={t('Remove {name}', { name: localize(city.name) })}
+            onPress={() => onRemove(city.id)}
+          />
         </Box>
       )}
 
@@ -101,7 +134,7 @@ function CityCard({
           }}
         >
           <Text size={10} weight={600} tone="accent">
-            Local
+            {t('Local')}
           </Text>
         </Box>
       )}
@@ -110,17 +143,7 @@ function CityCard({
         <ClockDial
           face="classic"
           timezone={city.timezone}
-          time={{
-            hour: info.hour,
-            minute: info.minute,
-            second: info.second,
-            ms: info.ms,
-            wallMs: info.wallMs,
-            dayOfMonth: info.dayOfMonth,
-            digital: info.digital,
-            isDay: info.isDay,
-            offsetLabel: info.shortOffset,
-          }}
+          time={dialTime}
           moon={moon}
           size={110}
           showSeconds
@@ -140,7 +163,7 @@ function CityCard({
           {info.relativeLabel}
         </Text>
         <Text size={15} weight={600} style={{ typography: { truncate: true, align: 'center' } }}>
-          {city.name}
+          {localize(city.name)}
         </Text>
         <Row align="end" justify="center" gapPx={3}>
           <Text size={20} weight={400} style={{ typography: { tabularNums: true } }}>
@@ -160,7 +183,7 @@ function CityCard({
       </Stack>
     </Card>
   );
-}
+});
 
 /** Searchable city picker modal using the curated IANA world cities catalog. */
 export function AddCityModal({
@@ -170,8 +193,11 @@ export function AddCityModal({
   readonly session: ClockSession;
   readonly windowHeight: number;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
   const [query, setQuery] = React.useState('');
-  const now = useClock();
+  const now = useSystemNow();
+  const system = useSystemTimeLocale();
   const state = React.useSyncExternalStore(
     session.state.subscribe,
     session.state.state,
@@ -190,8 +216,8 @@ export function AddCityModal({
 
   return (
     <Ask
-      title="Choose a City"
-      confirm="Add"
+      title={t('Choose a City')}
+      confirm={t('Add')}
       width={440}
       within={windowHeight}
       disabled={matches.length === 0}
@@ -201,8 +227,8 @@ export function AddCityModal({
       <Stack gapPx={10}>
         <SearchField
           autoFocus
-          aria-label="Search cities, countries, or UTC offsets"
-          placeholder="Search city, country, or UTC offset…"
+          aria-label={t('Search cities, countries, or UTC offsets')}
+          placeholder={t('Search city, country, or UTC offset…')}
           value={query}
           onChange={setQuery}
         />
@@ -214,17 +240,20 @@ export function AddCityModal({
             {matches.length === 0 ? (
               <Box style={{ layout: { padding: insets(24, 12) } }}>
                 <Text tone="secondary" size={13} style={{ typography: { align: 'center' } }}>
-                  No matching cities found.
+                  {t('No matching cities found.')}
                 </Text>
               </Box>
             ) : (
               matches.slice(0, 60).map((city) => {
-                const info = zoneTimeInfo(now, city.timezone, state.use24Hour);
+                const info = zoneTimeInfo(now, city.timezone, system.is24HourTime, system.timeZone);
                 const timeText = info.period ? `${info.digital} ${info.period}` : info.digital;
                 return (
                   <Pressable
                     key={city.id}
-                    ariaLabel={`Add ${city.name}, ${city.country}`}
+                    ariaLabel={t('Add {name}, {country}', {
+                      name: localize(city.name),
+                      country: localize(city.country),
+                    })}
                     onActivate={() => session.addCity(city)}
                     style={{
                       layout: {
@@ -243,10 +272,10 @@ export function AddCityModal({
                   >
                     <Stack gapPx={1} style={{ layout: { minWidth: px(0), flexGrow: 1 } }}>
                       <Text size={13.5} weight={600} style={{ typography: { truncate: true } }}>
-                        {city.name}
+                        {localize(city.name)}
                       </Text>
                       <Text size={11.5} tone="secondary" style={{ typography: { truncate: true } }}>
-                        {`${city.country} · ${city.utcLabel}`}
+                        {`${localize(city.country)} · ${city.utcLabel}`}
                       </Text>
                     </Stack>
                     <Text
@@ -279,18 +308,39 @@ export function WorldClockTab({
   readonly session: ClockSession;
   readonly windowWidth: number;
 }): React.ReactElement {
+  const t = useTranslation();
   const { theme } = useKgxUi();
   const dark = theme.mode === 'dark';
-  const now = useClock();
-  const moon = React.useMemo(() => computeMoonInfo(now), [now]);
+  const now = useSystemNow();
+  const system = useSystemTimeLocale();
+  const moonHour = Math.floor(now.getTime() / 3_600_000);
+  const moon = React.useMemo(() => computeMoonInfo(new Date(moonHour * 3_600_000)), [moonHour]);
   const state = React.useSyncExternalStore(
     session.state.subscribe,
     session.state.state,
     session.state.state,
   );
 
+  const cities = React.useMemo(
+    () =>
+      state.cities.map((city) =>
+        city.isLocal ? { ...detectLocalCity(system.timeZone), id: city.id } : city,
+      ),
+    [state.cities, system.timeZone],
+  );
   const [dragFrom, setDragFrom] = React.useState<number | null>(null);
   const [dragOver, setDragOver] = React.useState<number | null>(null);
+  const draggingRef = React.useRef(false);
+  draggingRef.current = dragFrom !== null;
+
+  const handleRemove = React.useCallback((id: string) => session.removeCity(id), [session]);
+  const handleDragStart = React.useCallback((idx: number) => {
+    setDragFrom(idx);
+    setDragOver(idx);
+  }, []);
+  const handleDragHover = React.useCallback((idx: number) => {
+    if (draggingRef.current) setDragOver(idx);
+  }, []);
 
   React.useEffect(() => {
     if (dragFrom === null || typeof window === 'undefined') return undefined;
@@ -313,21 +363,23 @@ export function WorldClockTab({
     <ScrollView orientation="vertical" style={{ layout: { flexGrow: 1, width: pct(100) } }}>
       <Stack gapPx={18} style={{ layout: { padding: insets(12, 20, 24, 20), width: pct(100) } }}>
         <WorldDayNightMap
-          cities={state.cities}
+          cities={cities}
           now={now}
-          use24Hour={state.use24Hour}
+          use24Hour={system.is24HourTime}
           width={mapWidth}
           height={mapHeight}
         />
 
-        {state.cities.length === 0 ? (
+        {cities.length === 0 ? (
           <ContentUnavailableView
-            title="No World Clocks"
+            title={t('No World Clocks')}
             systemImage="globe"
-            description="Add cities to compare local times and track day and night around the globe."
+            description={t(
+              'Add cities to compare local times and track day and night around the globe.',
+            )}
             actions={
               <Button variant="primary" onClick={() => session.setModal({ kind: 'add-city' })}>
-                Add City
+                {t('Add City')}
               </Button>
             }
           />
@@ -343,24 +395,20 @@ export function WorldClockTab({
               },
             }}
           >
-            {state.cities.map((city, idx) => (
+            {cities.map((city, idx) => (
               <CityCard
                 key={city.id}
                 city={city}
+                index={idx}
                 now={now}
-                use24Hour={state.use24Hour}
+                use24Hour={system.is24HourTime}
                 dark={dark}
                 moon={moon}
                 dragging={dragFrom === idx}
                 dropTarget={dragFrom !== null && dragOver === idx && dragFrom !== idx}
-                onRemove={() => session.removeCity(city.id)}
-                onDragStart={() => {
-                  setDragFrom(idx);
-                  setDragOver(idx);
-                }}
-                onDragHover={() => {
-                  if (dragFrom !== null) setDragOver(idx);
-                }}
+                onRemove={handleRemove}
+                onDragStart={handleDragStart}
+                onDragHover={handleDragHover}
               />
             ))}
           </Box>

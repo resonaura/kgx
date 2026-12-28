@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { useSystemTimeLocale, formatMeasurement } from '../../locale/system.js';
 import * as React from 'react';
 import { corners, insets, pct, px, rgba, SolidMaterial, transparentColor } from '@kgx/ir';
 import {
@@ -23,6 +24,7 @@ import {
 import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherCard } from './card.js';
 import { MetricGlyph, WeatherSymbol } from './symbols.js';
 import type { TempUnit, WeatherMode, WeatherSnapshot } from './types.js';
+import { useTranslation } from '../../locale/i18n.js';
 
 /** Next-hour minute-by-minute precipitation bar chart (`Now · 10m · 20m · 30m · 40m · 50m`). */
 export function NextHourCard({
@@ -30,6 +32,8 @@ export function NextHourCard({
 }: {
   readonly snapshot: WeatherSnapshot;
 }): React.ReactElement {
+  const t = useTranslation();
+  const system = useSystemTimeLocale();
   const [selected, setSelected] = React.useState<number | null>(null);
   const bars = snapshot.minutely;
   const maxMm = Math.max(0.4, ...bars.map((b) => b.precipitationMmH));
@@ -38,21 +42,30 @@ export function NextHourCard({
 
   const summary =
     wetBars.length === 0
-      ? 'No precipitation expected over the next hour.'
+      ? t('No precipitation expected over the next hour.')
       : wetBars.length >= 24
         ? isSnow
-          ? 'Snow expected for the next hour.'
-          : 'Rain for the next hour.'
+          ? t('Snow expected for the next hour.')
+          : t('Rain for the next hour.')
         : wetBars[0]!.offsetMin > 4
-          ? `${isSnow ? 'Snow' : 'Rain'} starting in ~${wetBars[0]!.offsetMin} min.`
-          : `${isSnow ? 'Snow' : 'Rain'} tapering off in ~${Math.min(58, wetBars.at(-1)!.offsetMin + 2)} min.`;
+          ? t(isSnow ? 'Snow starting in ~{minutes} min.' : 'Rain starting in ~{minutes} min.', {
+              minutes: wetBars[0]!.offsetMin,
+            })
+          : t(
+              isSnow
+                ? 'Snow tapering off in ~{minutes} min.'
+                : 'Rain tapering off in ~{minutes} min.',
+              { minutes: Math.min(58, wetBars.at(-1)!.offsetMin + 2) },
+            );
 
   const inspected = selected !== null ? bars[selected] : null;
 
   return (
     <WeatherCard
       id="next-hour"
-      title={wetBars.length > 0 ? (isSnow ? 'Snow Forecasted' : 'Rain Forecasted') : 'Next Hour'}
+      title={
+        wetBars.length > 0 ? (isSnow ? t('Snow Forecasted') : t('Rain Forecasted')) : t('Next Hour')
+      }
       glyph="droplet"
       trailing={
         inspected ? (
@@ -61,7 +74,7 @@ export function NextHourCard({
             weight={600}
             style={{ typography: { color: rgba(124, 218, 255), tabularNums: true } }}
           >
-            {`${inspected.offsetMin === 0 ? 'Now' : `+${inspected.offsetMin}m`} · ${inspected.precipitationMmH.toFixed(1)} mm/h`}
+            {`${inspected.offsetMin === 0 ? t('Now') : t('+{minutes}m', { minutes: inspected.offsetMin })} · ${t('{amount}/h', { amount: formatMeasurement(system, inspected.precipitationMmH, 'rain') })}`}
           </Text>
         ) : undefined
       }
@@ -106,7 +119,10 @@ export function NextHourCard({
           return (
             <Pressable
               key={bar.offsetMin}
-              ariaLabel={`${bar.offsetMin} minutes: ${bar.precipitationMmH.toFixed(1)} mm per hour`}
+              ariaLabel={t('{minutes} minutes: {amount} per hour', {
+                minutes: bar.offsetMin,
+                amount: formatMeasurement(system, bar.precipitationMmH, 'rain'),
+              })}
               onPointerEnter={() => setSelected(idx)}
               onPointerLeave={() => setSelected(null)}
               onActivate={() => setSelected(active ? null : idx)}
@@ -137,9 +153,9 @@ export function NextHourCard({
         })}
       </Box>
       <Row justify="between" style={{ layout: { width: pct(100) } }}>
-        {['Now', '10m', '20m', '30m', '40m', '50m'].map((tick) => (
+        {[0, 10, 20, 30, 40, 50].map((tick) => (
           <Text key={tick} size={11} weight={500} style={{ typography: { color: INK_MUTED } }}>
-            {tick}
+            {tick === 0 ? t('Now') : t('{minutes}m', { minutes: tick })}
           </Text>
         ))}
       </Row>
@@ -165,20 +181,25 @@ export function HourlyConditionsCard({
   readonly unit: TempUnit;
   readonly onModeChange: (mode: WeatherMode) => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const systemUnits = useSystemTimeLocale();
+  const windUnit = systemUnits.measurementSystem === 'metric' ? 'c' : 'f';
+
   const chosen = day ? snapshot.ahead.filter(({ time }) => time.startsWith(day)) : [];
   const isNow = chosen.length === 0;
   const hours = isNow ? snapshot.hourly : chosen;
   const maxWind = Math.max(18, ...hours.map((h) => Math.max(h.windSpeed, h.windGusts)));
   const maxRain = Math.max(1.5, ...hours.map((h) => h.precipitationMm));
 
-  const what = mode === 'wind' ? 'Wind' : mode === 'precipitation' ? 'Precipitation' : 'Conditions';
-  const title = isNow || !day ? what : `${what} · ${formatWeekdayShort(day, 1)}`;
+  const what =
+    mode === 'wind' ? t('Wind') : mode === 'precipitation' ? t('Precipitation') : t('Conditions');
+  const title = isNow || !day ? what : `${what} · ${formatWeekdayShort(day, 1, systemUnits)}`;
   const subtitle =
     mode === 'wind'
-      ? `Speed (${speedUnitLabel(unit)}) · Gusts`
+      ? t('Speed ({unit}) · Gusts', { unit: speedUnitLabel(windUnit) })
       : mode === 'precipitation'
-        ? 'Hourly Accumulation (mm) · Chance'
-        : `Temperature (°${unit.toUpperCase()})`;
+        ? t('Hourly Accumulation (mm) · Chance')
+        : t('Temperature (°{unit})', { unit: unit.toUpperCase() });
 
   const chartW = Math.max(520, hours.length * 56);
   const chartH = 38;
@@ -220,7 +241,7 @@ export function HourlyConditionsCard({
         </Stack>
         <SegmentedControl<WeatherMode>
           size="sm"
-          aria-label="Forecast layer mode"
+          aria-label={t('Forecast layer mode')}
           value={mode}
           onChange={onModeChange}
           items={[
@@ -266,7 +287,9 @@ export function HourlyConditionsCard({
                     typography: { color: isNow && idx === 0 ? INK_PRIMARY : INK_SECONDARY },
                   }}
                 >
-                  {isNow && idx === 0 ? 'Now' : formatHourShort(pt.hour)}
+                  {isNow && idx === 0
+                    ? t('Now')
+                    : formatHourShort(pt.hour, systemUnits.is24HourTime)}
                 </Text>
 
                 {mode === 'temperature' && (
@@ -364,10 +387,10 @@ export function HourlyConditionsCard({
                         weight={600}
                         style={{ typography: { color: INK_PRIMARY, tabularNums: true } }}
                       >
-                        {String(formatSpeedNumber(pt.windSpeed, unit))}
+                        {String(formatSpeedNumber(pt.windSpeed, windUnit))}
                       </Text>
                       <Text size={10} style={{ typography: { color: INK_MUTED } }}>
-                        {speedUnitLabel(unit)}
+                        {speedUnitLabel(windUnit)}
                       </Text>
                     </Stack>
                     <Text

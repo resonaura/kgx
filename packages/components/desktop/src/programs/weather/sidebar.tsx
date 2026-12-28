@@ -25,7 +25,9 @@ import { INK_MUTED, INK_PRIMARY, INK_SECONDARY, WeatherMiniSky } from './card.js
 import { skyGradientMaterial } from './sky.js';
 import type { WeatherSession, WeatherState } from './store.js';
 import { WeatherSymbol } from './symbols.js';
-import type { WeatherLocation } from './types.js';
+import type { TempUnit, WeatherLocation } from './types.js';
+import { useSystemTimeLocale } from '../../locale/system.js';
+import { useLocalize, useTranslation } from '../../locale/i18n.js';
 
 export const WEATHER_SIDEBAR_WIDTH = 264;
 const CARD_HEIGHT = 82;
@@ -62,11 +64,14 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
   onClose,
 }: {
   readonly session: WeatherSession;
-  readonly state: WeatherState;
+  readonly state: WeatherState & { readonly unit: TempUnit };
   readonly controls?: WindowControlsProps;
   readonly hasWindowBackdrop?: boolean;
   readonly onClose: () => void;
 }): React.ReactElement {
+  const t = useTranslation();
+  const localize = useLocalize();
+  const system = useSystemTimeLocale();
   const vibrancy = useWindowMaterial('vibrancy');
   const listScrollRef = React.useRef<unknown>(null);
   const [listScrollTop, setListScrollTop] = React.useState(0);
@@ -98,11 +103,10 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
           }
         })
         .catch(() => {
-          if (!controller.signal.aborted) {
-            setResults([]);
-            setSearching(false);
-            setSearchError('Unable to search cities offline.');
-          }
+          if (controller.signal.aborted) return;
+          setResults([]);
+          setSearching(false);
+          setSearchError(t('Unable to search cities offline.'));
         });
     }, 240);
     return () => {
@@ -113,7 +117,7 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
 
   const handleGeolocate = (): void => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setSearchError('Geolocation is unavailable in this environment.');
+      setSearchError(t('Geolocation is unavailable in this environment.'));
       return;
     }
     setLocating(true);
@@ -136,7 +140,7 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
       },
       () => {
         setLocating(false);
-        setSearchError('Location permission denied or unavailable.');
+        setSearchError(t('Location permission denied or unavailable.'));
       },
       { timeout: 6000 },
     );
@@ -152,7 +156,7 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
 
   return (
     <Box
-      ariaLabel="Saved Locations"
+      ariaLabel={t('Saved Locations')}
       dataKind="weather-sidebar"
       style={{
         layout: {
@@ -188,24 +192,24 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
             size="sm"
             loading={locating}
             icon={<KgxIcon name="compass" size={14} />}
-            aria-label="Use current location"
-            title="Use current location"
+            aria-label={t('Use current location')}
+            title={t('Use current location')}
             onPress={handleGeolocate}
           />
           <Button
             variant="glass"
             size="sm"
             icon={<KgxIcon name="panel-left" size={14} />}
-            aria-label="Hide locations sidebar"
-            title="Hide locations"
+            aria-label={t('Hide locations sidebar')}
+            title={t('Hide locations')}
             onPress={onClose}
           />
         </Row>
       </Row>
 
       <SearchField
-        aria-label="Search city"
-        placeholder="Search any city…"
+        aria-label={t('Search city')}
+        placeholder={t('Search any city…')}
         value={query}
         onChange={setQuery}
         size="sm"
@@ -239,14 +243,14 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
               size={12}
               style={{ layout: { padding: insets(6) }, typography: { color: INK_MUTED } }}
             >
-              No matching cities found.
+              {t('No matching cities found.')}
             </Text>
           ) : (
             <Stack gapPx={4}>
               {results.map((item) => (
                 <Pressable
                   key={item.id}
-                  ariaLabel={`Add ${item.name}, ${item.country}`}
+                  ariaLabel={t('Add {name}, {country}', { name: item.name, country: item.country })}
                   onActivate={() => {
                     session.addLocation(item, true);
                     setQuery('');
@@ -322,9 +326,11 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
                 : null;
               const miniScene =
                 snap && solar ? resolveLiveScene(snap.current, solar.elevationDeg) : 'rain';
-              const desc = snap ? describeWmo(snap.current.weatherCode).short : 'Loading';
+              const desc = snap
+                ? localize(describeWmo(snap.current.weatherCode).short)
+                : t('Loading');
               const localClock = snap
-                ? formatLocalTimeFromOffset(Date.now(), snap.utcOffsetSeconds)
+                ? formatLocalTimeFromOffset(Date.now(), snap.utcOffsetSeconds, system.is24HourTime)
                 : '';
 
               return (
@@ -358,7 +364,7 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
                   />
 
                   <Pressable
-                    ariaLabel={`${loc.name}, ${snap ? formatTemp(snap.current.temperature, state.unit) : ''}`}
+                    ariaLabel={`${localize(loc.name)}, ${snap ? formatTemp(snap.current.temperature, state.unit) : ''}`}
                     ariaSelected={selected}
                     onActivate={() => session.selectLocation(loc.id)}
                     style={{
@@ -392,7 +398,7 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
                             weight={700}
                             style={{ typography: { color: INK_PRIMARY, truncate: true } }}
                           >
-                            {loc.name}
+                            {localize(loc.name)}
                           </Text>
                         </Row>
                         <Text
@@ -452,7 +458,10 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
                           weight={500}
                           style={{ typography: { color: INK_SECONDARY, tabularNums: true } }}
                         >
-                          {`H:${formatTemp(today.tempMax, state.unit)} L:${formatTemp(today.tempMin, state.unit)}`}
+                          {t('H:{high} L:{low}', {
+                            high: formatTemp(today.tempMax, state.unit),
+                            low: formatTemp(today.tempMin, state.unit),
+                          })}
                         </Text>
                       )}
                     </Row>
@@ -463,7 +472,7 @@ export const WeatherSidebar = React.memo(function WeatherSidebar({
                       size="sm"
                       variant="ghost"
                       isIconOnly
-                      aria-label={`Remove ${loc.name}`}
+                      aria-label={t('Remove {name}', { name: localize(loc.name) })}
                       onPress={() => session.removeLocation(loc.id)}
                       style={{
                         layout: {

@@ -4,7 +4,10 @@ import type { ReactNode } from 'react';
 import type { FileDialogsPort } from './dialogs.js';
 import type { SearchPort } from './search.js';
 import type { DesktopShell } from './shell.js';
+import type { SystemDialogsPort } from './system-dialogs.js';
 import type { WidgetsPort } from '../widgets/core/store.js';
+import type { CaptureBackend } from '../capture/types.js';
+import type { AudioFxPort, CameraFxPort, MediaPrivacyPort, PrivacyPort } from '../privacy/ports.js';
 import type { IconAppearance, IconTintColor } from '@kgx/icons';
 import type {
   BarMenu,
@@ -111,7 +114,7 @@ export interface AppsPort extends Port<AppsState> {
   /** The same icon for the same look; `undefined` while it is being made. */
   readonly icon: (id: string, look: IconLook) => ShellIcon | undefined;
   /** The menus of a program between its own and that of its windows, where it tells them. */
-  readonly menus?: (id: string) => readonly BarMenu[];
+  readonly menus?: (id: string, windowId?: number) => readonly BarMenu[];
   /** A few letters that a program wants on its icon. */
   readonly badge?: (id: string) => string | undefined;
   /** How far a program is with something long, from 0 to 1. */
@@ -150,6 +153,7 @@ export interface DisplayPort extends Port<DisplayState> {
 }
 
 export interface InputPort extends Port<readonly InputSource[]> {
+  readonly configure?: (ids: readonly import('../settings/preferences.js').Layout[]) => void;
   readonly select: (source: string) => void;
 }
 
@@ -208,8 +212,26 @@ export interface DesktopPorts {
   readonly trash?: TrashPort;
   /** Optional unified OS file open / folder / save dialog port backed by the VFS or real disk. */
   readonly dialogs?: FileDialogsPort;
+  /** Optional OS-level floating vibrancy alert / prompt dialog service. */
+  readonly systemDialogs?: SystemDialogsPort;
   /** Optional Desktop & Notification Center Widget manager port. */
   readonly widgets?: WidgetsPort;
+  /** Optional macOS-parity TCC Privacy & Permissions port (`yuzu-tccd`). */
+  readonly privacy?: PrivacyPort;
+  /** Optional real-time Camera / Microphone / Screen capture telemetry port. */
+  readonly mediaPrivacy?: MediaPrivacyPort;
+  /** Optional real-time Microphone Modes & Audio DSP port (`yuzu-audiofx`). */
+  readonly audioFx?: AudioFxPort;
+  /** Optional virtual Camera Effects, Edge Light & Presenter Overlay port (`yuzu-camfx`). */
+  readonly cameraFx?: CameraFxPort;
+  /** Optional JSON config store for Global Keyboard Shortcuts (`shortcuts.json`). */
+  readonly shortcutsStore?: StorePort;
+  /** Optional platform Screenshot & Screen Recording backend (Linux Wayland or Browser). */
+  readonly captureBackend?: CaptureBackend;
+  /** Optional persistence store for Screenshot & Recording options and last selection. */
+  readonly captureStore?: StorePort;
+  /** Optional persistence store for Tahoe Control Center layout and pinned Menu Bar items. */
+  readonly controlsStore?: StorePort;
   /** What answers the search; where it is left out, programs and windows are found by name. */
   readonly search?: (shell: DesktopShell) => SearchPort;
 }
