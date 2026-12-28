@@ -4,7 +4,7 @@
 // JavaScript context, so stores and module state are shared between them.
 import type { ReactNode } from "react"
 import { createLogger } from "@kgx/log"
-import type { KazumiGXRenderer, WindowOptions } from "@kgx/native"
+import type { KazumiGXRenderer, WindowOptions, WindowRect } from "@kgx/native"
 import { createNativeRenderer, startFrameLoop, type FrameLoop } from "@kgx/native/runtime"
 import { createRoot, flushSync, type Root } from "./reconciler.js"
 import type { RootEventHandlers } from "../types/host.js"
@@ -35,6 +35,13 @@ export interface KgxWindow {
   /** Brings the window forward and gives it focus. */
   focus(): void
   minimize(): void
+  zoom(): void
+  toggleFullscreen(): void
+  startMove(): void
+  startResize(edge: string): void
+  requestDecorations(mode: "client" | "server"): void
+  setBlurRegions(rects: readonly WindowRect[]): void
+  resize(width: number, height: number): void
   /** Closes the window; other windows stay open. Does nothing when it already closed. */
   close(): void
   /** Calls `listener` once when the window closes; returns unsubscribe. */
@@ -137,6 +144,13 @@ export function openWindow(node: ReactNode, options: OpenWindowOptions = {}): Kg
     setTitle: (title) => renderer.setWindowTitle?.(title),
     focus: () => renderer.activateWindow?.(),
     minimize: () => renderer.minimizeWindow?.(),
+    zoom: () => renderer.zoomWindow?.(),
+    toggleFullscreen: () => renderer.toggleFullscreen?.(),
+    startMove: () => renderer.startWindowMove?.(),
+    startResize: (edge) => renderer.startWindowResize?.(edge),
+    requestDecorations: (mode) => renderer.requestDecorations?.(mode),
+    setBlurRegions: (rects) => renderer.setBlurRegions?.([...rects]),
+    resize: (width, height) => renderer.resizeWindow?.(width, height),
     close() {
       if (!isOpen || closing) return
       renderer.closeWindow()

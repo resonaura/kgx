@@ -550,6 +550,7 @@ pub(crate) fn build_liquid_glass_instance(
                 tint_opacity,
                 if is_dark { 1.0 } else { 0.0 },
                 magnification,
+                if desc.perimeter.unwrap_or(false) { 1.0 } else { 0.0 },
             ],
         );
     Some((shader, instance))
@@ -842,6 +843,7 @@ mod tests {
             tint_opacity: Some(0.32),
             is_dark: Some(true),
             magnification: Some(1.22),
+            perimeter: Some(true),
         };
         let (shader, instance) =
             build_liquid_glass_instance(&desc, &StyleDesc::default(), 1.5).unwrap();

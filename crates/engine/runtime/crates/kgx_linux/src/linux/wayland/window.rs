@@ -104,6 +104,7 @@ pub struct WaylandWindowState {
     app_id: Option<String>,
     appearance: WindowAppearance,
     blur: Option<org_kde_kwin_blur::OrgKdeKwinBlur>,
+    blur_regions: Option<Vec<Bounds<Pixels>>>,
     viewport: Option<wp_viewport::WpViewport>,
     outputs: HashMap<ObjectId, Output>,
     display: Option<(ObjectId, Output)>,
@@ -615,6 +616,7 @@ impl WaylandWindowState {
             surface,
             app_id: options.app_id,
             blur: None,
+            blur_regions: None,
             viewport,
             globals,
             outputs: HashMap::default(),
@@ -2059,6 +2061,13 @@ impl PlatformWindow for WaylandWindow {
         state.surface.commit();
     }
 
+    fn set_blur_regions(&self, regions: &[Bounds<Pixels>]) {
+        let mut state = self.borrow_mut();
+        state.blur_regions = Some(regions.to_vec());
+        update_window(state);
+        self.borrow().surface.commit();
+    }
+
     fn window_decorations(&self) -> Decorations {
         let state = self.borrow();
         match state.decorations {
@@ -2222,8 +2231,41 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
         state.surface.set_opaque_region(None);
     }
 
+    let state = &mut *state;
     if let Some(ref blur_manager) = state.globals.blur_manager {
-        if state.background_appearance == WindowBackgroundAppearance::Blurred {
+        if let Some(ref rects) = state.blur_regions {
+            if rects.is_empty() {
+                blur_manager.unset(&state.surface);
+                if let Some(b) = state.blur.take() {
+                    b.release();
+                }
+            } else {
+                if state.blur.is_none() {
+                    let blur = blur_manager.create(&state.surface, &state.globals.qh, ());
+                    state.blur = Some(blur);
+                }
+                let blur_region = state
+                    .globals
+                    .compositor
+                    .create_region(&state.globals.qh, ());
+                for rect in rects {
+                    let rect = rect.map(|pixels| f32::from(pixels).round() as i32);
+                    if rect.size.width > 0 && rect.size.height > 0 {
+                        blur_region.add(
+                            rect.origin.x,
+                            rect.origin.y,
+                            rect.size.width,
+                            rect.size.height,
+                        );
+                    }
+                }
+                if let Some(blur) = state.blur.as_ref() {
+                    blur.set_region(Some(&blur_region));
+                    blur.commit();
+                }
+                blur_region.destroy();
+            }
+        } else if state.background_appearance == WindowBackgroundAppearance::Blurred {
             if state.blur.is_none() {
                 let blur = blur_manager.create(&state.surface, &state.globals.qh, ());
                 state.blur = Some(blur);

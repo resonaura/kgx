@@ -15,33 +15,53 @@ if (installed !== `wasm-bindgen ${version}`) {
   throw new Error(`Expected wasm-bindgen-cli ${version}, found ${installed}.`);
 }
 
-const toolchain = process.env.KGX_WASM_TOOLCHAIN ?? '1.97.1';
+const threaded = process.env.KGX_WASM_THREADS === '1';
+const toolchain = process.env.KGX_WASM_TOOLCHAIN ?? (threaded ? 'nightly' : '1.97.1');
 const rustc = execFileSync('rustup', ['which', '--toolchain', toolchain, 'rustc'], {
   encoding: 'utf8',
 }).trim();
 const toolchainBin = dirname(rustc);
+const rustflags = threaded
+  ? [
+      '-C',
+      'target-feature=+atomics,+bulk-memory,+mutable-globals',
+      '-C',
+      'link-arg=--shared-memory',
+      '-C',
+      'link-arg=--max-memory=1073741824',
+      '-C',
+      'link-arg=--import-memory',
+      '-C',
+      'link-arg=--export=__wasm_init_tls',
+      '-C',
+      'link-arg=--export=__tls_size',
+      '-C',
+      'link-arg=--export=__tls_align',
+      '-C',
+      'link-arg=--export=__tls_base',
+    ].join('\x1f')
+  : '-C\x1ftarget-feature=+bulk-memory,+mutable-globals';
 const env = {
   ...process.env,
   PATH: [toolchainBin, process.env.PATH].filter(Boolean).join(delimiter),
   RUSTC: rustc,
-  // The vendored config is for the threaded build.
-  CARGO_ENCODED_RUSTFLAGS: '-C\x1ftarget-feature=+bulk-memory,+mutable-globals',
+  CARGO_ENCODED_RUSTFLAGS: rustflags,
 };
-execFileSync(
-  join(toolchainBin, 'cargo'),
-  [
-    'build',
-    '--locked',
-    '--release',
-    '--lib',
-    '--no-default-features',
-    '--target',
-    target,
-    '--target-dir',
-    targetDir,
-  ],
-  { cwd: native, env, stdio: 'inherit' },
-);
+const cargoArgs = [
+  'build',
+  '--locked',
+  '--release',
+  '--lib',
+  '--no-default-features',
+  ...(threaded
+    ? ['--features', 'kgx_platform/web-multithreaded', '-Z', 'build-std=std,panic_abort']
+    : []),
+  '--target',
+  target,
+  '--target-dir',
+  targetDir,
+];
+execFileSync(join(toolchainBin, 'cargo'), cargoArgs, { cwd: native, env, stdio: 'inherit' });
 execFileSync(
   bindgen,
   [

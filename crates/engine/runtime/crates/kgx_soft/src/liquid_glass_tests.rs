@@ -174,6 +174,16 @@ fn liquid_glass_refracts_disperses_rims_and_hits_backdrop_cache() {
         left_interior[1] > left_interior[0] + 40,
         "expected green-tinted interior after backdrop change, got {left_interior:?}"
     );
+
+    // The panel profile changes the optical rim, leaving the same flat center and blur.
+    let mut panel = make_scene(0x20e030ff);
+    panel.shaders[0].params[13] = 1.0;
+    renderer.draw_scene(&panel);
+    let changed = renderer.to_rgba_bytes();
+    assert_eq!(pixel_at(&changed, 200, 100, 70), pixel_at(&frame3, 200, 100, 70));
+    assert!((21..32).any(|y| (85..115).any(|x| {
+        pixel_at(&changed, 200, x, y) != pixel_at(&frame3, 200, x, y)
+    })));
 }
 
 #[test]

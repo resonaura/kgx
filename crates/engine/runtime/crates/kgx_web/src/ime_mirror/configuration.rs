@@ -61,7 +61,16 @@ impl ImeMirror {
     ) -> anyhow::Result<()> {
         let want_input = configuration.input_type != TextInputType::Multiline;
         let is_password = configuration.input_type == TextInputType::Password;
-        self.is_password.set(is_password);
+        // Never transfer a password to the shared plain-text IME buffer or change
+        // an input's type to text while it still contains the previous password.
+        if self.is_password.replace(is_password) != is_password {
+            self.input.set_value("");
+            self.textarea.set_value("");
+            self.text.borrow_mut().clear();
+            self.selection.set((0, 0));
+            self.window_hint.set(0);
+            self.selection_import_rejected.set(false);
+        }
 
         if want_input != self.active_is_input.get() {
             let was_focused = self.is_focused();

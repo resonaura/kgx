@@ -2,6 +2,8 @@
 
 //! The windows: their order, their places, their states and which of them has the keyboard.
 
+use std::sync::Mutex;
+
 use smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode;
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
 use smithay::reexports::wayland_server::Resource as _;
@@ -10,11 +12,27 @@ use smithay::utils::{Logical, Point, Rectangle, SERIAL_COUNTER, Serial, Size};
 use smithay::wayland::compositor::with_states;
 use smithay::wayland::shell::xdg::ToplevelSurface;
 
+use crate::appmenu::AppMenuTarget;
 use crate::effects::blurred;
 use crate::focus::KeyboardFocus;
 use crate::paint::geometry;
 use crate::state::State;
 use crate::toplevel::{Toplevel, WindowKind};
+
+/// How the compositor resolves client-side vs server-side window decorations.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum DecorationPolicy {
+    /// Default to server-side YuzuOS frames when unspecified; honor explicit CSD requests.
+    #[default]
+    PreferServer,
+    /// Always use server-side YuzuOS frames, overriding CSD requests (except fullscreen).
+    ForceServer,
+    /// Honor the client's preferred decoration mode.
+    FollowClient,
+}
+
+#[derive(Default)]
+struct ClientFrameWish(Mutex<Option<Mode>>);
 
 /// Names a window for as long as the compositor runs. Numbers are not used twice.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -54,6 +72,10 @@ pub struct WindowInfo {
     /// Where the client lets through what is behind it and wants an effect on it: `(x, y,
     /// width, height)`, from the corner of the window. Which one is for the shell.
     pub backdrop: Vec<(i32, i32, i32, i32)>,
+    /// The X11 window id (XID) for XWayland windows, used to match `com.canonical.AppMenu.Registrar`.
+    pub x11_window_id: Option<u32>,
+    /// D-Bus menu target advertised by Wayland `org_kde_kwin_appmenu` or X11 window properties.
+    pub app_menu: Option<AppMenuTarget>,
 }
 
 pub(crate) struct Window {
@@ -148,6 +170,7 @@ impl State {
     }
 
     pub(crate) fn remove_window(&mut self, id: WindowId) {
+        self.capture_closing(id);
         self.windows.retain(|window| window.id != id);
         self.changed = true;
         self.focus_front_if_lost();
@@ -170,6 +193,7 @@ impl State {
     pub(crate) fn window_infos(&self) -> Vec<WindowInfo> {
         let infos = self.windows.iter().map(|window| {
             let (title, app_id) = window.toplevel.names();
+            let shell_app = Self::is_shell_app(app_id.as_deref());
             WindowInfo {
                 id: window.id,
                 kind: window.toplevel.kind(),
@@ -181,8 +205,13 @@ impl State {
                 minimized: window.minimized,
                 maximized: window.toplevel.is(Fill::Maximized),
                 fullscreen: window.toplevel.is(Fill::Fullscreen),
-                wants_frame: window.toplevel.wants_frame(),
+                wants_frame: (self.decoration_policy == DecorationPolicy::ForceServer
+                    && !window.toplevel.is(Fill::Fullscreen)
+                    && !shell_app)
+                    || window.toplevel.wants_frame(),
                 backdrop: self.window_backdrop(window),
+                x11_window_id: window.toplevel.x11_window_id(),
+                app_menu: self.window_app_menu(window),
             }
         });
         infos.collect()
@@ -446,6 +475,81 @@ impl State {
         if done {
             window.resize = None;
         }
+    }
+
+    pub(crate) fn record_frame_wish(&self, toplevel: &ToplevelSurface, wish: Option<Mode>) {
+        with_states(toplevel.wl_surface(), |states| {
+            let cell = states
+                .data_map
+                .get_or_insert_threadsafe(ClientFrameWish::default);
+            let mut guard = cell
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            *guard = wish;
+        });
+    }
+
+    fn frame_wish(toplevel: &ToplevelSurface) -> Option<Mode> {
+        with_states(toplevel.wl_surface(), |states| {
+            let cell = states.data_map.get::<ClientFrameWish>()?;
+            *cell
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+        })
+    }
+
+    fn is_shell_app(app_id: Option<&str>) -> bool {
+        app_id.is_some_and(|id| id.starts_with("com.kazumigx.yuzuos."))
+    }
+
+    pub(crate) fn effective_frame_mode(&self, wish: Option<Mode>) -> Mode {
+        match self.decoration_policy {
+            DecorationPolicy::ForceServer => Mode::ServerSide,
+            DecorationPolicy::PreferServer | DecorationPolicy::FollowClient => {
+                wish.unwrap_or(Mode::ServerSide)
+            }
+        }
+    }
+
+    fn effective_frame_mode_for(&self, toplevel: &ToplevelSurface, wish: Option<Mode>) -> Mode {
+        if self.decoration_policy == DecorationPolicy::ForceServer
+            && Self::is_shell_app(Self::toplevel_app_id(toplevel).as_deref())
+        {
+            return wish.unwrap_or(Mode::ClientSide);
+        }
+        self.effective_frame_mode(wish)
+    }
+
+    fn toplevel_app_id(toplevel: &ToplevelSurface) -> Option<String> {
+        with_states(toplevel.wl_surface(), |states| {
+            states
+                .data_map
+                .get::<smithay::wayland::shell::xdg::XdgToplevelSurfaceData>()
+                .and_then(|data| data.lock().ok().and_then(|d| d.app_id.clone()))
+        })
+    }
+
+    /// Updates how server-side vs client-side decorations are granted and re-configures open windows.
+    pub(crate) fn set_decoration_policy(&mut self, policy: DecorationPolicy) {
+        if self.decoration_policy == policy {
+            return;
+        }
+        self.decoration_policy = policy;
+        let toplevels: Vec<ToplevelSurface> = self
+            .windows
+            .iter()
+            .filter_map(|window| match &window.toplevel {
+                Toplevel::Wayland(toplevel) => Some(toplevel.clone()),
+                Toplevel::X11 { .. } => None,
+            })
+            .collect();
+        for toplevel in toplevels {
+            let mode = self.effective_frame_mode_for(&toplevel, Self::frame_wish(&toplevel));
+            self.set_frame(&toplevel, mode);
+        }
+        self.changed = true;
     }
 
     /// Who draws the frame of a window: the shell, unless the client insists on doing it.

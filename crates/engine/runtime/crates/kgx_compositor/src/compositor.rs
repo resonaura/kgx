@@ -19,7 +19,7 @@ use crate::gpu::{Gpu, open_gpu};
 use crate::input::Input;
 use crate::seat::Cursor;
 use crate::state::{ClientState, State};
-use crate::windows::{Aim, Fill, WindowId, WindowInfo};
+use crate::windows::{Aim, DecorationPolicy, Fill, WindowId, WindowInfo};
 
 pub struct CompositorOptions {
     /// Of the screen, in its own pixels.
@@ -218,6 +218,12 @@ impl Compositor {
         let found = window.map(|window| window.toplevel.close()).is_some();
         self.send();
         found
+    }
+
+    /// Sets how client-side vs server-side decoration requests are handled.
+    pub fn set_decoration_policy(&mut self, policy: DecorationPolicy) {
+        self.state.set_decoration_policy(policy);
+        self.send();
     }
 
     /// Hands on what the user did. The window that is in front at a place gets it.

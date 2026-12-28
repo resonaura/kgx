@@ -817,7 +817,7 @@ impl ListState {
 
     /// How far the rows are displaced past an edge as of the last frame.
     pub fn overscroll_displacement(&self) -> Pixels {
-        self.0.borrow().overscroll.borrow().displacement().y
+        self.0.borrow().overscroll.borrow().visual_displacement().y
     }
 
     /// Returns the maximum scroll offset according to the items we have measured.
@@ -1764,12 +1764,23 @@ impl Element for List {
             let now = cx.background_executor().now();
             let overscroll = list_state.0.borrow().overscroll.clone();
             if phase == DispatchPhase::Capture {
-                release_overscroll(&overscroll, event.touch_phase, current_view, now, cx);
+                release_overscroll(
+                    &overscroll,
+                    event.touch_phase,
+                    event.momentum,
+                    current_view,
+                    now,
+                    cx,
+                );
                 return;
             }
             if hitbox_id.should_handle_scroll(window) {
-                if event.touch_phase == TouchPhase::Started {
-                    overscroll.borrow_mut().track_phase(TouchPhase::Started, now);
+                {
+                    let mut overscroll = overscroll.borrow_mut();
+                    if event.touch_phase == TouchPhase::Started {
+                        overscroll.track_phase(TouchPhase::Started, now);
+                    }
+                    overscroll.track_momentum(event.momentum, now);
                 }
                 if window.locked_scroll_axis() == Some(Axis::Horizontal) {
                     return;

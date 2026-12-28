@@ -10,6 +10,9 @@
 ///     "div" | "text" → build_host_container()  (built-in)
 ///     _              → registry.render(ctx)    (trait dispatch)
 use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
+
+use rustc_hash::FxHashMap;
 
 use crate::renderer::{EventCallback, SharedClickPress};
 
@@ -349,21 +352,31 @@ fn registered_factories() -> Vec<CustomElementConstructor> {
 
 // ── Registry ─────────────────────────────────────────────────────────
 
+static EMPTY_EVENT_SET: LazyLock<HashSet<String>> = LazyLock::new(HashSet::new);
+
 /// Stores one custom adapter together with the state already synchronized into it.
 struct CustomElementEntry {
     element_type: String,
     element: Box<dyn CustomElement>,
     applied_props: HashMap<String, serde_json::Value>,
+    synced_own_revision: Option<u64>,
 }
 
 impl CustomElementEntry {
-    fn sync(&mut self, props: &HashMap<String, serde_json::Value>) {
+    fn sync(&mut self, props: &HashMap<String, serde_json::Value>, own_revision: Option<u64>) {
+        if let Some(rev) = own_revision {
+            if rev != 0 && self.synced_own_revision == Some(rev) {
+                return;
+            }
+        }
+        const NULL_VALUE: serde_json::Value = serde_json::Value::Null;
         let supported_props = self.element.supported_props();
         for &key in supported_props {
-            let value = props.get(key).cloned().unwrap_or(serde_json::Value::Null);
-            if self.applied_props.get(key) != Some(&value) {
-                self.element.set_prop(key, value.clone());
-                self.applied_props.insert(key.to_string(), value);
+            let value_ref = props.get(key).unwrap_or(&NULL_VALUE);
+            if self.applied_props.get(key) != Some(value_ref) {
+                let owned = value_ref.clone();
+                self.element.set_prop(key, owned.clone());
+                self.applied_props.insert(key.to_string(), owned);
             }
         }
 
@@ -386,13 +399,14 @@ impl CustomElementEntry {
             self.element.set_prop(&key, serde_json::Value::Null);
             self.applied_props.remove(&key);
         }
+        self.synced_own_revision = own_revision;
     }
 }
 
 /// Stores factories (one per type) and live adapters (one per element ID).
 pub struct CustomElementRegistry {
     factories: HashMap<String, Box<dyn CustomElementFactory>>,
-    instances: HashMap<u64, CustomElementEntry>,
+    instances: FxHashMap<u64, CustomElementEntry>,
     img_cache: img_cache::SharedImgCache,
 }
 
@@ -400,7 +414,7 @@ impl CustomElementRegistry {
     pub fn new() -> Self {
         Self {
             factories: HashMap::new(),
-            instances: HashMap::new(),
+            instances: FxHashMap::default(),
             img_cache: img_cache::new_shared_cache(),
         }
     }
@@ -451,6 +465,7 @@ impl CustomElementRegistry {
                     element_type: element_type.to_string(),
                     element: factory.create(id),
                     applied_props: HashMap::new(),
+                    synced_own_revision: None,
                 }))
             }
         }
@@ -465,6 +480,19 @@ impl CustomElementRegistry {
         window: &mut kgx::Window,
         cx: &mut kgx::Context<crate::renderer::KazumiGXView>,
     ) -> kgx::AnyElement {
+        self.render_with_revision(element_type, props, None, ctx, window, cx)
+    }
+
+    /// Synchronize one retained frame into an adapter (skipping prop diff when `own_revision` is unchanged) and render it.
+    pub fn render_with_revision(
+        &mut self,
+        element_type: &str,
+        props: &HashMap<String, serde_json::Value>,
+        own_revision: Option<u64>,
+        ctx: CustomRenderContext,
+        window: &mut kgx::Window,
+        cx: &mut kgx::Context<crate::renderer::KazumiGXView>,
+    ) -> kgx::AnyElement {
         use kgx::IntoElement;
 
         let Some(entry) = self.get_or_create(ctx.id, element_type) else {
@@ -472,8 +500,15 @@ impl CustomElementRegistry {
             return kgx::Empty.into_any_element();
         };
 
-        entry.sync(props);
+        entry.sync(props, own_revision);
         let supported = entry.element.supported_events();
+        if ctx.events.is_empty() || supported.is_empty() {
+            let ctx = CustomRenderContext {
+                events: &EMPTY_EVENT_SET,
+                ..ctx
+            };
+            return entry.element.render(ctx, window, cx);
+        }
         let filtered: HashSet<String> = ctx
             .events
             .iter()
@@ -628,12 +663,13 @@ mod tests {
                 destroyed,
             }),
             applied_props: HashMap::new(),
+            synced_own_revision: None,
         };
         let props = HashMap::from([
             ("source".to_string(), serde_json::json!("first")),
             ("future".to_string(), serde_json::json!(true)),
         ]);
-        entry.sync(&props);
+        entry.sync(&props, None);
         assert_eq!(
             updates.borrow().as_slice(),
             [
@@ -642,10 +678,10 @@ mod tests {
             ]
         );
 
-        entry.sync(&props);
+        entry.sync(&props, None);
         assert_eq!(updates.borrow().len(), 2);
 
-        entry.sync(&HashMap::new());
+        entry.sync(&HashMap::new(), None);
         assert_eq!(
             updates.borrow().as_slice(),
             [

@@ -186,6 +186,7 @@ impl State {
     }
 
     fn forget_x11(&mut self, window: &X11Surface) {
+        self.x11_appmenus.remove(&window.window_id());
         if let Some(x11) = &mut self.x11 {
             x11.popups
                 .retain(|(popup, _)| popup.window_id() != window.window_id());
@@ -202,12 +203,16 @@ impl State {
             Toplevel::X11 { window, .. } => Some(window.clone()),
             Toplevel::Wayland(_) => None,
         });
-        let manager = self.x11.as_mut().and_then(|x11| x11.manager.as_mut());
-        if let (Some(window), Some(manager)) = (window, manager)
+        let Some(window) = window else {
+            return;
+        };
+        let xid = window.window_id();
+        if let Some(manager) = self.x11.as_mut().and_then(|x11| x11.manager.as_mut())
             && let Err(error) = manager.raise_window(&window)
         {
             log::debug!("a window of X11 was not raised: {error}");
         }
+        self.refresh_x11_appmenu(xid);
     }
 
     fn fill_x11(&mut self, window: &X11Surface, fill: Fill, on: bool) {
@@ -230,11 +235,13 @@ impl XWaylandShellHandler for State {
                 x11.popups.push((window, surface));
             }
         } else {
+            let xid = window.window_id();
             let toplevel = Toplevel::X11 {
                 window,
                 surface: surface.clone(),
             };
             self.add_window(toplevel);
+            self.refresh_x11_appmenu(xid);
             // The pixels may have been there first.
             self.window_committed(&surface, false);
         }
@@ -313,7 +320,8 @@ impl XwmHandler for State {
         self.changed = true;
     }
 
-    fn property_notify(&mut self, _: XwmId, _: X11Surface, _: WmWindowProperty) {
+    fn property_notify(&mut self, _: XwmId, window: X11Surface, _: WmWindowProperty) {
+        self.refresh_x11_appmenu(window.window_id());
         self.changed = true;
     }
 

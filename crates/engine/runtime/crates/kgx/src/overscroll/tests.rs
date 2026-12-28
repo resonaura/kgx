@@ -339,3 +339,86 @@ fn reversing_unphased_scroll_immediately_unwinds_overscroll() {
     assert_eq!(y(&overscroll), 0.0);
     assert!(leftover < 0.0, "excess reverse delta should pass to content");
 }
+
+#[test]
+fn unphased_drag_at_edge_moves_on_first_event_and_never_collapses_slow_pulls() {
+    let mut overscroll = Overscroll::default();
+    let mut now = Instant::now();
+    overscroll.note_input(Axis::Vertical, px(6.0), now);
+    assert!(overscroll.absorb(pull(6.0, 6.0), now));
+    let first = y(&overscroll);
+    assert!(first > 2.5, "first unphased event must move immediately, got {first}");
+
+    let mut prev = first;
+    for _ in 0..10 {
+        now += ms(16.0);
+        overscroll.note_input(Axis::Vertical, px(3.0), now);
+        assert!(overscroll.absorb(pull(3.0, 3.0), now));
+        let cur = f32::from(overscroll.sample(now).y);
+        assert!(
+            cur >= prev,
+            "slow unphased drag collapsed/jittered backward: {cur} < {prev}"
+        );
+        prev = cur;
+    }
+    assert!(overscroll.is_animating(), "virtual hold must keep polling until release");
+
+    // Idle past UNPHASED_RELEASE_DELAY (95ms) releases smoothly back to rest.
+    now += ms(110.0);
+    let releasing = f32::from(overscroll.sample(now).y);
+    assert!(releasing < prev && releasing > 0.0, "{releasing} vs {prev}");
+    let rest = f32::from(overscroll.sample(now + ms(1000.0)).y);
+    assert_eq!(rest, 0.0);
+    assert!(!overscroll.is_animating());
+}
+
+#[test]
+fn explicit_momentum_bounces_immediately_and_ignores_tail() {
+    let mut overscroll = Overscroll::default();
+    let mut now = Instant::now();
+    overscroll.track_momentum(ScrollMomentum::Started, now);
+    overscroll.note_input(Axis::Vertical, px(24.0), now);
+    now += ms(8.0);
+    overscroll.track_momentum(ScrollMomentum::Moved, now);
+    overscroll.note_input(Axis::Vertical, px(24.0), now);
+    assert!(overscroll.absorb(pull(24.0, 12.0), now));
+    let impact = y(&overscroll);
+    assert!(impact > 0.0, "impact frame must move past 0 immediately");
+
+    // Follow-up OS momentum events in the same direction must be completely ignored.
+    for step in 1..20 {
+        now += ms(8.0);
+        overscroll.track_momentum(ScrollMomentum::Moved, now);
+        let d = (24.0 - step as f32).max(1.0);
+        overscroll.note_input(Axis::Vertical, px(d), now);
+        assert!(!overscroll.absorb(pull(d, d), now));
+    }
+    overscroll.track_momentum(ScrollMomentum::Ended, now + ms(8.0));
+    assert_eq!(f32::from(overscroll.sample(now + ms(1000.0)).y), 0.0);
+}
+
+#[test]
+fn unphased_flick_at_edge_releases_on_momentum_decay_tail() {
+    let mut overscroll = Overscroll::default();
+    let mut now = Instant::now();
+    for d in [20.0, 32.0, 28.0, 22.0, 16.0, 12.0, 8.0, 5.0, 3.0, 2.0, 1.0] {
+        overscroll.note_input(Axis::Vertical, px(d), now);
+        overscroll.absorb(pull(d, d), now);
+        overscroll.sample(now);
+        now += ms(12.0);
+    }
+    let settled = f32::from(overscroll.sample(now + ms(900.0)).y);
+    assert_eq!(settled, 0.0);
+    assert!(!overscroll.is_animating());
+}
+
+#[test]
+fn visual_displacement_snaps_to_device_pixels_without_altering_physics() {
+    let (mut overscroll, start) = flung(Instant::now());
+    overscroll.set_scale_factor(2.0);
+    let cont = f32::from(overscroll.sample(start + ms(37.0)).y);
+    let vis = f32::from(overscroll.visual_displacement().y);
+    assert_eq!((vis * 2.0).fract(), 0.0, "expected half-point Retina snap, got {vis}");
+    assert!((vis - cont).abs() <= 0.25);
+    assert_eq!(f32::from(overscroll.displacement().y), cont);
+}

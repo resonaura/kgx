@@ -25,6 +25,9 @@ pub(crate) enum Command {
     Close { window: u64 },
     /// The keys that belong to the shell also while a client has the keyboard, such as `alt-tab`.
     Shortcuts { keys: Vec<String> },
+    /// Sets how client-side vs server-side decoration requests are handled (`prefer-server`,
+    /// `force-server`, or `follow-client`).
+    Decorations { policy: String },
 }
 
 /// Larger than any screen, and far from where the sums of the compositor overflow.
@@ -44,6 +47,12 @@ pub(crate) fn parse(json: &str) -> Result<Command, String> {
             (1..=FARTHEST).contains(&width) && (1..=FARTHEST).contains(&height)
         }
         Command::Shortcuts { ref keys } => keys.len() <= MOST_SHORTCUTS,
+        Command::Decorations { ref policy } => {
+            matches!(
+                policy.as_str(),
+                "prefer-server" | "force-server" | "follow-client"
+            )
+        }
         _ => true,
     };
     if sane {
@@ -63,6 +72,13 @@ mod tests {
         assert_eq!(place, Ok(Command::Place { window: 7, x: -20, y: 34 }));
         let maximize = parse(r#"{"type":"maximize","window":7,"on":false}"#);
         assert_eq!(maximize, Ok(Command::Maximize { window: 7, on: false }));
+        let decorations = parse(r#"{"type":"decorations","policy":"force-server"}"#);
+        assert_eq!(
+            decorations,
+            Ok(Command::Decorations {
+                policy: "force-server".into()
+            })
+        );
     }
 
     #[test]
@@ -76,6 +92,7 @@ mod tests {
             r#"{"type":"resize","window":7,"width":0,"height":40}"#,
             r#"{"type":"place","window":7,"x":2000000000,"y":0}"#,
             r#"{"type":"place","window":7,"x":-2147483648,"y":0}"#,
+            r#"{"type":"decorations","policy":"unknown"}"#,
         ] {
             assert!(parse(json).is_err(), "{json}");
         }

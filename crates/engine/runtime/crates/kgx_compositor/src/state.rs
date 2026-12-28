@@ -33,6 +33,7 @@ use smithay::wayland::shell::xdg::decoration::XdgDecorationState;
 use smithay::wayland::shm::ShmState;
 use smithay::wayland::viewporter::ViewportCachedState;
 
+use crate::appmenu::AppMenuTarget;
 use crate::buffers::{Buffers, PixelRect};
 use crate::dmabuf::DmabufImporter;
 use crate::gpu::Gpu;
@@ -40,7 +41,7 @@ use crate::picture::{Shown, take_viewport};
 use crate::pointer::ElementTouch;
 use crate::seat::Drag;
 use crate::touches::NoTouches;
-use crate::windows::{Aim, Window, WindowId};
+use crate::windows::{Aim, DecorationPolicy, Window, WindowId};
 use crate::x11::X11;
 use crate::xdnd::Xdnd;
 
@@ -78,6 +79,8 @@ pub(crate) struct State {
     pub(crate) popups: PopupManager,
     pub(crate) popup_grab: Option<PopupGrab<State>>,
     pub(crate) shown: HashMap<ObjectId, Shown>,
+    /// Last rendered layers of recently closed windows, retained briefly for close animations.
+    pub(crate) closing: HashMap<WindowId, (Vec<crate::paint::Layer>, Instant)>,
     /// The surface the pointer was last found on, and where that begins.
     pub(crate) pointer_target: Option<(WlSurface, Point<f64, Logical>)>,
     pub(crate) cursor: CursorImageStatus,
@@ -93,6 +96,10 @@ pub(crate) struct State {
     pub(crate) element_touches: Vec<ElementTouch>,
     /// Which windows a place can be on.
     pub(crate) aim: Aim,
+    /// How client-side vs server-side decoration requests are resolved.
+    pub(crate) decoration_policy: DecorationPolicy,
+    /// Cached X11 appmenu / GTK menu properties keyed by XID.
+    pub(crate) x11_appmenus: HashMap<u32, Option<AppMenuTarget>>,
     /// Something that is seen has changed since this was last asked.
     pub(crate) changed: bool,
     started: Instant,
@@ -146,6 +153,7 @@ impl State {
         CursorShapeManagerState::new::<Self>(&display);
         Self::offer_scales(&display);
         Self::offer_effects(&display);
+        Self::offer_appmenu(&display);
         set_screen(&output, size, scale);
         Ok(Self {
             compositor: CompositorState::new::<Self>(&display),
@@ -172,6 +180,7 @@ impl State {
             popups: PopupManager::default(),
             popup_grab: None,
             shown: HashMap::new(),
+            closing: HashMap::new(),
             pointer_target: None,
             cursor: CursorImageStatus::default_named(),
             drag: None,
@@ -180,6 +189,8 @@ impl State {
             fingers: Vec::new(),
             element_touches: Vec::new(),
             aim: Aim::Nowhere,
+            decoration_policy: DecorationPolicy::PreferServer,
+            x11_appmenus: HashMap::new(),
             changed: false,
             started: Instant::now(),
             display,
@@ -220,6 +231,7 @@ impl State {
 
     /// Forgets what is gone, and finds what is under the pointer now.
     pub(crate) fn tidy(&mut self) {
+        self.prune_closing();
         self.clean_popups();
         self.end_lost_touches();
         self.output.cleanup();
@@ -300,6 +312,14 @@ impl State {
 
     /// Says whether the surface showed something.
     pub(crate) fn forget_surface(&mut self, id: &ObjectId) -> bool {
+        if let Some(win_id) = self
+            .windows
+            .iter()
+            .find(|window| window.toplevel.surface().id() == *id)
+            .map(|window| window.id)
+        {
+            self.capture_closing(win_id);
+        }
         let shown = self.shown.remove(id);
         self.changed |= shown.is_some();
         let was_shown = shown.is_some();

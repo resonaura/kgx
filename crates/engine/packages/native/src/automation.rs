@@ -310,6 +310,7 @@ pub fn dispatch_scroll_wheel_with_phase(
             delta: kgx::ScrollDelta::Pixels(point(px(delta_x as f32), px(delta_y as f32))),
             modifiers,
             touch_phase,
+            momentum: kgx::ScrollMomentum::None,
         }
         .to_platform_input(),
         cx,

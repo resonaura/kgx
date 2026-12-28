@@ -2950,6 +2950,12 @@ impl Window {
         self.platform_window.set_input_region(region);
     }
 
+    /// Linux (Wayland) only: Set per-region background blur rectangles in window coordinates.
+    /// An empty slice clears the blur region.
+    pub fn set_blur_regions(&self, regions: &[Bounds<Pixels>]) {
+        self.platform_window.set_blur_regions(regions);
+    }
+
     /// Return the `WindowBounds` to indicate that how a window should be opened
     /// after it has been closed
     pub fn window_bounds(&self) -> WindowBounds {

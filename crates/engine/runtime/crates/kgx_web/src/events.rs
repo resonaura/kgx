@@ -476,6 +476,7 @@ impl WebWindowInner {
             )),
             modifiers,
             touch_phase: phase,
+            momentum: kgx::ScrollMomentum::None,
         }));
     }
 
@@ -667,6 +668,7 @@ impl WebWindowInner {
                 delta,
                 modifiers,
                 touch_phase: TouchPhase::Moved,
+                momentum: kgx::ScrollMomentum::None,
             }));
         })
     }

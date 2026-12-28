@@ -38,7 +38,7 @@ use wayland_client::{
     },
 };
 use wayland_protocols::wp::pointer_gestures::zv1::client::{
-    zwp_pointer_gesture_pinch_v1, zwp_pointer_gestures_v1,
+    zwp_pointer_gesture_pinch_v1, zwp_pointer_gesture_swipe_v1, zwp_pointer_gestures_v1,
 };
 use wayland_protocols::wp::primary_selection::zv1::client::zwp_primary_selection_offer_v1::{
     self, ZwpPrimarySelectionOfferV1,
@@ -318,6 +318,9 @@ pub(crate) struct WaylandClientState {
     wl_seat: wl_seat::WlSeat, // TODO: Multi seat support
     wl_pointer: Option<wl_pointer::WlPointer>,
     pinch_gesture: Option<zwp_pointer_gesture_pinch_v1::ZwpPointerGesturePinchV1>,
+    swipe_gesture: Option<zwp_pointer_gesture_swipe_v1::ZwpPointerGestureSwipeV1>,
+    desktop_pinch: bool,
+    desktop_swipe: bool,
     pinch_scale: f32,
     wl_keyboard: Option<wl_keyboard::WlKeyboard>,
     cursor_shape_device: Option<wp_cursor_shape_device_v1::WpCursorShapeDeviceV1>,
@@ -350,6 +353,8 @@ pub(crate) struct WaylandClientState {
     vertical_modifier: f32,
     horizontal_modifier: f32,
     scroll_event_received: bool,
+    finger_scroll_active: bool,
+    axis_stop_received: bool,
     enter_token: Option<()>,
     button_pressed: Option<MouseButton>,
     mouse_focused_window: Option<WaylandWindowStatePtr>,
@@ -915,6 +920,9 @@ impl WaylandClient {
             wl_seat: seat,
             wl_pointer: None,
             wl_keyboard: None,
+            swipe_gesture: None,
+            desktop_pinch: false,
+            desktop_swipe: false,
             pinch_gesture: None,
             pinch_scale: 1.0,
             cursor_shape_device: None,
@@ -960,6 +968,8 @@ impl WaylandClient {
             },
             capslock: Capslock { on: false },
             scroll_event_received: false,
+            finger_scroll_active: false,
+            axis_stop_received: false,
             axis_source: AxisSource::Wheel,
             mouse_location: None,
             continuous_scroll_delta: None,
@@ -1740,6 +1750,19 @@ impl Dispatch<wl_seat::WlSeat, ()> for WaylandClientStatePtr {
                     .as_ref()
                     .map(|cursor_shape_manager| cursor_shape_manager.get_pointer(&pointer, qh, ()));
 
+                if let Some(previous) = state.swipe_gesture.take() {
+                    previous.destroy();
+                }
+                if let Some(previous) = state.pinch_gesture.take() {
+                    previous.destroy();
+                }
+                if state.desktop_pinch || state.desktop_swipe {
+                    kgx::send_desktop_gesture(kgx::DesktopGesture::End(true));
+                    state.desktop_pinch = false;
+                    state.desktop_swipe = false;
+                }
+                state.swipe_gesture = state.globals.gesture_manager.as_ref()
+                    .map(|manager| manager.get_swipe_gesture(&pointer, qh, ()));
                 state.pinch_gesture = state.globals.gesture_manager.as_ref().map(
                     |gesture_manager: &zwp_pointer_gestures_v1::ZwpPointerGesturesV1| {
                         gesture_manager.get_pinch_gesture(&pointer, qh, ())
@@ -2404,21 +2427,51 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                     _ => unreachable!(),
                 }
             }
+            wl_pointer::Event::AxisStop { .. } => {
+                state.axis_stop_received = true;
+            }
             wl_pointer::Event::Frame => {
+                let axis_stop = std::mem::take(&mut state.axis_stop_received);
                 if state.scroll_event_received {
                     state.scroll_event_received = false;
                     let continuous = state.continuous_scroll_delta.take();
                     let discrete = state.discrete_scroll_delta.take();
                     if let Some(continuous) = continuous {
+                        let touch_phase = if state.axis_source == AxisSource::Finger {
+                            if !state.finger_scroll_active {
+                                state.finger_scroll_active = true;
+                                TouchPhase::Started
+                            } else {
+                                TouchPhase::Moved
+                            }
+                        } else {
+                            TouchPhase::Moved
+                        };
+                        let stop_after = axis_stop && state.finger_scroll_active;
+                        if stop_after {
+                            state.finger_scroll_active = false;
+                        }
                         if let Some(window) = state.mouse_focused_window.clone() {
+                            let position = state.mouse_location.unwrap();
+                            let modifiers = state.modifiers;
                             let input = PlatformInput::ScrollWheel(ScrollWheelEvent {
-                                position: state.mouse_location.unwrap(),
+                                position,
                                 delta: ScrollDelta::Pixels(continuous),
-                                modifiers: state.modifiers,
-                                touch_phase: TouchPhase::Moved,
+                                modifiers,
+                                touch_phase,
+                                momentum: kgx::ScrollMomentum::None,
                             });
                             drop(state);
                             window.handle_input(input);
+                            if stop_after {
+                                window.handle_input(PlatformInput::ScrollWheel(ScrollWheelEvent {
+                                    position,
+                                    delta: ScrollDelta::Pixels(point(px(0.0), px(0.0))),
+                                    modifiers,
+                                    touch_phase: TouchPhase::Ended,
+                                    momentum: kgx::ScrollMomentum::None,
+                                }));
+                            }
                         }
                     } else if let Some(discrete) = discrete
                         && let Some(window) = state.mouse_focused_window.clone()
@@ -2428,6 +2481,22 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                             delta: ScrollDelta::Lines(discrete),
                             modifiers: state.modifiers,
                             touch_phase: TouchPhase::Moved,
+                            momentum: kgx::ScrollMomentum::None,
+                        });
+                        drop(state);
+                        window.handle_input(input);
+                    }
+                } else if axis_stop && state.finger_scroll_active {
+                    state.finger_scroll_active = false;
+                    if let Some(window) = state.mouse_focused_window.clone()
+                        && let Some(position) = state.mouse_location
+                    {
+                        let input = PlatformInput::ScrollWheel(ScrollWheelEvent {
+                            position,
+                            delta: ScrollDelta::Pixels(point(px(0.0), px(0.0))),
+                            modifiers: state.modifiers,
+                            touch_phase: TouchPhase::Ended,
+                            momentum: kgx::ScrollMomentum::None,
                         });
                         drop(state);
                         window.handle_input(input);
@@ -2452,6 +2521,36 @@ impl Dispatch<zwp_pointer_gestures_v1::ZwpPointerGesturesV1, ()> for WaylandClie
     }
 }
 
+impl Dispatch<zwp_pointer_gesture_swipe_v1::ZwpPointerGestureSwipeV1, ()> for WaylandClientStatePtr {
+    fn event(
+        this: &mut Self,
+        _: &zwp_pointer_gesture_swipe_v1::ZwpPointerGestureSwipeV1,
+        event: zwp_pointer_gesture_swipe_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        use kgx::{DesktopGesture, send_desktop_gesture};
+        use zwp_pointer_gesture_swipe_v1::Event;
+        let client = this.get_client();
+        let mut state = client.borrow_mut();
+        match event {
+            Event::Begin { fingers, .. } => {
+                state.desktop_swipe = fingers >= 3 && state.mouse_focused_window.is_some()
+                    && send_desktop_gesture(DesktopGesture::Begin);
+            }
+            Event::Update { dx, dy, .. } if state.desktop_swipe => {
+                send_desktop_gesture(DesktopGesture::Swipe(dx as f32, dy as f32));
+            }
+            Event::End { cancelled, .. } if state.desktop_swipe => {
+                state.desktop_swipe = false;
+                send_desktop_gesture(DesktopGesture::End(cancelled != 0));
+            }
+            _ => {}
+        }
+    }
+}
+
 impl Dispatch<zwp_pointer_gesture_pinch_v1::ZwpPointerGesturePinchV1, ()>
     for WaylandClientStatePtr
 {
@@ -2463,10 +2562,27 @@ impl Dispatch<zwp_pointer_gesture_pinch_v1::ZwpPointerGesturePinchV1, ()>
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        use kgx::PinchEvent;
-
+        use kgx::{DesktopGesture, PinchEvent, send_desktop_gesture};
+        use zwp_pointer_gesture_pinch_v1::Event;
         let client = this.get_client();
         let mut state = client.borrow_mut();
+        match &event {
+            Event::Begin { fingers, .. } => {
+                state.desktop_pinch = *fingers >= 3 && state.mouse_focused_window.is_some()
+                    && send_desktop_gesture(DesktopGesture::Begin);
+                if state.desktop_pinch { return; }
+            }
+            Event::Update { scale, .. } if state.desktop_pinch => {
+                send_desktop_gesture(DesktopGesture::Pinch(*scale as f32));
+                return;
+            }
+            Event::End { cancelled, .. } if state.desktop_pinch => {
+                state.desktop_pinch = false;
+                send_desktop_gesture(DesktopGesture::End(*cancelled != 0));
+                return;
+            }
+            _ => {}
+        }
 
         let Some(window) = state.mouse_focused_window.clone() else {
             return;

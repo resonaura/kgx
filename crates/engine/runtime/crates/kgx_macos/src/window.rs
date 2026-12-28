@@ -9,7 +9,8 @@ use anyhow::Result;
 use block::ConcreteBlock;
 use cocoa::{
     appkit::{
-        NSApplication, NSBackingStoreBuffered, NSColor, NSEvent, NSEventModifierFlags, NSEventType,
+        NSApplication, NSBackingStoreBuffered, NSColor, NSEvent, NSEventModifierFlags,
+        NSEventPhase, NSEventType,
         NSFilenamesPboardType, NSPasteboard, NSRequestUserAttentionType, NSScreen, NSView,
         NSViewHeightSizable, NSViewWidthSizable, NSVisualEffectBlendingMode,
         NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView, NSWindow,
@@ -32,7 +33,8 @@ use kgx::{
     ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
     PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformWindow, Point,
     PromptButton, PromptLevel, RequestFrameOptions, SharedString, Size, SystemWindowTab,
-    WindowAppearance, WindowBackgroundAppearance, WindowBounds, WindowControlArea, WindowKind,
+    TouchPhase, WindowAppearance, WindowBackgroundAppearance, WindowBounds, WindowControlArea,
+    WindowKind,
     WindowParams, point, px, size,
 };
 
@@ -645,6 +647,10 @@ struct MacWindowState {
     accesskit_adapter: Option<accesskit_macos::SubclassingAdapter>,
     // The parent window if this window is a sheet (Dialog kind)
     sheet_parent: Option<id>,
+    // Tracks an `NSEventPhaseMayBegin` scroll contact so the immediately following
+    // `NSEventPhaseBegan` continues the gesture (`Moved`) instead of re-firing `Started`
+    // and falsely releasing a held overscroll surface in Capture.
+    scroll_may_begin: bool,
 }
 
 impl MacWindowState {
@@ -1169,6 +1175,7 @@ impl MacWindow {
                 closed: Arc::new(AtomicBool::new(false)),
                 accesskit_adapter: None,
                 sheet_parent: None,
+                scroll_may_begin: false,
             })));
 
             (*native_window).set_ivar(
@@ -2703,6 +2710,27 @@ extern "C" fn handle_view_event(this: &Object, _: Sel, native_event: id) {
     let event = unsafe { platform_input_from_native(native_event, Some(window_height)) };
 
     if let Some(mut event) = event {
+        if native_event_type == NSEventType::NSScrollWheel
+            && let PlatformInput::ScrollWheel(scroll) = &mut event
+        {
+            match unsafe { native_event.phase() } {
+                NSEventPhase::NSEventPhaseMayBegin => {
+                    lock.scroll_may_begin = true;
+                    scroll.touch_phase = TouchPhase::Started;
+                }
+                NSEventPhase::NSEventPhaseBegan => {
+                    if std::mem::take(&mut lock.scroll_may_begin) {
+                        scroll.touch_phase = TouchPhase::Moved;
+                    }
+                }
+                NSEventPhase::NSEventPhaseEnded
+                | NSEventPhase::NSEventPhaseCancelled
+                | NSEventPhase::NSEventPhaseNone => {
+                    lock.scroll_may_begin = false;
+                }
+                _ => {}
+            }
+        }
         // AppKit unhides the cursor on the next mouse movement; mirror that here.
         if matches!(
             event,

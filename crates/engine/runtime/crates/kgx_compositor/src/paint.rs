@@ -30,6 +30,7 @@ pub(crate) struct Hit {
 
 /// A window or one of its popups, for an element of KGX. Places count from the top-left corner of
 /// the window.
+#[derive(Clone)]
 pub(crate) struct Layer {
     /// Of the window without its shadow, or of the popup.
     pub(crate) area: Bounds<Pixels>,
@@ -39,9 +40,37 @@ pub(crate) struct Layer {
     pub(crate) pictures: Vec<Picture>,
 }
 
+/// How long a closed window's last GPU frame is kept alive for the shell's close spring.
+const CLOSE_SNAPSHOT_TTL: std::time::Duration = std::time::Duration::from_millis(400);
+
 impl State {
-    /// The window, then its popups, from the back to the front. Empty when it shows nothing.
+    /// The window, then its popups, from the back to the front. Falls back briefly to the last
+    /// captured frame after a window closes so the shell can animate it out with real pixels.
     pub(crate) fn layers(&self, id: WindowId) -> Vec<Layer> {
+        let live = self.live_layers(id);
+        if !live.is_empty() {
+            return live;
+        }
+        self.closing
+            .get(&id)
+            .filter(|(_, at)| at.elapsed() < CLOSE_SNAPSHOT_TTL)
+            .map(|(layers, _)| layers.clone())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn capture_closing(&mut self, id: WindowId) {
+        let layers = self.live_layers(id);
+        if !layers.is_empty() {
+            self.closing.insert(id, (layers, std::time::Instant::now()));
+        }
+    }
+
+    pub(crate) fn prune_closing(&mut self) {
+        self.closing
+            .retain(|_, (_, at)| at.elapsed() < CLOSE_SNAPSHOT_TTL);
+    }
+
+    fn live_layers(&self, id: WindowId) -> Vec<Layer> {
         let Some(window) = self.window(id).filter(|window| window.is_visible()) else {
             return Vec::new();
         };

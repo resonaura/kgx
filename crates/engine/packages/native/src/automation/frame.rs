@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0.
 //! Completed-frame bounds and text snapshots, owned by the window that painted them.
 use kgx::{canvas, px, App, Bounds, IntoElement, Pixels, Styled, Window};
+use rustc_hash::FxHashMap;
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -29,12 +30,12 @@ impl ElementBounds {
 
 #[derive(Default)]
 struct BoundsFrame {
-    bounds: RefCell<HashMap<u64, ElementBounds>>,
+    bounds: RefCell<FxHashMap<u64, ElementBounds>>,
     log: RefCell<Vec<(u64, ElementBounds)>>,
     previous: RefCell<Vec<(u64, ElementBounds)>>,
 }
 use crate::renderer::local::WindowField;
-const BOUNDS: WindowField<BoundsFrame, HashMap<u64, ElementBounds>> =
+const BOUNDS: WindowField<BoundsFrame, FxHashMap<u64, ElementBounds>> =
     WindowField::new(|s| &s.bounds);
 const BOUNDS_LOG: WindowField<BoundsFrame, Vec<(u64, ElementBounds)>> =
     WindowField::new(|s| &s.log);
@@ -235,8 +236,17 @@ pub fn get_bounds(window: &Window, id: u64) -> Option<ElementBounds> {
     BOUNDS.with(window, |cell| cell.borrow().get(&id).copied())
 }
 
+pub(crate) fn with_bounds<R>(
+    window: &Window,
+    f: impl FnOnce(&FxHashMap<u64, ElementBounds>) -> R,
+) -> R {
+    BOUNDS.with(window, |cell| f(&cell.borrow()))
+}
+
 pub fn all_bounds(window: &Window) -> HashMap<u64, ElementBounds> {
-    BOUNDS.with(window, |cell| cell.borrow().clone())
+    BOUNDS.with(window, |cell| {
+        cell.borrow().iter().map(|(&k, &v)| (k, v)).collect()
+    })
 }
 
 /// What the last completed paint produced, readable from any thread.

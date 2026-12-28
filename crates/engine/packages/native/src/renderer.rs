@@ -419,6 +419,14 @@ pub(crate) enum UiCommand {
     MinimizeWindow,
     ZoomWindow,
     ToggleFullscreen,
+    StartWindowMove,
+    StartWindowResize(kgx::ResizeEdge),
+    RequestDecorations(kgx::WindowDecorations),
+    SetBlurRegions(Vec<kgx::Bounds<kgx::Pixels>>),
+    ResizeWindow {
+        width: f32,
+        height: f32,
+    },
     SetWindowTitle(String),
     UpdateApp(Box<dyn FnOnce(&mut kgx::App) + Send>),
     PromptForPaths {
@@ -591,6 +599,27 @@ pub(crate) async fn run_ui_commands(
             UiCommand::ZoomWindow => window.update(cx, |_view, window, _cx| window.zoom_window()),
             UiCommand::ToggleFullscreen => {
                 window.update(cx, |_view, window, _cx| window.toggle_fullscreen())
+            }
+            UiCommand::StartWindowMove => {
+                window.update(cx, |_view, window, _cx| window.start_window_move())
+            }
+            UiCommand::StartWindowResize(edge) => {
+                window.update(cx, move |_view, window, _cx| window.start_window_resize(edge))
+            }
+            UiCommand::RequestDecorations(decorations) => {
+                window.update(cx, move |_view, window, _cx| {
+                    window.request_decorations(decorations)
+                })
+            }
+            UiCommand::SetBlurRegions(regions) => {
+                window.update(cx, move |_view, window, _cx| {
+                    window.set_blur_regions(&regions)
+                })
+            }
+            UiCommand::ResizeWindow { width, height } => {
+                window.update(cx, move |_view, window, _cx| {
+                    window.resize(kgx::size(kgx::px(width), kgx::px(height)))
+                })
             }
             UiCommand::SetWindowTitle(title) => window.update(cx, move |view, window, cx| {
                 view.window_title = title;
@@ -1959,6 +1988,145 @@ impl KazumiGXRenderer {
 
         #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
         return self.send_ui_command(UiCommand::ToggleFullscreen);
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err(Error::from_reason(
+            "The production KazumiGX renderer does not support this operating system",
+        ))
+    }
+
+    /// Begin an interactive compositor-managed window move (Wayland/X11 CSD).
+    #[napi]
+    pub fn start_window_move(&self) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        return self.update_window(|_view, window, _cx| window.start_window_move());
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        return self.send_ui_command(UiCommand::StartWindowMove);
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err(Error::from_reason(
+            "The production KazumiGX renderer does not support this operating system",
+        ))
+    }
+
+    /// Begin an interactive compositor-managed window resize from the named edge
+    /// (`n`, `s`, `e`, `w`, `ne`, `nw`, `se`, `sw`).
+    #[napi]
+    pub fn start_window_resize(&self, edge: String) -> Result<()> {
+        let parsed = match edge.to_ascii_lowercase().as_str() {
+            "n" | "top" => kgx::ResizeEdge::Top,
+            "s" | "bottom" => kgx::ResizeEdge::Bottom,
+            "e" | "right" => kgx::ResizeEdge::Right,
+            "w" | "left" => kgx::ResizeEdge::Left,
+            "ne" | "top-right" | "topright" => kgx::ResizeEdge::TopRight,
+            "nw" | "top-left" | "topleft" => kgx::ResizeEdge::TopLeft,
+            "se" | "bottom-right" | "bottomright" => kgx::ResizeEdge::BottomRight,
+            "sw" | "bottom-left" | "bottomleft" => kgx::ResizeEdge::BottomLeft,
+            _ => return Err(Error::from_reason(format!("Unknown resize edge: {edge}"))),
+        };
+
+        #[cfg(target_os = "macos")]
+        return self.update_window(move |_view, window, _cx| window.start_window_resize(parsed));
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        return self.send_ui_command(UiCommand::StartWindowResize(parsed));
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err(Error::from_reason(
+            "The production KazumiGX renderer does not support this operating system",
+        ))
+    }
+
+    /// Request client-side (`"client"`) or server-side (`"server"`) window decorations.
+    #[napi]
+    pub fn request_decorations(&self, mode: String) -> Result<()> {
+        let parsed = match mode.to_ascii_lowercase().as_str() {
+            "client" => kgx::WindowDecorations::Client,
+            "server" => kgx::WindowDecorations::Server,
+            _ => {
+                return Err(Error::from_reason(format!(
+                    "Unknown decoration mode: {mode}"
+                )));
+            }
+        };
+
+        #[cfg(target_os = "macos")]
+        return self.update_window(move |_view, window, _cx| window.request_decorations(parsed));
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        return self.send_ui_command(UiCommand::RequestDecorations(parsed));
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err(Error::from_reason(
+            "The production KazumiGX renderer does not support this operating system",
+        ))
+    }
+
+    /// Set per-region background blur rectangles in logical window coordinates.
+    #[napi]
+    pub fn set_blur_regions(&self, rects: Vec<WindowRect>) -> Result<()> {
+        let regions: Vec<kgx::Bounds<kgx::Pixels>> = rects
+            .into_iter()
+            .filter(|rect| rect.width > 0.0 && rect.height > 0.0)
+            .map(|rect| {
+                kgx::Bounds::new(
+                    kgx::point(kgx::px(rect.x as f32), kgx::px(rect.y as f32)),
+                    kgx::size(kgx::px(rect.width as f32), kgx::px(rect.height as f32)),
+                )
+            })
+            .collect();
+
+        #[cfg(target_os = "macos")]
+        return self.update_window(move |_view, window, _cx| window.set_blur_regions(&regions));
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        return self.send_ui_command(UiCommand::SetBlurRegions(regions));
+
+        #[cfg(not(any(
+            target_os = "macos",
+            target_os = "windows",
+            target_os = "linux",
+            target_os = "freebsd"
+        )))]
+        Err(Error::from_reason(
+            "The production KazumiGX renderer does not support this operating system",
+        ))
+    }
+
+    /// Resize the native window content to the requested logical dimensions.
+    #[napi]
+    pub fn resize_window(&self, width: f64, height: f64) -> Result<()> {
+        let width = (width.max(1.0)) as f32;
+        let height = (height.max(1.0)) as f32;
+
+        #[cfg(target_os = "macos")]
+        return self.update_window(move |_view, window, _cx| {
+            window.resize(kgx::size(kgx::px(width), kgx::px(height)));
+        });
+
+        #[cfg(any(target_os = "windows", target_os = "linux", target_os = "freebsd"))]
+        return self.send_ui_command(UiCommand::ResizeWindow { width, height });
 
         #[cfg(not(any(
             target_os = "macos",
@@ -6119,15 +6287,14 @@ impl kgx::Render for KazumiGXView {
                     (Vec::new(), 0)
                 };
 
-                let bg_scroll_handles: HashMap<u64, kgx::ScrollHandle> = self
-                    .scroll_handles
-                    .iter()
-                    .filter(|(&sid, _)| !is_inside_any_portal(&tree, sid))
-                    .map(|(&sid, h)| (sid, h.clone()))
-                    .collect();
+                for handle in self.scroll_handles.values() {
+                    if handle.is_overscrolling() {
+                        handle.sample_overscroll_for_frame(window, cx);
+                    }
+                }
                 let scoped_scroll = crate::cache::subtree::compute_scoped_scroll_hashes(
                     &tree,
-                    &bg_scroll_handles,
+                    &self.scroll_handles,
                     now_ms,
                     &mut self.scroll_activity_ms,
                 );
@@ -6464,6 +6631,25 @@ fn is_inside_any_portal(tree: &RetainedTree, id: u64) -> bool {
     false
 }
 
+/// Built-in `div`/`text` elements only react to pointer hover/press during paint when they
+/// declare `hover`, `active`, or `cursor` styles or register `mouseEnter`/`mouseLeave` listeners.
+/// Custom elements may paint pointer state internally.
+#[inline]
+pub(crate) fn has_pointer_visual_state(element: &crate::retained_tree::RetainedElement) -> bool {
+    if !matches!(element.element_type.as_str(), "div" | "text") {
+        return true;
+    }
+    if element
+        .style
+        .as_deref()
+        .is_some_and(|s| s.hover.is_some() || s.active.is_some() || s.cursor.is_some())
+    {
+        return true;
+    }
+    let events = element.events();
+    !events.is_empty() && (events.contains("mouseEnter") || events.contains("mouseLeave"))
+}
+
 fn compute_bg_pointer_state(
     window: &kgx::Window,
     tree: &crate::retained_tree::RetainedTree,
@@ -6496,13 +6682,16 @@ fn compute_bg_pointer_state(
         }
     }
 
-    let hits = tree.elements_at(mx, my, &|id| crate::automation::get_bounds(window, id));
+    let has_portals = !tree.portal_ids.is_empty();
+    let hits = crate::automation::with_bounds(window, |bounds| {
+        tree.elements_at(mx, my, &|id| bounds.get(&id).copied())
+    });
     let mut pressed: Vec<u64> = click_press
         .borrow()
         .pressed
         .iter()
         .copied()
-        .filter(|&pid| !is_inside_any_portal(tree, pid))
+        .filter(|&pid| !has_portals || !is_inside_any_portal(tree, pid))
         .collect();
     pressed.sort_unstable();
 
@@ -6510,7 +6699,10 @@ fn compute_bg_pointer_state(
     let mut branch = rustc_hash::FxHashSet::default();
     let mut any = false;
     for id in hits {
-        if is_inside_any_portal(tree, id) {
+        if has_portals && is_inside_any_portal(tree, id) {
+            continue;
+        }
+        if !tree.elements.get(&id).is_some_and(has_pointer_visual_state) {
             continue;
         }
         any = true;
@@ -6871,6 +7063,7 @@ pub(crate) fn build_element(
                 && el.style.as_deref().is_none_or(|s| {
                     s.position.as_deref() != Some("sticky")
                         && s.display.as_deref() != Some("none")
+                        && s.visibility.as_deref() != Some("hidden")
                         && s.overflow.as_deref() != Some("scroll")
                         && s.overflow_x.as_deref() != Some("scroll")
                         && s.overflow_y.as_deref() != Some("scroll")
@@ -7086,6 +7279,27 @@ fn build_element_uncached(
         };
     let style = animated_style.as_ref().or(base_style);
 
+    // Hidden fixed-size containers (e.g. occluded windows/widgets) paint nothing
+    // and never steal mouse/wheel hits (see automation/frame.rs & style.rs).
+    // Skipping their descendants avoids building/laying out buried windows.
+    if element.element_type == "div"
+        && style.is_some_and(|s| {
+            s.visibility.as_deref() == Some("hidden")
+                && s.display.as_deref() != Some("none")
+                && matches!(s.width, Some(crate::style::DimensionValue::Pixels(_)))
+                && matches!(s.height, Some(crate::style::DimensionValue::Pixels(_)))
+        })
+        && !element
+            .custom_props()
+            .contains_key(crate::custom_elements::mirror::NAME)
+    {
+        let mut el = kgx::div();
+        if let Some(s) = style {
+            el = apply_styles(el, s);
+        }
+        return el.into_any_element();
+    }
+
     // Inheritable style resolves once here so both built-ins and custom
     // elements see the same cascade.
     let parent_inherited = ctx.inherited.clone();
@@ -7150,9 +7364,14 @@ fn build_element_uncached(
                 highlight_set: inherited.highlight.clone(),
                 props: element.custom_props(),
             };
-            let rendered =
-                ctx.custom_registry
-                    .render(custom_type, element.custom_props(), render_ctx, window, cx);
+            let rendered = ctx.custom_registry.render_with_revision(
+                custom_type,
+                element.custom_props(),
+                Some(element.own_revision),
+                render_ctx,
+                window,
+                cx,
+            );
             if ctx.custom_registry.has_active_transition_or_load(id) {
                 ctx.has_blocked_cache_feature = true;
             }
@@ -7518,6 +7737,22 @@ pub(crate) fn apply_layer_occlusion<E: kgx::InteractiveElement>(
     }
 }
 
+pub(crate) fn emit_mouse_down(
+    callback: &Option<EventCallback>,
+    id: u64,
+    event: &kgx::MouseDownEvent,
+) {
+    emit_event_full(callback, id, "mouseDown", |p| {
+        let (x, y) = point_to_xy(event.position);
+        p.dispatch_id = Some(current_event_dispatch_id());
+        p.x = Some(x);
+        p.y = Some(y);
+        p.button = Some(mouse_button_to_u32(event.button));
+        p.click_count = Some(event.click_count as u32);
+        p.modifiers = Some(event.modifiers.into());
+    });
+}
+
 pub(crate) fn wire_primary_click<E: kgx::StatefulInteractiveElement>(
     el: E,
     id: u64,
@@ -7842,15 +8077,7 @@ pub(crate) fn build_host_container(
                         if mouse_event.button == kgx::MouseButton::Left {
                             drag_press.borrow_mut().record_drag_target(id);
                         }
-                        emit_event_full(&callback, id, "mouseDown", |p| {
-                            let (x, y) = point_to_xy(mouse_event.position);
-                            p.dispatch_id = Some(current_event_dispatch_id());
-                            p.x = Some(x);
-                            p.y = Some(y);
-                            p.button = Some(mouse_button_to_u32(mouse_event.button));
-                            p.click_count = Some(mouse_event.click_count as u32);
-                            p.modifiers = Some(mouse_event.modifiers.into());
-                        });
+                        emit_mouse_down(&callback, id, mouse_event);
                     });
                 }
             }
@@ -8338,6 +8565,31 @@ fn scrollbar_thumb(track: f32, max_scroll: f32, offset: f32) -> Option<(f32, f32
     Some((progress * (track - length), length))
 }
 
+/// Where a thumb starts and how long it is along one axis with rubber-band compression
+/// during overscroll, matching `NSScrollView` / `UIScrollView`. Positive `overscroll` pulls
+/// content past the start edge (thumb pinned to 0); negative pulls past the end edge (thumb
+/// pinned to `track`).
+fn scrollbar_thumb_overscrolled(
+    track: f32,
+    max_scroll: f32,
+    offset: f32,
+    overscroll: f32,
+) -> Option<(f32, f32)> {
+    let (start, length) = scrollbar_thumb(track, max_scroll, offset)?;
+    let abs_over = overscroll.abs();
+    if abs_over <= 0.0 || !abs_over.is_finite() {
+        return Some((start, length));
+    }
+    let min_compressed = (MIN_SCROLLBAR_THUMB * 0.5).min(length);
+    let compressed = (length * length / (length + abs_over)).max(min_compressed);
+    let pinned_start = if overscroll > 0.0 {
+        0.0
+    } else {
+        (track - compressed).max(0.0)
+    };
+    Some((pinned_start, compressed))
+}
+
 /// What a scroller asks its thumbs to look like, and along which axes it has any.
 #[derive(Clone, Copy)]
 struct ThumbStyle {
@@ -8364,13 +8616,15 @@ impl ThumbStyle {
 }
 
 /// Paints the thumbs of a viewport at `origin` with `size`. `max` is how far
-/// its content can move and `offset` how far it has (zero or negative).
+/// its content can move, `offset` how far it has (zero or negative), and
+/// `overscroll` any transient rubber-band displacement past an edge.
 fn paint_scrollbars(
     window: &mut kgx::Window,
     origin: kgx::Point<kgx::Pixels>,
     size: kgx::Size<kgx::Pixels>,
     max: kgx::Point<kgx::Pixels>,
     offset: kgx::Point<kgx::Pixels>,
+    overscroll: kgx::Point<kgx::Pixels>,
     thumbs: ThumbStyle,
 ) {
     let ThumbStyle {
@@ -8380,16 +8634,33 @@ fn paint_scrollbars(
         vertical,
     } = thumbs;
     let (width, height) = (f32::from(size.width), f32::from(size.height));
-    let along = |show: bool, track: f32, max_scroll: kgx::Pixels, offset: kgx::Pixels| {
-        show.then(|| scrollbar_thumb(track, f32::from(max_scroll), f32::from(offset)))
-            .flatten()
+    let along = |show: bool,
+                 track: f32,
+                 max_scroll: kgx::Pixels,
+                 offset: kgx::Pixels,
+                 over: kgx::Pixels| {
+        show.then(|| {
+            scrollbar_thumb_overscrolled(
+                track,
+                f32::from(max_scroll),
+                f32::from(offset),
+                f32::from(over),
+            )
+        })
+        .flatten()
     };
-    let mut across = along(vertical, height, max.y, offset.y);
-    let mut sideways = along(horizontal, width, max.x, offset.x);
+    let mut across = along(vertical, height, max.y, offset.y, overscroll.y);
+    let mut sideways = along(horizontal, width, max.x, offset.x, overscroll.x);
     if across.is_some() && sideways.is_some() {
         // Leave the corner to whichever thumb reaches it first.
-        across = along(vertical, height - thickness, max.y, offset.y);
-        sideways = along(horizontal, width - thickness, max.x, offset.x);
+        across = along(vertical, height - thickness, max.y, offset.y, overscroll.y);
+        sideways = along(
+            horizontal,
+            width - thickness,
+            max.x,
+            offset.x,
+            overscroll.x,
+        );
     }
     let paint = |window: &mut kgx::Window, x: f32, y: f32, w: f32, h: f32| {
         // Whole pixels, so a thumb is as crisp as a browser's.
@@ -8430,12 +8701,14 @@ fn scrollbar_overlay(handle: kgx::ScrollHandle, thumbs: ThumbStyle) -> kgx::AnyE
         |_, _, _| (),
         move |bounds, _, window, _| {
             let offset = handle.offset();
+            let visual_offset = handle.visual_offset();
             paint_scrollbars(
                 window,
-                bounds.origin - handle.visual_offset(),
+                bounds.origin - visual_offset,
                 bounds.size,
                 handle.max_offset(),
                 offset,
+                visual_offset - offset,
                 thumbs,
             );
         },
@@ -8533,13 +8806,21 @@ impl kgx::Element for ListWithScrollbar {
     ) {
         self.list.paint(window, cx);
         let (max, offset) = list_scroll_extent(&self.state);
-        paint_scrollbars(window, bounds.origin, bounds.size, max, offset, self.thumbs);
+        paint_scrollbars(
+            window,
+            bounds.origin,
+            bounds.size,
+            max,
+            offset,
+            kgx::point(kgx::px(0.0), self.state.overscroll_displacement()),
+            self.thumbs,
+        );
     }
 }
 
 #[cfg(test)]
 mod scrollbar_tests {
-    use super::scrollbar_thumb;
+    use super::{scrollbar_thumb, scrollbar_thumb_overscrolled};
 
     #[test]
     fn a_thumb_is_the_viewports_share_of_the_content() {
@@ -8584,6 +8865,24 @@ mod scrollbar_tests {
             "a fraction of a pixel is rounding"
         );
         assert_eq!(scrollbar_thumb(0.0, 200.0, 0.0), None);
+    }
+
+    #[test]
+    fn overscroll_compresses_and_pins_the_thumb_to_the_edge() {
+        let (_, base_len) = scrollbar_thumb(300.0, 600.0, 0.0).unwrap();
+        let (top_start, top_len) = scrollbar_thumb_overscrolled(300.0, 600.0, 0.0, 40.0).unwrap();
+        assert_eq!(top_start, 0.0);
+        assert!(top_len < base_len && top_len >= 10.0, "{top_len} vs {base_len}");
+
+        let (bot_start, bot_len) =
+            scrollbar_thumb_overscrolled(300.0, 600.0, -600.0, -40.0).unwrap();
+        assert!((bot_start + bot_len - 300.0).abs() < 0.01);
+        assert_eq!(bot_len, top_len);
+
+        assert_eq!(
+            scrollbar_thumb_overscrolled(300.0, 600.0, -100.0, 0.0),
+            scrollbar_thumb(300.0, 600.0, -100.0)
+        );
     }
 }
 
@@ -9973,6 +10272,17 @@ pub struct LayerShellOptions {
 #[cfg_attr(feature = "napi-binding", napi(object))]
 #[cfg_attr(feature = "embedded-host", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "embedded-host", serde(rename_all = "camelCase"))]
+pub struct WindowRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone)]
+#[cfg_attr(feature = "napi-binding", napi(object))]
+#[cfg_attr(feature = "embedded-host", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "embedded-host", serde(rename_all = "camelCase"))]
 pub struct WindowOptions {
     pub title: Option<String>,
     /// The name used inside the macOS "Hide" and "Quit" menu items. Defaults to
@@ -9990,6 +10300,9 @@ pub struct WindowOptions {
     pub transparent: Option<bool>,
     /// Hide the native titlebar so the app can draw chrome under the traffic lights.
     pub titlebar_transparent: Option<bool>,
+    /// `"client"` | `"server"`. On Linux/Wayland, requests client-side or server-side
+    /// decorations via `xdg-decoration`. Defaults to server-side unless unset.
+    pub decorations: Option<String>,
     /// `"opaque"` | `"transparent"` | `"blurred"`. `transparent: true` is the
     /// same as `"transparent"` when this is unset.
     pub window_background: Option<String>,
@@ -10029,6 +10342,7 @@ impl Default for WindowOptions {
             fullscreen: Some(false),
             transparent: Some(false),
             titlebar_transparent: Some(false),
+            decorations: None,
             window_background: None,
             traffic_light_x: None,
             traffic_light_y: None,
@@ -10128,6 +10442,11 @@ pub(crate) fn to_kgx_window_options(
     } else {
         kgx::WindowBounds::Windowed(bounds)
     };
+    let window_decorations = match options.decorations.as_deref() {
+        Some("client") => Some(kgx::WindowDecorations::Client),
+        Some("server") => Some(kgx::WindowDecorations::Server),
+        _ => None,
+    };
     #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
     let mut kgx_options = kgx::WindowOptions {
         window_bounds: Some(window_bounds),
@@ -10138,6 +10457,7 @@ pub(crate) fn to_kgx_window_options(
         }),
         is_resizable: options.resizable.unwrap_or(true),
         window_background,
+        window_decorations,
         window_min_size,
         focus: options.focus.unwrap_or(true),
         show: options.show.unwrap_or(true),
@@ -10182,6 +10502,33 @@ mod highlight_cache_tests {
     /// so keying the group list on `subtree_revision` means every keystroke
     /// re-walks and re-folds the subtree. The pointer comparison is the proof;
     /// a timing budget over a realistic app is far too coarse to catch it.
+    #[test]
+    fn pointer_visual_state_skips_plain_divs_and_texts() {
+        let mut tree = RetainedTree::new();
+        tree.create_element(1, "div".to_string());
+        tree.create_element(2, "text".to_string());
+        tree.create_element(3, "div".to_string());
+        tree.create_element(4, "div".to_string());
+        tree.create_element(5, "button".to_string());
+        tree.create_element(6, "div".to_string());
+        tree.set_event_listener(6, "mouseEnter".to_string(), true);
+
+        let mut hover_style = crate::style::StyleDesc::default();
+        hover_style.hover = Some(Box::new(crate::style::StyleDesc::default()));
+        tree.elements.get_mut(&3).unwrap().style = Some(std::sync::Arc::new(hover_style));
+
+        let mut cursor_style = crate::style::StyleDesc::default();
+        cursor_style.cursor = Some("pointer".to_string());
+        tree.elements.get_mut(&4).unwrap().style = Some(std::sync::Arc::new(cursor_style));
+
+        assert!(!has_pointer_visual_state(&tree.elements[&1]));
+        assert!(!has_pointer_visual_state(&tree.elements[&2]));
+        assert!(has_pointer_visual_state(&tree.elements[&3]));
+        assert!(has_pointer_visual_state(&tree.elements[&4]));
+        assert!(has_pointer_visual_state(&tree.elements[&5]));
+        assert!(has_pointer_visual_state(&tree.elements[&6]));
+    }
+
     #[test]
     fn a_query_change_reuses_the_group_list() {
         let theme = Theme::dark();

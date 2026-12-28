@@ -9,6 +9,7 @@
 
 #![cfg(target_os = "linux")]
 
+mod appmenu;
 mod bridge;
 mod buffers;
 mod compositor;
@@ -43,10 +44,11 @@ mod windows;
 mod x11;
 mod xdnd;
 
+pub use appmenu::{AppMenuKind, AppMenuTarget};
 pub use compositor::{Compositor, CompositorOptions, Frame};
 pub use element::{ClientWindow, client_window};
 pub use gpu::Gpu;
 pub use input::Input;
 pub use seat::Cursor;
 pub use toplevel::WindowKind;
-pub use windows::{WindowId, WindowInfo};
+pub use windows::{DecorationPolicy, WindowId, WindowInfo};

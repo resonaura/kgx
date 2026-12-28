@@ -9,8 +9,10 @@ use std::{
     fmt::{self, Display},
     hash::{DefaultHasher, Hash, Hasher},
     ops::Deref,
-    sync::Arc,
+    sync::{Arc, LazyLock},
 };
+
+static EMPTY_IDS: LazyLock<Arc<[ElementId]>> = LazyLock::new(|| Arc::from([]));
 
 /// The hash of a path without ids. The hash of any other is made of the one of its prefix and
 /// its last id, so that no path is ever walked to hash it.
@@ -44,7 +46,10 @@ impl GlobalElementId {
 
 impl Default for GlobalElementId {
     fn default() -> Self {
-        ElementIdStack::default().global_id()
+        Self {
+            ids: EMPTY_IDS.clone(),
+            hash: EMPTY_PATH_HASH,
+        }
     }
 }
 
@@ -87,20 +92,30 @@ impl Display for GlobalElementId {
 pub(crate) struct ElementIdStack {
     ids: SmallVec<[ElementId; 32]>,
     hashes: SmallVec<[u64; 32]>,
+    cached: Option<GlobalElementId>,
 }
 
 impl ElementIdStack {
     pub(crate) fn push(&mut self, id: ElementId) {
         self.hashes.push(extend_path_hash(self.hash(), &id));
         self.ids.push(id);
+        self.cached = None;
+    }
+
+    pub(crate) fn push_cached(&mut self, id: ElementId, cached: Option<&GlobalElementId>) {
+        self.hashes.push(extend_path_hash(self.hash(), &id));
+        self.ids.push(id);
+        self.cached = cached.cloned();
     }
 
     pub(crate) fn pop(&mut self) -> Option<ElementId> {
+        self.cached = None;
         self.hashes.pop();
         self.ids.pop()
     }
 
     pub(crate) fn clear(&mut self) {
+        self.cached = None;
         self.ids.clear();
         self.hashes.clear();
     }
@@ -111,11 +126,20 @@ impl ElementIdStack {
     }
 
     /// The id of the element whose id is on top.
-    pub(crate) fn global_id(&self) -> GlobalElementId {
-        GlobalElementId {
-            ids: Arc::from(self.ids.as_slice()),
-            hash: self.hash(),
+    pub(crate) fn global_id(&mut self) -> GlobalElementId {
+        if let Some(cached) = &self.cached {
+            return cached.clone();
         }
+        let built = if self.ids.is_empty() {
+            GlobalElementId::default()
+        } else {
+            GlobalElementId {
+                ids: Arc::from(self.ids.as_slice()),
+                hash: self.hash(),
+            }
+        };
+        self.cached = Some(built.clone());
+        built
     }
 }
 

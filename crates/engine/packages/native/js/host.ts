@@ -230,6 +230,7 @@ export interface LiquidGlassDesc {
   tintOpacity?: number
   isDark?: boolean
   magnification?: number
+  perimeter?: boolean
 }
 
 export interface CustomShaderDesc {

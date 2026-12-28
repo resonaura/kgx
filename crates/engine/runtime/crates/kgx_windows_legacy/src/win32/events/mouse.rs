@@ -176,6 +176,7 @@ impl LegacyWindowInner {
             delta: ScrollDelta::Lines(delta),
             modifiers,
             touch_phase: TouchPhase::Moved,
+            momentum: kgx::ScrollMomentum::None,
         }))
     }
 

@@ -626,6 +626,13 @@ impl CustomElement for TextEditorElement {
                 false,
             );
         }
+        if ctx.events.contains("mouseDown") {
+            let callback = ctx.event_callback.clone();
+            let id = ctx.id;
+            editor = editor.on_mouse_down(MouseButton::Left, move |event, _window, _cx| {
+                crate::renderer::emit_mouse_down(&callback, id, event);
+            });
+        }
         if ctx.events.contains("fileDrop") {
             let callback = ctx.event_callback.clone();
             let id = ctx.id;
@@ -708,7 +715,15 @@ impl CustomElement for TextEditorElement {
 
     fn supported_events(&self) -> &'static [&'static str] {
         &[
-            "change", "submit", "click", "keyDown", "keyUp", "focus", "blur", "fileDrop",
+            "change",
+            "submit",
+            "click",
+            "mouseDown",
+            "keyDown",
+            "keyUp",
+            "focus",
+            "blur",
+            "fileDrop",
         ]
     }
 

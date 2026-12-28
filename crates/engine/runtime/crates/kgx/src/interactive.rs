@@ -511,6 +511,23 @@ impl MouseMoveEvent {
     }
 }
 
+/// The momentum phase of a scroll wheel event on platforms that report
+/// system inertia separately from direct finger contact (such as macOS AppKit).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ScrollMomentum {
+    /// Not a momentum event (direct finger contact, mouse wheel, or unphased platform).
+    #[default]
+    None,
+    /// System inertia began right after fingers lifted.
+    Started,
+    /// System inertia is coasting.
+    Moved,
+    /// System inertia came to rest naturally.
+    Ended,
+    /// System inertia was interrupted (for example, by new finger contact).
+    Cancelled,
+}
+
 /// A mouse wheel event from the platform.
 #[derive(Clone, Debug, Default)]
 pub struct ScrollWheelEvent {
@@ -525,6 +542,9 @@ pub struct ScrollWheelEvent {
 
     /// The phase of the touch event.
     pub touch_phase: TouchPhase,
+
+    /// The momentum phase of the scroll event, when reported by the platform.
+    pub momentum: ScrollMomentum,
 }
 
 impl Sealed for ScrollWheelEvent {}

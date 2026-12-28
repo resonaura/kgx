@@ -213,15 +213,21 @@ impl State {
 
 impl XdgDecorationHandler for State {
     fn new_decoration(&mut self, toplevel: ToplevelSurface) {
-        self.set_frame(&toplevel, Mode::ServerSide);
-    }
-
-    fn request_mode(&mut self, toplevel: ToplevelSurface, mode: Mode) {
+        self.record_frame_wish(&toplevel, None);
+        let mode = self.effective_frame_mode(None);
         self.set_frame(&toplevel, mode);
     }
 
+    fn request_mode(&mut self, toplevel: ToplevelSurface, mode: Mode) {
+        self.record_frame_wish(&toplevel, Some(mode));
+        let effective = self.effective_frame_mode(Some(mode));
+        self.set_frame(&toplevel, effective);
+    }
+
     fn unset_mode(&mut self, toplevel: ToplevelSurface) {
-        self.set_frame(&toplevel, Mode::ServerSide);
+        self.record_frame_wish(&toplevel, None);
+        let mode = self.effective_frame_mode(None);
+        self.set_frame(&toplevel, mode);
     }
 }
 

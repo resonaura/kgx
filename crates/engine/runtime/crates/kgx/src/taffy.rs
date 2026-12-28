@@ -130,8 +130,6 @@ pub struct TaffyLayoutEngine {
     /// [`Self::compute_layout`] laid that child out as a root, so their children fingerprint no
     /// longer holds.
     uprooted: FxHashSet<LayoutId>,
-    /// Nodes under a [`Self::hold`] of this frame, which are kept though no request took them.
-    held: FxHashSet<LayoutId>,
     /// Changes whenever a node may have gone that a caller of [`Self::hold`] still names.
     generation: u64,
     retain: bool,
@@ -166,7 +164,6 @@ impl TaffyLayoutEngine {
             frame: 0,
             stretched: FxHashMap::default(),
             uprooted: FxHashSet::default(),
-            held: FxHashSet::default(),
             generation: 0,
             retain: *RETAIN,
             writes: 0,
@@ -214,7 +211,6 @@ impl TaffyLayoutEngine {
         self.transient.clear();
         self.stretched.clear();
         self.uprooted.clear();
-        self.held.clear();
         self.generation += 1;
     }
 
@@ -242,33 +238,50 @@ impl TaffyLayoutEngine {
         {
             return None;
         }
-        let mut held = std::mem::take(&mut self.held);
+        let mark = self.frame + 1;
+        if self.uprooted.is_empty() {
+            self.taffy.mark_held(layout.id.0, mark);
+            return Some(self.layout_digest(layout.id));
+        }
         let uprooted = std::mem::take(&mut self.uprooted);
         let mut whole = true;
-        let digest = self.walk_layouts(layout.id, |id| {
-            held.insert(id);
-            whole &= uprooted.is_empty() || !uprooted.contains(&id);
+        let digest = self.walk_layouts(layout.id, mark, |id| {
+            whole &= !uprooted.contains(&id);
         });
-        self.held = held;
         self.uprooted = uprooted;
-        whole.then_some(digest)
+        if whole {
+            self.taffy.store_digest(layout.id.0, digest);
+            Some(digest)
+        } else {
+            None
+        }
     }
 
     /// A hash of how everything under a node is laid out in it, and of the size of the node, but
     /// not of where the node itself is. While it stays the same, so does what is drawn there,
     /// apart from the place.
     pub(crate) fn layout_digest(&mut self, id: LayoutId) -> u64 {
-        self.walk_layouts(id, |_| {})
+        if let Some(digest) = self.taffy.cached_digest(id.0) {
+            return digest;
+        }
+        let digest = self.walk_layouts(id, 0, |_| {});
+        self.taffy.store_digest(id.0, digest);
+        digest
     }
 
-    fn walk_layouts(&mut self, root: LayoutId, mut visit: impl FnMut(LayoutId)) -> u64 {
+    fn walk_layouts(
+        &mut self,
+        root: LayoutId,
+        hold_mark: u64,
+        mut visit: impl FnMut(LayoutId),
+    ) -> u64 {
         use std::hash::Hasher as _;
         let mut hasher = collections::FxHasher::default();
         let stack = &mut self.layout_bounds_scratch_space;
         stack.push(root);
         while let Some(id) = stack.pop() {
             visit(id);
-            let layout = self.taffy.layout(id.0).expect(EXPECT_MESSAGE);
+            let (layout, children) = self.taffy.read_layout_and_children(id.0, hold_mark);
             if id != root {
                 hasher.write_u64(pair(layout.location.x, layout.location.y));
             }
@@ -277,10 +290,10 @@ impl TaffyLayoutEngine {
                 hasher.write_u64(pair(edges.left, edges.right));
                 hasher.write_u64(pair(edges.top, edges.bottom));
             }
-            let children = self.taffy.child_ids(id.0).map(LayoutId);
-            let from = stack.len();
-            stack.extend(children);
-            hasher.write_usize(stack.len() - from);
+            hasher.write_usize(children.len());
+            for &child in children {
+                stack.push(LayoutId(child));
+            }
         }
         hasher.finish()
     }
@@ -288,6 +301,7 @@ impl TaffyLayoutEngine {
     /// Releases every node no request took this frame, and starts the next frame.
     fn release_unclaimed(&mut self) {
         let frame = self.frame;
+        let mark = frame + 1;
         let taffy = &mut self.taffy;
         let stretched = &mut self.stretched;
         let uprooted = &mut self.uprooted;
@@ -298,16 +312,13 @@ impl TaffyLayoutEngine {
         for id in self.transient.drain(..) {
             Self::release(taffy, stretched, uprooted, id);
         }
-        let held = std::mem::take(&mut self.held);
         self.retained.retain(|_, node| {
-            let keep = node.claimed == frame || held.contains(&node.id);
+            let keep = node.claimed == frame || taffy.is_held_or_ancestor(node.id.0, mark);
             if !keep {
                 Self::release(taffy, stretched, uprooted, node.id);
             }
             keep
         });
-        self.held = held;
-        self.held.clear();
         self.frame += 1;
     }
 

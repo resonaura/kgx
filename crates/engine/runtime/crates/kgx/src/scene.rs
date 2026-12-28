@@ -1228,41 +1228,37 @@ impl Scene {
             f_bits(v).hash(h);
         }
         #[inline]
+        fn hash_pair(h: &mut collections::FxHasher, a: f32, b: f32) {
+            let packed = u64::from(f_bits(a)) | (u64::from(f_bits(b)) << 32);
+            h.write_u64(packed);
+        }
+        #[inline]
         fn hash_point_sp(h: &mut collections::FxHasher, p: Point<ScaledPixels>) {
-            hash_f32(h, p.x.0);
-            hash_f32(h, p.y.0);
+            hash_pair(h, p.x.0, p.y.0);
         }
         #[inline]
         fn hash_bounds_sp(h: &mut collections::FxHasher, b: Bounds<ScaledPixels>) {
-            hash_point_sp(h, b.origin);
-            hash_f32(h, b.size.width.0);
-            hash_f32(h, b.size.height.0);
+            hash_pair(h, b.origin.x.0, b.origin.y.0);
+            hash_pair(h, b.size.width.0, b.size.height.0);
         }
         #[inline]
         fn hash_corners_sp(h: &mut collections::FxHasher, c: Corners<ScaledPixels>) {
-            hash_f32(h, c.top_left.0);
-            hash_f32(h, c.top_right.0);
-            hash_f32(h, c.bottom_right.0);
-            hash_f32(h, c.bottom_left.0);
+            hash_pair(h, c.top_left.0, c.top_right.0);
+            hash_pair(h, c.bottom_right.0, c.bottom_left.0);
         }
         #[inline]
         fn hash_edges_sp(h: &mut collections::FxHasher, e: Edges<ScaledPixels>) {
-            hash_f32(h, e.top.0);
-            hash_f32(h, e.right.0);
-            hash_f32(h, e.bottom.0);
-            hash_f32(h, e.left.0);
+            hash_pair(h, e.top.0, e.right.0);
+            hash_pair(h, e.bottom.0, e.left.0);
         }
         #[inline]
         fn hash_hsla(h: &mut collections::FxHasher, c: Hsla) {
-            hash_f32(h, c.h);
-            hash_f32(h, c.s);
-            hash_f32(h, c.l);
-            hash_f32(h, c.a);
+            hash_pair(h, c.h, c.s);
+            hash_pair(h, c.l, c.a);
         }
         #[inline]
         fn hash_background(h: &mut collections::FxHasher, bg: Background) {
-            (bg.tag as u32).hash(h);
-            (bg.color_space as u32).hash(h);
+            h.write_u64(u64::from(bg.tag as u32) | (u64::from(bg.color_space as u32) << 32));
             hash_hsla(h, bg.solid);
             hash_f32(h, bg.gradient_angle_or_pattern_height);
             for stop in bg.colors {
@@ -1275,33 +1271,29 @@ impl Scene {
             tile.texture_id.hash(h);
             tile.tile_id.hash(h);
             tile.padding.hash(h);
-            tile.bounds.origin.x.0.hash(h);
-            tile.bounds.origin.y.0.hash(h);
-            tile.bounds.size.width.0.hash(h);
-            tile.bounds.size.height.0.hash(h);
+            h.write_u64(
+                u64::from(tile.bounds.origin.x.0 as u32)
+                    | (u64::from(tile.bounds.origin.y.0 as u32) << 32),
+            );
+            h.write_u64(
+                u64::from(tile.bounds.size.width.0 as u32)
+                    | (u64::from(tile.bounds.size.height.0 as u32) << 32),
+            );
             generation.hash(h);
         }
         #[inline]
         fn hash_matrix(h: &mut collections::FxHasher, m: TransformationMatrix) {
-            hash_f32(h, m.rotation_scale[0][0]);
-            hash_f32(h, m.rotation_scale[0][1]);
-            hash_f32(h, m.rotation_scale[1][0]);
-            hash_f32(h, m.rotation_scale[1][1]);
-            hash_f32(h, m.translation[0]);
-            hash_f32(h, m.translation[1]);
+            hash_pair(h, m.rotation_scale[0][0], m.rotation_scale[0][1]);
+            hash_pair(h, m.rotation_scale[1][0], m.rotation_scale[1][1]);
+            hash_pair(h, m.translation[0], m.translation[1]);
         }
         #[inline]
         fn hash_filter(h: &mut collections::FxHasher, f: Filter) {
-            hash_f32(h, f.blur);
-            hash_f32(h, f.fade_top);
-            hash_f32(h, f.fade_bottom);
-            hash_f32(h, f.fade_left);
-            hash_f32(h, f.fade_right);
-            hash_f32(h, f.scale_x);
-            hash_f32(h, f.scale_y);
-            hash_f32(h, f.rotate_rad);
-            hash_f32(h, f.skew_x_rad);
-            hash_f32(h, f.skew_y_rad);
+            hash_pair(h, f.blur, f.fade_top);
+            hash_pair(h, f.fade_bottom, f.fade_left);
+            hash_pair(h, f.fade_right, f.scale_x);
+            hash_pair(h, f.scale_y, f.rotate_rad);
+            hash_pair(h, f.skew_x_rad, f.skew_y_rad);
             hash_point_sp(h, f.translate);
             hash_corners_sp(h, f.clip_radii);
             hash_f32(h, f.clip_smoothing);
@@ -1339,13 +1331,14 @@ impl Scene {
             mask: Bounds<ScaledPixels>,
             clip: Option<Bounds<ScaledPixels>>,
         ) -> bool {
-            let clipped = bounds.intersect(&mask);
-            if clipped.is_empty() {
-                return false;
-            }
-            match clip {
-                Some(region) => clipped.intersects(&region),
-                None => true,
+            if let Some(region) = clip {
+                if !bounds.intersects(&region) {
+                    return false;
+                }
+                let clipped = bounds.intersect(&mask);
+                !clipped.is_empty() && clipped.intersects(&region)
+            } else {
+                !bounds.intersect(&mask).is_empty()
             }
         }
 

@@ -3625,15 +3625,24 @@ impl Interactivity {
                 let now = cx.background_executor().now();
                 if phase == DispatchPhase::Capture {
                     if let Some(overscroll) = &overscroll {
-                        release_overscroll(overscroll, event.touch_phase, current_view, now, cx);
+                        release_overscroll(
+                            overscroll,
+                            event.touch_phase,
+                            event.momentum,
+                            current_view,
+                            now,
+                            cx,
+                        );
                     }
                     return;
                 }
                 if hitbox.should_handle_scroll(window) {
-                    if event.touch_phase == TouchPhase::Started
-                        && let Some(overscroll) = &overscroll
-                    {
-                        overscroll.borrow_mut().track_phase(TouchPhase::Started, now);
+                    if let Some(overscroll) = &overscroll {
+                        let mut overscroll = overscroll.borrow_mut();
+                        if event.touch_phase == TouchPhase::Started {
+                            overscroll.track_phase(TouchPhase::Started, now);
+                        }
+                        overscroll.track_momentum(event.momentum, now);
                     }
                     let mut delta = window
                         .remaining_scroll_delta()
@@ -4842,7 +4851,14 @@ impl ScrollHandle {
     /// Where the content is painted: the offset plus any displacement past an edge. Read this to
     /// place something against the content on screen, and [`Self::offset`] for the position.
     pub fn visual_offset(&self) -> Point<Pixels> {
-        self.offset() + self.0.borrow().overscroll.borrow().displacement()
+        self.offset() + self.0.borrow().overscroll.borrow().visual_displacement()
+    }
+
+    /// Advances overscroll to the current frame so render-time consumers (such as subtree cache
+    /// keys and viewport culling) see the exact displacement `prepaint` will place children at.
+    pub fn sample_overscroll_for_frame(&self, window: &Window, cx: &App) -> Point<Pixels> {
+        let overscroll = self.0.borrow().overscroll.clone();
+        self.offset() + crate::sample_overscroll_for_handle(&overscroll, window, cx)
     }
 
     /// Whether the content is displaced past an edge or on its way back.

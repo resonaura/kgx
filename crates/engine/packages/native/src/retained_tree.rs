@@ -276,24 +276,24 @@ impl StyleTable {
 
 pub struct RetainedTree {
     pub elements: ElementMap,
-    pub motion_ids: HashSet<u64>,
+    pub motion_ids: rustc_hash::FxHashSet<u64>,
     pub motion_revision: u64,
     /// Elements that `needs_focus`, in id order. Kept as mutations arrive so the
     /// per-frame focus sync visits these few instead of every retained element:
     /// a large tree retains thousands, and nearly none are focusable.
     pub focusable_ids: std::collections::BTreeSet<u64>,
-    pub positive_tab_ids: HashSet<u64>,
+    pub positive_tab_ids: rustc_hash::FxHashSet<u64>,
     pub focus_revision: u64,
     pub removal_revision: u64,
     pub event_revision: u64,
     /// Elements that must never be collapsed inside an offscreen viewport proxy.
-    pub pinned_ids: HashSet<u64>,
+    pub pinned_ids: rustc_hash::FxHashSet<u64>,
     /// Elements declaring `style.motion_bind` (dynamically pinned only while bindings are active).
-    pub motion_bind_ids: HashSet<u64>,
+    pub motion_bind_ids: rustc_hash::FxHashSet<u64>,
     /// Elements with `position: sticky` whose ancestor chain must never bypass `StickyElement::prepaint`.
-    pub sticky_ids: HashSet<u64>,
+    pub sticky_ids: rustc_hash::FxHashSet<u64>,
     /// Elements subscribed to `layout`, `scrollChange` or `contentSize` paint reports.
-    pub layout_observer_ids: HashSet<u64>,
+    pub layout_observer_ids: rustc_hash::FxHashSet<u64>,
     /// Deferred `<anchored>` portal element IDs (`fill="window"` or explicit `position`), in ID order.
     pub portal_ids: std::collections::BTreeSet<u64>,
     /// How many `anchored` elements exist. Without any, an `elements_at` walk
@@ -318,17 +318,17 @@ impl RetainedTree {
     pub fn new() -> Self {
         Self {
             elements: ElementMap::default(),
-            motion_ids: HashSet::new(),
+            motion_ids: rustc_hash::FxHashSet::default(),
             motion_revision: 0,
             focusable_ids: Default::default(),
-            positive_tab_ids: HashSet::new(),
+            positive_tab_ids: rustc_hash::FxHashSet::default(),
             focus_revision: 0,
             removal_revision: 0,
             event_revision: 0,
-            pinned_ids: HashSet::new(),
-            motion_bind_ids: HashSet::new(),
-            sticky_ids: HashSet::new(),
-            layout_observer_ids: HashSet::new(),
+            pinned_ids: rustc_hash::FxHashSet::default(),
+            motion_bind_ids: rustc_hash::FxHashSet::default(),
+            sticky_ids: rustc_hash::FxHashSet::default(),
+            layout_observer_ids: rustc_hash::FxHashSet::default(),
             portal_ids: Default::default(),
             anchored_count: 0,
             styles: StyleTable::default(),
@@ -935,6 +935,15 @@ impl RetainedTree {
             return;
         };
         let style = element.style.as_deref();
+        if let Some(style) = style {
+            // KGX skips prepainting/painting `display: none` and `visibility: hidden` subtrees
+            // (and hoisted portals ignore both too), so nothing under them can be hit.
+            if style.display.as_deref() == Some("none")
+                || style.visibility.as_deref() == Some("hidden")
+            {
+                return;
+            }
+        }
         let own_box = (walk.painted_box)(id);
         let (x, y) = (walk.x, walk.y);
         let inside = |bounds: &crate::automation::ElementBounds, horizontal: bool, vertical: bool| {

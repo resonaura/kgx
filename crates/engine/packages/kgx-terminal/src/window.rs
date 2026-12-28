@@ -352,6 +352,7 @@ impl WindowInner {
                     )),
                     modifiers,
                     touch_phase: TouchPhase::Moved,
+                    momentum: kgx::ScrollMomentum::None,
                 })
             }
         };

@@ -297,7 +297,33 @@ pub(crate) fn compute_scoped_scroll_hashes(
     now_ms: f64,
     last_scroll_activity_ms: &mut FxHashMap<u64, (u32, u32, f64)>,
 ) -> ScopedScrollHashes {
-    let mut ids: Vec<u64> = handles.keys().copied().collect();
+    if handles.is_empty() {
+        return ScopedScrollHashes {
+            root_hash: FxHasher::default().finish(),
+            any_settling: false,
+            per_subtree_hash: FxHashMap::default(),
+            settling_ancestors: FxHashSet::default(),
+        };
+    }
+    let has_portals = !tree.portal_ids.is_empty();
+    let mut ids: Vec<u64> = Vec::with_capacity(handles.len());
+    for &id in handles.keys() {
+        if has_portals {
+            let mut curr = Some(id);
+            let mut in_portal = false;
+            while let Some(cid) = curr {
+                if tree.portal_ids.contains(&cid) {
+                    in_portal = true;
+                    break;
+                }
+                curr = tree.elements.get(&cid).and_then(|el| el.parent);
+            }
+            if in_portal {
+                continue;
+            }
+        }
+        ids.push(id);
+    }
     ids.sort_unstable();
     let mut root_hasher = FxHasher::default();
     let mut any_settling = false;

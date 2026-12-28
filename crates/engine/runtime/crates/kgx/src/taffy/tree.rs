@@ -62,6 +62,17 @@ impl Sizes {
     }
 }
 
+#[inline]
+fn pair_bits(a: f32, b: f32) -> u64 {
+    u64::from((a + 0.).to_bits()) << 32 | u64::from((b + 0.).to_bits())
+}
+
+#[inline]
+fn same_rect_bits(a: &taffy::Rect<f32>, b: &taffy::Rect<f32>) -> bool {
+    pair_bits(a.left, a.right) == pair_bits(b.left, b.right)
+        && pair_bits(a.top, a.bottom) == pair_bits(b.top, b.bottom)
+}
+
 struct Node<C> {
     style: Style,
     layout: Layout,
@@ -72,16 +83,24 @@ struct Node<C> {
     context: Option<C>,
     parent: Option<NodeId>,
     children: Vec<NodeId>,
+    /// `frame + 1` when [`super::TaffyLayoutEngine::hold`] last kept this node; `0` means never held.
+    held_frame: u64,
+    /// Bumped whenever this node's own box, any descendant's layout, or its child list changes.
+    subtree_layout_epoch: u64,
+    /// Cached `(subtree_layout_epoch, layout_digest)` for O(1) unchanged replay checks.
+    cached_digest: Option<(u64, u64)>,
 }
 
 pub(super) struct LayoutTree<C> {
     nodes: SlotMap<DefaultKey, Node<C>>,
+    layout_epoch: u64,
 }
 
 impl<C> LayoutTree<C> {
     pub(super) fn new() -> Self {
         Self {
             nodes: SlotMap::new(),
+            layout_epoch: 1,
         }
     }
 
@@ -95,6 +114,20 @@ impl<C> LayoutTree<C> {
 
     pub(super) fn clear(&mut self) {
         self.nodes.clear();
+        self.layout_epoch = self.layout_epoch.wrapping_add(1).max(1);
+    }
+
+    fn bump_subtree_epoch(&mut self, start: Option<NodeId>) {
+        self.layout_epoch = self.layout_epoch.wrapping_add(1).max(1);
+        let epoch = self.layout_epoch;
+        let mut next = start;
+        while let Some(id) = next {
+            let Some(node) = self.nodes.get_mut(id.into()) else {
+                break;
+            };
+            node.subtree_layout_epoch = epoch;
+            next = node.parent;
+        }
     }
 
     pub(super) fn contains(&self, id: NodeId) -> bool {
@@ -111,6 +144,9 @@ impl<C> LayoutTree<C> {
             context: None,
             parent: None,
             children: Vec::new(),
+            held_frame: 0,
+            subtree_layout_epoch: self.layout_epoch,
+            cached_digest: None,
         };
         Ok(self.nodes.insert(node).into())
     }
@@ -140,8 +176,11 @@ impl<C> LayoutTree<C> {
         let Some(node) = self.nodes.remove(id.into()) else {
             return Ok(());
         };
-        if let Some(parent) = node.parent.and_then(|id| self.nodes.get_mut(id.into())) {
-            parent.children.retain(|child| *child != id);
+        if let Some(parent_id) = node.parent {
+            if let Some(parent) = self.nodes.get_mut(parent_id.into()) {
+                parent.children.retain(|child| *child != id);
+            }
+            self.bump_subtree_epoch(Some(parent_id));
         }
         for child in node.children {
             self.node_mut(child).parent = None;
@@ -181,12 +220,14 @@ impl<C> LayoutTree<C> {
         }
         own.extend_from_slice(children);
         self.node_mut(id).children = own;
+        self.bump_subtree_epoch(Some(id));
         self.mark_dirty(id)
     }
 
     pub(super) fn remove_child(&mut self, parent: NodeId, child: NodeId) -> TaffyResult<()> {
         self.node_mut(parent).children.retain(|id| *id != child);
         self.node_mut(child).parent = None;
+        self.bump_subtree_epoch(Some(parent));
         self.mark_dirty(parent)
     }
 
@@ -202,6 +243,68 @@ impl<C> LayoutTree<C> {
     /// The layout of a node in its parent. It is not rounded.
     pub(super) fn layout(&self, id: NodeId) -> TaffyResult<&Layout> {
         Ok(&self.node(id).layout)
+    }
+
+    /// Reads a node's layout and children slice in one lookup, optionally stamping it held.
+    #[inline]
+    pub(super) fn read_layout_and_children(
+        &mut self,
+        id: NodeId,
+        hold_mark: u64,
+    ) -> (&Layout, &[NodeId]) {
+        let node = &mut self.nodes[id.into()];
+        if hold_mark != 0 {
+            node.held_frame = hold_mark;
+        }
+        (&node.layout, &node.children)
+    }
+
+    #[inline]
+    pub(super) fn mark_held(&mut self, id: NodeId, hold_mark: u64) {
+        self.nodes[id.into()].held_frame = hold_mark;
+    }
+
+    #[inline]
+    pub(super) fn cached_digest(&self, id: NodeId) -> Option<u64> {
+        let node = self.nodes.get(id.into())?;
+        let (epoch, digest) = node.cached_digest?;
+        (epoch == node.subtree_layout_epoch).then_some(digest)
+    }
+
+    #[inline]
+    pub(super) fn store_digest(&mut self, id: NodeId, digest: u64) {
+        let node = &mut self.nodes[id.into()];
+        node.cached_digest = Some((node.subtree_layout_epoch, digest));
+    }
+
+    #[inline]
+    pub(super) fn is_held_or_ancestor(&mut self, id: NodeId, hold_mark: u64) -> bool {
+        let mut cur = Some(id);
+        let mut found = false;
+        while let Some(nid) = cur {
+            let Some(node) = self.nodes.get(nid.into()) else {
+                break;
+            };
+            if node.held_frame == hold_mark {
+                found = true;
+                break;
+            }
+            cur = node.parent;
+        }
+        if found {
+            let mut stamp = Some(id);
+            while let Some(nid) = stamp {
+                let Some(node) = self.nodes.get_mut(nid.into()) else {
+                    break;
+                };
+                if node.held_frame == hold_mark {
+                    break;
+                }
+                node.held_frame = hold_mark;
+                stamp = node.parent;
+            }
+        }
+        found
     }
 
     #[cfg(test)]
@@ -373,7 +476,21 @@ where
     }
 
     fn set_unrounded_layout(&mut self, id: NodeId, layout: &Layout) {
-        self.tree.node_mut(id).layout = *layout;
+        let node = self.tree.node_mut(id);
+        let old = node.layout;
+        let own_changed = pair_bits(old.size.width, old.size.height)
+            != pair_bits(layout.size.width, layout.size.height)
+            || !same_rect_bits(&old.padding, &layout.padding)
+            || !same_rect_bits(&old.border, &layout.border);
+        let loc_changed = pair_bits(old.location.x, old.location.y)
+            != pair_bits(layout.location.x, layout.location.y);
+        node.layout = *layout;
+        if own_changed {
+            self.tree.bump_subtree_epoch(Some(id));
+        } else if loc_changed {
+            let parent = node.parent;
+            self.tree.bump_subtree_epoch(parent);
+        }
     }
 
     fn resolve_calc_value(&self, _: taffy::style::CalcHandle, _: f32) -> f32 {

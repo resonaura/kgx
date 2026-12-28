@@ -7,8 +7,11 @@ use std::cell::RefCell;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use kgx::{App, Context, Entity, Keystroke, KeystrokeEvent, Subscription, Task, Window};
-use kgx_compositor::{Compositor, CompositorOptions, Gpu, WindowId, WindowInfo, WindowKind};
+use kgx::{App, AppContext, Context, Entity, Keystroke, KeystrokeEvent, Subscription, Task, Window};
+use kgx_compositor::{
+    AppMenuKind, AppMenuTarget, Compositor, CompositorOptions, DecorationPolicy, Gpu, WindowId,
+    WindowInfo, WindowKind,
+};
 use serde::Serialize;
 
 use super::command::Command;
@@ -56,6 +59,33 @@ enum KeyEvent<'a> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+struct AppMenuState {
+    kind: &'static str,
+    service: String,
+    path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    app_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    window_path: Option<String>,
+}
+
+impl From<AppMenuTarget> for AppMenuState {
+    fn from(target: AppMenuTarget) -> Self {
+        Self {
+            kind: match target.kind {
+                AppMenuKind::DbusMenu => "dbusmenu",
+                AppMenuKind::GtkMenu => "gtk",
+            },
+            service: target.service,
+            path: target.path,
+            app_path: target.app_path,
+            window_path: target.window_path,
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct WindowState {
     id: u64,
     kind: &'static str,
@@ -73,6 +103,10 @@ struct WindowState {
     wants_frame: bool,
     /// `[x, y, width, height]` of each part that lets through what is behind.
     backdrop: Vec<(i32, i32, i32, i32)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    x11_window_id: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    app_menu: Option<AppMenuState>,
 }
 
 impl From<WindowInfo> for WindowState {
@@ -96,6 +130,8 @@ impl From<WindowInfo> for WindowState {
             fullscreen: window.fullscreen,
             wants_frame: window.wants_frame,
             backdrop: window.backdrop,
+            x11_window_id: window.x11_window_id,
+            app_menu: window.app_menu.map(Into::into),
         }
     }
 }
@@ -130,6 +166,7 @@ pub(super) fn start(report: Report, x11: bool, cx: &mut App) {
         Ok((compositor, clients, changes)) => {
             let told = json(&state(compositor.read(cx)));
             report(told.clone());
+            kgx::set_desktop_gestures(Some(gesture));
             SESSION.set(Some(Session {
                 compositor,
                 report,
@@ -207,7 +244,12 @@ fn intercept(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     let mine = SESSION.with_borrow(|session| {
         let session = session.as_ref()?;
         let (_, name) = session.shortcuts.iter().find(|(shortcut, _)| {
-            shortcut.key == pressed.key && shortcut.modifiers == pressed.modifiers
+            let key = if pressed.key.eq_ignore_ascii_case("iso_left_tab") {
+                "tab"
+            } else {
+                pressed.key.as_str()
+            };
+            shortcut.key == key && shortcut.modifiers == pressed.modifiers
         })?;
         (session.report)(json(&KeyEvent::Shortcut(name)));
         Some(())
@@ -219,6 +261,7 @@ fn intercept(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     if !pressed.modifiers.modified() {
         return;
     }
+    let chord = pressed.modifiers;
     let holding = window.spawn(cx, async move |cx| {
         loop {
             cx.background_executor()
@@ -227,7 +270,9 @@ fn intercept(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
             // Shift only turns the way of a switcher around.
             let held = cx.update(|window, _| {
                 let held = window.modifiers();
-                held.alt || held.platform || held.control
+                (chord.platform && held.platform)
+                    || (chord.alt && held.alt)
+                    || (chord.control && held.control)
             });
             if !matches!(held, Ok(true)) {
                 break;
@@ -261,7 +306,24 @@ fn keep(keys: Vec<String>) {
     });
 }
 
+fn gesture(event: kgx::DesktopGesture) {
+    use kgx::DesktopGesture::*;
+    use serde_json::json;
+    let message = match event {
+        Begin => json!({"gesture": "begin"}),
+        Swipe(x, y) => json!({"gesture": "swipe", "x": x, "y": y}),
+        Pinch(scale) => json!({"gesture": "pinch", "scale": scale}),
+        End(cancelled) => json!({"gesture": if cancelled { "cancel" } else { "end" }}),
+    };
+    SESSION.with_borrow(|session| {
+        if let Some(session) = session {
+            (session.report)(message.to_string());
+        }
+    });
+}
+
 pub(super) fn stop(_: &mut App) {
+    kgx::set_desktop_gestures(None);
     // Dropped outside of the borrow: the compositor may still have something to tell.
     drop(SESSION.take());
 }
@@ -295,6 +357,15 @@ pub(super) fn act(command: Command, cx: &mut App) {
             Command::Maximize { window, on } => compositor.maximize(id(window), on),
             Command::Minimize { window } => compositor.minimize(id(window)),
             Command::Close { window } => compositor.close(id(window)),
+            Command::Decorations { policy } => {
+                let parsed = match policy.as_str() {
+                    "force-server" => DecorationPolicy::ForceServer,
+                    "follow-client" => DecorationPolicy::FollowClient,
+                    _ => DecorationPolicy::PreferServer,
+                };
+                compositor.set_decoration_policy(parsed);
+                true
+            }
             Command::Shortcuts { .. } => false,
         };
         cx.notify();

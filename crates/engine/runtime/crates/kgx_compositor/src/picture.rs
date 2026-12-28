@@ -74,6 +74,7 @@ impl Shown {
 }
 
 /// A surface that is ready to be painted.
+#[derive(Clone)]
 pub(crate) struct Picture {
     /// Where it is seen.
     pub(crate) area: Bounds<Pixels>,

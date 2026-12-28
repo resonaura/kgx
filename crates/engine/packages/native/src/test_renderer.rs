@@ -630,6 +630,7 @@ impl TestKazumiGXRenderer {
                     )),
                     modifiers,
                     touch_phase,
+                    momentum: kgx::ScrollMomentum::None,
                 },
             );
             Ok(())

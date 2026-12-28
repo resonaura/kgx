@@ -408,31 +408,39 @@ impl LeafPage {
 impl InternalPage {
     pub(super) fn choose_subtree(&self, bounds: &NodeBounds) -> usize {
         let lanes = &self.lanes;
-        let half_perimeters: [f32; PAGE_CAPACITY] = std::array::from_fn(|slot| {
-            heuristic_extent(lanes.min_x[slot], lanes.max_x[slot])
-                + heuristic_extent(lanes.min_y[slot], lanes.max_y[slot])
-        });
-        let enlargements: [f32; PAGE_CAPACITY] = std::array::from_fn(|slot| {
-            let union_width = heuristic_extent(
+        let len = self.len();
+        let mut best_slot = 0;
+        let mut best_half_perimeter =
+            heuristic_extent(lanes.min_x[0], lanes.max_x[0])
+                + heuristic_extent(lanes.min_y[0], lanes.max_y[0]);
+        let mut best_enlargement = heuristic_extent(
+            lanes.min_x[0].min(bounds.min_x),
+            lanes.max_x[0].max(bounds.max_x),
+        ) + heuristic_extent(
+            lanes.min_y[0].min(bounds.min_y),
+            lanes.max_y[0].max(bounds.max_y),
+        ) - best_half_perimeter;
+
+        for slot in 1..len {
+            let half_perimeter = heuristic_extent(lanes.min_x[slot], lanes.max_x[slot])
+                + heuristic_extent(lanes.min_y[slot], lanes.max_y[slot]);
+            let enlargement = heuristic_extent(
                 lanes.min_x[slot].min(bounds.min_x),
                 lanes.max_x[slot].max(bounds.max_x),
-            );
-            let union_height = heuristic_extent(
+            ) + heuristic_extent(
                 lanes.min_y[slot].min(bounds.min_y),
                 lanes.max_y[slot].max(bounds.max_y),
-            );
-            union_width + union_height - half_perimeters[slot]
-        });
+            ) - half_perimeter;
 
-        let mut best_slot = 0;
-        for slot in 1..self.len() {
-            let is_better = match enlargements[slot].partial_cmp(&enlargements[best_slot]) {
+            let is_better = match enlargement.partial_cmp(&best_enlargement) {
                 Some(Ordering::Less) => true,
-                Some(Ordering::Equal) => half_perimeters[slot] < half_perimeters[best_slot],
+                Some(Ordering::Equal) => half_perimeter < best_half_perimeter,
                 _ => false,
             };
             if is_better {
                 best_slot = slot;
+                best_half_perimeter = half_perimeter;
+                best_enlargement = enlargement;
             }
         }
         best_slot

@@ -7,22 +7,22 @@
  * flavor napi-rs can build is listed, because `NAPI_RS_NATIVE_LIBRARY_PATH`
  * can point the loader at a WASI artifact this package does not build itself.
  */
-export declare const __napiBindingTarget: "native" | "wasm32-wasi" | "wasm32-wasip1"
+export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1';
 
 /** An update ready to download and install. */
 export declare class AvailableUpdate {
   /** Version currently running. */
-  get currentVersion(): string
+  get currentVersion(): string;
   /** Version announced by the feed. */
-  get version(): string
+  get version(): string;
   /** Release notes, if the feed sent `notes`. */
-  get notes(): string | null
+  get notes(): string | null;
   /** RFC 3339 publish date, if the feed sent `pub_date`. */
-  get date(): string | null
+  get date(): string | null;
   /** Download URL from the feed. */
-  get downloadUrl(): string
+  get downloadUrl(): string;
   /** Packager format: `app`, `appimage`, `nsis`, or `wix`. */
-  get format(): string
+  get format(): string;
   /**
    * Download, verify the signature, and replace the running app.
    *
@@ -30,14 +30,14 @@ export declare class AvailableUpdate {
    * Does not relaunch. Quit after this returns, or the next start uses the
    * new files.
    */
-  downloadAndInstall(): Promise<unknown>
+  downloadAndInstall(): Promise<unknown>;
 }
 
 /** The main KGX renderer exposed to Node.js. */
 export declare class KazumiGXRenderer {
-  constructor(eventCallback?: ((err: Error | null, arg: EventPayload) => any) | undefined | null)
+  constructor(eventCallback?: ((err: Error | null, arg: EventPayload) => any) | undefined | null);
   /** Initialize KGX using the native event-loop architecture for this OS. */
-  init(options?: WindowOptions | undefined | null): void
+  init(options?: WindowOptions | undefined | null): void;
   /**
    * Apply a batch of mutations in a single FFI call.
    *
@@ -59,17 +59,17 @@ export declare class KazumiGXRenderer {
    * Returns accumulated destroyed IDs from all destroyElement ops.
    * Acquires the tree mutex ONCE for the entire batch.
    */
-  applyBatch(json: string): Array<number>
+  applyBatch(json: string): Array<number>;
   /** Pump the native event loop. Returns false after the last window closes. */
-  tick(): boolean
-  isInitialized(): boolean
+  tick(): boolean;
+  isInitialized(): boolean;
   /**
    * Wake JavaScript after the display link queues a frame. Returns true on macOS,
    * false on other platforms. Call tick() in the callback; it never blocks.
    * Wakes coalesce while JavaScript is busy and do not keep the process alive.
    * Pass null to clear the callback. Already queued callbacks may still arrive.
    */
-  setFrameWakeCallback(callback?: (() => void) | undefined | null): boolean
+  setFrameWakeCallback(callback?: (() => void) | undefined | null): boolean;
   /**
    * Whether JavaScript must call tick() until it returns false.
    *
@@ -77,71 +77,84 @@ export declare class KazumiGXRenderer {
    * the UI thread is still inside `Platform::run`. Both return false after
    * the last window closes so the JS frame loop can exit the process.
    */
-  requiresTick(): boolean
+  requiresTick(): boolean;
   /**
    * The paintable size of the window in logical pixels, excluding any
    * platform title bar. This used to answer a hardcoded 800x600, so anything
    * that turned a mouse position into layout coordinates pointed at the
    * wrong place on every window that was not exactly that size.
    */
-  getWindowSize(forceRender?: boolean | undefined | null): WindowSize
-  isWindowActive(): boolean
-  isWindowFullscreen(): boolean
-  isWindowMaximized(): boolean
-  getWindowInsets(): WindowInsets
+  getWindowSize(forceRender?: boolean | undefined | null): WindowSize;
+  isWindowActive(): boolean;
+  isWindowFullscreen(): boolean;
+  isWindowMaximized(): boolean;
+  getWindowInsets(): WindowInsets;
+  /** `"hidden"` | `"minimal"` | `"full"`. Paints into the scene after layout. */
+  setDebugFrameOverlay(mode: string): string;
   /**
    * `"auto"` | `"full"` | `"balanced"` | `"light"` | `"basic"`: how much the window spends on
    * blur, glass, shadows and motion. `"auto"` draws everything on a GPU, and on a CPU what the
    * machine keeps up with.
    */
-  setRenderQuality(quality: string): void
-  /** `"hidden"` | `"minimal"` | `"full"`. Paints into the scene after layout. */
-  setDebugFrameOverlay(mode: string): string
+  setRenderQuality(quality: string): void;
   /** Hidden → minimal → full → hidden. */
-  cycleDebugFrameOverlay(): string
-  getDebugFrameOverlay(): string
+  cycleDebugFrameOverlay(): string;
+  getDebugFrameOverlay(): string;
   /** Clears the last 1000 draw samples. Frame count stays. */
-  resetDebugFrameOverlayStats(): void
+  resetDebugFrameOverlayStats(): void;
   /** Same numbers as the on-screen overlay: current, p90, p99, max, frames. */
-  getDebugFrameOverlayStats(): DebugFrameOverlayStats
+  getDebugFrameOverlayStats(): DebugFrameOverlayStats;
   /**
    * Bring the window forward and give it focus. This is how a window opened
    * with `show: false` or `focus: false` is revealed later.
    */
-  activateWindow(): void
+  activateWindow(): void;
   /** Minimize the native window. */
-  minimizeWindow(): void
+  minimizeWindow(): void;
   /** Run the native zoom or maximize operation. */
-  zoomWindow(): void
+  zoomWindow(): void;
   /** Enter or exit native fullscreen. */
-  toggleFullscreen(): void
-  setWindowTitle(title: string): void
+  toggleFullscreen(): void;
+  /** Begin an interactive compositor-managed window move (Wayland/X11 CSD). */
+  startWindowMove(): void;
+  /**
+   * Begin an interactive compositor-managed window resize from the named edge
+   * (`n`, `s`, `e`, `w`, `ne`, `nw`, `se`, `sw`).
+   */
+  startWindowResize(edge: string): void;
+  /** Request client-side (`"client"`) or server-side (`"server"`) window decorations. */
+  requestDecorations(mode: string): void;
+  /** Set per-region background blur rectangles in logical window coordinates. */
+  setBlurRegions(rects: Array<WindowRect>): void;
+  /** Resize the native window content to the requested logical dimensions. */
+  resizeWindow(width: number, height: number): void;
+  setWindowTitle(title: string): void;
   /**
    * Post an OS notification. A tag that matches an earlier one replaces it
    * where the platform supports it; delivery being unavailable is a no-op.
    */
-  notify(options: NotificationOptions): void
+  notify(options: NotificationOptions): void;
   /** Remove the delivered or pending notification with this tag. */
-  dismissNotification(tag: string): void
+  dismissNotification(tag: string): void;
   /**
    * Set the identity the OS attributes notifications to.
    *
    * Windows drops toasts without an AppUserModelID; this is the only entry
    * point for it (`WindowOptions.appId` is the Wayland/X11 window class).
    */
-  setAppIdentity(identifier: string, name: string): void
+  setAppIdentity(identifier: string, name: string): void;
   /**
    * Call `callback` when the reader clicks a notification or one of its
    * actions. A later call replaces the handler.
    */
-  onNotificationResponse(callback: (response: NotificationResponse) => void): void
+  onNotificationResponse(callback: (response: NotificationResponse) => void): void;
   /**
    * Write text to the OS clipboard.
    *
    * An empty string is a real clipboard entry, so it clears the clipboard
    * instead of leaving the previous contents behind.
    */
-  writeToClipboard(text: string): void
+  writeToClipboard(text: string): void;
   /**
    * Read the clipboard's text, or null when it holds no text at all: the
    * clipboard is empty, or it holds an image or files.
@@ -150,34 +163,34 @@ export declare class KazumiGXRenderer {
    * clipboard directly. On Windows and Linux the read runs on the UI thread
    * and only the JavaScript thread waits; the UI thread never blocks.
    */
-  readFromClipboard(): string | null
+  readFromClipboard(): string | null;
   /** Open the platform path picker. Returns null when the user cancels. */
-  promptForPaths(options?: PathPromptOptions | undefined | null): Promise<Array<string> | null>
-  focusElement(elementId: number): void
+  promptForPaths(options?: PathPromptOptions | undefined | null): Promise<Array<string> | null>;
+  focusElement(elementId: number): void;
   /** Move focus to the next KGX tab stop. */
-  focusNext(): void
+  focusNext(): void;
   /** Move focus to the previous KGX tab stop. */
-  focusPrevious(): void
+  focusPrevious(): void;
   /** Host id of the focused element, or null when nothing is focused. */
-  getFocusedElementId(): number | null
+  getFocusedElementId(): number | null;
   /** Move focus to the next tab stop inside `element_id`, wrapping in that subtree. */
-  focusNextWithin(elementId: number): void
+  focusNextWithin(elementId: number): void;
   /** Move focus to the previous tab stop inside `element_id`, wrapping in that subtree. */
-  focusPreviousWithin(elementId: number): void
+  focusPreviousWithin(elementId: number): void;
   /** Enable the window key events requested by the React renderer. */
-  setWindowKeyEvents(keyDown: boolean, keyUp: boolean, eventId: number): void
-  blur(): void
+  setWindowKeyEvents(keyDown: boolean, keyUp: boolean, eventId: number): void;
+  blur(): void;
   /** Enable the window selectionChange event requested by the React renderer. */
-  setWindowSelectionChange(enabled: boolean, eventId: number): void
+  setWindowSelectionChange(enabled: boolean, eventId: number): void;
   /** The current text selection joined in document order, or null. */
-  getSelectedText(): string | null
+  getSelectedText(): string | null;
   /** Drop the current selection and request a repaint. */
-  clearSelection(): void
+  clearSelection(): void;
   /**
    * Set the scroll offset of a scrollable element.
    * x and y are negative pixel values (scroll down = more negative y).
    */
-  scrollTo(elementId: number, x: number, y: number): void
+  scrollTo(elementId: number, x: number, y: number): void;
   /**
    * Scroll a child into view by its index in the children list.
    *
@@ -187,7 +200,7 @@ export declare class KazumiGXRenderer {
    * pixels and may be negative, which anchors the viewport top above the
    * item and resolves against measured heights at layout time.
    */
-  scrollToItem(elementId: number, index: number, offsetInItem?: number | undefined | null): void
+  scrollToItem(elementId: number, index: number, offsetInItem?: number | undefined | null): void;
   /**
    * The logical scroll anchor of a `<virtual-list>`:
    * `[itemIndex, offsetInItemPx, viewportHeightPx]`, or null for anything
@@ -196,24 +209,24 @@ export declare class KazumiGXRenderer {
    * Unlike `getScrollOffset` this is exact even while row heights are still
    * estimates, because it is the anchor kgx itself scrolls by.
    */
-  getListScrollTop(elementId: number): Array<number> | null
+  getListScrollTop(elementId: number): Array<number> | null;
   /**
    * Get the current scroll offset of a scrollable element.
    * Returns [x, y] or null if the element has no scroll handle.
    */
-  getScrollOffset(elementId: number): Array<number> | null
-  getScrollState(scrollId: string): NativeScrollState | null
-  scrollToId(scrollId: string, x: number, y: number): boolean
-  getPerfMetrics(): PerfMetrics
-  resetPerfMetrics(): void
-  setIncrementalRendering(enabled?: boolean | undefined | null): boolean
-  isIncrementalRenderingEnabled(): boolean
-  setMotionValue(id: string, value: number): void
-  getMotionValue(id: string): number | null
-  animateMotionValue(id: string, specJson: string): void
-  configureMotionValue(id: string, configJson: string): void
+  getScrollOffset(elementId: number): Array<number> | null;
+  getScrollState(scrollId: string): NativeScrollState | null;
+  scrollToId(scrollId: string, x: number, y: number): boolean;
+  getPerfMetrics(): PerfMetrics;
+  resetPerfMetrics(): void;
+  setIncrementalRendering(enabled?: boolean | undefined | null): boolean;
+  isIncrementalRenderingEnabled(): boolean;
+  setMotionValue(id: string, value: number): void;
+  getMotionValue(id: string): number | null;
+  animateMotionValue(id: string, specJson: string): void;
+  configureMotionValue(id: string, configJson: string): void;
   /** Scroll this element's nearest scroll parent until the element is visible. */
-  scrollIntoView(elementId: number): void
+  scrollIntoView(elementId: number): void;
   /**
    * Paint packed pixels onto an `<img>` host node. `format` is `"rgba"`
    * (default) or `"bgra"`; BGRA skips the per-pixel swizzle.
@@ -224,74 +237,77 @@ export declare class KazumiGXRenderer {
     height: number,
     pixels: Buffer,
     format?: string | undefined | null,
-  ): void
+  ): void;
   /**
    * Decode PNG, JPEG, WebP, GIF, SVG, BMP, TIFF, ICO, or Netpbm bytes onto
    * an `<img>` host node. Prefer `setImagePixels` for live waveforms.
    */
-  setImage(elementId: number, bytes: Buffer): void
+  setImage(elementId: number, bytes: Buffer): void;
   /**
    * Make the fonts in a TrueType or OpenType file (or a collection) usable by
    * `fontFamily`, under the family names the file declares. Call it before
    * the text that names the family is first laid out: a family that did not
    * exist then has already fallen back to another font.
    */
-  registerFont(data: Buffer): void
-  /** Lists every font family currently available to the platform text system. */
-  listFonts(): Array<string>
-  getAutomationTree(forceRender?: boolean | undefined | null): string
-  getElementBounds(id: number, forceRender?: boolean | undefined | null): ElementBounds | null
+  registerFont(data: Buffer): void;
+  /**
+   * Lists every font family currently available to the platform text system
+   * (both installed system fonts and fonts registered via `registerFont`).
+   */
+  listFonts(): Array<string>;
+  getAutomationTree(forceRender?: boolean | undefined | null): string;
+  getElementBounds(id: number, forceRender?: boolean | undefined | null): ElementBounds | null;
   /**
    * Where the last frame laid an element out: its painted bounds, or, for an element of a
    * scroll container that was left out of the frame as too far from what is in view, the
    * place it would be painted at. Null when it is not laid out yet.
    */
-  getLayoutBounds(id: number): ElementBounds | null
+  getLayoutBounds(id: number): ElementBounds | null;
   /**
    * The elements whose last painted box holds the window point `(x, y)`,
    * topmost first, like the DOM's `elementsFromPoint`. An element that did
    * not paint is never listed, `overflow: hidden | scroll` clips what lies
    * outside it, and `pointer-events: none` is skipped.
    */
-  getElementsAt(x: number, y: number, forceRender?: boolean | undefined | null): Array<number>
-  getAllText(): Array<string>
-  getPaintedText(): Array<string>
+  getElementsAt(x: number, y: number, forceRender?: boolean | undefined | null): Array<number>;
+  getAllText(): Array<string>;
+  getPaintedText(): Array<string>;
   /**
    * Every highlight wash painted in the last frame, in paint order.
    *
    * A quad is invisible to `getPaintedText()`, so this is the only way to
    * assert on `highlight` without a screenshot.
    */
-  getPaintedHighlights(): Array<HighlightMatch>
+  getPaintedHighlights(): Array<HighlightMatch>;
   /** Simulate space-separated keystrokes through the focused element's input pipeline. */
-  simulateKeystrokes(keystrokes: string): void
-  simulateKeyDown(keystroke: string, isHeld?: boolean | undefined | null): void
-  simulateKeyUp(keystroke: string): void
+  simulateKeystrokes(keystrokes: string): void;
+  simulateKeyDown(keystroke: string, isHeld?: boolean | undefined | null): void;
+  simulateKeyUp(keystroke: string): void;
   /** `modifiers` uses the `press()` syntax: "cmd", "cmd-shift", "alt". */
   simulateClick(
     x: number,
     y: number,
     button?: number | undefined | null,
     modifiers?: string | undefined | null,
-  ): void
+  ): void;
   simulateMouseDown(
     x: number,
     y: number,
     button?: number | undefined | null,
     modifiers?: string | undefined | null,
-  ): void
+  ): void;
   simulateMouseUp(
     x: number,
     y: number,
     button?: number | undefined | null,
     modifiers?: string | undefined | null,
-  ): void
+  ): void;
   simulateMouseMove(
     x: number,
     y: number,
     pressedButton?: number | undefined | null,
     modifiers?: string | undefined | null,
-  ): void
+  ): void;
   /**
    * Dispatch a wheel event through the same KGX hit test the trackpad uses.
    * Deltas are pixels: negative `delta_y` scrolls down, negative `delta_x`
@@ -304,56 +320,56 @@ export declare class KazumiGXRenderer {
     deltaY: number,
     modifiers?: string | undefined | null,
     touchPhase?: string | undefined | null,
-  ): void
-  clockPause(): number
-  clockSet(nowMs: number): number
-  clockFastForward(deltaMs: number): number
-  clockResume(): number
-  captureScreenshot(path: string): void
-  /**
-   * macOS URL/file events, buffered since initialization (256 URLs, 32 KiB each).
-   * Replaces the one application handler; null detaches it. Initialize the renderer first.
-   */
-  onOpenUrls(callback: ((urls: string[]) => void) | null): void
-  /**
-   * Close this renderer's window; other windows stay open. Returns false when it was not
-   * open. The app quits with its last window unless `setKeepRunning(true)` was called.
-   */
-  closeWindow(): boolean
-  /**
-   * Whether this renderer's window is open: false before `init` and after it closed, by the
-   * user or by `closeWindow`.
-   */
-  isWindowOpen(): boolean
-  /**
-   * Keep the app running after its last window closes (true), or quit with it (false, the
-   * default). On Windows and Linux every window has its own UI thread and the process runs
-   * on regardless, so this changes nothing there.
-   */
-  setKeepRunning(keep: boolean): void
-  /**
-   * Replace the macOS menu bar with menus that `@kgx/app` validated and
-   * sent as JSON, and their accelerators. Other systems have no menu bar
-   * for the engine to fill, so this throws there; `@kgx/ui` draws it.
-   */
-  setApplicationMenu(json: string): void
-  /**
-   * Call `callback` with the id of each application menu item chosen.
-   * A later call replaces the handler.
-   */
-  onApplicationMenu(callback: (id: string) => void): void
+  ): void;
+  clockPause(): number;
+  clockSet(nowMs: number): number;
+  clockFastForward(deltaMs: number): number;
+  clockResume(): number;
+  captureScreenshot(path: string): void;
   /** Whether this build can show the windows of other programs. */
-  hasCompositor(): boolean
+  hasCompositor(): boolean;
   /**
    * Start the Wayland compositor inside this renderer's window, and XWayland with it when
    * `x11` is true. `callback` gets the state as JSON now and after each change; when it does
    * not start, the state has an `error`. A renderer has one compositor.
    */
-  startCompositor(callback: (state: string) => void, x11: boolean): void
+  startCompositor(callback: (state: string) => void, x11: boolean): void;
   /** Ask the compositor for something, as JSON from `@kgx/compositor`. */
-  sendCompositorCommand(json: string): void
+  sendCompositorCommand(json: string): void;
   /** End the compositor. Its clients lose their display. */
-  stopCompositor(): void
+  stopCompositor(): void;
+  /**
+   * macOS URL/file events, buffered since initialization (256 URLs, 32 KiB each).
+   * Replaces the one application handler; null detaches it. Initialize the renderer first.
+   */
+  onOpenUrls(callback: ((urls: string[]) => void) | null): void;
+  /**
+   * Close this renderer's window; other windows stay open. Returns false when it was not
+   * open. The app quits with its last window unless `setKeepRunning(true)` was called.
+   */
+  closeWindow(): boolean;
+  /**
+   * Whether this renderer's window is open: false before `init` and after it closed, by the
+   * user or by `closeWindow`.
+   */
+  isWindowOpen(): boolean;
+  /**
+   * Keep the app running after its last window closes (true), or quit with it (false, the
+   * default). On Windows and Linux every window has its own UI thread and the process runs
+   * on regardless, so this changes nothing there.
+   */
+  setKeepRunning(keep: boolean): void;
+  /**
+   * Replace the macOS menu bar with menus that `@kgx/app` validated and
+   * sent as JSON, and their accelerators. Other systems have no menu bar
+   * for the engine to fill, so this throws there; `@kgx/ui` draws it.
+   */
+  setApplicationMenu(json: string): void;
+  /**
+   * Call `callback` with the id of each application menu item chosen.
+   * A later call replaces the handler.
+   */
+  onApplicationMenu(callback: (id: string) => void): void;
 }
 
 /**
@@ -370,29 +386,66 @@ export declare class KazumiGXRenderer {
  *   r.captureScreenshot("/tmp/test.png")  // saves rendered UI as PNG
  */
 export declare class TestKazumiGXRenderer {
-  constructor(width?: number | undefined | null, height?: number | undefined | null)
-  /** Release this renderer's GPU context; retained-tree queries remain available. */
-  dispose(): void
+  /**
+   * Every string painted in the last frame, in paint order.
+   *
+   * `getAllText()` only sees `<text>` nodes in the retained tree. Native
+   * elements such as `<code>` and `<diff>` draw their text inside kgx, so
+   * this is the only way to assert on what they actually rendered.
+   */
+  getPaintedText(): Array<string>;
+  /**
+   * Every highlight wash painted in the last frame, in paint order.
+   *
+   * A quad is invisible to `getPaintedText()`, so this is the only way to
+   * assert on `highlight` without a screenshot. Each entry carries its rects,
+   * so a soft-wrapped match is provably two boxes.
+   */
+  getPaintedHighlights(): Array<HighlightMatch>;
+  /** Tree JSON with last-paint bounds. Used by the automation locators. */
+  getAutomationTree(): string;
+  /** Last painted bounds for an element, or null if it was not painted. */
+  getElementBounds(id: number): ElementBounds | null;
+  /**
+   * Where the last frame laid an element out: its painted bounds, or, for an element of a
+   * scroll container that was left out of the frame as too far from what is in view, the
+   * place it would be painted at. Null when it is hidden or not laid out yet.
+   */
+  getLayoutBounds(id: number): ElementBounds | null;
+  /**
+   * Bounds from the frame the view last published, without painting a new
+   * one. This is what `KazumiGXRenderer.getElementBounds` returns on Windows
+   * and Linux.
+   */
+  getPublishedElementBounds(id: number): ElementBounds | null;
+  /** Ids under the window point, topmost first. See the live renderer. */
+  getElementsAt(x: number, y: number): Array<number>;
+  constructor(width?: number | undefined | null, height?: number | undefined | null);
+  /**
+   * Release this renderer's offscreen application. Read-only retained-tree queries remain
+   * available for postmortem assertions; GPU operations and mutations reject disposed owners.
+   */
+  dispose(): void;
   /**
    * How many elements the retained tree holds, reachable from the root or
    * not. `getTreeJson` walks from the root, so it cannot see a node that was
    * detached and never destroyed. This is the only way a test can prove a
    * removal actually freed it.
    */
-  getRetainedElementCount(): number
+  getRetainedElementCount(): number;
   /**
    * Apply a batch of mutations in a single FFI call.
    * Same format as KazumiGXRenderer::apply_batch (string op names).
    * Returns accumulated destroyed IDs from all destroyElement ops.
    */
-  applyBatch(json: string): Array<number>
+  applyBatch(json: string): Array<number>;
   /**
    * Notify the view entity and run KGX until parked.
    * This triggers KazumiGXView::render() → build_element() → KGX layout.
    * Must be called after mutations and before simulating events (KGX's
    * hit testing requires elements to be laid out).
    */
-  flush(): void
+  flush(): void;
   /**
    * Simulate a click at the given window coordinates.
    * Dispatches MouseDown + MouseUp through KGX's input pipeline,
@@ -405,13 +458,13 @@ export declare class TestKazumiGXRenderer {
     y: number,
     button?: number | undefined | null,
     modifiers?: string | undefined | null,
-  ): void
+  ): void;
   /**
    * Simulate key strokes through KGX's input pipeline.
    * Format: space-separated keys, e.g. "a", "enter", "cmd-shift-p".
    * The focused element receives keyDown/keyUp events.
    */
-  simulateKeystrokes(keystrokes: string): void
+  simulateKeystrokes(keystrokes: string): void;
   /**
    * Simulate a single key down event through KGX's input pipeline.
    * Format: modifier-key string, e.g. "a", "enter", "cmd-s".
@@ -419,13 +472,13 @@ export declare class TestKazumiGXRenderer {
    * no automatic KeyUpEvent follows. Use with simulate_key_up for
    * fine-grained key event testing.
    */
-  simulateKeyDown(keystroke: string, isHeld?: boolean | undefined | null): void
+  simulateKeyDown(keystroke: string, isHeld?: boolean | undefined | null): void;
   /**
    * Simulate a single key up event through KGX's input pipeline.
    * Format: modifier-key string, e.g. "a", "enter", "cmd-s".
    * Pairs with simulate_key_down for fine-grained key event testing.
    */
-  simulateKeyUp(keystroke: string): void
+  simulateKeyUp(keystroke: string): void;
   /**
    * Simulate a mouse move to the given coordinates.
    * pressed_button: optional mouse button held during move (0=left, 1=middle, 2=right).
@@ -436,27 +489,27 @@ export declare class TestKazumiGXRenderer {
     y: number,
     pressedButton?: number | undefined | null,
     modifiers?: string | undefined | null,
-  ): void
+  ): void;
   /**
    * Simulate the pointer leaving the window, as the platform reports it when
    * the cursor crosses the window edge: there is no final mouse move.
    */
-  simulateMouseExit(x: number, y: number): void
+  simulateMouseExit(x: number, y: number): void;
   /**
    * Focus an element by its numeric ID.
    * The element must have a FocusHandle (created by sync_focus_handles when
    * the element has keyDown, keyUp, focus, or blur listeners).
    * Call flush() before this so the element tree and focus handles exist.
    */
-  focusElement(id: number): void
-  focusNext(): void
-  focusPrevious(): void
-  promptForPaths(options?: PathPromptOptions | undefined | null): Promise<Array<string> | null>
-  getFocusedElementId(): number | null
-  focusNextWithin(elementId: number): void
-  focusPreviousWithin(elementId: number): void
-  setWindowKeyEvents(keyDown: boolean, keyUp: boolean, eventId: number): void
-  setWindowSelectionChange(enabled: boolean, eventId: number): void
+  focusElement(id: number): void;
+  focusNext(): void;
+  focusPrevious(): void;
+  promptForPaths(options?: PathPromptOptions | undefined | null): Promise<Array<string> | null>;
+  getFocusedElementId(): number | null;
+  focusNextWithin(elementId: number): void;
+  focusPreviousWithin(elementId: number): void;
+  setWindowKeyEvents(keyDown: boolean, keyUp: boolean, eventId: number): void;
+  setWindowSelectionChange(enabled: boolean, eventId: number): void;
   /**
    * Simulate a mouse down event at the given window coordinates.
    * Button: 0=left, 1=middle, 2=right. Defaults to left (0).
@@ -466,7 +519,7 @@ export declare class TestKazumiGXRenderer {
     y: number,
     button?: number | undefined | null,
     modifiers?: string | undefined | null,
-  ): void
+  ): void;
   /**
    * Simulate a mouse up event at the given window coordinates.
    * Button: 0=left, 1=middle, 2=right. Defaults to left (0).
@@ -476,7 +529,7 @@ export declare class TestKazumiGXRenderer {
     y: number,
     button?: number | undefined | null,
     modifiers?: string | undefined | null,
-  ): void
+  ): void;
   /**
    * Simulate a scroll wheel event at the given position.
    * delta_x and delta_y are in pixels (negative = scroll up/left).
@@ -488,25 +541,25 @@ export declare class TestKazumiGXRenderer {
     deltaY: number,
     modifiers?: string | undefined | null,
     touchPhase?: string | undefined | null,
-  ): void
+  ): void;
   /**
    * Simulate a Finder-style file drop at the given window coordinates.
    * Dispatches FileDrop Entered then Submit, matching KGX's OS drop path.
    */
-  simulateFileDrop(x: number, y: number, paths: Array<string>): void
+  simulateFileDrop(x: number, y: number, paths: Array<string>): void;
   /** The current text selection joined in document order, or null. */
-  getSelectedText(): string | null
+  getSelectedText(): string | null;
   /** Drop the current selection. */
-  clearSelection(): void
+  clearSelection(): void;
   /**
    * Write text to the clipboard, exactly as `KazumiGXRenderer` does.
    *
    * `VisualTestPlatform` keeps this clipboard in memory, so a test never
    * replaces the developer's system clipboard.
    */
-  writeToClipboard(text: string): void
+  writeToClipboard(text: string): void;
   /** Read the clipboard's text, or null when it holds no text at all. */
-  readFromClipboard(): string | null
+  readFromClipboard(): string | null;
   /**
    * Syntax-cache counters as `[hits, misses, documents]`.
    *
@@ -514,23 +567,7 @@ export declare class TestKazumiGXRenderer {
    * that misses the cache reparses at frame rate. A test can watch the hit
    * count to catch that regression before a profiler does.
    */
-  getSyntaxCacheStats(): Array<number>
-  /**
-   * Every string painted in the last frame, in paint order.
-   *
-   * `getAllText()` only sees `<text>` nodes in the retained tree. Native
-   * elements such as `<code>` and `<diff>` draw their text inside kgx, so
-   * this is the only way to assert on what they actually rendered.
-   */
-  getPaintedText(): Array<string>
-  /**
-   * Every highlight wash painted in the last frame, in paint order.
-   *
-   * A quad is invisible to `getPaintedText()`, so this is the only way to
-   * assert on `highlight` without a screenshot. Each entry carries its rects,
-   * so a soft-wrapped match is provably two boxes.
-   */
-  getPaintedHighlights(): Array<HighlightMatch>
+  getSyntaxCacheStats(): Array<number>;
   /**
    * Drag-select from one point to another: mouse down, move, up.
    *
@@ -539,13 +576,13 @@ export declare class TestKazumiGXRenderer {
    * the down and the move. Getting that order wrong silently selects nothing,
    * which is a miserable thing to debug from JS.
    */
-  dragSelect(x1: number, y1: number, x2: number, y2: number): void
+  dragSelect(x1: number, y1: number, x2: number, y2: number): void;
   /**
    * Set the scroll offset of a scrollable element.
    * x and y are negative pixel values (scroll down = more negative y).
    * Call flush() after to apply the offset and re-render.
    */
-  scrollTo(elementId: number, x: number, y: number): void
+  scrollTo(elementId: number, x: number, y: number): void;
   /**
    * Scroll a child into view by its index in the children list.
    * Call flush() after to apply and re-render. For a `<virtual-list>` the
@@ -553,9 +590,9 @@ export declare class TestKazumiGXRenderer {
    * `offset_in_item` is in pixels and may be negative, which anchors the
    * viewport top above the item.
    */
-  scrollToItem(elementId: number, index: number, offsetInItem?: number | undefined | null): void
+  scrollToItem(elementId: number, index: number, offsetInItem?: number | undefined | null): void;
   /** Scroll this element's nearest scroll parent until the element is visible. */
-  scrollIntoView(elementId: number): void
+  scrollIntoView(elementId: number): void;
   /** Packed `"rgba"` (default) or `"bgra"` pixels onto an `<img>` host node. */
   setImagePixels(
     elementId: number,
@@ -563,105 +600,87 @@ export declare class TestKazumiGXRenderer {
     height: number,
     pixels: Buffer,
     format?: string | undefined | null,
-  ): void
+  ): void;
   /** Encoded image bytes onto an `<img>` host node. */
-  setImage(elementId: number, bytes: Buffer): void
+  setImage(elementId: number, bytes: Buffer): void;
   /** Make the fonts in a TrueType or OpenType file usable by `fontFamily`. */
-  registerFont(data: Buffer): void
+  registerFont(data: Buffer): void;
   /** Lists every font family currently available to the platform text system. */
-  listFonts(): Array<string>
+  listFonts(): Array<string>;
   /**
    * The logical scroll anchor of a `<virtual-list>`:
    * `[itemIndex, offsetInItemPx, viewportHeightPx]`, or null for anything
    * else. `itemIndex == item count` is kgx's at-end sentinel.
    */
-  getListScrollTop(elementId: number): Array<number> | null
+  getListScrollTop(elementId: number): Array<number> | null;
   /** `"hidden"` | `"minimal"` | `"full"`. */
-  setDebugFrameOverlay(mode: string): string
+  setDebugFrameOverlay(mode: string): string;
   /** Hidden → minimal → full → hidden. */
-  cycleDebugFrameOverlay(): string
-  getDebugFrameOverlay(): string
+  cycleDebugFrameOverlay(): string;
+  getDebugFrameOverlay(): string;
   /** Clears the last 1000 draw samples. Frame count stays. */
-  resetDebugFrameOverlayStats(): void
+  resetDebugFrameOverlayStats(): void;
   /** Same numbers as the on-screen overlay: current, p90, p99, max, frames. */
-  getDebugFrameOverlayStats(): DebugFrameOverlayStats
+  getDebugFrameOverlayStats(): DebugFrameOverlayStats;
   /**
    * Get the current scroll offset of a scrollable element.
    * Returns [x, y] or null if the element has no scroll handle.
    */
-  getScrollOffset(elementId: number): Array<number> | null
-  getScrollState(scrollId: string): NativeScrollState | null
-  scrollToId(scrollId: string, x: number, y: number): boolean
-  getPerfMetrics(): PerfMetrics
-  resetPerfMetrics(): void
-  setIncrementalRendering(enabled?: boolean | undefined | null): boolean
-  isIncrementalRenderingEnabled(): boolean
-  setMotionValue(id: string, value: number): void
-  getMotionValue(id: string): number | null
-  animateMotionValue(id: string, specJson: string): void
-  configureMotionValue(id: string, configJson: string): void
+  getScrollOffset(elementId: number): Array<number> | null;
+  getScrollState(scrollId: string): NativeScrollState | null;
+  scrollToId(scrollId: string, x: number, y: number): boolean;
+  getPerfMetrics(): PerfMetrics;
+  resetPerfMetrics(): void;
+  setIncrementalRendering(enabled?: boolean | undefined | null): boolean;
+  isIncrementalRenderingEnabled(): boolean;
+  setMotionValue(id: string, value: number): void;
+  getMotionValue(id: string): number | null;
+  animateMotionValue(id: string, specJson: string): void;
+  configureMotionValue(id: string, configJson: string): void;
   /**
    * Present the most recently drawn scene through the platform GPU renderer
    * (Metal/DirectX) if a new frame is pending, updating `presentMs`,
    * `backdropPasses`, and `backdropCacheHits` in `getPerfMetrics()`.
    */
-  presentFrame(): void
+  presentFrame(): void;
   /**
    * Capture a screenshot of the current rendered state and save as PNG.
    * Supported on macOS through Metal and Windows through DirectX.
    */
-  captureScreenshot(path: string): void
+  captureScreenshot(path: string): void;
   /**
    * Return and clear all collected events since the last drain.
    * Events are collected synchronously — no event loop queuing.
    */
-  drainEvents(): Array<EventPayload>
+  drainEvents(): Array<EventPayload>;
   /** Get all text content in the tree (depth-first order). */
-  getAllText(): Array<string>
+  getAllText(): Array<string>;
   /** Find element IDs matching the given type (e.g. "div", "text"). */
-  findByType(elementType: string): Array<number>
+  findByType(elementType: string): Array<number>;
   /** Check if an element has a specific event listener. */
-  hasEventListener(id: number, eventType: string): boolean
+  hasEventListener(id: number, eventType: string): boolean;
   /** Get the text content of an element. */
-  getText(id: number): string | null
+  getText(id: number): string | null;
   /** Get the full tree as JSON for snapshot testing. */
-  getTreeJson(): string
+  getTreeJson(): string;
   /**
    * KGX accessibility dump from the last painted frame.
    * Lazily activates test a11y on first request so normal frames keep subtree caching enabled.
    */
-  getA11yTree(): string
-  /** Tree JSON with last-paint bounds. Used by the automation locators. */
-  getAutomationTree(): string
-  /** Last painted bounds for an element, or null if it was not painted. */
-  getElementBounds(id: number): ElementBounds | null
-  /**
-   * Where the last frame laid an element out: its painted bounds, or, for an element of a
-   * scroll container that was left out of the frame as too far from what is in view, the
-   * place it would be painted at. Null when it is not laid out yet.
-   */
-  getLayoutBounds(id: number): ElementBounds | null
-  /**
-   * Bounds from the frame the view last published, without painting a new
-   * one. This is what `KazumiGXRenderer.getElementBounds` returns on Windows
-   * and Linux.
-   */
-  getPublishedElementBounds(id: number): ElementBounds | null
-  /** Ids under the window point, topmost first. See the live renderer. */
-  getElementsAt(x: number, y: number): Array<number>
-  clockPause(): number
-  clockSet(nowMs: number): number
-  clockFastForward(deltaMs: number): number
-  clockResume(): number
+  getA11yTree(): string;
+  clockPause(): number;
+  clockSet(nowMs: number): number;
+  clockFastForward(deltaMs: number): number;
+  clockResume(): number;
   /** Advance KGX's deterministic test executor and run due timers. */
-  advanceTime(milliseconds: number): void
+  advanceTime(milliseconds: number): void;
   /** Get the root element ID, or null if no root is set. */
-  getRootId(): number | null
+  getRootId(): number | null;
   /**
    * The offscreen window size, so `useWindowSize()` reports the same numbers
    * under test as in a real window instead of falling back to a default.
    */
-  getWindowSize(): WindowSize
+  getWindowSize(): WindowSize;
 }
 
 /**
@@ -673,151 +692,151 @@ export declare class TestKazumiGXRenderer {
 export declare function checkUpdate(
   currentVersion: string,
   options: CheckUpdateOptions,
-): Promise<AvailableUpdate | null>
+): Promise<AvailableUpdate | null>;
 
 /** Options for [`check_update`]. */
 export interface CheckUpdateOptions {
   /** Feed URLs. Slots `{{target}}`, `{{arch}}`, `{{current_version}}` are filled. */
-  endpoints: Array<string>
+  endpoints: Array<string>;
   /** Public key from `cargo packager signer generate`. */
-  pubkey: string
+  pubkey: string;
   /** Extra HTTP headers for the feed request. */
-  headers?: Array<UpdaterHeader>
+  headers?: Array<UpdaterHeader>;
   /** Request timeout in milliseconds. */
-  timeoutMs?: number
+  timeoutMs?: number;
   /** Windows NSIS / WiX extra args. */
-  installerArgs?: Array<string>
+  installerArgs?: Array<string>;
   /** Windows install UI: `passive` (default), `quiet`, or `basicUi`. */
-  installMode?: string
+  installMode?: string;
 }
 
 /** Recorded draw times from the debug frame overlay. */
 export interface DebugFrameOverlayStats {
-  currentMs?: number
-  p90Ms?: number
-  p99Ms?: number
-  maxMs?: number
-  frames: number
-  samples: number
+  currentMs?: number;
+  p90Ms?: number;
+  p99Ms?: number;
+  maxMs?: number;
+  frames: number;
+  samples: number;
 }
 
 export interface EdgeInsets {
-  top: number
-  right: number
-  bottom: number
-  left: number
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
 }
 
 /** Last painted box for a host element. */
 export interface ElementBounds {
-  x: number
-  y: number
-  width: number
-  height: number
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface EventModifiers {
-  shift: boolean
-  ctrl: boolean
-  alt: boolean
-  cmd: boolean
+  shift: boolean;
+  ctrl: boolean;
+  alt: boolean;
+  cmd: boolean;
 }
 
 /** Event payload sent back to JS when a user interacts with an element. */
 export interface EventPayload {
   /** Numeric element ID (matches the ID assigned in JS via createElement). */
-  elementId: number
+  elementId: number;
   /**
    * Event type string. The JS handler prop is `on` + this name capitalized:
    * "click" → `onClick`, "mouseDown" → `onMouseDown`.
    */
-  eventType: string
+  eventType: string;
   /** Mouse X position in window coordinates (pixels). */
-  x?: number
+  x?: number;
   /** Mouse Y position in window coordinates (pixels). */
-  y?: number
+  y?: number;
   /**
    * Which mouse button: 0=left, 1=middle, 2=right.
    * Populated for: mouseDown, mouseUp, click, mouseDownOutside, contextMenu.
    */
-  button?: number
+  button?: number;
   /**
    * Number of consecutive clicks (1=single, 2=double, 3=triple).
    * Populated for: mouseDown, mouseUp, click.
    */
-  clickCount?: number
+  clickCount?: number;
   /**
    * Whether this is a right-click (convenience for click events).
    * true when button==2 or ClickEvent::is_right_click().
    */
-  isRightClick?: boolean
+  isRightClick?: boolean;
   /**
    * true when the press began or ended on a child that covers the element,
    * and not on the element itself, like `target !== currentTarget` in the DOM.
    * Populated for: click.
    */
-  fromChild?: boolean
+  fromChild?: boolean;
   /**
    * Which mouse button is currently held during a mouseMove.
    * Same encoding as `button`: 0=left, 1=middle, 2=right.
    * Populated for: mouseMove.
    */
-  pressedButton?: number
+  pressedButton?: number;
   /**
    * Key name, e.g. "a", "enter", "escape", "down", "left", "f1".
    * Populated for: keyDown, keyUp.
    */
-  key?: string
+  key?: string;
   /**
    * The character produced by the key press (e.g. "ß" for option-s).
    * May differ from `key` when modifiers are active.
    * Populated for: keyDown, keyUp.
    */
-  keyChar?: string
+  keyChar?: string;
   /**
    * Whether this is a key-repeat event (key held down).
    * Populated for: keyDown.
    */
-  isHeld?: boolean
+  isHeld?: boolean;
   /**
    * Id of the KGX key dispatch that produced this event. Every element
    * `keyDown` and the trailing `windowKeyDown` of one keystroke share it, so
    * JS can apply `preventDefault` / `stopPropagation` across them.
    * Populated for: keyDown, keyUp, windowKeyDown, windowKeyUp.
    */
-  keystrokeId?: number
+  keystrokeId?: number;
   /**
    * Id of the KGX pointer or scroll-wheel dispatch that produced this event.
    * Shared by every bubbling listener fired during one native input dispatch so
    * JS `stopPropagation()` / `preventDefault()` applies cleanly across ancestors.
    * Populated for: click, auxClick, mouseDown, mouseUp, mouseMove, scroll.
    */
-  dispatchId?: number
+  dispatchId?: number;
   /**
    * Scroll delta on the X axis (pixels or lines, see `precise`).
    * Populated for: scroll.
    */
-  deltaX?: number
+  deltaX?: number;
   /**
    * Scroll delta on the Y axis (pixels or lines, see `precise`).
    * Populated for: scroll.
    */
-  deltaY?: number
+  deltaY?: number;
   /**
    * true = pixel-precise (trackpad), false = line-based (mouse wheel).
    * Populated for: scroll.
    */
-  precise?: boolean
+  precise?: boolean;
   /**
    * Touch phase for scroll: "started", "moved", "ended".
    * Populated for: scroll (trackpad gestures).
    */
-  touchPhase?: string
+  touchPhase?: string;
   /**
    * true = mouse entered element, false = mouse left element.
    * Populated for: mouseEnter, mouseLeave.
    */
-  hovered?: boolean
+  hovered?: boolean;
   /**
    * Element-defined string payload.
    * Populated for: `<diff>` toggleFile (the file path), showMore (the
@@ -825,55 +844,55 @@ export interface EventPayload {
    * linkClick (the URL); `selectionChange` (joined selected text, or
    * absent when the selection is empty).
    */
-  value?: string
+  value?: string;
   /** Line number on the pre-change side. Populated for: `<diff>` lineClick. */
-  oldLine?: number
+  oldLine?: number;
   /** Line number on the post-change side. Populated for: `<diff>` lineClick. */
-  newLine?: number
+  newLine?: number;
   /** First visible logical index. Populated for: `<virtual-list>` visibleRange. */
-  startIndex?: number
+  startIndex?: number;
   /** Exclusive end of the visible logical range. Populated for: visibleRange. */
-  endIndex?: number
+  endIndex?: number;
   /**
    * Border-box size of the element, in pixels. With `x` and `y`, its position
    * in window coordinates. Populated for: layout. For contentSize, the size of what scrolls
    * in the element.
    */
-  width?: number
-  height?: number
+  width?: number;
+  height?: number;
   /**
    * Scroll offset of the element, the pair `getScrollOffset` returns: 0 at the
    * start and negative as the content moves. Populated for: scrollChange.
    */
-  scrollX?: number
-  scrollY?: number
+  scrollX?: number;
+  scrollY?: number;
   /**
    * Matches found by this element's `highlight` prop. Counted once per match
    * even when it is split across several painted runs, and it counts every
    * retained match, not only the ones currently on screen.
    * Populated for: highlight.
    */
-  matchCount?: number
+  matchCount?: number;
   /**
    * Logical native motion target that reached completion.
    * Populated for: motionComplete.
    */
-  motionGeneration?: number
+  motionGeneration?: number;
   /**
    * Absolute filesystem paths from a Finder / OS file drop.
    * Populated for: fileDrop.
    */
-  paths?: Array<string>
+  paths?: Array<string>;
   /**
    * Any JSON value, like the DOM's `CustomEvent.detail`. For elements added
    * with `register_custom_element`, whose data fits no field above.
    */
-  detail?: any
-  modifiers?: EventModifiers
+  detail?: any;
+  modifiers?: EventModifiers;
 }
 
 /** True only when this binary compiled the real GPU test renderer. */
-export declare function hasTestKazumiGXRenderer(): boolean
+export declare function hasTestKazumiGXRenderer(): boolean;
 
 /**
  * One highlight wash painted in the last frame, with the boxes it drew.
@@ -884,23 +903,23 @@ export declare function hasTestKazumiGXRenderer(): boolean
  */
 export interface HighlightMatch {
   /** Numeric id of the element that painted the run. */
-  elementId: number
+  elementId: number;
   /** Index of the run within that element. 0 for a plain `<text>`. */
-  sub: number
+  sub: number;
   /** The full string of the run, so `text.slice(start, end)` is the match. */
-  text: string
+  text: string;
   /** UTF-16 code-unit offsets into `text`, the units JS strings use. */
-  start: number
-  end: number
-  active: boolean
-  rects: Array<HighlightRect>
+  start: number;
+  end: number;
+  active: boolean;
+  rects: Array<HighlightRect>;
 }
 
 export interface HighlightRect {
-  x: number
-  y: number
-  width: number
-  height: number
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 /**
@@ -908,7 +927,7 @@ export interface HighlightRect {
  * There is no titlebar then, so apps should not reserve traffic-light space.
  * False until `init()` ran, so read it while rendering, not at module scope.
  */
-export declare function isTerminal(): boolean
+export declare function isTerminal(): boolean;
 
 /**
  * Wayland `wlr-layer-shell` surface options. Linux/Wayland only; ignored on
@@ -923,75 +942,75 @@ export interface LayerShellOptions {
    * Compositor surface namespace, used for window rules. Cannot be changed
    * after the surface is created. Defaults to the empty string.
    */
-  namespace?: string
+  namespace?: string;
   /** `"background"` | `"bottom"` | `"top"` | `"overlay"`. Defaults to `"top"`. */
-  layer?: string
+  layer?: string;
   /**
    * Screen edges to anchor to: any combination of `"top"`, `"bottom"`,
    * `"left"`, `"right"`. Anchoring two opposite edges stretches the surface
    * across that axis. Defaults to `["top", "left", "right"]` (a top bar).
    */
-  anchor?: Array<string>
+  anchor?: Array<string>;
   /**
    * Logical pixels to reserve along the anchored edge so other windows do
    * not overlap the surface. `0` lets the compositor decide, a negative
    * value asks it not to reserve any space.
    */
-  exclusiveZone?: number
+  exclusiveZone?: number;
   /**
    * Which edge the exclusive zone applies to when it cannot be inferred from
    * a single-edge `anchor`. Same values as one `anchor` entry.
    */
-  exclusiveEdge?: string
+  exclusiveEdge?: string;
   /**
    * Gap between the surface and its anchor edge(s), in CSS order:
    * `[top, right, bottom, left]`. Must have exactly four entries or it is
    * ignored.
    */
-  margin?: Array<number>
+  margin?: Array<number>;
   /**
    * `"none"` | `"on-demand"` | `"exclusive"`. Defaults to `"none"`: a bar or
    * overlay that never takes keyboard focus.
    */
-  keyboardInteractivity?: string
+  keyboardInteractivity?: string;
 }
 
 export interface NativeScrollState {
   /** Current horizontal offset (0 at left edge, negative when scrolled right). */
-  offsetX: number
+  offsetX: number;
   /** Current vertical offset (0 at top edge, negative when scrolled down). */
-  offsetY: number
+  offsetY: number;
   /** Maximum positive horizontal scroll extent (`>= 0`). */
-  maxX: number
+  maxX: number;
   /** Maximum positive vertical scroll extent (`>= 0`). */
-  maxY: number
-  contentWidth: number
-  contentHeight: number
-  viewportWidth: number
-  viewportHeight: number
+  maxY: number;
+  contentWidth: number;
+  contentHeight: number;
+  viewportWidth: number;
+  viewportHeight: number;
   /** Normalized horizontal scroll progress in `[0, 1]`. */
-  progressX: number
+  progressX: number;
   /** Normalized vertical scroll progress in `[0, 1]`. */
-  progressY: number
-  velocityX: number
-  velocityY: number
-  canScrollTop: boolean
-  canScrollBottom: boolean
-  canScrollLeft: boolean
-  canScrollRight: boolean
-  isScrolling: boolean
-  topShadowOpacity: number
-  bottomShadowOpacity: number
-  leftShadowOpacity: number
-  rightShadowOpacity: number
+  progressY: number;
+  velocityX: number;
+  velocityY: number;
+  canScrollTop: boolean;
+  canScrollBottom: boolean;
+  canScrollLeft: boolean;
+  canScrollRight: boolean;
+  isScrolling: boolean;
+  topShadowOpacity: number;
+  bottomShadowOpacity: number;
+  leftShadowOpacity: number;
+  rightShadowOpacity: number;
 }
 
 /** One button offered on a notification. */
 export interface NotificationAction {
   /** Identifies the action in `NotificationResponse.actionId`. */
-  id: string
+  id: string;
   /** The button's label. */
-  label: string
+  label: string;
 }
 
 /** A notification to post. */
@@ -1000,58 +1019,58 @@ export interface NotificationOptions {
    * Stable identity: posting the same tag replaces the earlier one where
    * the platform supports it, and responses carry it back.
    */
-  tag: string
+  tag: string;
   /** The headline. */
-  title: string
+  title: string;
   /** The line under the title. Absent is an empty body. */
-  body?: string
+  body?: string;
   /** Buttons. Platforms that cannot show them drop them. */
-  actions?: Array<NotificationAction>
+  actions?: Array<NotificationAction>;
 }
 
 /** What the reader activated: the notification and the action, if any. */
 export interface NotificationResponse {
-  tag: string
-  actionId?: string
+  tag: string;
+  actionId?: string;
 }
 
 export interface PathPromptOptions {
   /** Select files. Defaults to true unless `directories` is true. */
-  files?: boolean
+  files?: boolean;
   /** Select directories. Defaults to false. */
-  directories?: boolean
+  directories?: boolean;
   /** Allow several paths. Defaults to false. */
-  multiple?: boolean
+  multiple?: boolean;
   /** Label for the picker confirmation button. */
-  prompt?: string
+  prompt?: string;
 }
 
 export interface PerfMetrics {
-  requestLayoutMs: number
-  prepaintMs: number
-  paintMs: number
-  a11yMs: number
-  sceneFinishMs: number
-  presentMs: number
+  requestLayoutMs: number;
+  prepaintMs: number;
+  paintMs: number;
+  a11yMs: number;
+  sceneFinishMs: number;
+  presentMs: number;
   /** Of the stages above, what Taffy spent solving layouts, measured text included. */
-  solveMs: number
+  solveMs: number;
   /** Of the stages above, what the platform spent shaping lines that no cache held. */
-  textMs: number
-  shapedLines: number
-  totalDrawMs: number
-  drawCount: number
-  presentCount: number
-  applyBatchCount: number
-  applyBatchMs: number
-  noopBatchCount: number
-  retainedElements: number
-  builtElements: number
-  replayedSubtrees: number
-  replayedElements: number
-  taffyWrites: number
-  scenePrimitives: number
-  backdropPasses: number
-  backdropCacheHits: number
+  textMs: number;
+  shapedLines: number;
+  totalDrawMs: number;
+  drawCount: number;
+  presentCount: number;
+  applyBatchCount: number;
+  applyBatchMs: number;
+  noopBatchCount: number;
+  retainedElements: number;
+  builtElements: number;
+  replayedSubtrees: number;
+  replayedElements: number;
+  taffyWrites: number;
+  scenePrimitives: number;
+  backdropPasses: number;
+  backdropCacheHits: number;
 }
 
 /**
@@ -1065,79 +1084,91 @@ export interface PerfMetrics {
  * Windows installers run in their own process and cannot be reversed here, so
  * this always fails there and asks for a reinstall of the previous version.
  */
-export declare function rollbackUpdate(): Promise<void>
+export declare function rollbackUpdate(): Promise<void>;
 
 /** One extra HTTP header on the feed or download request. */
 export interface UpdaterHeader {
-  name: string
-  value: string
+  name: string;
+  value: string;
 }
 
 export interface WindowInsets {
-  safeArea: EdgeInsets
-  ime: EdgeInsets
-  effective: EdgeInsets
+  safeArea: EdgeInsets;
+  ime: EdgeInsets;
+  effective: EdgeInsets;
 }
 
 export interface WindowOptions {
   /** GPU backend preference for browser windows. Defaults to automatic selection. */
-  webBackend?: "auto" | "webgpu" | "webgl2"
-  title?: string
+  webBackend?: 'auto' | 'webgpu' | 'webgl2';
+  title?: string;
   /**
    * The name used inside the macOS "Hide" and "Quit" menu items. Defaults to
    * `title`. It does NOT set the title of the application menu itself: macOS
    * takes that from the executable, and only a `.app` bundle changes it.
    */
-  appName?: string
-  width?: number
-  height?: number
-  minWidth?: number
-  minHeight?: number
-  resizable?: boolean
-  maximized?: boolean
-  fullscreen?: boolean
+  appName?: string;
+  width?: number;
+  height?: number;
+  minWidth?: number;
+  minHeight?: number;
+  resizable?: boolean;
+  maximized?: boolean;
+  fullscreen?: boolean;
   /** Plain alpha transparency. Prefer `window_background` when you need blur. */
-  transparent?: boolean
+  transparent?: boolean;
   /** Hide the native titlebar so the app can draw chrome under the traffic lights. */
-  titlebarTransparent?: boolean
+  titlebarTransparent?: boolean;
+  /**
+   * `"client"` | `"server"`. On Linux/Wayland, requests client-side or server-side
+   * decorations via `xdg-decoration`. Defaults to server-side unless unset.
+   */
+  decorations?: string;
   /**
    * `"opaque"` | `"transparent"` | `"blurred"`. `transparent: true` is the
    * same as `"transparent"` when this is unset.
    */
-  windowBackground?: string
-  trafficLightX?: number
-  trafficLightY?: number
+  windowBackground?: string;
+  trafficLightX?: number;
+  trafficLightY?: number;
   /**
    * Give the window key focus when it opens. `false` opens it behind the
    * active app, like `open -g`. Ignored on Linux.
    */
-  focus?: boolean
+  focus?: boolean;
   /**
    * Show the window when it opens. `false` opens it hidden; call
    * `activateWindow()` to reveal it. Ignored on Linux.
    */
-  show?: boolean
+  show?: boolean;
   /**
    * Application id: Wayland `app_id` / X11 `WM_CLASS`. Desktop environments
    * use it to group windows and match window rules. Required in practice for
    * a `layerShell` surface a compositor is meant to target by rule.
    */
-  appId?: string
+  appId?: string;
   /**
    * Open the window as a Wayland `wlr-layer-shell` surface instead of a
    * normal window. Linux/Wayland only; ignored elsewhere.
    */
-  layerShell?: LayerShellOptions
+  layerShell?: LayerShellOptions;
   /**
    * Render inside the current terminal with the kitty graphics protocol
    * instead of opening a native window. The window fills the terminal, so
    * size and window chrome options are ignored. macOS and Linux. Defaults
    * to the `KAZUMIGX_TERMINAL=1` environment variable.
    */
-  terminal?: boolean
+  terminal?: boolean;
+}
+
+export interface WindowRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface WindowSize {
-  width: number
-  height: number
+  width: number;
+  height: number;
 }

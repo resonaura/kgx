@@ -2,7 +2,7 @@ use kgx::{
     Capslock, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, ModifiersChangedEvent, MouseButton,
     MouseDownEvent, MouseExitEvent, MouseMoveEvent, MousePressureEvent, MouseUpEvent,
     NavigationDirection, PinchEvent, Pixels, PlatformInput, PressureStage, ScrollDelta,
-    ScrollWheelEvent, TouchPhase, point, px,
+    ScrollMomentum, ScrollWheelEvent, TouchPhase, point, px,
 };
 
 use crate::{
@@ -265,6 +265,15 @@ pub(crate) unsafe fn platform_input_from_native(
                     NSEventPhase::NSEventPhaseCancelled => TouchPhase::Cancelled,
                     _ => TouchPhase::Moved,
                 };
+                let momentum = match native_event.momentumPhase() {
+                    NSEventPhase::NSEventPhaseBegan => ScrollMomentum::Started,
+                    NSEventPhase::NSEventPhaseChanged | NSEventPhase::NSEventPhaseStationary => {
+                        ScrollMomentum::Moved
+                    }
+                    NSEventPhase::NSEventPhaseEnded => ScrollMomentum::Ended,
+                    NSEventPhase::NSEventPhaseCancelled => ScrollMomentum::Cancelled,
+                    _ => ScrollMomentum::None,
+                };
 
                 let raw_data = point(
                     native_event.scrollingDeltaX() as f32,
@@ -284,6 +293,7 @@ pub(crate) unsafe fn platform_input_from_native(
                     ),
                     delta,
                     touch_phase: phase,
+                    momentum,
                     modifiers: read_modifiers(native_event),
                 })
             }),

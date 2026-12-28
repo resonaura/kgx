@@ -140,6 +140,7 @@ pub use keymap::*;
 pub use overscroll::{Overscroll, OverscrollHandle, OverscrollTuning};
 pub(crate) use overscroll::{
     OverscrollOffer, OverscrollPull, release_overscroll, sample_overscroll,
+    sample_overscroll_for_handle,
 };
 pub use kgx_shared_string::*;
 pub use kgx_util::arc_cow::ArcCow;

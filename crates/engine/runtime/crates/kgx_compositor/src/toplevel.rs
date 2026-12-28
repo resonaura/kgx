@@ -75,6 +75,14 @@ impl Toplevel {
         }
     }
 
+    /// The X11 window id (XID), if this window comes from XWayland.
+    pub(crate) fn x11_window_id(&self) -> Option<u32> {
+        match self {
+            Self::Wayland(_) => None,
+            Self::X11 { window, .. } => Some(window.window_id()),
+        }
+    }
+
     /// The title and the name of the program.
     pub(crate) fn names(&self) -> (Option<String>, Option<String>) {
         match self {

@@ -979,8 +979,8 @@
         "materials": {
           "card": {
             "backdrop": {
-              "blurRadius": 16,
-              "saturation": 1.5,
+              "blurRadius": 6.913730832125202,
+              "saturation": 2.1,
               "tintColor": {
                 "rgba": [
                   34,
@@ -991,7 +991,7 @@
                 "hex": "#2222229e",
                 "css": "rgba(34, 34, 34, 0.62)"
               },
-              "tintOpacity": 0.62,
+              "tintOpacity": 0.55,
               "vibrancy": "regular"
             },
             "fallbackColor": {
@@ -1008,8 +1008,8 @@
             "passes": [
               {
                 "fallbackBackdrop": {
-                  "blurRadius": 16,
-                  "saturation": 1.5,
+                  "blurRadius": 6.913730832125202,
+                  "saturation": 2.1,
                   "tintColor": {
                     "rgba": [
                       34,
@@ -1020,7 +1020,7 @@
                     "hex": "#2222229e",
                     "css": "rgba(34, 34, 34, 0.62)"
                   },
-                  "tintOpacity": 0.62,
+                  "tintOpacity": 0.55,
                   "vibrancy": "regular"
                 },
                 "id": "haus.liquid-glass.v1",
@@ -1028,17 +1028,21 @@
                 "stage": "backdrop",
                 "targets": {
                   "svgFilter": {
-                    "blurRadius": 16,
-                    "chromaticDispersion": 0.55,
+                    "blurRadius": 6.913730832125202,
+                    "chromaticDispersion": 0.25,
                     "cornerExponent": 1.4,
                     "kind": "liquid-glass-displacement",
-                    "refractionStrength": 14
+                    "refractionStrength": 0.7
                   }
                 },
                 "uniforms": {
-                  "blurRadius": {
+                  "bevelWidth": {
                     "type": "f32",
                     "value": 16
+                  },
+                  "blurRadius": {
+                    "type": "f32",
+                    "value": 6.913730832125202
                   },
                   "cornerExponent": {
                     "type": "f32",
@@ -1050,15 +1054,23 @@
                   },
                   "dispersion": {
                     "type": "f32",
-                    "value": 0.55
+                    "value": 0.25
+                  },
+                  "ior": {
+                    "type": "f32",
+                    "value": 1.5
                   },
                   "magnification": {
                     "type": "f32",
                     "value": 1
                   },
+                  "perimeter": {
+                    "type": "f32",
+                    "value": 1
+                  },
                   "refractionStrength": {
                     "type": "f32",
-                    "value": 14
+                    "value": 0.7
                   },
                   "resolution": {
                     "source": "resolution",
@@ -1066,7 +1078,7 @@
                   },
                   "saturation": {
                     "type": "f32",
-                    "value": 1.5
+                    "value": 2.1
                   },
                   "tintColor": {
                     "type": "color",
@@ -1083,7 +1095,7 @@
                   },
                   "tintOpacity": {
                     "type": "f32",
-                    "value": 0.62
+                    "value": 0.55
                   }
                 }
               }
@@ -2271,8 +2283,8 @@
         "materials": {
           "card": {
             "backdrop": {
-              "blurRadius": 16,
-              "saturation": 1.5,
+              "blurRadius": 6.913730832125202,
+              "saturation": 2.1,
               "tintColor": {
                 "rgba": [
                   255,
@@ -2283,7 +2295,7 @@
                 "hex": "#ffffff99",
                 "css": "rgba(255, 255, 255, 0.6)"
               },
-              "tintOpacity": 0.6,
+              "tintOpacity": 0.5,
               "vibrancy": "regular"
             },
             "fallbackColor": {
@@ -2300,8 +2312,8 @@
             "passes": [
               {
                 "fallbackBackdrop": {
-                  "blurRadius": 16,
-                  "saturation": 1.5,
+                  "blurRadius": 6.913730832125202,
+                  "saturation": 2.1,
                   "tintColor": {
                     "rgba": [
                       255,
@@ -2312,7 +2324,7 @@
                     "hex": "#ffffff99",
                     "css": "rgba(255, 255, 255, 0.6)"
                   },
-                  "tintOpacity": 0.6,
+                  "tintOpacity": 0.5,
                   "vibrancy": "regular"
                 },
                 "id": "haus.liquid-glass.v1",
@@ -2320,17 +2332,21 @@
                 "stage": "backdrop",
                 "targets": {
                   "svgFilter": {
-                    "blurRadius": 16,
-                    "chromaticDispersion": 0.55,
+                    "blurRadius": 6.913730832125202,
+                    "chromaticDispersion": 0.25,
                     "cornerExponent": 1.4,
                     "kind": "liquid-glass-displacement",
-                    "refractionStrength": 14
+                    "refractionStrength": 0.7
                   }
                 },
                 "uniforms": {
-                  "blurRadius": {
+                  "bevelWidth": {
                     "type": "f32",
                     "value": 16
+                  },
+                  "blurRadius": {
+                    "type": "f32",
+                    "value": 6.913730832125202
                   },
                   "cornerExponent": {
                     "type": "f32",
@@ -2342,15 +2358,23 @@
                   },
                   "dispersion": {
                     "type": "f32",
-                    "value": 0.55
+                    "value": 0.25
+                  },
+                  "ior": {
+                    "type": "f32",
+                    "value": 1.5
                   },
                   "magnification": {
                     "type": "f32",
                     "value": 1
                   },
+                  "perimeter": {
+                    "type": "f32",
+                    "value": 1
+                  },
                   "refractionStrength": {
                     "type": "f32",
-                    "value": 14
+                    "value": 0.7
                   },
                   "resolution": {
                     "source": "resolution",
@@ -2358,7 +2382,7 @@
                   },
                   "saturation": {
                     "type": "f32",
-                    "value": 1.5
+                    "value": 2.1
                   },
                   "tintColor": {
                     "type": "color",
@@ -2375,7 +2399,7 @@
                   },
                   "tintOpacity": {
                     "type": "f32",
-                    "value": 0.6
+                    "value": 0.5
                   }
                 }
               }
@@ -3563,8 +3587,8 @@
         "materials": {
           "card": {
             "backdrop": {
-              "blurRadius": 16,
-              "saturation": 1.5,
+              "blurRadius": 6.913730832125202,
+              "saturation": 2.1,
               "tintColor": {
                 "rgba": [
                   31,
@@ -3575,7 +3599,7 @@
                 "hex": "#1f22249e",
                 "css": "rgba(31, 34, 36, 0.62)"
               },
-              "tintOpacity": 0.62,
+              "tintOpacity": 0.55,
               "vibrancy": "regular"
             },
             "fallbackColor": {
@@ -3592,8 +3616,8 @@
             "passes": [
               {
                 "fallbackBackdrop": {
-                  "blurRadius": 16,
-                  "saturation": 1.5,
+                  "blurRadius": 6.913730832125202,
+                  "saturation": 2.1,
                   "tintColor": {
                     "rgba": [
                       31,
@@ -3604,7 +3628,7 @@
                     "hex": "#1f22249e",
                     "css": "rgba(31, 34, 36, 0.62)"
                   },
-                  "tintOpacity": 0.62,
+                  "tintOpacity": 0.55,
                   "vibrancy": "regular"
                 },
                 "id": "haus.liquid-glass.v1",
@@ -3612,17 +3636,21 @@
                 "stage": "backdrop",
                 "targets": {
                   "svgFilter": {
-                    "blurRadius": 16,
-                    "chromaticDispersion": 0.55,
+                    "blurRadius": 6.913730832125202,
+                    "chromaticDispersion": 0.25,
                     "cornerExponent": 1.4,
                     "kind": "liquid-glass-displacement",
-                    "refractionStrength": 14
+                    "refractionStrength": 0.7
                   }
                 },
                 "uniforms": {
-                  "blurRadius": {
+                  "bevelWidth": {
                     "type": "f32",
                     "value": 16
+                  },
+                  "blurRadius": {
+                    "type": "f32",
+                    "value": 6.913730832125202
                   },
                   "cornerExponent": {
                     "type": "f32",
@@ -3634,15 +3662,23 @@
                   },
                   "dispersion": {
                     "type": "f32",
-                    "value": 0.55
+                    "value": 0.25
+                  },
+                  "ior": {
+                    "type": "f32",
+                    "value": 1.5
                   },
                   "magnification": {
                     "type": "f32",
                     "value": 1
                   },
+                  "perimeter": {
+                    "type": "f32",
+                    "value": 1
+                  },
                   "refractionStrength": {
                     "type": "f32",
-                    "value": 14
+                    "value": 0.7
                   },
                   "resolution": {
                     "source": "resolution",
@@ -3650,7 +3686,7 @@
                   },
                   "saturation": {
                     "type": "f32",
-                    "value": 1.5
+                    "value": 2.1
                   },
                   "tintColor": {
                     "type": "color",
@@ -3667,7 +3703,7 @@
                   },
                   "tintOpacity": {
                     "type": "f32",
-                    "value": 0.62
+                    "value": 0.55
                   }
                 }
               }
@@ -4854,8 +4890,8 @@
         "materials": {
           "card": {
             "backdrop": {
-              "blurRadius": 16,
-              "saturation": 1.5,
+              "blurRadius": 6.913730832125202,
+              "saturation": 2.1,
               "tintColor": {
                 "rgba": [
                   255,
@@ -4866,7 +4902,7 @@
                 "hex": "#ffffff99",
                 "css": "rgba(255, 255, 255, 0.6)"
               },
-              "tintOpacity": 0.6,
+              "tintOpacity": 0.5,
               "vibrancy": "regular"
             },
             "fallbackColor": {
@@ -4883,8 +4919,8 @@
             "passes": [
               {
                 "fallbackBackdrop": {
-                  "blurRadius": 16,
-                  "saturation": 1.5,
+                  "blurRadius": 6.913730832125202,
+                  "saturation": 2.1,
                   "tintColor": {
                     "rgba": [
                       255,
@@ -4895,7 +4931,7 @@
                     "hex": "#ffffff99",
                     "css": "rgba(255, 255, 255, 0.6)"
                   },
-                  "tintOpacity": 0.6,
+                  "tintOpacity": 0.5,
                   "vibrancy": "regular"
                 },
                 "id": "haus.liquid-glass.v1",
@@ -4903,17 +4939,21 @@
                 "stage": "backdrop",
                 "targets": {
                   "svgFilter": {
-                    "blurRadius": 16,
-                    "chromaticDispersion": 0.55,
+                    "blurRadius": 6.913730832125202,
+                    "chromaticDispersion": 0.25,
                     "cornerExponent": 1.4,
                     "kind": "liquid-glass-displacement",
-                    "refractionStrength": 14
+                    "refractionStrength": 0.7
                   }
                 },
                 "uniforms": {
-                  "blurRadius": {
+                  "bevelWidth": {
                     "type": "f32",
                     "value": 16
+                  },
+                  "blurRadius": {
+                    "type": "f32",
+                    "value": 6.913730832125202
                   },
                   "cornerExponent": {
                     "type": "f32",
@@ -4925,15 +4965,23 @@
                   },
                   "dispersion": {
                     "type": "f32",
-                    "value": 0.55
+                    "value": 0.25
+                  },
+                  "ior": {
+                    "type": "f32",
+                    "value": 1.5
                   },
                   "magnification": {
                     "type": "f32",
                     "value": 1
                   },
+                  "perimeter": {
+                    "type": "f32",
+                    "value": 1
+                  },
                   "refractionStrength": {
                     "type": "f32",
-                    "value": 14
+                    "value": 0.7
                   },
                   "resolution": {
                     "source": "resolution",
@@ -4941,7 +4989,7 @@
                   },
                   "saturation": {
                     "type": "f32",
-                    "value": 1.5
+                    "value": 2.1
                   },
                   "tintColor": {
                     "type": "color",
@@ -4958,7 +5006,7 @@
                   },
                   "tintOpacity": {
                     "type": "f32",
-                    "value": 0.6
+                    "value": 0.5
                   }
                 }
               }
@@ -6146,8 +6194,8 @@
         "materials": {
           "card": {
             "backdrop": {
-              "blurRadius": 16,
-              "saturation": 1.5,
+              "blurRadius": 6.913730832125202,
+              "saturation": 2.1,
               "tintColor": {
                 "rgba": [
                   35,
@@ -6158,7 +6206,7 @@
                 "hex": "#23211f9e",
                 "css": "rgba(35, 33, 31, 0.62)"
               },
-              "tintOpacity": 0.62,
+              "tintOpacity": 0.55,
               "vibrancy": "regular"
             },
             "fallbackColor": {
@@ -6175,8 +6223,8 @@
             "passes": [
               {
                 "fallbackBackdrop": {
-                  "blurRadius": 16,
-                  "saturation": 1.5,
+                  "blurRadius": 6.913730832125202,
+                  "saturation": 2.1,
                   "tintColor": {
                     "rgba": [
                       35,
@@ -6187,7 +6235,7 @@
                     "hex": "#23211f9e",
                     "css": "rgba(35, 33, 31, 0.62)"
                   },
-                  "tintOpacity": 0.62,
+                  "tintOpacity": 0.55,
                   "vibrancy": "regular"
                 },
                 "id": "haus.liquid-glass.v1",
@@ -6195,17 +6243,21 @@
                 "stage": "backdrop",
                 "targets": {
                   "svgFilter": {
-                    "blurRadius": 16,
-                    "chromaticDispersion": 0.55,
+                    "blurRadius": 6.913730832125202,
+                    "chromaticDispersion": 0.25,
                     "cornerExponent": 1.4,
                     "kind": "liquid-glass-displacement",
-                    "refractionStrength": 14
+                    "refractionStrength": 0.7
                   }
                 },
                 "uniforms": {
-                  "blurRadius": {
+                  "bevelWidth": {
                     "type": "f32",
                     "value": 16
+                  },
+                  "blurRadius": {
+                    "type": "f32",
+                    "value": 6.913730832125202
                   },
                   "cornerExponent": {
                     "type": "f32",
@@ -6217,15 +6269,23 @@
                   },
                   "dispersion": {
                     "type": "f32",
-                    "value": 0.55
+                    "value": 0.25
+                  },
+                  "ior": {
+                    "type": "f32",
+                    "value": 1.5
                   },
                   "magnification": {
                     "type": "f32",
                     "value": 1
                   },
+                  "perimeter": {
+                    "type": "f32",
+                    "value": 1
+                  },
                   "refractionStrength": {
                     "type": "f32",
-                    "value": 14
+                    "value": 0.7
                   },
                   "resolution": {
                     "source": "resolution",
@@ -6233,7 +6293,7 @@
                   },
                   "saturation": {
                     "type": "f32",
-                    "value": 1.5
+                    "value": 2.1
                   },
                   "tintColor": {
                     "type": "color",
@@ -6250,7 +6310,7 @@
                   },
                   "tintOpacity": {
                     "type": "f32",
-                    "value": 0.62
+                    "value": 0.55
                   }
                 }
               }
@@ -7437,8 +7497,8 @@
         "materials": {
           "card": {
             "backdrop": {
-              "blurRadius": 16,
-              "saturation": 1.5,
+              "blurRadius": 6.913730832125202,
+              "saturation": 2.1,
               "tintColor": {
                 "rgba": [
                   255,
@@ -7449,7 +7509,7 @@
                 "hex": "#ffffff99",
                 "css": "rgba(255, 255, 255, 0.6)"
               },
-              "tintOpacity": 0.6,
+              "tintOpacity": 0.5,
               "vibrancy": "regular"
             },
             "fallbackColor": {
@@ -7466,8 +7526,8 @@
             "passes": [
               {
                 "fallbackBackdrop": {
-                  "blurRadius": 16,
-                  "saturation": 1.5,
+                  "blurRadius": 6.913730832125202,
+                  "saturation": 2.1,
                   "tintColor": {
                     "rgba": [
                       255,
@@ -7478,7 +7538,7 @@
                     "hex": "#ffffff99",
                     "css": "rgba(255, 255, 255, 0.6)"
                   },
-                  "tintOpacity": 0.6,
+                  "tintOpacity": 0.5,
                   "vibrancy": "regular"
                 },
                 "id": "haus.liquid-glass.v1",
@@ -7486,17 +7546,21 @@
                 "stage": "backdrop",
                 "targets": {
                   "svgFilter": {
-                    "blurRadius": 16,
-                    "chromaticDispersion": 0.55,
+                    "blurRadius": 6.913730832125202,
+                    "chromaticDispersion": 0.25,
                     "cornerExponent": 1.4,
                     "kind": "liquid-glass-displacement",
-                    "refractionStrength": 14
+                    "refractionStrength": 0.7
                   }
                 },
                 "uniforms": {
-                  "blurRadius": {
+                  "bevelWidth": {
                     "type": "f32",
                     "value": 16
+                  },
+                  "blurRadius": {
+                    "type": "f32",
+                    "value": 6.913730832125202
                   },
                   "cornerExponent": {
                     "type": "f32",
@@ -7508,15 +7572,23 @@
                   },
                   "dispersion": {
                     "type": "f32",
-                    "value": 0.55
+                    "value": 0.25
+                  },
+                  "ior": {
+                    "type": "f32",
+                    "value": 1.5
                   },
                   "magnification": {
                     "type": "f32",
                     "value": 1
                   },
+                  "perimeter": {
+                    "type": "f32",
+                    "value": 1
+                  },
                   "refractionStrength": {
                     "type": "f32",
-                    "value": 14
+                    "value": 0.7
                   },
                   "resolution": {
                     "source": "resolution",
@@ -7524,7 +7596,7 @@
                   },
                   "saturation": {
                     "type": "f32",
-                    "value": 1.5
+                    "value": 2.1
                   },
                   "tintColor": {
                     "type": "color",
@@ -7541,7 +7613,7 @@
                   },
                   "tintOpacity": {
                     "type": "f32",
-                    "value": 0.6
+                    "value": 0.5
                   }
                 }
               }
@@ -8729,8 +8801,8 @@
         "materials": {
           "card": {
             "backdrop": {
-              "blurRadius": 16,
-              "saturation": 1.5,
+              "blurRadius": 6.913730832125202,
+              "saturation": 2.1,
               "tintColor": {
                 "rgba": [
                   33,
@@ -8741,7 +8813,7 @@
                 "hex": "#2122239e",
                 "css": "rgba(33, 34, 35, 0.62)"
               },
-              "tintOpacity": 0.62,
+              "tintOpacity": 0.55,
               "vibrancy": "regular"
             },
             "fallbackColor": {
@@ -8758,8 +8830,8 @@
             "passes": [
               {
                 "fallbackBackdrop": {
-                  "blurRadius": 16,
-                  "saturation": 1.5,
+                  "blurRadius": 6.913730832125202,
+                  "saturation": 2.1,
                   "tintColor": {
                     "rgba": [
                       33,
@@ -8770,7 +8842,7 @@
                     "hex": "#2122239e",
                     "css": "rgba(33, 34, 35, 0.62)"
                   },
-                  "tintOpacity": 0.62,
+                  "tintOpacity": 0.55,
                   "vibrancy": "regular"
                 },
                 "id": "haus.liquid-glass.v1",
@@ -8778,17 +8850,21 @@
                 "stage": "backdrop",
                 "targets": {
                   "svgFilter": {
-                    "blurRadius": 16,
-                    "chromaticDispersion": 0.55,
+                    "blurRadius": 6.913730832125202,
+                    "chromaticDispersion": 0.25,
                     "cornerExponent": 1.4,
                     "kind": "liquid-glass-displacement",
-                    "refractionStrength": 14
+                    "refractionStrength": 0.7
                   }
                 },
                 "uniforms": {
-                  "blurRadius": {
+                  "bevelWidth": {
                     "type": "f32",
                     "value": 16
+                  },
+                  "blurRadius": {
+                    "type": "f32",
+                    "value": 6.913730832125202
                   },
                   "cornerExponent": {
                     "type": "f32",
@@ -8800,15 +8876,23 @@
                   },
                   "dispersion": {
                     "type": "f32",
-                    "value": 0.55
+                    "value": 0.25
+                  },
+                  "ior": {
+                    "type": "f32",
+                    "value": 1.5
                   },
                   "magnification": {
                     "type": "f32",
                     "value": 1
                   },
+                  "perimeter": {
+                    "type": "f32",
+                    "value": 1
+                  },
                   "refractionStrength": {
                     "type": "f32",
-                    "value": 14
+                    "value": 0.7
                   },
                   "resolution": {
                     "source": "resolution",
@@ -8816,7 +8900,7 @@
                   },
                   "saturation": {
                     "type": "f32",
-                    "value": 1.5
+                    "value": 2.1
                   },
                   "tintColor": {
                     "type": "color",
@@ -8833,7 +8917,7 @@
                   },
                   "tintOpacity": {
                     "type": "f32",
-                    "value": 0.62
+                    "value": 0.55
                   }
                 }
               }
@@ -10020,8 +10104,8 @@
         "materials": {
           "card": {
             "backdrop": {
-              "blurRadius": 16,
-              "saturation": 1.5,
+              "blurRadius": 6.913730832125202,
+              "saturation": 2.1,
               "tintColor": {
                 "rgba": [
                   255,
@@ -10032,7 +10116,7 @@
                 "hex": "#ffffff99",
                 "css": "rgba(255, 255, 255, 0.6)"
               },
-              "tintOpacity": 0.6,
+              "tintOpacity": 0.5,
               "vibrancy": "regular"
             },
             "fallbackColor": {
@@ -10049,8 +10133,8 @@
             "passes": [
               {
                 "fallbackBackdrop": {
-                  "blurRadius": 16,
-                  "saturation": 1.5,
+                  "blurRadius": 6.913730832125202,
+                  "saturation": 2.1,
                   "tintColor": {
                     "rgba": [
                       255,
@@ -10061,7 +10145,7 @@
                     "hex": "#ffffff99",
                     "css": "rgba(255, 255, 255, 0.6)"
                   },
-                  "tintOpacity": 0.6,
+                  "tintOpacity": 0.5,
                   "vibrancy": "regular"
                 },
                 "id": "haus.liquid-glass.v1",
@@ -10069,17 +10153,21 @@
                 "stage": "backdrop",
                 "targets": {
                   "svgFilter": {
-                    "blurRadius": 16,
-                    "chromaticDispersion": 0.55,
+                    "blurRadius": 6.913730832125202,
+                    "chromaticDispersion": 0.25,
                     "cornerExponent": 1.4,
                     "kind": "liquid-glass-displacement",
-                    "refractionStrength": 14
+                    "refractionStrength": 0.7
                   }
                 },
                 "uniforms": {
-                  "blurRadius": {
+                  "bevelWidth": {
                     "type": "f32",
                     "value": 16
+                  },
+                  "blurRadius": {
+                    "type": "f32",
+                    "value": 6.913730832125202
                   },
                   "cornerExponent": {
                     "type": "f32",
@@ -10091,15 +10179,23 @@
                   },
                   "dispersion": {
                     "type": "f32",
-                    "value": 0.55
+                    "value": 0.25
+                  },
+                  "ior": {
+                    "type": "f32",
+                    "value": 1.5
                   },
                   "magnification": {
                     "type": "f32",
                     "value": 1
                   },
+                  "perimeter": {
+                    "type": "f32",
+                    "value": 1
+                  },
                   "refractionStrength": {
                     "type": "f32",
-                    "value": 14
+                    "value": 0.7
                   },
                   "resolution": {
                     "source": "resolution",
@@ -10107,7 +10203,7 @@
                   },
                   "saturation": {
                     "type": "f32",
-                    "value": 1.5
+                    "value": 2.1
                   },
                   "tintColor": {
                     "type": "color",
@@ -10124,7 +10220,7 @@
                   },
                   "tintOpacity": {
                     "type": "f32",
-                    "value": 0.6
+                    "value": 0.5
                   }
                 }
               }

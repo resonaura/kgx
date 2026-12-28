@@ -60,6 +60,7 @@ pub(super) struct LiquidGlassPrep {
     edge_highlight: f32,
     darkened_edge: f32,
     native_rim: bool,
+    perimeter: bool,
     tint: [f32; 3],
     tint_opacity: f32,
     is_dark: f32,
@@ -85,6 +86,7 @@ impl LiquidGlassPrep {
         let tint_opacity = quad.params[10].clamp(0.0, 1.0);
         let is_dark = quad.params[11].clamp(0.0, 1.0);
         let raw_mag = quad.params[12];
+        let perimeter = quad.params[13] > 0.5;
         let magnification = if raw_mag > 0.01 {
             raw_mag.clamp(0.5, 2.5)
         } else {
@@ -97,7 +99,13 @@ impl LiquidGlassPrep {
         let mut bevel_lut = [0.0f32; BEVEL_LUT_STEPS + 1];
         for (i, slot) in bevel_lut.iter_mut().enumerate() {
             let inside_px = (i as f32 / BEVEL_LUT_STEPS as f32) * z_r;
-            *slot = haus_bevel_disp_exact(inside_px, z_r, ior);
+            *slot = if perimeter {
+                let incident = 0.98 * ((z_r - inside_px) / z_r).clamp(0.0, 1.0);
+                let bend = incident.asin() - (incident / ior).asin();
+                smoothstep(0.0, 1.5, z_r - inside_px) * (1.29253 * bend.tan())
+            } else {
+                haus_bevel_disp_exact(inside_px, z_r, ior)
+            };
         }
 
         Self {
@@ -111,6 +119,7 @@ impl LiquidGlassPrep {
             edge_highlight,
             darkened_edge,
             native_rim,
+            perimeter,
             tint: [quad.colors[0][0], quad.colors[0][1], quad.colors[0][2]],
             tint_opacity,
             is_dark,
@@ -294,8 +303,9 @@ pub(super) fn shade_liquid_glass(
         let npx = (px / hw.max(1.0)).clamp(-1.0, 1.0) + 0.0001;
         let npy = (py / hh.max(1.0)).clamp(-1.0, 1.0) + 0.0001;
         let inv_ncl = 1.0 / hypot2(npx, npy).max(1e-5);
-        let ox = n_edge[0] * 0.88 + npx * inv_ncl * 0.12;
-        let oy = n_edge[1] * 0.88 + npy * inv_ncl * 0.12;
+        let weight = if prep.perimeter { 0.15 } else { 0.12 };
+        let ox = n_edge[0] * (1.0 - weight) + npx * inv_ncl * weight;
+        let oy = n_edge[1] * (1.0 - weight) + npy * inv_ncl * weight;
         let inv_ol = 1.0 / hypot2(ox, oy).max(1e-5);
         (n_edge, [ox * inv_ol, oy * inv_ol])
     } else {
@@ -303,6 +313,7 @@ pub(super) fn shade_liquid_glass(
     };
 
     let zoom_factor = prep.zoom_factor;
+    let prism = if prep.perimeter { 3.5 } else { 3.8 };
     let edge_amount = prep.edge_amount;
     let refr_sign = prep.refr_sign;
     let dispersion = prep.dispersion;
@@ -328,9 +339,9 @@ pub(super) fn shade_liquid_glass(
                 acc[2] += s[2];
                 acc[3] += s[3];
             } else {
-                let chroma_x = -n_out[0] * (refr_sign * disp_sub * 3.8 * dispersion)
+                let chroma_x = -n_out[0] * (refr_sign * disp_sub * prism * dispersion)
                     - psx * (zoom_factor * 0.08 * dispersion);
-                let chroma_y = -n_out[1] * (refr_sign * disp_sub * 3.8 * dispersion)
+                let chroma_y = -n_out[1] * (refr_sign * disp_sub * prism * dispersion)
                     - psy * (zoom_factor * 0.08 * dispersion);
                 let r = sample_backdrop_elem_uv(
                     quad,
@@ -372,9 +383,9 @@ pub(super) fn shade_liquid_glass(
             let a = s[3].clamp(0.0, 1.0);
             (unpremultiply_rgb(s[0], s[1], s[2], a), a)
         } else {
-            let chroma_x = -n_out[0] * (refr_sign * disp_edge * 3.8 * dispersion)
+            let chroma_x = -n_out[0] * (refr_sign * disp_edge * prism * dispersion)
                 - px * (zoom_factor * 0.08 * dispersion);
-            let chroma_y = -n_out[1] * (refr_sign * disp_edge * 3.8 * dispersion)
+            let chroma_y = -n_out[1] * (refr_sign * disp_edge * prism * dispersion)
                 - py * (zoom_factor * 0.08 * dispersion);
             let r = sample_backdrop_elem_uv(
                 quad,

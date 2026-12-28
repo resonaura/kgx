@@ -322,3 +322,32 @@ mod tests {
         assert_eq!(horizontal_delta, point(px(10.), px(0.)));
     }
 }
+
+/// Three or more fingers reserved by the desktop running on this UI thread.
+/// Swipe offsets are incremental surface points. Pinch scale is absolute since begin.
+#[derive(Clone, Copy, Debug)]
+pub enum DesktopGesture {
+    Swipe(f32, f32),
+    Pinch(f32),
+    Begin,
+    End(bool),
+}
+
+thread_local! {
+    static DESKTOP_GESTURES: std::cell::Cell<Option<fn(DesktopGesture)>> = const { std::cell::Cell::new(None) };
+}
+
+/// A compositor installs this only for the lifetime of its session.
+pub fn set_desktop_gestures(handler: Option<fn(DesktopGesture)>) {
+    DESKTOP_GESTURES.set(handler);
+}
+
+/// Returns false when the application should receive the ordinary zoom events.
+pub fn send_desktop_gesture(event: DesktopGesture) -> bool {
+    if let Some(handler) = DESKTOP_GESTURES.get() {
+        handler(event);
+        true
+    } else {
+        false
+    }
+}
