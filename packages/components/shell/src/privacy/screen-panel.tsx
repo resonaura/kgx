@@ -5,6 +5,7 @@ import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/
 import { Box, Button, KgxIcon, Pressable, Row, SegmentedControl, Stack, Text } from '@kgx/ui';
 import { Panel, PANEL, PanelGroup, PanelLine, PanelRow, PanelSection } from '../panel/rows.js';
 import { privacyToneColor, privacyToneForeground } from './colors.js';
+import { LivePreview } from './preview.js';
 
 export type ShellPresenterMode = 'off' | 'small' | 'large';
 
@@ -47,27 +48,6 @@ export function ScreenSharePopover({
   attachMiniPreview,
 }: ScreenSharePopoverProps): React.ReactElement {
   const [hoverPreview, setHoverPreview] = React.useState(false);
-  const previewHostRef = React.useRef<unknown>(null);
-
-  React.useEffect(() => {
-    if (presenterMode !== 'large' || !attachMiniPreview || typeof document === 'undefined') {
-      return undefined;
-    }
-    const host = previewHostRef.current;
-    if (!(host instanceof HTMLElement)) return undefined;
-    const canvas = document.createElement('canvas');
-    canvas.width = 280;
-    canvas.height = 158;
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.display = 'block';
-    host.replaceChildren(canvas);
-    const detach = attachMiniPreview(canvas);
-    return () => {
-      detach();
-      canvas.remove();
-    };
-  }, [attachMiniPreview, presenterMode]);
 
   return (
     <Panel label="Screen Sharing" width={PANEL.width + 12}>
@@ -148,10 +128,9 @@ export function ScreenSharePopover({
                       border: { width: 1, style: 'solid', color: colorToken('border') },
                     }}
                   >
-                    <Box
-                      boxRef={previewHostRef}
-                      style={{ layout: { position: 'absolute', inset: insets(0) } }}
-                    />
+                    {attachMiniPreview && (
+                      <LivePreview attach={attachMiniPreview} width={560} height={284} />
+                    )}
                     {/* Hover corner controls matching macOS Large Presenter Overlay */}
                     <Row
                       justify="between"

@@ -88,6 +88,7 @@ export {
   privacyToneForeground,
   type ShellPrivacyTone,
 } from './privacy/colors.js';
+export { LivePreview, type AttachPreview, type LivePreviewProps } from './privacy/preview.js';
 export { PrivacyDot, type PrivacyDotProps } from './privacy/dot.js';
 export { PrivacyMenuPill, type PrivacyMenuPillProps } from './privacy/pills.js';
 export {

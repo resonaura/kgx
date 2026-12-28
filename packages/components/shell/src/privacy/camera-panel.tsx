@@ -6,6 +6,7 @@ import { Box, KgxIcon, Pressable, Row, Stack, Text } from '@kgx/ui';
 import { Panel, PANEL, PanelGroup, PanelLine, PanelRow, PanelSection } from '../panel/rows.js';
 import { CameraEffectSubPanel, EffectTile, type CameraExpandedPanel } from './camera-controls.js';
 import { privacyToneColor, privacyToneForeground } from './colors.js';
+import { LivePreview } from './preview.js';
 import { MicModeSection, type ShellMicMode } from './mic-panel.js';
 
 export type ShellReactionKind =
@@ -75,26 +76,10 @@ export function CameraEffectsPopover({
 }: CameraEffectsPopoverProps): React.ReactElement {
   const [expanded, setExpanded] = React.useState<CameraExpandedPanel>(null);
   const [previewHover, setPreviewHover] = React.useState(false);
-  const canvasHostRef = React.useRef<unknown>(null);
-
-  React.useEffect(() => {
-    if (!attachPreview || typeof document === 'undefined') return undefined;
-    const host = canvasHostRef.current;
-    if (!(host instanceof HTMLElement)) return undefined;
-    const canvas = document.createElement('canvas');
-    canvas.width = 320;
-    canvas.height = 180;
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.display = 'block';
-    canvas.style.objectFit = 'cover';
-    host.replaceChildren(canvas);
-    const detach = attachPreview(canvas, selectedClient);
-    return () => {
-      detach();
-      canvas.remove();
-    };
-  }, [attachPreview, selectedClient]);
+  const attach = React.useCallback(
+    (canvas: HTMLCanvasElement) => attachPreview?.(canvas, selectedClient) ?? (() => undefined),
+    [attachPreview, selectedClient],
+  );
 
   const toggleSub = (panel: CameraExpandedPanel): void =>
     setExpanded((cur) => (cur === panel ? null : panel));
@@ -184,10 +169,15 @@ export function CameraEffectsPopover({
             border: { width: 1, style: 'solid', color: colorToken('border') },
           }}
         >
-          <Box
-            boxRef={canvasHostRef}
-            style={{ layout: { position: 'absolute', inset: insets(0) } }}
-          />
+          {attachPreview && (
+            <LivePreview
+              key={selectedClient}
+              attach={attach}
+              width={640}
+              height={336}
+              ariaLabel="Camera preview"
+            />
+          )}
           {!effects.centerStage && (previewHover || effects.framing.zoom > 1) && (
             <Row
               gapPx={4}

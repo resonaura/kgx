@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
-import { corners, px } from '@kgx/ir';
+import { colorToken, corners, px, SolidMaterial } from '@kgx/ir';
+import { LivePreview } from '@kgx/shell';
 import {
   Box,
   Button,
@@ -14,11 +15,10 @@ import {
   Slider,
   Stack,
   Text,
-  VideoSurface,
 } from '@kgx/ui';
 import { useLocalize, useTranslation } from '../locale/i18n.js';
 import { initials, TintPicker, UserAvatar } from './avatar.js';
-import { crop, withCamera } from './camera.js';
+import { crop, showVideo, withCamera } from './camera.js';
 import { emojiArt, SUGGESTED } from './emoji.js';
 import { ground, GROUNDS } from './colors.js';
 import type { Account } from './ports.js';
@@ -34,14 +34,11 @@ function Camera({ take }: { take: (src: string) => void }) {
   const [error, fail] = React.useState(false);
   const [ready, setReady] = React.useState(false);
   const [count, tick] = React.useState(0);
-  const ref = React.useRef<unknown>(null);
+  const [video] = React.useState(() =>
+    Object.assign(document.createElement('video'), { muted: true, playsInline: true }),
+  );
   React.useEffect(() => {
     const lifetime = new AbortController();
-    const video = ref.current;
-    if (!(video instanceof HTMLVideoElement)) {
-      fail(true);
-      return;
-    }
     void withCamera(
       lifetime.signal,
       async (stream, stop) => {
@@ -64,13 +61,13 @@ function Camera({ take }: { take: (src: string) => void }) {
       if (!lifetime.signal.aborted) fail(true);
     });
     return () => lifetime.abort();
-  }, []);
+  }, [video]);
   React.useEffect(() => {
     if (!count) return;
     const timer = setTimeout(() => {
-      if (count === 1 && ref.current instanceof HTMLVideoElement) {
+      if (count === 1) {
         try {
-          take(crop(ref.current, 1, 0.5, 0.5));
+          take(crop(video, 1, 0.5, 0.5));
         } catch {
           fail(true);
         }
@@ -78,18 +75,22 @@ function Camera({ take }: { take: (src: string) => void }) {
       tick(count - 1);
     }, 1000);
     return () => clearTimeout(timer);
-  }, [count, take]);
+  }, [count, take, video]);
+  const attach = React.useCallback(
+    (canvas: HTMLCanvasElement) => showVideo(canvas, video),
+    [video],
+  );
   return (
     <Stack gapPx={8}>
-      <VideoSurface
-        muted
-        autoPlay
-        playsInline
-        controls={false}
-        videoRef={ref}
-        objectFit="cover"
-        style={{ layout: { width: px(284), height: px(202) }, corners: corners(14, 'round') }}
-      />
+      <Box
+        style={{
+          layout: { position: 'relative', width: px(284), height: px(202), overflow: 'hidden' },
+          corners: corners(14, 'round'),
+          material: new SolidMaterial(colorToken('controlFill')),
+        }}
+      >
+        <LivePreview attach={attach} width={568} height={404} ariaLabel={t('Camera')} />
+      </Box>
       {error ? (
         <Text role="alert">{t('photoError')}</Text>
       ) : (

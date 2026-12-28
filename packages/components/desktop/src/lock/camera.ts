@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { coverCrop } from '../privacy/browser/camfx-render.js';
+import { presentCanvas } from '../programs/media/types.js';
+
 /** getUserMedia cannot be cancelled. A late permission grant must close its tracks too. */
 export async function withCamera<T>(
   signal: AbortSignal,
@@ -99,4 +102,23 @@ export async function photo(signal: AbortSignal) {
       video.srcObject = null;
     }
   });
+}
+
+/** Shows a playing video on a canvas that the renderer made, filling it, until it is stopped. */
+export function showVideo(canvas: HTMLCanvasElement, video: HTMLVideoElement): () => void {
+  const context = canvas.getContext('2d');
+  if (!context) return () => undefined;
+  let frame = 0;
+  let shown = -1;
+  const draw = () => {
+    frame = requestAnimationFrame(draw);
+    if (video.readyState < 2 || video.currentTime === shown) return;
+    shown = video.currentTime;
+    const { width, height } = canvas;
+    const { sx, sy, sw, sh } = coverCrop(video.videoWidth, video.videoHeight, width, height);
+    context.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
+    presentCanvas(canvas);
+  };
+  frame = requestAnimationFrame(draw);
+  return () => cancelAnimationFrame(frame);
 }

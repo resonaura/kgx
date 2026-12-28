@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { presentCanvas } from '../programs/media/types.js';
 import type { HostSurfacePointerEvent } from '@kgx/host';
 import { colorToken, corners, insets, pct, px, rgba, SolidMaterial } from '@kgx/ir';
 import {
@@ -89,6 +90,7 @@ function ImageMarkupEditor({
       ctx.strokeRect(cropRect.x, cropRect.y, cropRect.width, cropRect.height);
       ctx.setLineDash([]);
     }
+    presentCanvas(node);
   }, [strokes, drawing, cropRect, stageH]);
 
   React.useEffect(() => {

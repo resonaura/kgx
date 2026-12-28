@@ -6,6 +6,27 @@ import type {
   VirtualBackgroundSpec,
 } from '../media-types.js';
 
+/** The part of a `vw`×`vh` picture that covers `w`×`h` without stretching it. */
+export function coverCrop(
+  vw: number,
+  vh: number,
+  w: number,
+  h: number,
+  zoom = 1,
+  cx = 0.5,
+  cy = 0.5,
+): { readonly sx: number; readonly sy: number; readonly sw: number; readonly sh: number } {
+  const fit = Math.min(vw / w, vh / h) / zoom;
+  const sw = w * fit;
+  const sh = h * fit;
+  return {
+    sx: Math.max(0, Math.min(vw - sw, cx * vw - sw / 2)),
+    sy: Math.max(0, Math.min(vh - sh, cy * vh - sh / 2)),
+    sw,
+    sh,
+  };
+}
+
 export function drawVirtualBackground(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -57,6 +78,8 @@ export function drawSimulatedStudioFeed(
   tSec: number,
   imageCache: Map<string, HTMLImageElement>,
 ): void {
+  // The figure was drawn for a picture 150 high.
+  const unit = h / 150;
   if (fx.background.kind !== 'none') {
     drawVirtualBackground(ctx, w, h, fx.background, imageCache);
   } else {
@@ -69,7 +92,7 @@ export function drawSimulatedStudioFeed(
     ctx.fillStyle = fx.portrait
       ? `rgba(140, 185, 255, ${0.14 + fx.portraitBlur * 0.14})`
       : 'rgba(140, 185, 255, 0.08)';
-    const r = fx.portrait ? 16 + fx.portraitBlur * 28 : 10;
+    const r = (fx.portrait ? 16 + fx.portraitBlur * 28 : 10) * unit;
     for (const [bx, by] of [
       [0.18, 0.25],
       [0.82, 0.28],
@@ -93,7 +116,7 @@ export function drawSimulatedStudioFeed(
 
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(zoom, zoom);
+  ctx.scale(zoom * unit, zoom * unit);
   if (fx.studioLight) {
     const key = ctx.createRadialGradient(0, -18, 6, 0, -10, 82);
     key.addColorStop(0, `rgba(255, 244, 224, ${0.28 + fx.studioLightIntensity * 0.35})`);
@@ -140,9 +163,9 @@ export function drawSegmentedForeground(
       const img = octx.getImageData(0, 0, w, h);
       const d = img.data;
       for (let y = 0; y < h; y += 1) {
-        const my = Math.min(255, Math.floor((y / h) * 256));
+        const my = Math.min(255, Math.floor(((sy + (y / h) * sh) / video.videoHeight) * 256));
         for (let x = 0; x < w; x += 1) {
-          const mx = Math.min(255, Math.floor((x / w) * 256));
+          const mx = Math.min(255, Math.floor(((sx + (x / w) * sw) / video.videoWidth) * 256));
           const a = mask[my * 256 + mx] ?? 0;
           const soft = Math.max(0, Math.min(1, (a - 0.35) / 0.35));
           d[(y * w + x) * 4 + 3] = Math.round(soft * 255);

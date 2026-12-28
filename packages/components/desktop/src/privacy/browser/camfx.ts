@@ -20,7 +20,9 @@ import {
   type VirtualBackgroundSpec,
 } from '../media-types.js';
 import type { CameraFxPort, MediaPrivacyPort } from '../ports.js';
+import { presentCanvas } from '../../programs/media/types.js';
 import {
+  coverCrop,
   drawPresenterLargeScene,
   drawSegmentedForeground,
   drawSimulatedStudioFeed,
@@ -66,6 +68,8 @@ export interface BrowserCameraFxHandle {
 
 const REACTION_DURATION_MS = 3200;
 const GESTURE_COOLDOWN_MS = 2500;
+/** Thirty pictures a second, with room for a screen whose frames are a little early. */
+const FRAME_MS = 1000 / 30 - 4;
 
 /**
  * Browser Testbench `yuzu-camfx` controller with per-app effect persistence,
@@ -219,7 +223,8 @@ export function createBrowserCameraFxPort(
     if (!video) {
       drawSimulatedStudioFeed(ctx, w, h, fx, now / 1000, customImageCache);
     } else if (isCameraEffectsBypass(fx, state.state().presenter.mode)) {
-      ctx.drawImage(video, 0, 0, w, h);
+      const { sx, sy, sw, sh } = coverCrop(video.videoWidth, video.videoHeight, w, h);
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
     } else {
       if (!onnxInFlight && now - lastOnnxAt > 110) {
         lastOnnxAt = now;
@@ -252,12 +257,15 @@ export function createBrowserCameraFxPort(
       const cropZoom = fx.centerStage ? spring.zoom : fx.framing.zoom;
       const cropCx = fx.centerStage ? spring.cx : 0.5 + fx.framing.panX;
       const cropCy = fx.centerStage ? spring.cy : 0.5 + fx.framing.panY;
-      const vw = video.videoWidth || w;
-      const vh = video.videoHeight || h;
-      const sw = vw / cropZoom;
-      const sh = vh / cropZoom;
-      const sx = Math.max(0, Math.min(vw - sw, cropCx * vw - sw / 2));
-      const sy = Math.max(0, Math.min(vh - sh, cropCy * vh - sh / 2));
+      const { sx, sy, sw, sh } = coverCrop(
+        video.videoWidth,
+        video.videoHeight,
+        w,
+        h,
+        cropZoom,
+        cropCx,
+        cropCy,
+      );
 
       if (fx.background.kind !== 'none') {
         drawVirtualBackground(ctx, w, h, fx.background, customImageCache);
@@ -288,55 +296,50 @@ export function createBrowserCameraFxPort(
     }
   };
 
-  const attachPreview = (canvas: HTMLCanvasElement, client: string): (() => void) => {
+  /** Draws a picture as often as a camera has a new one, for as long as somebody looks. */
+  const drawLive = (
+    canvas: HTMLCanvasElement,
+    paint: (ctx: CanvasRenderingContext2D) => void,
+  ): (() => void) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return () => undefined;
-    let alive = true;
     let raf = 0;
-    const loop = (): void => {
-      if (!alive) return;
-      renderCameraFrame(ctx, canvas.width, canvas.height, client);
+    let drawnAt = -Infinity;
+    const loop = (now: number): void => {
       raf = requestAnimationFrame(loop);
+      if (now - drawnAt < FRAME_MS) return;
+      drawnAt = now;
+      paint(ctx);
+      presentCanvas(canvas);
     };
     raf = requestAnimationFrame(loop);
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-    };
+    return () => cancelAnimationFrame(raf);
   };
+
+  const attachPreview = (canvas: HTMLCanvasElement, client: string): (() => void) =>
+    drawLive(canvas, (ctx) => renderCameraFrame(ctx, canvas.width, canvas.height, client));
 
   const attachPresenterPreview = (
     canvas: HTMLCanvasElement,
     variant: 'bubble' | 'mini',
-  ): (() => void) => {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return () => undefined;
-    let alive = true;
-    let raf = 0;
-    const loop = (): void => {
-      if (!alive) return;
+  ): (() => void) =>
+    drawLive(canvas, (ctx) => {
       const client =
         mediaPrivacy?.state().active.find((s) => s.kind === 'camera')?.client ?? 'presenter';
+      const camera = (): void => renderCameraFrame(ctx, canvas.width, canvas.height, client);
       if (variant === 'bubble') {
-        renderCameraFrame(ctx, canvas.width, canvas.height, client);
-      } else {
-        drawPresenterLargeScene(
-          ctx,
-          canvas.width,
-          canvas.height,
-          state.state().presenter,
-          ensureScreenVideo(getScreenStream?.() ?? null),
-          () => renderCameraFrame(ctx, canvas.width, canvas.height, client),
-        );
+        camera();
+        return;
       }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-    };
-  };
+      drawPresenterLargeScene(
+        ctx,
+        canvas.width,
+        canvas.height,
+        state.state().presenter,
+        ensureScreenVideo(getScreenStream?.() ?? null),
+        camera,
+      );
+    });
 
   const unsubMedia = mediaPrivacy?.subscribe(computeProcessingState);
   computeProcessingState();

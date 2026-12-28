@@ -149,7 +149,7 @@ export const DEFAULT_CAMERA_EFFECTS: CameraEffectConfig = {
   studioLightIntensity: 0.55,
   edgeLight: false,
   edgeLightBrightness: 0.72,
-  edgeLightTemperature: 0.48,
+  edgeLightTemperature: 0.3,
   background: DEFAULT_VIRTUAL_BACKGROUND,
   reactionsGestures: true,
   framing: { zoom: 1, panX: 0, panY: 0 },
