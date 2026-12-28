@@ -96,12 +96,19 @@ describe('the hands of a clock', () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
-  it('omits the second hand when not provided', () => {
-    show(<ClockHands hour={hand} minute={hand} size={48} />);
-    const hands = box.querySelectorAll<HTMLElement>('[data-kgx-kind="clock-hand"]');
-    expect(hands).toHaveLength(2);
-    expect(hands[0]?.style.willChange).not.toBe('transform');
-    expect(hands[1]?.style.willChange).not.toBe('transform');
+  it('omits the second hand when not provided and ticks at 1 Hz instead of 16 Hz', () => {
+    const spy = vi.spyOn(globalThis, 'setInterval');
+    try {
+      show(<ClockHands hour={hand} minute={hand} size={48} />);
+      const hands = box.querySelectorAll<HTMLElement>('[data-kgx-kind="clock-hand"]');
+      expect(hands).toHaveLength(2);
+      expect(hands[0]?.style.willChange).not.toBe('transform');
+      expect(hands[1]?.style.willChange).not.toBe('transform');
+      const intervals = spy.mock.calls.map(([, ms]) => Number(ms));
+      expect(intervals.every((ms) => ms >= 1000)).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('start anew after the computer has slept', () => {
@@ -136,6 +143,23 @@ describe('the time in words', () => {
     vi.setSystemTime(new Date(2026, 11, 25, 9, 5));
     act(() => void vi.advanceTimersByTime(1010));
     expect(words()).toBe('9:5');
+  });
+
+  it('shares a single timer across multiple mounted useClock subscribers', () => {
+    const spy = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      show(
+        <>
+          <Words />
+          <Words />
+          <Words />
+          <Words />
+        </>,
+      );
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

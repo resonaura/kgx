@@ -68,8 +68,10 @@ describe('Dock', () => {
     expect(shown.all(caption)[0]).toBe(label);
     expect(label?.textContent).toBe('Mail');
     expect(live).not.toHaveBeenCalled();
+    // Pressing keeps the lens batched in DockPlates instead of unmounting/remounting (no click flicker).
     shown.pointer(mail, 'pointerdown', middle(1), 40);
-    expect(mail.querySelector(lens)).toBeTruthy();
+    expect(mail.querySelector(lens)).toBeNull();
+    expect(shown.all(lens)).toHaveLength(5);
     shown.pointer(mail, 'pointercancel', middle(1), 40);
     expect(mail.querySelector(lens)).toBeNull();
     expect(shown.all(lens)).toHaveLength(5);
@@ -202,5 +204,159 @@ describe('Dock', () => {
     shown.click(shown.named(/Quit/, 'menuitem'));
     expect(quit).toHaveBeenCalledOnce();
     expect(mail.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('keeps magnification locked while a tile context menu is open', () => {
+    shown = screen(
+      <Dock
+        items={ITEMS}
+        onActivate={vi.fn()}
+        menu={(id) => (id === 'mail' ? [{ label: 'Quit' }] : [])}
+      />,
+    );
+    const mail = shown.named('Mail, 120');
+    const bar = shown.named('Dock', 'toolbar');
+    const dockRoot = bar.parentElement;
+    const tileLayer = mail.parentElement?.parentElement;
+    expect(tileLayer?.style.width).toBe('48px');
+
+    shown.pointer(mail, 'pointermove', middle(1), 40);
+    expect(tileLayer?.style.width).toBe('76.8px');
+
+    shown.menu(mail);
+    expect(mail.getAttribute('aria-expanded')).toBe('true');
+
+    // Leaving the dock into the menu must keep magnification locked.
+    shown.pointer(bar, 'pointerleave', 0, -20);
+    if (dockRoot) shown.pointer(dockRoot, 'pointerleave', 0, -20);
+    expect(tileLayer?.style.width).toBe('76.8px');
+
+    // Closing the menu releases the magnification lock and never leaves a stuck tooltip.
+    shown.click(shown.named(/Quit/, 'menuitem'));
+    expect(mail.getAttribute('aria-expanded')).toBe('false');
+    expect(shown.all('[data-kgx-kind="dock-label"]')).toHaveLength(0);
+    // Pointer-opened menu dismissal must not steal keyboard focus back to the dock tile.
+    expect(document.activeElement).not.toBe(mail);
+  });
+
+  it('opens dock tile menus with top placement and suppresses tooltip on async focus after close', () => {
+    vi.useFakeTimers();
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(400, 720, 48, 72));
+    try {
+      shown = screen(
+        <Dock
+          items={ITEMS}
+          onActivate={vi.fn()}
+          menu={(id) => (id === 'mail' ? [{ label: 'Quit' }] : [])}
+        />,
+      );
+      const mail = shown.named('Mail, 120');
+      shown.key(mail, 'ArrowUp');
+      const popover = document.querySelector<HTMLElement>('[data-kgx-kind="popover"]');
+      expect(popover?.getAttribute('data-placement')).toBe('top');
+
+      // Simulate KGX native/WASM async focusElement: focus arrives on the next frame after close.
+      const focusSpy = vi.spyOn(mail, 'focus').mockImplementation(() => {
+        setTimeout(() => {
+          mail.dispatchEvent(new FocusEvent('focus'));
+        }, 16);
+      });
+      shown.click(shown.named(/Quit/, 'menuitem'));
+      expect(shown.all('[data-kgx-kind="dock-label"]')).toHaveLength(0);
+
+      act(() => {
+        vi.advanceTimersByTime(20);
+      });
+      expect(shown.all('[data-kgx-kind="dock-label"]')).toHaveLength(0);
+      focusSpy.mockRestore();
+    } finally {
+      rectSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('resizes dock tiles vertically when dragging a separator', () => {
+    const onTileResize = vi.fn();
+    shown = screen(
+      <Dock
+        items={ITEMS}
+        tile={48}
+        tileRange={[32, 88]}
+        onActivate={vi.fn()}
+        onTileResize={onTileResize}
+      />,
+    );
+    const sep = shown.all('[role="separator"]')[0] as HTMLElement | undefined;
+    expect(sep).toBeTruthy();
+    expect(sep?.style.cursor).toBe('ns-resize');
+
+    shown.pointer(sep!, 'pointerdown', 220, 400, { button: 0 });
+    // Dragging up by 15px grows tile by 15 * (48/72) = 10px -> 58px.
+    shown.pointer(sep!, 'pointermove', 220, 385);
+    expect(onTileResize).toHaveBeenLastCalledWith(58);
+    // Dragging way up clamps at upper bound 88.
+    shown.pointer(sep!, 'pointermove', 220, 200);
+    expect(onTileResize).toHaveBeenLastCalledWith(88);
+    // Dragging way down clamps at lower bound 32.
+    shown.pointer(sep!, 'pointermove', 220, 560);
+    expect(onTileResize).toHaveBeenLastCalledWith(32);
+    shown.pointer(sep!, 'pointerup', 220, 560);
+  });
+
+  it('scales minimised window preview proportionally with live magnified tile size', () => {
+    const preview = vi.fn((size: number) => <span data-preview-size={size.toFixed(2)} />);
+    const items: readonly DockItem[] = [
+      { id: 'files', label: 'Files', running: true },
+      { id: 'win', kind: 'window', label: 'Files', preview },
+    ];
+    shown = screen(<Dock items={items} tile={48} magnification={1.6} onActivate={vi.fn()} />);
+    expect(preview).toHaveBeenLastCalledWith(48 * 0.94);
+
+    // Entering the dock lays tiles out at 1.6x so the preview scales 1:1 with the motionLayer transform.
+    const winTile = shown.named('Files, minimised window');
+    shown.pointer(winTile, 'pointermove', middle(1), 40);
+    expect(preview).toHaveBeenLastCalledWith(48 * 1.6 * 0.94);
+
+    // Outer preview wrapper must not clip the miniature window's drop shadow.
+    const previewSpan = document.querySelector('[data-preview-size]');
+    expect(previewSpan?.parentElement?.style.overflow).not.toBe('hidden');
+  });
+
+  it('reveals an auto-hidden dock only from the thin bottom-edge hotzone', () => {
+    vi.useFakeTimers();
+    try {
+      shown = screen(
+        <Dock items={ITEMS} autoHide edgeInset={6} edgeWidth={1280} onActivate={vi.fn()} />,
+      );
+      const root = shown.all('[data-kgx-kind="dock"]')[0] as HTMLElement;
+      const bar = shown.named('Dock', 'toolbar');
+      const edge = shown.all('[data-kgx-kind="dock-edge-trigger"]')[0] as HTMLElement;
+      expect(edge).toBeTruthy();
+      expect(edge.style.height).toBe('4px');
+      expect(edge.style.bottom).toBe('-6px');
+      expect(edge.style.width).toBe('1280px');
+      expect(root.style.pointerEvents).toBe('none');
+      expect(bar.style.pointerEvents).toBe('none');
+
+      // Entering the thin bottom edge reveals the dock and enables interaction.
+      shown.enter(edge);
+      expect(root.style.pointerEvents).not.toBe('none');
+      expect(bar.style.pointerEvents).not.toBe('none');
+      expect(edge.style.height).toBe('6px');
+
+      // Leaving the edge hides the dock again after the dwell timer.
+      act(() => {
+        edge.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      });
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(root.style.pointerEvents).toBe('none');
+      expect(bar.style.pointerEvents).toBe('none');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

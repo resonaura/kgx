@@ -41,8 +41,10 @@ export const rowWidth = (slots: readonly DockSlot[], gap: number): number =>
   slots.reduce((sum, { width }) => sum + width, 0) + Math.max(0, slots.length - 1) * gap;
 
 /**
- * Places the slots around a pointer. Growing tiles push the others away, and what is under the
- * pointer stays under it, so that a tile does not run from the hand that reaches for it.
+ * Places the slots around a pointer. Growing tiles push the others away smoothly across each slot's
+ * full `width + gap` span so crossing a gap never introduces a sawtooth jump on unmagnified tiles.
+ * Fixed separators stay `scale = 1` visually and occupy zero distance in the magnification curve
+ * so sweeping across a separator never creates a dip in the wave.
  *
  * `pointer` and the places count from the left end of the row at rest. `strength` goes from 0 (at
  * rest) to 1.
@@ -53,22 +55,39 @@ export function placeSlots(
   strength: number,
   { gap, max, reach }: { readonly gap: number; readonly max: number; readonly reach: number },
 ): DockPlaces {
-  const full = rowWidth(slots, gap);
-  const at = Math.max(0, Math.min(full, pointer));
+  // Collapse fixed separators out of the distance field so neighboring tiles stay evenly magnified.
+  let logicalPointer = pointer;
+  let logicalTotal = 0;
+  let scan = 0;
+  let mapped = pointer < 0;
+  for (const { width, fixed } of slots) {
+    const span = width + gap;
+    if (!mapped && pointer <= scan + span) {
+      logicalPointer = fixed ? logicalTotal : logicalTotal + (pointer - scan);
+      mapped = true;
+    }
+    scan += span;
+    if (!fixed) logicalTotal += span;
+  }
+  if (!mapped) logicalPointer = logicalTotal + (pointer - Math.max(0, scan - gap));
+
   const places: DockPlace[] = [];
   let rest = 0; // where the slot begins at rest
+  let logical = 0; // where the slot begins with separators collapsed
   let grown = 0; // where it begins now
-  let held = 0; // where the point under the pointer is now
+  let extraLeft = 0; // smooth share of magnification growth to the left of the pointer
   for (const { width, fixed } of slots) {
-    const near = fixed ? 0 : nearness(Math.abs(pointer - (rest + width / 2)) / reach);
+    const span = width + gap;
+    const near = fixed ? 0 : nearness(Math.abs(logicalPointer - (logical + width / 2)) / reach);
     const scale = 1 + (max - 1) * near * strength;
-    if (at >= rest)
-      held = grown + Math.min(at - rest, width) * scale + Math.max(0, at - rest - width);
+    const frac = Math.max(0, Math.min(1, (pointer - (rest - gap / 2)) / span));
+    extraLeft += width * (scale - 1) * frac;
     places.push({ x: grown + (width * scale) / 2, scale });
-    rest += width + gap;
+    rest += span;
+    if (!fixed) logical += span;
     grown += width * scale + gap;
   }
-  const shift = at - held;
+  const shift = extraLeft === 0 ? 0 : -extraLeft;
   return {
     places: places.map(({ x, scale }) => ({ x: x + shift, scale })),
     left: shift,

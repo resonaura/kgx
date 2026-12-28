@@ -26,6 +26,8 @@ import { Cell, FolderIcon, Held, PageDots, usePageStrip, type LaunchpadApp } fro
 
 export interface LaunchpadProps {
   readonly open: boolean;
+  /** The desktop drives the outer layer during a continuous pinch. */
+  readonly controlled?: boolean;
   /** The size of the screen it covers. */
   readonly width: number;
   readonly height: number;
@@ -72,6 +74,7 @@ export function Launchpad(props: LaunchpadProps): React.ReactElement | null {
 
 function LaunchpadScreen({
   open,
+  controlled,
   width,
   height,
   apps,
@@ -246,12 +249,16 @@ function LaunchpadScreen({
         if (alt && !event.altKey) setAlt(false);
         drag.handlers.onPointerMoveEvent(event);
       }}
-      motion={{
-        initial: still ? { opacity: 0 } : { opacity: 0, scale: 1.08 },
-        animate: { opacity: open ? 1 : 0, scale: open || still ? 1 : 1.08 },
-        durationMs: LEAVE_MS,
-        ease: 'easeOut',
-      }}
+      motion={
+        controlled
+          ? undefined
+          : {
+              initial: still ? { opacity: 0 } : { opacity: 0, scale: 1.08 },
+              animate: { opacity: open ? 1 : 0, scale: open || still ? 1 : 1.08 },
+              durationMs: LEAVE_MS,
+              ease: 'easeOut',
+            }
+      }
       style={{
         layout: {
           position: 'absolute',
@@ -463,6 +470,7 @@ function LaunchpadScreen({
 function useWheelPaging(turn: (by: 1 | -1) => void): (event: HostSurfaceWheelEvent) => void {
   const push = React.useRef({ way: 0, until: 0 });
   return (event) => {
+    if (event.zooms) return;
     const now = performance.now();
     const by = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     const state = push.current;

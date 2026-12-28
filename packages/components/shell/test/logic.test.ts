@@ -97,6 +97,103 @@ describe('the row of a dock', () => {
     }
   });
 
+  it('exposes the live label offset immediately for first-paint positioning', () => {
+    const motion = new DockMotion(
+      () => true,
+      () => undefined,
+    );
+    motion.update({ slots, tile: 48, gap: 4, paddingX: 10, max: 2, drawn: 2 });
+    motion.point(48 * 2.5 + 8);
+    expect(motion.readLabelOffset('c').y).toBeCloseTo(-48, 3);
+    motion.dispose();
+  });
+
+  it('snaps tiles immediately to the tray when dock size changes instead of lagging behind a spring', () => {
+    const motion = new DockMotion(
+      () => false,
+      () => undefined,
+    );
+    const writes: Array<Record<string, number | undefined>> = [];
+    motion.layer('f')({
+      set: (values) => writes.push({ ...values }),
+    });
+    motion.update({ slots, tile: 48, gap: 4, paddingX: 10, max: 1.6, drawn: 1 });
+    writes.length = 0;
+
+    const resized: DockSlot[] = slots.map((slot) =>
+      slot.fixed ? { ...slot, width: 13 * 1.5 } : { ...slot, width: 72 },
+    );
+    motion.update({ slots: resized, tile: 72, gap: 6, paddingX: 15, max: 1.6, drawn: 1 });
+    expect(writes.at(-1)?.x).toBe(0);
+    motion.dispose();
+  });
+
+  it('notifies watchPlace with live magnified geometry when a tile scales', () => {
+    const seen: Array<{ readonly x: number; readonly y: number; readonly size: number }> = [];
+    const motion = new DockMotion(
+      () => true,
+      () => undefined,
+    );
+    motion.update({
+      slots,
+      tile: 48,
+      gap: 4,
+      paddingX: 10,
+      max: 2,
+      drawn: 2,
+      watchPlace: { id: 'c', onChange: (offset) => seen.push(offset) },
+    });
+    expect(seen.at(-1)?.size).toBe(48);
+    motion.point(48 * 2.5 + 8);
+    expect(seen.at(-1)?.size).toBeCloseTo(96, 3);
+    expect(seen.at(-1)?.y).toBeCloseTo(-24, 3);
+    motion.dispose();
+  });
+
+  it('resets transient magnification and hover on dispose so Activity re-show wakes at rest', () => {
+    const largeStates: boolean[] = [];
+    const motion = new DockMotion(
+      () => true,
+      (large) => largeStates.push(large),
+    );
+    const writes: Array<Record<string, number | undefined>> = [];
+    const shape = { slots, tile: 48, gap: 4, paddingX: 10, max: 1.5, drawn: 1.5 };
+    motion.layer('c')({ set: (values) => writes.push({ ...values }) });
+    motion.update(shape);
+    motion.hover('c');
+    motion.point(48 * 2.5 + 8);
+    expect(largeStates.at(-1)).toBe(true);
+    expect(motion.readHover()).toBe('c');
+
+    motion.dispose();
+    expect(motion.readHover()).toBeNull();
+    writes.length = 0;
+
+    // Simulating <React.Activity mode="visible"> re-running layout update: wakes cleanly at rest.
+    motion.update(shape);
+    expect(largeStates.at(-1)).toBe(false);
+    motion.update({ ...shape, drawn: 1 });
+    expect(writes.at(-1)).toEqual({ x: 0, y: 0, scale: 1 });
+    motion.dispose();
+  });
+
+  it('keeps the magnification wave level when sweeping across a fixed separator', () => {
+    const withSep: DockSlot[] = [
+      ...['a', 'b', 'c'].map((id) => ({ id, width: 48 })),
+      { id: 'sep', width: 13, fixed: true },
+      ...['d', 'e', 'f'].map((id) => ({ id, width: 48 })),
+    ];
+    const opts = { gap: 4, max: 1.6, reach: 144 };
+    const rest = rowWidth(withSep, 4);
+    const extras: number[] = [];
+    for (let pointer = 110; pointer <= 210; pointer += 4) {
+      const { left, right, places } = placeSlots(withSep, pointer, 1, opts);
+      expect(places[3]?.scale).toBe(1);
+      extras.push(right - left - rest);
+    }
+    expect(Math.max(...extras) - Math.min(...extras)).toBeLessThan(1.5);
+  });
+
   it('is at rest without strength', () => {
     const { places, left, right } = placeSlots(slots, 100, 0, options);
     expect([left, right]).toEqual([0, rowWidth(slots, 4)]);
@@ -104,7 +201,22 @@ describe('the row of a dock', () => {
     expect(places[1]?.x).toBe(48 + 4 + 24);
   });
 
-  it('keeps the point under the pointer where it is, at every strength', () => {
+  it('keeps the pointer close to the hovered tile without sawtooth jitter across gaps', () => {
+    const uniform: DockSlot[] = Array.from({ length: 12 }, (_, i) => ({
+      id: `app-${i}`,
+      width: 48,
+    }));
+    const opts = { gap: 4, max: 1.6, reach: 144 };
+    let prevFirst: number | undefined;
+    let maxGapDelta = 0;
+    for (let pointer = 240; pointer <= 292; pointer += 1) {
+      const { places } = placeSlots(uniform, pointer, 1, opts);
+      const first = places[0]?.x ?? 0;
+      if (prevFirst !== undefined) maxGapDelta = Math.max(maxGapDelta, Math.abs(first - prevFirst));
+      prevFirst = first;
+    }
+    expect(maxGapDelta).toBeLessThan(0.15);
+
     for (let pointer = 0; pointer <= rowWidth(slots, 4); pointer += 3.7) {
       for (const strength of [0.2, 1]) {
         const { places } = placeSlots(slots, pointer, strength, options);
@@ -113,7 +225,7 @@ describe('the row of a dock', () => {
           const place = places[index];
           if (place && pointer >= rest && pointer <= rest + width) {
             const at = place.x + (pointer - rest - width / 2) * place.scale;
-            expect(at).toBeCloseTo(pointer, 6);
+            expect(Math.abs(at - pointer)).toBeLessThan(2);
           }
           rest += width + 4;
         });
@@ -229,7 +341,12 @@ describe('the glass of the dock', () => {
       const tints = steps.map(({ tintOpacity }) => tintOpacity);
       expect(blurs).toEqual(blurs.toSorted((a, b) => a - b));
       expect(tints).toEqual(tints.toSorted((a, b) => a - b));
-      expect(tints[1]).toBeLessThan(0.16);
+      // Reference radii of 2.8, 12.8942, 27.6549, 64 points, converted to sigma.
+      expect(blurs[0]).toBeCloseTo(0.7, 5);
+      expect(blurs[1]).toBeCloseTo(3.223559, 5);
+      expect(blurs[2]).toBeCloseTo(6.913731, 5);
+      expect(tints[0]).toBeCloseTo(0.28, 5);
+      expect(tints[1]).toBeCloseTo(0.316286, 5);
       expect([blurs[3], tints[3]]).toEqual([16, 0.5]);
     }
     expect(dockGlass(7, true)).toEqual(dockGlass(1, true));

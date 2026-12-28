@@ -13,8 +13,8 @@ export interface DockItem {
   readonly label: string;
   readonly icon?: ShellIcon;
   readonly thumbnail?: ShellIcon;
-  /** Live miniature window preview rendered inside a minimised window dock tile. */
-  readonly preview?: React.ReactNode;
+  /** Live miniature window preview rendered inside a minimised window dock tile (receives live laid-out box size). */
+  readonly preview?: React.ReactNode | ((size: number) => React.ReactNode);
   readonly running?: boolean;
   /** The number or word in the corner, such as the count of unread messages. */
   readonly badge?: string | number;
@@ -41,10 +41,10 @@ export interface TileProps {
   readonly still: boolean;
   readonly layerRef: (handle: HostMotionLayerHandle | null) => void;
   readonly nodeRef: (node: unknown) => void;
-  readonly onActivate: () => void;
-  readonly onMenu: () => void;
-  readonly onKeyDown: (event: HostKeyEvent) => void;
-  readonly onFocus: () => void;
+  readonly onActivate: (id: string) => void;
+  readonly onMenu: (id: string) => void;
+  readonly onKeyDown: (id: string, event: HostKeyEvent) => void;
+  readonly onFocus: (id: string) => void;
   readonly onBlur: () => void;
 }
 
@@ -146,7 +146,14 @@ export const Tile = React.memo(function Tile({
   onBlur,
 }: TileProps): React.ReactElement {
   const full = tile * max;
-  const { kind, icon, thumbnail, preview, label, badge, progress, bouncing } = item;
+  const { id, kind, icon, thumbnail, preview, label, badge, progress, bouncing } = item;
+  const handleActivate = React.useCallback(() => onActivate(id), [onActivate, id]);
+  const handleMenu = React.useCallback(() => onMenu(id), [onMenu, id]);
+  const handleKeyDown = React.useCallback(
+    (event: HostKeyEvent) => onKeyDown(id, event),
+    [onKeyDown, id],
+  );
+  const handleFocus = React.useCallback(() => onFocus(id), [onFocus, id]);
   return (
     <Box
       motionLayer={{ x: 0, y: 0, scale: 1 / max }}
@@ -183,10 +190,10 @@ export const Tile = React.memo(function Tile({
           ariaBusy={bouncing}
           {...(hasMenu ? { ariaHasPopup: 'menu' as const, ariaExpanded: menuOpen } : {})}
           tabIndex={tabIndex}
-          onActivate={onActivate}
-          onSecondaryPress={onMenu}
-          onKeyDown={onKeyDown}
-          onFocus={onFocus}
+          onActivate={handleActivate}
+          onSecondaryPress={handleMenu}
+          onKeyDown={handleKeyDown}
+          onFocus={handleFocus}
           onBlur={onBlur}
           style={{
             layout: {
@@ -231,11 +238,16 @@ export const Tile = React.memo(function Tile({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      overflow: 'hidden',
                     },
                   }}
                 >
-                  {preview}
+                  {typeof preview === 'function' ? (
+                    preview(full * 0.94)
+                  ) : max !== 1 ? (
+                    <Box style={{ transform: { scale: max } }}>{preview}</Box>
+                  ) : (
+                    preview
+                  )}
                 </Box>
               ) : (
                 <AppIcon name={label} icon={thumbnail ?? icon} size={full * 0.94} />
@@ -243,7 +255,10 @@ export const Tile = React.memo(function Tile({
               {(preview !== undefined || thumbnail !== undefined) && (
                 <Box
                   style={{
-                    layout: { position: 'absolute', inset: { right: px(-1), bottom: px(-1) } },
+                    layout: {
+                      position: 'absolute',
+                      inset: { right: px(-1 * max), bottom: px(-1 * max) },
+                    },
                   }}
                 >
                   <AppIcon name={label} icon={icon} size={full * 0.44} />

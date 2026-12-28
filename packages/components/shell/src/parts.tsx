@@ -11,6 +11,7 @@ import {
   rgba,
   type ColorValue,
   LIQUID_GLASS_RECIPES,
+  shellGlassControls,
   LiquidGlassMaterial,
   ShaderMaterial,
   SolidMaterial,
@@ -28,6 +29,11 @@ export interface IconGlassShape {
   /** Optional tint override (e.g. for Tinted icon mode on translucent glass icons). */
   readonly tintColor?: ColorValue;
   readonly tintOpacity?: number;
+  /**
+   * When > 0, the shader derives its luminous tint per-pixel from live backdrop chroma,
+   * staying crisp neutral monochrome over dark/gray windows and lifting local colour organically.
+   */
+  readonly adaptiveChroma?: number;
 }
 
 /** A picture with what a picture cannot do: the glass below it, and what moves above it. */
@@ -90,6 +96,7 @@ function LetterTile({ name, size }: { readonly name: string; readonly size: numb
 }
 
 const GLASS = LIQUID_GLASS_RECIPES.appIcons;
+const iconBacking = shellGlassControls(GLASS);
 
 /**
  * The radius of the plate of an icon this large, for `corners` of a superellipse: that curve needs
@@ -99,7 +106,38 @@ export const iconCorner = (size: number): number =>
   (size * ICON_TILE.part * ICON_TILE.radius) / superellipseToContinuousRadiusRatio();
 
 /** The glass of one icon. It bends what is behind the icon, wherever that lies. */
-export function IconGlass({
+const defaultIconGlassCache = new WeakMap<object, Map<number, LiquidGlassMaterial>>();
+
+function cachedDefaultIconGlass(
+  theme: ReturnType<typeof useKgxUi>['theme'],
+  bevelWidth: number,
+): LiquidGlassMaterial {
+  const bucket = Math.round(bevelWidth * 2) / 2;
+  let byBevel = defaultIconGlassCache.get(theme);
+  if (!byBevel) {
+    byBevel = new Map();
+    defaultIconGlassCache.set(theme, byBevel);
+  }
+  let mat = byBevel.get(bucket);
+  if (!mat) {
+    mat = new LiquidGlassMaterial({
+      perimeter: true,
+      blurRadius: iconBacking.blurRadius,
+      refractionStrength: GLASS.refractionStrength,
+      chromaticDispersion: GLASS.dispersion,
+      saturation: GLASS.saturation,
+      ior: GLASS.ior,
+      bevelWidth: bucket,
+      tintColor: theme.color('glassClear'),
+      tintOpacity: iconBacking.tintOpacity,
+      rimPreset: 'none',
+    });
+    byBevel.set(bucket, mat);
+  }
+  return mat;
+}
+
+export const IconGlass = React.memo(function IconGlass({
   size,
   left,
   top,
@@ -112,20 +150,23 @@ export function IconGlass({
 }) {
   const { theme, viewport } = useKgxUi();
   const { reducedTransparency } = viewport;
-  const blurRadius = GLASS.maxBlurRadius ?? GLASS.blurRadius;
+  const { blurRadius } = iconBacking;
   const bevelWidth = Math.max(4, Math.min(28, size * 0.17));
   const material = React.useMemo(() => {
     if (reducedTransparency) return new SolidMaterial(theme.color('surfaceElevated'));
     const tintColor = theme.color('glassClear');
     if (shape) {
+      const adaptiveChroma = shape.adaptiveChroma ?? 0;
       const shapeTint = shape.tintColor ?? tintColor;
       const shapeTintOpacity = shape.tintOpacity ?? 0.06;
       const backdrop = {
         blurRadius,
         saturation: GLASS.saturation,
         vibrancy: 'regular' as const,
-        tintColor: shapeTint,
-        tintOpacity: shapeTintOpacity,
+        // Keep CSS fallback neutral when per-pixel adaptive chroma is enabled so non-WGSL
+        // fallbacks never paint static wallpaper colour over a window sliding behind the icon.
+        tintColor: adaptiveChroma > 0 ? tintColor : shapeTint,
+        tintOpacity: adaptiveChroma > 0 ? 0.08 : shapeTintOpacity,
       };
       return new ShaderMaterial(
         [
@@ -141,6 +182,7 @@ export function IconGlass({
               dispersion: { type: 'f32', value: GLASS.dispersion },
               saturation: { type: 'f32', value: GLASS.saturation },
               tintOpacity: { type: 'f32', value: shapeTintOpacity },
+              adaptiveChroma: { type: 'f32', value: adaptiveChroma },
               tintColor: { type: 'color', value: shapeTint },
             },
             targets: { wgsl: shape.wgsl },
@@ -150,17 +192,7 @@ export function IconGlass({
         { backdrop },
       );
     }
-    return new LiquidGlassMaterial({
-      blurRadius,
-      refractionStrength: GLASS.refractionStrength,
-      chromaticDispersion: GLASS.dispersion,
-      saturation: GLASS.saturation,
-      ior: GLASS.ior,
-      bevelWidth,
-      tintColor,
-      tintOpacity: 0.06,
-      rimPreset: 'none',
-    });
+    return cachedDefaultIconGlass(theme, bevelWidth);
   }, [theme, reducedTransparency, bevelWidth, blurRadius, shape]);
   if (shape && reducedTransparency) return null;
   const edge = shape ? 0 : (size * (1 - ICON_TILE.part)) / 2;
@@ -187,7 +219,7 @@ export function IconGlass({
       }}
     />
   );
-}
+});
 
 /** An icon is no pane of glass: it only catches a little of the light that glass does. */
 const RIM = { glass: 0.5, solid: 0.25 } as const;
@@ -232,9 +264,11 @@ export function Picture({
       }}
     >
       {glass && !separate && <IconGlass size={size} shape={glassShape} />}
-      <Box style={{ layout: { position: 'absolute', inset: insets(0) } }}>
-        <AppIcon icon={src} name={name} size={size} />
-      </Box>
+      {src.length > 0 && (
+        <Box style={{ layout: { position: 'absolute', inset: insets(0) } }}>
+          <AppIcon icon={src} name={name} size={size} />
+        </Box>
+      )}
       {live?.(size)}
       {rim && <IconRim size={size} glass={glass} />}
     </Box>

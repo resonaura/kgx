@@ -47,8 +47,8 @@ export interface WindowFrameProps {
   readonly icon?: React.ReactNode;
   readonly rect: Rect;
   /**
-   * Moves the window (`left` and `top`) without a render, for an owner that follows the pointer
-   * with it. A `rect` at another place puts it there.
+   * Translates the window (`x` and `y`) without a render or relayout, for an owner that follows
+   * the pointer with it. A `rect` at another place resets the offset to zero.
    */
   readonly mover?: React.RefObject<HostMotionLayerHandle | null>;
   readonly active: boolean;
@@ -72,6 +72,8 @@ export interface WindowFrameProps {
   readonly full?: boolean;
   /** Out of reach while hidden, minimised, or shown small behind an overlay. */
   readonly inert?: boolean;
+  /** Completely covered by opaque higher-Z windows: skips painting and backdrop blur passes. */
+  readonly occluded?: boolean;
   /** The layouts that the zoom button offers when the pointer rests on it. */
   readonly zoomMenu?: (close: () => void) => React.ReactNode;
   readonly children?: React.ReactNode;
@@ -97,6 +99,8 @@ const CURSORS = {
   se: 'nwse-resize',
 } as const;
 const DOUBLE_MS = 400;
+const SURFACE = new SolidMaterial(colorToken('surface'));
+const EMPTY_BACKDROP: readonly Rect[] = [];
 
 interface Hold {
   readonly pointerId: number;
@@ -160,7 +164,7 @@ function useHold(steps: {
   });
 }
 
-function Grip({
+const Grip = React.memo(function Grip({
   edge,
   rect,
   onFocus,
@@ -208,23 +212,36 @@ function Grip({
       }}
     />
   );
-}
+});
 
 /** A window with its title and buttons, moved by the title and resized by its edges. */
-export function WindowFrame(props: WindowFrameProps): React.ReactElement {
+export const WindowFrame = React.memo(function WindowFrame(
+  props: WindowFrameProps,
+): React.ReactElement {
   const { title, icon, rect, active, snapped = false, full = false, resizable = true } = props;
-  const { onFocus, onDrag, onResize, onTitleDoublePress } = props;
+  const { onFocus, onDrag, onResize, onTitleDoublePress, onClose, onMinimize, onZoom, zoomMenu } =
+    props;
   const { theme } = useKgxUi();
   const bare = props.bare === true || full;
-  const ground = new SolidMaterial(colorToken('surface'));
+  const occluded = props.occluded === true;
   const frameBorder = resolveWindowColors(theme).windowBorder;
-  const backdrop = props.material === undefined ? [] : (props.backdrop ?? []);
+  const backdrop =
+    occluded || props.material === undefined ? EMPTY_BACKDROP : (props.backdrop ?? EMPTY_BACKDROP);
   const pressed = React.useRef(0);
   const titleId = React.useId();
   const own = React.useRef<HostMotionLayerHandle>(null);
   const mover = props.mover ?? own;
   const { x: left, y: top } = rect;
-  React.useLayoutEffect(() => mover.current?.set({ left, top }), [mover, left, top]);
+  const placed = React.useRef({ left, top });
+  React.useLayoutEffect(() => {
+    if (placed.current.left === left && placed.current.top === top) return;
+    placed.current = { left, top };
+    mover.current?.set({ x: 0, y: 0 });
+  }, [mover, left, top]);
+  const titleControls = React.useMemo(
+    () => ({ active, zoomed: snapped, onClose, onMinimize, onZoom, zoomMenu }),
+    [active, snapped, onClose, onMinimize, onZoom, zoomMenu],
+  );
 
   const drag = useHold({
     rect,
@@ -245,8 +262,9 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
       ariaLabelledBy={bare ? undefined : titleId}
       ariaLabel={bare ? title : undefined}
       dataKind="window-frame"
+      hidden={occluded}
       onPointerDown={onFocus}
-      motionLayer={{ left, top }}
+      motionLayer={{ x: 0, y: 0 }}
       motionLayerRef={mover}
       style={{
         layout: {
@@ -255,7 +273,7 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
           width: px(rect.width),
           height: px(rect.height),
         },
-        pointerEvents: props.inert ? 'none' : 'auto',
+        pointerEvents: props.inert || occluded ? 'none' : 'auto',
       }}
     >
       <Box
@@ -270,8 +288,8 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
           },
           corners: full ? corners(0) : corners(FRAME.radius, 'superellipse', 1.4),
           // With a ground of its own the window would hide what the program wants to be seen.
-          ...(backdrop.length === 0 ? { material: ground } : {}),
-          ...(full
+          ...(backdrop.length === 0 ? { material: SURFACE } : {}),
+          ...(full || occluded
             ? {}
             : {
                 border: { width: 0.5, style: 'solid', color: frameBorder },
@@ -293,7 +311,7 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
             style={{
               layout: { flexShrink: 0 },
               selectNone: true,
-              ...(backdrop.length === 0 ? {} : { material: ground }),
+              ...(backdrop.length === 0 ? {} : { material: SURFACE }),
               ...(active ? {} : { opacity: 0.6 }),
             }}
           >
@@ -301,14 +319,7 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
               title={title}
               titleId={titleId}
               icon={icon}
-              controls={{
-                active,
-                zoomed: snapped,
-                onClose: props.onClose,
-                onMinimize: props.onMinimize,
-                onZoom: props.onZoom,
-                zoomMenu: props.zoomMenu,
-              }}
+              controls={titleControls}
               style={{ layout: { height: px(FRAME.title), padding: insets(0, 15) } }}
             />
           </Box>
@@ -357,10 +368,11 @@ export function WindowFrame(props: WindowFrameProps): React.ReactElement {
       </Box>
       {resizable &&
         !full &&
+        !occluded &&
         onResize !== undefined &&
         EDGES.map((edge) => (
           <Grip key={edge} edge={edge} rect={rect} onFocus={onFocus} onResize={onResize} />
         ))}
     </Box>
   );
-}
+});

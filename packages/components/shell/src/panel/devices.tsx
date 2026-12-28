@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { PanelLanguage } from './language.js';
 import * as React from 'react';
 import { Box, KgxIcon, Text } from '@kgx/ui';
 import { colorToken } from '@kgx/ir';
@@ -31,6 +32,8 @@ export interface WifiPanelProps {
 }
 
 export function WifiPanel({ state, onToggle, onSelect, onSettings }: WifiPanelProps) {
+  const t = React.useContext(PanelLanguage);
+
   const [more, setMore] = React.useState(false);
   const { available, enabled, scanning, networks } = state;
   const all = mergeNetworks(networks);
@@ -52,41 +55,45 @@ export function WifiPanel({ state, onToggle, onSelect, onSettings }: WifiPanelPr
       }
       trailing={
         network.secure ? (
-          <KgxIcon name="lock" size={12} color={colorToken('textSecondary')} label="Secured" />
+          <KgxIcon name="lock" size={12} color={colorToken('textSecondary')} label={t('Secured')} />
         ) : undefined
       }
       onActivate={() => onSelect(network)}
     />
   );
   return (
-    <Panel label="Wi-Fi">
+    <Panel label={t('Wi-Fi')}>
       <PanelHeader
-        title="Wi-Fi"
+        title={t('Wi-Fi')}
         checked={available && enabled}
         disabled={!available}
         onChange={onToggle}
       />
       <PanelLine />
-      {!available && <PanelNote>Wi-Fi is not available</PanelNote>}
-      {available && !enabled && <PanelNote>Wi-Fi is off</PanelNote>}
+      {!available && <PanelNote>{t('Wi-Fi is not available')}</PanelNote>}
+      {available && !enabled && <PanelNote>{t('Wi-Fi is off')}</PanelNote>}
       {available && enabled && (
         <>
-          {hotspots.length > 0 && <PanelSection>Personal Hotspots</PanelSection>}
+          {hotspots.length > 0 && <PanelSection>{t('Personal Hotspots')}</PanelSection>}
           {hotspots.map(row)}
-          {known.length > 0 && <PanelSection>Known Networks</PanelSection>}
+          {known.length > 0 && <PanelSection>{t('Known Networks')}</PanelSection>}
           {known.map(row)}
           {all.length === 0 && (
-            <PanelNote>{scanning ? 'Looking for networks…' : 'No networks found'}</PanelNote>
+            <PanelNote>{scanning ? t('Looking for networks…') : t('No networks found')}</PanelNote>
           )}
           {others.length > 0 && (
             <>
-              <PanelRow label="Other Networks" expanded={more} onActivate={() => setMore(!more)} />
+              <PanelRow
+                label={t('Other Networks')}
+                expanded={more}
+                onActivate={() => setMore(!more)}
+              />
               {more && others.map(row)}
             </>
           )}
         </>
       )}
-      <Settings onSettings={onSettings}>Wi-Fi Settings…</Settings>
+      <Settings onSettings={onSettings}>{t('Wi-Fi Settings…')}</Settings>
     </Panel>
   );
 }
@@ -123,19 +130,23 @@ export interface BluetoothPanelProps {
 }
 
 export function BluetoothPanel({ state, onToggle, onSelect, onSettings }: BluetoothPanelProps) {
+  const t = React.useContext(PanelLanguage);
+
   const { available, enabled, devices } = state;
   return (
-    <Panel label="Bluetooth">
+    <Panel label={t('Bluetooth')}>
       <PanelHeader
-        title="Bluetooth"
+        title={t('Bluetooth')}
         checked={available && enabled}
         disabled={!available}
         onChange={onToggle}
       />
       <PanelLine />
-      {!available && <PanelNote>Bluetooth is not available</PanelNote>}
-      {available && !enabled && <PanelNote>Bluetooth is off</PanelNote>}
-      {available && enabled && devices.length === 0 && <PanelNote>No paired devices</PanelNote>}
+      {!available && <PanelNote>{t('Bluetooth is not available')}</PanelNote>}
+      {available && !enabled && <PanelNote>{t('Bluetooth is off')}</PanelNote>}
+      {available && enabled && devices.length === 0 && (
+        <PanelNote>{t('No paired devices')}</PanelNote>
+      )}
       {available &&
         enabled &&
         devices.map((device) => (
@@ -154,7 +165,7 @@ export function BluetoothPanel({ state, onToggle, onSelect, onSettings }: Blueto
             onActivate={() => onSelect(device)}
           />
         ))}
-      <Settings onSettings={onSettings}>Bluetooth Settings…</Settings>
+      <Settings onSettings={onSettings}>{t('Bluetooth Settings…')}</Settings>
     </Panel>
   );
 }
@@ -166,9 +177,10 @@ export function VolumeSlider({
   readonly state: SoundState;
   readonly onVolume: (volume: number) => void;
 }) {
+  const t = React.useContext(PanelLanguage);
   return (
     <PanelSlider
-      label="Volume"
+      label={t('Volume')}
       value={state.muted ? 0 : state.volume}
       disabled={!state.available}
       leading={<VolumeIcon level={0} size={16} />}
@@ -194,17 +206,19 @@ export function SoundPanel({
   onOutput,
   onSettings,
 }: SoundPanelProps) {
+  const t = React.useContext(PanelLanguage);
+
   const [more, setMore] = React.useState(false);
   const { available, outputs } = state;
   const shown = more ? outputs : outputs.slice(0, visible);
   return (
-    <Panel label="Sound">
-      <PanelHeader title="Sound" />
+    <Panel label={t('Sound')}>
+      <PanelHeader title={t('Sound')} />
       <VolumeSlider state={state} onVolume={onVolume} />
       <PanelLine />
-      <PanelSection>Output</PanelSection>
-      {!available && <PanelNote>Sound is not available</PanelNote>}
-      {available && outputs.length === 0 && <PanelNote>No output devices</PanelNote>}
+      <PanelSection>{t('Output')}</PanelSection>
+      {!available && <PanelNote>{t('Sound is not available')}</PanelNote>}
+      {available && outputs.length === 0 && <PanelNote>{t('No output devices')}</PanelNote>}
       {available &&
         shown.map((output) => (
           <PanelRow
@@ -217,12 +231,12 @@ export function SoundPanel({
         ))}
       {available && outputs.length > visible && (
         <PanelRow
-          label={more ? 'Show Less' : 'Show More'}
+          label={more ? t('Show Less') : t('Show More')}
           expanded={more}
           onActivate={() => setMore(!more)}
         />
       )}
-      <Settings onSettings={onSettings}>Sound Settings…</Settings>
+      <Settings onSettings={onSettings}>{t('Sound Settings…')}</Settings>
     </Panel>
   );
 }

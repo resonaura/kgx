@@ -47,20 +47,27 @@ export interface BatteryIconProps {
   readonly level: number;
   /** Shows the bolt: the battery charges, or the computer is on the mains. */
   readonly charging?: boolean;
+  /** Turns the charge fill yellow while Low Power mode is enabled. */
+  readonly lowPower?: boolean;
   readonly size?: number;
 }
 
-/** A battery full to its level, red when it is low. */
+/** A battery full to its level: yellow in Low Power mode, red when low. */
 export function BatteryIcon({
   level,
   charging = false,
+  lowPower = false,
   size = 15,
 }: BatteryIconProps): React.ReactElement {
   const { theme } = useKgxUi();
   const id = React.useId().replaceAll(':', '');
   const part = Math.max(0, Math.min(100, level)) / 100;
   const base = resolveColorToCss(colorToken('textPrimary'), theme, false);
-  const fill = level <= 20 ? resolveColorToCss(colorToken('critical'), theme, false) : base;
+  const fill = lowPower
+    ? resolveColorToCss(colorToken('hueYellow'), theme, false)
+    : level <= 20
+      ? resolveColorToCss(colorToken('critical'), theme, false)
+      : base;
   const width = Number(((size * 26) / 15).toFixed(2));
   const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 15" width="${width}" height="${size}">`;
   const mask = charging
@@ -99,18 +106,26 @@ export function BatteryIcon({
 }
 
 /** The owner's logo, in the colour of the text around it. */
-export function YuzuLogo({ size = 16 }: { readonly size?: number }) {
+export function YuzuLogo({
+  size = 16,
+  color = 'currentColor',
+}: {
+  readonly size?: number;
+  /** A CSS color. Without one the logo has the color of the text around it. */
+  readonly color?: string;
+}) {
   return (
     <VectorGraphic
       viewWidth={1024}
       viewHeight={1024}
       width={size}
       height={size}
-      circles={[{ cx: 512.0, cy: 631.06, r: 392.95, fill: 'currentColor' }]}
+      fill={color}
+      circles={[{ cx: 512.0, cy: 631.06, r: 392.95, fill: color }]}
       paths={[
         {
           d: 'M512.00 180.74C526.63 122.84 569.00 67.35 631.86 32.65C694.72 -2.04 764.27 -8.32 821.05 10.17C806.43 68.06 764.05 123.56 701.19 158.26C638.33 192.95 568.79 199.22 512.00 180.74Z',
-          fill: 'currentColor',
+          fill: color,
         },
       ]}
     />

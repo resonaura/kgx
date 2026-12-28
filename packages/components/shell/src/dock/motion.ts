@@ -12,6 +12,25 @@ interface Plate {
   readonly size: number;
 }
 
+interface WrittenLayer {
+  x?: number;
+  y?: number;
+  scale?: number;
+  width?: number;
+  opacity?: number;
+}
+
+const sameNum = (a: number | undefined, b: number | undefined): boolean =>
+  a === b || (a !== undefined && b !== undefined && Math.abs(a - b) < 1e-5);
+
+const sameLayer = (a: WrittenLayer | undefined, b: WrittenLayer): boolean =>
+  a !== undefined &&
+  sameNum(a.x, b.x) &&
+  sameNum(a.y, b.y) &&
+  sameNum(a.scale, b.scale) &&
+  sameNum(a.width, b.width) &&
+  sameNum(a.opacity, b.opacity);
+
 interface Shift {
   readonly spring: Spring;
   rest: number;
@@ -20,6 +39,15 @@ interface Shift {
 /** Critically damped at 42 rad/s: the dock is at the hand in about a tenth of a second. */
 const STIFFNESS = 42 * 42;
 const DAMPING = 84;
+
+export interface DockWatchPlace {
+  readonly id: string;
+  readonly onChange: (offset: {
+    readonly x: number;
+    readonly y: number;
+    readonly size: number;
+  }) => void;
+}
 
 export interface DockShape {
   readonly slots: readonly DockSlot[];
@@ -31,6 +59,8 @@ export interface DockShape {
   readonly drawn: number;
   /** Publish the initial geometry even before the native plates subscribe. */
   readonly publishPlates?: boolean;
+  /** Optional live magnification observer for a single tile (e.g. adaptive Trash foreground). */
+  readonly watchPlace?: DockWatchPlace;
 }
 
 /**
@@ -54,6 +84,7 @@ export class DockMotion {
   private last: DockPlaces | undefined;
   private plates = new Map<string, Plate>();
   private readonly plateListeners = new Set<() => void>();
+  private lastWatched: Plate | undefined;
 
   readonly readPlates = (): ReadonlyMap<string, Plate> => this.plates;
   readonly subscribePlates = (listener: () => void): (() => void) => {
@@ -62,12 +93,15 @@ export class DockMotion {
   };
 
   readonly readHover = (): string | null => this.hovered;
+  readonly readLabelOffset = (id: string): { readonly x: number; readonly y: number } =>
+    this.labels.get(`label:${id}`) ?? { x: 0, y: 0 };
   readonly subscribeHover = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
 
   hover(id: string | null): void {
+    if (this.locked && id !== null) return;
     if (this.hovered === id) return;
     this.hovered = id;
     for (const listener of this.listeners) listener();
@@ -75,12 +109,14 @@ export class DockMotion {
 
   private held: { readonly id: string; x: number; y: number } | null = null;
   private readonly layers = new Map<string, HostMotionLayerHandle>();
+  private readonly written = new Map<string, WrittenLayer>();
   private readonly refs = new Map<string, (handle: HostMotionLayerHandle | null) => void>();
   private readonly shifts = new Map<string, Shift>();
   private readonly swell: Spring;
   private readonly still: () => boolean;
   private large = false;
   private placing = false;
+  private locked = false;
   private readonly onLarge: (large: boolean) => void;
 
   constructor(still: () => boolean, onLarge: (large: boolean) => void) {
@@ -110,6 +146,7 @@ export class DockMotion {
     const known = this.refs.get(name);
     if (known) return known;
     const ref = (handle: HostMotionLayerHandle | null): void => {
+      this.written.delete(name);
       if (!handle) {
         this.layers.delete(name);
         return;
@@ -117,13 +154,22 @@ export class DockMotion {
       this.layers.set(name, handle);
       // The caption can move to a different tile without another render of the row.
       const offset = this.labels.get(name);
-      if (offset) handle.set(offset);
+      if (offset) this.writeLayer(name, offset);
     };
     this.refs.set(name, ref);
     return ref;
   }
 
+  private writeLayer(name: string, values: WrittenLayer): void {
+    const handle = this.layers.get(name);
+    if (!handle) return;
+    if (sameLayer(this.written.get(name), values)) return;
+    this.written.set(name, values);
+    handle.set(values);
+  }
+
   update(shape: DockShape): void {
+    const resized = this.shape.slots.length > 0 && Math.abs(shape.tile - this.shape.tile) > 1e-4;
     this.shape = shape;
     const ids = new Set(shape.slots.map(({ id }) => id));
     for (const [id, { spring }] of this.shifts) {
@@ -131,34 +177,62 @@ export class DockMotion {
       spring.stop();
       this.shifts.delete(id);
       this.labels.delete(`label:${id}`);
-      for (const name of [id, `label:${id}`, `dot:${id}`, `plate:${id}`]) this.refs.delete(name);
+      for (const name of [id, `label:${id}`, `dot:${id}`, `plate:${id}`]) {
+        this.refs.delete(name);
+        this.written.delete(name);
+      }
     }
     let start = 0;
+    let shifted = false;
     for (const { id, width } of shape.slots) {
       const rest = start + width / 2;
       const shift = this.shifts.get(id);
       if (!shift) {
         const spring = createSpring(0, 420, 38, this.onSpring, this.still);
         this.shifts.set(id, { spring, rest });
+        shifted = true;
       } else if (shift.rest !== rest) {
-        const from = shift.spring.value + shift.rest - rest;
-        shift.rest = rest;
-        this.slide(shift.spring, from);
+        if (resized) {
+          // Resizing the dock must keep icons locked 1:1 to the tray instead of lagging behind a spring.
+          this.placing = true;
+          try {
+            shift.spring.set(0, true);
+          } finally {
+            this.placing = false;
+          }
+          shift.rest = rest;
+        } else {
+          const from = shift.spring.value + shift.rest - rest;
+          shift.rest = rest;
+          this.slide(shift.spring, from);
+        }
+        shifted = true;
       }
       start += width + shape.gap;
     }
+    if (shifted) this.written.clear();
     this.paint();
   }
 
   /** `x` counts from the left end of the row. */
   point(x: number): DockPlaces {
+    if (this.locked) return this.last ?? this.places();
     if (x === this.pointer && this.swell.target === 1 && this.last) return this.last;
     this.pointer = x;
     if (this.swell.target !== 1) this.swell.set(1);
     return this.paint();
   }
 
+  /** Keeps current magnification frozen while a tile context menu is open. */
+  lock(locked: boolean, inside = true): void {
+    this.locked = locked;
+    this.hover(null);
+    if (!locked && !inside) this.rest();
+  }
+
   rest(): void {
+    if (this.locked) return;
+    this.hover(null);
     this.swell.set(0);
   }
 
@@ -179,6 +253,17 @@ export class DockMotion {
   }
 
   dispose(): void {
+    this.locked = false;
+    this.held = null;
+    this.hovered = null;
+    this.written.clear();
+    this.placing = true;
+    try {
+      this.swell.set(0, true);
+      for (const { spring } of this.shifts.values()) spring.set(0, true);
+    } finally {
+      this.placing = false;
+    }
     this.swell.stop();
     for (const { spring } of this.shifts.values()) spring.stop();
   }
@@ -193,6 +278,7 @@ export class DockMotion {
     const large = this.held !== null || this.swell.target !== 0 || this.swell.value !== 0;
     if (large !== this.large) {
       this.large = large;
+      if (!large && this.hovered !== null) this.hover(null);
       this.onLarge(large);
     }
     const { slots, tile, drawn, paddingX, gap } = this.shape;
@@ -210,29 +296,47 @@ export class DockMotion {
       const held = this.held?.id === id ? this.held : null;
       const x = held ? held.x - rest : place.x - rest + (this.shifts.get(id)?.spring.value ?? 0);
       const y = held ? held.y : ((1 - place.scale) * tile) / 2;
+      const size = tile * place.scale;
       const transform = { x, y, scale: place.scale / drawn };
-      this.layers.get(id)?.set(transform);
-      this.layers.get(`plate:${id}`)?.set(transform);
+      this.writeLayer(id, transform);
+      this.writeLayer(`plate:${id}`, transform);
+      const watched = this.shape.watchPlace;
+      if (watched && id === watched.id) {
+        const prev = this.lastWatched;
+        if (!prev || !sameNum(prev.x, x) || !sameNum(prev.y, y) || !sameNum(prev.size, size)) {
+          const next = { x, y, size };
+          this.lastWatched = next;
+          watched.onChange(next);
+        }
+      }
       if (plates) {
         const previous = this.plates.get(id);
-        const size = tile * place.scale;
-        if (previous && previous.x === x && previous.y === y && previous.size === size) {
+        if (
+          previous &&
+          sameNum(previous.x, x) &&
+          sameNum(previous.y, y) &&
+          sameNum(previous.size, size)
+        ) {
           plates.set(id, previous);
         } else {
           plates.set(id, { x, y, size });
           changed = true;
         }
       }
-      this.layers.get(`dot:${id}`)?.set({ x, opacity: held ? 0 : 1 });
+      this.writeLayer(`dot:${id}`, { x, opacity: held ? 0 : 1 });
       const label = `label:${id}`;
-      const offset = { x, y: -(place.scale - 1) * tile };
-      this.labels.set(label, offset);
-      this.layers.get(label)?.set(offset);
+      const labelY = -(place.scale - 1) * tile;
+      const prevLabel = this.labels.get(label);
+      if (!prevLabel || !sameNum(prevLabel.x, x) || !sameNum(prevLabel.y, labelY)) {
+        const offset = { x, y: labelY };
+        this.labels.set(label, offset);
+        this.writeLayer(label, offset);
+      }
     });
     const full = rowWidth(slots, gap);
-    this.layers
-      .get('tray')
-      ?.set({ x: left, width: Math.max(0, right - left || full) + paddingX * 2 });
+    const trayX = Math.round(left * 2) / 2;
+    const trayW = Math.round((Math.max(0, right - left || full) + paddingX * 2) * 2) / 2;
+    this.writeLayer('tray', { x: trayX, width: trayW });
     if (plates && (changed || plates.size !== this.plates.size)) {
       this.plates = plates;
       for (const listener of this.plateListeners) listener();

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 export { DOCK_STRENGTH, dockGlass, useDockGlass } from './glass.js';
+export { usePointerHandlers, type PointerSteps } from './pointer.js';
 export { matchName, otherLayouts, plainText } from './match.js';
 export {
   AppIcon,
@@ -12,15 +13,17 @@ export {
 export {
   ClockHands,
   turnOf,
+  useClockEpoch,
   wallTime,
   type ClockHand,
   type ClockHandsProps,
 } from './clock/hands.js';
 export { Dock, type DockProps } from './dock/dock.js';
-export { DOCK } from './dock/geometry.js';
+export { DOCK, rowWidth, type DockSlot } from './dock/geometry.js';
 export type { DockItem } from './dock/tile.js';
 export * from './glyphs.js';
 export * from './panel/types.js';
+export { PanelLanguage } from './panel/language.js';
 export {
   Disc,
   Panel,
@@ -80,3 +83,37 @@ export {
   type WindowFrameProps,
 } from './frame/frame.js';
 export { type Layout, LayoutMenu, type LayoutMenuProps } from './frame/layouts.js';
+export {
+  privacyToneColor,
+  privacyToneForeground,
+  type ShellPrivacyTone,
+} from './privacy/colors.js';
+export { PrivacyDot, type PrivacyDotProps } from './privacy/dot.js';
+export { PrivacyMenuPill, type PrivacyMenuPillProps } from './privacy/pills.js';
+export {
+  ControlCenterPrivacyBanner,
+  type ControlCenterPrivacyBannerProps,
+  type PrivacyBannerEntry,
+} from './privacy/banner.js';
+export {
+  MicLevelMeter,
+  MicModePopover,
+  MicModeSection,
+  type MicModePopoverProps,
+  type MicModeSectionProps,
+  type ShellAudioInputDevice,
+  type ShellMicMode,
+} from './privacy/mic-panel.js';
+export {
+  CameraEffectsPopover,
+  type CameraEffectsPopoverProps,
+  type ShellBackgroundOption,
+  type ShellCameraEffects,
+  type ShellReactionKind,
+} from './privacy/camera-panel.js';
+export {
+  ScreenSharePopover,
+  type ScreenSharePopoverProps,
+  type ShellPresenterMode,
+  type ShellScreenSession,
+} from './privacy/screen-panel.js';

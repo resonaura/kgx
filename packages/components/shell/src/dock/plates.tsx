@@ -13,21 +13,20 @@ interface Plate {
   readonly icon: IconPicture;
 }
 
-/** A pressed, dragged or bouncing tile needs its own opacity or vertical motion. */
+/** A dragged or bouncing tile needs its own vertical motion; keep pressed tiles batched to prevent flicker. */
 export function glassPlates(
   items: readonly DockItem[],
   slots: readonly DockSlot[],
   gap: number,
   padding: number,
   target: string | null,
-  pressed: string | null,
+  _pressed: string | null,
 ): ReadonlyMap<string, Plate> {
   const plates = new Map<string, Plate>();
   let left = padding;
   items.forEach(({ id, kind, icon, bouncing }, index) => {
     if (
       id !== target &&
-      id !== pressed &&
       !bouncing &&
       kind !== 'window' &&
       kind !== 'separator' &&
@@ -50,6 +49,20 @@ interface Props {
   readonly motion: DockMotion;
 }
 
+const NativePlate = React.memo(function NativePlate({
+  size,
+  left,
+  top,
+  shape,
+}: {
+  readonly size: number;
+  readonly left: number;
+  readonly top: number;
+  readonly shape: IconPicture['glassShape'];
+}) {
+  return <IconGlass size={size} left={left} top={top} shape={shape} />;
+});
+
 /**
  * Adjacent material quads form a single shader batch. Every lens reads the same live
  * tray before any artwork is painted. A transform layer per lens would split the batch.
@@ -65,7 +78,7 @@ function NativePlates({ plates, tile, top, motion }: Props) {
     const size = offset?.size ?? tile;
     const center = (tile - size) / 2;
     return (
-      <IconGlass
+      <NativePlate
         key={id}
         size={size}
         left={left + (offset?.x ?? 0) + center}

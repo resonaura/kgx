@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { PanelLanguage } from './language.js';
 import * as React from 'react';
 import { colorToken } from '@kgx/ir';
 import { KgxIcon, Row, Stack } from '@kgx/ui';
@@ -32,25 +33,29 @@ export interface BatteryPanelProps {
 }
 
 export function BatteryPanel({ state, onLowPower, onSettings }: BatteryPanelProps) {
+  const t = React.useContext(PanelLanguage);
+
   const { level, plugged, charging, lowPower, detail } = state;
   return (
-    <Panel label="Battery">
-      <PanelHeader title="Battery" detail={`${Math.round(level)}%`} />
-      <PanelNote>{`Power Source: ${plugged || charging ? 'Power Adapter' : 'Battery'}`}</PanelNote>
+    <Panel label={t('Battery')}>
+      <PanelHeader title={t('Battery')} detail={`${Math.round(level)}%`} />
+      <PanelNote>
+        {t('Power Source') + ' · ' + (plugged || charging ? t('Power Adapter') : t('Battery'))}
+      </PanelNote>
       {detail !== undefined && <PanelNote>{detail}</PanelNote>}
       {lowPower !== undefined && (
         <>
           <PanelLine />
-          <PanelSection>Energy Mode</PanelSection>
+          <PanelSection>{t('Energy Mode')}</PanelSection>
           <PanelRow
-            label="Low Power"
+            label={t('Low Power')}
             on={lowPower}
             symbol={<BatteryIcon level={30} size={10} />}
             onActivate={() => onLowPower?.(!lowPower)}
           />
         </>
       )}
-      <Settings onSettings={onSettings}>Battery Settings…</Settings>
+      <Settings onSettings={onSettings}>{t('Battery Settings…')}</Settings>
     </Panel>
   );
 }
@@ -72,9 +77,11 @@ export function InputPanel({
   onEmoji,
   onSettings,
 }: InputPanelProps) {
+  const t = React.useContext(PanelLanguage);
+
   return (
-    <Panel label="Input Sources" width={264}>
-      {sources.length === 0 && <PanelNote>No input sources</PanelNote>}
+    <Panel label={t('Input Sources')} width={264}>
+      {sources.length === 0 && <PanelNote>{t('No input sources')}</PanelNote>}
       {sources.map((source) => (
         <PanelRow
           key={source.id}
@@ -87,20 +94,20 @@ export function InputPanel({
       {onEmoji && (
         <>
           <PanelLine />
-          <PanelRow label="Show Emoji & Symbols" onActivate={onEmoji} />
+          <PanelRow label={t('Show Emoji & Symbols')} onActivate={onEmoji} />
         </>
       )}
       {onShowName && (
         <>
           <PanelLine />
           <PanelRow
-            label="Show Input Source Name"
+            label={t('Show Input Source Name')}
             checked={showName === true}
             onActivate={() => onShowName(!showName)}
           />
         </>
       )}
-      <Settings onSettings={onSettings}>Keyboard Settings…</Settings>
+      <Settings onSettings={onSettings}>{t('Keyboard Settings…')}</Settings>
     </Panel>
   );
 }
@@ -112,22 +119,27 @@ export interface FocusPanelProps {
 }
 
 export function FocusPanel({ enabled, onToggle, onSettings }: FocusPanelProps) {
+  const t = React.useContext(PanelLanguage);
+
   return (
-    <Panel label="Focus">
-      <PanelHeader title="Focus" />
+    <Panel label={t('Focus')}>
+      <PanelHeader title={t('Focus')} />
       <PanelRow
-        label="Do Not Disturb"
-        detail={enabled ? 'On' : undefined}
+        label={t('Do Not Disturb')}
+        detail={enabled ? t('On') : undefined}
         on={enabled}
         symbol={<KgxIcon name="moon" size={15} />}
         onActivate={() => onToggle(!enabled)}
       />
-      <Settings onSettings={onSettings}>Notification Settings…</Settings>
+      <Settings onSettings={onSettings}>{t('Notification Settings…')}</Settings>
     </Panel>
   );
 }
 
 export interface ControlPanelProps {
+  readonly batteryPercentage?: number;
+  /** Optional privacy status banner rendered at the very top of Control Center. */
+  readonly privacyBanner?: React.ReactNode;
   readonly wifi: WifiState;
   readonly bluetooth: BluetoothState;
   readonly sound: SoundState;
@@ -147,22 +159,25 @@ export interface ControlPanelProps {
 
 /** Control Center: what the other panels have, a press away. */
 export function ControlPanel(props: ControlPanelProps) {
+  const t = React.useContext(PanelLanguage);
+
   const { wifi, bluetooth, sound, display, focus, dark } = props;
   const network = wifi.networks.find(({ connected }) => connected);
   const linked = bluetooth.devices.filter(({ connected }) => connected);
   return (
-    <Panel label="Control Center" width={PANEL.width + 12}>
+    <Panel label={t('Control Center')} width={PANEL.width + 12}>
       <Stack gapPx={8} paddingPx={5}>
+        {props.privacyBanner}
         <Row gapPx={8} align="stretch">
           <PanelGroup grow>
             <PanelRow
-              label="Wi-Fi"
+              label={t('Wi-Fi')}
               detail={
                 !wifi.available
-                  ? 'Unavailable'
+                  ? t('Unavailable')
                   : !wifi.enabled
-                    ? 'Off'
-                    : (network?.name ?? 'Not Connected')
+                    ? t('Off')
+                    : (network?.name ?? t('Not Connected'))
               }
               on={wifi.available && wifi.enabled}
               symbol={
@@ -171,13 +186,13 @@ export function ControlPanel(props: ControlPanelProps) {
               onActivate={props.onWifi}
             />
             <PanelRow
-              label="Bluetooth"
+              label={t('Bluetooth')}
               detail={
                 !bluetooth.available
-                  ? 'Unavailable'
+                  ? t('Unavailable')
                   : !bluetooth.enabled
-                    ? 'Off'
-                    : (linked[0]?.name ?? 'On')
+                    ? t('Off')
+                    : (linked[0]?.name ?? t('On'))
               }
               on={bluetooth.available && bluetooth.enabled}
               symbol={<KgxIcon name="bluetooth" size={16} />}
@@ -186,16 +201,16 @@ export function ControlPanel(props: ControlPanelProps) {
           </PanelGroup>
           <PanelGroup grow>
             <PanelRow
-              label="Focus"
-              detail={focus ? 'On' : 'Off'}
+              label={t('Focus')}
+              detail={focus ? t('On') : t('Off')}
               on={focus}
               symbol={<KgxIcon name="moon" size={15} />}
               onActivate={() => props.onFocus(!focus)}
             />
             {dark !== undefined && props.onDark && (
               <PanelRow
-                label="Dark Mode"
-                detail={dark ? 'On' : 'Off'}
+                label={t('Dark Mode')}
+                detail={dark ? t('On') : t('Off')}
                 on={dark}
                 symbol={<KgxIcon name="palette" size={15} />}
                 onActivate={() => props.onDark?.(!dark)}
@@ -203,11 +218,14 @@ export function ControlPanel(props: ControlPanelProps) {
             )}
           </PanelGroup>
         </Row>
+        {props.batteryPercentage !== undefined && (
+          <PanelHeader title={t('Battery')} detail={props.batteryPercentage + '%'} />
+        )}
         {display.brightness !== undefined && (
           <PanelGroup>
-            <PanelSection>Display</PanelSection>
+            <PanelSection>{t('Display')}</PanelSection>
             <PanelSlider
-              label="Brightness"
+              label={t('Brightness')}
               value={display.brightness}
               leading={<KgxIcon name="sun" size={13} color={colorToken('textSecondary')} />}
               trailing={<KgxIcon name="sun" size={17} color={colorToken('textSecondary')} />}
@@ -216,11 +234,11 @@ export function ControlPanel(props: ControlPanelProps) {
           </PanelGroup>
         )}
         <PanelGroup>
-          <PanelSection>Sound</PanelSection>
+          <PanelSection>{t('Sound')}</PanelSection>
           <VolumeSlider state={sound} onVolume={props.onVolume} />
           {props.onOutput && (
             <PanelRow
-              label={sound.outputs.find(({ selected }) => selected)?.name ?? 'Sound Output'}
+              label={sound.outputs.find(({ selected }) => selected)?.name ?? t('Sound Output')}
               trailing={
                 <KgxIcon name="chevron-right" size={13} color={colorToken('textSecondary')} />
               }
@@ -230,7 +248,7 @@ export function ControlPanel(props: ControlPanelProps) {
         </PanelGroup>
         {props.onSettings && (
           <PanelGroup>
-            <PanelRow label="System Settings…" onActivate={props.onSettings} />
+            <PanelRow label={t('System Settings…')} onActivate={props.onSettings} />
           </PanelGroup>
         )}
       </Stack>

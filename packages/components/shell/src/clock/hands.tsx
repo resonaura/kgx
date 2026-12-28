@@ -24,22 +24,78 @@ export function wallTime(now: Date): number {
 /** How far a hand has turned that goes round once in `period`, in degrees. */
 export const turnOf = (wall: number, period: number): number => ((wall % period) / period) * 360;
 
-/** Changes when the hands no longer show the time: after sleep, a set clock, another time zone. */
-function useClockRun(): number {
-  const [run, setRun] = React.useState(0);
-  React.useEffect(() => {
-    // The hands run on the clock of the animation, which knows nothing of the time of day.
-    const offset = (): number => wallTime(new Date()) - performance.now();
-    let from = offset();
-    const timer = setInterval(() => {
-      const off = Math.abs(offset() - from) % (24 * HOUR);
-      if (Math.min(off, 24 * HOUR - off) < DRIFT_MS) return;
-      from = offset();
-      setRun((before) => before + 1);
-    }, SECOND);
-    return () => clearInterval(timer);
-  }, []);
-  return run;
+const isDocHidden = (): boolean => typeof document !== 'undefined' && Boolean(document.hidden);
+
+const driftListeners = new Set<() => void>();
+let driftEpoch = 0;
+let driftBase = 0;
+let driftTimer: ReturnType<typeof setInterval> | undefined;
+
+const wallOffset = (): number => wallTime(new Date()) - performance.now();
+
+function checkDrift(): void {
+  const off = Math.abs(wallOffset() - driftBase) % (24 * HOUR);
+  if (Math.min(off, 24 * HOUR - off) < DRIFT_MS) return;
+  driftBase = wallOffset();
+  driftEpoch += 1;
+  for (const listener of driftListeners) listener();
+}
+
+function stopDriftTimer(): void {
+  if (driftTimer !== undefined) {
+    clearInterval(driftTimer);
+    driftTimer = undefined;
+  }
+}
+
+function startDriftTimer(): void {
+  if (driftTimer !== undefined || driftListeners.size === 0 || isDocHidden()) return;
+  driftTimer = setInterval(checkDrift, SECOND);
+}
+
+function onDriftVisibility(): void {
+  if (isDocHidden()) {
+    stopDriftTimer();
+  } else if (driftListeners.size > 0) {
+    checkDrift();
+    startDriftTimer();
+  }
+}
+
+function subscribeDrift(listener: () => void): () => void {
+  const first = driftListeners.size === 0;
+  driftListeners.add(listener);
+  if (first) {
+    driftBase = wallOffset();
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', onDriftVisibility);
+    }
+    startDriftTimer();
+  }
+  return () => {
+    driftListeners.delete(listener);
+    if (driftListeners.size > 0) return;
+    stopDriftTimer();
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+      document.removeEventListener('visibilitychange', onDriftVisibility);
+    }
+  };
+}
+
+const noopSub = (): (() => void) => () => undefined;
+const readEpoch = (): number => driftEpoch;
+const readZero = (): number => 0;
+
+/**
+ * Shared epoch counter that increments after system sleep, clock jumps, or timezone changes.
+ * Runs a single shared timer only while at least one sweeping clock is mounted and visible.
+ */
+export function useClockEpoch(enabled = true): number {
+  return React.useSyncExternalStore(
+    enabled ? subscribeDrift : noopSub,
+    enabled ? readEpoch : readZero,
+    readZero,
+  );
 }
 
 /** Everything of the length of a hand's radius: 1 is half of the dial. */
@@ -117,21 +173,59 @@ function movesPerSecond(size: number, { length }: ClockHand): number {
   return (Math.PI * size * length) / (MINUTE / SECOND) / UNSEEN;
 }
 
-const listeners = new Set<() => void>();
-let beat: ReturnType<typeof setInterval> | undefined;
+class BeatChannel {
+  private readonly listeners = new Set<() => void>();
+  private timer: ReturnType<typeof setInterval> | undefined;
 
-function onBeat(listener: () => void): () => void {
-  listeners.add(listener);
-  beat ??= setInterval(() => {
-    for (const each of listeners) each();
-  }, SECOND / BEATS);
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size > 0) return;
-    clearInterval(beat);
-    beat = undefined;
+  constructor(private readonly intervalMs: number) {}
+
+  private readonly fire = (): void => {
+    for (const each of this.listeners) each();
   };
+
+  private stop(): void {
+    if (this.timer !== undefined) {
+      clearInterval(this.timer);
+      this.timer = undefined;
+    }
+  }
+
+  private start(): void {
+    if (this.timer !== undefined || this.listeners.size === 0 || isDocHidden()) return;
+    this.timer = setInterval(this.fire, this.intervalMs);
+  }
+
+  private readonly onVisibility = (): void => {
+    if (isDocHidden()) {
+      this.stop();
+    } else if (this.listeners.size > 0) {
+      this.fire();
+      this.start();
+    }
+  };
+
+  subscribe(listener: () => void): () => void {
+    const first = this.listeners.size === 0;
+    this.listeners.add(listener);
+    if (first) {
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', this.onVisibility);
+      }
+      this.start();
+    }
+    return () => {
+      this.listeners.delete(listener);
+      if (this.listeners.size > 0) return;
+      this.stop();
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', this.onVisibility);
+      }
+    };
+  }
 }
+
+const fastBeat = new BeatChannel(SECOND / BEATS);
+const slowBeat = new BeatChannel(SECOND);
 
 const isDomElement = (value: unknown): value is HTMLElement =>
   typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
@@ -139,9 +233,15 @@ const isDomElement = (value: unknown): value is HTMLElement =>
 /**
  * The hands of a small dial. An animation would draw a whole screen in every frame for them.
  * On DOM, each beat mutates `transform` directly on the hand node with zero React re-renders;
- * non-DOM hosts fall back to state updates at the same 16 Hz cadence.
+ * dials without a second hand tick at 1 Hz instead of 16 Hz since minute hands move 0.1 deg/s.
  */
-function Creep({ hands }: { readonly hands: readonly (readonly [number, ClockHand])[] }) {
+function Creep({
+  hands,
+  hasSecond,
+}: {
+  readonly hands: readonly (readonly [number, ClockHand])[];
+  readonly hasSecond: boolean;
+}) {
   const [wall, setWall] = React.useState(() => wallTime(new Date()));
   const nodes = React.useRef<readonly unknown[]>([]);
   const latestHands = React.useRef(hands);
@@ -162,36 +262,35 @@ function Creep({ hands }: { readonly hands: readonly (readonly [number, ClockHan
     [],
   );
 
-  React.useEffect(
-    () =>
-      onBeat(() => {
-        const current = wallTime(new Date());
-        const list = latestHands.current;
-        let allDom = list.length > 0;
-        for (let i = 0; i < list.length; i += 1) {
-          if (!isDomElement(nodes.current[i])) {
-            allDom = false;
-            break;
+  React.useEffect(() => {
+    const channel = hasSecond ? fastBeat : slowBeat;
+    return channel.subscribe(() => {
+      const current = wallTime(new Date());
+      const list = latestHands.current;
+      let allDom = list.length > 0;
+      for (let i = 0; i < list.length; i += 1) {
+        if (!isDomElement(nodes.current[i])) {
+          allDom = false;
+          break;
+        }
+      }
+      let changed = false;
+      for (let i = 0; i < list.length; i += 1) {
+        const entry = list[i];
+        if (!entry) continue;
+        const turn = Math.round(turnOf(current, entry[0]) * FINE) / FINE;
+        if (lastTurns.current[i] !== turn) {
+          changed = true;
+          if (allDom) {
+            lastTurns.current[i] = turn;
+            const el = nodes.current[i];
+            if (isDomElement(el)) el.style.transform = `rotate(${turn}deg)`;
           }
         }
-        let changed = false;
-        for (let i = 0; i < list.length; i += 1) {
-          const entry = list[i];
-          if (!entry) continue;
-          const turn = Math.round(turnOf(current, entry[0]) * FINE) / FINE;
-          if (lastTurns.current[i] !== turn) {
-            changed = true;
-            if (allDom) {
-              lastTurns.current[i] = turn;
-              const el = nodes.current[i];
-              if (isDomElement(el)) el.style.transform = `rotate(${turn}deg)`;
-            }
-          }
-        }
-        if (!allDom && changed) setWall(current);
-      }),
-    [],
-  );
+      }
+      if (!allDom && changed) setWall(current);
+    });
+  }, [hasSecond]);
 
   const liveWall = wallTime(new Date());
   return hands.map(([period, hand], index) => {
@@ -234,10 +333,21 @@ function Steps({ hands }: { readonly hands: readonly (readonly [number, ClockHan
   ));
 }
 
+function SweepingHands({ hands }: { readonly hands: readonly (readonly [number, ClockHand])[] }) {
+  const run = useClockEpoch(true);
+  return hands.map(([period, hand]) => (
+    <Sweep key={`${run} ${period}`} period={period} hand={hand} />
+  ));
+}
+
 /** The hands of a clock that shows the time now. They fill the square they are in. */
-export function ClockHands({ hour, minute, second, size }: ClockHandsProps): React.ReactElement {
+export const ClockHands = React.memo(function ClockHands({
+  hour,
+  minute,
+  second,
+  size,
+}: ClockHandsProps): React.ReactElement {
   const still = useKgxUi().viewport.reducedMotion;
-  const run = useClockRun();
   const hands: readonly (readonly [number, ClockHand])[] = [
     [12 * HOUR, hour],
     [HOUR, minute],
@@ -249,12 +359,10 @@ export function ClockHands({ hour, minute, second, size }: ClockHandsProps): Rea
       {still ? (
         <Steps hands={hands} />
       ) : small ? (
-        <Creep hands={hands} />
+        <Creep hands={hands} hasSecond={second !== undefined} />
       ) : (
-        hands.map(([period, hand]) => (
-          <Sweep key={`${run} ${period}`} period={period} hand={hand} />
-        ))
+        <SweepingHands hands={hands} />
       )}
     </Box>
   );
-}
+});

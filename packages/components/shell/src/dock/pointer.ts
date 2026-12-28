@@ -3,7 +3,7 @@
 import * as React from 'react';
 import type { HostKeyEvent, HostSurfacePointerEvent } from '@kgx/host';
 import { usePointerHandlers, useSwallow } from '../pointer.js';
-import { dropIndex, movedTo, type DockSlot } from './geometry.js';
+import { DOCK, dropIndex, movedTo, type DockSlot } from './geometry.js';
 import type { DockMotion } from './motion.js';
 import type { DockItem } from './tile.js';
 
@@ -59,7 +59,27 @@ export function useDockPointer(options: DockPointerOptions) {
   };
   const [pressed, setPressed] = React.useState<string | null>(null);
   const press = React.useRef<Press | null>(null);
+  const rowLeft = React.useRef<number | null>(null);
   const { swallow, swallowed } = useSwallow(() => press.current?.dragging === true);
+
+  // Invalidate cached row origin whenever layout geometry changes.
+  React.useLayoutEffect(() => {
+    rowLeft.current = null;
+  }, [slots, paddingX, gap]);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const reset = (): void => {
+      rowLeft.current = null;
+    };
+    window.addEventListener('resize', reset, { passive: true });
+    return () => window.removeEventListener('resize', reset);
+  }, []);
+
+  const readLeft = (event: HostSurfacePointerEvent): number => {
+    if (rowLeft.current === null) rowLeft.current = event.rect.left;
+    return rowLeft.current;
+  };
 
   const under = (x: number, { places } = motion.places()): string | null => {
     const index = places.findIndex((place, at) => {
@@ -74,6 +94,7 @@ export function useDockPointer(options: DockPointerOptions) {
     const held = press.current;
     press.current = null;
     setPressed(null);
+    rowLeft.current = null;
     if (!held?.dragging) return;
     swallow();
     const { carried, order } = latest.current;
@@ -84,7 +105,7 @@ export function useDockPointer(options: DockPointerOptions) {
   };
 
   const move = (event: HostSurfacePointerEvent): void => {
-    const x = event.clientX - event.rect.left - paddingX;
+    const x = event.clientX - readLeft(event) - paddingX;
     const held = press.current;
     if (!held || held.pointerId !== event.pointerId) {
       if (event.pointerType === 'touch') return;
@@ -116,7 +137,8 @@ export function useDockPointer(options: DockPointerOptions) {
 
   const down = (event: HostSurfacePointerEvent): void => {
     if (event.button !== 0) return;
-    const id = under(event.clientX - event.rect.left - paddingX);
+    rowLeft.current = event.rect.left;
+    const id = under(event.clientX - rowLeft.current - paddingX);
     if (id === null) return;
     const { pointerId, clientX, clientY } = event;
     setPressed(id);
@@ -126,6 +148,7 @@ export function useDockPointer(options: DockPointerOptions) {
   const leave = (): void => {
     if (press.current?.dragging) return;
     press.current = null;
+    rowLeft.current = null;
     setPressed(null);
     motion.rest();
     motion.hover(null);
@@ -148,6 +171,93 @@ export function useDockPointer(options: DockPointerOptions) {
     swallowed,
     handlers,
   };
+}
+
+export interface SeparatorResizeOptions {
+  readonly tile: number;
+  readonly tileRange: readonly [number, number];
+  readonly motion: DockMotion;
+  readonly pointerInsideRef: React.RefObject<boolean>;
+  readonly onTileResize?: (tile: number) => void;
+}
+
+/** Handles vertical pointer dragging on a Dock separator to resize tile size in real time. */
+export function useSeparatorResize({
+  tile,
+  tileRange,
+  motion,
+  pointerInsideRef,
+  onTileResize,
+}: SeparatorResizeOptions) {
+  const [resizing, setResizing] = React.useState(false);
+  const dragRef = React.useRef<{
+    readonly pointerId: number;
+    readonly startY: number;
+    readonly startTile: number;
+    lastTile: number;
+  } | null>(null);
+  const end = React.useCallback(
+    (event?: HostSurfacePointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || (event && drag.pointerId !== event.pointerId)) return;
+      event?.releasePointerCapture();
+      dragRef.current = null;
+      setResizing(false);
+      motion.lock(false, pointerInsideRef.current);
+    },
+    [motion, pointerInsideRef],
+  );
+  React.useEffect(
+    () => () => {
+      if (dragRef.current !== null) {
+        dragRef.current = null;
+        motion.lock(false, false);
+      }
+    },
+    [motion],
+  );
+  const onPointerDownEvent = React.useCallback(
+    (event: HostSurfacePointerEvent) => {
+      if (!onTileResize || event.button !== 0) return;
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      event.setPointerCapture();
+      motion.rest();
+      motion.lock(true);
+      setResizing(true);
+      dragRef.current = {
+        pointerId: event.pointerId,
+        startY: event.clientY,
+        startTile: tile,
+        lastTile: tile,
+      };
+    },
+    [motion, onTileResize, tile],
+  );
+  const onPointerMoveEvent = React.useCallback(
+    (event: HostSurfacePointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId || !onTileResize) return;
+      event.stopPropagation?.();
+      const [minTile, maxTile] = tileRange;
+      const deltaTile = (drag.startY - event.clientY) * (DOCK.tile / DOCK.height);
+      const nextTile = Math.max(minTile, Math.min(maxTile, Math.round(drag.startTile + deltaTile)));
+      if (nextTile !== drag.lastTile) {
+        drag.lastTile = nextTile;
+        onTileResize(nextTile);
+      }
+    },
+    [onTileResize, tileRange],
+  );
+  const onPointerCancel = React.useCallback(() => end(), [end]);
+  const handlers = React.useMemo(
+    () =>
+      onTileResize
+        ? { onPointerDownEvent, onPointerMoveEvent, onPointerUpEvent: end, onPointerCancel }
+        : undefined,
+    [onTileResize, onPointerDownEvent, onPointerMoveEvent, end, onPointerCancel],
+  );
+  return { resizing, handlers };
 }
 
 /** The order after Alt and an arrow, or `null` at the end of the way. */

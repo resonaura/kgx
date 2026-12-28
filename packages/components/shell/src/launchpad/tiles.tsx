@@ -27,7 +27,7 @@ export interface LaunchpadApp {
 const WHITE = rgba(255, 255, 255);
 
 /** A folder's picture: its first nine programs on a plate. */
-export function FolderIcon({
+export const FolderIcon = React.memo(function FolderIcon({
   apps,
   size,
 }: {
@@ -77,7 +77,7 @@ export function FolderIcon({
       </Glass>
     </Box>
   );
-}
+});
 
 export interface CellProps {
   readonly id: string;
@@ -103,7 +103,7 @@ export interface CellProps {
 }
 
 /** One cell, which slides to its place when the others change. */
-export function Cell(props: CellProps): React.ReactElement {
+export const Cell = React.memo(function Cell(props: CellProps): React.ReactElement {
   const { icon, width, height, x, y, still, target, name, editing = false, menu } = props;
   const wide = Math.min(width, icon + 28);
   const shakes = editing && !still;
@@ -220,7 +220,7 @@ export function Cell(props: CellProps): React.ReactElement {
       )}
     </Box>
   );
-}
+});
 
 /** The icon in the hand of the person. */
 export function Held({

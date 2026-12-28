@@ -12,7 +12,19 @@ import {
   transparentColor,
   type UiStyleSpec,
 } from '@kgx/ir';
-import { ActionMenu, Box, Glass, KgxPopover, Pressable, Row, Text, type MenuEntry } from '@kgx/ui';
+import {
+  ActionMenu,
+  Box,
+  Glass,
+  KgxPopover,
+  Pressable,
+  Row,
+  SkinRim,
+  Text,
+  useKgxUi,
+  useMenuSurfaceStyle,
+  type MenuEntry,
+} from '@kgx/ui';
 import { NodeMap } from '../parts.js';
 import { PANEL } from '../panel/rows.js';
 
@@ -36,6 +48,8 @@ export interface BarStatus {
   readonly symbol?: React.ReactNode;
   /** Shows below the item while it is open. */
   readonly panel?: React.ReactNode;
+  /** Floating borderless panel (Control Center / Notification Center over VariableBlur halo). */
+  readonly floating?: boolean;
   /** A menu in place of a panel. */
   readonly items?: readonly MenuEntry[];
   /** For an item that opens something of its own, such as Spotlight. */
@@ -57,8 +71,68 @@ export interface MenuBarProps {
 const prevented = (event: object): boolean =>
   'defaultPrevented' in event && event.defaultPrevented === true;
 
+/** Uses the same spring, anchor-origin scale, opacity, and optical motion blur as `ActionMenu`. */
+function StatusPanelPopover({
+  open,
+  onOpenChange,
+  trigger,
+  panel,
+  floating = false,
+}: {
+  readonly open: boolean;
+  readonly onOpenChange: (next: boolean) => void;
+  readonly trigger: React.ReactElement;
+  readonly panel: React.ReactNode;
+  readonly floating?: boolean;
+}): React.ReactElement {
+  const ctx = useKgxUi();
+  const { shown, surfaceStyle, skin, retro, radius } = useMenuSurfaceStyle(
+    open,
+    0.78,
+    PANEL.radius,
+  );
+  // Keep the last non-null panel mounted while the exit spring plays out.
+  const lastPanelRef = React.useRef<React.ReactNode>(panel);
+  if (open && panel !== null && panel !== undefined) lastPanelRef.current = panel;
+  const shownPanel = open ? panel : lastPanelRef.current;
+
+  const popoverStyle: UiStyleSpec = floating
+    ? {
+        layout: { position: 'relative', overflow: 'visible', padding: insets(0) },
+        material: new SolidMaterial(transparentColor),
+        border: { width: 0, style: 'none', color: transparentColor },
+        shadows: [],
+        opacity: surfaceStyle.opacity,
+        transform: surfaceStyle.transform,
+        ...(surfaceStyle.blur !== undefined ? { blur: surfaceStyle.blur } : {}),
+        pointerEvents: surfaceStyle.pointerEvents,
+      }
+    : surfaceStyle;
+
+  return (
+    <KgxPopover
+      viewportLayer
+      bare={floating}
+      open={shown}
+      closing={!open}
+      placement="bottom"
+      align="end"
+      onOpenChange={onOpenChange}
+      trigger={trigger}
+      style={popoverStyle}
+    >
+      <Box style={{ layout: { position: 'relative' } }}>
+        {shownPanel}
+        {!floating && !retro && !ctx.viewport.reducedTransparency && (
+          <SkinRim skin={skin} preset="panel" radiusPx={radius} opacity={0.68} />
+        )}
+      </Box>
+    </KgxPopover>
+  );
+}
+
 /** The bar at the top of the screen: menus of the program at the start, the system's at the end. */
-export function MenuBar({
+export const MenuBar = React.memo(function MenuBar({
   menus,
   status,
   open,
@@ -233,33 +307,24 @@ export function MenuBar({
             );
           return slot(
             entry.id,
-            <KgxPopover
-              viewportLayer
-              bare
+            <StatusPanelPopover
               open={open === entry.id}
-              placement="bottom"
-              align="end"
               onOpenChange={(next) => toggle(entry.id, next)}
               trigger={button(entry, 'dialog', () => toggle(entry.id, open !== entry.id))}
-            >
-              <Glass
-                paddingPx={0}
-                radiusPx={PANEL.radius}
-                style={{
-                  shadows: [
-                    { offsetX: 0, offsetY: 12, blurRadius: 40, color: colorToken('shadow') },
-                  ],
-                }}
-              >
-                {entry.panel}
-              </Glass>
-            </KgxPopover>,
+              panel={entry.panel}
+              floating={entry.floating === true}
+            />,
           );
         })}
       </Row>
     </Row>
   );
-}
+});
+
+const LABEL_FORMATTERS = new Map<
+  string,
+  { readonly day: Intl.DateTimeFormat; readonly time: Intl.DateTimeFormat }
+>();
 
 /** The date and time as the bar shows them, in the language of the person. */
 export function clockLabel(
@@ -268,41 +333,107 @@ export function clockLabel(
   options: { readonly seconds?: boolean; readonly timeZone?: string } = {},
 ): string {
   const { seconds = false, timeZone } = options;
-  const day = new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone,
-  }).format(now);
-  const time = new Intl.DateTimeFormat(locale, {
-    hour: 'numeric',
-    minute: '2-digit',
-    ...(seconds ? { second: '2-digit' as const } : {}),
-    timeZone,
-  }).format(now);
-  return `${day.replaceAll(',', '')}  ${time}`;
+  const key = `${locale ?? ''}|${seconds ? 1 : 0}|${timeZone ?? ''}`;
+  let pair = LABEL_FORMATTERS.get(key);
+  if (!pair) {
+    pair = {
+      day: new Intl.DateTimeFormat(locale, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone,
+      }),
+      time: new Intl.DateTimeFormat(locale, {
+        hour: 'numeric',
+        minute: '2-digit',
+        ...(seconds ? { second: '2-digit' as const } : {}),
+        timeZone,
+      }),
+    };
+    if (LABEL_FORMATTERS.size >= 32) {
+      const oldest = LABEL_FORMATTERS.keys().next().value;
+      if (oldest !== undefined) LABEL_FORMATTERS.delete(oldest);
+    }
+    LABEL_FORMATTERS.set(key, pair);
+  }
+  return `${pair.day.format(now).replaceAll(',', '')}  ${pair.time.format(now)}`;
 }
 
 const LOOK_MS = 1000;
 
+const isDocHidden = (): boolean => typeof document !== 'undefined' && Boolean(document.hidden);
+
+class SharedClock {
+  private current = new Date();
+  private readonly listeners = new Set<() => void>();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(private readonly unit: number) {}
+
+  private readonly onVisibility = (): void => {
+    if (isDocHidden()) {
+      this.stopTimer();
+    } else if (this.listeners.size > 0) {
+      this.look();
+    }
+  };
+
+  private stopTimer(): void {
+    if (this.timer !== undefined) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+    }
+  }
+
+  private readonly look = (): void => {
+    this.timer = undefined;
+    if (this.listeners.size === 0 || isDocHidden()) return;
+    const time = Date.now();
+    if (Math.floor(this.current.getTime() / this.unit) !== Math.floor(time / this.unit)) {
+      this.current = new Date(time);
+      for (const listener of this.listeners) listener();
+    }
+    if (this.listeners.size > 0 && !isDocHidden()) {
+      this.timer = setTimeout(this.look, LOOK_MS - (time % LOOK_MS) + 5);
+    }
+  };
+
+  readonly subscribe = (listener: () => void): (() => void) => {
+    const first = this.listeners.size === 0;
+    this.listeners.add(listener);
+    if (first) {
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', this.onVisibility);
+      }
+      if (!isDocHidden()) this.look();
+    }
+    return () => {
+      this.listeners.delete(listener);
+      if (this.listeners.size > 0) return;
+      this.stopTimer();
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', this.onVisibility);
+      }
+    };
+  };
+
+  readonly snapshot = (): Date => {
+    const time = Date.now();
+    if (Math.floor(this.current.getTime() / this.unit) !== Math.floor(time / this.unit)) {
+      this.current = new Date(time);
+    }
+    return this.current;
+  };
+}
+
+const minuteClock = new SharedClock(60_000);
+const secondClock = new SharedClock(1_000);
+
 /**
- * The time, told again at the turn of each minute or second. It looks at the clock once a second,
- * because the time may also change by a jump: after sleep, or when the person sets it.
+ * The time, told again at the turn of each minute or second. Backed by a single shared timer
+ * across all subscribers (paused while the document is hidden).
  */
 export function useClock(seconds = false): Date {
-  const [now, setNow] = React.useState(() => new Date());
-  React.useEffect(() => {
-    const unit = seconds ? 1000 : 60_000;
-    let timer: ReturnType<typeof setTimeout>;
-    const look = (): void => {
-      const time = Date.now();
-      setNow((before) =>
-        Math.floor(before.getTime() / unit) === Math.floor(time / unit) ? before : new Date(time),
-      );
-      timer = setTimeout(look, LOOK_MS - (time % LOOK_MS) + 5);
-    };
-    look();
-    return () => clearTimeout(timer);
-  }, [seconds]);
-  return now;
+  const source = seconds ? secondClock : minuteClock;
+  return React.useSyncExternalStore(source.subscribe, source.snapshot, source.snapshot);
 }

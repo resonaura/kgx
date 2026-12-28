@@ -2,8 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
 import * as React from 'react';
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  BatteryIcon,
   BatteryPanel,
   clockLabel,
   ControlPanel,
@@ -111,6 +113,65 @@ describe('MenuBar', () => {
     expect(clockLabel(now, 'en-US', { timeZone: 'UTC' })).toMatch(/^Thu Dec 24 {2}3:04.PM$/);
     expect(clockLabel(now, 'uk', { timeZone: 'UTC' })).toMatch(/^чт 24 груд\. {2}15:04$/);
   });
+
+  it('animates status panels from the bar edge with closing retention and motion blur', () => {
+    const frames: FrameRequestCallback[] = [];
+    const origRaf = globalThis.requestAnimationFrame;
+    const origCancel = globalThis.cancelAnimationFrame;
+    let nextId = 1;
+    globalThis.requestAnimationFrame = (cb) => {
+      frames.push(cb);
+      return nextId++;
+    };
+    globalThis.cancelAnimationFrame = () => undefined;
+    try {
+      const StatefulBar = () => {
+        const [open, setOpen] = React.useState<string | null>(null);
+        return (
+          <MenuBar
+            open={open}
+            onOpenChange={setOpen}
+            menus={[]}
+            status={[
+              {
+                id: 'battery',
+                label: 'Battery',
+                panel:
+                  open === 'battery' ? (
+                    <BatteryPanel
+                      state={{ available: true, level: 72, charging: false, plugged: false }}
+                    />
+                  ) : null,
+              },
+            ]}
+          />
+        );
+      };
+      shown = screen(<StatefulBar />);
+      shown.click(item('battery'));
+      const openPopover = document.querySelector<HTMLElement>('[data-kgx-kind="popover"]');
+      expect(openPopover).not.toBeNull();
+      expect(openPopover?.style.transformOrigin).toBe('100% 0%');
+      expect(document.body.textContent).toContain('72%');
+
+      shown.click(item('battery'));
+      const closingPopover = document.querySelector<HTMLElement>('[data-kgx-kind="popover"]');
+      expect(closingPopover).not.toBeNull();
+      expect(closingPopover?.getAttribute('data-closing')).toBe('true');
+      expect(document.body.textContent).toContain('72%');
+
+      act(() => {
+        const queued = frames.splice(0);
+        const now = performance.now() + 16;
+        for (const cb of queued) cb(now);
+      });
+      const blurredPopover = document.querySelector<HTMLElement>('[data-kgx-kind="popover"]');
+      expect(blurredPopover?.style.filter).toMatch(/^blur\(.+px\)$/);
+    } finally {
+      globalThis.requestAnimationFrame = origRaf;
+      globalThis.cancelAnimationFrame = origCancel;
+    }
+  });
 });
 
 describe('the panels', () => {
@@ -196,5 +257,26 @@ describe('the panels', () => {
     expect(shown.named('Brightness')).toBeTruthy();
     shown.render(<ControlPanel {...props} display={{}} />);
     expect(shown.root.textContent).not.toContain('Display');
+  });
+
+  it('paints the battery fill yellow in Low Power mode', () => {
+    const fills = (): string[] =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-kgx-kind="battery"] [data-kgx-kind="vector-markup"]',
+        ),
+      ].map((el) => el.style.color);
+    shown = screen(<BatteryIcon level={72} lowPower />);
+    const lowPowerFill = fills()[1];
+    expect(lowPowerFill).toBeTruthy();
+
+    shown.render(<BatteryIcon level={72} />);
+    const normalFill = fills()[1];
+    expect(normalFill).not.toBe(lowPowerFill);
+
+    shown.render(<BatteryIcon level={15} />);
+    const criticalFill = fills()[1];
+    expect(criticalFill).not.toBe(lowPowerFill);
+    expect(criticalFill).not.toBe(normalFill);
   });
 });

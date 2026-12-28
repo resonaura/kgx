@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import type { HostMotionLayerHandle } from '@kgx/host';
-import { colorToken, insets, pct, px } from '@kgx/ir';
+import { colorToken, corners, insets, pct, px } from '@kgx/ir';
 import {
   Box,
   Button,
@@ -14,6 +14,7 @@ import {
   Stack,
   Text,
   useKgxUi,
+  VariableBlur,
 } from '@kgx/ui';
 import { AppIcon, type ShellIcon } from '../parts.js';
 import { usePointerHandlers, useSwallow } from '../pointer.js';
@@ -73,7 +74,7 @@ function useTimeout(ms: number | undefined, held: boolean, act: () => void): voi
 }
 
 /** One notification: press it to open, drag it aside or close it to be rid of it. */
-export function NotificationCard({
+export const NotificationCard = React.memo(function NotificationCard({
   notification,
   timeoutMs,
   onTimeout,
@@ -221,11 +222,11 @@ export function NotificationCard({
       )}
     </Box>
   );
-}
+});
 
 function Dismiss({ label, onPress }: { readonly label: string; readonly onPress: () => void }) {
   return (
-    <Glass paddingPx={0} radiusPx={10}>
+    <Glass paddingPx={0} radiusPx={10} style={{ corners: corners(10, 'round') }}>
       <Pressable
         ariaLabel={label}
         onActivate={onPress}
@@ -289,47 +290,180 @@ export interface NotificationCenterProps extends NotificationHandlers {
   readonly onClear: (appId: string) => void;
   /** Optional widget stack rendered in the Notification Center right sidebar. */
   readonly widgets?: React.ReactNode;
+  /** Opens the Edit Widgets gallery directly from the Tahoe floating footer. */
+  readonly onEditWidgets?: () => void;
+  /** Closes the Notification Center panel. */
+  readonly onClose?: () => void;
 }
 
-/** All notifications the person has not answered, those of a program together. */
+/**
+ * macOS Tahoe floating Notification Center backed by `VariableBlur` feathered backdrop halo
+ * (no outer rectangular frame), stacked Liquid Glass notification cards, widgets, and floating
+ * Edit Widgets + Close footer.
+ */
 export function NotificationCenter({
   notifications,
   onClear,
   widgets,
+  onEditWidgets,
+  onClose,
   ...handlers
 }: NotificationCenterProps): React.ReactElement {
+  const { theme } = useKgxUi();
+  const dark = theme.mode === 'dark';
   const groups = new Map<string, ShellNotification[]>();
   for (const notification of notifications) {
     const group = groups.get(notification.appId);
     if (group) group.push(notification);
     else groups.set(notification.appId, [notification]);
   }
+  const hasFooter = onEditWidgets !== undefined || onClose !== undefined;
   return (
-    <Stack
+    <Box
       role="region"
       ariaLabel="Notification Center"
-      gapPx={14}
-      style={{ layout: { maxHeight: px(680), overflow: 'auto', padding: insets(2, 2, 6, 2) } }}
+      dataKind="notification-center"
+      style={{
+        layout: {
+          position: 'relative',
+          width: px(NOTIFICATION_WIDTH + 16),
+          padding: insets(6, 8, 8, 8),
+        },
+      }}
     >
-      {groups.size === 0 && !widgets && (
-        <Text tone="secondary" size={13}>
-          No Notifications
-        </Text>
-      )}
-      {[...groups].map(([appId, group]) => (
-        <Stack key={appId} role="group" ariaLabel={group[0]?.appName} gapPx={8}>
-          <Row justify="between" style={{ layout: { padding: insets(0, 4) } }}>
-            <Text tone="primary" size={15} weight={600}>
-              {group[0]?.appName}
+      {/* Variable feathered halo blur starting outside the notification column (never covering Menu Bar) */}
+      <VariableBlur
+        maxRadius={34}
+        spread={108}
+        cornerRadius={34}
+        bleed={{ left: 108, top: 6, right: 12, bottom: 108 }}
+        scrimOpacity={dark ? 0.14 : 0.07}
+        saturation={1.12}
+        style={{
+          layout: {
+            position: 'absolute',
+            inset: { left: px(-108), top: px(-6), right: px(-12), bottom: px(-108) },
+          },
+        }}
+      />
+      <Stack
+        gapPx={12}
+        style={{
+          layout: {
+            position: 'relative',
+            maxHeight: px(680),
+            overflow: 'auto',
+            padding: insets(2, 2, 6, 2),
+          },
+        }}
+      >
+        {groups.size === 0 && !widgets && (
+          <Glass paddingPx={16} radiusPx={20}>
+            <Text tone="secondary" size={13} style={{ typography: { align: 'center' } }}>
+              No Notifications
             </Text>
-            <Dismiss label={`Clear ${group[0]?.appName ?? ''}`} onPress={() => onClear(appId)} />
+          </Glass>
+        )}
+        {[...groups].map(([appId, group]) => (
+          <Stack key={appId} role="group" ariaLabel={group[0]?.appName} gapPx={8}>
+            <Row justify="between" style={{ layout: { padding: insets(0, 6) } }}>
+              <Text tone="primary" size={14} weight={600}>
+                {group[0]?.appName}
+              </Text>
+              <Dismiss label={`Clear ${group[0]?.appName ?? ''}`} onPress={() => onClear(appId)} />
+            </Row>
+            {group.map((notification, idx) => (
+              <Box key={notification.id} style={{ layout: { position: 'relative' } }}>
+                {idx === 0 && group.length > 1 && (
+                  <Box
+                    ariaHidden
+                    style={{
+                      layout: {
+                        position: 'absolute',
+                        inset: { left: px(10), right: px(10), bottom: px(-6) },
+                        height: px(14),
+                      },
+                    }}
+                  >
+                    <Glass
+                      paddingPx={0}
+                      radiusPx={14}
+                      style={{ layout: { height: px(14) }, opacity: 0.72 }}
+                    />
+                  </Box>
+                )}
+                <NotificationCard notification={notification} {...handlers} />
+              </Box>
+            ))}
+          </Stack>
+        ))}
+        {widgets}
+        {hasFooter && (
+          <Row
+            gapPx={8}
+            justify="center"
+            align="center"
+            style={{ layout: { padding: insets(6, 0, 2, 0), width: pct(100) } }}
+          >
+            {onEditWidgets && (
+              <Glass
+                paddingPx={0}
+                radiusPx={15}
+                style={{ layout: { position: 'relative' }, corners: corners(15, 'round') }}
+              >
+                <Pressable
+                  ariaLabel="Edit Widgets"
+                  onActivate={onEditWidgets}
+                  style={{
+                    layout: {
+                      height: px(30),
+                      padding: insets(0, 14),
+                      display: 'flex',
+                      direction: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    },
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Text size={12} weight={600} tone="primary">
+                    Edit Widgets
+                  </Text>
+                </Pressable>
+              </Glass>
+            )}
+            {onClose && (
+              <Glass
+                paddingPx={0}
+                radiusPx={15}
+                style={{ layout: { position: 'relative' }, corners: corners(15, 'round') }}
+              >
+                <Pressable
+                  ariaLabel="Close Notification Center"
+                  onActivate={onClose}
+                  style={{
+                    layout: {
+                      width: px(30),
+                      height: px(30),
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    },
+                    cursor: 'pointer',
+                  }}
+                >
+                  <KgxIcon
+                    name="close"
+                    size={12}
+                    strokeWidth={2.4}
+                    color={colorToken('textPrimary')}
+                  />
+                </Pressable>
+              </Glass>
+            )}
           </Row>
-          {group.map((notification) => (
-            <NotificationCard key={notification.id} notification={notification} {...handlers} />
-          ))}
-        </Stack>
-      ))}
-      {widgets}
-    </Stack>
+        )}
+      </Stack>
+    </Box>
   );
 }
