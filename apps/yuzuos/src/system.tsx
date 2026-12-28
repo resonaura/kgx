@@ -2,21 +2,23 @@
 
 import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { createElement } from 'react';
-import { ClientWindow } from '@kgx/compositor';
 import {
+  createSystemDialogs,
   createValue,
+  formatSystemTime,
   SETTINGS,
   settingsOf,
+  TIME_LOCALE,
   type DesktopPorts,
   type DesktopShell,
   type SettingsPort,
+  type TimeLocale,
   type TrashState,
 } from '@kgx/desktop';
 import type { Ring } from '@kgx/desktop/data';
 import { createAppIcons } from '@kgx/icons/node';
+import { decodeWithCanvas } from '@kgx/icons/canvas';
 import { DBusConnection } from '@kgx/platform-desktop';
-import { FRAME } from '@kgx/shell';
 import type { Compositor } from '@kgx/spaces';
 import { remembered } from '@kgx/yuzu-files';
 import { Hub, LocalFiles, openLink } from '@kgx/yuzu-host/node';
@@ -36,6 +38,7 @@ import { ownerOf, createApps, programEnv } from './apps/port.js';
 import { openPrograms } from './apps/programs.js';
 import { openRecents } from './apps/recents.js';
 import { IconThemes } from './apps/theme.js';
+import { createSystemWindowsPort } from './apps/windows.js';
 import { plainOf } from './host/settings.js';
 import { appIdOf, FILES } from './programs/names.js';
 import { tellEnvironment } from './services/environment.js';
@@ -50,15 +53,20 @@ import { openLookPortal } from './services/portal.js';
 import { openBattery } from './services/power.js';
 import { openSearch } from './services/search.js';
 import { openSecret } from './services/secret.js';
+import { openLocker } from './lock/session.js';
 import { openDisplay, openSession, withRestart } from './services/session.js';
 import { openLayeredConfigStore } from './services/system/config.js';
 import { followSettings, isChange } from './services/settings.js';
 import { openSound } from './services/sound.js';
 import { openStore } from './services/store.js';
+import { openTahoePorts } from './services/system/shortcuts-config.js';
 import { openTexts } from './services/texts.js';
 import { syncBundledLinuxFonts, writeLinuxFontconfig } from './services/fonts.js';
+import { openAppMenu } from './services/appmenu/index.js';
 import { discoverDiskWallpapers } from './services/system/wallpapers.js';
 import { openWidgets } from './services/system/widgets.js';
+import { followToolkitThemes } from './services/toolkit/sync.js';
+import { openLinuxPrivacyStack } from './services/privacy/index.js';
 
 export interface SystemOptions {
   readonly compositor: Compositor;
@@ -116,7 +124,10 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     return opened?.port ?? null;
   };
 
-  const icons = createAppIcons({ cacheRoot: `${cacheFolder(env)}/icons` });
+  const icons = createAppIcons({
+    cacheRoot: `${cacheFolder(env)}/icons`,
+    decode: decodeWithCanvas,
+  });
   stops.push(() => void icons.dispose().catch((error: unknown) => report(String(error))));
   const system = await attempt('System bus', systemBus);
   const session = await attempt('Session bus', () => DBusConnection.session({ ...env }));
@@ -146,15 +157,19 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   for (const { path, reason } of registry.state().broken) report(`${path}: ${reason}`);
   if (!registry.state().programs.some(({ manifest }) => manifest !== undefined))
     report('There are no bundles: `pnpm build:programs` makes them.');
+  const systemDialogs = createSystemDialogs();
   const hub = new Hub({
     texts: openTexts(openStore(programsFile(env), report), report),
     apps: registry.state().programs.map(appInfoOf),
     launch: (id, files) => apps.open(id, files),
     remove: (id) => apps.remove?.(id),
+    presentDialog: (appId, request) => systemDialogs.present({ ...request, appId }),
   });
   stops.push(() => hub.dispose());
-  const widgets = openWidgets({ env, bundles, hub, report });
+  const widgets = openWidgets({ env, bundles, hub, registry, report });
   stops.push(widgets.stop);
+  const reveal = (p: string) => apps.open(FILES, [p]);
+  const tahoe = openTahoePorts({ env, places, revealInFiles: reveal, report });
   // Before there is a shell there is nothing to tell, and its programs do not run yet.
   const settings = createValue<SettingsPort | null>(null);
   const asks = (app: string): readonly string[] =>
@@ -178,9 +193,25 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     }),
   );
   if (link) stops.push(() => void link.close().catch((error: unknown) => report(String(error))));
+  const appMenu =
+    session &&
+    (await attempt('Application menus', () => openAppMenu({ bus: session, compositor, report })));
+  if (appMenu) stops.push(appMenu.stop);
+  const privacyStack = await attempt('Privacy & Media FX', () =>
+    openLinuxPrivacyStack({
+      env,
+      sessionBus: session,
+      modelsDir: here('../share/yuzuos/models/media-fx'),
+      resolveAppName: (id) => registry.state().programs.find((p) => p.id === id)?.name ?? id,
+      report,
+    }),
+  );
+  if (privacyStack) stops.push(privacyStack.stop);
   const apps = createApps({
     registry,
     ...(link ? { bundled: { link, hub } } : {}),
+    ...(appMenu ? { appMenu } : {}),
+    ...(privacyStack ? { sandboxPolicy: privacyStack.privacy } : {}),
     compositor,
     icons,
     themes: new IconThemes(env),
@@ -213,11 +244,23 @@ export async function openSystem(options: SystemOptions): Promise<System> {
   );
   const login = (await attempt('logind', () => has('org.freedesktop.login1'))) ?? undefined;
   const ending = login && (await attempt('logind', () => openSession(login, leave, report)));
+  const locker =
+    ending && !options.nested && env.WAYLAND_DISPLAY && process.platform === 'linux'
+      ? await attempt('Session lock', async () =>
+          openLocker(
+            ending,
+            system ? new Service(system, 'org.freedesktop.Accounts') : undefined,
+            report,
+          ),
+        )
+      : null;
+  if (locker) stops.push(locker.stop);
   const display = await attempt('Backlight', () => openDisplay(login, report));
   const sound = await start('Sound', () => openSound(report));
-  const clock = (): string =>
-    new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  const owner = (appId: string): string =>
+  // The shell brings the wishes of the person later than the first notice may come.
+  let timeLocale = (): TimeLocale => TIME_LOCALE;
+  const clock = (): string => formatSystemTime(timeLocale(), new Date());
+  const owner = (appId: string | undefined): string =>
     ownerOf(registry.state().programs, {
       id: 0,
       kind: 'wayland',
@@ -232,6 +275,12 @@ export async function openSystem(options: SystemOptions): Promise<System> {
       fullscreen: false,
       wantsFrame: false,
     });
+  const windowsPort = createSystemWindowsPort({
+    compositor,
+    programs: () => registry.state().programs,
+    owner,
+    ownerOf: apps.ownerOf,
+  });
   const notices =
     session && (await attempt('Notifications', () => openNotices(session, owner, clock)));
   if (notices) stops.push(notices.stop);
@@ -306,9 +355,11 @@ export async function openSystem(options: SystemOptions): Promise<System> {
 
   return {
     begin: (shell) => {
+      stops.push(tahoe.watchShortcuts((raw) => shell.shortcuts.reloadJson(raw)));
       search.begin(shell);
       const port = settingsOf(shell);
       settings.set(() => port);
+      if (locker) stops.push(locker.follow(port, shell.ports.battery));
       let seenFolders = port.state().wishes.wallpaperFolders;
       const refreshFolders = (): void => {
         const next = port.state().wishes.wallpaperFolders;
@@ -332,7 +383,9 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         });
       }
       stops.push(port.subscribe(refreshFolders));
+      timeLocale = () => port.state().wishes.timeLocale;
       apps.keepDesktop();
+      stops.push(followToolkitThemes({ port, compositor, env, report }));
       // Sync bundled YuzuOS multi-script + Fluent Emoji fonts into Linux fontconfig on boot.
       void syncBundledLinuxFonts(here('../assets/fonts'), env, report)
         .then(() => writeLinuxFontconfig(port.state().wishes.fonts, env, report))
@@ -341,7 +394,14 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         const appId = appIdOf('calendar');
         const ring = ({ title, body }: Ring): void =>
           notices.tell({ appId, appName: 'Calendar', title, body, open: () => apps.launch(appId) });
-        stops.push(openAlarms({ file: calendarFile(env), ring, report }));
+        stops.push(
+          openAlarms({
+            file: calendarFile(env),
+            ring,
+            report,
+            system: () => port.state().wishes.timeLocale,
+          }),
+        );
       }
       if (!session) return;
       void attempt('The look for other programs', () =>
@@ -371,18 +431,8 @@ export async function openSystem(options: SystemOptions): Promise<System> {
     ports: {
       apps,
       search: search.port,
-      windows: {
-        ...compositor,
-        content: (window) => {
-          const state = compositor.state().windows.find(({ id }) => id === window);
-          return createElement(ClientWindow, {
-            window,
-            // Under a title bar the upper corners are not round; the frame cuts the lower ones.
-            radius: state?.wantsFrame === true || state?.fullscreen === true ? 0 : FRAME.radius,
-            smoothing: 1,
-          });
-        },
-      },
+      systemDialogs,
+      windows: windowsPort,
       wifi: wifi ?? {
         ...absent({ available: false, enabled: false, networks: [] }),
         enable: nothing,
@@ -413,14 +463,24 @@ export async function openSystem(options: SystemOptions): Promise<System> {
         act: nothing,
       },
       session: withRestart(
-        ending ?? {
-          can: ['log-out'],
-          end: (how) => (how === 'log-out' ? leave() : undefined),
-        },
+        locker?.port ??
+          ending ?? {
+            can: ['log-out'],
+            end: (how) => (how === 'log-out' ? leave() : undefined),
+          },
         options.restart,
       ),
       store: openLayeredConfigStore(env, report),
+      ...tahoe.ports,
       widgets: widgets.port,
+      ...(privacyStack
+        ? {
+            privacy: privacyStack.privacy,
+            mediaPrivacy: privacyStack.mediaPrivacy,
+            audioFx: privacyStack.audioFx,
+            cameraFx: privacyStack.cameraFx,
+          }
+        : {}),
       trash: {
         state: trashState.state,
         subscribe: trashState.subscribe,

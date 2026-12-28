@@ -13,8 +13,9 @@ import {
   splitLinks,
   type CalendarHost,
 } from '@kgx/desktop/programs';
+import { createAppWidgetBridge } from '@kgx/desktop/widgets';
 import { connectCalendar } from '@kgx/yuzu-data/client';
-import type { YuzuHost } from '@kgx/yuzu-host';
+import type { Plain, YuzuHost } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { shareMenus } from '../../src/host/menus.js';
 import { calendarFile } from '../../src/apps/folders.js';
@@ -77,10 +78,29 @@ export default defineProgram({
       [store.subscribe, session.view.subscribe],
       report,
     );
+    const widgets = createAppWidgetBridge({
+      ipc: {
+        send: (to, topic, data) => host.ipc.send(to, topic, data as Plain),
+        on: (topic, listener) => host.ipc.on(topic, listener),
+      },
+      onQueryOptions: (_widgetId, queryKey) => {
+        if (queryKey !== 'calendars') return [];
+        const lists = session.store.state().lists.filter((l) => !l.hidden);
+        return [
+          { value: 'all', label: 'All Calendars' },
+          ...lists.map((l) => ({ value: l.id, label: l.name })),
+        ];
+      },
+    });
+    const stopWidgetPush = store.subscribe(() => {
+      void widgets.reloadTimelines('com.kazumigx.yuzuos.calendar.upcoming').catch(() => undefined);
+    });
     return {
       render: (window) => <CalendarApp window={window} session={session} />,
       open: take,
       end: async () => {
+        stopWidgetPush();
+        widgets.dispose();
         stop();
         await store.close?.();
       },

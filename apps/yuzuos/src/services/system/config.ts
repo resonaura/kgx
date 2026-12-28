@@ -100,9 +100,9 @@ export function openLayeredConfigStore(env: Env, report: (message: string) => vo
       }
 
       if (!foundAnyConfig && sessionDesktop === undefined) return null;
-      const wishes = mergeWishesConfig(mergedDomains, WISHES);
-      if (sessionDesktop === undefined) return null;
-      return JSON.stringify({ desktop: sessionDesktop, wishes });
+      const rawWishes: Record<string, unknown> = {};
+      for (const domain of DOMAINS) Object.assign(rawWishes, mergedDomains[domain]);
+      return JSON.stringify({ desktop: sessionDesktop ?? '', wishes: rawWishes });
     },
 
     save: (text) => {

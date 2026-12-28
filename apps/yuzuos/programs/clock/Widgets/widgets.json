@@ -1,0 +1,62 @@
+{
+  "widgets": [
+    {
+      "id": "com.kazumigx.yuzuos.clock.world",
+      "appId": "com.kazumigx.yuzuos.clock",
+      "appName": "Clock",
+      "displayName": "World Clock",
+      "description": "City clock, 4-city world clocks, live day/night map, moonphase, and sweeping seconds.",
+      "supportedFamilies": ["small", "medium", "large"],
+      "edgeToEdge": true,
+      "refreshPolicy": {
+        "intervalSeconds": 60,
+        "pushEnabled": true,
+        "throttleWhenHidden": true
+      },
+      "configurationSchema": {
+        "fields": [
+          {
+            "key": "face",
+            "label": "Dial Style",
+            "type": "select",
+            "defaultValue": "classic",
+            "options": [
+              { "value": "classic", "label": "Classic" },
+              { "value": "lunar", "label": "Lunar Phase" },
+              { "value": "sunburst", "label": "Emerald Sunburst" },
+              { "value": "california", "label": "California" },
+              { "value": "chronograph", "label": "Chronograph" }
+            ]
+          },
+          {
+            "key": "timezone",
+            "label": "City / Timezone",
+            "type": "select",
+            "defaultValue": "local",
+            "options": [
+              { "value": "local", "label": "Local Time" },
+              { "value": "America/Vancouver", "label": "Vancouver" },
+              { "value": "America/New_York", "label": "New York" },
+              { "value": "Europe/London", "label": "London" },
+              { "value": "Europe/Kyiv", "label": "Kyiv" },
+              { "value": "Asia/Tokyo", "label": "Tokyo" },
+              { "value": "Australia/Sydney", "label": "Sydney" }
+            ]
+          },
+          {
+            "key": "showSeconds",
+            "label": "Sweep Second Hand",
+            "type": "boolean",
+            "defaultValue": true
+          },
+          {
+            "key": "showDigital",
+            "label": "Show Digital Time",
+            "type": "boolean",
+            "defaultValue": false
+          }
+        ]
+      }
+    }
+  ]
+}

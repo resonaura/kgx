@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { compileFunction } from 'node:vm';
 import * as kgxHost from '@kgx/host';
 import * as icons from '@kgx/icons';
@@ -16,6 +19,7 @@ import * as program from '@kgx/yuzu-host/program';
 import type { Program } from '@kgx/yuzu-host/program';
 import * as React from 'react';
 import * as jsx from 'react/jsx-runtime';
+import { SYSTEM } from '../apps/folders.js';
 import type { SharedName } from './shared.js';
 
 /** Those with native parts, which only a program that names them has to pay for. */
@@ -36,6 +40,8 @@ const MODULES: Readonly<Record<Exclude<SharedName, keyof typeof HEAVY>, unknown>
   '@kgx/yuzu-host/program': program,
 };
 
+const system = fileURLToPath(new URL('../..', import.meta.url));
+
 const isProgram = (value: unknown): value is Program =>
   typeof value === 'object' &&
   value !== null &&
@@ -48,6 +54,8 @@ const isProgram = (value: unknown): value is Program =>
  * to lie around it on the disk.
  */
 export async function loadProgram(file: string): Promise<Program> {
+  // A host that was built into a bundle has no system around it.
+  if (existsSync(join(system, 'share/yuzuos'))) process.env[SYSTEM] ??= system;
   const own = createRequire(file);
   const text = await readFile(file, 'utf8');
   const heavy = new Map<string, unknown>();

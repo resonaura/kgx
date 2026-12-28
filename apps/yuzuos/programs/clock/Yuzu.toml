@@ -5,13 +5,14 @@ name = "Clock"
 version = "0.1.0"
 host = 1
 icon = "icon.svg"
-keywords = ["time", "timer", "часы", "таймер", "годинник"]
+keywords = ["time", "world clock", "alarm", "stopwatch", "timer", "часы", "будильник", "секундомер", "таймер", "годинник"]
 categories = ["Utility"]
 permissions = []
 single = true
 
 [window]
-width = 340
-height = 330
-minWidth = 280
-minHeight = 300
+width = 860
+height = 620
+minWidth = 560
+minHeight = 460
+title = 52

@@ -174,7 +174,35 @@ describe('the look for other programs', () => {
       body: [['org.freedesktop.*']],
     });
     expect(plain(body?.[0])).toEqual({
-      'org.freedesktop.appearance': { 'color-scheme': 2, 'accent-color': look.accent },
+      'org.freedesktop.appearance': {
+        'color-scheme': 2,
+        'accent-color': look.accent,
+        contrast: 0,
+      },
+    });
+    const { body: wmBody } = await bus.call({
+      path: PATH,
+      interface: 'org.freedesktop.impl.portal.Settings',
+      member: 'ReadOne',
+      signature: 'ss',
+      body: ['org.gnome.desktop.wm.preferences', 'button-layout'],
+    });
+    expect(plain(wmBody?.[0])).toBe('close,minimize,maximize:');
+    const { body: ifaceBody } = await bus.call({
+      path: PATH,
+      interface: 'org.freedesktop.impl.portal.Settings',
+      member: 'ReadAll',
+      signature: 'as',
+      body: [['org.gnome.desktop.interface']],
+    });
+    expect(plain(ifaceBody?.[0])).toEqual({
+      'org.gnome.desktop.interface': {
+        'color-scheme': 'prefer-light',
+        'accent-color': 'blue',
+        'font-name': `${WISHES.fonts.ui} 10`,
+        'monospace-font-name': `${WISHES.fonts.mono} 10`,
+        'enable-animations': true,
+      },
     });
     look = { ...look, dark: true };
     for (const listener of listeners) listener();
@@ -182,6 +210,7 @@ describe('the look for other programs', () => {
       const told = bus.received.filter(({ member }) => member === 'SettingChanged');
       expect(told.map((message) => (message.body ?? []).map(plain))).toEqual([
         ['org.freedesktop.appearance', 'color-scheme', 1],
+        ['org.gnome.desktop.interface', 'color-scheme', 'prefer-dark'],
       ]);
     });
   });
@@ -243,7 +272,10 @@ it('is listed for the portal under the names it answers by', async () => {
   const share = fileURLToPath(new URL('../share/xdg-desktop-portal/', import.meta.url));
   const listed = await readdir(join(share, 'portals'));
   const preferred = await readFile(join(share, 'yuzuos-portals.conf'), 'utf8');
-  const source = await readFile(new URL('../src/services/portal.ts', import.meta.url), 'utf8');
+  const sources = ['portal.ts', 'privacy/portal.ts'].map((file) =>
+    readFile(new URL(`../src/services/${file}`, import.meta.url), 'utf8'),
+  );
+  const source = (await Promise.all(sources)).join('');
   for (const file of listed) {
     const text = await readFile(join(share, 'portals', file), 'utf8');
     const name = /^DBusName=(.+)$/m.exec(text)?.[1] ?? '';

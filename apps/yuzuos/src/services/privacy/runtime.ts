@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import type {
+  AudioFxPort,
+  CameraFxPort,
+  MediaPrivacyPort,
+  PrivacyCategoryId,
+  PrivacyPort,
+} from '@kgx/desktop';
+import type { DBusConnection } from '@kgx/platform-desktop';
+import { openLinuxAudioFx } from '../audiofx/index.js';
+import { openLinuxCameraFx } from '../camfx/index.js';
+import { openLinuxMediaPrivacyMonitor } from './monitor.js';
+import { openPrivacyPortal } from './portal.js';
+import { defaultUserTccDbPath } from './tcc-db.js';
+import { openTccDaemon } from './tccd.js';
+
+export interface LinuxPrivacyStackOptions {
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly sessionBus?: DBusConnection | null;
+  readonly modelsDir: string;
+  readonly resolveAppName?: (appId: string) => string;
+  readonly onOpenCategoryInSettings?: (category: PrivacyCategoryId, client?: string) => void;
+  readonly report: (message: string) => void;
+}
+
+export interface LinuxPrivacyStack {
+  readonly privacy: PrivacyPort;
+  readonly mediaPrivacy: MediaPrivacyPort;
+  readonly audioFx: AudioFxPort;
+  readonly cameraFx: CameraFxPort;
+  readonly stop: () => void;
+}
+
+/**
+ * Boots the complete Linux YuzuOS privacy & media-effects subsystem:
+ * `yuzu-tccd` (SQLite + D-Bus + WirePlumber), `xdg-desktop-portal-yuzu`,
+ * `MediaPrivacyMonitor`, `yuzu-audiofx`, and `yuzu-camfx`.
+ */
+export async function openLinuxPrivacyStack(
+  options: LinuxPrivacyStackOptions,
+): Promise<LinuxPrivacyStack> {
+  const { env, sessionBus, modelsDir, resolveAppName, onOpenCategoryInSettings, report } = options;
+  const stops: (() => void)[] = [];
+
+  const tccd = await openTccDaemon({
+    userDbPath: defaultUserTccDbPath(env),
+    ...(sessionBus ? { bus: sessionBus } : {}),
+    wireplumber: { env, report },
+    onOpenCategoryInSettings,
+    report,
+  });
+  stops.push(tccd.stop);
+
+  const monitor = openLinuxMediaPrivacyMonitor({
+    resolveApp: ({ appId, binary, pid }) => {
+      const client = appId || binary || (pid ? `pid:${pid}` : 'unknown');
+      return { client, appName: resolveAppName?.(client) ?? client };
+    },
+    report,
+  });
+  stops.push(monitor.stop);
+
+  if (sessionBus) {
+    try {
+      const stopPortal = await openPrivacyPortal({
+        bus: sessionBus,
+        privacy: tccd.port,
+        resolveAppName,
+        onScreenCastStart: (session) => {
+          monitor.registerScreenCast({
+            id: session.handle,
+            client: session.appId,
+            appName: resolveAppName?.(session.appId) ?? session.appId,
+          });
+          return null;
+        },
+        onScreenCastStop: (handle) => monitor.unregisterScreenCast(handle),
+        report,
+      });
+      stops.push(stopPortal);
+    } catch (error) {
+      report(`xdg-desktop-portal-yuzu: ${String(error)}`);
+    }
+  }
+
+  const audioFx = await openLinuxAudioFx({
+    env,
+    mediaPrivacy: monitor.port,
+    report,
+  });
+  stops.push(audioFx.stop);
+
+  const cameraFx = openLinuxCameraFx({
+    env,
+    mediaPrivacy: monitor.port,
+    modelsDir,
+    report,
+  });
+  stops.push(cameraFx.stop);
+
+  return {
+    privacy: tccd.port,
+    mediaPrivacy: monitor.port,
+    audioFx: audioFx.port,
+    cameraFx: cameraFx.port,
+    stop: () => {
+      for (const fn of stops.toReversed()) fn();
+    },
+  };
+}

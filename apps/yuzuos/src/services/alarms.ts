@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { watchAlarms, type Ring } from '@kgx/desktop/data';
+import { watchAlarms, type AlarmsOptions, type Ring } from '@kgx/desktop/data';
 import { openEvents, type ConnectEvents } from './events.js';
 
 export interface AlarmsServiceOptions {
@@ -8,6 +8,7 @@ export interface AlarmsServiceOptions {
   readonly file: string;
   readonly ring: (ring: Ring) => void;
   readonly report: (message: string) => void;
+  readonly system?: AlarmsOptions['system'];
   readonly everyMs?: number;
   readonly now?: () => number;
   readonly connect?: ConnectEvents;

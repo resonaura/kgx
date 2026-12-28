@@ -4,6 +4,7 @@ import {
   chmod,
   copyFile,
   constants,
+  lstat,
   mkdir,
   mkdtemp,
   readdir,
@@ -74,7 +75,11 @@ async function compile(source: string, file: string): Promise<void> {
     platform: 'node',
     treeshake: true,
     resolve: { conditionNames: ['development', 'import', 'module', 'default'] },
-    transform: { jsx: { runtime: 'automatic', development: false } },
+    transform: {
+      jsx: { runtime: 'automatic', development: false },
+      // A bundle is one file that may lie anywhere: nothing is found from where a module was.
+      define: { 'import.meta.url': 'undefined' },
+    },
     onLog: (level, log, tell) => {
       // A module that is not found is left as it is with only a warning, and fails at the start.
       if (log.code === 'UNRESOLVED_IMPORT') throw new Error(log.message);
@@ -91,6 +96,23 @@ async function compile(source: string, file: string): Promise<void> {
     });
   } finally {
     await build.close();
+  }
+}
+
+async function copyWidgetsFolder(sourceDir: string, targetDir: string): Promise<void> {
+  const entries = await readdir(sourceDir, { withFileTypes: true }).catch(() => null);
+  if (!entries || entries.length === 0) return;
+  await mkdir(targetDir, { recursive: true });
+  for (const entry of entries) {
+    const src = join(sourceDir, entry.name);
+    const dst = join(targetDir, entry.name);
+    const info = await lstat(src).catch(() => null);
+    if (!info || info.isSymbolicLink()) continue;
+    if (info.isDirectory()) {
+      await copyWidgetsFolder(src, dst);
+    } else if (info.isFile()) {
+      await copyFile(src, dst);
+    }
   }
 }
 
@@ -123,6 +145,7 @@ export async function buildBundle({ source, out, host }: BuildOptions): Promise<
     );
     await writeFile(join(contents, 'Linux/launch'), LAUNCH);
     await chmod(join(contents, 'Linux/launch'), 0o755);
+    await copyWidgetsFolder(join(source, 'Widgets'), join(contents, 'Widgets'));
     if (host !== undefined) {
       const place = join(work, hostPlace());
       await mkdir(dirname(place), { recursive: true });

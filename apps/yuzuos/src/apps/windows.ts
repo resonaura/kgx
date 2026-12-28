@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
+
+import { createElement } from 'react';
+import { ClientWindow } from '@kgx/compositor';
+import type { WindowsPort } from '@kgx/desktop';
+import { superellipseToContinuousRadiusRatio } from '@kgx/ir';
+import { FRAME } from '@kgx/shell';
+import type { ClientWindowState, Compositor } from '@kgx/spaces';
+import type { Program } from '@kgx/yuzu-registry';
+import { DIALOG_APP_ID_SUFFIX } from '../host/dialogs.js';
+
+export interface SystemWindowsPortOptions {
+  readonly compositor: Compositor;
+  readonly programs: () => readonly Program[];
+  readonly owner: (appId: string | undefined) => string;
+  readonly ownerOf: (window: ClientWindowState) => string;
+}
+
+const isDialogWindow = (appId: string | undefined): boolean =>
+  appId !== undefined && appId.endsWith(DIALOG_APP_ID_SUFFIX);
+
+/**
+ * Wraps the Wayland compositor into `WindowsPort`:
+ * - Strips server frames for bundled apps that render their own chrome (`manifest.window.title`).
+ * - Styles floating `.dialog` windows as frameless vibrancy panels with full-surface drag.
+ * - Matches client surface corner radius to `WindowFrame`'s superellipse rim.
+ */
+export function createSystemWindowsPort({
+  compositor,
+  programs,
+  owner,
+  ownerOf,
+}: SystemWindowsPortOptions): WindowsPort {
+  const ownChrome = (appId: string | undefined): boolean =>
+    programs().find(({ id }) => id === owner(appId))?.manifest?.window.title !== undefined;
+
+  let cachedRaw: ReturnType<typeof compositor.state> | null = null;
+  let cachedAdjusted: ReturnType<typeof compositor.state> | null = null;
+
+  const readWindows = (): ReturnType<typeof compositor.state> => {
+    const raw = compositor.state();
+    if (raw === cachedRaw && cachedAdjusted !== null) return cachedAdjusted;
+    cachedRaw = raw;
+    const needsAdjust = raw.windows.some(
+      (w) => isDialogWindow(w.appId) || (w.wantsFrame && ownChrome(w.appId)),
+    );
+    cachedAdjusted = needsAdjust
+      ? {
+          ...raw,
+          windows: raw.windows.map((w) => {
+            if (isDialogWindow(w.appId)) {
+              return { ...w, wantsFrame: false, backdropLook: 'vibrancy' as const };
+            }
+            return w.wantsFrame && ownChrome(w.appId) ? { ...w, wantsFrame: false } : w;
+          }),
+        }
+      : raw;
+    return cachedAdjusted;
+  };
+
+  return {
+    ...compositor,
+    state: readWindows,
+    gripOf: (windowId: number) => {
+      const state = readWindows().windows.find(({ id }) => id === windowId);
+      if (!state || state.wantsFrame || state.fullscreen || isDialogWindow(state.appId)) return 0;
+      const appId = ownerOf(state);
+      return programs().find(({ id }) => id === appId)?.manifest?.window.title ?? 0;
+    },
+    content: (window: number) => {
+      const state = readWindows().windows.find(({ id }) => id === window);
+      return createElement(ClientWindow, {
+        window,
+        // Match `WindowFrame`'s `corners(FRAME.radius, 'superellipse', 1.4)` continuous radius
+        // exactly so the client surface clip hugs the 0.5px frame border with zero gap.
+        radius:
+          state?.wantsFrame === true || state?.fullscreen === true
+            ? 0
+            : Number((FRAME.radius * superellipseToContinuousRadiusRatio(1.4)).toFixed(2)),
+        smoothing: 1,
+      });
+    },
+  };
+}

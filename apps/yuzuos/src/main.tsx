@@ -4,9 +4,11 @@ import * as React from 'react';
 import { createCompositor, type CompositorRenderer } from '@kgx/compositor';
 import { Desktop, WISHES, type DesktopShell, type ScreenLayout, type Wishes } from '@kgx/desktop';
 import { openWindow, useWindowSize } from '@kgx/react';
+import { KGX_CANVAS_HOST } from '@kgx/renderer-canvas/portable';
 import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
 import { KgxUiProvider } from '@kgx/ui';
+import { provideCanvas } from './host/canvas.js';
 import { appIdOf } from './programs/names.js';
 import { keyboardOf } from './services/keyboard.js';
 import { openSystem, type System } from './system.js';
@@ -33,6 +35,9 @@ const FIRST: Partial<Wishes> = {
 
 const report = (message: string): void => console.error(`yuzuos: ${message}`);
 
+const CONTENT_HOST = { ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST };
+provideCanvas();
+
 function Session({
   system,
   onShell,
@@ -47,7 +52,7 @@ function Session({
   );
   if (width === 0 || height === 0) return null;
   return (
-    <KgxUiProvider contentHost={KGX_CONTENT_HOST} design={mizu}>
+    <KgxUiProvider contentHost={CONTENT_HOST} design={mizu}>
       <Desktop ports={system.ports} wishes={FIRST} screens={screens} onShell={onShell} />
     </KgxUiProvider>
   );

@@ -1,0 +1,42 @@
+{
+  "widgets": [
+    {
+      "id": "com.kazumigx.yuzuos.notes.checklist",
+      "appId": "com.kazumigx.yuzuos.notes",
+      "appName": "Notes",
+      "displayName": "Notes & Checklists",
+      "description": "Check off tasks in place and jump straight into your notes.",
+      "supportedFamilies": ["small", "medium", "large"],
+      "edgeToEdge": true,
+      "refreshPolicy": {
+        "intervalSeconds": 300,
+        "pushEnabled": true,
+        "throttleWhenHidden": true
+      },
+      "intents": [
+        {
+          "id": "toggle-task",
+          "title": "Toggle Checklist Item"
+        }
+      ],
+      "configurationSchema": {
+        "fields": [
+          {
+            "key": "folder",
+            "label": "Folder",
+            "type": "dynamicOptions",
+            "defaultValue": "all",
+            "queryKey": "folders",
+            "emptyLabel": "All Notes"
+          },
+          {
+            "key": "showCompleted",
+            "label": "Show Completed Items",
+            "type": "boolean",
+            "defaultValue": true
+          }
+        ]
+      }
+    }
+  ]
+}

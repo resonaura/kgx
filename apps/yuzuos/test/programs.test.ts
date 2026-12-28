@@ -53,7 +53,10 @@ describe('the programs of the shell', () => {
       const program = PROGRAMS.find((item) => appIdOf(item.id) === id);
       expect({ name, keywords }).toEqual({ name: program?.name, keywords: program?.keywords });
       const { width, height, limits } = program ?? {};
-      expect(window).toEqual({ width, height, ...limits });
+      // They draw their own title, and only the bundle has to say how high it is.
+      const { title, ...size } = window;
+      expect(title, id).toBeGreaterThan(0);
+      expect(size).toEqual({ width, height, ...limits });
     }
   });
 

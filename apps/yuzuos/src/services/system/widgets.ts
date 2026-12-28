@@ -3,19 +3,22 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as React from 'react';
+import { DEFAULT_WIDGET_INSTANCES, WidgetManager, type WidgetsPort } from '@kgx/desktop';
 import {
-  DEFAULT_WIDGET_INSTANCES,
-  registerBuiltinWidgets,
-  WidgetManager,
-  type WidgetsPort,
-} from '@kgx/desktop';
-import {
+  createCalendarWidgetProvider,
+  createClockWidgetProvider,
+  createNotesWidgetProvider,
+  createWeatherWidgetProvider,
+  parseWidgetManifestList,
   WIDGET_IPC_TOPICS,
   WidgetLink,
   type ActionIntentResult,
   type WidgetIpcTransport,
+  type WidgetManifest,
   type WidgetProvider,
+  type WidgetRegisterIpcPayload,
   type WidgetSelectOption,
+  type WidgetUnregisterIpcPayload,
 } from '@kgx/desktop/widgets';
 import { insets, pct } from '@kgx/ir';
 import { Box, Stack, Text } from '@kgx/ui';
@@ -27,8 +30,10 @@ import {
   watchWidgetFolders,
   type DiscoveredWidgetManifest,
   type Env,
+  type Registry,
 } from '@kgx/yuzu-registry/node';
 import { widgetsFile } from '../../apps/folders.js';
+import { appIdOf, programOf } from '../../programs/names.js';
 import { openStore } from '../store.js';
 
 interface ExternalSnapshot {
@@ -56,13 +61,73 @@ function asSnapshot(data: unknown, fallback: ExternalSnapshot): ExternalSnapshot
   };
 }
 
+function sendIpcIntent(
+  ipc: WidgetIpcTransport,
+  appId: string,
+  appName: string,
+  request: Parameters<NonNullable<WidgetProvider['performIntent']>>[0],
+): Promise<ActionIntentResult> {
+  return new Promise<ActionIntentResult>((resolve) => {
+    const requestId = `req-${++ipcSeq}`;
+    const timer = setTimeout(() => {
+      stop();
+      resolve({ ok: false, message: `${appName} did not respond.`, reloadTimeline: false });
+    }, IPC_REQUEST_TIMEOUT_MS);
+    const stop = ipc.on(WIDGET_IPC_TOPICS.intentResult, (msg) => {
+      const payload = msg.data as { requestId?: string; result?: ActionIntentResult } | null;
+      if (payload?.requestId !== requestId || !payload.result) return;
+      clearTimeout(timer);
+      stop();
+      resolve(payload.result);
+    });
+    void ipc.send(appId, WIDGET_IPC_TOPICS.runIntent, { requestId, request }).then((delivered) => {
+      if (!delivered) {
+        clearTimeout(timer);
+        stop();
+        resolve({ ok: false, message: `${appName} is not running.`, reloadTimeline: false });
+      }
+    });
+  });
+}
+
+function sendIpcOptionsQuery(
+  ipc: WidgetIpcTransport,
+  appId: string,
+  widgetId: string,
+  queryKey: string,
+): Promise<readonly WidgetSelectOption[]> {
+  return new Promise<readonly WidgetSelectOption[]>((resolve) => {
+    const requestId = `opt-${++ipcSeq}`;
+    const timer = setTimeout(() => {
+      stop();
+      resolve([]);
+    }, IPC_REQUEST_TIMEOUT_MS);
+    const stop = ipc.on(WIDGET_IPC_TOPICS.optionsResult, (msg) => {
+      const payload = msg.data as { requestId?: string; options?: WidgetSelectOption[] } | null;
+      if (payload?.requestId !== requestId) return;
+      clearTimeout(timer);
+      stop();
+      resolve(Array.isArray(payload.options) ? payload.options : []);
+    });
+    void ipc
+      .send(appId, WIDGET_IPC_TOPICS.queryOptions, { requestId, widgetId, queryKey })
+      .then((delivered) => {
+        if (!delivered) {
+          clearTimeout(timer);
+          stop();
+          resolve([]);
+        }
+      });
+  });
+}
+
 /**
- * Adapts a discovered third-party `widgets.json` manifest into a fault-isolated IPC widget
- * provider. Snapshot updates arrive over `WIDGET_IPC_TOPICS.pushSnapshot` and Action Intents /
- * dynamic option queries execute in the background over `Hub` IPC.
+ * Adapts a discovered or dynamically IPC-registered widget manifest into a fault-isolated IPC
+ * provider. Snapshot updates arrive over `pushSnapshot`, while Action Intents and dynamic option
+ * queries run in the background over `Hub` IPC.
  */
-function createDiscoveredProvider(
-  manifest: DiscoveredWidgetManifest,
+function createIpcWidgetProvider(
+  manifest: WidgetManifest,
   ipc: WidgetIpcTransport,
 ): WidgetProvider<ExternalSnapshot> {
   const placeholder: ExternalSnapshot = {
@@ -72,87 +137,14 @@ function createDiscoveredProvider(
   };
 
   return {
-    manifest: {
-      id: manifest.id,
-      appId: manifest.appId,
-      appName: manifest.appName,
-      displayName: manifest.displayName,
-      description: manifest.description,
-      supportedFamilies: manifest.supportedFamilies,
-      ...(manifest.entryPath ? { entry: manifest.entryPath } : {}),
-      ...(manifest.prefersFullColor ? { prefersFullColor: true } : {}),
-      ...(manifest.edgeToEdge ? { edgeToEdge: true } : {}),
-      refreshPolicy: manifest.refreshPolicy,
-      ...(manifest.intents ? { intents: manifest.intents } : {}),
-      ...(manifest.configurationSchema
-        ? { configurationSchema: manifest.configurationSchema }
-        : {}),
-    },
+    manifest,
     placeholder: () => placeholder,
     getTimeline: ({ now }) => ({
       entries: [{ date: now, data: placeholder }],
       policy: manifest.refreshPolicy.intervalSeconds > 0 ? 'atEnd' : 'never',
     }),
-    performIntent: (request) =>
-      new Promise<ActionIntentResult>((resolve) => {
-        const requestId = `req-${++ipcSeq}`;
-        const timer = setTimeout(() => {
-          stop();
-          resolve({
-            ok: false,
-            message: `${manifest.appName} did not respond.`,
-            reloadTimeline: false,
-          });
-        }, IPC_REQUEST_TIMEOUT_MS);
-        const stop = ipc.on(WIDGET_IPC_TOPICS.intentResult, (msg) => {
-          const payload = msg.data as { requestId?: string; result?: ActionIntentResult } | null;
-          if (payload?.requestId !== requestId || !payload.result) return;
-          clearTimeout(timer);
-          stop();
-          resolve(payload.result);
-        });
-        void ipc
-          .send(manifest.appId, WIDGET_IPC_TOPICS.runIntent, { requestId, request })
-          .then((delivered) => {
-            if (!delivered) {
-              clearTimeout(timer);
-              stop();
-              resolve({
-                ok: false,
-                message: `${manifest.appName} is not running.`,
-                reloadTimeline: false,
-              });
-            }
-          });
-      }),
-    loadOptions: (queryKey) =>
-      new Promise<readonly WidgetSelectOption[]>((resolve) => {
-        const requestId = `opt-${++ipcSeq}`;
-        const timer = setTimeout(() => {
-          stop();
-          resolve([]);
-        }, IPC_REQUEST_TIMEOUT_MS);
-        const stop = ipc.on(WIDGET_IPC_TOPICS.optionsResult, (msg) => {
-          const payload = msg.data as { requestId?: string; options?: WidgetSelectOption[] } | null;
-          if (payload?.requestId !== requestId) return;
-          clearTimeout(timer);
-          stop();
-          resolve(Array.isArray(payload.options) ? payload.options : []);
-        });
-        void ipc
-          .send(manifest.appId, WIDGET_IPC_TOPICS.queryOptions, {
-            requestId,
-            widgetId: manifest.id,
-            queryKey,
-          })
-          .then((delivered) => {
-            if (!delivered) {
-              clearTimeout(timer);
-              stop();
-              resolve([]);
-            }
-          });
-      }),
+    performIntent: (request) => sendIpcIntent(ipc, manifest.appId, manifest.appName, request),
+    loadOptions: (queryKey) => sendIpcOptionsQuery(ipc, manifest.appId, manifest.id, queryKey),
     render: (ctx) => {
       const snap = asSnapshot(ctx.data, placeholder);
       const mono = ctx.renderingMode === 'monochrome';
@@ -175,12 +167,7 @@ function createDiscoveredProvider(
         ...(snap.lines ?? []).map((line, i) =>
           React.createElement(
             Text,
-            {
-              key: i,
-              size: 12,
-              tone: 'secondary',
-              style: { typography: { maxLines: 2 } },
-            },
+            { key: i, size: 12, tone: 'secondary', style: { typography: { maxLines: 2 } } },
             line,
           ),
         ),
@@ -200,18 +187,64 @@ function createDiscoveredProvider(
   };
 }
 
+function manifestOfDiscovered(discovered: DiscoveredWidgetManifest): WidgetManifest {
+  return {
+    id: discovered.id,
+    appId: discovered.appId,
+    appName: discovered.appName,
+    displayName: discovered.displayName,
+    description: discovered.description,
+    supportedFamilies: discovered.supportedFamilies,
+    ...(discovered.entryPath ? { entry: discovered.entryPath } : {}),
+    ...(discovered.prefersFullColor ? { prefersFullColor: true } : {}),
+    ...(discovered.edgeToEdge ? { edgeToEdge: true } : {}),
+    refreshPolicy: discovered.refreshPolicy,
+    ...(discovered.intents ? { intents: discovered.intents } : {}),
+    ...(discovered.configurationSchema
+      ? { configurationSchema: discovered.configurationSchema }
+      : {}),
+  };
+}
+
+const SYSTEM_WIDGET_FACTORIES: Readonly<Record<string, () => WidgetProvider>> = {
+  'com.kazumigx.yuzuos.clock.world': () => createClockWidgetProvider(),
+  'com.kazumigx.yuzuos.notes.checklist': () => createNotesWidgetProvider(),
+  'com.kazumigx.yuzuos.weather.forecast': () => createWeatherWidgetProvider(),
+  'com.kazumigx.yuzuos.calendar.upcoming': () => createCalendarWidgetProvider(),
+};
+
+function createBundleProvider(manifest: WidgetManifest, ipc: WidgetIpcTransport): WidgetProvider {
+  const builtinFactory = SYSTEM_WIDGET_FACTORIES[manifest.id];
+  if (!builtinFactory) return createIpcWidgetProvider(manifest, ipc);
+  const base = builtinFactory();
+  return {
+    ...base,
+    manifest: { ...base.manifest, appId: manifest.appId, appName: manifest.appName },
+    performIntent: (request) =>
+      sendIpcIntent(ipc, manifest.appId, manifest.appName, request).then((res) =>
+        res.ok || !base.performIntent ? res : base.performIntent(request),
+      ),
+    loadOptions: async (queryKey) => {
+      const live = await sendIpcOptionsQuery(ipc, manifest.appId, manifest.id, queryKey);
+      if (live.length > 0) return live;
+      return base.loadOptions ? base.loadOptions(queryKey) : [];
+    },
+  };
+}
+
 /**
- * Starts the YuzuOS Linux widget runtime: persisted placements, built-in providers, Hub IPC
- * bridge, and hot-watched discovery across `/Applications/*.app/Contents/Widgets/` and
- * `~/.local/share/yuzu/widgets/`.
+ * Starts the YuzuOS Linux widget runtime: persisted placements, `.app/Contents/Widgets/` and
+ * `~/.local/share/yuzu/widgets/` hot-watched discovery, per-app Hub IPC registration, and
+ * automatic registry + instance cleanup when an `.app` bundle is removed.
  */
 export function openWidgets(options: {
   readonly env: Env;
   readonly bundles: string;
   readonly hub: Hub;
+  readonly registry?: Pick<Registry, 'state' | 'subscribe'>;
   readonly report: (message: string) => void;
 }): { readonly port: WidgetsPort; readonly stop: () => void } {
-  const { env, bundles, hub, report } = options;
+  const { env, bundles, hub, registry, report } = options;
   const hubIpc = hub.services('yuzuos.shell').ipc;
   const ipc: WidgetIpcTransport = {
     send: (to, topic, data) => hubIpc.send(to, topic, data as Plain),
@@ -223,7 +256,28 @@ export function openWidgets(options: {
     initial: DEFAULT_WIDGET_INSTANCES,
     ipc,
   });
-  const stopBuiltin = registerBuiltinWidgets(manager);
+
+  const installedIds = (): ReadonlySet<string> | null =>
+    registry ? new Set(registry.state().programs.map((p) => p.id)) : null;
+
+  // Register system defaults only for apps present (or when running without a bundle registry);
+  // discovered `.app/Contents/Widgets/widgets.json` manifests take ownership as soon as scanned.
+  const fallbackWidgets = new Map<string, { readonly appId: string; readonly stop: () => void }>();
+  const initialInstalled = installedIds();
+  for (const [id, factory] of Object.entries(SYSTEM_WIDGET_FACTORIES)) {
+    const base = factory();
+    const fullAppId = appIdOf(base.manifest.appId);
+    if (
+      initialInstalled &&
+      initialInstalled.size > 0 &&
+      !initialInstalled.has(fullAppId) &&
+      !initialInstalled.has(base.manifest.appId)
+    ) {
+      continue;
+    }
+    const provider = createBundleProvider({ ...base.manifest, appId: fullAppId }, ipc);
+    fallbackWidgets.set(id, { appId: fullAppId, stop: manager.register(provider) });
+  }
 
   const userHome = env.HOME ?? homedir();
   const dataDirs = dataFolders(env);
@@ -237,7 +291,8 @@ export function openWidgets(options: {
     ]),
   ];
 
-  const externalStops = new Map<string, () => void>();
+  const externalStops = new Map<string, { readonly appId: string; readonly stop: () => void }>();
+  const dynamicWidgets = new Map<string, { readonly appId: string; readonly stop: () => void }>();
   let disposed = false;
 
   const syncExternal = async (): Promise<void> => {
@@ -247,20 +302,73 @@ export function openWidgets(options: {
       for (const { path, reason } of broken) report(`widget manifest ${path}: ${reason}`);
 
       const discoveredIds = new Set(widgets.map((w) => w.id));
-      for (const [id, unreg] of externalStops) {
+      for (const [id] of externalStops) {
         if (!discoveredIds.has(id)) {
-          unreg();
           externalStops.delete(id);
+          // Bundle or widgets.json was removed from disk: purge catalog entry and placed instances.
+          manager.unregister(id, { purgeInstances: true });
         }
       }
-      for (const manifest of widgets) {
-        if (externalStops.has(manifest.id) || manager.providerOf(manifest.id)) continue;
-        externalStops.set(manifest.id, manager.register(createDiscoveredProvider(manifest, ipc)));
+      for (const discovered of widgets) {
+        if (externalStops.has(discovered.id)) continue;
+        const manifest = manifestOfDiscovered(discovered);
+        const fallback = fallbackWidgets.get(manifest.id);
+        if (fallback) {
+          fallbackWidgets.delete(manifest.id);
+        }
+        const provider = createBundleProvider(manifest, ipc);
+        externalStops.set(manifest.id, {
+          appId: manifest.appId,
+          stop: manager.register(provider),
+        });
       }
     } catch (error) {
       report(`widget discovery: ${String(error)}`);
     }
   };
+
+  // Allow apps to register/unregister their own widgets at runtime over Hub IPC (scoped to msg.from).
+  const stopIpcRegister = ipc.on(WIDGET_IPC_TOPICS.registerWidget, (msg) => {
+    const payload = msg.data as Partial<WidgetRegisterIpcPayload> | null;
+    if (!payload?.manifest || !msg.from) return;
+    const [parsed] = parseWidgetManifestList([{ ...payload.manifest, appId: msg.from }]);
+    if (!parsed) return;
+    const scoped: WidgetManifest = { ...parsed, appId: msg.from };
+    const provider = createBundleProvider(scoped, ipc);
+    dynamicWidgets.set(scoped.id, { appId: msg.from, stop: manager.register(provider) });
+  });
+
+  const stopIpcUnregister = ipc.on(WIDGET_IPC_TOPICS.unregisterWidget, (msg) => {
+    const payload = msg.data as Partial<WidgetUnregisterIpcPayload> | null;
+    if (!payload || typeof payload.widgetId !== 'string' || !msg.from) return;
+    const existing = manager.providerOf(payload.widgetId);
+    if (!existing || existing.manifest.appId !== msg.from) return;
+    dynamicWidgets.delete(payload.widgetId);
+    externalStops.delete(payload.widgetId);
+    fallbackWidgets.delete(payload.widgetId);
+    manager.unregister(payload.widgetId, { purgeInstances: payload.purgeInstances === true });
+  });
+
+  // Watch the installed program registry so removing any `.app` purges its widgets & instances.
+  let prevProgramIds = new Set(registry ? registry.state().programs.map((p) => p.id) : []);
+  const stopRegistry = registry?.subscribe(() => {
+    const nextProgramIds = new Set(registry.state().programs.map((p) => p.id));
+    for (const removedAppId of prevProgramIds) {
+      if (nextProgramIds.has(removedAppId)) continue;
+      const shortId = programOf(removedAppId);
+      for (const map of [externalStops, dynamicWidgets, fallbackWidgets]) {
+        for (const [wid, entry] of map) {
+          if (entry.appId === removedAppId || (shortId && entry.appId === shortId)) {
+            map.delete(wid);
+          }
+        }
+      }
+      manager.unregisterApp(removedAppId, { purgeInstances: true });
+      if (shortId) manager.unregisterApp(shortId, { purgeInstances: true });
+    }
+    prevProgramIds = nextProgramIds;
+    void syncExternal();
+  });
 
   void syncExternal();
   const stopWatch = watchWidgetFolders(
@@ -274,9 +382,15 @@ export function openWidgets(options: {
     stop: () => {
       disposed = true;
       stopWatch();
-      for (const unreg of externalStops.values()) unreg();
+      stopRegistry?.();
+      stopIpcRegister();
+      stopIpcUnregister();
+      for (const { stop } of externalStops.values()) stop();
       externalStops.clear();
-      stopBuiltin();
+      for (const { stop } of dynamicWidgets.values()) stop();
+      dynamicWidgets.clear();
+      for (const { stop } of fallbackWidgets.values()) stop();
+      fallbackWidgets.clear();
       manager.dispose();
     },
   };

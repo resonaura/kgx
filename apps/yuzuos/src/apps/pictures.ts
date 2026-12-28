@@ -6,6 +6,7 @@ import type { AppIcons } from '@kgx/icons/node';
 import type { ShellIcon } from '@kgx/shell';
 import { programOf } from '../programs/names.js';
 import type { IconThemes } from './theme.js';
+import { overlay } from './variants.js';
 
 export interface PicturesOptions {
   readonly icons: Pick<AppIcons, 'icon'>;
@@ -27,11 +28,13 @@ export class Pictures {
     // Our own programs come in layers, which show the time and the day as well.
     const drawn = this.own.get(programOf(id) ?? id, look);
     if (drawn && (programOf(id) !== undefined || icon === undefined)) return drawn;
-    if (icon === undefined) return undefined;
+    const iconName =
+      icon ?? (programOf(id) === undefined && !id.startsWith('window-') ? id : undefined);
+    if (iconName === undefined) return undefined;
     const key = [id, look.appearance, look.tint, look.dark].join('/');
     if (!this.made.has(key)) {
       this.made.set(key, null);
-      this.draw(key, icon, look).catch((error: unknown) =>
+      this.draw(key, id, iconName, look).catch((error: unknown) =>
         this.options.report(`the icon of ${id}: ${String(error)}`),
       );
     }
@@ -41,8 +44,17 @@ export class Pictures {
     return look.appearance === 'clear' ? { src, glass: true } : src;
   }
 
-  private async draw(key: string, icon: string, look: IconLook): Promise<void> {
+  private async draw(key: string, id: string, icon: string, look: IconLook): Promise<void> {
     const { icons, themes, onChange } = this.options;
+    const layer = await overlay(id, look).catch((error: unknown) => {
+      this.options.report(`Local variant for ${id}: ${String(error)}`);
+      return undefined;
+    });
+    if (layer) {
+      this.made.set(key, `data:image/png;base64,${layer.toString('base64')}`);
+      onChange();
+      return;
+    }
     const source = await themes.find(icon);
     const style = { appearance: look.appearance, tint: look.tint };
     const made = source ? await icons.icon(source, { style, dark: look.dark }) : null;

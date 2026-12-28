@@ -7,12 +7,16 @@ import type { ClientWindowState, Compositor } from '@kgx/spaces';
 import type { Hub, Link } from '@kgx/yuzu-host/node';
 import { appInfoOf, commandOf, inTerminal, isForeign, type Program } from '@kgx/yuzu-registry';
 import type { Env, Registry } from '@kgx/yuzu-registry/node';
+import { DIALOG_APP_ID_SUFFIX } from '../host/dialogs.js';
 import { PROGRAMS, SOCKET, TOKEN, WAIT } from '../host/names.js';
 import { FILES, TERMINAL } from '../programs/names.js';
 import { barMenus } from './menus.js';
 import { Pictures } from './pictures.js';
 import { Questions } from './questions.js';
 import type { IconThemes } from './theme.js';
+import type { AppMenuService } from '../services/appmenu/index.js';
+import { buildBwrapCommand, type SandboxPolicy } from './sandbox.js';
+import { existsSync } from 'node:fs';
 
 export interface AppsOptions {
   readonly registry: Pick<Registry, 'state' | 'subscribe' | 'at' | 'trusts' | 'trust' | 'remove'>;
@@ -21,6 +25,10 @@ export interface AppsOptions {
     readonly link: Pick<Link, 'path' | 'token' | 'open' | 'quit' | 'onChange'>;
     readonly hub: Pick<Hub, 'look' | 'onLook' | 'select' | 'setApps'>;
   };
+  /** Global D-Bus / Wayland / X11 application menus for foreign Linux windows. */
+  readonly appMenu?: Pick<AppMenuService, 'menus' | 'subscribe'>;
+  /** Optional TCC policy used to sandbox `.app` bundles via `bubblewrap` (`bwrap`). */
+  readonly sandboxPolicy?: SandboxPolicy;
   readonly compositor: Pick<Compositor, 'state' | 'subscribe' | 'close'>;
   readonly icons: Pick<AppIcons, 'icon'>;
   readonly themes: Pick<IconThemes, 'find'>;
@@ -75,7 +83,10 @@ const lastWord = (id: string): string => lower(id.split('.').at(-1));
 
 /** The program a window belongs to: by its name, its window class, then the last word of either. */
 export function ownerOf(entries: readonly Program[], window: ClientWindowState): string {
-  const name = window.appId ?? '';
+  const raw = window.appId ?? '';
+  const name = raw.endsWith(DIALOG_APP_ID_SUFFIX)
+    ? raw.slice(0, -DIALOG_APP_ID_SUFFIX.length)
+    : raw;
   const by = (matches: (entry: Program) => boolean): string | undefined =>
     name === '' ? undefined : entries.find(matches)?.id;
   return (
@@ -88,7 +99,21 @@ export function ownerOf(entries: readonly Program[], window: ClientWindowState):
 }
 
 export function createApps(options: AppsOptions): Apps {
-  const { registry, bundled, compositor, icons, themes, env, report, commands, programs } = options;
+  const {
+    registry,
+    bundled,
+    appMenu,
+    sandboxPolicy,
+    compositor,
+    icons,
+    themes,
+    env,
+    report,
+    commands,
+    programs,
+  } = options;
+  const hasBwrap =
+    process.platform === 'linux' && (existsSync('/usr/bin/bwrap') || existsSync('/bin/bwrap'));
   /** Those that were started from where they lie. */
   const loose = new Map<string, Program>();
   const installed = (): readonly Program[] => registry.state().programs;
@@ -122,7 +147,7 @@ export function createApps(options: AppsOptions): Apps {
   const pictures = new Pictures({
     icons,
     themes,
-    onChange: () => state.set((before) => ({ ...before })),
+    onChange: () => state.set((before) => ({ ...before, installed: [...before.installed] })),
     report,
   });
   const owner = (window: ClientWindowState): string =>
@@ -160,6 +185,7 @@ export function createApps(options: AppsOptions): Apps {
     }
   });
   const unlook = bundled?.hub.onLook(() => state.set((before) => ({ ...before })));
+  const unmenu = appMenu?.subscribe(() => state.set((before) => ({ ...before })));
 
   function start(id: string, files: readonly string[] = [], waits = false): void {
     const entry = find(id);
@@ -176,7 +202,18 @@ export function createApps(options: AppsOptions): Apps {
       return;
     }
     const from = Date.now();
-    const [program, ...rest] = foreign;
+    const effectiveCommand =
+      sandboxPolicy && entry.manifest && hasBwrap && !waits
+        ? buildBwrapCommand({
+            appId: id,
+            command: foreign,
+            ...(env.HOME ? { home: env.HOME } : {}),
+            ...(env.XDG_RUNTIME_DIR ? { runtimeDir: env.XDG_RUNTIME_DIR } : {}),
+            ...(entry.folder ? { bundleDir: entry.folder } : {}),
+            policy: sandboxPolicy,
+          })
+        : foreign;
+    const [program, ...rest] = effectiveCommand;
     if (program === undefined) return;
     const child = spawn(program, rest, {
       cwd: entry.folder ?? env.HOME,
@@ -298,10 +335,19 @@ export function createApps(options: AppsOptions): Apps {
     },
     launch: (id) => open(id, []),
     open,
+    ...(bundled || appMenu
+      ? {
+          menus: (id: string, windowId?: number) => {
+            const own = bundled
+              ? barMenus(bundled.hub.look(id).menus, (item) => bundled.hub.select(id, item))
+              : [];
+            if (own.length > 0) return own;
+            return windowId !== undefined && appMenu ? appMenu.menus(windowId) : own;
+          },
+        }
+      : {}),
     ...(bundled
       ? {
-          menus: (id: string) =>
-            barMenus(bundled.hub.look(id).menus, (item) => bundled.hub.select(id, item)),
           badge: (id: string) => bundled.hub.look(id).badge ?? undefined,
           progress: (id: string) => bundled.hub.look(id).progress ?? undefined,
         }
@@ -315,6 +361,7 @@ export function createApps(options: AppsOptions): Apps {
       keeping = false;
       unsubscribe();
       unlook?.();
+      unmenu?.();
       unlink?.();
       unfollow();
       for (const child of children.get(FILES) ?? []) child.kill('SIGTERM');

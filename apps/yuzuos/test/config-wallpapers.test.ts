@@ -119,6 +119,21 @@ describe('Linux XDG layered system configuration', () => {
     expect(loaded.wishes.wallpaper).toBe('sea');
     expect(loaded.wishes.dark).toBe(true);
   });
+
+  it('applies declarative domain configs even when session.json does not exist yet', () => {
+    mkdirSync(join(root, 'home/.config/yuzuos'), { recursive: true });
+    writeFileSync(
+      join(root, 'home/.config/yuzuos/appearance.json'),
+      JSON.stringify({ dark: true, windowDecorations: 'system' }),
+    );
+
+    const store = openLayeredConfigStore(env, report);
+    const loaded = JSON.parse(store.load()!);
+    expect(loaded.desktop).toBe('');
+    expect(loaded.wishes.dark).toBe(true);
+    expect(loaded.wishes.windowDecorations).toBe('system');
+    expect(loaded.wishes.dock).toBeUndefined();
+  });
 });
 
 describe('Linux wallpaper pack discovery and user photo import', () => {
@@ -141,7 +156,12 @@ describe('Linux wallpaper pack discovery and user photo import', () => {
     const glideOcean = registry.get('glide-ocean');
     expect(glideOcean?.kind).toBe('image');
     expect(glideOcean && 'src' in glideOcean.light ? glideOcean.light.src : '').toBe(
-      join(bundled, 'glide/ocean-light.webp'),
+      join(bundled, 'glide/ocean-light.png'),
+    );
+    const moraine = registry.get('pacific-moraine-lake');
+    expect(moraine?.kind).toBe('image');
+    expect(moraine && 'src' in moraine.light ? moraine.light.src : '').toBe(
+      join(bundled, 'pacific/moraine-lake.jpg'),
     );
     expect(registry.listVariants('custom').some((v) => v.name === 'Mountain Mist')).toBe(true);
     expect(registry.listVariants('pictures').some((v) => v.name === 'Distro Horizon')).toBe(true);

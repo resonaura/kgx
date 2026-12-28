@@ -232,7 +232,8 @@ export async function scanLinuxFonts(userDir: string): Promise<readonly FontFami
 
 export interface LinuxFontsHostOptions {
   readonly env: Env;
-  readonly assetsDir: string;
+  /** The fonts that come with the system, which are copied for the person. */
+  readonly assetsDir?: string;
   readonly store: StorePort;
   readonly onRolesChange?: (roles: FontRoles) => void;
   readonly copy?: (text: string) => void;
@@ -283,7 +284,9 @@ export function createLinuxFontsHost(options: LinuxFontsHostOptions): FontsHost 
     state.set((prev) => ({ ...prev, families: merged }));
   };
 
-  void syncBundledLinuxFonts(assetsDir, env, report)
+  void (
+    assetsDir === undefined ? Promise.resolve(false) : syncBundledLinuxFonts(assetsDir, env, report)
+  )
     .then(() =>
       options.refreshCache ? Promise.resolve() : writeLinuxFontconfig(savedRoles, env, report),
     )

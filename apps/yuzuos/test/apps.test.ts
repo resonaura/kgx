@@ -90,6 +90,7 @@ describe('the programs of the system', () => {
     const entries = registry.state().programs;
     const owner = (appId?: string) => ownerOf(entries, { ...WINDOW, appId });
     expect(owner('org.example.Editor')).toBe('org.example.Editor');
+    expect(owner('org.example.Editor.dialog')).toBe('org.example.Editor');
     expect(owner('navigator')).toBe('web');
     expect(owner('editor')).toBe('org.example.Editor');
     expect(owner('stranger')).toBe('stranger');

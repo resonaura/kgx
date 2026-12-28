@@ -11,7 +11,8 @@ permissions = ["desktop", "notifications"]
 single = true
 
 [window]
-width = 700
-height = 480
+width = 780
+height = 625
 minWidth = 420
 minHeight = 300
+title = 48

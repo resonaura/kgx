@@ -1,17 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0. Copyright © 2026 Andrii Vynohradov. */
 
-import { fileURLToPath } from 'node:url';
-import { createValue } from '@kgx/desktop';
+import { createValue, keepEmojiArtIn, ShortcutManager } from '@kgx/desktop';
 import { FIRST_PAGE, SettingsApp, splitLinks, type WallpaperHostPort } from '@kgx/desktop/programs';
 import { defineProgram } from '@kgx/yuzu-host/program';
+import { applyTimeLocale } from './locale.js';
+import { systemFolder } from '../../src/apps/folders.js';
 import { settingsFrom } from '../../src/host/settings.js';
+import { openShortcutsConfig } from '../../src/services/system/shortcuts-config.js';
 import {
   discoverDiskWallpapers,
   importDiskWallpaper,
 } from '../../src/services/system/wallpapers.js';
 
 const report = (error: unknown): void => console.error(`Settings: ${String(error)}`);
-const bundledWallpapers = fileURLToPath(new URL('../../share/yuzuos/wallpapers', import.meta.url));
+const bundledWallpapers = systemFolder(process.env, 'share/yuzuos/wallpapers');
+const emoji = systemFolder(process.env, 'share/yuzuos/emoji');
+
+if (emoji !== undefined) keepEmojiArtIn(emoji);
 
 export default defineProgram({
   start: ({ desktop, host, files }) => {
@@ -21,7 +26,13 @@ export default defineProgram({
       if (link) page.set(() => link.name);
     };
     open(files);
-    const settings = settingsFrom(desktop, report);
+    const settings = {
+      ...settingsFrom(desktop, report),
+      applyTimeLocale: process.platform === 'linux' ? applyTimeLocale : undefined,
+    };
+    const shortcutsConfig = openShortcutsConfig(process.env, (msg) => report(msg));
+    const shortcuts = new ShortcutManager({ store: shortcutsConfig.store });
+    const stopShortcutsWatch = shortcutsConfig.watch((raw) => shortcuts.reloadJson(raw));
     const searchPaths = discoverDiskWallpapers({
       env: process.env,
       bundled: bundledWallpapers,
@@ -83,9 +94,14 @@ export default defineProgram({
           page={page}
           keepKey={desktop.keepKey}
           wallpapers={wallpapers}
+          shortcuts={shortcuts}
         />
       ),
       open,
+      stop: () => {
+        stopShortcutsWatch();
+        shortcuts.dispose();
+      },
     };
   },
 });

@@ -3,28 +3,38 @@
 import * as React from 'react';
 import type { AppHost } from '@kgx/app';
 import { Themed, type SettingsPort } from '@kgx/desktop';
-import { colorToken, insets, SolidMaterial } from '@kgx/ir';
+import { colorToken, insets, SolidMaterial, transparentColor } from '@kgx/ir';
 import { useWindowSize, type KgxWindow, type OpenWindowOptions } from '@kgx/react';
 import { KGX_CANVAS_HOST } from '@kgx/renderer-canvas/portable';
 import { KGX_CONTENT_HOST } from '@kgx/renderer-native';
 import { mizu } from '@kgx/theme-mizu';
-import { Box, KgxUiProvider } from '@kgx/ui';
+import { Box, KgxUiProvider, SystemDialogHostProvider } from '@kgx/ui';
+import type { SystemDialogHost } from '@kgx/host';
 import type { FsService, YuzuHost } from '@kgx/yuzu-host';
 import type { ShellLink } from '@kgx/yuzu-host/node';
 import type {
   ProgramWindows,
   RunningProgram,
   ShownWindow,
+  SpaceControls,
+  SpaceRect,
   WindowWish,
 } from '@kgx/yuzu-host/program';
 import type { Bundle } from '@kgx/yuzu-registry/node';
 import { provideCanvas } from './canvas.js';
+import { createNativeWindowDialogHost, type NativeWindowDialogHost } from './dialogs.js';
 import { loadProgram } from './load.js';
 import { settingsFrom } from './settings.js';
 
 const CONTENT_HOST = { ...KGX_CONTENT_HOST, ...KGX_CANVAS_HOST };
 
-export type HostWindow = Pick<KgxWindow, 'render' | 'focus' | 'close' | 'onClose'>;
+export type HostWindow = Pick<KgxWindow, 'render' | 'focus' | 'close' | 'onClose'> &
+  Partial<
+    Pick<
+      KgxWindow,
+      'minimize' | 'zoom' | 'toggleFullscreen' | 'startMove' | 'setBlurRegions' | 'resize'
+    >
+  >;
 
 export interface RunOptions<Window extends HostWindow> {
   readonly bundle: Bundle;
@@ -47,24 +57,52 @@ export interface RunOptions<Window extends HostWindow> {
 function Frame({
   render,
   settings,
+  dialogs,
+  controls,
+  backdrop,
+  resize,
 }: {
   readonly render: WindowWish['render'];
   readonly settings: SettingsPort;
+  readonly dialogs: SystemDialogHost;
+  readonly controls?: SpaceControls;
+  readonly backdrop?: (parts: readonly SpaceRect[], look?: 'glass' | 'vibrancy') => void;
+  readonly resize?: (size: { readonly width: number; readonly height: number }) => void;
 }) {
   const { wishes } = React.useSyncExternalStore(settings.subscribe, settings.state, settings.state);
   const { width, height } = useWindowSize();
+  const [hasBackdrop, setHasBackdrop] = React.useState(false);
+  const handleBackdrop = React.useMemo(() => {
+    if (!backdrop) return undefined;
+    return (parts: readonly SpaceRect[], look?: 'glass' | 'vibrancy'): void => {
+      setHasBackdrop(parts.length > 0);
+      backdrop(parts, look);
+    };
+  }, [backdrop]);
+  const space = React.useMemo(
+    () => ({
+      width,
+      height,
+      ...(controls ? { controls } : {}),
+      ...(handleBackdrop ? { backdrop: handleBackdrop } : {}),
+      ...(resize ? { resize } : {}),
+    }),
+    [width, height, controls, handleBackdrop, resize],
+  );
   return (
     <KgxUiProvider contentHost={CONTENT_HOST} design={mizu} mode={wishes.dark ? 'dark' : 'light'}>
       <Themed wishes={wishes}>
-        <Box
-          style={{
-            layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
-            material: new SolidMaterial(colorToken('surface')),
-            typography: { color: colorToken('textPrimary') },
-          }}
-        >
-          {render({ width, height })}
-        </Box>
+        <SystemDialogHostProvider host={dialogs}>
+          <Box
+            style={{
+              layout: { position: 'absolute', inset: insets(0), overflow: 'hidden' },
+              material: new SolidMaterial(hasBackdrop ? transparentColor : colorToken('surface')),
+              typography: { color: colorToken('textPrimary') },
+            }}
+          >
+            {render(space)}
+          </Box>
+        </SystemDialogHostProvider>
       </Themed>
     </KgxUiProvider>
   );
@@ -76,11 +114,21 @@ type Shown = ShownWindow & { readonly render: (render: WindowWish['render']) => 
 class Windows<Window extends HostWindow> implements ProgramWindows {
   private readonly shown: Shown[] = [];
   private readonly closed = new Set<() => void>();
+  private readonly dialogs: NativeWindowDialogHost;
 
   constructor(
     private readonly options: RunOptions<Window>,
     private readonly settings: SettingsPort,
-  ) {}
+  ) {
+    this.dialogs = createNativeWindowDialogHost({
+      appId: options.bundle.manifest.id,
+      appName: options.bundle.manifest.name,
+      settings,
+      contentHost: CONTENT_HOST,
+      openWindow: options.openWindow,
+      compositorBackdrop: options.alone !== true,
+    });
+  }
 
   readonly all = (): readonly Shown[] => [...this.shown];
 
@@ -94,14 +142,41 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
   show(wish: Omit<WindowWish, 'render'>): Shown {
     const { bundle, openWindow, base } = this.options;
     const { manifest } = bundle;
-    const { title: _, maxWidth, maxHeight, ...size } = manifest.window;
+    const { title: ownTitle, maxWidth, maxHeight, ...size } = manifest.window;
+    const { frame, ...windowWish } = wish;
+    const clientFrame = frame === 'client' || (frame === undefined && ownTitle !== undefined);
+    const resizable = maxWidth === undefined && maxHeight === undefined;
     const window = openWindow({
       title: manifest.name,
       appId: manifest.id,
       ...size,
-      ...wish,
-      resizable: maxWidth === undefined && maxHeight === undefined,
+      ...windowWish,
+      resizable,
+      ...(clientFrame
+        ? {
+            decorations: 'client',
+            titlebarTransparent: true,
+            windowBackground: 'blurred',
+          }
+        : {}),
     });
+    const controls: SpaceControls | undefined = clientFrame
+      ? {
+          active: true,
+          onClose: () => window.close(),
+          onMinimize: () => window.minimize?.(),
+          ...(resizable ? { onZoom: () => window.zoom?.() } : {}),
+        }
+      : undefined;
+    const backdrop =
+      window.setBlurRegions !== undefined
+        ? (parts: readonly SpaceRect[]) => window.setBlurRegions?.(parts)
+        : undefined;
+    const resize =
+      window.resize !== undefined
+        ? ({ width, height }: { readonly width: number; readonly height: number }) =>
+            window.resize?.(width, height)
+        : undefined;
     let host: AppHost | undefined;
     const shown: Shown = {
       get host() {
@@ -111,7 +186,17 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
       focus: () => window.focus(),
       close: () => window.close(),
       onClose: (listener) => window.onClose(listener),
-      render: (render) => window.render(<Frame render={render} settings={this.settings} />),
+      render: (render) =>
+        window.render(
+          <Frame
+            render={render}
+            settings={this.settings}
+            dialogs={this.dialogs}
+            {...(controls ? { controls } : {})}
+            {...(backdrop ? { backdrop } : {})}
+            {...(resize ? { resize } : {})}
+          />,
+        ),
     };
     this.shown.push(shown);
     window.onClose(() => {
@@ -124,6 +209,7 @@ class Windows<Window extends HostWindow> implements ProgramWindows {
   readonly onClosed = (listener: () => void): void => void this.closed.add(listener);
 
   readonly close = (): void => {
+    this.dialogs.closeAll();
     for (const window of this.all()) window.close();
   };
 

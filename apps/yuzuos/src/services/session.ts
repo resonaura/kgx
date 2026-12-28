@@ -11,10 +11,7 @@ const PATH = '/org/freedesktop/login1';
 const MANAGER = 'org.freedesktop.login1.Manager';
 const METHODS = { sleep: 'Suspend', restart: 'Reboot', 'shut-down': 'PowerOff' } as const;
 
-/**
- * The end of a session by logind. There is no lock screen yet, so nothing here offers to lock
- * (K10.8 of `PLAN.md`): a screen that only looks locked would be worse than none.
- */
+/** Power operations through logind. Only a ready session-lock client may advertise Lock. */
 export async function openSession(
   service: Service,
   leave: () => void,

@@ -1,0 +1,35 @@
+{
+  "widgets": [
+    {
+      "id": "com.kazumigx.yuzuos.calendar.upcoming",
+      "appId": "com.kazumigx.yuzuos.calendar",
+      "appName": "Calendar",
+      "displayName": "Up Next",
+      "description": "Mini month calendar with upcoming events and direct event deep links.",
+      "supportedFamilies": ["small", "medium"],
+      "refreshPolicy": {
+        "intervalSeconds": 300,
+        "pushEnabled": true,
+        "throttleWhenHidden": true
+      },
+      "configurationSchema": {
+        "fields": [
+          {
+            "key": "calendarId",
+            "label": "Calendar",
+            "type": "dynamicOptions",
+            "defaultValue": "all",
+            "queryKey": "calendars",
+            "emptyLabel": "All Calendars"
+          },
+          {
+            "key": "showAllDay",
+            "label": "Show All-Day Events",
+            "type": "boolean",
+            "defaultValue": true
+          }
+        ]
+      }
+    }
+  ]
+}

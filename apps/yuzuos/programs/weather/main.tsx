@@ -2,6 +2,8 @@
 
 import { dirname, join } from 'node:path';
 import { openWeather, WeatherApp, weatherMenus } from '@kgx/desktop/programs';
+import { createAppWidgetBridge } from '@kgx/desktop/widgets';
+import type { Plain } from '@kgx/yuzu-host';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { stateFile } from '../../src/apps/folders.js';
 import { shareMenus } from '../../src/host/menus.js';
@@ -20,9 +22,28 @@ export default defineProgram({
       [session.state.subscribe],
       report,
     );
+    const widgets = createAppWidgetBridge({
+      ipc: {
+        send: (to, topic, data) => host.ipc.send(to, topic, data as Plain),
+        on: (topic, listener) => host.ipc.on(topic, listener),
+      },
+      onQueryOptions: (_widgetId, queryKey) => {
+        if (queryKey !== 'locations') return [];
+        const locs = session.state.state().locations;
+        return [
+          { value: 'auto', label: 'Current Location' },
+          ...locs.map((loc) => ({ value: loc.id, label: loc.name })),
+        ];
+      },
+    });
+    const stopWidgetPush = session.state.subscribe(() => {
+      void widgets.reloadTimelines('com.kazumigx.yuzuos.weather.forecast').catch(() => undefined);
+    });
     return {
       render: (window) => <WeatherApp window={window} session={session} />,
       end: async () => {
+        stopWidgetPush();
+        widgets.dispose();
         stop();
         session.dispose();
       },

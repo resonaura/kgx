@@ -13,6 +13,9 @@ const REQUEST = 'org.freedesktop.impl.portal.Request';
 const CHOOSER = 'org.freedesktop.impl.portal.FileChooser';
 const SETTINGS = 'org.freedesktop.impl.portal.Settings';
 const APPEARANCE = 'org.freedesktop.appearance';
+/** Standard D-Bus setting namespace strings queried by GTK, Chrome/Chromium, and Firefox. */
+const WM_PREFERENCES = 'org.gnome.desktop.wm.preferences';
+const DESKTOP_INTERFACE = 'org.gnome.desktop.interface';
 const RESPONSE = { done: 0, cancelled: 1, failed: 2 } as const;
 
 /** One rule of a filter: a pattern for names, or a kind of files. */
@@ -201,6 +204,18 @@ export interface PortalLook {
   readonly dark: boolean;
   /** Red, green and blue from 0 to 1. */
   readonly accent: readonly [number, number, number];
+  /** High-contrast preference (`0` = normal, `1` = high). */
+  readonly contrast?: number;
+  /** Named accent token (`blue`, `teal`, `green`, `yellow`, `orange`, `red`, `pink`, `purple`, `slate`). */
+  readonly accentName?: string;
+  /** Window button layout (`close,minimize,maximize:`). */
+  readonly buttonLayout?: string;
+  /** System UI font string (e.g. `Inter 10`). */
+  readonly fontName?: string;
+  /** System monospace font string (e.g. `JetBrains Mono 10`). */
+  readonly monospaceFontName?: string;
+  /** Whether UI animations are enabled. */
+  readonly enableAnimations?: boolean;
 }
 export interface LookPortalOptions {
   readonly bus: DBusConnection;
@@ -208,45 +223,77 @@ export interface LookPortalOptions {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-/** Tells every program whether the desktop is dark, and its accent. */
+const matchesPattern = (group: string, names: readonly string[]): boolean =>
+  names.length === 0 ||
+  names.some(
+    (name) =>
+      name === '' || name === group || (name.endsWith('*') && group.startsWith(name.slice(0, -1))),
+  );
+
+/** Tells every program the desktop's appearance, accent, button layout, and fonts via xdg-desktop-portal. */
 export async function openLookPortal({
   bus,
   state,
   subscribe,
 }: LookPortalOptions): Promise<() => void> {
-  const values = (): ReadonlyMap<string, Variant> => {
-    const { dark, accent } = state();
-    return new Map([
+  const groups = (): ReadonlyMap<string, ReadonlyMap<string, Variant>> => {
+    const {
+      dark,
+      accent,
+      contrast,
+      accentName = 'blue',
+      buttonLayout = 'close,minimize,maximize:',
+      fontName = 'Inter 10',
+      monospaceFontName = 'JetBrains Mono 10',
+      enableAnimations = true,
+    } = state();
+    const appearance = new Map<string, Variant>([
       ['color-scheme', new Variant('u', dark ? 1 : 2)],
       ['accent-color', new Variant('(ddd)', accent)],
+      ...(contrast === undefined ? [] : ([['contrast', new Variant('u', contrast)]] as const)),
+    ]);
+    const wmPrefs = new Map<string, Variant>([['button-layout', new Variant('s', buttonLayout)]]);
+    const iface = new Map<string, Variant>([
+      ['color-scheme', new Variant('s', dark ? 'prefer-dark' : 'prefer-light')],
+      ['accent-color', new Variant('s', accentName)],
+      ['font-name', new Variant('s', fontName)],
+      ['monospace-font-name', new Variant('s', monospaceFontName)],
+      ['enable-animations', new Variant('b', enableAnimations)],
+    ]);
+    return new Map([
+      [APPEARANCE, appearance],
+      [WM_PREFERENCES, wmPrefs],
+      [DESKTOP_INTERFACE, iface],
     ]);
   };
-  const wanted = (names: readonly string[]): boolean =>
-    names.length === 0 ||
-    names.some(
-      (name) =>
-        name === '' ||
-        name === APPEARANCE ||
-        (name.endsWith('*') && APPEARANCE.startsWith(name.slice(0, -1))),
-    );
+  const readOne = (group: string, key: string): Variant => {
+    const value = groups().get(group)?.get(key);
+    if (!value) throw new Error('There is no such setting.');
+    return value;
+  };
   const unexport = bus.export(PATH, {
     name: SETTINGS,
-    properties: { version: { signature: 'u', get: () => 1 } },
+    properties: { version: { signature: 'u', get: () => 2 } },
     signals: { SettingChanged: 'ssv' },
     methods: {
       ReadAll: {
         in: 'as',
         out: 'a{sa{sv}}',
-        call: ([names]) => [new Map(wanted(texts(names)) ? [[APPEARANCE, values()]] : [])],
+        call: ([names]) => {
+          const patterns = texts(names);
+          const matched = [...groups()].filter(([group]) => matchesPattern(group, patterns));
+          return [new Map(matched)];
+        },
       },
       Read: {
         in: 'ss',
         out: 'v',
-        call: ([group, key]) => {
-          const value = group === APPEARANCE ? values().get(text(key)) : undefined;
-          if (!value) throw new Error('There is no such setting.');
-          return [value];
-        },
+        call: ([group, key]) => [readOne(text(group), text(key))],
+      },
+      ReadOne: {
+        in: 'ss',
+        out: 'v',
+        call: ([group, key]) => [readOne(text(group), text(key))],
       },
     },
   });
@@ -254,19 +301,22 @@ export async function openLookPortal({
     unexport();
     throw new Error('Another program tells the look of the desktop.');
   }
-  let told = values();
+  let told = groups();
   const stop = subscribe(() => {
     const before = told;
-    told = values();
-    for (const [key, value] of told) {
-      if (JSON.stringify(before.get(key)?.value) === JSON.stringify(value.value)) continue;
-      bus.emit({
-        path: PATH,
-        interface: SETTINGS,
-        member: 'SettingChanged',
-        signature: 'ssv',
-        body: [APPEARANCE, key, value],
-      });
+    told = groups();
+    for (const [group, entries] of told) {
+      const prev = before.get(group);
+      for (const [key, value] of entries) {
+        if (JSON.stringify(prev?.get(key)?.value) === JSON.stringify(value.value)) continue;
+        bus.emit({
+          path: PATH,
+          interface: SETTINGS,
+          member: 'SettingChanged',
+          signature: 'ssv',
+          body: [group, key, value],
+        });
+      }
     }
   });
   return () => {

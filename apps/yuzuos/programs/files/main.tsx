@@ -44,6 +44,7 @@ const choose =
         title: request.title || 'Files',
         width: 760,
         height: 520,
+        frame: 'server',
         render: ({ height }) => (
           <Chooser
             {...{ request, disk, places, home, patterns, height }}

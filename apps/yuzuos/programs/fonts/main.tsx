@@ -2,22 +2,20 @@
 
 import { readFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { FontsApp, fontsMenus, FontsSession } from '@kgx/desktop/programs';
 import { defineProgram } from '@kgx/yuzu-host/program';
-import { stateFile } from '../../src/apps/folders.js';
+import { stateFile, systemFolder } from '../../src/apps/folders.js';
 import { shareMenus } from '../../src/host/menus.js';
 import { createLinuxFontsHost } from '../../src/services/fonts.js';
 import { openStore } from '../../src/services/store.js';
 
 const report = (error: unknown): void => console.error(`Fonts: ${String(error)}`);
-const ASSETS_DIR = fileURLToPath(new URL('../../assets/fonts', import.meta.url));
 
 export default defineProgram({
   start: ({ host, desktop, files }) => {
     const fontsHost = createLinuxFontsHost({
       env: process.env,
-      assetsDir: ASSETS_DIR,
+      assetsDir: systemFolder(process.env, 'assets/fonts'),
       store: openStore(join(dirname(stateFile(process.env)), 'fonts.json'), report),
       copy: (text) => void host.clipboard.writeText(text),
       pickPaths: async () => {

@@ -5,6 +5,13 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { dataFolders, orNothing, type Env } from '@kgx/yuzu-registry/node';
 
+/** Where the system itself lies. The host of a program says so, whose bundle may be anywhere. */
+export const SYSTEM = 'YUZU_SYSTEM';
+
+/** A folder that comes with the system. There is none for a program that brings its own host. */
+export const systemFolder = (env: Env, path: string): string | undefined =>
+  env[SYSTEM] ? join(env[SYSTEM], path) : undefined;
+
 const home = (env: Env): string => env.HOME ?? homedir();
 
 export type ConfigDomain = 'appearance' | 'wallpaper' | 'desktop';

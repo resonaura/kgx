@@ -4,6 +4,8 @@ import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { followNotes, NotesApp, notesMenus, NotesSession, splitLinks } from '@kgx/desktop/programs';
+import { createAppWidgetBridge, toggleNoteChecklistInBackground } from '@kgx/desktop/widgets';
+import type { Plain } from '@kgx/yuzu-host';
 import { editorDiskOf } from '@kgx/yuzu-files';
 import { defineProgram } from '@kgx/yuzu-host/program';
 import { notesFile } from '../../src/apps/folders.js';
@@ -47,10 +49,42 @@ export default defineProgram({
       [store.subscribe, session.view.subscribe],
       report,
     );
+    const widgets = createAppWidgetBridge({
+      ipc: {
+        send: (to, topic, data) => host.ipc.send(to, topic, data as Plain),
+        on: (topic, listener) => host.ipc.on(topic, listener),
+      },
+      onQueryOptions: (_widgetId, queryKey) => {
+        if (queryKey !== 'folders') return [];
+        const folders = session.store.state().folders.filter((f) => !f.rule);
+        return [
+          { value: 'all', label: 'All Notes' },
+          ...folders.map((f) => ({ value: f.id, label: f.name })),
+        ];
+      },
+      onIntent: (request) => {
+        if (request.intentId !== 'toggle-task') {
+          return { ok: false, message: 'Unknown Notes widget intent.', reloadTimeline: false };
+        }
+        const noteId = String(request.payload?.noteId ?? '');
+        const blockId = String(request.payload?.blockId ?? '');
+        const ok = toggleNoteChecklistInBackground(session, noteId, blockId);
+        return {
+          ok,
+          ...(ok ? {} : { message: 'Checklist item not found.' }),
+          reloadTimeline: ok,
+        };
+      },
+    });
+    const stopWidgetPush = store.subscribe(() => {
+      void widgets.reloadTimelines('com.kazumigx.yuzuos.notes.checklist').catch(() => undefined);
+    });
     return {
       render: (window) => <NotesApp window={window} session={session} />,
       open: take,
       end: async () => {
+        stopWidgetPush();
+        widgets.dispose();
         stop();
         await session.end();
         await store.close?.();

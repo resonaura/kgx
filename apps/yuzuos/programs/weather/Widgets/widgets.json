@@ -1,0 +1,30 @@
+{
+  "widgets": [
+    {
+      "id": "com.kazumigx.yuzuos.weather.forecast",
+      "appId": "com.kazumigx.yuzuos.weather",
+      "appName": "Weather",
+      "displayName": "Forecast",
+      "description": "Live temperature, sky conditions, and hourly/daily outlook.",
+      "supportedFamilies": ["small", "medium", "large"],
+      "edgeToEdge": true,
+      "refreshPolicy": {
+        "intervalSeconds": 600,
+        "pushEnabled": true,
+        "throttleWhenHidden": true
+      },
+      "configurationSchema": {
+        "fields": [
+          {
+            "key": "locationId",
+            "label": "Location",
+            "type": "dynamicOptions",
+            "defaultValue": "auto",
+            "queryKey": "locations",
+            "emptyLabel": "Current Location"
+          }
+        ]
+      }
+    }
+  ]
+}
