@@ -85,6 +85,12 @@ async function syncFamily(entry, subdir) {
     const fileName = `${slug}-${suffix}.${ext}`;
     const relPath = subdir ? `${subdir}/${fileName}` : fileName;
     const cachedPath = join(CACHE_DIR, relPath);
+    // What the project already has is not brought again.
+    const present = join(TARGETS[0], relPath);
+    if (!(await fileExists(cachedPath)) && (await fileExists(present))) {
+      await mkdir(dirname(cachedPath), { recursive: true });
+      await copyFile(present, cachedPath);
+    }
     await downloadFile(face.url, cachedPath);
     for (const target of TARGETS) {
       const dest = join(target, relPath);

@@ -1082,8 +1082,8 @@ The design is ADR 0011, which the owner accepted on 2026-12-24.
   (`desktop/src/locale/languages`), with a search in Settings; 24 packs of words (`locale/packs`) that load by
   themselves and give way to the next language of the person. Twelve hold some 85 frequent words, twelve
   (Navajo, Cherokee, Inuktitut, Cree, Ojibwe and others) are drafts that no speaker has read, and say so.
-  Checked by `test/locale`. NOT VERIFIED in the studio. Next: fonts for Cherokee, Canadian syllabics, Osage
-  and other scripts, fuller packs, review by speakers.
+  Fonts of 25 more scripts are bundled (`tooling/fonts/catalog.json`), Cherokee, Canadian syllabics and
+  Osage among them. Checked by `test/locale` and in the studio. Next: fuller packs, review by speakers.
 - [ ] K11.25 Several displays: the Dock comes to the display where the pointer pushes at its edge, and a
       Displays page to place them, choose the main one, mirror, scale and turn them.
 - [ ] K11.13 `zwlr_foreign_toplevel_manager_v1` in the compositor: remappers of keys per program (such as

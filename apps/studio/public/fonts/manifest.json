@@ -15,7 +15,12 @@
       "role": "ui",
       "license": "OFL-1.1",
       "designer": "Rasmus Andersson",
-      "scripts": ["Latin", "Cyrillic", "Greek", "Vietnamese"],
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek",
+        "Vietnamese"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -57,7 +62,12 @@
       "role": "mono",
       "license": "OFL-1.1",
       "designer": "JetBrains",
-      "scripts": ["Latin", "Cyrillic", "Greek", "Vietnamese"],
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek",
+        "Vietnamese"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -93,7 +103,12 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Mikhail Sharanda",
-      "scripts": ["Latin", "Cyrillic", "Greek", "Vietnamese"],
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek",
+        "Vietnamese"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -123,7 +138,11 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Vernon Adams, Jacques Le Bailly",
-      "scripts": ["Latin", "Cyrillic", "Vietnamese"],
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Vietnamese"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -153,7 +172,12 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Philipp Hubert, Sebastian Fischer",
-      "scripts": ["Latin", "Cyrillic", "Hebrew", "Arabic"],
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Hebrew",
+        "Arabic"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -183,7 +207,12 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Frank Grießhammer",
-      "scripts": ["Latin", "Cyrillic", "Greek", "Vietnamese"],
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek",
+        "Vietnamese"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -219,7 +248,11 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Cyreal",
-      "scripts": ["Latin", "Cyrillic", "Vietnamese"],
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Vietnamese"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -249,7 +282,11 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Claus Eggers Sørensen",
-      "scripts": ["Latin", "Cyrillic", "Vietnamese"],
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Vietnamese"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -279,7 +316,10 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Florian Karsten",
-      "scripts": ["Latin", "Vietnamese"],
+      "scripts": [
+        "Latin",
+        "Vietnamese"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -309,7 +349,11 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Nikita Prokopov",
-      "scripts": ["Latin", "Cyrillic", "Greek"],
+      "scripts": [
+        "Latin",
+        "Cyrillic",
+        "Greek"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -333,7 +377,10 @@
       "role": "specimen",
       "license": "OFL-1.1",
       "designer": "Impallari Type",
-      "scripts": ["Latin", "Cyrillic"],
+      "scripts": [
+        "Latin",
+        "Cyrillic"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -357,7 +404,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Arabic"],
+      "scripts": [
+        "Arabic"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -381,7 +430,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Hebrew"],
+      "scripts": [
+        "Hebrew"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -405,7 +456,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Devanagari"],
+      "scripts": [
+        "Devanagari"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -429,7 +482,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Thai"],
+      "scripts": [
+        "Thai"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -453,7 +508,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Armenian"],
+      "scripts": [
+        "Armenian"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -477,7 +534,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Georgian"],
+      "scripts": [
+        "Georgian"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -501,7 +560,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Bengali"],
+      "scripts": [
+        "Bengali"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -525,7 +586,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Tamil"],
+      "scripts": [
+        "Tamil"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -549,7 +612,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Ethiopic"],
+      "scripts": [
+        "Ethiopic"
+      ],
       "pack": "core",
       "faces": [
         {
@@ -567,13 +632,515 @@
       ]
     },
     {
+      "family": "Noto Sans Cherokee",
+      "slug": "noto-sans-cherokee",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Cherokee"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-cherokee-400.ttf",
+          "sizeBytes": 85052
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Canadian Aboriginal",
+      "slug": "noto-sans-canadian-aboriginal",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Canadian Aboriginal"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-canadian-aboriginal-400.ttf",
+          "sizeBytes": 129984
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Osage",
+      "slug": "noto-sans-osage",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Osage"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-osage-400.ttf",
+          "sizeBytes": 58844
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Khmer",
+      "slug": "noto-sans-khmer",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Khmer"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-khmer-400.ttf",
+          "sizeBytes": 104132
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Lao",
+      "slug": "noto-sans-lao",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Lao"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-lao-400.ttf",
+          "sizeBytes": 51004
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Myanmar",
+      "slug": "noto-sans-myanmar",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Myanmar"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-myanmar-400.ttf",
+          "sizeBytes": 181864
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Gujarati",
+      "slug": "noto-sans-gujarati",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Gujarati"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-gujarati-400.ttf",
+          "sizeBytes": 173540
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Gurmukhi",
+      "slug": "noto-sans-gurmukhi",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Gurmukhi"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-gurmukhi-400.ttf",
+          "sizeBytes": 57528
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Kannada",
+      "slug": "noto-sans-kannada",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Kannada"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-kannada-400.ttf",
+          "sizeBytes": 143576
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Malayalam",
+      "slug": "noto-sans-malayalam",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Malayalam"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-malayalam-400.ttf",
+          "sizeBytes": 105608
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Telugu",
+      "slug": "noto-sans-telugu",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Telugu"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-telugu-400.ttf",
+          "sizeBytes": 178492
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Sinhala",
+      "slug": "noto-sans-sinhala",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Sinhala"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-sinhala-400.ttf",
+          "sizeBytes": 235928
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Oriya",
+      "slug": "noto-sans-oriya",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Oriya"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-oriya-400.ttf",
+          "sizeBytes": 166712
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Tifinagh",
+      "slug": "noto-sans-tifinagh",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Tifinagh"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-tifinagh-400.ttf",
+          "sizeBytes": 82256
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans NKo",
+      "slug": "noto-sans-nko",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "NKo"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-nko-400.ttf",
+          "sizeBytes": 77492
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Adlam",
+      "slug": "noto-sans-adlam",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Adlam"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-adlam-400.ttf",
+          "sizeBytes": 85028
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Thaana",
+      "slug": "noto-sans-thaana",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Thaana"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-thaana-400.ttf",
+          "sizeBytes": 45960
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Syriac",
+      "slug": "noto-sans-syriac",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Syriac"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-syriac-400.ttf",
+          "sizeBytes": 82864
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Mongolian",
+      "slug": "noto-sans-mongolian",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Mongolian"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-mongolian-400.ttf",
+          "sizeBytes": 374732
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Ol Chiki",
+      "slug": "noto-sans-ol-chiki",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Ol Chiki"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-ol-chiki-400.ttf",
+          "sizeBytes": 35812
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Vai",
+      "slug": "noto-sans-vai",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Vai"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-vai-400.ttf",
+          "sizeBytes": 127540
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Yi",
+      "slug": "noto-sans-yi",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Yi"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-yi-400.ttf",
+          "sizeBytes": 328388
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Meetei Mayek",
+      "slug": "noto-sans-meetei-mayek",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Meetei Mayek"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-meetei-mayek-400.ttf",
+          "sizeBytes": 45276
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Chakma",
+      "slug": "noto-sans-chakma",
+      "category": "sans",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Chakma"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-sans-chakma-400.ttf",
+          "sizeBytes": 117796
+        }
+      ]
+    },
+    {
+      "family": "Noto Serif Tibetan",
+      "slug": "noto-serif-tibetan",
+      "category": "serif",
+      "role": "script-fallback",
+      "license": "OFL-1.1",
+      "designer": "Google",
+      "scripts": [
+        "Tibetan"
+      ],
+      "pack": "core",
+      "faces": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "file": "noto-serif-tibetan-400.ttf",
+          "sizeBytes": 735256
+        }
+      ]
+    },
+    {
       "family": "Noto Sans JP",
       "slug": "noto-sans-jp",
       "category": "sans",
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Japanese"],
+      "scripts": [
+        "Japanese"
+      ],
       "pack": "cjk",
       "faces": [
         {
@@ -597,7 +1164,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Korean"],
+      "scripts": [
+        "Korean"
+      ],
       "pack": "cjk",
       "faces": [
         {
@@ -621,7 +1190,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Chinese (Simplified)"],
+      "scripts": [
+        "Chinese (Simplified)"
+      ],
       "pack": "cjk",
       "faces": [
         {
@@ -645,7 +1216,9 @@
       "role": "script-fallback",
       "license": "OFL-1.1",
       "designer": "Google",
-      "scripts": ["Chinese (Traditional)"],
+      "scripts": [
+        "Chinese (Traditional)"
+      ],
       "pack": "cjk",
       "faces": [
         {

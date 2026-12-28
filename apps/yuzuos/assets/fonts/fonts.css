@@ -372,6 +372,181 @@
   src: url('./noto-sans-ethiopic-600.ttf') format('truetype');
 }
 @font-face {
+  font-family: 'Noto Sans Cherokee';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-cherokee-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Canadian Aboriginal';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-canadian-aboriginal-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Osage';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-osage-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Khmer';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-khmer-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Lao';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-lao-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Myanmar';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-myanmar-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Gujarati';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-gujarati-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Gurmukhi';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-gurmukhi-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Kannada';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-kannada-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Malayalam';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-malayalam-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Telugu';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-telugu-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Sinhala';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-sinhala-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Oriya';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-oriya-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Tifinagh';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-tifinagh-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans NKo';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-nko-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Adlam';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-adlam-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Thaana';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-thaana-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Syriac';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-syriac-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Mongolian';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-mongolian-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Ol Chiki';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-ol-chiki-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Vai';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-vai-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Yi';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-yi-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Meetei Mayek';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-meetei-mayek-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Chakma';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-sans-chakma-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Serif Tibetan';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./noto-serif-tibetan-400.ttf') format('truetype');
+}
+@font-face {
   font-family: 'Noto Sans JP';
   font-style: normal;
   font-weight: 400;

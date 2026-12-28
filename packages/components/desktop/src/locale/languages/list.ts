@@ -2,7 +2,8 @@
 
 import available from 'cldr-core/availableLocales.json' with { type: 'json' };
 import data from 'cldr-core/supplemental/languageData.json' with { type: 'json' };
-import { FIRST, NAMES, OWN } from './names.js';
+import { FIRST, NAMES } from './names.js';
+import { OWN } from './own.js';
 import { isDraft, packOf } from './words.js';
 
 const languageData: Readonly<

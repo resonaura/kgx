@@ -70,7 +70,7 @@ async function boot(frame: HTMLElement): Promise<WasmPreview> {
 interface FontManifest {
   readonly emojiFont?: string | null;
   readonly families?: readonly {
-    readonly id?: string;
+    readonly slug?: string;
     readonly pack?: string;
     readonly faces?: readonly { readonly weight?: number; readonly file?: string }[];
   }[];
@@ -107,9 +107,9 @@ async function preloadWasmFonts(registerFont: (bytes: Uint8Array) => void): Prom
     const manifest = (await res.json()) as FontManifest;
     const families = manifest.families ?? [];
 
-    const primaryIds = new Set(['inter', 'jetbrains-mono']);
+    const primarySlugs = new Set(['inter', 'jetbrains-mono']);
     const primaryFiles = families
-      .filter((f) => f.id !== undefined && primaryIds.has(f.id))
+      .filter((f) => f.slug !== undefined && primarySlugs.has(f.slug))
       .flatMap((f) => (f.faces ?? []).map((face) => face.file))
       .filter((file): file is string => typeof file === 'string' && file.length > 0);
 
@@ -119,7 +119,7 @@ async function preloadWasmFonts(registerFont: (bytes: Uint8Array) => void): Prom
 
     // Wave 1 (background): remaining non-CJK fonts + color emoji + Japanese regular.
     const wave1Files = families
-      .filter((f) => f.pack !== 'cjk' && !(f.id !== undefined && primaryIds.has(f.id)))
+      .filter((f) => f.pack !== 'cjk' && !(f.slug !== undefined && primarySlugs.has(f.slug)))
       .flatMap((f) => (f.faces ?? []).map((face) => face.file))
       .filter((file): file is string => typeof file === 'string' && file.length > 0);
     if (manifest.emojiFont) wave1Files.push(manifest.emojiFont);
